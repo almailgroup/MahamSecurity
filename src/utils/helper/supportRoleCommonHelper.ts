@@ -5,7 +5,7 @@ import { SupportTicket } from "../../models/supportTicketModel";
 import { User } from "../../models/userModel";
 import { ComplainType, UserType } from "../enum";
 import { throwError } from "../handler/errorHandler";
-import { getAllCompanyRolesForComplain, getCompanyRolesForComplain, validateComplainRole } from "./complainHelper";
+import { getCompanyRolesForComplain, getAllCompanyRolesForComplainCreate, validateComplainRole } from "./complainHelper";
 import {
     getActiveSiteForGuard,
     getAdminRolesForTicket,
@@ -63,11 +63,12 @@ export const getSupportRoleCommonRoles = async (
     forAdminSupport = false
 ) => {
     if (module === "complain") {
+        // Add/create: show all active company roles (no permission filter).
+        // Assign/approve: only roles with complaint list + reply permissions.
         if (listType === "target") {
-            const all = await getAllCompanyRolesForComplain(ownerId);
-            return all.map(({ _id, roleName }) => ({ _id, roleName }));
+            return getAllCompanyRolesForComplainCreate(ownerId);
         }
-        return getAllCompanyRolesForComplain(ownerId);
+        return getCompanyRolesForComplain(ownerId);
     }
     if (module === "incident-reports") {
         return getCompanyRolesForIncidentReport(ownerId);

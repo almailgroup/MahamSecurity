@@ -13,6 +13,7 @@ export const selfieReminderSettingValidator = (req: Request) =>
             selfieReminderEnabled: z.boolean({
                 required_error: req.t("setting.selfieReminderEnabled_required"),
             }),
+            // Allow 0 when disabled; min/required rules apply only when enabled (superRefine).
             selfieReminderCount: z.preprocess(
                 toOptionalNumber,
                 z
@@ -21,15 +22,17 @@ export const selfieReminderSettingValidator = (req: Request) =>
                     .min(0, { message: req.t("setting.selfieReminderCount_min") })
                     .max(20, { message: req.t("setting.selfieReminderCount_max") })
                     .optional()
+                    .nullable()
             ),
             selfieActionTimeoutMinutes: z.preprocess(
                 toOptionalNumber,
                 z
                     .number()
                     .int()
-                    .min(1, { message: req.t("setting.selfieActionTimeoutMinutes_min") })
+                    .min(0, { message: req.t("setting.selfieActionTimeoutMinutes_min") })
                     .max(120, { message: req.t("setting.selfieActionTimeoutMinutes_max") })
                     .optional()
+                    .nullable()
             ),
             siteOverrides: z
                 .array(
@@ -43,7 +46,7 @@ export const selfieReminderSettingValidator = (req: Request) =>
                             ),
                             selfieActionTimeoutMinutes: z.preprocess(
                                 toOptionalNumber,
-                                z.number().int().min(1).max(120).optional().nullable()
+                                z.number().int().min(0).max(120).optional().nullable()
                             ),
                         })
                         .superRefine((override, ctx) => {

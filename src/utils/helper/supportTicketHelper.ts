@@ -164,7 +164,7 @@ export const getCompanyRolesForTicket = async (companyId: string) => {
             roleName: role.roleName,
             hasSupportPermission,
         };
-    });
+    }).filter((role) => role.hasSupportPermission).map(({ _id, roleName }) => ({ _id, roleName, hasSupportPermission: true }));
 };
 
 export const getCeoRoleUsers = async (companyId: string) => {
@@ -697,7 +697,9 @@ export const getAdminRolesForTicket = async (adminOwnerId: string) => {
             roleName: role.roleName,
             hasSupportPermission,
         };
-    });
+    })
+        .filter((role) => role.hasSupportPermission)
+        .map(({ _id, roleName }) => ({ _id, roleName, hasSupportPermission: true }));
 };
 
 export const getSubAdminUsersByRoleId = async (roleId: string, adminOwnerId: string) => {

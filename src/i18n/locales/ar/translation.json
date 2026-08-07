@@ -123,6 +123,7 @@
     "account_delete_request_already_deleted": "تم حذف طلب حذف الحساب مسبقاً.",
     "you_are_not_authorized_to_delete_this_request": "غير مصرح لك بحذف هذا الطلب.",
     "company_already_acted_cannot_delete_request": "اتخذت الشركة إجراءً بالفعل على هذا الطلب. لا يمكنك حذفه الآن.",
+    "company_already_acted_cannot_change": "اتخذت الشركة إجراءً بالفعل على هذا الطلب. لا يمكنك تغييره الآن.",
     "you_are_not_authorized": "أنت غير مخول"
   },
   "validation": {
@@ -1363,7 +1364,8 @@
     "salary_already_released": "تم إصدار سجل الراتب بالفعل لهذا الشهر، تم تخطي التحديث.",
     "manual_entry_pending_error": "يوجد طلب إدخال يدوي معلق لهذا الشهر. يُرجى حله قبل صرف الراتب.",
     "attendance_approval_pending_error": "يوجد طلب موافقة حضور معلق لهذا الشهر. يُرجى حله قبل صرف الراتب.",
-    "penalty_pending_error": "توجد غرامة معلقة لهذا الشهر. يُرجى حلها قبل صرف الراتب."
+    "penalty_pending_error": "توجد غرامة معلقة لهذا الشهر. يُرجى حلها قبل صرف الراتب.",
+    "incomplete_task_penalty_pending_error": "توجد مهام غير مكتملة بدون قرار غرامة لهذا الشهر. يُرجى تطبيق الغرامة أو تخطيها قبل صرف الراتب."
   },
   "note": {
     "title_required": "العنوان مطلوب",
@@ -1614,6 +1616,13 @@
     "reschedule_reason_required": "مطلوب سبب إعادة الجدولة.",
     "reschedule_reason_too_short": "يجب أن يتكون سبب إعادة الجدولة من 10 أحرف على الأقل.",
     "reschedule_reason_too_long": "لا يمكن أن يتجاوز سبب إعادة الجدولة 250 حرفًا.",
+    "reschedule_date_required": "تاريخ إعادة الجدولة مطلوب.",
+    "reschedule_date_invalid": "تاريخ إعادة الجدولة غير صالح.",
+    "reschedule_date_cannot_be_past": "لا يمكن أن يكون تاريخ إعادة الجدولة في الماضي.",
+    "cannot_complete_past_deadline": "انتهت مهلة هذه المهمة ولا يمكن إكمالها بعد الآن. يُرجى إعادة جدولتها أو إنشاء مهمة جديدة.",
+    "cannot_reschedule_task": "لا يمكن إعادة جدولة هذه المهمة في حالتها الحالية.",
+    "guard_must_check_in": "يجب تسجيل الحضور قبل تحديث هذه المهمة.",
+    "cannot_update_while_pending": "قم بتغيير الحالة من قيد الانتظار قبل تحديث المهمة.",
     "notes_required": "الملاحظات مطلوبة.",
     "notes_min": "الملاحظات يجب ألا تقل عن حرفين",
     "notes_max": "الملاحظات لا يمكن أن تتجاوز 255 حرفاً",
@@ -1710,7 +1719,8 @@
     "Type_invalid": "النوع لازم يكون رقم صالح",
     "Type_positive": "النوع لازم يكون أكبر من صفر",
     "Type_required": "النوع مطلوب",
-    "Invalid_permission_ids": "معرّفات الصلاحيات غير صالحة"
+    "Invalid_permission_ids": "معرّفات الصلاحيات غير صالحة",
+    "module_access_denied": "ليس لديك الصلاحيات المطلوبة للوصول إلى هذه الوحدة."
   },
   "role": {
     "roleId_required": "معرّف الدور مطلوب",
@@ -1768,7 +1778,22 @@
     "name_only_letters": "الاسم لازم يكون حروف فقط",
     "role_already_in_use_status": "هالدور مستخدم حالياً وما تقدر توقفه",
     "role_inactive": "دورك موقوف",
-    "Role_templates_retrieved": "تم جلب قوالب الأدوار بنجاح."
+    "Role_templates_retrieved": "تم جلب قوالب الأدوار بنجاح.",
+    "roleCode_required": "رمز الدور مطلوب.",
+    "roleCode_max": "لا يمكن أن يتجاوز رمز الدور 50 حرفًا.",
+    "roleCode_invalid": "يجب أن يبدأ رمز الدور بحرف ويحتوي فقط على أحرف كبيرة وأرقام وشرطات سفلية.",
+    "roleCode_already_exists": "يوجد بالفعل قالب دور بهذا الرمز.",
+    "defaultName_required": "الاسم الافتراضي مطلوب.",
+    "defaultName_max": "لا يمكن أن يتجاوز الاسم الافتراضي 100 حرف.",
+    "role_template_not_found": "قالب الدور غير موجود.",
+    "role_template_id_required": "معرف قالب الدور مطلوب.",
+    "role_template_created": "تم إنشاء قالب الدور بنجاح.",
+    "role_template_updated": "تم تحديث قالب الدور بنجاح.",
+    "role_template_deleted": "تم حذف قالب الدور بنجاح.",
+    "role_template_in_use": "قالب الدور قيد الاستخدام ولا يمكن حذفه.",
+    "role_template_activated_successfully": "تم تفعيل قالب الدور بنجاح.",
+    "role_template_deactivated_successfully": "تم إلغاء تفعيل قالب الدور بنجاح.",
+    "role_template_code_in_use": "رمز قالب الدور قيد الاستخدام ولا يمكن تغييره."
   },
   "dashboard": {
     "Data_fetched_successfully": "تم جلب بيانات لوحة تحكم الأدمن بنجاح",
@@ -1777,6 +1802,32 @@
     "Dashboard_Data_fetched_successfully": "تم جلب بيانات اللوحة بنجاح"
   },
   "complain": {
+    "export": {
+      "report_title": "تقرير قائمة الشكاوى",
+      "guard_report_title": "تقرير قائمة شكاوى الموظفين",
+      "site_report_title": "تقرير قائمة شكاوى المواقع",
+      "date_range_from_till": "من {{from}} إلى {{to}}",
+      "all_time": "(كل الوقت)",
+      "generated_on": "تم إنشاء التقرير في: {{datetime}}",
+      "total_records": "إجمالي السجلات: {{count}}",
+      "id": "المعرف",
+      "employee": "الموظف / الموقع",
+      "subject": "الموضوع",
+      "description": "الوصف",
+      "assigned_to": "معين إلى",
+      "review_status": "حالة المراجعة",
+      "status": "الحالة",
+      "created_at": "تاريخ الإنشاء",
+      "no_records": "لم يتم العثور على شكاوى",
+      "invalid_export_type": "نوع تصدير غير صالح."
+    },
+    "pending": "قيد الانتظار",
+    "in_progress": "قيد التنفيذ",
+    "resolved": "تم الحل",
+    "closed": "مغلق",
+    "approved": "تمت الموافقة",
+    "escalated": "تم التصعيد",
+    "company": "الشركة",
     "subject_name_required": "اسم الموضوع مطلوب",
     "subject_name_string": "اسم الموضوع لازم يكون نص",
     "subject_name_max": "اسم الموضوع ما يتجاوز 50 حرف",
@@ -2021,7 +2072,7 @@
     "guard_id_invalid": "معرف الموظف غير صالح.",
     "comments_required": "التعليقات إلزامية.",
     "comments_min_length": "يجب أن تحتوي الملاحظات على 5 أحرف على الأقل.",
-    "amount_must_be_positive": "يجب أن يكون مبلغ الغرامة أكبر من أو يساوي 0.",
+    "amount_must_be_positive": "يجب أن يكون مبلغ الغرامة أكبر من 0.",
     "amount_max": "لا يمكن أن يتجاوز مبلغ الغرامة 99999.99.",
     "inspection_id_invalid": "معرف التفتيش غير صالح.",
     "invalid_status": "يجب أن تكون الحالة APPROVED أو REJECTED.",
@@ -2033,8 +2084,16 @@
     "list_retrieved": "تم استرداد قائمة الغرامات بنجاح.",
     "details_retrieved": "تم استرداد تفاصيل الغرامة بنجاح.",
     "cannot_review_released_salary": "لا يمكن الموافقة على الغرامة، تم بالفعل إصدار الراتب للشهر والسنة المحددين.",
+    "already_applied_for_task": "تم تطبيق غرامة بالفعل على هذه المهمة.",
+    "already_decided_for_task": "تم حفظ قرار الغرامة بالفعل لهذه المهمة غير المكتملة.",
+    "only_guard_incomplete_task": "غرامة المهام غير المكتملة تنطبق فقط على مهام الموظفين.",
+    "task_not_incomplete": "يمكن تطبيق الغرامة فقط على المهام غير المكتملة.",
+    "scheduled_task_id_invalid": "معرّف المهمة المجدولة غير صالح.",
+    "incomplete_decisions_saved": "تم حفظ قرارات غرامة المهام غير المكتملة بنجاح.",
+    "incomplete_tasks_retrieved": "تم استرداد المهام غير المكتملة لصرف الراتب بنجاح.",
     "date_invalid": "تاريخ الغرامة غير صالح.",
     "future_date_not_allowed": "تاريخ المستقبل غير مسموح به.",
+    "date_out_of_allowed_range": "يجب أن يكون تاريخ الغرامة ضمن الشهر الحالي أو السابق.",
     "export": {
       "report_title": "تقرير قائمة الجزاءات",
       "date_range_from_till": "من {{from}} إلى {{to}}",
@@ -2075,5 +2134,31 @@
     "Policy_not_found": "قالب السياسة غير موجود.",
     "Policy_code_already_exists": "رمز السياسة موجود بالفعل.",
     "Policy_id_required": "معرّف قالب السياسة مطلوب."
+  },
+  "ticket": {
+    "export": {
+      "report_title": "تقرير تذاكر الدعم",
+      "date_range_from_till": "من {{from}} إلى {{to}}",
+      "all_time": "(كل الوقت)",
+      "generated_on": "تم إنشاء التقرير في: {{datetime}}",
+      "total_records": "إجمالي السجلات: {{count}}",
+      "id": "المعرف",
+      "user_name": "اسم المستخدم",
+      "subject": "الموضوع",
+      "ticket_no": "رقم التذكرة",
+      "status": "الحالة",
+      "review_status": "حالة المراجعة",
+      "assigned_to": "مُعين إلى",
+      "assigned_to_admin": "المسؤول",
+      "created_at": "تاريخ الإنشاء",
+      "no_records": "لا توجد تذاكر دعم",
+      "pending_approval": "في انتظار الموافقة",
+      "pending": "قيد الانتظار",
+      "closed": "مغلقة",
+      "responded": "تم الرد",
+      "approved": "موافق عليه",
+      "escalated": "تم التصعيد",
+      "invalid_export_type": "نوع التصدير غير صالح"
+    }
   }
 }

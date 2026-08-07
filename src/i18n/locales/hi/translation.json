@@ -123,6 +123,7 @@
     "account_delete_request_already_deleted": "खाता हटाने का अनुरोध पहले ही हटा दिया गया है।",
     "you_are_not_authorized_to_delete_this_request": "आपको यह अनुरोध हटाने का अधिकार नहीं है।",
     "company_already_acted_cannot_delete_request": "कंपनी ने इस अनुरोध पर पहले ही कार्रवाई कर ली है। आप अब इसे हटा नहीं सकते।",
+    "company_already_acted_cannot_change": "कंपनी ने इस अनुरोध पर पहले ही कार्रवाई कर ली है। आप इसे अब बदल नहीं सकते।",
     "you_are_not_authorized": "आप अधिकृत नहीं हैं"
   },
   "validation": {
@@ -1363,7 +1364,8 @@
     "salary_already_released": "इस महीने के लिए वेतन रिकॉर्ड पहले ही जारी किया जा चुका है, अपडेट छोड़ दिया गया।",
     "manual_entry_pending_error": "इस महीने के लिए एक लंबित मैन्युअल एंट्री अनुरोध है। वेतन जारी करने से पहले कृपया इसे हल करें।",
     "attendance_approval_pending_error": "इस महीने के लिए एक लंबित उपस्थिति अनुमोदन है। वेतन जारी करने से पहले कृपया इसे हल करें।",
-    "penalty_pending_error": "इस महीने के लिए एक लंबित जुर्माना है। वेतन जारी करने से पहले कृपया इसे हल करें।"
+    "penalty_pending_error": "इस महीने के लिए एक लंबित जुर्माना है। वेतन जारी करने से पहले कृपया इसे हल करें।",
+    "incomplete_task_penalty_pending_error": "इस महीने के लिए बिना जुर्माना निर्णय के अधूरे कार्य हैं। वेतन जारी करने से पहले जुर्माना लागू करें या छोड़ें।"
   },
   "note": {
     "title_required": "शीर्षक आवश्यक है.",
@@ -1614,6 +1616,13 @@
     "reschedule_reason_required": "पुनर्निर्धारित कारण आवश्यक है।",
     "reschedule_reason_too_short": "पुनर्निर्धारित कारण कम से कम 10 वर्णों का होना चाहिए।",
     "reschedule_reason_too_long": "पुनर्निर्धारित कारण 250 वर्णों से अधिक नहीं हो सकता।",
+    "reschedule_date_required": "पुनर्निर्धारण तिथि आवश्यक है।",
+    "reschedule_date_invalid": "पुनर्निर्धारण तिथि अमान्य है।",
+    "reschedule_date_cannot_be_past": "पुनर्निर्धारण तिथि अतीत में नहीं हो सकती।",
+    "cannot_complete_past_deadline": "इस कार्य की समय-सीमा बीत चुकी है और अब इसे पूरा नहीं किया जा सकता। कृपया पुनर्निर्धारित करें या नया कार्य बनाएँ।",
+    "cannot_reschedule_task": "वर्तमान स्थिति में इस कार्य को पुनर्निर्धारित नहीं किया जा सकता।",
+    "guard_must_check_in": "इस कार्य को अपडेट करने से पहले आपको चेक-इन करना होगा।",
+    "cannot_update_while_pending": "कार्य अपडेट करने से पहले स्थिति को पेंडिंग से बदलें।",
     "notes_required": "नोट्स आवश्यक है.",
     "notes_min": "नोट्स कम से कम 2 अक्षर लंबे होने चाहिए",
     "notes_max": "नोट 255 अक्षरों से अधिक नहीं हो सकते",
@@ -1710,7 +1719,8 @@
     "Type_invalid": "प्रकार एक वैध संख्या होनी चाहिए.",
     "Type_positive": "प्रकार 0 से बड़ा होना चाहिए.",
     "Type_required": "प्रकार आवश्यक है!",
-    "Invalid_permission_ids": "अमान्य अनुमति आईडी."
+    "Invalid_permission_ids": "अमान्य अनुमति आईडी.",
+    "module_access_denied": "इस मॉड्यूल तक पहुँचने के लिए आपके पास आवश्यक अनुमतियाँ नहीं हैं।"
   },
   "role": {
     "roleId_required": "भूमिका आईडी आवश्यक है.",
@@ -1768,7 +1778,22 @@
     "name_only_letters": "नाम में केवल वर्णमाला वर्ण शामिल होने चाहिए.",
     "role_already_in_use_status": "यह भूमिका वर्तमान में उपयोग में है और इसे निष्क्रिय नहीं किया जा सकता.",
     "role_inactive": "आपकी भूमिका निष्क्रिय है.",
-    "Role_templates_retrieved": "भूमिका टेम्प्लेट सफलतापूर्वक प्राप्त किए गए।"
+    "Role_templates_retrieved": "भूमिका टेम्प्लेट सफलतापूर्वक प्राप्त किए गए।",
+    "roleCode_required": "भूमिका कोड आवश्यक है।",
+    "roleCode_max": "भूमिका कोड 50 अक्षरों से अधिक नहीं हो सकता।",
+    "roleCode_invalid": "भूमिका कोड अक्षर से शुरू होना चाहिए और केवल बड़े अक्षर, संख्याएँ और अंडरस्कोर हो सकते हैं।",
+    "roleCode_already_exists": "इस भूमिका कोड वाला टेम्प्लेट पहले से मौजूद है।",
+    "defaultName_required": "डिफ़ॉल्ट नाम आवश्यक है।",
+    "defaultName_max": "डिफ़ॉल्ट नाम 100 अक्षरों से अधिक नहीं हो सकता।",
+    "role_template_not_found": "भूमिका टेम्प्लेट नहीं मिला।",
+    "role_template_id_required": "भूमिका टेम्प्लेट आईडी आवश्यक है।",
+    "role_template_created": "भूमिका टेम्प्लेट सफलतापूर्वक बनाया गया।",
+    "role_template_updated": "भूमिका टेम्प्लेट सफलतापूर्वक अपडेट किया गया।",
+    "role_template_deleted": "भूमिका टेम्प्लेट सफलतापूर्वक हटाया गया।",
+    "role_template_in_use": "यह भूमिका टेम्प्लेट उपयोग में है और हटाया नहीं जा सकता।",
+    "role_template_activated_successfully": "भूमिका टेम्प्लेट सफलतापूर्वक सक्रिय किया गया।",
+    "role_template_deactivated_successfully": "भूमिका टेम्प्लेट सफलतापूर्वक निष्क्रिय किया गया।",
+    "role_template_code_in_use": "यह भूमिका टेम्प्लेट कोड उपयोग में है और बदला नहीं जा सकता।"
   },
   "dashboard": {
     "Data_fetched_successfully": "व्यवस्थापक डैशबोर्ड डेटा सफलतापूर्वक प्राप्त किया गया",
@@ -1777,6 +1802,32 @@
     "Dashboard_Data_fetched_successfully": "डैशबोर्ड डेटा सफलतापूर्वक लाया गया"
   },
   "complain": {
+    "export": {
+      "report_title": "शिकायत सूची रिपोर्ट",
+      "guard_report_title": "कर्मचारी शिकायत सूची रिपोर्ट",
+      "site_report_title": "साइट शिकायत सूची रिपोर्ट",
+      "date_range_from_till": "{{from}} से {{to}} तक",
+      "all_time": "(सभी समय)",
+      "generated_on": "रिपोर्ट जनरेट की गई: {{datetime}}",
+      "total_records": "कुल रिकॉर्ड: {{count}}",
+      "id": "आईडी",
+      "employee": "कर्मचारी / साइट",
+      "subject": "विषय",
+      "description": "विवरण",
+      "assigned_to": "असाइन किया गया",
+      "review_status": "समीक्षा स्थिति",
+      "status": "स्थिति",
+      "created_at": "बनाया गया",
+      "no_records": "कोई शिकायत नहीं मिली",
+      "invalid_export_type": "अमान्य निर्यात प्रकार।"
+    },
+    "pending": "लंबित",
+    "in_progress": "प्रगति पर",
+    "resolved": "हल हो गई",
+    "closed": "बंद",
+    "approved": "स्वीकृत",
+    "escalated": "एस्केलेटेड",
+    "company": "कंपनी",
     "subject_name_required": "विषय का नाम आवश्यक है.",
     "subject_name_string": "विषय का नाम एक स्ट्रिंग होना चाहिए.",
     "subject_name_max": "विषय का नाम 50 अक्षरों से अधिक नहीं हो सकता.",
@@ -2021,7 +2072,7 @@
     "guard_id_invalid": "अमान्य कर्मचारी आईडी।",
     "comments_required": "टिप्पणियाँ अनिवार्य हैं।",
     "comments_min_length": "टिप्पणियाँ कम से कम 5 अक्षरों की होनी चाहिए।",
-    "amount_must_be_positive": "जुर्माना राशि 0 या उससे अधिक होनी चाहिए।",
+    "amount_must_be_positive": "जुर्माना राशि 0 से अधिक होनी चाहिए।",
     "amount_max": "जुर्माना राशि 99999.99 से अधिक नहीं हो सकती।",
     "inspection_id_invalid": "अमान्य निरीक्षण आईडी।",
     "invalid_status": "स्थिति APPROVED या REJECTED होनी चाहिए।",
@@ -2033,8 +2084,16 @@
     "list_retrieved": "जुर्माना सूची सफलतापूर्वक प्राप्त की गई।",
     "details_retrieved": "जुर्माना विवरण सफलतापूर्वक प्राप्त किया गया।",
     "cannot_review_released_salary": "जुर्माना स्वीकृत नहीं किया जा सकता, संबंधित महीने और वर्ष का वेतन पहले ही जारी किया जा चुका है।",
+    "already_applied_for_task": "इस कार्य पर जुर्माना पहले ही लागू किया जा चुका है।",
+    "already_decided_for_task": "इस अधूरे कार्य के लिए जुर्माना निर्णय पहले ही सहेजा जा चुका है।",
+    "only_guard_incomplete_task": "अधूरे कार्यों का जुर्माना केवल कर्मचारी कार्यों पर लागू होता है।",
+    "task_not_incomplete": "जुर्माना केवल अधूरे कार्यों पर लागू किया जा सकता है।",
+    "scheduled_task_id_invalid": "अमान्य निर्धारित कार्य आईडी।",
+    "incomplete_decisions_saved": "अधूरे कार्य के जुर्माना निर्णय सफलतापूर्वक सहेजे गए।",
+    "incomplete_tasks_retrieved": "वेतन जारी करने के लिए अधूरे कार्य सफलतापूर्वक प्राप्त हुए।",
     "date_invalid": "अमान्य जुर्माना तिथि।",
     "future_date_not_allowed": "भविष्य की तिथि की अनुमति नहीं है।",
+    "date_out_of_allowed_range": "जुर्माना तिथि चालू या पिछले महीने के भीतर होनी चाहिए।",
     "export": {
       "report_title": "जुर्माना सूची रिपोर्ट",
       "date_range_from_till": "{{from}} से {{to}} तक",
@@ -2075,5 +2134,31 @@
     "Policy_not_found": "पॉलिसी टेम्पलेट नहीं मिला।",
     "Policy_code_already_exists": "पॉलिसी कोड पहले से मौजूद है।",
     "Policy_id_required": "पॉलिसी टेम्पलेट आईडी आवश्यक है।"
+  },
+  "ticket": {
+    "export": {
+      "report_title": "सपोर्ट टिकट रिपोर्ट",
+      "date_range_from_till": "{{from}} से {{to}} तक",
+      "all_time": "(सभी समय)",
+      "generated_on": "रिपोर्ट तैयार की गई: {{datetime}}",
+      "total_records": "कुल रिकॉर्ड: {{count}}",
+      "id": "आईडी",
+      "user_name": "उपयोगकर्ता नाम",
+      "subject": "विषय",
+      "ticket_no": "टिकट नंबर",
+      "status": "स्थिति",
+      "review_status": "समीक्षा स्थिति",
+      "assigned_to": "सौंपा गया",
+      "assigned_to_admin": "एडमिन",
+      "created_at": "बनाया गया",
+      "no_records": "कोई सपोर्ट टिकट नहीं मिला",
+      "pending_approval": "स्वीकृति लंबित",
+      "pending": "लंबित",
+      "closed": "बंद",
+      "responded": "जवाब दिया",
+      "approved": "स्वीकृत",
+      "escalated": "एस्केलेट किया गया",
+      "invalid_export_type": "अमान्य निर्यात प्रकार"
+    }
   }
 }

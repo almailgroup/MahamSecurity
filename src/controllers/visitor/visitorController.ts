@@ -777,6 +777,8 @@ export const scanVisitorQR = async (req: Request, res: Response) => {
     const userPayload = req.user as UserPayload;
     if (userPayload.userType === UserType.GUARD) {
       const currentDate = new Date();
+
+      // 1) Guard must be scheduled at the same site as the visitor
       const activeSchedule = await Scheduling.findOne({
         guardId: userId,
         siteId: visitor.site,
@@ -787,9 +789,10 @@ export const scanVisitorQR = async (req: Request, res: Response) => {
       });
 
       if (!activeSchedule) {
-        return throwError("visitor.guard_not_checked_in", StatusCodes.BAD_REQUEST);
+        return throwError("visitor.not_authorized_to_scan", StatusCodes.BAD_REQUEST);
       }
 
+      // 2) Guard must be checked in on that site schedule
       const activeAttendance = await Attendance.findOne({
         userId,
         schedulingId: activeSchedule._id,

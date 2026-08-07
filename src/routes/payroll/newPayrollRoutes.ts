@@ -85,6 +85,25 @@ const payrollRoutes = [
     ],
   },
   {
+    method: "get",
+    path: "/incomplete-task-penalties",
+    handler: newPayrollController.getIncompleteTasksForSalaryRelease,
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_release"] }),
+    ],
+  },
+  {
+    method: "post",
+    path: "/incomplete-task-penalties/decide",
+    handler: newPayrollController.decideIncompleteTaskPenalties,
+    validation: validation("IncompleteTaskPenaltyDecisionsValidator"),
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_release"] }),
+    ],
+  },
+  {
     method: "post",
     path: "/send-payslip-email",
     handler: newPayrollController.sendPayslipEmail,

@@ -123,6 +123,7 @@
     "account_delete_request_already_deleted": "கணக்கு நீக்கல் கோரிக்கை ஏற்கனவே நீக்கப்பட்டுவிட்டது.",
     "you_are_not_authorized_to_delete_this_request": "இந்தக் கோரிக்கையை நீக்க உங்களுக்கு அனுமதி இல்லை.",
     "company_already_acted_cannot_delete_request": "நிறுவனம் ஏற்கனவே இந்தக் கோரிக்கையின் மீது நடவடிக்கை எடுத்துவிட்டது. நீங்கள் இப்போது அதை நீக்க முடியாது.",
+    "company_already_acted_cannot_change": "நிறுவனம் ஏற்கனவே இந்தக் கோரிக்கையின் மீது நடவடிக்கை எடுத்துவிட்டது. நீங்கள் இப்போது அதை மாற்ற முடியாது.",
     "you_are_not_authorized": "உங்களுக்கு அனுமதி இல்லை"
   },
   "validation": {
@@ -1357,7 +1358,8 @@
     "salary_already_released": "இந்த மாதத்திற்கான சம்பளம் ஏற்கனவே வழங்கப்பட்டுவிட்டது.",
     "manual_entry_pending_error": "இந்த மாதத்திற்கான கையேடு பதிவு நிலுவையில் உள்ளது. சம்பளம் வழங்குவதற்கு முன் அதைத் தீர்க்கவும்.",
     "attendance_approval_pending_error": "இந்த மாதத்திற்கான வருகைப் பதிவு அங்கீகாரம் நிலுவையில் உள்ளது. சம்பளம் வழங்குவதற்கு முன் அதைத் தீர்க்கவும்.",
-    "penalty_pending_error": "இந்த மாதத்திற்கான அபராதம் நிலுவையில் உள்ளது. சம்பளம் வழங்குவதற்கு முன் அதைத் தீர்க்கவும்."
+    "penalty_pending_error": "இந்த மாதத்திற்கான அபராதம் நிலுவையில் உள்ளது. சம்பளம் வழங்குவதற்கு முன் அதைத் தீர்க்கவும்.",
+    "incomplete_task_penalty_pending_error": "இந்த மாதத்திற்கு அபராத முடிவு இல்லாத முழுமையடையாத பணிகள் உள்ளன. சம்பளம் வழங்குவதற்கு முன் அபராதம் விதிக்கவும் அல்லது தவிர்க்கவும்."
   },
   "note": {
     "title_required": "தலைப்பு தேவை.",
@@ -1608,6 +1610,13 @@
     "reschedule_reason_required": "Rescheduled reason is தேவை.",
     "reschedule_reason_too_short": "Rescheduled reason must be at least 10 characters long.",
     "reschedule_reason_too_long": "Rescheduled reason cannot exceed 250 characters.",
+    "reschedule_date_required": "மறுதிட்டமிடல் தேதி தேவை.",
+    "reschedule_date_invalid": "மறுதிட்டமிடல் தேதி தவறானது.",
+    "reschedule_date_cannot_be_past": "மறுதிட்டமிடல் தேதி கடந்த காலத்தில் இருக்கக்கூடாது.",
+    "cannot_complete_past_deadline": "இந்த பணியின் காலக்கெடு முடிந்துவிட்டது; இனி முடிக்க முடியாது. மறுதிட்டமிடவும் அல்லது புதிய பணியை உருவாக்கவும்.",
+    "cannot_reschedule_task": "தற்போதைய நிலையில் இந்த பணியை மறுதிட்டமிட முடியாது.",
+    "guard_must_check_in": "இந்த பணியை புதுப்பிக்கும் முன் நீங்கள் வருகைப் பதிவு செய்ய வேண்டும்.",
+    "cannot_update_while_pending": "பணியைப் புதுப்பிக்கும் முன் நிலையை நிலுவையிலிருந்து மாற்றவும்.",
     "notes_required": "Notes is தேவை.",
     "notes_min": "Notes must be at least 2 characters long.",
     "notes_max": "Notes cannot exceed 255 characters.",
@@ -1704,7 +1713,8 @@
     "Type_invalid": "வகை செல்லுபடியாகும் எண்ணாக இருக்க வேண்டும்.",
     "Type_positive": "வகை 0 ஐ விட அதிகமாக இருக்க வேண்டும்.",
     "Type_required": "வகை தேவை!",
-    "Invalid_permission_ids": "தவறான அனுமதி ஐடிகள்."
+    "Invalid_permission_ids": "தவறான அனுமதி ஐடிகள்.",
+    "module_access_denied": "இந்த தொகுதியை அணுக உங்களுக்கு தேவையான அனுமதிகள் இல்லை."
   },
   "role": {
     "roleId_required": "பங்கு ஐடி தேவை.",
@@ -1762,7 +1772,22 @@
     "name_only_letters": "பெயரில் எழுத்துக்கள் மட்டுமே இருக்க வேண்டும்.",
     "role_already_in_use_status": "இந்த பங்கு தற்போது பயன்பாட்டில் இருப்பதால் அதை செயலிழக்கச் செய்ய முடியாது.",
     "role_inactive": "உங்கள் பங்கு செயலிழந்துவிட்டது.",
-    "Role_templates_retrieved": "பங்கு வார்ப்புருக்கள் வெற்றிகரமாக பெறப்பட்டன."
+    "Role_templates_retrieved": "பங்கு வார்ப்புருக்கள் வெற்றிகரமாக பெறப்பட்டன.",
+    "roleCode_required": "பங்கு குறியீடு தேவை.",
+    "roleCode_max": "பங்கு குறியீடு 50 எழுத்துகளுக்கு மிகாமல் இருக்க வேண்டும்.",
+    "roleCode_invalid": "பங்கு குறியீடு எழுத்தால் தொடங்கி பெரிய எழுத்துகள், எண்கள் மற்றும் அண்டர்ஸ்கோர்கள் மட்டும் இருக்க வேண்டும்.",
+    "roleCode_already_exists": "இந்த பங்கு குறியீட்டுடன் ஒரு வார்ப்புரு ஏற்கனவே உள்ளது.",
+    "defaultName_required": "இயல்புநிலை பெயர் தேவை.",
+    "defaultName_max": "இயல்புநிலை பெயர் 100 எழுத்துகளுக்கு மிகாமல் இருக்க வேண்டும்.",
+    "role_template_not_found": "பங்கு வார்ப்புரு கிடைக்கவில்லை.",
+    "role_template_id_required": "பங்கு வார்ப்புரு ஐடி தேவை.",
+    "role_template_created": "பங்கு வார்ப்புரு வெற்றிகரமாக உருவாக்கப்பட்டது.",
+    "role_template_updated": "பங்கு வார்ப்புரு வெற்றிகரமாக புதுப்பிக்கப்பட்டது.",
+    "role_template_deleted": "பங்கு வார்ப்புரு வெற்றிகரமாக நீக்கப்பட்டது.",
+    "role_template_in_use": "இந்த பங்கு வார்ப்புரு பயன்பாட்டில் உள்ளது, நீக்க முடியாது.",
+    "role_template_activated_successfully": "பங்கு வார்ப்புரு வெற்றிகரமாக செயல்படுத்தப்பட்டது.",
+    "role_template_deactivated_successfully": "பங்கு வார்ப்புரு வெற்றிகரமாக செயலிழக்கப்பட்டது.",
+    "role_template_code_in_use": "இந்த பங்கு வார்ப்புரு குறியீடு பயன்பாட்டில் உள்ளது, மாற்ற முடியாது."
   },
   "dashboard": {
     "Data_fetched_successfully": "நிர்வாகி டாஷ்போர்டு தரவு பெறப்பட்டது",
@@ -1771,6 +1796,32 @@
     "Dashboard_Data_fetched_successfully": "டாஷ்போர்டு தரவு பெறப்பட்டது"
   },
   "complain": {
+    "export": {
+      "report_title": "புகார் பட்டியல் அறிக்கை",
+      "guard_report_title": "ஊழியர் புகார் பட்டியல் அறிக்கை",
+      "site_report_title": "தளம் புகார் பட்டியல் அறிக்கை",
+      "date_range_from_till": "{{from}} முதல் {{to}} வரை",
+      "all_time": "(எல்லா நேரமும்)",
+      "generated_on": "அறிக்கை உருவாக்கப்பட்டது: {{datetime}}",
+      "total_records": "மொத்த பதிவுகள்: {{count}}",
+      "id": "ஐடி",
+      "employee": "ஊழியர் / தளம்",
+      "subject": "பொருள்",
+      "description": "விளக்கம்",
+      "assigned_to": "ஒதுக்கப்பட்டது",
+      "review_status": "மதிப்பாய்வு நிலை",
+      "status": "நிலை",
+      "created_at": "உருவாக்கப்பட்டது",
+      "no_records": "புகார்கள் எதுவும் இல்லை",
+      "invalid_export_type": "தவறான ஏற்றுமதி வகை."
+    },
+    "pending": "நிலுவை",
+    "in_progress": "செயல்பாட்டில்",
+    "resolved": "தீர்க்கப்பட்டது",
+    "closed": "மூடப்பட்டது",
+    "approved": "அங்கீகரிக்கப்பட்டது",
+    "escalated": "மேம்படுத்தப்பட்டது",
+    "company": "நிறுவனம்",
     "subject_name_required": "பொருள் பெயர் தேவை.",
     "subject_name_string": "பொருள் பெயர் ஒரு உரையாக இருக்க வேண்டும்.",
     "subject_name_max": "பொருள் பெயர் 50 எழுத்துக்களுக்கு மேல் இருக்கக்கூடாது.",
@@ -2012,7 +2063,7 @@
     "guard_id_invalid": "தவறான பணியாளர் ஐடி.",
     "comments_required": "கருத்துக்கள் கட்டாயமாகும்.",
     "comments_min_length": "கருத்துக்கள் குறைந்தபட்சம் 5 எழுத்துக்களாக இருக்க வேண்டும்.",
-    "amount_must_be_positive": "அபராதத் தொகை 0 அல்லது அதற்கு மேல் இருக்க வேண்டும்.",
+    "amount_must_be_positive": "அபராதத் தொகை 0-ஐ விட அதிகமாக இருக்க வேண்டும்.",
     "amount_max": "அபராதத் தொகை 99999.99 க்கு மேல் இருக்கக்கூடாது.",
     "inspection_id_invalid": "தவறான ஆய்வு ஐடி.",
     "invalid_status": "நிலை APPROVED அல்லது REJECTED ஆக இருக்க வேண்டும்.",
@@ -2024,8 +2075,16 @@
     "list_retrieved": "அபராதப் பட்டியல் பெறப்பட்டது.",
     "details_retrieved": "அபராத விவரங்கள் பெறப்பட்டன.",
     "cannot_review_released_salary": "சம்பளம் ஏற்கனவே வழங்கப்பட்டுவிட்டதால் அபராதத்தை அங்கீகரிக்க முடியாது.",
+    "already_applied_for_task": "இந்த பணிக்கு ஏற்கனவே அபராதம் விதிக்கப்பட்டுள்ளது.",
+    "already_decided_for_task": "இந்த முழுமையடையாத பணிக்கான அபராத முடிவு ஏற்கனவே சேமிக்கப்பட்டுள்ளது.",
+    "only_guard_incomplete_task": "முழுமையடையாத பணி அபராதம் பணியாளர் பணிகளுக்கு மட்டுமே பொருந்தும்.",
+    "task_not_incomplete": "அபராதத்தை முழுமையடையாத பணிகளில் மட்டுமே விதிக்க முடியும்.",
+    "scheduled_task_id_invalid": "தவறான திட்டமிடப்பட்ட பணி ஐடி.",
+    "incomplete_decisions_saved": "முழுமையடையாத பணி அபராத முடிவுகள் வெற்றிகரமாக சேமிக்கப்பட்டன.",
+    "incomplete_tasks_retrieved": "சம்பளம் வழங்குவதற்கான முழுமையடையாத பணிகள் வெற்றிகரமாக பெறப்பட்டன.",
     "date_invalid": "தவறான அபராத தேதி.",
     "future_date_not_allowed": "எதிர்கால தேதி அனுமதிக்கப்படாது.",
+    "date_out_of_allowed_range": "அபராதத் தேதி தற்போதைய அல்லது முந்தைய மாதத்திற்குள் இருக்க வேண்டும்.",
     "export": {
       "report_title": "அபராதப் பட்டியல் அறிக்கை",
       "date_range_from_till": "{{from}} முதல் {{to}} வரை",
@@ -2058,5 +2117,31 @@
     "guard_not_found": "பணியாளர் காணப்படவில்லை.",
     "company_id_required": "நிறுவனத்தின் ஐடி தேவை.",
     "manual_notification_sent": "அறிவிப்பு வெற்றிகரமாக அனுப்பப்பட்டது."
+  },
+  "ticket": {
+    "export": {
+      "report_title": "ஆதரவு டிக்கெட் அறிக்கை",
+      "date_range_from_till": "{{from}} முதல் {{to}} வரை",
+      "all_time": "(எல்லா நேரமும்)",
+      "generated_on": "அறிக்கை உருவாக்கப்பட்டது: {{datetime}}",
+      "total_records": "மொத்த பதிவுகள்: {{count}}",
+      "id": "ஐடி",
+      "user_name": "பயனர் பெயர்",
+      "subject": "பொருள்",
+      "ticket_no": "டிக்கெட் எண்",
+      "status": "நிலை",
+      "review_status": "மதிப்பாய்வு நிலை",
+      "assigned_to": "ஒதுக்கப்பட்டது",
+      "assigned_to_admin": "நிர்வாகி",
+      "created_at": "உருவாக்கப்பட்டது",
+      "no_records": "ஆதரவு டிக்கெட்டுகள் எதுவும் காணப்படவில்லை",
+      "pending_approval": "அங்கீகாரம் நிலுவையில்",
+      "pending": "நிலுவையில்",
+      "closed": "மூடப்பட்டது",
+      "responded": "பதிலளிக்கப்பட்டது",
+      "approved": "அங்கீகரிக்கப்பட்டது",
+      "escalated": "மேம்படுத்தப்பட்டது",
+      "invalid_export_type": "தவறான ஏற்றுமதி வகை"
+    }
   }
 }

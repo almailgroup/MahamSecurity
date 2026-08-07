@@ -12,6 +12,7 @@ import { Penalty } from "../../models/penaltyModel";
 import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
 import { Salary } from "../../models/salaryModel";
+import { ScheduledTask } from "../../models/scheduledTaskModel";
 import { ExportFormat, UserType, SalaryStatus, PenaltyStatus, NotificationType } from "../../utils/enum";
 import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
 import { sendNotification } from "../notification/notificationController";
@@ -31,6 +32,9 @@ import {
   assertPenaltyAmountWithinSalaryLimit,
   getPenaltySalaryLimit,
 } from "../../utils/helper/penaltySalaryLimitHelper";
+import {
+  applyIncompleteTaskPenaltyOnTask,
+} from "../../utils/helper/incompleteTaskPenaltyHelper";
 
 const resolvePenaltySalaryMonthYear = (penaltyDate: Date, timezone: string) => {
   const zone = resolveAttendanceZone(timezone);
@@ -44,7 +48,7 @@ const resolvePenaltySalaryMonthYear = (penaltyDate: Date, timezone: string) => {
 // POST /penalties
 export const createPenalty = async (req: Request, res: Response) => {
   try {
-    const { guardId, comments, penaltyAmount, inspectionId, date } = req.body;
+    const { guardId, comments, penaltyAmount, inspectionId, date, scheduledTaskId } = req.body;
     const sitePenaltyAmount = penaltyAmount;
     const loggedInUser = req.user;
 
@@ -60,6 +64,7 @@ export const createPenalty = async (req: Request, res: Response) => {
 
     const resolvedCompanyId = await getCompanyId(req);
     const companyTimezone = await getCompanyAttendanceTimezone(String(resolvedCompanyId));
+    const attendanceZone = resolveAttendanceZone(companyTimezone);
     let siteId: any = null;
 
     if (loggedInUser.userType === UserType.SITES) {
@@ -75,12 +80,78 @@ export const createPenalty = async (req: Request, res: Response) => {
       return await prepareErrorResponse(req, res, "guard.guard_not_assigned_to_any_site", StatusCodes.BAD_REQUEST);
     }
 
-    const penaltyDate = date
-      ? normalizeJoinDateToStoredInstant(date, companyTimezone)
-      : normalizeJoinDateToStoredInstant(
-          moment.tz(companyTimezone).format("YYYY-MM-DD"),
-          companyTimezone
+    let linkedScheduledTask: any = null;
+    if (scheduledTaskId) {
+      linkedScheduledTask = await ScheduledTask.findOne({
+        _id: scheduledTaskId,
+        isDeleted: 0,
+        guardId,
+        userType: UserType.GUARD,
+      });
+      if (!linkedScheduledTask) {
+        return await prepareErrorResponse(req, res, "task.Scheduled_Task_Not_found", StatusCodes.NOT_FOUND);
+      }
+
+      // Incomplete-task penalties are stored on the ScheduledTask only — never in the Penalty module.
+      try {
+        const result = await applyIncompleteTaskPenaltyOnTask({
+          scheduledTask: linkedScheduledTask,
+          companyId: String(resolvedCompanyId),
+          decidedBy: String(loggedInUser._id),
+          amount: Number(sitePenaltyAmount),
+          comments: String(comments || "").trim(),
+          timezone: companyTimezone,
+        });
+        return await prepareSuccessResponse(
+          StatusCodes.CREATED,
+          req,
+          res,
+          "penalty.created",
+          {
+            scheduledTaskId: result.scheduledTaskId,
+            incompletePenaltyDecision: 1,
+            incompletePenaltyAmount: result.amount,
+            incompletePenaltyComments: String(comments || "").trim(),
+            storedOnTask: true,
+          }
         );
+      } catch (err: any) {
+        return await prepareErrorResponse(
+          req,
+          res,
+          err?.message || "penalty.already_decided_for_task",
+          err?.statusCode || StatusCodes.BAD_REQUEST
+        );
+      }
+    }
+
+    const penaltyDateYmd = date
+      ? String(date).trim()
+      : moment.tz(attendanceZone).format("YYYY-MM-DD");
+    const selectedDay = moment.tz(penaltyDateYmd, "YYYY-MM-DD", attendanceZone).startOf("day");
+    if (!selectedDay.isValid()) {
+      return await prepareErrorResponse(req, res, "penalty.date_invalid", StatusCodes.BAD_REQUEST);
+    }
+    const today = moment.tz(attendanceZone).startOf("day");
+    const minAllowedDay = moment.tz(attendanceZone).subtract(1, "month").startOf("month");
+    if (selectedDay.isAfter(today, "day")) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "penalty.future_date_not_allowed",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+    if (selectedDay.isBefore(minAllowedDay, "day")) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "penalty.date_out_of_allowed_range",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    const penaltyDate = normalizeJoinDateToStoredInstant(penaltyDateYmd, companyTimezone);
 
     await assertPenaltyAmountWithinSalaryLimit(
       guardId,
@@ -202,7 +273,10 @@ export const getPenalties = async (req: Request, res: Response) => {
     const fromDate = req.query.fromDate as string;
     const toDate = req.query.toDate as string;
 
-    const query: any = {};
+    const query: any = {
+      // Hide legacy task-linked Penalty rows (field removed from schema; may still exist in DB).
+      scheduledTaskId: { $not: { $type: "objectId" } },
+    };
 
     // Apply role-based scoping
     if (loggedInUser.userType === UserType.GUARD) {

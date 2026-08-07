@@ -30,7 +30,7 @@ import {
   resolveAttendanceZone,
 } from "../../utils/helper/attendanceDateHelper";
 import { User } from "../../models/userModel";
-import { NotificationType, UserType, TaskType, TaskStatus, TaskActiveStatus, TaskPriority, TaskApprovedStatus, ExportFormat } from "../../utils/enum";
+import { NotificationType, UserType, TaskType, TaskStatus, TaskActiveStatus, TaskPriority, TaskApprovedStatus, ExportFormat, IncompleteTaskPenaltyDecision } from "../../utils/enum";
 import moment from "moment-timezone";
 import {
   buildTaskDetailExportLabels,
@@ -53,6 +53,7 @@ import {
 } from "../../utils/helper/exportLanguageHelper";
 import { ScheduledTask } from "../../models/scheduledTaskModel";
 import { Scheduling } from "../../models/schedulingModel";
+import { Attendance } from "../../models/attendanceModel";
 import { UserPayload } from "../../utils/interface/user";
 import { createScheduledTask, isGuardUnavailableForTaskOnDate } from "../../cronjobs/taskScheduler";
 import { checkUserPermission, isPermission } from "../../middlewares/userPermission";
@@ -61,7 +62,16 @@ import {
   createNextTaskAttempt,
   currentAttemptHasCompletionEvidence,
   getCurrentTaskAttempt,
+  type TaskAttempt,
 } from "../../utils/helper/taskAttemptHelper";
+import {
+  attachDeadlineAtToScheduledTasks,
+  computeScheduledTaskDeadlineAt,
+  isOpenTaskStatus,
+  isPastDeadline,
+} from "../../utils/helper/taskDeadlineHelper";
+import { attachIncompletePenaltyLockMeta, listIncompleteTaskPenalties } from "../../utils/helper/incompleteTaskPenaltyHelper";
+import { getGuardUserIdsAssignedToSite } from "../../utils/helper/leaveListFilterHelper";
 
 // Helper function to schedule immediate task if needed
 // const scheduleImmediateTaskIfNeeded = async (task: any, isUpdate = false) => {
@@ -1475,7 +1485,12 @@ export const getTaskDetails = async (req: Request, res: Response) => {
     if (guardId) {
       match.guardId = new mongoose.Types.ObjectId(guardId);
     }
-    if (status) {
+    const incompleteFilter = String(status || "").toLowerCase() === "incomplete";
+    if (incompleteFilter) {
+      match.status = {
+        $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED],
+      };
+    } else if (status) {
       match.status = +status;
     }
     if (isApproved) {
@@ -1650,13 +1665,20 @@ export const getTaskDetails = async (req: Request, res: Response) => {
           createdAt: 1,
           taskDocuments: 1,
           scheduledTaskDocuments: 1,
+          incompletePenaltyDecision: 1,
+          incompletePenaltyAmount: 1,
+          incompletePenaltyComments: 1,
+          incompletePenaltyDecidedAt: 1,
         },
       },
       {
         $facet: {
           data: [
             { $sort: { createdAt: -1, startDate: -1, endDate: -1 } },
-            ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
+            // Incomplete is deadline-based; paginate after deadline filter below.
+            ...(!incompleteFilter && page && limit
+              ? [{ $skip: skip }, { $limit: limit }]
+              : []),
           ],
           total: [{ $count: "count" }],
         },
@@ -1665,10 +1687,30 @@ export const getTaskDetails = async (req: Request, res: Response) => {
     if (!result[0]?.data) {
       return prepareErrorResponse(req, res, "task.Task_Not_found", StatusCodes.NOT_FOUND);
     }
-    return await preparePaginationResponse(StatusCodes.OK, req, res, result[0]?.data || [], {
-      total: result[0]?.total[0]?.count || 0,
+
+    let dataWithDeadline = await attachDeadlineAtToScheduledTasks(
+      result[0]?.data || [],
+      companyId
+    );
+    let totalCount = result[0]?.total[0]?.count || 0;
+
+    if (incompleteFilter) {
+      const now = new Date();
+      dataWithDeadline = dataWithDeadline.filter(
+        (row) => isOpenTaskStatus(row.status) && isPastDeadline(row.deadlineAt, now)
+      );
+      totalCount = dataWithDeadline.length;
+      if (page && limit) {
+        dataWithDeadline = dataWithDeadline.slice(skip, skip + limit);
+      }
+    }
+
+    dataWithDeadline = await attachIncompletePenaltyLockMeta(dataWithDeadline, companyId);
+
+    return await preparePaginationResponse(StatusCodes.OK, req, res, dataWithDeadline, {
+      total: totalCount,
       page: page || 1,
-      limit: limit || result[0]?.total[0]?.count || 0,
+      limit: limit || totalCount || 0,
     });
   } catch (error: any) {
     console.log(error);
@@ -1825,11 +1867,8 @@ export const getScheduledTask = async (req: Request, res: Response) => {
     };
 
     if (userType === UserType.SITES) {
-      const siteIdObj = new mongoose.Types.ObjectId(String(userId));
-      match.$or = [
-        { siteId: siteIdObj },
-        { currentSiteId: siteIdObj },
-      ];
+      match.siteId = new mongoose.Types.ObjectId(userId);
+      match.userType = UserType.SITES;
     } else if (userType === UserType.GUARD) {
       match.guardId = new mongoose.Types.ObjectId(userId);
     }
@@ -1846,7 +1885,12 @@ export const getScheduledTask = async (req: Request, res: Response) => {
         };
       }
     }
-    if (status) {
+    const incompleteFilter = String(status || "").toLowerCase() === "incomplete";
+    if (incompleteFilter) {
+      match.status = {
+        $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED],
+      };
+    } else if (status) {
       match.status = +status;
     }
     if (type) {
@@ -2022,17 +2066,38 @@ export const getScheduledTask = async (req: Request, res: Response) => {
         $facet: {
           data: [
             { $sort: { createdAt: -1, startDate: -1, endDate: -1 } },
-            ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
+            ...(!incompleteFilter && page && limit
+              ? [{ $skip: skip }, { $limit: limit }]
+              : []),
           ],
           total: [{ $count: "count" }],
         },
       },
     ]);
 
-    return preparePaginationResponse(StatusCodes.OK, req, res, tasks[0]?.data || [], {
-      total: tasks[0]?.total[0]?.count || 0,
+    let dataWithDeadline = await attachDeadlineAtToScheduledTasks(
+      tasks[0]?.data || [],
+      companyId
+    );
+    let totalCount = tasks[0]?.total[0]?.count || 0;
+
+    if (incompleteFilter) {
+      const now = new Date();
+      dataWithDeadline = dataWithDeadline.filter(
+        (row) => isOpenTaskStatus(row.status) && isPastDeadline(row.deadlineAt, now)
+      );
+      totalCount = dataWithDeadline.length;
+      if (page && limit) {
+        dataWithDeadline = dataWithDeadline.slice(skip, skip + limit);
+      }
+    }
+
+    dataWithDeadline = await attachIncompletePenaltyLockMeta(dataWithDeadline, companyId);
+
+    return preparePaginationResponse(StatusCodes.OK, req, res, dataWithDeadline, {
+      total: totalCount,
       page: page || 1,
-      limit: limit || tasks[0]?.total[0]?.count || 0,
+      limit: limit || totalCount || 0,
     });
   } catch (error: any) {
     return prepareErrorResponse(
@@ -2076,6 +2141,44 @@ export const updateTask = async (req: Request, res: Response) => {
     }
 
     const currentAttempt = getCurrentTaskAttempt(task);
+
+    // Guard-only: must be checked in at API call time (company TZ), and cannot keep/set Pending status.
+    if (userType === UserType.GUARD) {
+      const companyIdForAttendance: any =
+        task?.guardId?.companyId?.toString() || (await getCompanyId(req));
+      const companyAttendanceTz = await getCompanyAttendanceTimezone(String(companyIdForAttendance));
+      const attendanceZone = resolveAttendanceZone(companyAttendanceTz);
+      const apiCallTime = moment.tz(attendanceZone).toDate();
+
+      const activeAttendance = await Attendance.findOne({
+        userId,
+        isDeleted: 0,
+        autoCheckedOut: false,
+        checkIn: { $lte: apiCallTime },
+        checkOut: null,
+      }).select("_id");
+
+      if (!activeAttendance) {
+        return prepareErrorResponse(req, res, "task.guard_must_check_in", StatusCodes.BAD_REQUEST);
+      }
+
+      if (status === TaskStatus.PENDING) {
+        return prepareErrorResponse(req, res, "task.Cannot_revert_to_pending", StatusCodes.BAD_REQUEST);
+      }
+
+      if (
+        currentAttempt.status === TaskStatus.PENDING &&
+        (status === undefined || status === null || status === TaskStatus.PENDING)
+      ) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "task.cannot_update_while_pending",
+          StatusCodes.BAD_REQUEST
+        );
+      }
+    }
+
     let eventDocuments: string[] = [];
     const eventStatus = (status ?? currentAttempt.status) as TaskStatus;
 
@@ -2085,6 +2188,23 @@ export const updateTask = async (req: Request, res: Response) => {
       }
       if (currentAttempt.status === TaskStatus.COMPLETED && (status === TaskStatus.PENDING || status === TaskStatus.IN_PROGRESS)) {
         return prepareErrorResponse(req, res, "task.Cannot_revert_from_completed", StatusCodes.BAD_REQUEST);
+      }
+      if (status === TaskStatus.COMPLETED && isOpenTaskStatus(currentAttempt.status)) {
+        const companyIdForDeadline: any =
+          task?.guardId?.companyId?.toString() ||
+          task?.siteId?.companyId?.toString() ||
+          (await getCompanyId(req));
+        if (companyIdForDeadline) {
+          const deadlineAt = await computeScheduledTaskDeadlineAt(task, companyIdForDeadline);
+          if (isPastDeadline(deadlineAt)) {
+            return prepareErrorResponse(
+              req,
+              res,
+              "task.cannot_complete_past_deadline",
+              StatusCodes.BAD_REQUEST
+            );
+          }
+        }
       }
       // const companyId = task?.guardId?.companyId?.toString() || task?.siteId?.companyId?.toString();
       // const taskTitle = task?.taskId?.title;
@@ -2414,9 +2534,11 @@ export const deleteScheduledTask = async (req: Request, res: Response) => {
 
 export const approveScheduledTask = async (req: Request, res: Response) => {
   try {
-    const { _id: userId } = req.user as UserPayload;
+    const { _id: userId, userType: actorUserType } = req.user as UserPayload;
     const { scheduledTaskId, isApproved } = req.body;
-
+    const rescheduleReason = String(req.body.rescheduleReason || "").trim();
+    const rescheduleDateYmd = String(req.body.rescheduleDate || "").trim();
+    const isReschedule = !!rescheduleReason;
 
     const scheduledTask: any = await ScheduledTask.findOne({
       _id: scheduledTaskId,
@@ -2427,24 +2549,79 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "task.Scheduled_Task_Not_found", StatusCodes.NOT_FOUND);
     }
 
-    if (scheduledTask.taskId.createdBy.toString() !== userId.toString()) {
+    const isCreator = scheduledTask.taskId.createdBy.toString() === userId.toString();
+    const companyId: any = await getCompanyId(req);
+    const companyAttendanceTz = await getCompanyAttendanceTimezone(String(companyId));
+    const attendanceZone = resolveAttendanceZone(companyAttendanceTz);
+    const currentAttempt: TaskAttempt = getCurrentTaskAttempt(scheduledTask);
+    const deadlineAt = await computeScheduledTaskDeadlineAt(scheduledTask, companyId, {
+      timezone: attendanceZone,
+    });
+    const isIncompleteOpen =
+      isOpenTaskStatus(currentAttempt.status) && isPastDeadline(deadlineAt);
+
+    const canIncompleteSiteAction =
+      isIncompleteOpen &&
+      scheduledTask.userType === UserType.SITES &&
+      [UserType.COMPANY, UserType.SUPERVISOR, UserType.SUB_ADMIN].includes(actorUserType);
+
+    const canIncompleteGuardAction =
+      isIncompleteOpen &&
+      scheduledTask.userType === UserType.GUARD &&
+      [UserType.COMPANY, UserType.SUPERVISOR, UserType.SUB_ADMIN, UserType.SITES].includes(
+        actorUserType
+      );
+
+    if (!isCreator && !(canIncompleteGuardAction || canIncompleteSiteAction)) {
       return prepareErrorResponse(req, res, "task.only_creator_can_approve", StatusCodes.FORBIDDEN);
     }
 
-    if (scheduledTask.isApproved !== TaskApprovedStatus.PENDING) {
-      return prepareErrorResponse(req, res, "task.task_already_approved_rejected", StatusCodes.BAD_REQUEST);
-    }
+    if (isReschedule) {
+      const canRescheduleCompleted =
+        currentAttempt.status === TaskStatus.COMPLETED &&
+        scheduledTask.isApproved === TaskApprovedStatus.PENDING &&
+        isCreator;
+      if (!canRescheduleCompleted && !(canIncompleteGuardAction || canIncompleteSiteAction)) {
+        return prepareErrorResponse(req, res, "task.cannot_reschedule_task", StatusCodes.BAD_REQUEST);
+      }
 
-    const currentAttempt = getCurrentTaskAttempt(scheduledTask);
+      if (!rescheduleDateYmd) {
+        return prepareErrorResponse(req, res, "task.reschedule_date_required", StatusCodes.BAD_REQUEST);
+      }
 
-    if (currentAttempt.status === TaskStatus.COMPLETED) {
+      const todayKey = calendarDateKeyInZone(new Date(), attendanceZone);
+      if (rescheduleDateYmd < todayKey) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "task.reschedule_date_cannot_be_past",
+          StatusCodes.BAD_REQUEST
+        );
+      }
+
+      createNextTaskAttempt(scheduledTask, rescheduleReason);
+      scheduledTask.startDate = normalizeJoinDateToStoredInstant(rescheduleDateYmd, companyAttendanceTz);
+      scheduledTask.endDate = normalizeCompanyLocalDayEndToStoredInstant(
+        rescheduleDateYmd,
+        companyAttendanceTz
+      );
+    } else if (currentAttempt.status === TaskStatus.COMPLETED) {
+      if (!isCreator) {
+        return prepareErrorResponse(req, res, "task.only_creator_can_approve", StatusCodes.FORBIDDEN);
+      }
+      if (scheduledTask.isApproved !== TaskApprovedStatus.PENDING) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "task.task_already_approved_rejected",
+          StatusCodes.BAD_REQUEST
+        );
+      }
       if (isApproved === TaskApprovedStatus.APPROVED) {
         scheduledTask.isApproved = TaskApprovedStatus.APPROVED;
         scheduledTask.approvedAt = new Date();
-      } else if (isApproved === TaskApprovedStatus.PENDING && req.body.rescheduleReason?.trim()) {
-        createNextTaskAttempt(scheduledTask, req.body.rescheduleReason.trim());
       } else {
-        return prepareErrorResponse(req, res, "task.reschedule_reason_required", StatusCodes.BAD_REQUEST);
+        return prepareErrorResponse(req, res, "task.status_invalid", StatusCodes.BAD_REQUEST);
       }
     } else {
       return prepareErrorResponse(req, res, "task.not_completed_cannot_approve", StatusCodes.BAD_REQUEST);
@@ -2452,9 +2629,9 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
 
     await scheduledTask.save();
 
-    const notificationType = isApproved === TaskApprovedStatus.APPROVED
-      ? NotificationType.TASK_APPROVED
-      : NotificationType.TASK_RESCHEDULED;
+    const notificationType = isReschedule
+      ? NotificationType.TASK_RESCHEDULED
+      : NotificationType.TASK_APPROVED;
     const recipientId = scheduledTask.userType === UserType.SITES ? scheduledTask.siteId : scheduledTask.guardId;
 
     if (recipientId) {
@@ -2467,7 +2644,12 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
       });
     }
 
-    return prepareSuccessResponse(StatusCodes.OK, req, res, "task.scheduled_task_approved");
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      isReschedule ? "task.scheduled_task_rescheduled" : "task.scheduled_task_approved"
+    );
   } catch (error: any) {
     return prepareErrorResponse(
       req,
@@ -2547,6 +2729,7 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
 
     const reqUser = (req as any).user;
     if (reqUser?.userType === UserType.SITES) {
+      matchCondition.userType = UserType.GUARD;
       const siteIdObj = new mongoose.Types.ObjectId(reqUser.id);
       matchCondition.$or = [
         { siteId: siteIdObj },
@@ -3019,6 +3202,7 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
       isDeleted: 0,
     };
     if (currentUser?.userType === UserType.SITES) {
+      match.userType = UserType.GUARD;
       const siteIdObj = new mongoose.Types.ObjectId(currentUser.id);
       match.$or = [
         { siteId: siteIdObj },
@@ -3283,6 +3467,65 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
 };
 
 
+/**
+ * Penalties page — Task Penalties tab.
+ * Lists incomplete-task penalty decisions stored on ScheduledTask (not Penalty model).
+ */
+export const getIncompleteTaskPenaltyList = async (req: Request, res: Response) => {
+  try {
+    const { _id: userId, userType } = req.user as UserPayload;
+    const companyId: any = await getCompanyId(req);
+    const companyAttendanceTz = await getCompanyAttendanceTimezone(String(companyId));
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 10;
+    const search = (req.query.search as string) || "";
+    const decisionRaw = req.query.decision as string;
+    const startDate = req.query.startDate as string;
+    const endDate = req.query.endDate as string;
+
+    let decision: number | null = null;
+    if (decisionRaw != null && String(decisionRaw).trim() !== "" && String(decisionRaw).toLowerCase() !== "all") {
+      const n = Number(decisionRaw);
+      if (
+        n === IncompleteTaskPenaltyDecision.APPLIED ||
+        n === IncompleteTaskPenaltyDecision.WAIVED
+      ) {
+        decision = n;
+      }
+    }
+
+    let guardIds: Array<string | mongoose.Types.ObjectId> | null = null;
+    if (userType === UserType.SITES) {
+      guardIds = await getGuardUserIdsAssignedToSite(userId, companyId);
+    }
+
+    const { data, total } = await listIncompleteTaskPenalties({
+      companyId,
+      guardIds,
+      page,
+      limit,
+      search,
+      decision,
+      startDate,
+      endDate,
+      timezone: companyAttendanceTz,
+    });
+
+    return await preparePaginationResponse(StatusCodes.OK, req, res, data, {
+      total,
+      page,
+      limit,
+    });
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 export default {
   createAndUpdateTask,
   getTask,
@@ -3297,4 +3540,5 @@ export default {
   updateTaskActiveStatus,
   exportTaskSummary,
   exportScheduledTaskDetail,
+  getIncompleteTaskPenaltyList,
 };

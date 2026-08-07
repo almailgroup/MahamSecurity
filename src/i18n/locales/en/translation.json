@@ -123,6 +123,7 @@
     "account_delete_request_already_deleted": "Account delete request has already been deleted.",
     "you_are_not_authorized_to_delete_this_request": "You are not authorized to delete this request.",
     "company_already_acted_cannot_delete_request": "Company has already taken action on this request. You cannot delete it now.",
+    "company_already_acted_cannot_change": "Company has already taken action on this request. You cannot change it now.",
     "you_are_not_authorized": "You are not authorized"
   },
   "validation": {
@@ -1363,7 +1364,8 @@
     "salary_already_released": "Salary record already released for this month, update skipped.",
     "manual_entry_pending_error": "There is a pending manual entry request for this month. Please resolve it before releasing salary.",
     "attendance_approval_pending_error": "There is a pending attendance approval for this month. Please resolve it before releasing salary.",
-    "penalty_pending_error": "There is a pending penalty for this month. Please resolve it before releasing salary."
+    "penalty_pending_error": "There is a pending penalty for this month. Please resolve it before releasing salary.",
+    "incomplete_task_penalty_pending_error": "There are incomplete tasks without a penalty decision for this month. Please apply or skip penalty before releasing salary."
   },
   "note": {
     "title_required": "Title is required.",
@@ -1614,6 +1616,13 @@
     "reschedule_reason_required": "Rescheduled reason is required.",
     "reschedule_reason_too_short": "Rescheduled reason must be at least 10 characters long.",
     "reschedule_reason_too_long": "Rescheduled reason cannot exceed 250 characters.",
+    "reschedule_date_required": "Reschedule date is required.",
+    "reschedule_date_invalid": "Reschedule date is invalid.",
+    "reschedule_date_cannot_be_past": "Reschedule date cannot be in the past.",
+    "cannot_complete_past_deadline": "This task is past its deadline and can no longer be completed. Please reschedule or create a new task.",
+    "cannot_reschedule_task": "This task cannot be rescheduled in its current state.",
+    "guard_must_check_in": "You must check in before updating this task.",
+    "cannot_update_while_pending": "Change the status from Pending before updating the task.",
     "notes_required": "Notes is required.",
     "notes_min": "Notes must be at least 2 characters long.",
     "notes_max": "Notes cannot exceed 255 characters.",
@@ -1710,7 +1719,8 @@
     "Type_invalid": "Type must be a valid number.",
     "Type_positive": "Type must be greater than 0.",
     "Type_required": "Type is required!",
-    "Invalid_permission_ids": "Invalid permission Ids."
+    "Invalid_permission_ids": "Invalid permission Ids.",
+    "module_access_denied": "You do not have the required permissions to access this module."
   },
   "role": {
     "roleId_required": "Role id is required.",
@@ -1768,7 +1778,22 @@
     "name_only_letters": "Name must only include alphabetic characters.",
     "role_already_in_use_status": "This role is currently in use and cannot be inactivated.",
     "role_inactive": "Your role is inactive.",
-    "Role_templates_retrieved": "Role templates retrieved successfully."
+    "Role_templates_retrieved": "Role templates retrieved successfully.",
+    "roleCode_required": "Role code is required.",
+    "roleCode_max": "Role code cannot exceed 50 characters.",
+    "roleCode_invalid": "Role code must start with a letter and contain only uppercase letters, numbers, and underscores.",
+    "roleCode_already_exists": "A role template with this role code already exists.",
+    "defaultName_required": "Default name is required.",
+    "defaultName_max": "Default name cannot exceed 100 characters.",
+    "role_template_not_found": "Role template not found.",
+    "role_template_id_required": "Role template ID is required.",
+    "role_template_created": "Role template created successfully.",
+    "role_template_updated": "Role template updated successfully.",
+    "role_template_deleted": "Role template deleted successfully.",
+    "role_template_in_use": "This role template is in use and cannot be deleted.",
+    "role_template_activated_successfully": "Role template activated successfully.",
+    "role_template_deactivated_successfully": "Role template deactivated successfully.",
+    "role_template_code_in_use": "This role template code is in use and cannot be changed."
   },
   "dashboard": {
     "Data_fetched_successfully": "Admin Dashboard data fetched successfully",
@@ -1777,6 +1802,32 @@
     "Dashboard_Data_fetched_successfully": "Dashboard data fetched successfully"
   },
   "complain": {
+    "export": {
+      "report_title": "Complain List Report",
+      "guard_report_title": "Employee Complain List Report",
+      "site_report_title": "Site Complain List Report",
+      "date_range_from_till": "from {{from}} to {{to}}",
+      "all_time": "(All Time)",
+      "generated_on": "Report generated on: {{datetime}}",
+      "total_records": "Total records: {{count}}",
+      "id": "ID",
+      "employee": "Employee / Site",
+      "subject": "Subject",
+      "description": "Description",
+      "assigned_to": "Assigned To",
+      "review_status": "Review Status",
+      "status": "Status",
+      "created_at": "Created At",
+      "no_records": "No complaints found",
+      "invalid_export_type": "Invalid export type."
+    },
+    "pending": "Pending",
+    "in_progress": "In Progress",
+    "resolved": "Resolved",
+    "closed": "Closed",
+    "approved": "Approved",
+    "escalated": "Escalated",
+    "company": "Company",
     "subject_name_required": "Subject name is required.",
     "subject_name_string": "Subject name must be a string.",
     "subject_name_max": "Subject name cannot exceed 50 characters.",
@@ -2026,7 +2077,7 @@
     "guard_id_invalid": "Invalid Employee ID.",
     "comments_required": "Comments are mandatory.",
     "comments_min_length": "Comments must be at least 5 characters.",
-    "amount_must_be_positive": "Penalty amount must be greater than or equal to 0.",
+    "amount_must_be_positive": "Penalty amount must be greater than 0.",
     "amount_max": "Penalty amount cannot exceed 99999.99.",
     "inspection_id_invalid": "Invalid Inspection ID.",
     "invalid_status": "Status must be APPROVED or REJECTED.",
@@ -2038,8 +2089,16 @@
     "list_retrieved": "Penalties list retrieved successfully.",
     "details_retrieved": "Penalty details retrieved successfully.",
     "cannot_review_released_salary": "Cannot approve penalty, the salary for the applicable month and year is already released.",
+    "already_applied_for_task": "A penalty has already been applied for this task.",
+    "already_decided_for_task": "Penalty decision is already saved for this incomplete task.",
+    "only_guard_incomplete_task": "Penalty for incomplete tasks applies only to employee tasks.",
+    "task_not_incomplete": "Penalty can only be applied on incomplete tasks.",
+    "scheduled_task_id_invalid": "Invalid scheduled task ID.",
+    "incomplete_decisions_saved": "Incomplete task penalty decisions saved successfully.",
+    "incomplete_tasks_retrieved": "Incomplete tasks for salary release retrieved successfully.",
     "date_invalid": "Invalid penalty date.",
     "future_date_not_allowed": "Future date is not allowed.",
+    "date_out_of_allowed_range": "Penalty date must be within the current or previous month.",
     "salary_required": "Please add salary details first before taking a penalty action.",
     "amount_exceeds_daily_salary": "Penalty amount cannot exceed one-day salary.",
     "salary_limit_retrieved": "Penalty salary limit retrieved successfully.",
@@ -2080,5 +2139,31 @@
     "Policy_not_found": "Policy template not found.",
     "Policy_code_already_exists": "Policy code already exists.",
     "Policy_id_required": "Policy template ID is required."
+  },
+  "ticket": {
+    "export": {
+      "report_title": "Support Ticket Report",
+      "date_range_from_till": "from {{from}} to {{to}}",
+      "all_time": "(All Time)",
+      "generated_on": "Report generated on: {{datetime}}",
+      "total_records": "Total records: {{count}}",
+      "id": "ID",
+      "user_name": "User Name",
+      "subject": "Subject",
+      "ticket_no": "Ticket No",
+      "status": "Status",
+      "review_status": "Review Status",
+      "assigned_to": "Assigned To",
+      "assigned_to_admin": "Admin",
+      "created_at": "Created At",
+      "no_records": "No support tickets found",
+      "pending_approval": "Pending Approval",
+      "pending": "Pending",
+      "closed": "Closed",
+      "responded": "Responded",
+      "approved": "Approved",
+      "escalated": "Escalated",
+      "invalid_export_type": "Invalid export type"
+    }
   }
 }

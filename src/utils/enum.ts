@@ -398,6 +398,12 @@ export enum PenaltyStatus {
   REJECTED = 3,
 }
 
+/** Decision for incomplete guard task penalty (salary-release / incomplete actions). */
+export enum IncompleteTaskPenaltyDecision {
+  APPLIED = 1,
+  WAIVED = 2,
+}
+
 export enum ExportFormat {
   EXCEL = 1,
   PDF = 2,

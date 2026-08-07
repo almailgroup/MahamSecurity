@@ -123,6 +123,7 @@
     "account_delete_request_already_deleted": "اکاؤنٹ حذف کرنے کی درخواست پہلے ہی مٹائی جا چکی ہے۔",
     "you_are_not_authorized_to_delete_this_request": "آپ کو یہ درخواست حذف کرنے کی اجازت نہیں ہے۔",
     "company_already_acted_cannot_delete_request": "کمپنی نے اس درخواست پر پہلے ہی کارروائی کر لی ہے۔ آپ اب اسے حذف نہیں کر سکتے۔",
+    "company_already_acted_cannot_change": "کمپنی نے اس درخواست پر پہلے ہی کارروائی کر لی ہے۔ آپ اب اسے تبدیل نہیں کر سکتے۔",
     "you_are_not_authorized": "آپ مجاز نہیں ہیں"
   },
   "validation": {
@@ -1363,7 +1364,8 @@
     "salary_already_released": "اس مہینے کے لیے تنخواہ کا ریکارڈ پہلے ہی جاری ہو چکا ہے، اپ ڈیٹ کو چھوڑ دیا گیا۔",
     "manual_entry_pending_error": "اس مہینے کے لیے ایک زیر التواء دستی انٹری درخواست ہے۔ تنخواہ جاری کرنے سے پہلے براہ کرم اسے حل کریں۔",
     "attendance_approval_pending_error": "اس مہینے کے لیے ایک زیر التواء حاضری کی منظوری ہے۔ تنخواہ جاری کرنے سے پہلے براہ کرم اسے حل کریں۔",
-    "penalty_pending_error": "اس مہینے کے لیے ایک زیر التواء جرمانہ ہے۔ تنخواہ جاری کرنے سے پہلے براہ کرم اسے حل کریں۔"
+    "penalty_pending_error": "اس مہینے کے لیے ایک زیر التواء جرمانہ ہے۔ تنخواہ جاری کرنے سے پہلے براہ کرم اسے حل کریں۔",
+    "incomplete_task_penalty_pending_error": "اس مہینے کے لیے بغیر جرمانہ فیصلے کے نامکمل ٹاسک موجود ہیں۔ تنخواہ جاری کرنے سے پہلے جرمانہ لگائیں یا نظرانداز کریں۔"
   },
   "note": {
     "title_required": "عنوان درکار ہے۔",
@@ -1614,6 +1616,13 @@
     "reschedule_reason_required": "دوبارہ شیڈول کرنے کی وجہ درکار ہے۔",
     "reschedule_reason_too_short": "دوبارہ شیڈول کی وجہ کم از کم 10 حروف پر مشتمل ہونی چاہیے۔",
     "reschedule_reason_too_long": "دوبارہ شیڈول کی وجہ 250 حروف سے زیادہ نہیں ہو سکتی۔",
+    "reschedule_date_required": "دوبارہ شیڈول کی تاریخ درکار ہے۔",
+    "reschedule_date_invalid": "دوبارہ شیڈول کی تاریخ غیر درست ہے۔",
+    "reschedule_date_cannot_be_past": "دوبارہ شیڈول کی تاریخ ماضی میں نہیں ہو سکتی۔",
+    "cannot_complete_past_deadline": "اس ٹاسک کی آخری تاریخ گزر چکی ہے اور اب اسے مکمل نہیں کیا جا سکتا۔ براہ کرم دوبارہ شیڈول کریں یا نیا ٹاسک بنائیں۔",
+    "cannot_reschedule_task": "موجودہ حالت میں اس ٹاسک کو دوبارہ شیڈول نہیں کیا جا سکتا۔",
+    "guard_must_check_in": "اس ٹاسک کو اپ ڈیٹ کرنے سے پہلے آپ کو چیک ان کرنا ہوگا۔",
+    "cannot_update_while_pending": "ٹاسک اپ ڈیٹ کرنے سے پہلے اسٹیٹس کو پینڈنگ سے تبدیل کریں۔",
     "notes_required": "نوٹس درکار ہیں۔",
     "notes_min": "نوٹس کم از کم 2 حروف کے ہونے چاہئیں",
     "notes_max": "نوٹس 255 حروف سے زیادہ نہیں ہو سکتے",
@@ -1710,7 +1719,8 @@
     "Type_invalid": "قسم ایک درست نمبر ہونی چاہیے۔",
     "Type_positive": "قسم 0 سے زیادہ ہونی چاہیے۔",
     "Type_required": "قسم درکار ہے!",
-    "Invalid_permission_ids": "اجازت نامے کی غلط شناخت۔"
+    "Invalid_permission_ids": "اجازت نامے کی غلط شناخت۔",
+    "module_access_denied": "آپ کے پاس اس ماڈیول تک رسائی کے لیے مطلوبہ اجازتیں نہیں ہیں۔"
   },
   "role": {
     "roleId_required": "کردار کی شناخت درکار ہے۔",
@@ -1768,7 +1778,22 @@
     "name_only_letters": "نام میں صرف حروف تہجی کے حروف شامل ہونے چاہئیں۔",
     "role_already_in_use_status": "یہ کردار فی الحال استعمال میں ہے اور اسے غیر فعال نہیں کیا جا سکتا۔",
     "role_inactive": "آپ کا کردار غیر فعال ہے۔",
-    "Role_templates_retrieved": "کردار کے سانچے کامیابی سے حاصل ہو گئے۔"
+    "Role_templates_retrieved": "کردار کے سانچے کامیابی سے حاصل ہو گئے۔",
+    "roleCode_required": "کردار کوڈ ضروری ہے۔",
+    "roleCode_max": "کردار کوڈ 50 حروف سے زیادہ نہیں ہو سکتا۔",
+    "roleCode_invalid": "کردار کوڈ حرف سے شروع ہونا چاہیے اور صرف بڑے حروف، نمبرز اور انڈر اسکور پر مشتمل ہو سکتا ہے۔",
+    "roleCode_already_exists": "اس کردار کوڈ والا سانچہ پہلے سے موجود ہے۔",
+    "defaultName_required": "ڈیفالٹ نام ضروری ہے۔",
+    "defaultName_max": "ڈیفالٹ نام 100 حروف سے زیادہ نہیں ہو سکتا۔",
+    "role_template_not_found": "کردار سانچہ نہیں ملا۔",
+    "role_template_id_required": "کردار سانچہ آئی ڈی ضروری ہے۔",
+    "role_template_created": "کردار سانچہ کامیابی سے بنایا گیا۔",
+    "role_template_updated": "کردار سانچہ کامیابی سے اپڈیٹ کیا گیا۔",
+    "role_template_deleted": "کردار سانچہ کامیابی سے حذف کیا گیا۔",
+    "role_template_in_use": "یہ کردار سانچہ استعمال میں ہے اور حذف نہیں کیا جا سکتا۔",
+    "role_template_activated_successfully": "کردار سانچہ کامیابی سے فعال کیا گیا۔",
+    "role_template_deactivated_successfully": "کردار سانچہ کامیابی سے غیر فعال کیا گیا۔",
+    "role_template_code_in_use": "یہ کردار سانچہ کوڈ استعمال میں ہے اور تبدیل نہیں کیا جا سکتا۔"
   },
   "dashboard": {
     "Data_fetched_successfully": "ایڈمن ڈیش بورڈ ڈیٹا کامیابی سے حاصل کیا گیا۔",
@@ -1777,6 +1802,32 @@
     "Dashboard_Data_fetched_successfully": "ڈیش بورڈ ڈیٹا کامیابی سے حاصل کیا گیا۔"
   },
   "complain": {
+    "export": {
+      "report_title": "شکایات کی فہرست رپورٹ",
+      "guard_report_title": "ملازم شکایات کی فہرست رپورٹ",
+      "site_report_title": "سائٹ شکایات کی فہرست رپورٹ",
+      "date_range_from_till": "{{from}} سے {{to}} تک",
+      "all_time": "(تمام وقت)",
+      "generated_on": "رپورٹ تیار کی گئی: {{datetime}}",
+      "total_records": "کل ریکارڈز: {{count}}",
+      "id": "آئی ڈی",
+      "employee": "ملازم / سائٹ",
+      "subject": "موضوع",
+      "description": "تفصیل",
+      "assigned_to": "تفویض کردہ",
+      "review_status": "جائزہ کی صورتحال",
+      "status": "صورتحال",
+      "created_at": "بنانے کی تاریخ",
+      "no_records": "کوئی شکایت نہیں ملی",
+      "invalid_export_type": "غلط ایکسپورٹ قسم۔"
+    },
+    "pending": "زیر التواء",
+    "in_progress": "جاری ہے",
+    "resolved": "حل ہو گئی",
+    "closed": "بند",
+    "approved": "منظور",
+    "escalated": "ایسکلیٹڈ",
+    "company": "کمپنی",
     "subject_name_required": "مضمون کا نام درکار ہے۔",
     "subject_name_string": "موضوع کا نام ایک تار ہونا چاہیے۔",
     "subject_name_max": "مضمون کا نام 50 حروف سے زیادہ نہیں ہو سکتا۔",
@@ -2021,7 +2072,7 @@
     "guard_id_invalid": "غیر درست ملازم آئی ڈی۔",
     "comments_required": "تبصرے لازمی ہیں۔",
     "comments_min_length": "تبصرے کم سے کم 5 حروف کا ہونا ضروری ہے۔",
-    "amount_must_be_positive": "جرمانے کی رقم 0 یا اس سے زیادہ ہونی چاہیے۔",
+    "amount_must_be_positive": "جرمانے کی رقم 0 سے زیادہ ہونی چاہیے۔",
     "amount_max": "جرمانے کی رقم 99999.99 سے زیادہ نہیں ہو سکتی۔",
     "inspection_id_invalid": "غیر درست معائنہ آئی ڈی۔",
     "invalid_status": "حیثیت APPROVED یا REJECTED ہونی چاہیے۔",
@@ -2033,8 +2084,16 @@
     "list_retrieved": "جرمانے کی فہرست کامیابی سے حاصل کر لی گئی۔",
     "details_retrieved": "جرمانے کی تفصیلات کامیابی سے حاصل کر لی گئیں۔",
     "cannot_review_released_salary": "جرمانہ منظور نہیں کیا جا سکتا، متعلقہ مہینے اور سال کی تنخواہ پہلے ہی جاری ہو چکی ہے۔",
+    "already_applied_for_task": "اس ٹاسک پر جرمانہ پہلے ہی عائد کیا جا چکا ہے۔",
+    "already_decided_for_task": "اس نامکمل ٹاسک کے لیے جرمانہ فیصلہ پہلے ہی محفوظ ہو چکا ہے۔",
+    "only_guard_incomplete_task": "نامکمل ٹاسک کا جرمانہ صرف ملازم کے ٹاسکس پر لاگو ہوتا ہے۔",
+    "task_not_incomplete": "جرمانہ صرف نامکمل ٹاسکس پر عائد کیا جا سکتا ہے۔",
+    "scheduled_task_id_invalid": "غیر درست شیڈول شدہ ٹاسک آئی ڈی۔",
+    "incomplete_decisions_saved": "نامکمل ٹاسک کے جرمانہ فیصلے کامیابی سے محفوظ ہو گئے۔",
+    "incomplete_tasks_retrieved": "تنخواہ جاری کرنے کے لیے نامکمل ٹاسک کامیابی سے حاصل ہو گئے۔",
     "date_invalid": "جرمانے کی تاریخ غیر درست ہے۔",
     "future_date_not_allowed": "مستقبل کی تاریخ کی اجازت نہیں ہے۔",
+    "date_out_of_allowed_range": "جرمانے کی تاریخ موجودہ یا پچھلے مہینے کے اندر ہونی چاہیے۔",
     "export": {
       "report_title": "جرمانوں کی فہرست رپورٹ",
       "date_range_from_till": "{{from}} سے {{to}} تک",
@@ -2075,5 +2134,31 @@
     "Policy_not_found": "پالیسی ٹیمپلیٹ نہیں ملا۔",
     "Policy_code_already_exists": "پالیسی کوڈ پہلے سے موجود ہے۔",
     "Policy_id_required": "پالیسی ٹیمپلیٹ کی شناخت درکار ہے۔"
+  },
+  "ticket": {
+    "export": {
+      "report_title": "سپورٹ ٹکٹ رپورٹ",
+      "date_range_from_till": "{{from}} سے {{to}} تک",
+      "all_time": "(تمام وقت)",
+      "generated_on": "رپورٹ تیار کی گئی: {{datetime}}",
+      "total_records": "کل ریکارڈز: {{count}}",
+      "id": "آئی ڈی",
+      "user_name": "صارف کا نام",
+      "subject": "موضوع",
+      "ticket_no": "ٹکٹ نمبر",
+      "status": "حالت",
+      "review_status": "جائزہ کی حیثیت",
+      "assigned_to": "تفویض شدہ",
+      "assigned_to_admin": "ایڈمن",
+      "created_at": "بنایا گیا",
+      "no_records": "کوئی سپورٹ ٹکٹ نہیں ملا",
+      "pending_approval": "منظوری زیر التواء",
+      "pending": "زیر التواء",
+      "closed": "بند",
+      "responded": "جواب دیا گیا",
+      "approved": "منظور شدہ",
+      "escalated": "ایسکلیٹڈ",
+      "invalid_export_type": "غیر درست ایکسپورٹ قسم"
+    }
   }
 }

@@ -50,7 +50,7 @@ const taskRoutesArray: RouteProps[] = [
         path: "/schedule-task-details",
         handler: taskController.getScheduleTaskDetails,
         middleware: [
-            JwtAuth([ UserType.GUARD])
+            JwtAuth([ UserType.GUARD, UserType.SITES]),
         ],
     },
     {
@@ -103,6 +103,15 @@ const taskRoutesArray: RouteProps[] = [
         path: "/export-scheduled-task-detail",
         handler: taskController.exportScheduledTaskDetail,
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
+    },
+    {
+        method: "get",
+        path: "/incomplete-task-penalties",
+        handler: taskController.getIncompleteTaskPenaltyList,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["penalty_list"] }),
+        ],
     },
 ];
 
