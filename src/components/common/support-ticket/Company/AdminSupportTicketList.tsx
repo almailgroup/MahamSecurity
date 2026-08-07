@@ -21,7 +21,9 @@ import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import DatePickerRange from "@/components/ui/DatePicker";
 import SupportTicketHistoryModal from "@/modals/SupportTicketHistoryModal";
-
+import { getTicketAssignedToLabel } from "@/helpers/supportTicketHelper";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
+import { ToggleableTitle } from "@/components/common/ToggleableTitle";
 
 const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
@@ -122,17 +124,25 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
         {
             accessorKey: "subject",
             header: t("ticket.subject"),
-            cell: ({ getValue }) => {
-                const value = getValue() as string;
-                const truncated = value.length > 30 ? value.slice(0, 30) + "..." : value;
-                return <div title={value}>{truncated}</div>;
-            },
+            cell: ({ getValue }) => <ToggleableTitle title={(getValue() as string) || ""} t={t} />,
         },
         {
             accessorKey: "ticketNo",
             header: t("ticket.ticket_no"),
         },
-
+        {
+            accessorKey: "assignedTo",
+            header: t("ticket.assigned_to"),
+            cell: ({ row }) => (
+                <TableTruncatedCell
+                    value={getTicketAssignedToLabel(
+                        row.original,
+                        t("ticket.assigned_to_admin"),
+                        true
+                    )}
+                />
+            ),
+        },
         {
             accessorKey: "status",
             header: t("general_module.status"),
@@ -158,10 +168,9 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
         },
     ];
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
-    const isSupervisorWithPermissions =
-        [UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("supervisor_support_ticket_view_chat");
+    const isSupervisor = [UserType.SUPERVISOR].includes(adminData.userType);
     {
-        (isCompany || isSupervisorWithPermissions) &&
+        (isCompany || isSupervisor) &&
             columns.push({
                 id: "actions",
                 header: t("general_module.action"),
@@ -265,16 +274,12 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                     </>
                 }
                 headerActions={
-                    <>
-                        {([UserType.COMPANY].includes(adminData.userType) ||
-                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                permissions.includes("supervisor_support_ticket_add"))) && (
-                                <Button type="button" onClick={() => setOpenModal(true)}>
-                                    <Plus className="mr-2 h-4 w-4" />
-                                    {t("ticket.ticket_create")}
-                                </Button>
-                            )}
-                    </>
+                    [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType) && (
+                        <Button type="button" onClick={() => setOpenModal(true)}>
+                            <Plus className="mr-2 h-4 w-4" />
+                            {t("ticket.ticket_create")}
+                        </Button>
+                    )
                 }
             />
 

@@ -154,3 +154,22 @@ export async function reassignComplain(payload: ReassignComplainPayload) {
         );
     }
 }
+
+export async function exportComplainApi(
+    params: ComplainListPayload,
+    exportType: number
+) {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.exportComplain, {
+            params: { ...params, exportType },
+            responseType: "arraybuffer",
+        });
+        return response.data;
+    } catch (error: any) {
+        return {
+            error: error?.response?.data,
+            status: 2,
+            errorCode: error?.response?.status,
+        };
+    }
+}

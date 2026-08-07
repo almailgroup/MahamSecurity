@@ -509,7 +509,13 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
             cell: ({ row }) => {
                 const data: any = row.original;
                 const guardStatus = data.guard?.isActive;
-                const pendingLabel = formatSidebarBadgeCount(Number(data.pendingApprovalCount ?? 0));
+                const isTaskCreator =
+                    !!adminData?._id &&
+                    String(data.createdBy?._id || "") === String(adminData._id);
+                // Only the task creator can approve — hide pending count for other viewers.
+                const pendingLabel = isTaskCreator
+                    ? formatSidebarBadgeCount(Number(data.pendingApprovalCount ?? 0))
+                    : "";
 
                 return (
                     <TooltipProvider>

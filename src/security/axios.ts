@@ -197,6 +197,8 @@ const ADMIN_API_URL = {
    monthlyPayrollStatus: path(BASE_URL, "/payroll/monthly-status"),
    payrollGuardList: path(BASE_URL, "/payroll/guard-list"),
    releaseSalaryInBulk: path(BASE_URL, "/payroll/release-bulk"),
+   incompleteTaskPenalties: path(BASE_URL, "/payroll/incomplete-task-penalties"),
+   decideIncompleteTaskPenalties: path(BASE_URL, "/payroll/incomplete-task-penalties/decide"),
    sendPayslipByEmail: path(BASE_URL, "/payroll/send-payslip-email"),
    updateBonusOvertime: path(BASE_URL, "/payroll/update-overtime-bonus"),
    updateSalary: path(BASE_URL, "/payroll/update-salary"),
@@ -216,6 +218,7 @@ const ADMIN_API_URL = {
    updateTaskActiveStatus: path(BASE_URL, "/task/update-task-status"),
    exportTaskSummary: path(BASE_URL, "/task/export-task-summary"),
    exportScheduledTaskDetail: path(BASE_URL, "/task/export-scheduled-task-detail"),
+   incompleteTaskPenaltyList: path(BASE_URL, "/task/incomplete-task-penalties"),
 
    // Role
    roleList: path(BASE_URL, "/role/list"),
@@ -245,6 +248,7 @@ const ADMIN_API_URL = {
    approveSupportTicket: path(BASE_URL, "/support/approve-ticket"),
    assignSupportTicket: path(BASE_URL, "/support/assign-ticket"),
    supportTicketEscalationHistory: path(BASE_URL, "/support/escalation-history"),
+   exportSupportTicket: path(BASE_URL, "/support/export-ticket"),
 
    // notification
    notificationPushToken: path(BASE_URL, "/notification/push-token"),
@@ -263,6 +267,7 @@ const ADMIN_API_URL = {
    complainDetails: path(BASE_URL, "/complain/get-complain-one-details"),
    complainApprove: path(BASE_URL, "/complain/approve-complain"),
    complainReassign: path(BASE_URL, "/complain/reassign-complain"),
+   exportComplain: path(BASE_URL, "/complain/export-complain"),
 
    // sos
    sosHistoryList: path(BASE_URL, "/sos/history"),
@@ -353,7 +358,6 @@ const ADMIN_API_URL = {
    sendNotificationSend: path(BASE_URL, "/send-notification/send"),
    sendNotificationResend: path(BASE_URL, "/send-notification/resend"),
    sendNotificationRoles: path(BASE_URL, "/send-notification/roles"),
-   sendNotificationSites: path(BASE_URL, "/send-notification/sites"),
    sendEmailList: path(BASE_URL, "/send-email/list"),
    sendEmailSend: path(BASE_URL, "/send-email/send"),
 };

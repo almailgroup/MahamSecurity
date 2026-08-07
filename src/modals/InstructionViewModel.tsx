@@ -1,10 +1,10 @@
 "use client";
 import React from "react";
-import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
-import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
-import { X } from "lucide-react";
+import { UserType } from "@/actions/clientCommon";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { Badge } from "@/components/ui/badge";
 
 interface Site {
    _id: string;
@@ -27,7 +27,35 @@ interface Props {
    t: (key: string) => string;
 }
 
+const DetailRow = ({
+   label,
+   children,
+   stacked = false,
+}: {
+   label: string;
+   children: React.ReactNode;
+   stacked?: boolean;
+}) => (
+   <div className={stacked ? "space-y-1.5 min-w-0" : "flex min-w-0 gap-3"}>
+      <div
+         className={
+            stacked
+               ? "text-sm font-medium text-muted-foreground"
+               : "w-1/3 shrink-0 text-sm font-medium text-muted-foreground"
+         }
+      >
+         {label}
+      </div>
+      <div className={stacked ? "min-w-0 text-sm text-foreground" : "w-2/3 min-w-0 text-sm text-foreground"}>
+         {children}
+      </div>
+   </div>
+);
+
 const InstructionViewModal: React.FC<Props> = ({ open, close, editData, t }) => {
+   const useStore = useAuthStore();
+   const { adminData } = useStore();
+   const isSiteLogin = adminData?.userType === UserType.SITES;
    useHeadlessDialogEscapeClose(open && !!editData, close);
 
    if (!editData) return null;
@@ -35,97 +63,53 @@ const InstructionViewModal: React.FC<Props> = ({ open, close, editData, t }) => 
    return (
       <Dialog
          open={open}
-         onOpenChange={v => {
-            if (!v) {
-               close();
-            }
-         }}>
-         <DialogContent>
-            {/* Header - matches the form modal exactly */}
-            <DialogHeader><DialogTitle>
-                  {t("instruction.view_instruction")}
-               </DialogTitle></DialogHeader>
+         onOpenChange={(v) => {
+            if (!v) close();
+         }}
+      >
+         <DialogContent className="max-w-lg overflow-hidden">
+            <DialogHeader>
+               <DialogTitle>{t("instruction.view_instruction")}</DialogTitle>
+            </DialogHeader>
 
-            {/* Body - matches the form modal structure exactly */}
-            <div className="dialog-body">
-               <div className="space-y-4 px-6 py-4">
-                  {/* Site Field */}
-                  <div>
-                     <label htmlFor="site" className="block text-sm font-medium mb-1">
-                        {t("instruction.site")}
-                     </label>
-                     <div className="input-class h-10 text-md px-3 py-2 rounded-md border border-input bg-background flex items-center min-w-0">
-                        <TableTruncatedCell
-                           value={editData.site?.name}
-                           fallback={t("general_module.no_site_assigned")}
-                           className="text-sm"
+            <div className="dialog-body min-w-0 overflow-hidden">
+               <div className="space-y-5 px-6 py-4 min-w-0">
+                  {!isSiteLogin && (
+                     <DetailRow label={t("instruction.site")}>
+                        <p className="break-words whitespace-pre-wrap">
+                           {editData.site?.name?.trim() || t("general_module.no_site_assigned")}
+                        </p>
+                     </DetailRow>
+                  )}
+
+                  <DetailRow label={t("instruction.title")}>
+                     <p className="break-words whitespace-pre-wrap font-medium">
+                        {editData.title?.trim() || "-"}
+                     </p>
+                  </DetailRow>
+
+                  <DetailRow label={t("instruction.description")} stacked>
+                     {editData.description ? (
+                        <div
+                           className="max-h-[280px] overflow-y-auto overflow-x-hidden rounded-md border bg-muted/20 p-3 break-words
+                              prose prose-sm max-w-none dark:prose-invert leading-relaxed
+                              [&_*]:max-w-full [&_*]:break-words [&_img]:max-w-full
+                              [&_*]:text-foreground [&_a]:text-primary"
+                           dangerouslySetInnerHTML={{ __html: editData.description }}
                         />
-                     </div>
-                  </div>
+                     ) : (
+                        <p className="text-muted-foreground italic">
+                           {t("instruction.no_description_available") || "-"}
+                        </p>
+                     )}
+                  </DetailRow>
 
-                  {/* Title Field */}
-                  <div>
-                     <label htmlFor="title" className="block text-sm font-medium mb-1">
-                        {t("instruction.title")}
-                     </label>
-                     <div className="input-class h-10 text-md px-3 py-2 rounded-md border border-input bg-background flex items-center">
-                        <span className="text-sm">{editData.title || "-"}</span>
-                     </div>
-                  </div>
-
-                  {/* Description Field - matches ReactQuill container exactly */}
-                  <div>
-                     <label htmlFor="description" className="block text-sm font-medium mb-1">
-                        {t("instruction.description")}
-                     </label>
-                     <div className="relative">
-                        {/* Mimic ReactQuill toolbar */}
-                        <div className="border border-input rounded-t-md bg-background px-2 py-1 border-b-0">
-                           {/* <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <span className="px-2 py-1 text-xs">Content Preview</span>
-                </div> */}
-                        </div>
-
-                        {/* Content area that matches ReactQuill editor */}
-                        <div className="min-h-[200px] border border-input rounded-b-md bg-background border-t-0">
-                           <div className="p-3 min-h-[200px] overflow-auto">
-                              {editData.description ? (
-                                 <div
-                                    className="prose prose-sm max-w-none dark:prose-invert leading-relaxed
-                               [&_*]:text-foreground [&_h1]:text-foreground [&_h2]:text-foreground 
-                               [&_h3]:text-foreground [&_h4]:text-foreground [&_h5]:text-foreground 
-                               [&_h6]:text-foreground [&_p]:text-foreground [&_span]:text-foreground
-                               [&_strong]:text-foreground [&_b]:text-foreground [&_em]:text-foreground 
-                               [&_i]:text-foreground [&_ul]:text-foreground [&_ol]:text-foreground
-                               [&_li]:text-foreground [&_blockquote]:text-foreground [&_a]:text-primary
-                               prose-p:my-2 prose-headings:my-2"
-                                    dangerouslySetInnerHTML={{ __html: editData.description }}
-                                 />
-                              ) : (
-                                 <span className="text-sm text-muted-foreground italic">
-                                    {t("instruction.no_description_available")}
-                                 </span>
-                              )}
-                           </div>
-                        </div>
-                     </div>
-                  </div>
-
-                  {/* Status Field (if needed) */}
                   {typeof editData.isActive !== "undefined" && (
-                     <div>
-                        <label className="block text-sm font-medium mb-1">{t("common.status")}</label>
-                        <div className="input-class h-10 text-md px-3 py-2 rounded-md border border-input bg-background flex items-center">
-                           <span
-                              className={`text-sm font-medium ${editData.isActive === 1
-                                    ? "text-green-600 dark:text-green-400"
-                                    : "text-red-600 dark:text-red-400"
-                                 }`}
-                           >
-                              {editData.isActive === 1 ? t("common.active") : t("common.inactive")}
-                           </span>
-                        </div>
-                     </div>
+                     <DetailRow label={t("common.status")}>
+                        <Badge variant={editData.isActive === 1 ? "lightSuccess" : "lightDanger"}>
+                           {editData.isActive === 1 ? t("common.active") : t("common.inactive")}
+                        </Badge>
+                     </DetailRow>
                   )}
                </div>
             </div>

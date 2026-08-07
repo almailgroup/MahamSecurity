@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Trash2, EyeIcon, Search, X, Download } from "lucide-react";
+import { Trash2, EyeIcon, Search, X, Download, PlusCircle, Ban } from "lucide-react";
 import React, { useMemo, useState, useEffect } from "react";
 import { useQuery } from "react-query";
 import { getTaskDetailsList, deleteTaskDetailsAPi, exportScheduledTaskDetailApi } from "@/actions/taskAction";
@@ -30,8 +30,17 @@ import { UserType, TaskType, TaskPriority, TaskActiveStatus, TaskStatus, TaskApp
 import { formatTableRowIndex, formatLocalizedNumber } from "@/utils/numeralUtils";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { formatAppCurrency } from "@/constants/currency";
 import moment from "moment-timezone";
 import DatePickerRange from "@/components/ui/DatePicker";
+import {
+    TASK_INCOMPLETE_FILTER,
+    getEffectiveTaskStatus,
+    canAddPenaltyOnIncomplete,
+    canAddTaskOnIncomplete,
+} from "@/helpers/taskIncompleteHelper";
+import TaskModal from "@/modals/TaskModal";
+import IssuePenaltyModal from "@/modals/IssuePenaltyModal";
 
 type task = {
     _id: string;
@@ -54,6 +63,12 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
     const [taskDetailsModal, setTaskDetailsModal] = useState(false);
     const [editData, setEditData] = useState(null);
     const [viewMode, setViewMode] = useState(false);
+    const [addTaskModal, setAddTaskModal] = useState(false);
+    const [addTaskPrefill, setAddTaskPrefill] = useState<any>(null);
+    const [penaltyModal, setPenaltyModal] = useState(false);
+    const [penaltyGuard, setPenaltyGuard] = useState<any>(null);
+    const [penaltyDefaultDate, setPenaltyDefaultDate] = useState<string | null>(null);
+    const [penaltyScheduledTaskId, setPenaltyScheduledTaskId] = useState<string | null>(null);
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
@@ -143,20 +158,22 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
         }
     };
 
-    const STATUS_LABELS: Record<number, string> = {
+    const STATUS_LABELS: Record<string | number, string> = {
         [TaskStatus.PENDING]: t("task_status.pending"),
         [TaskStatus.IN_PROGRESS]: t("task_status.in_progress"),
         [TaskStatus.COMPLETED]: t("task_status.complete"),
         [TaskStatus.CANCELED]: t("task_status.canceled"),
         [TaskStatus.RESCHEDULED]: t("task.rescheduled"),
-    } as const;
+        [TASK_INCOMPLETE_FILTER]: t("task_status.incomplete"),
+    };
 
-    const STATUS_BADGE_VARIANTS: Record<number, "lightWarning" | "lightPrimary" | "lightSuccess" | "lightDanger" | "lightSecondary"> = {
+    const STATUS_BADGE_VARIANTS: Record<string | number, "lightWarning" | "lightPrimary" | "lightSuccess" | "lightDanger" | "lightSecondary"> = {
         [TaskStatus.PENDING]: "lightWarning",
         [TaskStatus.IN_PROGRESS]: "lightPrimary",
         [TaskStatus.COMPLETED]: "lightSuccess",
         [TaskStatus.CANCELED]: "lightDanger",
         [TaskStatus.RESCHEDULED]: "lightSecondary",
+        [TASK_INCOMPLETE_FILTER]: "lightDanger",
     };
 
     const APPROVAL_STATUS_LABELS: Record<number, string> = {
@@ -206,6 +223,16 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
             keepPreviousData: true,
         }
     );
+
+    const handleBack = () => {
+        if (typeof window !== "undefined" && window.history.length > 1) {
+            router.back();
+        } else if (adminData?.userType === UserType.SITES) {
+            navigateTo("task?userType=5");
+        } else {
+            navigateTo("task");
+        }
+    };
 
     const handleSearch = (value: string) => {
         setSearchText(value);
@@ -320,10 +347,10 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
             header: t("task.status"),
             cell: ({ row }) => {
                 const data: any = row.original;
-                const status = data?.status;
+                const effectiveStatus = getEffectiveTaskStatus(data, adminData?.userType);
                 return (
-                    <Badge variant={(STATUS_BADGE_VARIANTS[status] as BadgeProps["variant"]) ?? "default"}>
-                        {STATUS_LABELS[status] ?? "Unknown"}
+                    <Badge variant={(STATUS_BADGE_VARIANTS[effectiveStatus] as BadgeProps["variant"]) ?? "default"}>
+                        {STATUS_LABELS[effectiveStatus] ?? "Unknown"}
                     </Badge>
                 );
             },
@@ -342,9 +369,37 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
             },
         },
         {
+            id: "taskPenalty",
+            header: t("task.incomplete_penalty") || "Task Penalty",
+            cell: ({ row }) => {
+                const data: any = row.original;
+                const decision = Number(data?.incompletePenaltyDecision);
+                const isApplied = decision === 1;
+                const isWaived = decision === 2;
+                if (!isApplied && !isWaived) {
+                    return <span className="text-muted-foreground">—</span>;
+                }
+                if (isWaived) {
+                    return <Badge variant="lightSecondary">{t("task.incomplete_penalty_waived") || "Skipped"}</Badge>;
+                }
+                return (
+                    <div className="flex flex-col gap-0.5">
+                        <Badge variant="lightDanger">{t("task.incomplete_penalty_applied") || "Applied"}</Badge>
+                        <span className="text-xs text-muted-foreground">
+                            {formatAppCurrency(data?.incompletePenaltyAmount ?? 0)}
+                        </span>
+                    </div>
+                );
+            },
+        },
+        {
             id: "actions",
             header: t("task.actions"),
             cell: ({ row }) => {
+                const data: any = row.original;
+                const showPenalty = canAddPenaltyOnIncomplete(data, adminData?.userType);
+                const showAddTask = canAddTaskOnIncomplete(data, adminData?.userType);
+
                 return (
                     <TooltipProvider>
                         <div className="flex items-center gap-2">
@@ -358,6 +413,57 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                                     <p>{t("task.view")}</p>
                                 </TooltipContent>
                             </Tooltip>
+                            {showPenalty && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            size="icon-sm"
+                                            variant="lightDanger"
+                                            onClick={() => {
+                                                setPenaltyGuard(data?.guard || null);
+                                                const taskDate =
+                                                    formatDateInTimezone(
+                                                        data?.startDate || data?.endDate,
+                                                        companyTimezone,
+                                                        "YYYY-MM-DD"
+                                                    ) || null;
+                                                setPenaltyDefaultDate(taskDate);
+                                                setPenaltyScheduledTaskId(data?._id || null);
+                                                setPenaltyModal(true);
+                                            }}
+                                        >
+                                            <Ban size={18} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("task.add_penalty")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+                            {showAddTask && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            size="icon-sm"
+                                            variant="lightPrimary"
+                                            onClick={() => {
+                                                const taskUserType = Number(data?.userType ?? data?.task?.userType);
+                                                setAddTaskPrefill({
+                                                    userType: taskUserType,
+                                                    guard: data?.guard,
+                                                    title: "",
+                                                });
+                                                setAddTaskModal(true);
+                                            }}
+                                        >
+                                            <PlusCircle size={18} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("task.add_task")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
                             {([UserType.COMPANY].includes(adminData.userType) ||
                                 ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                     permissions.includes("task_scheduled_delete"))) &&
@@ -457,7 +563,7 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                                 )}
                             </div>)}
 
-                        <Button className="absolute top-6 right-6 ps-2" size="sm" onClick={() => navigateTo("task")}>
+                        <Button className="absolute top-6 right-6 ps-2" size="sm" onClick={handleBack}>
                             <ArrowLeft className="me-1" /> {t("general_module.back")}
                         </Button>
                     </div>
@@ -479,6 +585,7 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                                     <SelectItem value={String(TaskStatus.COMPLETED)}>{t("task_status.complete")}</SelectItem>
                                     <SelectItem value={String(TaskStatus.CANCELED)}>{t("task_status.canceled")}</SelectItem>
                                     <SelectItem value={String(TaskStatus.RESCHEDULED)}>{t("task_status.rescheduled")}</SelectItem>
+                                    <SelectItem value={TASK_INCOMPLETE_FILTER}>{t("task_status.incomplete")}</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
@@ -517,28 +624,30 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
                 headerActions={
-                    <div className="flex gap-2">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={handleExportExcel}
-                            disabled={isDownloadingExcel}
-                        >
-                            <Download className="mr-2 h-4 w-4" />
-                            {isDownloadingExcel ? t("common.downloading") || "Downloading..." : t("common.export_excel") || "Export Excel"}
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={handleExportPdf}
-                            disabled={isDownloadingPdf}
-                        >
-                            <Download className="mr-2 h-4 w-4" />
-                            {isDownloadingPdf ? t("common.downloading") || "Downloading..." : t("common.export_pdf") || "Export PDF"}
-                        </Button>
-                    </div>
+                    displayTotal > 0 ? (
+                        <div className="flex gap-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={handleExportExcel}
+                                disabled={isDownloadingExcel}
+                            >
+                                <Download className="mr-2 h-4 w-4" />
+                                {isDownloadingExcel ? t("common.downloading") || "Downloading..." : t("common.export_excel") || "Export Excel"}
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={handleExportPdf}
+                                disabled={isDownloadingPdf}
+                            >
+                                <Download className="mr-2 h-4 w-4" />
+                                {isDownloadingPdf ? t("common.downloading") || "Downloading..." : t("common.export_pdf") || "Export PDF"}
+                            </Button>
+                        </div>
+                    ) : null
                 }
             />
 
@@ -550,6 +659,55 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                     editData={editData}
                     t={t}
                     viewMode={viewMode}
+                    onIncompleteAddPenalty={(task) => {
+                        setPenaltyGuard(task?.guard || null);
+                        const taskDate =
+                            formatDateInTimezone(task?.startDate || task?.endDate, companyTimezone, "YYYY-MM-DD") ||
+                            null;
+                        setPenaltyDefaultDate(taskDate);
+                        setPenaltyScheduledTaskId(task?._id || null);
+                        setPenaltyModal(true);
+                    }}
+                    onAddTask={(task) => {
+                        const taskUserType = Number(task?.userType ?? task?.task?.userType);
+                        setAddTaskPrefill({
+                            userType: taskUserType,
+                            guard: taskUserType === UserType.SITES ? (task?.site || task?.guard) : task?.guard,
+                            title: "",
+                        });
+                        setAddTaskModal(true);
+                    }}
+                />
+            )}
+
+            {addTaskModal && (
+                <TaskModal
+                    open={addTaskModal}
+                    close={() => {
+                        setAddTaskModal(false);
+                        setAddTaskPrefill(null);
+                    }}
+                    editData={addTaskPrefill}
+                    t={t}
+                    viewMode={false}
+                    lockAssignee={true}
+                />
+            )}
+
+            {penaltyModal && (
+                <IssuePenaltyModal
+                    open={penaltyModal}
+                    close={() => {
+                        setPenaltyModal(false);
+                        setPenaltyGuard(null);
+                        setPenaltyDefaultDate(null);
+                        setPenaltyScheduledTaskId(null);
+                    }}
+                    guardData={penaltyGuard}
+                    t={t}
+                    defaultDate={penaltyDefaultDate}
+                    scheduledTaskId={penaltyScheduledTaskId}
+                    onSuccess={() => refetch()}
                 />
             )}
 

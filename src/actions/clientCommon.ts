@@ -224,6 +224,12 @@ export enum TaskApprovedStatus {
   APPROVED = 1,
 }
 
+/** Incomplete-task penalty decision stored on ScheduledTask (not Penalty module). */
+export enum IncompleteTaskPenaltyDecision {
+  APPLIED = 1,
+  WAIVED = 2,
+}
+
 /** The `type` field for the guard task update API.
  *  STATUS_UPDATE  → only change the task status
  *  NOTE_UPDATE    → add a note and/or attach documents

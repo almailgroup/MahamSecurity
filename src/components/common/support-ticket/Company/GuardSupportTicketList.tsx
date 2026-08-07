@@ -12,6 +12,7 @@ import {
     DATA_TABLE_TRUNCATABLE_CLASS,
     TableTruncatedCell,
 } from "@/components/common/tables/TableTruncatedCell";
+import { ToggleableTitle } from "@/components/common/ToggleableTitle";
 import { Badge } from "@/components/ui/badge";
 import { useParams, useRouter } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
@@ -32,6 +33,7 @@ import { getTicketAssignedToLabel, getTicketAssignmentNotesLabel, REVIEW_STATUS_
 import SupportTicketHistoryModal from "@/modals/SupportTicketHistoryModal";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import DatePickerRange from "@/components/ui/DatePicker";
+import SupportTicketExportButtons from "@/components/common/support-ticket/SupportTicketExportButtons";
 
 const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
@@ -151,11 +153,7 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
         {
             accessorKey: "subject",
             header: t("ticket.subject"),
-            cell: ({ getValue }) => {
-                const value = getValue() as string;
-                const truncated = value.length > 30 ? value.slice(0, 30) + "..." : value;
-                return <div title={value}>{truncated}</div>;
-            },
+            cell: ({ getValue }) => <ToggleableTitle title={(getValue() as string) || ""} t={t} />,
         },
         {
             accessorKey: "ticketNo",
@@ -363,6 +361,26 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                             </SelectContent>
                         </Select>
                     </>
+                }
+                headerActions={
+                    <div className="flex flex-wrap items-center gap-2">
+                        <SupportTicketExportButtons
+                            t={t}
+                            hasData={total > 0}
+                            params={{
+                                search: searchText,
+                                status: filterOption,
+                                userType: "5",
+                                reviewStatus: reviewStatusFilter,
+                                fromDate: startDate
+                                    ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
+                                    : undefined,
+                                toDate: endDate
+                                    ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD")
+                                    : undefined,
+                            }}
+                        />
+                    </div>
                 }
             />
         </>

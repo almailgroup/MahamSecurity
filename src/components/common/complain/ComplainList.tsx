@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Edit, EyeIcon, History, Plus, Reply, Trash2, CheckCircle2 } from "lucide-react";
+import { Edit, EyeIcon, History, Plus, Reply, Trash2, CheckCircle2, Download } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import Loading from "../loader";
@@ -23,8 +23,8 @@ import {
 } from "@/components/common/EntityDetailLink";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { sitesList } from "@/actions/siteAction";
-import { UserType } from "@/actions/clientCommon";
-import { complainListApi, deleteComplain, replyComplainStatus } from "@/actions/complainAction";
+import { ExportFormat, UserType } from "@/actions/clientCommon";
+import { complainListApi, deleteComplain, exportComplainApi, replyComplainStatus } from "@/actions/complainAction";
 import { ComplainPayload, ComplainReviewStatus, ComplainStatus, ComplainType } from "@/actions/complainTypes";
 import ComplainModal from "@/modals/ComplainModal";
 import ComplainReplayModal from "@/modals/ComplainReplayModal";
@@ -47,6 +47,8 @@ import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import DatePickerRange from "@/components/ui/DatePicker";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
+import { toast } from "react-toastify";
+import moment from "moment";
 
 type ComplainListProps = {
     t: TranslationFunction;
@@ -87,6 +89,8 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
     const [openApproveModal, setOpenApproveModal] = useState(false);
     const [approveContextRow, setApproveContextRow] = useState<ComplainPayload | null>(null);
     const [approveModalMode, setApproveModalMode] = useState<"approve" | "reassign">("approve");
+    const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
+    const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
     const { data: siteData } = useQuery(
         useMemo(() => ["siteList"], []),
@@ -147,6 +151,61 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
     const handleSearch = (value: string) => {
         setSearchText(value);
         setCurrentPage(1); // Reset to first page when searching
+    };
+
+    const buildExportParams = () => ({
+        search: searchText || undefined,
+        status: filterOption || undefined,
+        reviewStatus: reviewStatusFilter || undefined,
+        ...(complainType === ComplainType.GUARD ? {} : { siteId: siteId || undefined }),
+        complainType,
+        fromDate: startDate
+            ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
+            : undefined,
+        toDate: endDate
+            ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD")
+            : undefined,
+    });
+
+    const handleExport = async (exportType: ExportFormat) => {
+        const isExcel = exportType === ExportFormat.EXCEL;
+        try {
+            isExcel ? setIsDownloadingExcel(true) : setIsDownloadingPdf(true);
+            const response = await exportComplainApi(buildExportParams(), exportType);
+            if (!response || response.error) {
+                toast.error(
+                    isExcel
+                        ? t("common.download_excel_error") || "Error downloading Excel"
+                        : t("common.download_pdf_error") || "Error downloading PDF"
+                );
+                return;
+            }
+
+            const extension = isExcel ? "xlsx" : "pdf";
+            const mimeType = isExcel
+                ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                : "application/pdf";
+            const blob = new Blob([new Uint8Array(response)], { type: mimeType });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            const typeLabel = complainType === ComplainType.SITE ? "site" : "employee";
+            link.download = `complain-${typeLabel}-report-${moment().format("YYYYMMDDHHmmss")}.${extension}`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+            toast.success(t("common.download_success") || "Report downloaded successfully");
+        } catch (error) {
+            console.error(error);
+            toast.error(
+                isExcel
+                    ? t("common.download_excel_error") || "Error downloading Excel"
+                    : t("common.download_pdf_error") || "Error downloading PDF"
+            );
+        } finally {
+            isExcel ? setIsDownloadingExcel(false) : setIsDownloadingPdf(false);
+        }
     };
 
     // Handle page change
@@ -830,12 +889,43 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                     </>
                 }
                 headerActions={
-                    adminData?.userType === UserType.SITES && complainType === ComplainType.SITE ? (
-                        <Button type="button" onClick={() => setOpenModal(true)}>
-                            <Plus className="mr-2 h-4 w-4" />
-                            {t("complain.add_complain")}
-                        </Button>
-                    ) : null
+                    <div className="flex flex-wrap items-center gap-2">
+                        {!(adminData?.userType === UserType.SITES && complainType === ComplainType.SITE) &&
+                            total > 0 && (
+                            <>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => handleExport(ExportFormat.EXCEL)}
+                                    disabled={isDownloadingExcel}
+                                >
+                                    <Download className="mr-2 h-4 w-4" />
+                                    {isDownloadingExcel
+                                        ? t("common.downloading") || "Downloading..."
+                                        : t("common.export_excel") || "Export Excel"}
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => handleExport(ExportFormat.PDF)}
+                                    disabled={isDownloadingPdf}
+                                >
+                                    <Download className="mr-2 h-4 w-4" />
+                                    {isDownloadingPdf
+                                        ? t("common.downloading") || "Downloading..."
+                                        : t("common.export_pdf") || "Export PDF"}
+                                </Button>
+                            </>
+                        )}
+                        {adminData?.userType === UserType.SITES && complainType === ComplainType.SITE && (
+                            <Button type="button" onClick={() => setOpenModal(true)}>
+                                <Plus className="mr-2 h-4 w-4" />
+                                {t("complain.add_complain")}
+                            </Button>
+                        )}
+                    </div>
                 }
             />
 

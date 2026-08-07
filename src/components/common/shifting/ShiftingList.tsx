@@ -215,6 +215,8 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
         }
     };
 
+    const isSiteLogin = adminData?.userType === UserType.SITES;
+
     // Define base columns
     const columns: ColumnDef<Shift>[] = [
         {
@@ -224,53 +226,58 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                 <div>{formatTableRowIndex(row.index, limit, currentPage, lng)}</div>
             ),
         },
-        // Replace your existing site name column with this updated version
-        {
-            accessorKey: "name",
-            header: t("site.site_name"),
-            cell: ({ row }) => {
-                const data: any = row.original;
-                const siteStatus = data.site?.isActive;
-                const siteName = data.site?.name || data.name;
-                const siteDetailId = data.site?._id || data.siteId;
-                const companyId =
-                    data.companyId ||
-                    adminData?.companyId ||
-                    (adminData?.userType === UserType.COMPANY ? adminData?._id : undefined);
-                const siteDetailHref = siteDetailId
-                    ? `/${lng}/${webUser}/site/view?id=${siteDetailId}${
-                          companyId ? `&companyId=${companyId}` : ""
-                      }`
-                    : null;
+        ...(!isSiteLogin
+            ? [
+                  {
+                      accessorKey: "name",
+                      header: t("site.site_name"),
+                      cell: ({ row }) => {
+                          const data: any = row.original;
+                          const siteStatus = data.site?.isActive;
+                          const siteName = data.site?.name || data.name;
+                          const siteDetailId = data.site?._id || data.siteId;
+                          const companyId =
+                              data.companyId ||
+                              adminData?.companyId ||
+                              (adminData?.userType === UserType.COMPANY
+                                  ? adminData?._id
+                                  : undefined);
+                          const siteDetailHref = siteDetailId
+                              ? `/${lng}/${webUser}/site/view?id=${siteDetailId}${
+                                    companyId ? `&companyId=${companyId}` : ""
+                                }`
+                              : null;
 
-                return (
-                    <div className="flex min-w-0 flex-col items-start gap-1">
-                        {siteDetailHref && siteName ? (
-                            <a
-                                href={siteDetailHref}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                data-table-truncate="true"
-                                className="block w-full min-w-0 truncate text-sm text-foreground no-underline hover:underline hover:text-foreground visited:text-foreground visited:no-underline active:text-foreground active:no-underline focus:text-foreground focus:no-underline focus-visible:outline-none"
-                                title={siteName}
-                            >
-                                {siteName}
-                            </a>
-                        ) : (
-                            <TableTruncatedCell
-                                value={siteName}
-                                className="text-sm"
-                            />
-                        )}
-                        {siteStatus !== 1 && siteStatus !== undefined && (
-                            <Badge variant="lightDanger" className="text-xs px-1.5 py-0.5">
-                                {t("common.inactived")}
-                            </Badge>
-                        )}
-                    </div>
-                );
-            },
-        },
+                          return (
+                              <div className="flex min-w-0 flex-col items-start gap-1">
+                                  {siteDetailHref && siteName ? (
+                                      <a
+                                          href={siteDetailHref}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          data-table-truncate="true"
+                                          className="block w-full min-w-0 truncate text-sm text-foreground no-underline hover:underline hover:text-foreground visited:text-foreground visited:no-underline active:text-foreground active:no-underline focus:text-foreground focus:no-underline focus-visible:outline-none"
+                                          title={siteName}
+                                      >
+                                          {siteName}
+                                      </a>
+                                  ) : (
+                                      <TableTruncatedCell value={siteName} className="text-sm" />
+                                  )}
+                                  {siteStatus !== 1 && siteStatus !== undefined && (
+                                      <Badge
+                                          variant="lightDanger"
+                                          className="text-xs px-1.5 py-0.5"
+                                      >
+                                          {t("common.inactived")}
+                                      </Badge>
+                                  )}
+                              </div>
+                          );
+                      },
+                  } as ColumnDef<Shift>,
+              ]
+            : []),
         {
             accessorKey: "shiftName",
             header: t("shifting.shift_name"),

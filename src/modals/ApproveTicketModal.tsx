@@ -108,7 +108,13 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
         { enabled: open, refetchOnWindowFocus: false }
     );
 
-    const roles = useMemo(() => (rolesResponse ?? []) as RoleOption[], [rolesResponse]);
+    const roles = useMemo(
+        () =>
+            ((rolesResponse ?? []) as RoleOption[]).filter(
+                (role) => role.hasSupportPermission !== false
+            ),
+        [rolesResponse]
+    );
     const rolesLoaded = rolesResponse !== undefined;
     const isInitialLoading = isLoadingTicket || (open && !rolesLoaded);
 
@@ -122,8 +128,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
         needsRole &&
         rolesLoaded &&
         selectedRoleId &&
-        selectedRole &&
-        selectedRole.hasSupportPermission === false
+        !selectedRole
     );
 
     const { data: roleUsersResponse, isFetching: isFetchingUsers } = useQuery(
@@ -179,6 +184,14 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
         activeTicket?.assignToUserIds,
         roles,
     ]);
+
+    useEffect(() => {
+        if (!rolesLoaded || !assignToRoleId) return;
+        if (!roles.some((role) => role._id === assignToRoleId)) {
+            setAssignToRoleId("");
+            setAssignToUserIds([]);
+        }
+    }, [rolesLoaded, roles, assignToRoleId]);
 
     const handleAssignTypeChange = (value: string) => {
         setAssignType(value);
@@ -388,8 +401,6 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                                         {roles.map((role) => (
                                             <SelectItem key={role._id} value={role._id}>
                                                 {role.roleName}
-                                                {role.hasSupportPermission === false &&
-                                                    ` (${t("ticket.no_support_permission")})`}
                                             </SelectItem>
                                         ))}
                                     </SelectGroup>
@@ -403,7 +414,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                         </>
                     ) : (
                         <div className="p-3 border border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400 rounded-md text-xs">
-                            {t("ticket.no_roles_found")}
+                            {t("ticket.no_support_roles_available")}
                         </div>
                     )}
                 </div>
@@ -539,7 +550,8 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                                     isAssigning ||
                                     isInitialLoading ||
                                     hasNoUsersForRole ||
-                                    isSelectedRoleInvalid
+                                    isSelectedRoleInvalid ||
+                                    (needsRole && roles.length === 0)
                                 }
                             >
                                 {isLoading || isAssigning ? (

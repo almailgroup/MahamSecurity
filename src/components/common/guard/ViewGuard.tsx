@@ -186,7 +186,11 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                     onClick={() =>
                                         navigateTo(
                                             `payroll/salary-history?guardId=${guardId}${
-                                                companyId ? `&companyId=${companyId}` : ""
+                                                companyId &&
+                                                companyId !== "null" &&
+                                                companyId !== "undefined"
+                                                    ? `&companyId=${companyId}`
+                                                    : ""
                                             }`
                                         )
                                     }

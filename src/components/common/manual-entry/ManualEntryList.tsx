@@ -96,6 +96,7 @@ export default function ManualEntryList({
     const companyId = resolveCompanyIdForDetailLink(adminData);
     const canApprove = canReviewManualEntries(adminData?.userType, permissions);
     const canCancel = adminData?.userType === UserType.SITES;
+    const isSiteLogin = adminData?.userType === UserType.SITES;
     const queryClient = useQueryClient();
 
     const handleSetCreatedStartDate = (date: Date | null) => {
@@ -270,20 +271,27 @@ export default function ManualEntryList({
                 />
             ),
         },
-        {
-            accessorKey: "site.name",
-            header: t("site.site_name"),
-            cell: ({ row }) => (
-                <EntityDetailLink
-                    kind="site"
-                    name={row.original.site?.name}
-                    entityId={resolveEntityId(row.original.siteId) || resolveEntityId(row.original.site)}
-                    lng={lng}
-                    webUser={webUser}
-                    companyId={companyId}
-                />
-            ),
-        },
+        ...(!isSiteLogin
+            ? [
+                  {
+                      accessorKey: "site.name",
+                      header: t("site.site_name"),
+                      cell: ({ row }) => (
+                          <EntityDetailLink
+                              kind="site"
+                              name={row.original.site?.name}
+                              entityId={
+                                  resolveEntityId(row.original.siteId) ||
+                                  resolveEntityId(row.original.site)
+                              }
+                              lng={lng}
+                              webUser={webUser}
+                              companyId={companyId}
+                          />
+                      ),
+                  } as ColumnDef<ManualEntryRequestPayload>,
+              ]
+            : []),
         {
             accessorKey: "date",
             header: t("attendance.approval_shift_date"),

@@ -14,6 +14,8 @@ import { Badge } from "@/components/ui/badge";
 import { handleApiError } from "@/lib/validation";
 import moment from "moment";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
+import { UserType } from "@/actions/clientCommon";
+import { useAuthStore } from "@/hooks/useAuthStore";
 
 type Sites = {
     _id: string;
@@ -46,6 +48,9 @@ type Sites = {
 };
 
 const TaskTable = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const isSiteLogin = adminData?.userType === UserType.SITES;
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
 
@@ -85,11 +90,18 @@ const TaskTable = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             header: t("task.task_title"),
             cell: ({ row }) => <ToggleableTitle title={row.original.task?.title} t={t} />,
         },
-        {
-            accessorKey: "guard.name",
-            header: t("task.guard_name"),
-            cell: ({ row }) => <TableTruncatedCell value={row.original.guard?.name} />,
-        },
+        // Site login: assignee is the site itself — hide misleading "Employee Name" column.
+        ...(!isSiteLogin
+            ? [
+                  {
+                      accessorKey: "guard.name",
+                      header: t("task.guard_name"),
+                      cell: ({ row }) => (
+                          <TableTruncatedCell value={row.original.guard?.name} />
+                      ),
+                  } as ColumnDef<Sites>,
+              ]
+            : []),
         {
             accessorKey: "startDate",
             header: t("task.start_date"),

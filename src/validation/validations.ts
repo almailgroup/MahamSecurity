@@ -2,6 +2,7 @@ import { z } from "zod";
 import { MAX_RADIUS_KM, MIN_RADIUS_KM } from "@/lib/siteRadius";
 import DOMPurify from "dompurify";
 import { formatDateInTimezone, getTimezoneTodayYmd } from "@/helpers/timezoneHelper";
+import moment from "moment-timezone";
 import {
    getGuardConditionalExpiryErrors,
    getGuardConditionalPairErrors,
@@ -241,6 +242,13 @@ export const rescheduleTaskSchema = (t: any) =>
          .min(1, { message: t("task.reschedule_reason_required") })
          .min(10, { message: t("task.reschedule_reason_too_short") })
          .max(250, { message: t("task.reschedule_reason_too_long") }),
+      rescheduleDate: z
+         .string()
+         .trim()
+         .min(1, { message: t("task.reschedule_date_required") || "Reschedule date is required." })
+         .regex(/^\d{4}-\d{2}-\d{2}$/, {
+            message: t("task.reschedule_date_invalid") || "Reschedule date is invalid.",
+         }),
    });
 
 export const performTaskSchema = (t: any) =>
@@ -3443,7 +3451,7 @@ export const createPenaltyValidationSchema = (t: any, companyTimezone?: string) 
          .min(5, { message: t("penalty.comments_min_length") }),
       sitePenaltyAmount: z
          .number({ invalid_type_error: t("penalty.amount_required") })
-         .min(1, { message: t("penalty.amount_positive") })
+         .gt(0, { message: t("penalty.amount_positive") })
          .max(PENALTY_AMOUNT_MAX, { message: t("penalty.amount_max") }),
       date: z
          .string()
@@ -3458,12 +3466,18 @@ export const createPenaltyValidationSchema = (t: any, companyTimezone?: string) 
             const selectedYmd = /^\d{4}-\d{2}-\d{2}$/.test(val)
                ? val
                : formatDateInTimezone(val, tz, "YYYY-MM-DD");
-            const todayYmd = getTimezoneTodayYmd(tz);
+            const zone = tz && moment.tz.zone(tz) ? tz : moment.tz.guess();
+            const todayYmd = getTimezoneTodayYmd(zone);
+            const minYmd = moment.tz(zone).subtract(1, "month").startOf("month").format("YYYY-MM-DD");
             if (!selectedYmd || selectedYmd === "-" || !todayYmd) {
                return true;
             }
-            return selectedYmd <= todayYmd;
-         }, { message: t("penalty.future_date_not_allowed") || "Future date is not allowed" }),
+            return selectedYmd >= minYmd && selectedYmd <= todayYmd;
+         }, {
+            message:
+               t("penalty.date_out_of_allowed_range") ||
+               "Penalty date must be within the current or previous month.",
+         }),
    });
 
 export const rejectPenaltyValidationSchema = (t: any) =>

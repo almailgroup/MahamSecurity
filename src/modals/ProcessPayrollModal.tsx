@@ -11,7 +11,8 @@ import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClo
 import Loading2 from "@/components/common/loader2";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
-import { bulkMonthlySummary, releaseSalaryInBulk, sendPayslipByEmail, updateSalary } from "@/actions/payrollAction";
+import { bulkMonthlySummary, releaseSalaryInBulk, sendPayslipByEmail, updateSalary, getIncompleteTasksForSalaryRelease } from "@/actions/payrollAction";
+import IncompleteTaskPenaltyDecisionModal from "@/modals/IncompleteTaskPenaltyDecisionModal";
 import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import { getGuardTypeList } from "@/actions/authAction";
 import { Loader, X } from "lucide-react";
@@ -76,6 +77,9 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
    const [total, setTotal] = useState(0);
    const queryClient = useQueryClient();
    const [btnLoading, setBtnLoading] = useState(false);
+   const [incompletePenaltyModalOpen, setIncompletePenaltyModalOpen] = useState(false);
+   const [incompletePenaltyTasks, setIncompletePenaltyTasks] = useState<any[]>([]);
+   const [pendingReleaseGuardIds, setPendingReleaseGuardIds] = useState<string[]>([]);
 
    const selectableGuards = useMemo(
       () =>
@@ -217,16 +221,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
    };
 
    // Handle release payslips
-   const handleReleasePayslips = async () => {
-      const guardsToRelease = guardData.filter(
-         (guard: any) => selectedRows.has(guard?.guard?._id) && guard?.payrollSetting && !guard.isSalaryGiven
-      );
-
-      if (guardsToRelease.length === 0) {
-         Swal.fire(t("common.info"), t("salary.no_eligible_guards_to_release"), "info");
-         return;
-      }
-
+   const runReleasePayslips = async (guardIds: string[]) => {
       const result = await Swal.fire({
          title: t("common.confirmation"),
          text: t("salary.release_payslips_confirmation"),
@@ -242,7 +237,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
                const payloadData = {
                   month: selectedMonth,
                   year: selectedYear,
-                  guardIds: guardsToRelease.map((g) => g.guard._id),
+                  guardIds,
                };
 
                const response = await releaseSalaryInBulk(payloadData);
@@ -256,7 +251,6 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
 
       if (result.isConfirmed && result.value) {
          const response = result.value;
-         console.log(response.error?.error);
 
          if (response.status === 2) {
             if (response.error?.error === "recalculation_required") {
@@ -318,13 +312,46 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
          } else {
             Swal.fire(t("common.success"), t("salary.Bulk_release_success"), "success");
          }
-
          setSelectedRows(new Set());
+         queryClient.invalidateQueries(["bulkMonthlySummary"]);
          queryClient.invalidateQueries(["payroll-dashboard-summury"]);
          queryClient.invalidateQueries(["payroll-monthly-status"]);
          queryClient.invalidateQueries(["monthlySummary"]);
          fetchBulkMonthlySummary();
       }
+   };
+
+   const handleReleasePayslips = async () => {
+      const guardsToRelease = guardData.filter(
+         (guard: any) => selectedRows.has(guard?.guard?._id) && guard?.payrollSetting && !guard.isSalaryGiven
+      );
+
+      if (guardsToRelease.length === 0) {
+         Swal.fire(t("common.info"), t("salary.no_eligible_guards_to_release"), "info");
+         return;
+      }
+
+      const guardIds = guardsToRelease.map((g) => g.guard._id);
+      const incompleteRes = await getIncompleteTasksForSalaryRelease({
+         guardIds,
+         month: selectedMonth,
+         year: selectedYear,
+      });
+
+      if (incompleteRes?.status === 2) {
+         Swal.fire(t("common.error"), formatError(incompleteRes.error) || t("common.error"), "error");
+         return;
+      }
+
+      const incompleteTasks = incompleteRes?.data || [];
+      if (incompleteTasks.length > 0) {
+         setPendingReleaseGuardIds(guardIds);
+         setIncompletePenaltyTasks(incompleteTasks);
+         setIncompletePenaltyModalOpen(true);
+         return;
+      }
+
+      await runReleasePayslips(guardIds);
    };
 
    const handleEmailSend = async () => {
@@ -437,6 +464,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
    };
 
    return (
+      <>
       <Dialog open={isOpen}>
          <DialogContent
             onPointerDownOutside={(e) => e.preventDefault()}
@@ -680,6 +708,31 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
             </Card>
          </DialogContent>
       </Dialog>
+
+      {incompletePenaltyModalOpen && (
+         <IncompleteTaskPenaltyDecisionModal
+            open={incompletePenaltyModalOpen}
+            close={() => {
+               setIncompletePenaltyModalOpen(false);
+               setIncompletePenaltyTasks([]);
+               setPendingReleaseGuardIds([]);
+            }}
+            tasks={incompletePenaltyTasks}
+            month={selectedMonth}
+            year={selectedYear}
+            t={t}
+            onCompleted={async () => {
+               setIncompletePenaltyModalOpen(false);
+               setIncompletePenaltyTasks([]);
+               const ids = pendingReleaseGuardIds;
+               setPendingReleaseGuardIds([]);
+               if (ids.length > 0) {
+                  await runReleasePayslips(ids);
+               }
+            }}
+         />
+      )}
+   </>
    );
 };
 

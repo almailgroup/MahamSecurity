@@ -33,6 +33,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import AttendanceApprovalList from "@/components/common/attendance-approval/AttendanceApprovalList";
 import ManualEntryList from "@/components/common/manual-entry/ManualEntryList";
+import TaskPenaltyList from "@/components/common/penalty/TaskPenaltyList";
 import moment from "moment";
 
 interface Props {
@@ -620,22 +621,33 @@ const PenaltyList = ({ t, lng }: Props) => {
     return (
         <div className="space-y-6">
             <Tabs value={activeTab} onValueChange={(val) => { setActiveTab(val); }} className="space-y-6">
-                {canViewAttendance && (
-                    <TabsList className="grid w-full grid-cols-3 max-w-[640px]">
-                        <TabsTrigger value="standard" className="gap-0">
-                            {t("penalty.penalties") || "Penalties"}
-                            <TabPendingBadge count={pendingPenalties} />
-                        </TabsTrigger>
-                        <TabsTrigger value="attendance" className="gap-0">
-                            {t("attendance.approval_list") || "Attendance Approval"}
-                            <TabPendingBadge count={pendingAttendanceApprovals} />
-                        </TabsTrigger>
-                        <TabsTrigger value="manual" className="gap-0">
-                            {t("attendance.manual_entry_list") || "Manual Entry"}
-                            <TabPendingBadge count={pendingManualEntries} />
-                        </TabsTrigger>
-                    </TabsList>
-                )}
+                <TabsList
+                    className={`grid w-full ${
+                        canViewAttendance
+                            ? "grid-cols-2 sm:grid-cols-4 max-w-[880px]"
+                            : "grid-cols-2 max-w-[420px]"
+                    }`}
+                >
+                    <TabsTrigger value="standard" className="gap-0">
+                        {t("penalty.penalties") || "Penalties"}
+                        <TabPendingBadge count={pendingPenalties} />
+                    </TabsTrigger>
+                    <TabsTrigger value="task" className="gap-0">
+                        {t("penalty.task_penalties") || "Task Penalties"}
+                    </TabsTrigger>
+                    {canViewAttendance && (
+                        <>
+                            <TabsTrigger value="attendance" className="gap-0">
+                                {t("attendance.approval_list") || "Attendance Approval"}
+                                <TabPendingBadge count={pendingAttendanceApprovals} />
+                            </TabsTrigger>
+                            <TabsTrigger value="manual" className="gap-0">
+                                {t("attendance.manual_entry_list") || "Manual Entry"}
+                                <TabPendingBadge count={pendingManualEntries} />
+                            </TabsTrigger>
+                        </>
+                    )}
+                </TabsList>
 
                 <TabsContent value="standard" className="mt-0">
                     <DataTable
@@ -753,6 +765,10 @@ const PenaltyList = ({ t, lng }: Props) => {
                             </>
                         }
                     />
+                </TabsContent>
+
+                <TabsContent value="task" className="mt-0">
+                    <TaskPenaltyList t={t} lng={lng} />
                 </TabsContent>
 
                 {canViewAttendance && (

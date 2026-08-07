@@ -78,9 +78,11 @@ interface Props {
    editData: TaskData | null;
    t: (key: string) => string;
    viewMode?: boolean;
+   /** When true (e.g. Incomplete → Add Task), lock assignee type + site/guard. */
+   lockAssignee?: boolean;
 }
 
-const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) => {
+const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lockAssignee = false }) => {
    const queryClient = useQueryClient();
    const [btnLoading, setBtnLoading] = useState(false);
    const useStore = useAuthStore();
@@ -88,21 +90,48 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    const companyTimezone = adminData?.attendanceTimezone;
    const params = useParams() as { lng: string };
    const uiLng = normalizeAppLanguage(params?.lng);
+   // Prefill-only objects (e.g. Incomplete → Add Task) have no _id — treat as create, not edit.
+   const isExistingTask = Boolean(editData?._id);
+   const isAssigneeLocked = isExistingTask || lockAssignee;
 
    /** Rebuild schedule option text in the current UI language (API label may use a stale locale). */
    const getScheduleDisplayLabel = (schedule: {
       label?: string;
+      scheduleLabel?: string;
       name?: string;
       scheduleId?: string;
       fromDate?: string | Date;
       toDate?: string | Date;
    }) => {
+      const rawLabel = schedule?.label || schedule?.scheduleLabel;
       if (!schedule?.fromDate || !schedule?.toDate) {
-         return schedule?.label || schedule?.name || schedule?.scheduleId || "";
+         if (rawLabel && rawLabel.includes("|")) {
+            const parts = rawLabel.split("|");
+            const name = parts[0].trim();
+            const datesPart = parts[1].trim();
+            const dateSplit = datesPart.split(/\s+(?:to|->|→)\s+/i);
+            if (dateSplit.length === 2) {
+               const tz = companyTimezone && moment.tz.zone(companyTimezone) ? companyTimezone : moment.tz.guess();
+               const fromMoment = moment(dateSplit[0].trim(), ["DD-MM-YYYY", "YYYY-MM-DD", "DD-MMM-YYYY"]);
+               const toMoment = moment(dateSplit[1].trim(), ["DD-MM-YYYY", "YYYY-MM-DD", "DD-MMM-YYYY"]);
+               if (fromMoment.isValid() && toMoment.isValid()) {
+                  const from = localizeFormattedDateDigits(
+                     moment.tz(fromMoment, tz).locale(uiLng).format("DD-MMM-YYYY"),
+                     uiLng
+                  );
+                  const to = localizeFormattedDateDigits(
+                     moment.tz(toMoment, tz).locale(uiLng).format("DD-MMM-YYYY"),
+                     uiLng
+                  );
+                  return `${name} | ${from} → ${to}`;
+               }
+            }
+         }
+         return rawLabel || schedule?.name || schedule?.scheduleId || "";
       }
       const siteName =
-         (typeof schedule.label === "string" && schedule.label.includes("|")
-            ? schedule.label.split("|")[0].trim()
+         (typeof rawLabel === "string" && rawLabel.includes("|")
+            ? rawLabel.split("|")[0].trim()
             : null) ||
          schedule.name ||
          "Unknown Site";
@@ -309,7 +338,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
             delete payload.daysOfWeek;
          }
 
-         if (editData) {
+         if (isExistingTask) {
             await editTaskData(payload);
             setBtnLoading(false);
          } else {
@@ -524,9 +553,10 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    // Helper function to determine if field should be disabled
    const isFieldDisabled = (fieldName?: string) => {
       if (viewMode) return true;
-      if (editData && (fieldName === "guardId" || fieldName === "siteId" || fieldName === "userType" || fieldName === "type")) return true;
+      if (isAssigneeLocked && (fieldName === "guardId" || fieldName === "siteId" || fieldName === "userType")) return true;
+      if (isExistingTask && fieldName === "type") return true;
       const startParsed = parseLocalYYYYMMDD(values.startDate);
-      if (editData && startParsed && startParsed < todayInCompanyTz && values.type.toString() !== String(TaskType.ONE_TIME)) {
+      if (isExistingTask && startParsed && startParsed < todayInCompanyTz && values.type.toString() !== String(TaskType.ONE_TIME)) {
          return fieldName === "startDate";
       }
       return false;
@@ -534,9 +564,10 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
 
    const isEndDateDisabled = (fieldName?: string) => {
       if (viewMode) return true;
-      if (editData && (fieldName === "guardId" || fieldName === "siteId" || fieldName === "userType" || fieldName === "type")) return true;
+      if (isAssigneeLocked && (fieldName === "guardId" || fieldName === "siteId" || fieldName === "userType")) return true;
+      if (isExistingTask && fieldName === "type") return true;
       const endParsed = parseLocalYYYYMMDD(values.endDate);
-      if (editData && endParsed && endParsed < todayInCompanyTz && values.type.toString() !== String(TaskType.ONE_TIME)) {
+      if (isExistingTask && endParsed && endParsed < todayInCompanyTz && values.type.toString() !== String(TaskType.ONE_TIME)) {
          return fieldName === "startDate" || fieldName === "endDate";
       }
       return false;
@@ -672,14 +703,14 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    // Get modal title based on mode
    const getModalTitle = () => {
       if (viewMode) return t("task.view_task");
-      if (editData) return t("task.edit_task");
+      if (isExistingTask) return t("task.edit_task");
       return t("task.add_task");
    };
 
    // Get button text based on mode
    const getButtonText = () => {
       if (viewMode) return t("task.close");
-      return editData ? t("common.update") : t("common.submit");
+      return isExistingTask ? t("common.update") : t("common.submit");
    };
 
    // Helper function to get guard name
@@ -849,7 +880,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                     {t("task.schedule")}
                                  </span>
                                  <span className="text-[14px] font-medium text-foreground break-words">
-                                    {selectedSchedule?.label || editData?.scheduleLabel || editData?.scheduleId || "N/A"}
+                                    {getScheduleDisplayLabel(selectedSchedule || editData || {}) || editData?.scheduleId || "N/A"}
                                  </span>
                               </div>
                            )}
@@ -1062,7 +1093,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                              setFieldTouched("siteId", shouldTouch);
                                              setFieldTouched("scheduleId", shouldTouch);
                                           }}
-                                          disabled={!!editData}
+                                          disabled={isAssigneeLocked}
                                        >
                                           <SelectTrigger className="input-class h-10 text-sm">
                                              <SelectValue placeholder={t("task.assignee_type")} />
@@ -1091,7 +1122,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                                 });
                                                 setTimeout(() => setFieldTouched("siteId", true), 0);
                                              }}
-                                             disabled={!!editData || siteFetching}
+                                             disabled={isAssigneeLocked || siteFetching}
                                           >
                                              <SelectTrigger className="input-class h-10 text-sm">
                                                 <SelectValue placeholder={t("task.select_site")} />
@@ -1124,7 +1155,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                                 });
                                                 setTimeout(() => setFieldTouched("guardId", true), 0);
                                              }}
-                                             disabled={!!editData || guardFetching}
+                                             disabled={isAssigneeLocked || guardFetching}
                                           >
                                              <SelectTrigger className="input-class h-10 text-sm">
                                                 <SelectValue placeholder={t("task.select_guard")} />
@@ -1159,14 +1190,14 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                     <Select
                                        value={values.scheduleId || ""}
                                        onValueChange={(value) => setFieldValue("scheduleId", value)}
-                                       disabled={!!editData || scheduleFetching || !values.guardId || (!scheduleData || scheduleData.length === 0)}
+                                       disabled={isExistingTask || scheduleFetching || !values.guardId || (!scheduleData || scheduleData.length === 0)}
                                     >
                                        <SelectTrigger className="input-class h-10 text-sm">
                                           <SelectValue placeholder={!values.guardId ? (t("task.select_guard_first") || "Select Employee First") : t("task.select_schedule")} />
                                        </SelectTrigger>
                                        <SelectContent showSearch={true} searchPlaceholder={t("task.select_schedule")}>
                                           <SelectGroup>
-                                             {!!editData && values.scheduleId && (!scheduleData || !scheduleData.find((s: any) => s.scheduleId === values.scheduleId)) && (
+                                             {isExistingTask && editData && values.scheduleId && (!scheduleData || !scheduleData.find((s: any) => s.scheduleId === values.scheduleId)) && (
                                                 <SelectItem key={values.scheduleId} value={values.scheduleId}>
                                                    {editData.scheduleLabel || editData.scheduleId}
                                                 </SelectItem>
@@ -1179,7 +1210,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                           </SelectGroup>
                                        </SelectContent>
                                     </Select>
-                                    {!editData && values.guardId && !scheduleFetching && (!scheduleData || scheduleData.length === 0) ? (
+                                    {!isExistingTask && values.guardId && !scheduleFetching && (!scheduleData || scheduleData.length === 0) ? (
                                        <p className="text-red-600 text-sm mt-1">{t("task.no_active_schedule_for_guard")}</p>
                                     ) : (
                                        <ErrorMessage
@@ -1408,7 +1439,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                               </div>
                            </div>
                            <div className="px-4 py-2 border-t border-gray-200 dark:border-gray-700 flex items-center justify-end gap-2">
-                              <Button type="submit" disabled={btnLoading || (!!editData && !viewMode && !formik.dirty)} className="w-full">
+                              <Button type="submit" disabled={btnLoading || (isExistingTask && !viewMode && !formik.dirty)} className="w-full">
                                  {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : getButtonText()}
                               </Button>
                            </div>

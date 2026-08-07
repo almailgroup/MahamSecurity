@@ -76,6 +76,7 @@ interface FilePreview {
     file: File;
     preview?: string;
     thumbnail?: string;
+    uploadedPath?: string;
 }
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB for images
 const MAX_VIDEO_SIZE = 30 * 1024 * 1024; // 30MB for videos
@@ -242,11 +243,12 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
             }
         }
 
-        // Process valid files
+        // Process valid files and upload once on select
+        let newFilePreviews: FilePreview[] = [];
         try {
             setLoading(true);
 
-            const newFilePreviews: FilePreview[] = await Promise.all(
+            newFilePreviews = await Promise.all(
                 files.map(async (file) => {
                     const filePreview: FilePreview = {
                         url: URL.createObjectURL(file),
@@ -272,9 +274,23 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                 })
             );
 
-            setSelectedFiles((prev) => [...prev, ...newFilePreviews]);
-        } catch (error) {
-            showError(t("file.processing_error"));
+            const uploadedFiles = await uploadS3File(files, "support");
+            const uploadedPaths = uploadedFiles.map((uploaded: any) => uploaded.path).filter(Boolean);
+
+            if (!uploadedPaths.length || uploadedPaths.length !== newFilePreviews.length) {
+                throw new Error(t("translation:common.failed_to_upload"));
+            }
+
+            const uploadedPreviews = newFilePreviews.map((preview, index) => ({
+                ...preview,
+                uploadedPath: uploadedPaths[index],
+            }));
+
+            setSelectedFiles((prev) => [...prev, ...uploadedPreviews]);
+            setMediaFiles((prev) => [...prev, ...uploadedPaths]);
+        } catch (error: any) {
+            newFilePreviews.forEach((preview) => URL.revokeObjectURL(preview.url));
+            showError(error?.message || t("file.processing_error"));
         } finally {
             setLoading(false);
             if (fileInputRef.current) {
@@ -293,6 +309,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
             newFiles.splice(index, 1);
             return newFiles;
         });
+        setMediaFiles((prev) => prev.filter((_, i) => i !== index));
     };
 
     useEffect(() => {
@@ -566,28 +583,24 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
 
     // Send Messages
     const handleSendMessage = async () => {
+        if (loading) return;
         if (!message.trim() && selectedFiles.length === 0) return;
-        if (message.length > 500) {
+        if (message.length > 2000) {
             toast.error(t("translation:ticket.msg_too_long"));
             return;
         }
         try {
             setLoading(true);
-            let uploadedFileNames: string[] = [];
 
-            if (selectedFiles.length > 0) {
-                const filesToUpload = selectedFiles.map((fp) => fp.file);
-                try {
-                    const uploadedFiles = await uploadS3File(filesToUpload, "support");
-                    uploadedFileNames = uploadedFiles.map((uploaded: any) => uploaded.path);
+            // Files are uploaded once on select; reuse stored paths on send.
+            const uploadedFileNames = selectedFiles
+                .map((fp) => fp.uploadedPath)
+                .filter((path): path is string => !!path);
 
-                    if (!uploadedFileNames || uploadedFileNames.length === 0) {
-                        throw new Error("Failed to upload files");
-                    }
-                 } catch (error: any) {
-                    Swal.fire(t("translation:common.error"), `${t("translation:common.failed_to_upload")}: ${error.message}`, "error");
-                    return;
-                }
+            if (selectedFiles.length > 0 && uploadedFileNames.length !== selectedFiles.length) {
+                Swal.fire(t("translation:common.error"), t("translation:common.failed_to_upload"), "error");
+                setLoading(false);
+                return;
             }
 
             // Determine message type based on files
@@ -599,23 +612,18 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
 
             const payload: SendMessagePayload = {
                 ticketId,
-                mediaMessage: [...mediaFiles, ...uploadedFileNames],
+                mediaMessage: uploadedFileNames.length > 0 ? uploadedFileNames : mediaFiles,
                 message: message.trim(),
                 msgType,
             };
 
             await sendMessageMutation(payload);
-            // Clean up
+            // Clean up local object URLs; state reset happens on socket confirmation
             selectedFiles.forEach((file) => URL.revokeObjectURL(file.url));
-            // setMessage("")
-            // setMediaFiles([])
-            // setLoading(false)
-            // setSelectedFiles([])
             setShowEmojiPicker(false);
         } catch (error: any) {
+            setLoading(false);
             Swal.fire(t("translation:common.error"), error.message || t("translation:leavePolicy.something_went_wrong"), "error");
-        } finally {
-            // setLoading(false)
         }
     };
 
@@ -767,7 +775,8 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                             (adminData?.userType === UserType.SUB_ADMIN &&
                                                 permissions.includes("admin_support_ticket_close")) ||
                                             (adminData?.userType === UserType.SUPERVISOR &&
-                                                permissions.includes("supervisor_support_ticket_close")))
+                                                (![UserType.GUARD, UserType.SITES].includes(userData?.userType) ||
+                                                    permissions.includes("supervisor_support_ticket_close"))))
                                     ) ||
                                     (adminData?.userType === UserType.SITES && userData?.assignToSiteId === adminData?.id)
                                 ) && (
@@ -1088,7 +1097,8 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                         ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                             permissions.includes("admin_support_ticket_send_message")) ||
                                         ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                            permissions.includes("supervisor_support_ticket_send_message"))) && (
+                                            (![UserType.GUARD, UserType.SITES].includes(userData?.userType) ||
+                                                permissions.includes("supervisor_support_ticket_send_message")))) && (
                                             <CardFooter className="p-2 xl:p-4 gap-2 border-t relative">
                                                 {selectedFiles.length > 0 && (
                                                     <div className="absolute bottom-full left-0 w-full pb-2 sm:pb-3 pt-3 sm:pt-5 px-3 bg-background text-white">
@@ -1174,11 +1184,13 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                         onChange={(e) => setMessage(e.target.value)}
                                                         ref={inputRef}
                                                         rows={1}
+                                                        disabled={loading}
                                                         className="w-full min-h-[40px] max-h-32 py-2 px-3 text-sm rounded-md border border-input bg-transparent outline-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-input resize-none overflow-y-auto"
                                                         onKeyDown={(e) => {
                                                             if (e.key === "Enter" && !e.shiftKey) {
                                                                 e.preventDefault();
-                                                                if (message.length > 500) {
+                                                                if (loading) return;
+                                                                if (message.length > 2000) {
                                                                     toast.error(t("ticket.msg_too_long"));
                                                                     return;
                                                                 }

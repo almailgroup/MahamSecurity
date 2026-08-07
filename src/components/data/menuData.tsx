@@ -300,9 +300,13 @@ export function useMenuList(pathname: string): Group[] {
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) &&
       (permissions.includes("supervisor_role_list") || permissions.includes("supervisor_list")));
-  const cmpSupportTicketList =
+  const cmpSupportTicketAdmin =
+    [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType);
+  const cmpSupportTicketManaged =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("supervisor_support_ticket_list"));
+    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+      permissions.includes("supervisor_support_ticket_list"));
+  const cmpSupportTicketList = cmpSupportTicketAdmin || cmpSupportTicketManaged;
   const adminSosList =
     [UserType.ADMIN].includes(adminData.userType) ||
     ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_sos_list"));
@@ -1229,28 +1233,39 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("support-ticket/chat") ||
                 pathname.includes("support-ticket/site"),
               icon: <SupportTicketIcon className="size-5" />,
-              badgeCount: pendingSupportTicketsMenuCount,
+              badgeCount: cmpSupportTicketManaged ? pendingSupportTicketsMenuCount : undefined,
               submenus: [
-                {
-                  href: `/${lng}/${webUser}/support-ticket/admin`,
-                  label: t("general_module.admin"),
-                  active:
-                    pathname.includes("support-ticket/admin") || (pathname.includes("support-ticket/chat") && ticketType === "admin"),
-                },
-                {
-                  href: `/${lng}/${webUser}/support-ticket/guard`,
-                  label: t("general_module.guard"),
-                  active:
-                    pathname.includes("support-ticket/guard") || (pathname.includes("support-ticket/chat") && ticketType === "guard"),
-                  badgeCount: pendingEmployeeSupportTickets,
-                },
-                {
-                  href: `/${lng}/${webUser}/support-ticket/site`,
-                  label: t("general_module.site"),
-                  active:
-                    pathname.includes("/support-ticket/site") || (pathname.includes("support-ticket/chat") && ticketType === "site"),
-                  badgeCount: pendingSiteSupportTickets,
-                },
+                ...(cmpSupportTicketAdmin
+                  ? [
+                      {
+                        href: `/${lng}/${webUser}/support-ticket/admin`,
+                        label: t("general_module.admin"),
+                        active:
+                          pathname.includes("support-ticket/admin") ||
+                          (pathname.includes("support-ticket/chat") && ticketType === "admin"),
+                      },
+                    ]
+                  : []),
+                ...(cmpSupportTicketManaged
+                  ? [
+                      {
+                        href: `/${lng}/${webUser}/support-ticket/guard`,
+                        label: t("general_module.guard"),
+                        active:
+                          pathname.includes("support-ticket/guard") ||
+                          (pathname.includes("support-ticket/chat") && ticketType === "guard"),
+                        badgeCount: pendingEmployeeSupportTickets,
+                      },
+                      {
+                        href: `/${lng}/${webUser}/support-ticket/site`,
+                        label: t("general_module.site"),
+                        active:
+                          pathname.includes("/support-ticket/site") ||
+                          (pathname.includes("support-ticket/chat") && ticketType === "site"),
+                        badgeCount: pendingSiteSupportTickets,
+                      },
+                    ]
+                  : []),
               ],
             },
           ],
@@ -1304,6 +1319,36 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
+    ...(cmpAnnouncementList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: cmpAnnouncementManagementList ? "" : `${webUser}/announcement/assign`,
+              label: t("announcement.announcement"),
+              active: pathname.includes("/announcement"),
+              icon: <Megaphone className="size-5" />,
+              submenus: cmpAnnouncementManagementList
+                ? [
+                  {
+                    href: `/${lng}/${webUser}/announcement/create`,
+                    label: t("announcement.create_announcement") || "Create Announcement",
+                    active: pathname.includes("/announcement/create"),
+                  },
+                  {
+                    href: `/${lng}/${webUser}/announcement/assign`,
+                    label: t("announcement.assign_announcement") || "My Announcement",
+                    active: pathname.includes("/announcement/assign"),
+                  },
+                ]
+                : [],
+            },
+          ],
+        },
+      ]
+      : []),
+
     ...(cmpSendNotificationList || cmpSendEmailList
       ? [
         {
@@ -1336,36 +1381,6 @@ export function useMenuList(pathname: string): Group[] {
                   ]
                   : []),
               ],
-            },
-          ],
-        },
-      ]
-      : []),
-
-    ...(cmpAnnouncementList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: cmpAnnouncementManagementList ? "" : `${webUser}/announcement/assign`,
-              label: t("announcement.announcement"),
-              active: pathname.includes("/announcement"),
-              icon: <Megaphone className="size-5" />,
-              submenus: cmpAnnouncementManagementList
-                ? [
-                  {
-                    href: `/${lng}/${webUser}/announcement/create`,
-                    label: t("announcement.create_announcement") || "Create Announcement",
-                    active: pathname.includes("/announcement/create"),
-                  },
-                  {
-                    href: `/${lng}/${webUser}/announcement/assign`,
-                    label: t("announcement.assign_announcement") || "My Announcement",
-                    active: pathname.includes("/announcement/assign"),
-                  },
-                ]
-                : [],
             },
           ],
         },

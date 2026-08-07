@@ -242,6 +242,7 @@ export interface approveScheduledTaskPayload {
     scheduledTaskId: string;
     isApproved: number;
     rescheduleReason?: string;
+    rescheduleDate?: string;
 }
 
 export async function approveScheduledTaskApi(payload: approveScheduledTaskPayload) {
@@ -335,6 +336,33 @@ export async function exportScheduledTaskDetailApi(params: taskListPayload, expo
             status: 2,
             errorCode: error?.response?.status,
         };
+    }
+}
+
+export interface incompleteTaskPenaltyListPayload {
+    page?: number;
+    limit?: number;
+    search?: string;
+    decision?: string | number;
+    startDate?: string;
+    endDate?: string;
+}
+
+/** Penalties page — Task Penalties tab (ScheduledTask fields only). */
+export async function getIncompleteTaskPenaltyListApi(params: incompleteTaskPenaltyListPayload) {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.incompleteTaskPenaltyList, {
+            params,
+        });
+        return response.data as DataResponse;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 

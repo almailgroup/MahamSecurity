@@ -34,7 +34,7 @@ interface Props {
     open: boolean;
     close: () => void;
     complain: ComplainPayload | null;
-    t: (key: string) => string;
+    t: TranslationFunction;
     listQueryKey?: string;
     mode?: "approve" | "reassign";
 }
@@ -68,12 +68,39 @@ const resolveDefaultRoleId = (
     roles: ComplainRoleOption[]
 ): string => {
     if (!complain) return "";
-    if (complain.assignToRoleId) return String(complain.assignToRoleId);
+    const requestedRoleId = complain.assignToRoleId ? String(complain.assignToRoleId) : "";
+    if (requestedRoleId && roles.some((role) => role._id === requestedRoleId)) {
+        return requestedRoleId;
+    }
     if (complain.assignToRoleData?.roleName) {
         const matchedRole = roles.find((role) => role.roleName === complain.assignToRoleData?.roleName);
         if (matchedRole) return matchedRole._id;
     }
     return "";
+};
+
+const getRequestedRoleLabel = (complain: ComplainPayload | null | undefined): string => {
+    if (!complain) return "";
+    return complain.assignToRoleData?.roleName?.trim() || "";
+};
+
+const isRequestedRoleMissingPermission = (
+    complain: ComplainPayload | null | undefined,
+    roles: ComplainRoleOption[],
+    rolesLoaded: boolean
+): boolean => {
+    if (!rolesLoaded || !complain) return false;
+    const requestedRoleId = complain.assignToRoleId ? String(complain.assignToRoleId) : "";
+    if (!requestedRoleId && !complain.assignToRoleData?.roleName) return false;
+    if (requestedRoleId && roles.some((role) => role._id === requestedRoleId)) return false;
+    if (
+        !requestedRoleId &&
+        complain.assignToRoleData?.roleName &&
+        roles.some((role) => role.roleName === complain.assignToRoleData?.roleName)
+    ) {
+        return false;
+    }
+    return true;
 };
 
 const ApproveComplainModal: FC<Props> = ({
@@ -110,7 +137,13 @@ const ApproveComplainModal: FC<Props> = ({
         { enabled: open, refetchOnWindowFocus: false }
     );
 
-    const roles = useMemo(() => (rolesResponse ?? []) as ComplainRoleOption[], [rolesResponse]);
+    const roles = useMemo(
+        () =>
+            ((rolesResponse ?? []) as ComplainRoleOption[]).filter(
+                (role) => role.hasComplainPermission !== false
+            ),
+        [rolesResponse]
+    );
     const rolesLoaded = rolesResponse !== undefined;
     const isInitialLoading = open && !rolesLoaded;
     const isSiteAssignment = isGuardComplain && Number(assignType) === ASSIGN_TYPE_SITE;
@@ -119,12 +152,22 @@ const ApproveComplainModal: FC<Props> = ({
 
     const selectedRoleId = assignToRoleId || resolveDefaultRoleId(complain, roles);
     const selectedRole = roles.find((role) => role._id === selectedRoleId);
+    const requestedRoleMissingPermission = isRequestedRoleMissingPermission(
+        complain,
+        roles,
+        rolesLoaded
+    );
+    const requestedRoleLabel = getRequestedRoleLabel(complain);
     const isSelectedRoleInvalid = !!(
         needsRole &&
         rolesLoaded &&
-        selectedRoleId &&
-        selectedRole &&
-        selectedRole.hasComplainPermission === false
+        assignToRoleId &&
+        !selectedRole
+    );
+    const showOriginalRolePermissionHint = !!(
+        needsRole &&
+        requestedRoleMissingPermission &&
+        !assignToRoleId
     );
     const isCeoSelfReassign = !!(
         isReassign &&
@@ -199,6 +242,14 @@ const ApproveComplainModal: FC<Props> = ({
         complain?.assignToRoleData?.roleName,
         roles,
     ]);
+
+    useEffect(() => {
+        if (!rolesLoaded || !assignToRoleId) return;
+        if (!roles.some((role) => role._id === assignToRoleId)) {
+            setAssignToRoleId("");
+            setAssignToUserIds([]);
+        }
+    }, [rolesLoaded, roles, assignToRoleId]);
 
     const handleAssignTypeChange = (value: string) => {
         setAssignType(value);
@@ -362,6 +413,15 @@ const ApproveComplainModal: FC<Props> = ({
                         <Loader className="h-5 w-5 animate-spin text-muted-foreground" />
                     ) : roles.length > 0 ? (
                         <>
+                            {showOriginalRolePermissionHint && (
+                                <div className="mb-2 p-3 border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 rounded-md text-xs">
+                                    {requestedRoleLabel
+                                        ? t("complain.original_role_no_permission", {
+                                              roleName: requestedRoleLabel,
+                                          })
+                                        : t("complain.role_no_complain_permission_warning")}
+                                </div>
+                            )}
                             <Select value={assignToRoleId} onValueChange={handleRoleChange}>
                                 <SelectTrigger>
                                     <SelectValue placeholder={t("ticket.select_supervisor_role")} />
@@ -371,8 +431,6 @@ const ApproveComplainModal: FC<Props> = ({
                                         {roles.map((role) => (
                                             <SelectItem key={role._id} value={role._id}>
                                                 {role.roleName}
-                                                {role.hasComplainPermission === false &&
-                                                    ` (${t("complain.no_complain_permission")})`}
                                             </SelectItem>
                                         ))}
                                     </SelectGroup>
@@ -391,7 +449,7 @@ const ApproveComplainModal: FC<Props> = ({
                         </>
                     ) : (
                         <div className="p-3 border border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400 rounded-md text-xs">
-                            {t("complain.no_roles_found")}
+                            {t("complain.no_complain_roles_available")}
                         </div>
                     )}
                 </div>
@@ -524,7 +582,8 @@ const ApproveComplainModal: FC<Props> = ({
                                     isInitialLoading ||
                                     hasNoUsersForRole ||
                                     isSelectedRoleInvalid ||
-                                    isCeoSelfReassign
+                                    isCeoSelfReassign ||
+                                    (needsRole && roles.length === 0)
                                 }
                             >
                                 {isLoading ? (

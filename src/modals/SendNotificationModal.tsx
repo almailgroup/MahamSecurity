@@ -20,9 +20,9 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
 import {
   getSendNotificationRoles,
-  getSendNotificationSites,
   sendNotificationApi,
 } from "@/actions/sendNotificationAction";
+import { sitesList } from "@/actions/siteAction";
 import { getGuardList } from "@/actions/authAction";
 import { sendNotificationValidationSchema } from "@/validation/validations";
 
@@ -134,7 +134,7 @@ const SendNotificationModal: FC<Props> = ({ open, close, t, onSuccess }) => {
   const { data: sitesData, isFetching: sitesLoading } = useQuery(
     ["send-notification-sites", open, isCompanyActor],
     async () => {
-      const response = await getSendNotificationSites();
+      const response = await sitesList({ isActive: "1", isPermission: true });
       if (response?.status == 2) {
         handleApiError(response);
         return [];

@@ -247,26 +247,30 @@ const SosList = ({ t }: { t: (key: string) => string }) => {
                                 timezone={companyTimezone}
                             />
                         </div>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={handleExportExcel}
-                            disabled={isDownloadingExcel || sosAllData.length === 0}
-                            className="h-10 px-4"
-                        >
-                            <Download className="mr-2 h-4 w-4" />
-                            {isDownloadingExcel ? t("common.downloading") || "Downloading..." : t("common.export_excel") || "Export Excel"}
-                        </Button>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={handleExportPdf}
-                            disabled={isDownloadingPdf || sosAllData.length === 0}
-                            className="h-10 px-4"
-                        >
-                            <Download className="mr-2 h-4 w-4" />
-                            {isDownloadingPdf ? t("common.downloading") || "Downloading..." : t("common.export_pdf") || "Export PDF"}
-                        </Button>
+                        {sosAllData.length > 0 && (
+                            <>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={handleExportExcel}
+                                    disabled={isDownloadingExcel}
+                                    className="h-10 px-4"
+                                >
+                                    <Download className="mr-2 h-4 w-4" />
+                                    {isDownloadingExcel ? t("common.downloading") || "Downloading..." : t("common.export_excel") || "Export Excel"}
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={handleExportPdf}
+                                    disabled={isDownloadingPdf}
+                                    className="h-10 px-4"
+                                >
+                                    <Download className="mr-2 h-4 w-4" />
+                                    {isDownloadingPdf ? t("common.downloading") || "Downloading..." : t("common.export_pdf") || "Export PDF"}
+                                </Button>
+                            </>
+                        )}
                     </div>
                 </div>
                 {sosAllData.length === 0 && !isSosLoading ? (

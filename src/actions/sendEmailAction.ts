@@ -56,26 +56,10 @@ export async function sendEmailApi(payload: {
   }
 }
 
-/** Reuses send-notification roles/sites APIs (same dropdown data). */
+/** Reuses send-notification roles API (same dropdown data). */
 export async function getSendEmailRoles() {
   try {
     const response = await createAxiosPrivate().get(ADMIN_API_URL.sendNotificationRoles);
-    return response.data as DataResponse;
-  } catch (error: any) {
-    return JSON.parse(
-      JSON.stringify({
-        error: error.response?.data,
-        status: 2,
-        errorCode: error.response?.status,
-      })
-    );
-  }
-}
-
-/** Reuses send-notification roles/sites APIs (same dropdown data). */
-export async function getSendEmailSites() {
-  try {
-    const response = await createAxiosPrivate().get(ADMIN_API_URL.sendNotificationSites);
     return response.data as DataResponse;
   } catch (error: any) {
     return JSON.parse(
