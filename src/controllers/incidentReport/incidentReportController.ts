@@ -27,7 +27,6 @@ import {
     resolveExportLanguage,
     exportFileTimestamp,
 } from "../../utils/helper/exportLanguageHelper";
-import { Role } from "../../models/roleModel";
 
 const localizeDigitString = (str: string, lng: string): string => localizeExportDigits(str, lng);
 
@@ -915,68 +914,55 @@ export const listIncidentReports = async (req: Request, res: Response) => {
             }
         }
 
-        const SUPERVISOR_ROLE_ID = "6a7567cfd3a01424b6beed85";
-        const companyIdParam = req.query.companyId as string;
         const siteIdParam = req.query.siteId as string;
         const guardIdParam = req.query.guardId as string;
         const fromDate = req.query.fromDate as string;
         const toDate = req.query.toDate as string;
         const statusParam = req.query.status as string;
-        let roleId: any = req.user.roleId;
 
-        if (roleId) {
-            const role = await Role.findById(roleId).select("roleCode");
+        const loggedInUserId = new mongoose.Types.ObjectId(userId.toString());
 
-            if (role) {
-                const roleTemplate = await RoleTemplate.findOne({
-                    roleCode: role.roleCode,
-                }).select("_id");
+        // Build the ownership/assignment visibility $or clause.
+        // Visibility is granted if ANY of the following is true:
+        //   1. The logged-in user created the incident (createdById)
+        //   2. The logged-in user is in the assignedTo array
+        //   3. COMPANY / SUB_ADMIN only: incident belongs to their company (companyId)
+        //   4. SITES only: incident's siteId matches the logged-in site user's id
+        const visibilityOr: any[] = [
+            { createdById: loggedInUserId },
+            { assignedTo: loggedInUserId },
+        ];
 
-                if (roleTemplate) {
-                    roleId = roleTemplate._id;
-                }
+        // Company-level access: only COMPANY and SUB_ADMIN see all incidents under their company.
+        // Supervisors, Guards, Patrolling Officers, Maintenance etc. must NOT get company-wide access.
+        if (userType === UserType.COMPANY || userType === UserType.SUB_ADMIN) {
+            const companyId = await getCompanyId(req);
+            if (companyId) {
+                visibilityOr.push({ companyId: new mongoose.Types.ObjectId(companyId.toString()) });
             }
+        }
+
+        // Site access: a Site user sees every incident that belongs to their site.
+        if (userType === UserType.SITES) {
+            visibilityOr.push({ siteId: loggedInUserId });
         }
 
         const matchCondition: any = {
             isDeleted: 0,
+            $or: visibilityOr,
         };
+
         if (reportType !== undefined) {
             matchCondition.createdByType = reportType;
         }
 
-        if (userType === UserType.SITES) {
-            matchCondition.siteId = new mongoose.Types.ObjectId(userId.toString());
-            const companyId = await getCompanyId(req);
-            if (companyId) {
-                matchCondition.companyId = new mongoose.Types.ObjectId(companyId.toString());
-            }
-        } else if (userType === UserType.GUARD) {
-            matchCondition.guardId = new mongoose.Types.ObjectId(userId.toString());
-            const companyId = await getCompanyId(req);
-            if (companyId) {
-                matchCondition.companyId = new mongoose.Types.ObjectId(companyId.toString());
-            }
-        } else {
-            const companyId = await getCompanyId(req);
-            if (companyId) {
-                matchCondition.companyId = new mongoose.Types.ObjectId(companyId.toString());
-            }
-            if (siteIdParam && mongoose.Types.ObjectId.isValid(siteIdParam)) {
-                matchCondition.siteId = new mongoose.Types.ObjectId(siteIdParam);
-            }
+        // Optional filters that narrow results within visible incidents
+        if (siteIdParam && mongoose.Types.ObjectId.isValid(siteIdParam)) {
+            matchCondition.siteId = new mongoose.Types.ObjectId(siteIdParam);
         }
 
         if (guardIdParam && mongoose.Types.ObjectId.isValid(guardIdParam)) {
             matchCondition.guardId = new mongoose.Types.ObjectId(guardIdParam);
-        }
-
-        // Supervisor → Only assigned incidents
-        if (
-            userType === UserType.SUPERVISOR &&
-            roleId?.toString() == SUPERVISOR_ROLE_ID
-        ) {
-            matchCondition.assignedTo = new mongoose.Types.ObjectId(userId.toString());
         }
 
         // Status filter — matches company-side status field
@@ -1002,10 +988,17 @@ export const listIncidentReports = async (req: Request, res: Response) => {
         }
 
         if (search) {
-            matchCondition.$or = [
-                { subject: { $regex: search, $options: "i" } },
-                { description: { $regex: search, $options: "i" } },
+            matchCondition.$and = [
+                { $or: visibilityOr },
+                {
+                    $or: [
+                        { subject: { $regex: search, $options: "i" } },
+                        { description: { $regex: search, $options: "i" } },
+                    ],
+                },
             ];
+            // Remove top-level $or since it's now inside $and
+            delete matchCondition.$or;
         }
 
         const [data, total] = await Promise.all([
@@ -1081,6 +1074,7 @@ export const listIncidentReports = async (req: Request, res: Response) => {
         );
     }
 };
+
 export const exportIncidentReports = async (req: Request, res: Response) => {
     try {
         const { _id: userId, userType } = req.user as UserPayload;
@@ -1421,7 +1415,6 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
         );
     }
 };
-
 
 export const assignIncidentReport = async (req: Request, res: Response) => {
     try {
