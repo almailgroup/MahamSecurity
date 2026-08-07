@@ -1167,22 +1167,21 @@ export const getTask = async (req: Request, res: Response) => {
         },
       },
 
-      // Lookup guard/site info (based on task.guardId or task.siteId)
+      // Lookup assignee: guard tasks → guardId; site tasks → siteId (avoid matching both)
       {
         $lookup: {
           from: "users",
-          let: { guardId: "$guardId", siteId: "$siteId" },
+          let: {
+            assigneeId: {
+              $cond: [{ $eq: ["$userType", UserType.SITES] }, "$siteId", "$guardId"],
+            },
+          },
           pipeline: [
             {
               $match: {
-                $expr: {
-                  $or: [
-                    { $eq: ["$_id", "$$guardId"] },
-                    { $eq: ["$_id", "$$siteId"] }
-                  ]
-                }
-              }
-            }
+                $expr: { $eq: ["$_id", "$$assigneeId"] },
+              },
+            },
           ],
           as: "guardInfo",
         },
@@ -1555,17 +1554,16 @@ export const getTaskDetails = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "users",
-          let: { guardId: "$guardId", siteId: "$siteId" },
+          let: {
+            assigneeId: {
+              $cond: [{ $eq: ["$userType", UserType.SITES] }, "$siteId", "$guardId"],
+            },
+          },
           pipeline: [
             {
               $match: {
-                $expr: {
-                  $or: [
-                    { $eq: ["$_id", "$$guardId"] },
-                    { $eq: ["$_id", "$$siteId"] }
-                  ]
-                }
-              }
+                $expr: { $eq: ["$_id", "$$assigneeId"] },
+              },
             },
             {
               $project: {
@@ -1586,6 +1584,24 @@ export const getTaskDetails = async (req: Request, res: Response) => {
           "guard.companyId": new mongoose.Types.ObjectId(companyId),
         },
       },
+      {
+        $lookup: {
+          from: "schedulings",
+          localField: "scheduleId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                fromDate: 1,
+                toDate: 1,
+              },
+            },
+          ],
+          as: "schedule",
+        },
+      },
+      { $unwind: { path: "$schedule", preserveNullAndEmptyArrays: true } },
 
       // Lookup documents uploaded when the task was created
       {
@@ -1662,6 +1678,7 @@ export const getTaskDetails = async (req: Request, res: Response) => {
           userType: 1,
           guard: 1,
           task: 1,
+          schedule: 1,
           createdAt: 1,
           taskDocuments: 1,
           scheduledTaskDocuments: 1,
@@ -1970,17 +1987,16 @@ export const getScheduledTask = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "users",
-          let: { guardId: "$guardId", siteId: "$siteId" },
+          let: {
+            assigneeId: {
+              $cond: [{ $eq: ["$userType", UserType.SITES] }, "$siteId", "$guardId"],
+            },
+          },
           pipeline: [
             {
               $match: {
-                $expr: {
-                  $or: [
-                    { $eq: ["$_id", "$$guardId"] },
-                    { $eq: ["$_id", "$$siteId"] }
-                  ]
-                }
-              }
+                $expr: { $eq: ["$_id", "$$assigneeId"] },
+              },
             },
             {
               $project: {
@@ -1996,6 +2012,16 @@ export const getScheduledTask = async (req: Request, res: Response) => {
         },
       },
       { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "schedulings",
+          localField: "scheduleId",
+          foreignField: "_id",
+          pipeline: [{ $project: { _id: 1, fromDate: 1, toDate: 1 } }],
+          as: "schedule",
+        },
+      },
+      { $unwind: { path: "$schedule", preserveNullAndEmptyArrays: true } },
       {
         $sort: {
           createdAt: -1,
@@ -2045,6 +2071,7 @@ export const getScheduledTask = async (req: Request, res: Response) => {
           userType: 1,
           guard: 1,
           task: 1,
+          schedule: 1,
           createdAt: 1,
           scheduledTaskDocuments: 1,
           taskDocuments: {
@@ -2599,6 +2626,39 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
         );
       }
 
+      // Reschedule date must fall within the linked schedule (or parent task) date range
+      let scheduleFromYmd: string | null = null;
+      let scheduleToYmd: string | null = null;
+      const linkedScheduleId = scheduledTask.scheduleId || scheduledTask.taskId?.scheduleId;
+      if (linkedScheduleId) {
+        const schedule = await Scheduling.findOne({
+          _id: linkedScheduleId,
+          isDeleted: 0,
+        })
+          .select("fromDate toDate")
+          .lean();
+        if (schedule?.fromDate && schedule?.toDate) {
+          scheduleFromYmd = moment.tz(schedule.fromDate, attendanceZone).format("YYYY-MM-DD");
+          scheduleToYmd = moment.tz(schedule.toDate, attendanceZone).format("YYYY-MM-DD");
+        }
+      } else if (scheduledTask.taskId?.startDate && scheduledTask.taskId?.endDate) {
+        scheduleFromYmd = moment.tz(scheduledTask.taskId.startDate, attendanceZone).format("YYYY-MM-DD");
+        scheduleToYmd = moment.tz(scheduledTask.taskId.endDate, attendanceZone).format("YYYY-MM-DD");
+      }
+
+      if (
+        scheduleFromYmd &&
+        scheduleToYmd &&
+        (rescheduleDateYmd < scheduleFromYmd || rescheduleDateYmd > scheduleToYmd)
+      ) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "task.reschedule_date_outside_schedule",
+          StatusCodes.BAD_REQUEST
+        );
+      }
+
       createNextTaskAttempt(scheduledTask, rescheduleReason);
       scheduledTask.startDate = normalizeJoinDateToStoredInstant(rescheduleDateYmd, companyAttendanceTz);
       scheduledTask.endDate = normalizeCompanyLocalDayEndToStoredInstant(
@@ -2882,18 +2942,17 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "users",
-          let: { guardId: "$guardId", siteId: "$siteId" },
+          let: {
+            assigneeId: {
+              $cond: [{ $eq: ["$userType", UserType.SITES] }, "$siteId", "$guardId"],
+            },
+          },
           pipeline: [
             {
               $match: {
-                $expr: {
-                  $or: [
-                    { $eq: ["$_id", "$$guardId"] },
-                    { $eq: ["$_id", "$$siteId"] }
-                  ]
-                }
-              }
-            }
+                $expr: { $eq: ["$_id", "$$assigneeId"] },
+              },
+            },
           ],
           as: "guardInfo",
         },
@@ -3243,17 +3302,16 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
       {
         $lookup: {
           from: "users",
-          let: { guardId: "$guardId", siteId: "$siteId" },
+          let: {
+            assigneeId: {
+              $cond: [{ $eq: ["$userType", UserType.SITES] }, "$siteId", "$guardId"],
+            },
+          },
           pipeline: [
             {
               $match: {
-                $expr: {
-                  $or: [
-                    { $eq: ["$_id", "$$guardId"] },
-                    { $eq: ["$_id", "$$siteId"] }
-                  ]
-                }
-              }
+                $expr: { $eq: ["$_id", "$$assigneeId"] },
+              },
             },
             { $project: { _id: 1, name: 1, companyId: 1 } },
           ],
