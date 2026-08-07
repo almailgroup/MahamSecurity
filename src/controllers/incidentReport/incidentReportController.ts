@@ -915,7 +915,7 @@ export const listIncidentReports = async (req: Request, res: Response) => {
             }
         }
 
-        const SUPERVISOR_ROLE_ID = "6a718318ed53a9ca17829500";
+        const SUPERVISOR_ROLE_ID = "6a7567cfd3a01424b6beed85";
         const companyIdParam = req.query.companyId as string;
         const siteIdParam = req.query.siteId as string;
         const guardIdParam = req.query.guardId as string;
