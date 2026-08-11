@@ -2009,6 +2009,9 @@
     "Invalid_incident_report_id": "معرّف تقرير الحادثة غير صالح",
     "Incident_cannot_be_deleted_after_action_taken": "لا يمكن حذف الحادثة بعد اتخاذ إجراء بشأنها.",
     "Incident_cannot_be_updated_after_action_taken": "لا يمكن تحديث الحادثة بعد اتخاذ إجراء بشأنها.",
+    "Incident_assigned_successfully": "تم تعيين تقرير الحادث بنجاح.",
+    "Incident_reassigned_successfully": "تمت إعادة تعيين تقرير الحادث بنجاح.",
+    "Incident_assignment_history_fetched_successfully": "تم جلب سجل تعيين الحادث بنجاح.",
     "export": {
       "subject": "الموضوع",
       "description": "الوصف",

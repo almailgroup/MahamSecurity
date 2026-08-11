@@ -18,8 +18,8 @@ import { UserPayload } from "../../utils/interface/user";
 import { UserType } from "../../utils/enum";
 
 const parseSupportRoleCommonModule = (value: unknown): SupportRoleCommonModule | null => {
-    if (value === "complain" || value === "support") {
-        return value;
+    if (value === "complain" || value === "support" || value === "incident-reports") {
+        return value as SupportRoleCommonModule;
     }
     return null;
 };

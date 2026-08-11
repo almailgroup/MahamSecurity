@@ -215,6 +215,7 @@ export default {
   updateCompanyIncidentResponseValidator: incidentReportValidator.updateCompanyIncidentResponseValidator,
   addSiteIncidentResponseValidator: incidentReportValidator.addSiteIncidentResponseValidator,
   updateSiteIncidentResponseValidator: incidentReportValidator.updateSiteIncidentResponseValidator,
+  assignIncidentReportValidator: incidentReportValidator.assignIncidentReportValidator,
 
   // company leave policy validator
   companyLeavePolicyValidator: companyLeavePolicyValidator.companyLeavePolicyValidator,

@@ -95,6 +95,29 @@ const incidentReportRoutesArray: RouteProps[] = [
             JwtAuth([UserType.SITES, UserType.SUPERVISOR])
         ],
     },
+    {
+        method: "post",
+        path: "/assign-incident-report",
+        handler: incidentReportController.assignIncidentReport,
+        validation: validation("assignIncidentReportValidator"),
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({
+                [UserType.SUPERVISOR]: ["incident_report_assign"],
+            }),
+        ],
+    },
+    {
+        method: "get",
+        path: "/incident-assignment-history",
+        handler: incidentReportController.getIncidentAssignmentHistory,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({
+                [UserType.SUPERVISOR]: ["incident_report_history"],
+            }),
+        ],
+    },
 ];
 
 const router = Router();

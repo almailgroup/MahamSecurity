@@ -6,9 +6,10 @@ import { launchPuppeteerBrowser } from "../../utils/helper/puppeteerHelper";
 
 import moment from "moment-timezone";
 import { IncidentReport } from "../../models/incidentReportModel";
+import { IncidentAssignmentHistory } from "../../models/incidentAssignmentHistoryModel";
 import { Document as IncidentDocumentModel, UserDocumentType } from "../../models/documentModel";
 import { UserPayload } from "../../utils/interface/user";
-import { IncidentActionStatus, NotificationType, UserType, ExportFormat } from "../../utils/enum";
+import { IncidentActionStatus, IncidentAssignmentAction, NotificationType, UserType, ExportFormat } from "../../utils/enum";
 import { sendNotification } from "../notification/notificationController";
 import { prepareErrorResponse, prepareSuccessResponse, preparePaginationResponse } from "../../utils/handler/responseHandler";
 import { throwError } from "../../utils/handler/errorHandler";
@@ -16,6 +17,7 @@ import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/u
 import { acquireLock, releaseLock } from "../../utils/redisLock";
 import { Guard } from "../../models/guardModel";
 import { User } from "../../models/userModel";
+import { RoleTemplate } from "../../models/roleTemplateModel";
 import mongoose, { Types } from "mongoose";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { localizeExportDigits } from "../../utils/helper/attendanceExportHelper";
@@ -911,41 +913,52 @@ export const listIncidentReports = async (req: Request, res: Response) => {
                 reportType = UserType.GUARD;
             }
         }
-        const companyIdParam = req.query.companyId as string;
+
         const siteIdParam = req.query.siteId as string;
         const guardIdParam = req.query.guardId as string;
         const fromDate = req.query.fromDate as string;
         const toDate = req.query.toDate as string;
         const statusParam = req.query.status as string;
 
+        const loggedInUserId = new mongoose.Types.ObjectId(userId.toString());
+
+        // Build the ownership/assignment visibility $or clause.
+        // Visibility is granted if ANY of the following is true:
+        //   1. The logged-in user created the incident (createdById)
+        //   2. The logged-in user is in the assignedTo array
+        //   3. COMPANY / SUB_ADMIN only: incident belongs to their company (companyId)
+        //   4. SITES only: incident's siteId matches the logged-in site user's id
+        const visibilityOr: any[] = [
+            { createdById: loggedInUserId },
+            { assignedTo: loggedInUserId },
+        ];
+
+        // Company-level access: only COMPANY and SUB_ADMIN see all incidents under their company.
+        // Supervisors, Guards, Patrolling Officers, Maintenance etc. must NOT get company-wide access.
+        if (userType === UserType.COMPANY || userType === UserType.SUB_ADMIN) {
+            const companyId = await getCompanyId(req);
+            if (companyId) {
+                visibilityOr.push({ companyId: new mongoose.Types.ObjectId(companyId.toString()) });
+            }
+        }
+
+        // Site access: a Site user sees every incident that belongs to their site.
+        if (userType === UserType.SITES) {
+            visibilityOr.push({ siteId: loggedInUserId });
+        }
+
         const matchCondition: any = {
             isDeleted: 0,
+            $or: visibilityOr,
         };
 
         if (reportType !== undefined) {
             matchCondition.createdByType = reportType;
         }
 
-        if (userType === UserType.SITES) {
-            matchCondition.siteId = new mongoose.Types.ObjectId(userId.toString());
-            const companyId = await getCompanyId(req);
-            if (companyId) {
-                matchCondition.companyId = new mongoose.Types.ObjectId(companyId.toString());
-            }
-        } else if (userType === UserType.GUARD) {
-            matchCondition.guardId = new mongoose.Types.ObjectId(userId.toString());
-            const companyId = await getCompanyId(req);
-            if (companyId) {
-                matchCondition.companyId = new mongoose.Types.ObjectId(companyId.toString());
-            }
-        } else {
-            const companyId = await getCompanyId(req);
-            if (companyId) {
-                matchCondition.companyId = new mongoose.Types.ObjectId(companyId.toString());
-            }
-            if (siteIdParam && mongoose.Types.ObjectId.isValid(siteIdParam)) {
-                matchCondition.siteId = new mongoose.Types.ObjectId(siteIdParam);
-            }
+        // Optional filters that narrow results within visible incidents
+        if (siteIdParam && mongoose.Types.ObjectId.isValid(siteIdParam)) {
+            matchCondition.siteId = new mongoose.Types.ObjectId(siteIdParam);
         }
 
         if (guardIdParam && mongoose.Types.ObjectId.isValid(guardIdParam)) {
@@ -975,10 +988,17 @@ export const listIncidentReports = async (req: Request, res: Response) => {
         }
 
         if (search) {
-            matchCondition.$or = [
-                { subject: { $regex: search, $options: "i" } },
-                { description: { $regex: search, $options: "i" } },
+            matchCondition.$and = [
+                { $or: visibilityOr },
+                {
+                    $or: [
+                        { subject: { $regex: search, $options: "i" } },
+                        { description: { $regex: search, $options: "i" } },
+                    ],
+                },
             ];
+            // Remove top-level $or since it's now inside $and
+            delete matchCondition.$or;
         }
 
         const [data, total] = await Promise.all([
@@ -1038,7 +1058,6 @@ export const listIncidentReports = async (req: Request, res: Response) => {
             data.map((item: any) => ({
                 ...item,
                 document: docsByIncidentId[item._id.toString()] || [],
-                documents: docsByIncidentId[item._id.toString()] || [],
             })),
             {
                 total,
@@ -1055,6 +1074,7 @@ export const listIncidentReports = async (req: Request, res: Response) => {
         );
     }
 };
+
 export const exportIncidentReports = async (req: Request, res: Response) => {
     try {
         const { _id: userId, userType } = req.user as UserPayload;
@@ -1396,6 +1416,174 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
     }
 };
 
+export const assignIncidentReport = async (req: Request, res: Response) => {
+    try {
+        const { incidentReportId, assignToUserIds, assignmentNotes, roleCode } = req.body;
+        const { _id: userId } = req.user as UserPayload;
+        console.log("req.body", req.body);
+
+
+        const targetUserIds: string[] = Array.isArray(assignToUserIds) && assignToUserIds.length > 0
+            && assignToUserIds
+
+
+        if (!incidentReportId || !targetUserIds.length) {
+            return await prepareErrorResponse(req, res, "error.Missing_required_parameters", StatusCodes.BAD_REQUEST);
+        }
+
+        if (!mongoose.Types.ObjectId.isValid(incidentReportId)) {
+            return await prepareErrorResponse(req, res, "incident.Invalid_incident_report_id", StatusCodes.BAD_REQUEST);
+        }
+
+        // Validate all provided user IDs are valid ObjectIds
+        const invalidId = targetUserIds.find((id) => !mongoose.Types.ObjectId.isValid(id));
+        if (invalidId) {
+            return await prepareErrorResponse(req, res, "incident.Invalid_incident_report_id", StatusCodes.BAD_REQUEST);
+        }
+
+        const { incident, companyId } = await findCompanyIncidentReport(req, incidentReportId);
+
+        if (!incident) {
+            return await prepareErrorResponse(req, res, "incident.Incident_not_found", StatusCodes.NOT_FOUND);
+        }
+
+        if (isIncidentClosedByCompany(incident)) {
+            return await prepareErrorResponse(req, res, "incident.Incident_closed_by_company", StatusCodes.BAD_REQUEST);
+        }
+
+        // Validate all target users exist and belong to the company
+        const assignToUsers = await User.find({
+            _id: { $in: targetUserIds.map((id) => new mongoose.Types.ObjectId(id)) },
+            companyId: new mongoose.Types.ObjectId(companyId.toString()),
+            isDeleted: 0,
+        }).select("_id name userType");
+
+        if (assignToUsers.length !== targetUserIds.length) {
+            return await prepareErrorResponse(req, res, "user.User_not_found", StatusCodes.NOT_FOUND);
+        }
+
+        const assignedByUser = await User.findById(userId).select("_id name userType");
+
+        const previousAssigneeIds = Array.isArray(incident.assignedTo) ? incident.assignedTo : [];
+        const isReassignment = previousAssigneeIds.length > 0;
+        const action = isReassignment ? IncidentAssignmentAction.REASSIGNED : IncidentAssignmentAction.ASSIGNED;
+
+        // Update assignedTo array and role on IncidentReport, reset reminder timestamp
+        incident.assignedTo = assignToUsers.map((u) => u._id) as any;
+
+        // Resolve roleCode -> RoleTemplate._id
+        let resolvedRoleId = null;
+        if (roleCode) {
+            const roleTemplate = await RoleTemplate.findOne({ defaultName: roleCode, isDeleted: 0 }).select("_id").lean();
+            resolvedRoleId = roleTemplate ? roleTemplate._id : null;
+        }
+        incident.assignedToRoleId = resolvedRoleId as any;
+
+        incident.incidentLastReminderAt = null;
+        await incident.save();
+
+        // Build previousAssignee list for history
+        const previousAssigneeUsers = isReassignment
+            ? await User.find({ _id: { $in: previousAssigneeIds } }).select("_id name userType").lean()
+            : [];
+
+        // Save one history entry listing all assignees
+        const historyEntry = {
+            assignedBy: {
+                user: assignedByUser ? assignedByUser._id : new mongoose.Types.ObjectId(userId.toString()),
+            },
+            assignedTo: assignToUsers.map((u) => ({
+                user: u._id,
+            })),
+            previousAssignee: previousAssigneeUsers.map((u: any) => ({
+                user: u._id,
+            })),
+            assignmentNotes: assignmentNotes ? assignmentNotes.trim() : null,
+            action,
+            createdAt: new Date(),
+        };
+
+        await IncidentAssignmentHistory.findOneAndUpdate(
+            { incidentReportId: new mongoose.Types.ObjectId(incidentReportId) },
+            { $push: { history: historyEntry } },
+            { upsert: true, new: true }
+        );
+
+        // Send notification to each assigned user
+        for (const assignToUser of assignToUsers) {
+            await sendNotification({
+                senderId: userId.toString(),
+                recipientId: assignToUser._id.toString(),
+                notificationType: NotificationType.INCIDENT_REPORT_ASSIGNED,
+                message: incident.subject,
+                incidentReportId: incident._id.toString(),
+                siteId: incident.siteId ? incident.siteId.toString() : null,
+            });
+        }
+
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, isReassignment ? "incident.Incident_reassigned_successfully" : "incident.Incident_assigned_successfully", incident);
+    } catch (error: any) {
+        return await prepareErrorResponse(req, res, error?.message || "error.internal_server_error", error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR);
+    }
+};
+
+export const getIncidentAssignmentHistory = async (req: Request, res: Response) => {
+    try {
+        const incidentReportId = (req.query.incidentReportId as string) || req.body.incidentReportId;
+
+        if (!incidentReportId || !mongoose.Types.ObjectId.isValid(incidentReportId)) {
+            return await prepareErrorResponse(req, res, "incident.Invalid_incident_report_id", StatusCodes.BAD_REQUEST);
+        }
+
+        const { incident } = await findCompanyIncidentReport(req, incidentReportId);
+
+        if (!incident) {
+            return await prepareErrorResponse(req, res, "incident.Incident_not_found", StatusCodes.NOT_FOUND);
+        }
+
+        const historyDoc = await IncidentAssignmentHistory.findOne({
+            incidentReportId: new mongoose.Types.ObjectId(incidentReportId),
+        });
+
+        if (!historyDoc) {
+            return await prepareSuccessResponse(StatusCodes.OK, req, res, "incident.Incident_assignment_history_fetched_successfully", []);
+        }
+
+        // Collect all unique user IDs from all history entries in one pass
+        const allUserIdSet = new Set<string>();
+        for (const entry of historyDoc.history as any[]) {
+            if (entry.assignedBy?.user) allUserIdSet.add(entry.assignedBy.user.toString());
+            for (const a of entry.assignedTo || []) if (a.user) allUserIdSet.add(a.user.toString());
+            for (const p of entry.previousAssignee || []) if (p.user) allUserIdSet.add(p.user.toString());
+        }
+
+        const userDocs = await User.find({ _id: { $in: [...allUserIdSet] } })
+            .select("_id name userType")
+            .lean();
+
+        const userMap = new Map(userDocs.map((u: any) => [u._id.toString(), { name: u.name, userType: u.userType }]));
+
+        const enrichedHistory = (historyDoc.history as any[]).map((entry) => ({
+            ...entry.toObject(),
+            assignedBy: entry.assignedBy?.user
+                ? { user: entry.assignedBy.user, ...userMap.get(entry.assignedBy.user.toString()) }
+                : { user: null },
+            assignedTo: (entry.assignedTo || []).map((a: any) => ({
+                user: a.user,
+                ...(a.user ? userMap.get(a.user.toString()) : {}),
+            })),
+            previousAssignee: (entry.previousAssignee || []).map((p: any) => ({
+                user: p.user,
+                ...(p.user ? userMap.get(p.user.toString()) : {}),
+            })),
+        }));
+
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "incident.Incident_assignment_history_fetched_successfully", enrichedHistory);
+    } catch (error: any) {
+        return await prepareErrorResponse(req, res, error?.message || "error.internal_server_error", error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR);
+    }
+};
+
 export default {
     createIncidentReport,
     updateIncidentReport,
@@ -1406,4 +1594,6 @@ export default {
     addSiteIncidentResponse,
     updateSiteIncidentResponse,
     exportIncidentReports,
+    assignIncidentReport,
+    getIncidentAssignmentHistory,
 };

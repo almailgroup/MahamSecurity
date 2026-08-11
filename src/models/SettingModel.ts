@@ -28,6 +28,16 @@ export interface Setting extends Document {
     selfieReminderCount: number;
     /** Minutes after a reminder send before upload is closed and row becomes missed. */
     selfieActionTimeoutMinutes: number;
+    /**
+     * Minutes after assignment before a reminder notification is sent to the
+     * assigned user if they have not yet responded to the incident (default 1440 = 24 h).
+     */
+    incidentReminderMinutes: number;
+    /**
+     * Minutes after assignment before an unresponsive assignee is automatically
+     * removed from the incident and the company is notified to reassign (default 2880 = 48 h).
+     */
+    incidentAutoUnassignMinutes: number;
 }
 
 const SettingSchema: Schema = new Schema(
@@ -121,6 +131,16 @@ const SettingSchema: Schema = new Schema(
             default: 15,
             min: 1,
             max: 120,
+        },
+        incidentReminderMinutes: {
+            type: Number,
+            default: 1440,
+            min: 15,
+        },
+        incidentAutoUnassignMinutes: {
+            type: Number,
+            default: 2880,
+            min: 60,
         },
         isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
     },
