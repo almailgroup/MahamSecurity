@@ -2886,11 +2886,12 @@
     "enter_incident_report_escalation_interval": "சம்பவ அறிக்கை மேல்முறையீட்டு நேரத்தை உள்ளிடவும்",
     "incident_report_escalation_interval_note": "நியமிக்கப்பட்ட பிறகு நியமிக்கப்பட்டவரை நீக்கி நிறுவனத்திற்கு மீண்டும் நியமிக்க அறிவிப்பு அனுப்பும் நேரம் நிமிடங்களில் (எ.கா: 2880 = 48 மணி நேரம்).",
     "incidentReportReminderMinutes_required": "சம்பவ அறிக்கை நினைவூட்டல் நேரம் தேவை",
-    "incidentReportReminderMinutes_min": "இடைவெளி குறைந்தபட்சம் 5 நிமிடங்களாக இருக்க வேண்டும்",
+    "incidentReportReminderMinutes_min": "இடைவெளி குறைந்தபட்சம் 15 நிமிடங்களாக இருக்க வேண்டும்",
     "incidentReportReminderMinutes_max": "இடைவெளி 10080 நிமிடங்களை (7 நாட்கள்) தாண்டக்கூடாது",
     "incidentReportEscalationMinutes_required": "சம்பவ அறிக்கை மேல்முறையீட்டு நேரம் தேவை",
-    "incidentReportEscalationMinutes_min": "இடைவெளி குறைந்தபட்சம் 5 நிமிடங்களாக இருக்க வேண்டும்",
-    "incidentReportEscalationMinutes_max": "இடைவெளி 10080 நிமிடங்களை (7 நாட்கள்) தாண்டக்கூடாது"
+    "incidentReportEscalationMinutes_min": "இடைவெளி குறைந்தபட்சம் 60 நிமிடங்களாக (1 மணி நேரம்) இருக்க வேண்டும்",
+    "incidentReportEscalationMinutes_max": "இடைவெளி 10080 நிமிடங்களை (7 நாட்கள்) தாண்டக்கூடாது",
+    "incidentReminderLessThanEscalation": "சம்பவ அறிக்கை நினைவூட்டல் உயர் மட்ட மாற்ற இடைவெளியை விட குறைவாக இருக்க வேண்டும்."
   },
   "error": {
     "select_only_svg_file": "SVG கோப்பை மட்டுமே தேர்ந்தெடுக்கவும்",

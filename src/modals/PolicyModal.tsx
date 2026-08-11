@@ -606,7 +606,6 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
                                                 {t("policy.select_company_roles")}
                                             </label>
                                             <MultiSelect
-                                                disabled={Boolean(editData)}
                                                 options={[
                                                     { _id: "all", title: t("policy.all") || "All" },
                                                     ...roles.map((role: any) => ({

@@ -9,7 +9,7 @@
 
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
-import { EyeIcon, FileText, Calendar } from "lucide-react";
+import { EyeIcon, FileText, Calendar, User } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import { getPolicyList } from "@/actions/policyAction";
@@ -33,6 +33,7 @@ type PolicyItem = {
     createdAt?: string;
     date?: string;
     updatedAt?: string;
+    createdBy?: any;
 };
 
 const stripHtml = (html: string): string =>
@@ -57,6 +58,12 @@ const PolicyCard = ({
     onView: (n: PolicyItem) => void;
 }) => {
     const createdAt = policy.createdAt || policy.date || policy.updatedAt || "";
+    const creatorName =
+        policy.createdBy?.name ||
+        policy.createdBy?.companyName ||
+        policy.createdBy?.companyDetails?.companyName ||
+        (typeof policy.createdBy === "string" ? policy.createdBy : null) ||
+        null;
 
     return (
         <div className="bg-card border border-border rounded-xl p-4 space-y-3 hover:shadow-md transition-shadow h-full flex flex-col">
@@ -68,6 +75,12 @@ const PolicyCard = ({
                     <h3 className="text-sm font-semibold text-foreground leading-5 break-words line-clamp-2">
                         {getDisplayText(policy.title, "-", lng)}
                     </h3>
+                    {creatorName && (
+                        <div className="flex items-center gap-1 mt-1 text-xs text-muted-foreground">
+                            <User className="w-3 h-3 shrink-0" />
+                            <span className="truncate">{creatorName}</span>
+                        </div>
+                    )}
                 </div>
             </div>
             <p className="text-sm text-muted-foreground leading-6 break-words whitespace-pre-wrap line-clamp-4 flex-1">

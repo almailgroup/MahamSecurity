@@ -2144,6 +2144,8 @@
     "admin_multi_user_assignment_hint": "Optional. If no user is selected, every active Sub Admin in this role can access the ticket.",
     "assigned_to_admin": "Admin",
     "admin_assigned_view_only": "This ticket is assigned to other users. You can view the chat history.",
+    "assigned_by":"Assigned By",
+    "action":"Action",
     "export": {
       "report_title": "Support Ticket List Report",
       "guard_report_title": "Employee Support Ticket List Report",
@@ -3098,11 +3100,12 @@
     "enter_incident_report_escalation_interval": "Enter incident report escalation time",
     "incident_report_escalation_interval_note": "Time in minutes after assignment before the assigned person is unassigned and the company is notified to re-assign (e.g. 2880 = 48 hours).",
     "incidentReportReminderMinutes_required": "Incident report reminder time is required",
-    "incidentReportReminderMinutes_min": "Interval must be at least 5 minutes",
+    "incidentReportReminderMinutes_min": "Interval must be at least 15 minutes",
     "incidentReportReminderMinutes_max": "Interval must not exceed 10080 minutes (7 days)",
     "incidentReportEscalationMinutes_required": "Incident report escalation time is required",
-    "incidentReportEscalationMinutes_min": "Interval must be at least 5 minutes",
-    "incidentReportEscalationMinutes_max": "Interval must not exceed 10080 minutes (7 days)"
+    "incidentReportEscalationMinutes_min": "Interval must be at least 60 minutes (1 hour)",
+    "incidentReportEscalationMinutes_max": "Interval must not exceed 10080 minutes (7 days)",
+    "incidentReminderLessThanEscalation": "Incident report reminder must be less than the escalation interval."
   },
   "error": {
     "select_only_svg_file": "Please select only svg file",
@@ -3455,7 +3458,8 @@
     "guard_required": "Employee is required",
     "previous_responses": "previous responses",
     "assignment_history": "Assignment History",
-    "no_assignment_history": "No assignment history found"
+    "no_assignment_history": "No assignment history found",
+    "assign_incident":"Assign Incident Report"
   },
   "employee_activation_request": {
     "employee_activation_requests": "Account Delete Request",

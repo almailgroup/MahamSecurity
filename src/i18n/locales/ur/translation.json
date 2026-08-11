@@ -2073,6 +2073,8 @@
     "admin_multi_user_assignment_hint": "اختیاری۔ اگر کوئی صارف منتخب نہ کیا جائے تو اس کردار کے تمام فعال سب ایڈمن ٹکٹ دیکھ سکتے ہیں۔",
     "assigned_to_admin": "ایڈمن",
     "admin_assigned_view_only": "یہ ٹکٹ دیگر صارفین کو تفویض ہے۔ آپ چیٹ کی تاریخ دیکھ سکتے ہیں۔",
+    "assigned_by": "کی طرف سے تفویض کیا گیا",
+    "action": "کارروائی",
     "export": {
       "report_title": "سپورٹ ٹکٹ کی فہرست رپورٹ",
       "guard_report_title": "ملازم سپورٹ ٹکٹ کی فہرست رپورٹ",
@@ -3027,11 +3029,12 @@
     "enter_incident_report_escalation_interval": "واقعہ رپورٹ ایسکیلیشن کا وقت درج کریں",
     "incident_report_escalation_interval_note": "تفویض کے بعد منٹوں میں وقت جس کے بعد تفویض شدہ شخص کو ہٹا دیا جائے اور کمپنی کو دوبارہ تفویض کرنے کی اطلاع دی جائے (مثال: 2880 = 48 گھنٹے)۔",
     "incidentReportReminderMinutes_required": "واقعہ رپورٹ یاد دہانی کا وقت ضروری ہے",
-    "incidentReportReminderMinutes_min": "وقفہ کم از کم 5 منٹ ہونا چاہیے",
+    "incidentReportReminderMinutes_min": "وقفہ کم از کم 15 منٹ ہونا چاہیے",
     "incidentReportReminderMinutes_max": "وقفہ 10080 منٹ (7 دن) سے زیادہ نہیں ہونا چاہیے",
     "incidentReportEscalationMinutes_required": "واقعہ رپورٹ ایسکیلیشن کا وقت ضروری ہے",
-    "incidentReportEscalationMinutes_min": "وقفہ کم از کم 5 منٹ ہونا چاہیے",
-    "incidentReportEscalationMinutes_max": "وقفہ 10080 منٹ (7 دن) سے زیادہ نہیں ہونا چاہیے"
+    "incidentReportEscalationMinutes_min": "وقفہ کم از کم 60 منٹ (1 گھنٹہ) ہونا چاہیے",
+    "incidentReportEscalationMinutes_max": "وقفہ 10080 منٹ (7 دن) سے زیادہ نہیں ہونا چاہیے",
+    "incidentReminderLessThanEscalation": "واقعہ رپورٹ یاد دہانی ایسکیلیشن وقفہ سے کم ہونی چاہیے۔"
   },
   "error": {
     "select_only_svg_file": "براہ کرم صرف svg فائل منتخب کریں۔",
@@ -3384,7 +3387,8 @@
     "guard_required": "ملازم درکار ہے",
     "previous_responses": "پچھلے جوابات",
     "assignment_history": "تفویض کی تاریخ",
-    "no_assignment_history": "کوئی تفویض کی تاریخ نہیں ملی"
+    "no_assignment_history": "کوئی تفویض کی تاریخ نہیں ملی",
+    "assign_incident":"واقعہ کی رپورٹ تفویض کریں"  
   },
   "employee_activation_request": {
     "employee_activation_requests": "اکاؤنٹ حذف کرنے کی درخواست",

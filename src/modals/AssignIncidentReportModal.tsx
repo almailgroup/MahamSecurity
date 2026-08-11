@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Loader } from "lucide-react";
-import { type FC, useEffect, useMemo, useState } from "react";
+import { type FC, useEffect, useMemo, useState, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -30,6 +30,7 @@ interface Props {
 type RoleOption = {
     _id: string;
     roleName: string;
+    roleCode?: string;
     hasSupportPermission?: boolean;
     hasIncidentReportPermission?: boolean;
 };
@@ -41,15 +42,15 @@ const isRolePermissionDenied = (role: RoleOption) => {
     return role.hasSupportPermission === false;
 };
 
-const ASSIGN_TYPE_SUB_ADMIN = 3;
 
 const AssignIncidentReportModal: FC<Props> = ({ open, close, report, t }) => {
     const queryClient = useQueryClient();
     const [assignToRoleId, setAssignToRoleId] = useState("");
     const [assignToUserIds, setAssignToUserIds] = useState<string[]>([]);
     const [assignmentNotes, setAssignmentNotes] = useState("");
+    const prevOpenRef = useRef(false);
 
-    const { data: rolesResponse } = useQuery(
+    const { data: rolesResponse, refetch: refetchRoles } = useQuery(
         ["incident-report-assign-roles"],
         async () => {
             const response = await fetchIncidentReportRoles();
@@ -59,13 +60,13 @@ const AssignIncidentReportModal: FC<Props> = ({ open, close, report, t }) => {
             }
             return response.data ?? [];
         },
-        { enabled: open, refetchOnWindowFocus: false }
+        { enabled: open, refetchOnWindowFocus: false, refetchOnMount: true }
     );
 
     const roles = useMemo(() => (rolesResponse ?? []) as RoleOption[], [rolesResponse]);
     const rolesLoaded = rolesResponse !== undefined;
 
-    const selectedRole = roles.find((role) => role._id === assignToRoleId);
+    const selectedRole = roles.find((role) => role._id == assignToRoleId);
     const isSelectedRoleInvalid = !!(
         rolesLoaded &&
         assignToRoleId &&
@@ -96,11 +97,30 @@ const AssignIncidentReportModal: FC<Props> = ({ open, close, report, t }) => {
     const isInitialLoading = open && !rolesLoaded;
 
     useEffect(() => {
-        if (!open) return;
-        setAssignmentNotes("");
-        setAssignToUserIds([]);
-        setAssignToRoleId("");
-    }, [open]);
+        // Only run when modal transitions from closed to open
+        if (open && !prevOpenRef.current) {
+            console.log("[Modal Open] report:", report);
+            console.log("[Modal Open] rolesLoaded:", rolesLoaded);
+            console.log("[Modal Open] roles.length:", roles.length);
+            
+            // Reset form fields
+            setAssignmentNotes("");
+            setAssignToUserIds(report?.assignedTo ?? []);
+            setAssignToRoleId(report?.assignedToRoleId ?? "");
+            
+            // Auto-select first valid role if no pre-filled role
+            if (!report?.assignedToRoleId && rolesLoaded && roles.length > 0) {
+                const firstValidRole = roles.find((role) => !isRolePermissionDenied(role));
+                console.log("[Auto-select] firstValidRole:", firstValidRole);
+                if (firstValidRole) {
+                    setAssignToRoleId(firstValidRole._id);
+                    console.log("[Auto-select] Set roleId:", firstValidRole._id);
+                }
+            }
+        }
+        
+        prevOpenRef.current = open;
+    }, [open, report, rolesLoaded, roles]);
 
     const handleRoleChange = (roleId: string) => {
         setAssignToRoleId(roleId);
@@ -159,10 +179,8 @@ const AssignIncidentReportModal: FC<Props> = ({ open, close, report, t }) => {
         }
 
         await assignReport({
-            ticketId: report._id,
             incidentReportId: report._id,
-            assignType: ASSIGN_TYPE_SUB_ADMIN,
-            assignTo: assignToRoleId,
+            roleCode: selectedRole?.roleName,
             assignToUserIds,
             assignmentNotes: assignmentNotes.trim() || undefined,
         });

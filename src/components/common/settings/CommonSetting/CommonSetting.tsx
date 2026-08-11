@@ -49,6 +49,8 @@ const normalizeAttendanceSettingsPayload = (
         complaintReminderMinutes: toNumber(values.complaintReminderMinutes),
         complaintEscalationMinutes: toNumber(values.complaintEscalationMinutes),
         leavePendingReminderIntervalMinutes: toNumber(values.leavePendingReminderIntervalMinutes, 1440),
+        incidentReminderMinutes: toNumber(values.incidentReminderMinutes),
+        incidentAutoUnassignMinutes: toNumber(values.incidentAutoUnassignMinutes),
         guardOneTimeTaskReminderMinutes: toNumber(values.guardOneTimeTaskReminderMinutes),
         guardDailyTaskReminderMinutes: toNumber(values.guardDailyTaskReminderMinutes),
         guardWeeklyTaskReminderMinutes: toNumber(values.guardWeeklyTaskReminderMinutes),
@@ -128,6 +130,8 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
             complaintEscalationMinutes: attendanceSettingData?.[0]?.complaintEscalationMinutes ?? "",
             leavePendingReminderIntervalMinutes:
                 attendanceSettingData?.[0]?.leavePendingReminderIntervalMinutes ?? 1440,
+            incidentReminderMinutes: attendanceSettingData?.[0]?.incidentReminderMinutes ?? "",
+            incidentAutoUnassignMinutes: attendanceSettingData?.[0]?.incidentAutoUnassignMinutes ?? "",
             guardOneTimeTaskReminderMinutes: attendanceSettingData?.[0]?.guardOneTimeTaskReminderMinutes ?? "",
             guardDailyTaskReminderMinutes: attendanceSettingData?.[0]?.guardDailyTaskReminderMinutes ?? "",
             guardWeeklyTaskReminderMinutes: attendanceSettingData?.[0]?.guardWeeklyTaskReminderMinutes ?? "",
@@ -205,7 +209,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                             <p className="text-xs text-gray-500 mt-1" title={t("common_setting.early_checkin_note")}>{t("common_setting.early_checkin_note")}</p>
                                             <ErrorMessage name="earlyCheckInTime" component="span" className="text-red-600 text-sm block mt-1" />
                                         </div>
-                                       
+
                                         <div>
                                             <label htmlFor="earlyCheckOutTime" className="block text-md font-medium mb-2">
                                                 {t("common_setting.early_checkout_time")}
@@ -411,6 +415,50 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                 component="span"
                                                 className="text-red-600 text-sm block mt-1"
                                             />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="incidentReminderMinutes" className="block text-md font-medium mb-2">
+                                                {t("common_setting.incident_report_reminder_interval")}
+                                            </label>
+                                            <Input
+                                                id="incidentReminderMinutes"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={5}
+                                                placeholder={t("common_setting.enter_incident_report_reminder_interval")}
+                                                {...getFieldProps("incidentReminderMinutes")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue("incidentReminderMinutes", value === "" ? "" : parseInt(value));
+                                                    }
+                                                }}
+                                            />
+                                            <p className="text-xs text-gray-500 mt-1" title={t("common_setting.incident_report_reminder_interval_note")}>{t("common_setting.incident_report_reminder_interval_note")}</p>
+                                            <ErrorMessage name="incidentReminderMinutes" component="span" className="text-red-600 text-sm block mt-1" />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="incidentAutoUnassignMinutes" className="block text-md font-medium mb-2">
+                                                {t("common_setting.incident_report_escalation_interval")}
+                                            </label>
+                                            <Input
+                                                id="incidentAutoUnassignMinutes"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={5}
+                                                placeholder={t("common_setting.enter_incident_report_escalation_interval")}
+                                                {...getFieldProps("incidentAutoUnassignMinutes")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue("incidentAutoUnassignMinutes", value === "" ? "" : parseInt(value));
+                                                    }
+                                                }}
+                                            />
+                                            <p className="text-xs text-gray-500 mt-1" title={t("common_setting.incident_report_escalation_interval_note")}>{t("common_setting.incident_report_escalation_interval_note")}</p>
+                                            <ErrorMessage name="incidentAutoUnassignMinutes" component="span" className="text-red-600 text-sm block mt-1" />
                                         </div>
                                         <div className="xl:col-start-1">
                                             <label htmlFor="guardOneTimeTaskReminderMinutes" className="block text-md font-medium mb-2">

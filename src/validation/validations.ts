@@ -3088,6 +3088,18 @@ export const adminSettingValidationSchema = (t: any) =>
                .max(1440, { message: t("common_setting.task_reminder_interval_max") }),
          ])
          .optional(),
+      incidentReminderMinutes: z
+         .number({
+            invalid_type_error: t("common_setting.incidentReportReminderMinutes_required"),
+         })
+         .min(15, { message: t("common_setting.incidentReportReminderMinutes_min") })
+         .max(10080, { message: t("common_setting.incidentReportReminderMinutes_max") }),
+      incidentAutoUnassignMinutes: z
+         .number({
+            invalid_type_error: t("common_setting.incidentReportEscalationMinutes_required"),
+         })
+         .min(60, { message: t("common_setting.incidentReportEscalationMinutes_min") })
+         .max(10080, { message: t("common_setting.incidentReportEscalationMinutes_max") }),
    }).refine(
       (data) => data.supportTicketReminderInterval < data.supportTicketEscalationInterval,
       {
@@ -3099,6 +3111,12 @@ export const adminSettingValidationSchema = (t: any) =>
       {
          message: t("common_setting.complaintReminderLessThanEscalation"),
          path: ["complaintReminderMinutes"],
+      }
+   ).refine(
+      (data) => data.incidentReminderMinutes < data.incidentAutoUnassignMinutes,
+      {
+         message: t("common_setting.incidentReminderLessThanEscalation"),
+         path: ["incidentReminderMinutes"],
       }
    );
 

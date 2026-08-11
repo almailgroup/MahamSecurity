@@ -18,6 +18,7 @@ import {
 import EmployeeActivationRejectModal from "@/modals/EmployeeActivationRejectModal";
 import EmployeeActivationViewModal from "@/modals/EmployeeActivationViewModal";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
 import {
@@ -27,7 +28,6 @@ import {
 } from "@/components/common/EntityDetailLink";
 import { useParams } from "next/navigation";
 import permissionProvider from "@/context/PermissionProvider";
-import moment from "moment";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 
 const EmployeeActivationRequestList = ({
@@ -44,6 +44,7 @@ const EmployeeActivationRequestList = ({
 
     const useStore = useAuthStore();
     const { adminData } = useStore();
+    const companyTimezone = adminData?.attendanceTimezone ?? "";
     const queryClient = useQueryClient();
     const params = useParams() as { webUser?: string };
     const webUser = params?.webUser || "";
@@ -244,7 +245,7 @@ const EmployeeActivationRequestList = ({
             header: t("employee_activation_request.requested_on"),
             cell: ({ getValue }) => {
                 const val = getValue() as string;
-                return val ? moment(val).format("DD/MM/YYYY HH:mm") : "-";
+                return val ? formatDateInTimezone(val, companyTimezone, "DD MMM YYYY, hh:mm A") : "-";
             },
         },
         {

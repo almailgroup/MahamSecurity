@@ -2886,11 +2886,12 @@
     "enter_incident_report_escalation_interval": "घटना प्रतिवेदन माथिल्लो तह समय राख्नुहोस्",
     "incident_report_escalation_interval_note": "तोकेपछि तोकिएको व्यक्तिलाई हटाई कम्पनीलाई पुनः तोक्न सूचित गर्न मिनेटमा समय (जस्तै: 2880 = 48 घण्टा)।",
     "incidentReportReminderMinutes_required": "घटना प्रतिवेदन स्मरण समय आवश्यक छ",
-    "incidentReportReminderMinutes_min": "अन्तराल कम्तिमा 5 मिनेट हुनुपर्छ",
+    "incidentReportReminderMinutes_min": "अन्तराल कम्तिमा 15 मिनेट हुनुपर्छ",
     "incidentReportReminderMinutes_max": "अन्तराल 10080 मिनेट (7 दिन) भन्दा बढी हुनु हुँदैन",
     "incidentReportEscalationMinutes_required": "घटना प्रतिवेदन माथिल्लो तह समय आवश्यक छ",
-    "incidentReportEscalationMinutes_min": "अन्तराल कम्तिमा 5 मिनेट हुनुपर्छ",
-    "incidentReportEscalationMinutes_max": "अन्तराल 10080 मिनेट (7 दिन) भन्दा बढी हुनु हुँदैन"
+    "incidentReportEscalationMinutes_min": "अन्तराल कम्तिमा 60 मिनेट (1 घण्टा) हुनुपर्छ",
+    "incidentReportEscalationMinutes_max": "अन्तराल 10080 मिनेट (7 दिन) भन्दा बढी हुनु हुँदैन",
+    "incidentReminderLessThanEscalation": "घटना प्रतिवेदन स्मरण एस्केलेसन अन्तराल भन्दा कम हुनुपर्छ।"
   },
   "error": {
     "select_only_svg_file": "कृपया SVG फाइल मात्र छान्नुहोस्",

@@ -2,7 +2,6 @@
 
 import { type FC } from "react";
 import { useQuery } from "react-query";
-import { Loader } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ModalLoader } from "@/components/common/loader2";
 import { handleApiError } from "@/lib/validation";
@@ -31,7 +30,8 @@ const IncidentReportAssignHistoryModal: FC<Props> = ({ open, close, report, t })
                 handleApiError(response);
                 return [];
             }
-            return response?.data ?? [];
+            const data = response?.data ?? [];
+            return data;
         },
         {
             enabled: open && !!report?._id,
@@ -64,72 +64,62 @@ const IncidentReportAssignHistoryModal: FC<Props> = ({ open, close, report, t })
                                     key={item._id || index}
                                     className="rounded-lg border border-border bg-muted/30 p-4 space-y-2"
                                 >
-                                    {/* Assigned To */}
-                                    {(item.assignedToName || item.assignedTo?.name || item.assignTo?.name) && (
+                                    {/* Assigned By */}
+                                    {item.assignedBy?.name && (
                                         <div className="flex items-start gap-2 text-sm">
-                                            <span className="font-medium min-w-[110px] text-muted-foreground">
+                                            <span className="font-medium min-w-[130px] text-muted-foreground">
+                                                {t("ticket.assigned_by") || "Assigned By"}:
+                                            </span>
+                                            <span>{item.assignedBy.name}</span>
+                                        </div>
+                                    )}
+
+                                    {/* Assigned To */}
+                                    {item.assignedTo?.length > 0 && (
+                                        <div className="flex items-start gap-2 text-sm">
+                                            <span className="font-medium min-w-[130px] text-muted-foreground">
                                                 {t("ticket.assigned_to") || "Assigned To"}:
                                             </span>
                                             <span>
-                                                {item.assignedToName ||
-                                                    item.assignedTo?.name ||
-                                                    item.assignTo?.name ||
-                                                    "-"}
-                                            </span>
-                                        </div>
-                                    )}
-
-                                    {/* Role */}
-                                    {(item.roleName || item.role?.roleName || item.assignTo?.roleName) && (
-                                        <div className="flex items-start gap-2 text-sm">
-                                            <span className="font-medium min-w-[110px] text-muted-foreground">
-                                                {t("ticket.assign_to_role_label") || "Role"}:
-                                            </span>
-                                            <span>
-                                                {item.roleName ||
-                                                    item.role?.roleName ||
-                                                    item.assignTo?.roleName ||
-                                                    "-"}
-                                            </span>
-                                        </div>
-                                    )}
-
-                                    {/* Assigned Users */}
-                                    {(item.assignedUsers?.length > 0 || item.assignToUsers?.length > 0) && (
-                                        <div className="flex items-start gap-2 text-sm">
-                                            <span className="font-medium min-w-[110px] text-muted-foreground">
-                                                {t("ticket.assign_to_users_label") || "Users"}:
-                                            </span>
-                                            <span>
-                                                {(item.assignedUsers || item.assignToUsers || [])
-                                                    .map((u: any) => u?.name || u?.email || u)
+                                                {item.assignedTo
+                                                    .map((u: any) => u?.name)
                                                     .filter(Boolean)
-                                                    .join(", ") || "-"}
+                                                    .join(", ")}
                                             </span>
+                                        </div>
+                                    )}
+
+                                    {/* Action */}
+                                    {item.action && (
+                                        <div className="flex items-start gap-2 text-sm">
+                                            <span className="font-medium min-w-[130px] text-muted-foreground">
+                                                {t("ticket.action") || "Action"}:
+                                            </span>
+                                            <span className="capitalize">{item.action}</span>
                                         </div>
                                     )}
 
                                     {/* Notes */}
-                                    {(item.assignmentNotes || item.notes) && (
+                                    {item.assignmentNotes && (
                                         <div className="flex items-start gap-2 text-sm">
-                                            <span className="font-medium min-w-[110px] text-muted-foreground">
+                                            <span className="font-medium min-w-[130px] text-muted-foreground">
                                                 {t("ticket.assignment_notes") || "Notes"}:
                                             </span>
                                             <span className="text-muted-foreground">
-                                                {item.assignmentNotes || item.notes}
+                                                {item.assignmentNotes}
                                             </span>
                                         </div>
                                     )}
 
-                                    {/* Assigned At */}
-                                    {(item.createdAt || item.assignedAt) && (
+                                    {/* Created At */}
+                                    {item.createdAt && (
                                         <div className="flex items-start gap-2 text-sm">
-                                            <span className="font-medium min-w-[110px] text-muted-foreground">
+                                            <span className="font-medium min-w-[130px] text-muted-foreground">
                                                 {t("ticket.created_at") || "Date"}:
                                             </span>
                                             <span className="text-muted-foreground">
                                                 {formatDateInTimezone(
-                                                    item.createdAt || item.assignedAt,
+                                                    item.createdAt,
                                                     companyTimezone,
                                                     "DD MMM YYYY, hh:mm A"
                                                 )}
