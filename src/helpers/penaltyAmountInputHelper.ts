@@ -1,6 +1,7 @@
 export const PENALTY_AMOUNT_MAX = 99999.99;
 
 const PENALTY_AMOUNT_PATTERN = /^\d+(\.\d{1,2})?$/;
+const PENALTY_AMOUNT_MAX_INT_DIGITS = String(Math.floor(PENALTY_AMOUNT_MAX)).length;
 
 export type PenaltySalaryLimit = {
     hasSalary: boolean;
@@ -9,14 +10,16 @@ export type PenaltySalaryLimit = {
     maxPenaltyAmount: number;
 };
 
-/** Sanitize penalty input: digits + one decimal, max 2 fractional digits, no "--". */
+/** Sanitize penalty input: digits + one decimal, max 2 fractional digits, capped to max amount digits. */
 export function sanitizePenaltyAmountInput(raw: string): string {
     let value = raw.replace(/[^\d.]/g, "");
     const firstDot = value.indexOf(".");
     if (firstDot !== -1) {
-        const intPart = value.slice(0, firstDot);
+        const intPart = value.slice(0, firstDot).slice(0, PENALTY_AMOUNT_MAX_INT_DIGITS);
         const fracPart = value.slice(firstDot + 1).replace(/\./g, "").slice(0, 2);
         value = fracPart.length > 0 ? `${intPart}.${fracPart}` : intPart + (raw.endsWith(".") ? "." : "");
+    } else {
+        value = value.slice(0, PENALTY_AMOUNT_MAX_INT_DIGITS);
     }
     return value;
 }
@@ -32,6 +35,29 @@ export function isPenaltyAmountWithinRange(amount: string, maxAmount: number = P
     }
     const parsed = Number(trimmed);
     return parsed > 0 && parsed <= maxAmount;
+}
+
+/** Returns a localized validation message, or null when the amount is valid. */
+export function getPenaltyAmountValidationError(
+    amount: string,
+    t: (key: string, ...args: any[]) => string,
+    maxAmount: number = PENALTY_AMOUNT_MAX
+): string | null {
+    const trimmed = sanitizePenaltyAmountInput(amount).trim();
+    if (!trimmed || trimmed === ".") {
+        return t("penalty.amount_positive") || "Penalty amount must be greater than 0.";
+    }
+    if (!isPenaltyAmountFormatValid(trimmed)) {
+        return t("penalty.amount_positive") || "Penalty amount must be greater than 0.";
+    }
+    const parsed = Number(trimmed);
+    if (!(parsed > 0)) {
+        return t("penalty.amount_positive") || "Penalty amount must be greater than 0.";
+    }
+    if (parsed > maxAmount) {
+        return t("penalty.amount_max") || `Penalty amount cannot exceed ${maxAmount}.`;
+    }
+    return null;
 }
 
 export function getPenaltySalaryValidationError(

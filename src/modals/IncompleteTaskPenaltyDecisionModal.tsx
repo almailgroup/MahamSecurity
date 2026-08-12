@@ -13,7 +13,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { cn } from "@/lib/utils";
 import {
-  isPenaltyAmountWithinRange,
+  getPenaltyAmountValidationError,
   sanitizePenaltyAmountInput,
 } from "@/helpers/penaltyAmountInputHelper";
 
@@ -135,11 +135,9 @@ const IncompleteTaskPenaltyDecisionModal: FC<Props> = ({
 
       if (cleared.applyPenalty) {
         const amountStr = sanitizePenaltyAmountInput(cleared.penaltyAmount || "").trim();
-        if (!amountStr || !isPenaltyAmountWithinRange(amountStr)) {
-          cleared.amountError = t(
-            "penalty.amount_must_be_positive",
-            "Penalty amount must be greater than 0."
-          );
+        const amountError = getPenaltyAmountValidationError(amountStr, t);
+        if (amountError) {
+          cleared.amountError = amountError;
           hasError = true;
         }
         if (!cleared.comments || cleared.comments.trim().length < 5) {
