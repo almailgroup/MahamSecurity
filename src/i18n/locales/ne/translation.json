@@ -1991,6 +1991,7 @@
     "At_least_one_field_required": "अद्यावधिक गर्न कम्तिमा एउटा क्षेत्र आवश्यक छ।",
     "Company_response_already_exists": "कम्पनीको प्रतिक्रिया पहिले नै अवस्थित छ। अद्यावधिक API प्रयोग गर्नुहोस्।",
     "Company_response_not_found": "कम्पनीको प्रतिक्रिया भेटिएन। पहिले प्रतिक्रिया थप्नुहोस्।",
+    "Incident_report_fetched_successfully": "घटना रिपोर्ट विवरण सफलतापूर्वक प्राप्त गरियो।",
     "Company_response_added_successfully": "कम्पनीको प्रतिक्रिया थपियो।",
     "Company_response_updated_successfully": "कम्पनीको प्रतिक्रिया अद्यावधिक गरियो।",
     "Site_response_already_exists": "साइटको प्रतिक्रिया पहिले नै अवस्थित छ। अद्यावधिक API प्रयोग गर्नुहोस्।",

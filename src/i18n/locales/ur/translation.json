@@ -1997,6 +1997,7 @@
     "At_least_one_field_required": "اپ ڈیٹ کے لیے کم از کم ایک فیلڈ درکار ہے۔",
     "Company_response_already_exists": "کمپنی کا جواب پہلے سے موجود ہے۔ براہ کرم اپ ڈیٹ API استعمال کریں۔",
     "Company_response_not_found": "کمپنی کا جواب نہیں ملا۔ براہ کرم پہلے جواب شامل کریں۔",
+    "Incident_report_fetched_successfully": "واقعہ کی رپورٹ کی تفصیلات کامیابی سے حاصل کر لی گئیں۔",
     "Company_response_added_successfully": "کمپنی کا جواب کامیابی سے شامل ہو گیا۔",
     "Company_response_updated_successfully": "کمپنی کا جواب کامیابی سے اپ ڈیٹ ہو گیا۔",
     "Site_response_already_exists": "سائٹ کا جواب پہلے سے موجود ہے۔ براہ کرم اپ ڈیٹ API استعمال کریں۔",

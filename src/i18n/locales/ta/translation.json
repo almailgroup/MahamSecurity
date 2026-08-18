@@ -1991,6 +1991,7 @@
     "At_least_one_field_required": "புதுப்பிக்க குறைந்தது ஒரு புலமாவது தேவை.",
     "Company_response_already_exists": "நிறுவனத்தின் பதில் ஏற்கனவே உள்ளது.",
     "Company_response_not_found": "நிறுவனத்தின் பதில் காணப்படவில்லை. முதலில் பதிலைச் சேர்க்கவும்.",
+    "Incident_report_fetched_successfully": "சம்பவ அறிக்கை விவரங்கள் வெற்றிகரமாக பெறப்பட்டது.",
     "Company_response_added_successfully": "நிறுவனத்தின் பதில் சேர்க்கப்பட்டது.",
     "Company_response_updated_successfully": "நிறுவனத்தின் பதில் புதுப்பிக்கப்பட்டது.",
     "Site_response_already_exists": "தளத்தின் பதில் ஏற்கனவே உள்ளது.",
