@@ -278,10 +278,26 @@ export const approveScheduledTaskValidator = (req: Request) =>
                     invalid_type_error: req.t("task.status_invalid"),
                 }),
             rescheduleReason: z.string().trim().optional(),
+            rescheduleDate: z.string().trim().optional(),
         })
         .superRefine((data, ctx) => {
             const isReschedule = !!data.rescheduleReason?.trim();
-            if (isReschedule) return;
+            if (isReschedule) {
+                if (!data.rescheduleDate?.trim()) {
+                    ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message: req.t("task.reschedule_date_required"),
+                        path: ["rescheduleDate"],
+                    });
+                } else if (!/^\d{4}-\d{2}-\d{2}$/.test(data.rescheduleDate.trim())) {
+                    ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message: req.t("task.reschedule_date_invalid"),
+                        path: ["rescheduleDate"],
+                    });
+                }
+                return;
+            }
             if (data.isApproved !== TaskApprovedStatus.APPROVED) {
                 ctx.addIssue({
                     code: z.ZodIssueCode.custom,

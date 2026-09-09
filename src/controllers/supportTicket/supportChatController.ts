@@ -280,6 +280,16 @@ async function listOfTicket(req: Request, res: Response) {
         if (filterUserType) {
             const userTypeArray = filterUserType?.split(",");
             searchQuery.userType = { $in: userTypeArray?.map((type) => +type) };
+        } else if (userType === UserType.SUPERVISOR) {
+            // Without Employee/Site permission, supervisors only see Admin tickets (own company/supervisor tickets)
+            const hasManagedAccess = await isPermission(userId.toString(), UserType.SUPERVISOR, {
+                [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
+            });
+            if (!hasManagedAccess) {
+                searchQuery.userType = {
+                    $in: [UserType.COMPANY, UserType.SUPERVISOR],
+                };
+            }
         }
         if (status) {
             searchQuery.status = { $in: [+status] };
@@ -924,12 +934,7 @@ export async function getSupportTicketCloseNotificationRecipients(
             ),
         ]);
         for (const supervisor of supervisors) {
-            const hasPerm = await isPermission(supervisor._id.toString(), UserType.SUPERVISOR, {
-                [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
-            });
-            if (hasPerm) {
-                recipients.push({ id: supervisor._id.toString(), type: UserType.SUPERVISOR });
-            }
+            recipients.push({ id: supervisor._id.toString(), type: UserType.SUPERVISOR });
         }
         recipients.push(...companies.map((a) => ({ id: a._id.toString(), type: UserType.COMPANY })));
     }
@@ -968,7 +973,6 @@ export async function getSupportNotificationRecipients(
             ),
         ]);
 
-        // Check permission for each supervisor
         for (const supervisor of supervisors) {
             const hasPerm = await isPermission(supervisor._id.toString(), UserType.SUPERVISOR, {
                 [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
@@ -1015,15 +1019,7 @@ export async function getSupportMessageRecipients(
             ),
         ]);
         for (const supervisor of supervisors) {
-            const hasPerm = await isPermission(supervisor._id.toString(), UserType.SUPERVISOR, {
-                [UserType.SUPERVISOR]: [
-                    "supervisor_support_ticket_list",
-                    "supervisor_support_ticket_view_chat",
-                ],
-            });
-            if (hasPerm) {
-                recipients.push({ id: supervisor._id.toString(), type: UserType.SUPERVISOR });
-            }
+            recipients.push({ id: supervisor._id.toString(), type: UserType.SUPERVISOR });
         }
         recipients.push(...companies.map((a) => ({ id: a._id.toString(), type: UserType.COMPANY })));
     }
@@ -1073,10 +1069,7 @@ export async function getSupportMessageRecipients(
         ]);
         for (const supervisor of supervisors) {
             const hasPerm = await isPermission(supervisor._id.toString(), UserType.SUPERVISOR, {
-                [UserType.SUPERVISOR]: [
-                    "supervisor_support_ticket_list",
-                    "supervisor_support_ticket_view_chat",
-                ],
+                [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
             });
             if (hasPerm) {
                 recipients.push({ id: supervisor._id.toString(), type: UserType.SUPERVISOR });
@@ -1518,6 +1511,15 @@ const buildSupportTicketExportSearchQuery = async (req: Request) => {
     if (filterUserType) {
         const userTypeArray = filterUserType.split(",");
         searchQuery.userType = { $in: userTypeArray.map((type) => +type) };
+    } else if (userType === UserType.SUPERVISOR) {
+        const hasManagedAccess = await isPermission(userId.toString(), UserType.SUPERVISOR, {
+            [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
+        });
+        if (!hasManagedAccess) {
+            searchQuery.userType = {
+                $in: [UserType.COMPANY, UserType.SUPERVISOR],
+            };
+        }
     }
     if (status) {
         searchQuery.status = { $in: [+status] };

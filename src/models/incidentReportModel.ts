@@ -40,11 +40,15 @@ export interface incidentReportModelDoc {
         type: string;
         coordinates: [number, number];
     };
+    assignedTo?: mongoose.Schema.Types.ObjectId[];
+    assignedToRoleId?: mongoose.Schema.Types.ObjectId | null;
     siteResponse?: IncidentResponseEntry[] | null;
     companyResponse?: IncidentResponseEntry[] | null;
     siteStatus: IncidentActionStatus;
     status: IncidentActionStatus;
     isDeleted: number;
+    /** Timestamp of the last automated reminder sent to the current assignee. */
+    incidentLastReminderAt?: Date | null;
 }
 
 const incidentDocumentSchema = new Schema<IncidentDocument>(
@@ -125,6 +129,22 @@ const incidentReportSchema = new Schema<incidentReportModelDoc>(
             coordinates: { default: [0, 0], type: [Number] },
         },
 
+        // Current assignee of the incident report
+        assignedTo: {
+            type: [mongoose.Schema.Types.ObjectId],
+            ref: AppStatic.modelConstants.UserModel,
+            default: null,
+            index: true,
+        },
+
+        // Role of the current assignee
+        assignedToRoleId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.RoleTemplateModel,
+            default: null,
+            index: true,
+        },
+
         // Array of responses — each entry saved per status change
         siteResponse: {
             type: [incidentResponseEntrySchema],
@@ -149,6 +169,8 @@ const incidentReportSchema = new Schema<incidentReportModelDoc>(
         },
 
         isDeleted: { type: Number, default: 0 },
+        /** Timestamp of last automated reminder sent for the current assignee. Reset on reassignment. */
+        incidentLastReminderAt: { type: Date, default: null },
     },
     { timestamps: true }
 );

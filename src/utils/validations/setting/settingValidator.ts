@@ -47,6 +47,8 @@ export const settingValidator = (req: Request) =>
         siteOneTimeTaskReminderMinutes: z.preprocess(toOptionalNumber, z.number().min(30, { message: req.t("setting.task_reminder_interval_min") }).max(1440, { message: req.t("setting.task_reminder_interval_max") }).optional()),
         siteDailyTaskReminderMinutes: z.preprocess(toOptionalNumber, z.number().min(30, { message: req.t("setting.task_reminder_interval_min") }).max(1440, { message: req.t("setting.task_reminder_interval_max") }).optional()),
         siteWeeklyTaskReminderMinutes: z.preprocess(toOptionalNumber, z.number().min(30, { message: req.t("setting.task_reminder_interval_min") }).max(1440, { message: req.t("setting.task_reminder_interval_max") }).optional()),
+        incidentReminderMinutes: z.preprocess(toOptionalNumber, z.number().min(15, { message: req.t("setting.incidentReportReminderMinutes_min") }).max(10080, { message: req.t("setting.incidentReportReminderMinutes_max") }).optional()),
+        incidentAutoUnassignMinutes: z.preprocess(toOptionalNumber, z.number().min(60, { message: req.t("setting.incidentReportEscalationMinutes_min") }).max(10080, { message: req.t("setting.incidentReportEscalationMinutes_max") }).optional()),
         applyTo: z.union([z.literal(0), z.literal(1)]).optional(),
     }).refine(
         (data) => {
@@ -69,6 +71,17 @@ export const settingValidator = (req: Request) =>
         {
             message: req.t("setting.complaintReminderLessThanEscalation"),
             path: ["complaintReminderMinutes"]
+        }
+    ).refine(
+        (data) => {
+            if (data.incidentReminderMinutes !== undefined && data.incidentAutoUnassignMinutes !== undefined) {
+                return data.incidentReminderMinutes < data.incidentAutoUnassignMinutes;
+            }
+            return true;
+        },
+        {
+            message: req.t("setting.incidentReminderLessThanEscalation"),
+            path: ["incidentReminderMinutes"]
         }
     );
 

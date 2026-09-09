@@ -716,46 +716,9 @@ async function listSendNotificationRoles(req: Request, res: Response) {
   }
 }
 
-async function listSendNotificationSites(req: Request, res: Response) {
-  try {
-    const sender = req.user as UserPayload;
-
-    const query: Record<string, unknown> = {
-      userType: UserType.SITES,
-      isDeleted: 0,
-      isActive: 1,
-    };
-
-    if (isCompanyActor(sender.userType)) {
-      query.companyId = await getCompanyId(req);
-    }
-
-    const sites = await User.find(query)
-      .select("_id name email companyId userType isActive language")
-      .sort({ name: 1 })
-      .lean();
-
-    return await prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "send_notification.Sites_fetched",
-      sites
-    );
-  } catch (error: any) {
-    return await prepareErrorResponse(
-      req,
-      res,
-      error?.message || "error.internal_server_error",
-      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-    );
-  }
-}
-
 export default {
   createSendNotification,
   resendSendNotification,
   listSentNotifications,
   listSendNotificationRoles,
-  listSendNotificationSites,
 };

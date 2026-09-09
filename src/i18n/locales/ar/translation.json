@@ -1364,7 +1364,8 @@
     "salary_already_released": "تم إصدار سجل الراتب بالفعل لهذا الشهر، تم تخطي التحديث.",
     "manual_entry_pending_error": "يوجد طلب إدخال يدوي معلق لهذا الشهر. يُرجى حله قبل صرف الراتب.",
     "attendance_approval_pending_error": "يوجد طلب موافقة حضور معلق لهذا الشهر. يُرجى حله قبل صرف الراتب.",
-    "penalty_pending_error": "توجد غرامة معلقة لهذا الشهر. يُرجى حلها قبل صرف الراتب."
+    "penalty_pending_error": "توجد غرامة معلقة لهذا الشهر. يُرجى حلها قبل صرف الراتب.",
+    "incomplete_task_penalty_pending_error": "توجد مهام غير مكتملة بدون قرار غرامة لهذا الشهر. يُرجى تطبيق الغرامة أو تخطيها قبل صرف الراتب."
   },
   "note": {
     "title_required": "العنوان مطلوب",
@@ -1615,6 +1616,14 @@
     "reschedule_reason_required": "مطلوب سبب إعادة الجدولة.",
     "reschedule_reason_too_short": "يجب أن يتكون سبب إعادة الجدولة من 10 أحرف على الأقل.",
     "reschedule_reason_too_long": "لا يمكن أن يتجاوز سبب إعادة الجدولة 250 حرفًا.",
+    "reschedule_date_required": "تاريخ إعادة الجدولة مطلوب.",
+    "reschedule_date_invalid": "تاريخ إعادة الجدولة غير صالح.",
+    "reschedule_date_cannot_be_past": "لا يمكن أن يكون تاريخ إعادة الجدولة في الماضي.",
+    "reschedule_date_outside_schedule": "يجب أن يكون تاريخ إعادة الجدولة ضمن نطاق تواريخ الجدول المرتبط.",
+    "cannot_complete_past_deadline": "انتهت مهلة هذه المهمة ولا يمكن إكمالها بعد الآن. يُرجى إعادة جدولتها أو إنشاء مهمة جديدة.",
+    "cannot_reschedule_task": "لا يمكن إعادة جدولة هذه المهمة في حالتها الحالية.",
+    "guard_must_check_in": "يجب تسجيل الحضور قبل تحديث هذه المهمة.",
+    "cannot_update_while_pending": "قم بتغيير الحالة من قيد الانتظار قبل تحديث المهمة.",
     "notes_required": "الملاحظات مطلوبة.",
     "notes_min": "الملاحظات يجب ألا تقل عن حرفين",
     "notes_max": "الملاحظات لا يمكن أن تتجاوز 255 حرفاً",
@@ -1711,7 +1720,8 @@
     "Type_invalid": "النوع لازم يكون رقم صالح",
     "Type_positive": "النوع لازم يكون أكبر من صفر",
     "Type_required": "النوع مطلوب",
-    "Invalid_permission_ids": "معرّفات الصلاحيات غير صالحة"
+    "Invalid_permission_ids": "معرّفات الصلاحيات غير صالحة",
+    "module_access_denied": "ليس لديك الصلاحيات المطلوبة للوصول إلى هذه الوحدة."
   },
   "role": {
     "roleId_required": "معرّف الدور مطلوب",
@@ -1987,6 +1997,7 @@
     "At_least_one_field_required": "مطلوب حقل واحد على الأقل للتحديث.",
     "Company_response_already_exists": "رد الشركة موجود بالفعل. يرجى استخدام واجهة التحديث.",
     "Company_response_not_found": "رد الشركة غير موجود. يرجى إضافة الرد أولاً.",
+    "Incident_report_fetched_successfully": "تم جلب تفاصيل تقرير الحادث بنجاح.",
     "Company_response_added_successfully": "تمت إضافة رد الشركة بنجاح.",
     "Company_response_updated_successfully": "تم تحديث رد الشركة بنجاح.",
     "Site_response_already_exists": "رد الموقع موجود بالفعل. يرجى استخدام واجهة التحديث.",
@@ -1999,6 +2010,9 @@
     "Invalid_incident_report_id": "معرّف تقرير الحادثة غير صالح",
     "Incident_cannot_be_deleted_after_action_taken": "لا يمكن حذف الحادثة بعد اتخاذ إجراء بشأنها.",
     "Incident_cannot_be_updated_after_action_taken": "لا يمكن تحديث الحادثة بعد اتخاذ إجراء بشأنها.",
+    "Incident_assigned_successfully": "تم تعيين تقرير الحادث بنجاح.",
+    "Incident_reassigned_successfully": "تمت إعادة تعيين تقرير الحادث بنجاح.",
+    "Incident_assignment_history_fetched_successfully": "تم جلب سجل تعيين الحادث بنجاح.",
     "export": {
       "subject": "الموضوع",
       "description": "الوصف",
@@ -2072,6 +2086,13 @@
     "list_retrieved": "تم استرداد قائمة الغرامات بنجاح.",
     "details_retrieved": "تم استرداد تفاصيل الغرامة بنجاح.",
     "cannot_review_released_salary": "لا يمكن الموافقة على الغرامة، تم بالفعل إصدار الراتب للشهر والسنة المحددين.",
+    "already_applied_for_task": "تم تطبيق غرامة بالفعل على هذه المهمة.",
+    "already_decided_for_task": "تم حفظ قرار الغرامة بالفعل لهذه المهمة غير المكتملة.",
+    "only_guard_incomplete_task": "غرامة المهام غير المكتملة تنطبق فقط على مهام الموظفين.",
+    "task_not_incomplete": "يمكن تطبيق الغرامة فقط على المهام غير المكتملة.",
+    "scheduled_task_id_invalid": "معرّف المهمة المجدولة غير صالح.",
+    "incomplete_decisions_saved": "تم حفظ قرارات غرامة المهام غير المكتملة بنجاح.",
+    "incomplete_tasks_retrieved": "تم استرداد المهام غير المكتملة لصرف الراتب بنجاح.",
     "date_invalid": "تاريخ الغرامة غير صالح.",
     "future_date_not_allowed": "تاريخ المستقبل غير مسموح به.",
     "date_out_of_allowed_range": "يجب أن يكون تاريخ الغرامة ضمن الشهر الحالي أو السابق.",

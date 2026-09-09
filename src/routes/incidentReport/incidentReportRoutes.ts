@@ -47,6 +47,17 @@ const incidentReportRoutesArray: RouteProps[] = [
     },
     {
         method: "get",
+        path: "/get-incident-report-details",
+        handler: incidentReportController.getIncidentReportDetails,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.GUARD]),
+            checkUserPermissionMiddleware({
+                [UserType.SUPERVISOR]: ["incident_report_list"],
+            }),
+        ],
+    },
+    {
+        method: "get",
         path: "/export-incident-reports",
         handler: incidentReportController.exportIncidentReports,
         middleware: [
@@ -93,6 +104,29 @@ const incidentReportRoutesArray: RouteProps[] = [
         validation: validation("updateSiteIncidentResponseValidator"),
         middleware: [
             JwtAuth([UserType.SITES, UserType.SUPERVISOR])
+        ],
+    },
+    {
+        method: "post",
+        path: "/assign-incident-report",
+        handler: incidentReportController.assignIncidentReport,
+        validation: validation("assignIncidentReportValidator"),
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({
+                [UserType.SUPERVISOR]: ["incident_report_assign"],
+            }),
+        ],
+    },
+    {
+        method: "get",
+        path: "/incident-assignment-history",
+        handler: incidentReportController.getIncidentAssignmentHistory,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({
+                [UserType.SUPERVISOR]: ["incident_report_history"],
+            }),
         ],
     },
 ];

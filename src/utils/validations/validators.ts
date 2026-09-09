@@ -157,6 +157,7 @@ export default {
   updateSalaryValidator: payrollValidator.updateSalaryValidator,
   updateOvertimeBonusValidator: payrollValidator.updateOvertimeBonusValidator,
   calculateSalaryValidator: payrollValidator.calculateSalaryValidator,
+  IncompleteTaskPenaltyDecisionsValidator: payrollValidator.IncompleteTaskPenaltyDecisionsValidator,
 
   //sos validator
   sosAlertValidator: sosValidator.sosAlertValidator,
@@ -214,6 +215,7 @@ export default {
   updateCompanyIncidentResponseValidator: incidentReportValidator.updateCompanyIncidentResponseValidator,
   addSiteIncidentResponseValidator: incidentReportValidator.addSiteIncidentResponseValidator,
   updateSiteIncidentResponseValidator: incidentReportValidator.updateSiteIncidentResponseValidator,
+  assignIncidentReportValidator: incidentReportValidator.assignIncidentReportValidator,
 
   // company leave policy validator
   companyLeavePolicyValidator: companyLeavePolicyValidator.companyLeavePolicyValidator,

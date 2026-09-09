@@ -9,6 +9,7 @@ import {
   findCompanyGuardById,
   findUserByCompany,
   getCompanyId,
+  getCompanyAttendanceTimezone,
 } from "../../utils/helper/userHelper";
 import { Types } from "mongoose";
 import { LeaveStatus, UserType, SalaryStatus, SettingType, LeaveDurationType, LeaveType, ManualEntryActionType, AttendanceRejectionActionType, ManualEntryRequestStatus, AttendanceApprovalStatus, PenaltyStatus } from "../../utils/enum";
@@ -33,6 +34,7 @@ import { ManualEntryRequest } from "../../models/manualEntryRequestModel";
 import { AttendanceApproval } from "../../models/attendanceApprovalModel";
 import { Penalty } from "../../models/penaltyModel";
 import { Salary } from "../../models/salaryModel";
+import { ScheduledTask } from "../../models/scheduledTaskModel";
 import {
   formatSalaryResponse,
   getMonthlyAttendanceSummaryData,
@@ -43,6 +45,12 @@ import { isAttendanceSessionCountable } from "../../utils/helper/attendanceAppro
 import { markSalaryAttendanceUpdateForAttendance } from "../../services/attendanceSalaryGuardService";
 import { ENV } from "../../utils/config/envConfig";
 import { preparePayslipPdfI18n } from "../../utils/helper/payslipPdfHelper";
+import {
+  applyIncompleteTaskPenaltyOnTask,
+  assertCanApplyIncompleteTaskPenalty,
+  findIncompleteGuardTasksForMonth,
+  markScheduledTaskPenaltyWaived,
+} from "../../utils/helper/incompleteTaskPenaltyHelper";
 
 // Get Dashboard summury data
 const getPayrollDashboardSummary = async (req: Request, res: Response) => {
@@ -1223,6 +1231,8 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
         guardId: guard._id,
         companyId,
         status: PenaltyStatus.PENDING,
+        // Ignore legacy task-linked Penalty docs (no longer created).
+        scheduledTaskId: { $not: { $type: "objectId" } },
         date: {
           $gte: selectedMonthStart,
           $lte: selectedMonthEnd,
@@ -1234,6 +1244,23 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
           guardId: guard._id,
           name: guardName,
           error: req.t("payroll.penalty_pending_error"),
+        });
+        continue;
+      }
+
+      const undecidedIncomplete = await findIncompleteGuardTasksForMonth({
+        companyId,
+        guardIds: [guard._id],
+        month,
+        year,
+        undecidedOnly: true,
+      });
+      if (undecidedIncomplete.length > 0) {
+        results.push({
+          guardId: guard._id,
+          name: guardName,
+          error: req.t("payroll.incomplete_task_penalty_pending_error"),
+          incompleteTasks: undecidedIncomplete,
         });
         continue;
       }
@@ -2266,6 +2293,154 @@ const calculateSalaryForGuards = async (req: Request, res: Response) => {
   }
 };
 
+const getIncompleteTasksForSalaryRelease = async (req: Request, res: Response) => {
+  try {
+    const companyId: any = await getCompanyId(req);
+    const month = Number(req.query.month);
+    const year = Number(req.query.year);
+    const guardIdsRaw = req.query.guardIds;
+    const guardIds = Array.isArray(guardIdsRaw)
+      ? guardIdsRaw.map(String)
+      : String(guardIdsRaw || "")
+          .split(",")
+          .map((id) => id.trim())
+          .filter(Boolean);
+
+    if (!month || !year || guardIds.length === 0) {
+      return prepareErrorResponse(req, res, "validation.required", StatusCodes.BAD_REQUEST);
+    }
+
+    const tasks = await findIncompleteGuardTasksForMonth({
+      companyId,
+      guardIds,
+      month,
+      year,
+      undecidedOnly: true,
+    });
+
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "penalty.incomplete_tasks_retrieved",
+      tasks
+    );
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+const decideIncompleteTaskPenalties = async (req: Request, res: Response) => {
+  try {
+    const companyId: any = await getCompanyId(req);
+    const loggedInUser = req.user as UserPayload;
+    const { month, year, decisions } = req.body;
+    const companyTimezone = await getCompanyAttendanceTimezone(String(companyId));
+    const results: any[] = [];
+
+    for (const decision of decisions || []) {
+      const scheduledTaskId = decision.scheduledTaskId;
+      try {
+        const scheduledTask: any = await ScheduledTask.findOne({
+          _id: scheduledTaskId,
+          isDeleted: 0,
+          userType: UserType.GUARD,
+        });
+        if (!scheduledTask) {
+          results.push({
+            scheduledTaskId,
+            error: req.t("task.Scheduled_Task_Not_found"),
+          });
+          continue;
+        }
+
+        const guardId = String(scheduledTask.guardId);
+        const undecidedForGuard = await findIncompleteGuardTasksForMonth({
+          companyId,
+          guardIds: [guardId],
+          month,
+          year,
+          undecidedOnly: false,
+        });
+        const target = undecidedForGuard.find(
+          (row) => String(row._id) === String(scheduledTaskId)
+        );
+        if (!target) {
+          results.push({
+            scheduledTaskId,
+            error: req.t("penalty.task_not_incomplete"),
+          });
+          continue;
+        }
+
+        if (!decision.applyPenalty) {
+          await assertCanApplyIncompleteTaskPenalty({
+            scheduledTask,
+            companyId,
+            timezone: companyTimezone,
+          });
+          await markScheduledTaskPenaltyWaived({
+            scheduledTaskId: String(scheduledTask._id),
+            decidedBy: String(loggedInUser._id),
+          });
+          results.push({ scheduledTaskId, waived: true });
+          continue;
+        }
+
+        const amount = Number(decision.penaltyAmount);
+        try {
+          const applied = await applyIncompleteTaskPenaltyOnTask({
+            scheduledTask,
+            companyId,
+            decidedBy: String(loggedInUser._id),
+            amount,
+            comments: String(decision.comments || "").trim(),
+            timezone: companyTimezone,
+            month,
+            year,
+          });
+          results.push({
+            scheduledTaskId,
+            applied: true,
+            amount: applied.amount,
+            storedOnTask: true,
+          });
+        } catch (err: any) {
+          results.push({
+            scheduledTaskId,
+            error: req.t(err?.message) || err?.message || "error.internal_server_error",
+          });
+        }
+      } catch (err: any) {
+        results.push({
+          scheduledTaskId,
+          error: req.t(err?.message) || err?.message || "error.internal_server_error",
+        });
+      }
+    }
+
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "penalty.incomplete_decisions_saved",
+      results
+    );
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 export default {
   getPayrollDashboardSummary,
   getMonthlyAttendanceSummary,
@@ -2282,4 +2457,6 @@ export default {
   updateSalaryForAttendance,
   updateSalaryOnUpdatePayrollSetting,
   calculateSalaryForGuards,
+  getIncompleteTasksForSalaryRelease,
+  decideIncompleteTaskPenalties,
 };

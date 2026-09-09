@@ -146,6 +146,9 @@ export enum NotificationType {
   POLICY_CREATED = 49,
   DOCUMENT_EXPIRY_REMINDER = 50,
   DOCUMENT_EXPIRED_REMINDER = 51,
+  INCIDENT_REPORT_ASSIGNED = 52,
+  INCIDENT_REMINDER = 53,
+  INCIDENT_AUTO_UNASSIGNED = 54,
 }
 
 export enum AttendanceApprovalType {
@@ -308,6 +311,11 @@ export enum IncidentActionStatus {
   UNDER_INVESTIGATION = "underInvestigation",
   CLOSE = "close",
 }
+
+export enum IncidentAssignmentAction {
+  ASSIGNED = "ASSIGNED",
+  REASSIGNED = "REASSIGNED",
+}
 export enum CompanyLeaveTypeStatus {
   INACTIVE = 0,
   ACTIVE = 1,
@@ -388,6 +396,12 @@ export enum PenaltyStatus {
   PENDING = 1,
   APPROVED = 2,
   REJECTED = 3,
+}
+
+/** Decision for incomplete guard task penalty (salary-release / incomplete actions). */
+export enum IncompleteTaskPenaltyDecision {
+  APPLIED = 1,
+  WAIVED = 2,
 }
 
 export enum ExportFormat {

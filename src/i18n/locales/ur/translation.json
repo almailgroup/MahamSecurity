@@ -1364,7 +1364,8 @@
     "salary_already_released": "اس مہینے کے لیے تنخواہ کا ریکارڈ پہلے ہی جاری ہو چکا ہے، اپ ڈیٹ کو چھوڑ دیا گیا۔",
     "manual_entry_pending_error": "اس مہینے کے لیے ایک زیر التواء دستی انٹری درخواست ہے۔ تنخواہ جاری کرنے سے پہلے براہ کرم اسے حل کریں۔",
     "attendance_approval_pending_error": "اس مہینے کے لیے ایک زیر التواء حاضری کی منظوری ہے۔ تنخواہ جاری کرنے سے پہلے براہ کرم اسے حل کریں۔",
-    "penalty_pending_error": "اس مہینے کے لیے ایک زیر التواء جرمانہ ہے۔ تنخواہ جاری کرنے سے پہلے براہ کرم اسے حل کریں۔"
+    "penalty_pending_error": "اس مہینے کے لیے ایک زیر التواء جرمانہ ہے۔ تنخواہ جاری کرنے سے پہلے براہ کرم اسے حل کریں۔",
+    "incomplete_task_penalty_pending_error": "اس مہینے کے لیے بغیر جرمانہ فیصلے کے نامکمل ٹاسک موجود ہیں۔ تنخواہ جاری کرنے سے پہلے جرمانہ لگائیں یا نظرانداز کریں۔"
   },
   "note": {
     "title_required": "عنوان درکار ہے۔",
@@ -1615,6 +1616,14 @@
     "reschedule_reason_required": "دوبارہ شیڈول کرنے کی وجہ درکار ہے۔",
     "reschedule_reason_too_short": "دوبارہ شیڈول کی وجہ کم از کم 10 حروف پر مشتمل ہونی چاہیے۔",
     "reschedule_reason_too_long": "دوبارہ شیڈول کی وجہ 250 حروف سے زیادہ نہیں ہو سکتی۔",
+    "reschedule_date_required": "دوبارہ شیڈول کی تاریخ درکار ہے۔",
+    "reschedule_date_invalid": "دوبارہ شیڈول کی تاریخ غیر درست ہے۔",
+    "reschedule_date_cannot_be_past": "دوبارہ شیڈول کی تاریخ ماضی میں نہیں ہو سکتی۔",
+    "reschedule_date_outside_schedule": "دوبارہ شیڈول کی تاریخ منسلک شیڈول کی تاریخ کی حد کے اندر ہونی چاہیے۔",
+    "cannot_complete_past_deadline": "اس ٹاسک کی آخری تاریخ گزر چکی ہے اور اب اسے مکمل نہیں کیا جا سکتا۔ براہ کرم دوبارہ شیڈول کریں یا نیا ٹاسک بنائیں۔",
+    "cannot_reschedule_task": "موجودہ حالت میں اس ٹاسک کو دوبارہ شیڈول نہیں کیا جا سکتا۔",
+    "guard_must_check_in": "اس ٹاسک کو اپ ڈیٹ کرنے سے پہلے آپ کو چیک ان کرنا ہوگا۔",
+    "cannot_update_while_pending": "ٹاسک اپ ڈیٹ کرنے سے پہلے اسٹیٹس کو پینڈنگ سے تبدیل کریں۔",
     "notes_required": "نوٹس درکار ہیں۔",
     "notes_min": "نوٹس کم از کم 2 حروف کے ہونے چاہئیں",
     "notes_max": "نوٹس 255 حروف سے زیادہ نہیں ہو سکتے",
@@ -1711,7 +1720,8 @@
     "Type_invalid": "قسم ایک درست نمبر ہونی چاہیے۔",
     "Type_positive": "قسم 0 سے زیادہ ہونی چاہیے۔",
     "Type_required": "قسم درکار ہے!",
-    "Invalid_permission_ids": "اجازت نامے کی غلط شناخت۔"
+    "Invalid_permission_ids": "اجازت نامے کی غلط شناخت۔",
+    "module_access_denied": "آپ کے پاس اس ماڈیول تک رسائی کے لیے مطلوبہ اجازتیں نہیں ہیں۔"
   },
   "role": {
     "roleId_required": "کردار کی شناخت درکار ہے۔",
@@ -1987,6 +1997,7 @@
     "At_least_one_field_required": "اپ ڈیٹ کے لیے کم از کم ایک فیلڈ درکار ہے۔",
     "Company_response_already_exists": "کمپنی کا جواب پہلے سے موجود ہے۔ براہ کرم اپ ڈیٹ API استعمال کریں۔",
     "Company_response_not_found": "کمپنی کا جواب نہیں ملا۔ براہ کرم پہلے جواب شامل کریں۔",
+    "Incident_report_fetched_successfully": "واقعہ کی رپورٹ کی تفصیلات کامیابی سے حاصل کر لی گئیں۔",
     "Company_response_added_successfully": "کمپنی کا جواب کامیابی سے شامل ہو گیا۔",
     "Company_response_updated_successfully": "کمپنی کا جواب کامیابی سے اپ ڈیٹ ہو گیا۔",
     "Site_response_already_exists": "سائٹ کا جواب پہلے سے موجود ہے۔ براہ کرم اپ ڈیٹ API استعمال کریں۔",
@@ -1999,6 +2010,9 @@
     "Invalid_incident_report_id": "رپورٹ",
     "Incident_cannot_be_deleted_after_action_taken": "کارروائی_کے_بعد_واقعہ_نہیں_ہٹایا جا سکتا",
     "Incident_cannot_be_updated_after_action_taken": "کارروائی_کے_بعد_واقعہ_نہیں_ہو سکتا_اپ ڈیٹ کیا جا سکتا ہے۔",
+    "Incident_assigned_successfully": "حادثے کی رپورٹ کامیابی سے تفویض کر دی گئی۔",
+    "Incident_reassigned_successfully": "حادثے کی رپورٹ کامیابی سے دوبارہ تفویض کر دی گئی۔",
+    "Incident_assignment_history_fetched_successfully": "حادثے کی تفویض کی تاریخ کامیابی سے حاصل کر لی گئی۔",
     "export": {
       "subject": "موضوع",
       "description": "تفصیل",
@@ -2072,6 +2086,13 @@
     "list_retrieved": "جرمانے کی فہرست کامیابی سے حاصل کر لی گئی۔",
     "details_retrieved": "جرمانے کی تفصیلات کامیابی سے حاصل کر لی گئیں۔",
     "cannot_review_released_salary": "جرمانہ منظور نہیں کیا جا سکتا، متعلقہ مہینے اور سال کی تنخواہ پہلے ہی جاری ہو چکی ہے۔",
+    "already_applied_for_task": "اس ٹاسک پر جرمانہ پہلے ہی عائد کیا جا چکا ہے۔",
+    "already_decided_for_task": "اس نامکمل ٹاسک کے لیے جرمانہ فیصلہ پہلے ہی محفوظ ہو چکا ہے۔",
+    "only_guard_incomplete_task": "نامکمل ٹاسک کا جرمانہ صرف ملازم کے ٹاسکس پر لاگو ہوتا ہے۔",
+    "task_not_incomplete": "جرمانہ صرف نامکمل ٹاسکس پر عائد کیا جا سکتا ہے۔",
+    "scheduled_task_id_invalid": "غیر درست شیڈول شدہ ٹاسک آئی ڈی۔",
+    "incomplete_decisions_saved": "نامکمل ٹاسک کے جرمانہ فیصلے کامیابی سے محفوظ ہو گئے۔",
+    "incomplete_tasks_retrieved": "تنخواہ جاری کرنے کے لیے نامکمل ٹاسک کامیابی سے حاصل ہو گئے۔",
     "date_invalid": "جرمانے کی تاریخ غیر درست ہے۔",
     "future_date_not_allowed": "مستقبل کی تاریخ کی اجازت نہیں ہے۔",
     "date_out_of_allowed_range": "جرمانے کی تاریخ موجودہ یا پچھلے مہینے کے اندر ہونی چاہیے۔",

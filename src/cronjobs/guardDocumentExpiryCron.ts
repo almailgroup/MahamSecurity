@@ -68,14 +68,19 @@ const processGuardDocumentExpiry = async () => {
       checkDoc(guard.drivingLicenceExpiryDate, "Driving Licence");
     }
 
+    // Collect all unique companyIds from documentsToNotify in one pass
+    const uniqueCompanyIds = [...new Set(documentsToNotify.map((d) => d.companyId))];
+    const companyUsers = await User.find({
+      _id: { $in: uniqueCompanyIds },
+      userType: UserType.COMPANY,
+      isDeleted: 0,
+    }).select("_id").lean();
+    const companyUserMap = new Map(companyUsers.map((u: any) => [u._id.toString(), u]));
+
     // Send notifications for each document
     for (const doc of documentsToNotify) {
       try {
-        const companyUser = await User.findOne({
-          _id: doc.companyId,
-          userType: UserType.COMPANY,
-          isDeleted: 0,
-        });
+        const companyUser = companyUserMap.get(doc.companyId);
 
         const formattedDate = moment(doc.expiryDate).format("DD/MM/YYYY");
         const isExpired = doc.daysUntilExpiry <= 0;

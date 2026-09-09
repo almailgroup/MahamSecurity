@@ -14,6 +14,7 @@ export const createPenaltyValidator = (req: Request) =>
       .gt(0, req.t("penalty.amount_must_be_positive"))
       .max(PENALTY_AMOUNT_MAX, req.t("penalty.amount_max")),
     inspectionId: z.string().optional().nullable(),
+    scheduledTaskId: z.string().optional().nullable(),
     date: z.string().optional().nullable(),
   }).superRefine((data, ctx) => {
     if (!mongoose.Types.ObjectId.isValid(data.guardId)) {
@@ -28,6 +29,13 @@ export const createPenaltyValidator = (req: Request) =>
         path: ["inspectionId"],
         code: z.ZodIssueCode.custom,
         message: req.t("penalty.inspection_id_invalid"),
+      });
+    }
+    if (data.scheduledTaskId && !mongoose.Types.ObjectId.isValid(data.scheduledTaskId)) {
+      ctx.addIssue({
+        path: ["scheduledTaskId"],
+        code: z.ZodIssueCode.custom,
+        message: req.t("penalty.scheduled_task_id_invalid"),
       });
     }
     if (data.date) {

@@ -104,6 +104,15 @@ const taskRoutesArray: RouteProps[] = [
         handler: taskController.exportScheduledTaskDetail,
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
     },
+    {
+        method: "get",
+        path: "/incomplete-task-penalties",
+        handler: taskController.getIncompleteTaskPenaltyList,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["penalty_list"] }),
+        ],
+    },
 ];
 
 const router = Router();

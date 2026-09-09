@@ -93,7 +93,7 @@
     "City_not_found": "Cities not found.",
     "Cities_retrieved": "Cities retrieved successfully.",
     "invalid_request_id": "Invalid profile request ID.",
-    "support_role_common_module_required": "Module is required. Use module=complain or module=support.",
+    "support_role_common_module_required": "Module is required. Use module=complain, module=support or module=incident.",
     "guard_default_site_source_required": "Either ticketId or complainId is required.",
     "guard_default_site_single_source": "Provide only one of ticketId or complainId."
   },
@@ -1364,7 +1364,8 @@
     "salary_already_released": "Salary record already released for this month, update skipped.",
     "manual_entry_pending_error": "There is a pending manual entry request for this month. Please resolve it before releasing salary.",
     "attendance_approval_pending_error": "There is a pending attendance approval for this month. Please resolve it before releasing salary.",
-    "penalty_pending_error": "There is a pending penalty for this month. Please resolve it before releasing salary."
+    "penalty_pending_error": "There is a pending penalty for this month. Please resolve it before releasing salary.",
+    "incomplete_task_penalty_pending_error": "There are incomplete tasks without a penalty decision for this month. Please apply or skip penalty before releasing salary."
   },
   "note": {
     "title_required": "Title is required.",
@@ -1615,6 +1616,14 @@
     "reschedule_reason_required": "Rescheduled reason is required.",
     "reschedule_reason_too_short": "Rescheduled reason must be at least 10 characters long.",
     "reschedule_reason_too_long": "Rescheduled reason cannot exceed 250 characters.",
+    "reschedule_date_required": "Reschedule date is required.",
+    "reschedule_date_invalid": "Reschedule date is invalid.",
+    "reschedule_date_cannot_be_past": "Reschedule date cannot be in the past.",
+    "reschedule_date_outside_schedule": "Reschedule date must be within the linked schedule date range.",
+    "cannot_complete_past_deadline": "This task is past its deadline and can no longer be completed. Please reschedule or create a new task.",
+    "cannot_reschedule_task": "This task cannot be rescheduled in its current state.",
+    "guard_must_check_in": "You must check in before updating this task.",
+    "cannot_update_while_pending": "Change the status from Pending before updating the task.",
     "notes_required": "Notes is required.",
     "notes_min": "Notes must be at least 2 characters long.",
     "notes_max": "Notes cannot exceed 255 characters.",
@@ -1711,7 +1720,8 @@
     "Type_invalid": "Type must be a valid number.",
     "Type_positive": "Type must be greater than 0.",
     "Type_required": "Type is required!",
-    "Invalid_permission_ids": "Invalid permission Ids."
+    "Invalid_permission_ids": "Invalid permission Ids.",
+    "module_access_denied": "You do not have the required permissions to access this module."
   },
   "role": {
     "roleId_required": "Role id is required.",
@@ -1929,7 +1939,12 @@
     "selfieActionTimeoutMinutes_min": "Selfie action timeout must be at least 1 minute.",
     "selfieActionTimeoutMinutes_max": "Selfie action timeout cannot exceed 120 minutes.",
     "selfieActionTimeoutMinutes_required_when_enabled": "Action timeout is required when selfie reminders are enabled (minimum 3 minutes).",
-    "selfieReminderEnabled_required": "Selfie reminder enabled is required."
+    "selfieReminderEnabled_required": "Selfie reminder enabled is required.",
+    "incidentReportReminderMinutes_min": "Incident report reminder interval must be at least 15 minutes.",
+    "incidentReportReminderMinutes_max": "Incident report reminder interval must not exceed 10080 minutes (7 Days).",
+    "incidentReportEscalationMinutes_min": "Incident report escalation interval must be at least 60 minutes (1 hour).",
+    "incidentReportEscalationMinutes_max": "Incident report escalation interval must not exceed 10080 minutes (7 Days).",
+    "incidentReminderLessThanEscalation": "Incident report reminder interval must be less than the escalation interval."
   },
   "selfie_reminder": {
     "sent_successfully": "Selfie reminder sent successfully.",
@@ -1987,6 +2002,7 @@
     "At_least_one_field_required": "At least one field is required to update.",
     "Company_response_already_exists": "Company response already exists. Please use update API.",
     "Company_response_not_found": "Company response not found. Please add response first.",
+    "Incident_report_fetched_successfully": "Incident report details fetched successfully.",
     "Company_response_added_successfully": "Company response added successfully.",
     "Company_response_updated_successfully": "Company response updated successfully.",
     "Site_response_already_exists": "Site response already exists. Please use update API.",
@@ -1999,6 +2015,9 @@
     "Invalid_incident_report_id": "Invalid incident report id",
     "Incident_cannot_be_deleted_after_action_taken": "Incident cannot be deleted after action taken",
     "Incident_cannot_be_updated_after_action_taken": "Incident cannot be updated after action taken",
+    "Incident_assigned_successfully": "Incident report assigned successfully.",
+    "Incident_reassigned_successfully": "Incident report reassigned successfully.",
+    "Incident_assignment_history_fetched_successfully": "Incident assignment history fetched successfully.",
     "export": {
       "subject": "Subject",
       "description": "Description",
@@ -2072,6 +2091,13 @@
     "list_retrieved": "Penalties list retrieved successfully.",
     "details_retrieved": "Penalty details retrieved successfully.",
     "cannot_review_released_salary": "Cannot approve penalty, the salary for the applicable month and year is already released.",
+    "already_applied_for_task": "A penalty has already been applied for this task.",
+    "already_decided_for_task": "Penalty decision is already saved for this incomplete task.",
+    "only_guard_incomplete_task": "Penalty for incomplete tasks applies only to employee tasks.",
+    "task_not_incomplete": "Penalty can only be applied on incomplete tasks.",
+    "scheduled_task_id_invalid": "Invalid scheduled task ID.",
+    "incomplete_decisions_saved": "Incomplete task penalty decisions saved successfully.",
+    "incomplete_tasks_retrieved": "Incomplete tasks for salary release retrieved successfully.",
     "date_invalid": "Invalid penalty date.",
     "future_date_not_allowed": "Future date is not allowed.",
     "date_out_of_allowed_range": "Penalty date must be within the current or previous month.",

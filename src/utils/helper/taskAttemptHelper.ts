@@ -27,7 +27,7 @@ const uniqueDocuments = (documents: string[] = []) =>
  */
 export const ensureTaskAttempts = (task: any): TaskAttempt[] => {
   if (Array.isArray(task.attempts) && task.attempts.length > 0) {
-    return task.attempts;
+    return task.attempts as TaskAttempt[];
   }
 
   const createdAt = task.createdAt ? new Date(task.createdAt) : new Date();
@@ -78,12 +78,12 @@ export const ensureTaskAttempts = (task: any): TaskAttempt[] => {
   }
 
   task.markModified?.("attempts");
-  return task.attempts;
+  return task.attempts as TaskAttempt[];
 };
 
 export const getCurrentTaskAttempt = (task: any): TaskAttempt => {
-  const attempts = ensureTaskAttempts(task);
-  return attempts[attempts.length - 1];
+  const attempts: TaskAttempt[] = ensureTaskAttempts(task);
+  return attempts[attempts.length - 1]!;
 };
 
 export const appendTaskAttemptStatus = (

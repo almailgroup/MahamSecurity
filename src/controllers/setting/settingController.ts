@@ -12,7 +12,7 @@ import redisClient from "../../utils/helper/redisHelper";
 export const createAndUpdateSetting = async (req: Request, res: Response) => {
     try {
         const companyId: any = await getCompanyId(req);
-        const { type, applyTo, lateCheckInTime, earlyCheckOutTime, profileUpdateThreshold, supportTicketReminderInterval, supportTicketEscalationInterval, complaintReminderMinutes, complaintEscalationMinutes, leavePendingReminderIntervalMinutes, autoCheckoutAfterShiftMinutes, earlyCheckInTime, guardOneTimeTaskReminderMinutes, guardDailyTaskReminderMinutes, guardWeeklyTaskReminderMinutes, siteOneTimeTaskReminderMinutes, siteDailyTaskReminderMinutes, siteWeeklyTaskReminderMinutes } = req.body;
+        const { type, applyTo, lateCheckInTime, earlyCheckOutTime, profileUpdateThreshold, supportTicketReminderInterval, supportTicketEscalationInterval, complaintReminderMinutes, complaintEscalationMinutes, leavePendingReminderIntervalMinutes, autoCheckoutAfterShiftMinutes, earlyCheckInTime, guardOneTimeTaskReminderMinutes, guardDailyTaskReminderMinutes, guardWeeklyTaskReminderMinutes, siteOneTimeTaskReminderMinutes, siteDailyTaskReminderMinutes, siteWeeklyTaskReminderMinutes, incidentReminderMinutes, incidentAutoUnassignMinutes } = req.body;
 
         const result = await CompnaySetting.updateOne(
             { companyId, type, isDeleted: 0 },
@@ -36,6 +36,8 @@ export const createAndUpdateSetting = async (req: Request, res: Response) => {
                     siteOneTimeTaskReminderMinutes,
                     siteDailyTaskReminderMinutes,
                     siteWeeklyTaskReminderMinutes,
+                    incidentReminderMinutes,
+                    incidentAutoUnassignMinutes,
                     isDeleted: 0,
                     updatedAt: new Date(),
                 },
@@ -104,6 +106,8 @@ export const getSetting = async (req: Request, res: Response) => {
                     siteOneTimeTaskReminderMinutes: 1,
                     siteDailyTaskReminderMinutes: 1,
                     siteWeeklyTaskReminderMinutes: 1,
+                    incidentReminderMinutes: 1,
+                    incidentAutoUnassignMinutes: 1,
                     selfieReminderCount: 1,
                     selfieActionTimeoutMinutes: 1,
                     isDeleted: 1,

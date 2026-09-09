@@ -68,6 +68,7 @@ const modelConstants = {
   PolicyModel: "Policy",
   SelfieReminderRequestModel: "SelfieReminderRequest",
   SendEmailModel: "SendEmail",
+  IncidentAssignmentHistoryModel: "IncidentAssignmentHistory",
 };
 
 export default { modelConstants };
