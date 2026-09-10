@@ -51,7 +51,11 @@ const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
 
    const presentDaysWage = initialData?.payrollSummary?.presentDaysWage || 0;
    const overTimeWage = initialData?.payrollSetting?.overTimeWage || 0;
-   const unpaidLeaveCut = initialData?.payrollSummary?.unpaidLeaveCut || 0;
+   const unpaidLeaveCut =
+      initialData?.payrollSummary?.unpaidLeaveCut ||
+      initialData?.payrollSummary?.leaveDeductions ||
+      0;
+   const penaltyDeductions = initialData?.payrollSummary?.penaltyDeductions || 0;
    const taxAmount = initialData?.payrollSummary?.taxAmount || 0;
 
    const formik = useFormik({
@@ -127,7 +131,13 @@ const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
    // Live Net Salary calculation
    const hourlyWage = initialData?.payrollSetting?.hourlyWage || 0;
    const overtimeAmount = ((values.overtimeMinutes || 0) * hourlyWage * overTimeWage) / 60 || 0;
-   const netSalary = presentDaysWage + overtimeAmount + Number(values.bonus || 0) - unpaidLeaveCut - taxAmount;
+   const netSalary =
+      presentDaysWage +
+      overtimeAmount +
+      Number(values.bonus || 0) -
+      unpaidLeaveCut -
+      penaltyDeductions -
+      taxAmount;
 
    // Helper to show disabled fields
    const DisabledField = ({ label, value, highlight = false }: { label: string; value: any; highlight?: boolean }) => (
@@ -333,6 +343,9 @@ const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
                            />
                            <DisabledField label={t("salary.overtime_amount")} value={overtimeAmount.toFixed(2)} />
                            <DisabledField label={t("salary.unpaid_leave_cut")} value={unpaidLeaveCut} />
+                           {penaltyDeductions > 0 && (
+                              <DisabledField label={t("salary.penalty")} value={penaltyDeductions} />
+                           )}
                            {/* <DisabledField label="Tax Amount" value={taxAmount} /> */}
                            <DisabledField label={t("salary.bonus")} value={values.bonus ? values.bonus : 0} />
                            <DisabledField

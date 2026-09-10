@@ -1,4 +1,4 @@
-{
+﻿{
   "auth": {
     "login": "Login",
     "title": "Login to your account",
@@ -1742,7 +1742,6 @@
     "reschedule_date_invalid": "Reschedule date is invalid.",
     "reschedule_date_cannot_be_past": "Reschedule date cannot be in the past.",
     "reschedule_date_outside_schedule": "Reschedule date must be within the linked schedule date range.",
-    "reschedule_date_outside_schedule": "Reschedule date must be within the linked schedule date range.",
     "cannot_complete_past_deadline": "This task is past its deadline and can no longer be completed.",
     "incomplete_penalty": "Task Penalty",
     "incomplete_penalty_status": "Task Penalty",
@@ -2203,6 +2202,7 @@
     "hourly_wage": "Hourly Wage",
     "overtime_amount": "Overtime Amount",
     "unpaid_leave_cut": "Unpaid Leave Cut",
+    "penalty": "Penalty",
     "basic_wage": "Basic Wage",
     "gross_wage": "Gross Wage",
     "net_wage": "Net Wage",

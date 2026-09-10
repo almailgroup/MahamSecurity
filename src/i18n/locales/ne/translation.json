@@ -1,4 +1,4 @@
-{
+﻿{
   "auth": {
     "login": "लगइन गर्नुहोस्",
     "title": "आफ्नो खातामा लगइन गर्नुहोस्",
@@ -1533,6 +1533,7 @@
     "reschedule_date_required": "पुनः तालिका मिति आवश्यक छ।",
     "reschedule_date_invalid": "पुनः तालिका मिति अमान्य छ।",
     "reschedule_date_cannot_be_past": "पुनः तालिका मिति विगतमा हुन सक्दैन।",
+    "reschedule_date": "पुनः तालिका मिति",
     "reschedule_date_outside_schedule": "पुनः तालिका मिति लिंक गरिएको तालिका मिति दायरा भित्र हुनुपर्छ।",
     "cannot_complete_past_deadline": "यो कार्यको समयसीमा सकिएको छ र अब पूरा गर्न सकिँदैन।",
     "incomplete_penalty": "कार्य जरिवाना",
@@ -1921,6 +1922,7 @@
     "select_specific_users_placeholder": "विशेष प्रयोगकर्ताहरू छान्नुहोस्...",
     "multi_user_assignment_hint": "यस भूमिकाका सबै प्रयोगकर्ताहरूलाई तोक्न खाली छाड्नुहोस्।",
     "no_support_permission": "सपोर्ट अनुमति छैन",
+    "no_support_roles_available": "कुनै समर्थन भूमिका उपलब्ध छैन। कृपया पहिले कुनै भूमिकालाई समर्थन अनुमति दिनुहोस्।",
     "role_no_support_permission_warning": "यस भूमिकामा सपोर्ट टिकट अनुमति छैन।",
     "create_error": "टिकट सिर्जना गर्दा त्रुटि भयो।",
     "create_failed": "टिकट सिर्जना गर्न सकिएन।",
@@ -1934,6 +1936,8 @@
     "admin_multi_user_assignment_hint": "ऐच्छिक। प्रयोगकर्ता नछानिएमा सबैले पहुँच गर्न सक्छन्।",
     "assigned_to_admin": "प्रशासक",
     "admin_assigned_view_only": "यो टिकट अन्य प्रयोगकर्ताहरूलाई तोकिएको छ।",
+    "assigned_by": "असाइन गर्ने",
+    "action": "कारबाही",
     "export": {
       "report_title": "सपोर्ट टिकट सूची रिपोर्ट",
       "guard_report_title": "कर्मचारी सपोर्ट टिकट सूची रिपोर्ट",
@@ -1991,6 +1995,7 @@
     "hourly_wage": "घण्टेको ज्याला",
     "overtime_amount": "ओभरटाइम रकम",
     "unpaid_leave_cut": "बेतलबी बिदा कट्टी",
+    "penalty": "जरिवाना",
     "basic_wage": "आधारभूत ज्याला",
     "gross_wage": "सकल ज्याला",
     "net_wage": "खुद ज्याला",
@@ -2442,6 +2447,7 @@
     "no_complain_permission": "गुनासो अनुमति छैन",
     "role_no_complain_permission_warning": "यस भूमिकामा उजुरी अनुमति छैन। उजुरी पहुँच भएको भूमिका छान्नुहोस्।",
     "original_role_no_permission": "मूल रूपमा अनुरोध गरिएको भूमिका \"{{roleName}}\" मा उजुरी अनुमति छैन। कृपया उजुरी सूची र जवाफ पहुँच भएको भूमिका छान्नुहोस्।",
+    "no_complain_roles_available": "कुनै गुनासो भूमिका उपलब्ध छैन। कृपया पहिले कुनै भूमिकालाई गुनासो अनुमति दिनुहोस्।",
     "no_roles_found": "कुनै भूमिका भेटिएन। पहिले भूमिका सेटिङमा भूमिका सिर्जना गर्नुहोस्।",
     "assign_specific_users": "विशेष प्रयोगकर्ता असाइन गर्नुहोस् (वैकल्पिक)",
     "no_users_in_role": "यस भूमिकाका लागि कुनै सक्रिय प्रयोगकर्ता फेला परेन",
@@ -2645,6 +2651,7 @@
     "pending": "विचाराधीन",
     "in_progress": "प्रगतिमा छ",
     "complete": "सम्पन्न",
+    "incomplete": "अपूर्ण",
     "canceled": "रद्द गरिएको",
     "rescheduled": "पुन: तालिकबद्ध"
   },
@@ -3244,7 +3251,8 @@
     "guard_required": "कर्मचारी आवश्यक छ",
     "previous_responses": "अघिल्ला प्रतिक्रियाहरू",
     "assignment_history": "असाइनमेन्ट इतिहास",
-    "no_assignment_history": "कुनै असाइनमेन्ट इतिहास फेला परेन"
+    "no_assignment_history": "कुनै असाइनमेन्ट इतिहास फेला परेन",
+    "assign_incident": "घटना प्रतिवेदन असाइन गर्नुहोस्"
   },
   "employee_activation_request": {
     "employee_activation_requests": "खाता हटाउने अनुरोध",
@@ -3271,6 +3279,7 @@
     "reject_failed": "अनुरोध अस्वीकृत गर्न असफल भयो।",
     "site_status": "साइट स्थिति",
     "company_status": "कम्पनी स्थिति",
+    "is_expired": "म्याद सकिएको चिन्ह लगाउनुहोस्",
     "site_reject_reason": "साइट अस्वीकृतिको कारण",
     "company_reject_reason": "कम्पनी अस्वीकृतिको कारण"
   },
@@ -3531,7 +3540,12 @@
     "status_update_success": "घोषणा स्थिति सफलतापूर्वक अपडेट भयो",
     "status_update_error": "घोषणा स्थिति अपडेट असफल",
     "source_type_required": "देखिने आवश्यक छ",
-    "role_required": "कम्पनीका लागि भूमिका आवश्यक छ"
+    "role_required": "कम्पनीका लागि भूमिका आवश्यक छ",
+    "send_to_company_owner": "कम्पनी मालिकलाई पठाउनुहोस्",
+    "select_company_roles": "कम्पनीका भूमिकाहरू छान्नुहोस्",
+    "company_owner": "कम्पनी मालिक",
+    "company_target_required": "कम्पनी मालिक र/वा कम्तीमा एउटा कम्पनी भूमिका छान्नुहोस्",
+    "target_audience": "लक्षित दर्शक"
   },
   "policy": {
     "policy": "नीति",
