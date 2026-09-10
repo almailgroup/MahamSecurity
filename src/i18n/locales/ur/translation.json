@@ -1447,6 +1447,7 @@
       "present_days_wage": "حاضری کے دنوں کی اجرت",
       "overtime_amount": "اوور ٹائم کی رقم",
       "bonus": "بونس",
+      "penalty": "جرمانہ",
       "unpaid_leave_cut": "بلا معاوضہ چھٹی کٹوتی",
       "payable_salary": "قابل ادائیگی تنخواہ",
       "salary_in_words": "الفاظ میں تنخواہ",
@@ -1939,7 +1940,12 @@
     "selfieActionTimeoutMinutes_min": "سیلفی ایکشن کا وقت کم از کم 1 منٹ ہونا چاہیے۔",
     "selfieActionTimeoutMinutes_max": "سیلفی ایکشن کا وقت 120 منٹ سے زیادہ نہیں ہو سکتا۔",
     "selfieActionTimeoutMinutes_required_when_enabled": "سیلفی ریمائنڈر فعال ہونے پر ایکشن ٹائم آؤٹ ضروری ہے (کم از کم 3 منٹ)۔",
-    "selfieReminderEnabled_required": "سیلفی ریمائنڈر فعال ضروری ہے۔"
+    "selfieReminderEnabled_required": "سیلفی ریمائنڈر فعال ضروری ہے۔",
+    "incidentReportReminderMinutes_min": "واقعہ رپورٹ یاد دہانی کا وقفہ کم از کم 15 منٹ ہونا چاہیے۔",
+    "incidentReportReminderMinutes_max": "واقعہ رپورٹ یاد دہانی کا وقفہ 10080 منٹ (7 دن) سے زیادہ نہیں ہونا چاہیے۔",
+    "incidentReportEscalationMinutes_min": "واقعہ رپورٹ اسکیلیشن کا وقفہ کم از کم 60 منٹ (1 گھنٹہ) ہونا چاہیے۔",
+    "incidentReportEscalationMinutes_max": "واقعہ رپورٹ اسکیلیشن کا وقفہ 10080 منٹ (7 دن) سے زیادہ نہیں ہونا چاہیے۔",
+    "incidentReminderLessThanEscalation": "واقعہ رپورٹ یاد دہانی کا وقفہ اسکیلیشن وقفے سے کم ہونا چاہیے۔"
   },
   "selfie_reminder": {
     "sent_successfully": "سیلفی یاد دہانی کامیابی سے بھیج دی گئی۔",

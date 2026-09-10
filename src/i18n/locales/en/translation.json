@@ -1,4 +1,4 @@
-{
+﻿{
   "app": {
     "connection_established": "BOOM..APP WORKING ON PORT: {{port}}",
     "failure_connection": "Oops, somehow the temporary app connection stopped."
@@ -1447,6 +1447,7 @@
       "present_days_wage": "Present Days Wage",
       "overtime_amount": "Overtime Amount",
       "bonus": "Bonus",
+      "penalty": "Penalty",
       "unpaid_leave_cut": "Unpaid Leave Cut",
       "payable_salary": "Payable Salary",
       "salary_in_words": "Salary in Words",

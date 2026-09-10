@@ -1,4 +1,4 @@
-{
+﻿{
   "app": {
     "connection_established": "बूम..पोर्ट पर काम कर रहा ऐप:{{port}}",
     "failure_connection": "उफ़, किसी तरह अस्थायी ऐप कनेक्शन बंद हो गया।"
@@ -1447,6 +1447,7 @@
       "present_days_wage": "उपस्थिति दिवसों का वेतन",
       "overtime_amount": "ओवरटाइम राशि",
       "bonus": "बोनस",
+      "penalty": "जुर्माना",
       "unpaid_leave_cut": "बिना वेतन छुट्टी कटौती",
       "payable_salary": "देय वेतन",
       "salary_in_words": "शब्दों में वेतन",
@@ -1939,7 +1940,12 @@
     "selfieActionTimeoutMinutes_min": "सेल्फी कार्रवाई समय सीमा कम से कम 1 मिनट होनी चाहिए।",
     "selfieActionTimeoutMinutes_max": "सेल्फी कार्रवाई समय सीमा 120 मिनट से अधिक नहीं हो सकती।",
     "selfieActionTimeoutMinutes_required_when_enabled": "सेल्फी रिमाइंडर सक्षम होने पर कार्रवाई समय सीमा आवश्यक है (न्यूनतम 3 मिनट)।",
-    "selfieReminderEnabled_required": "सेल्फी रिमाइंडर सक्षम आवश्यक है।"
+    "selfieReminderEnabled_required": "सेल्फी रिमाइंडर सक्षम आवश्यक है।",
+    "incidentReportReminderMinutes_min": "घटना रिपोर्ट अनुस्मारक अंतराल कम से कम 15 मिनट होना चाहिए।",
+    "incidentReportReminderMinutes_max": "घटना रिपोर्ट अनुस्मारक अंतराल 10080 मिनट (7 दिन) से अधिक नहीं होना चाहिए।",
+    "incidentReportEscalationMinutes_min": "घटना रिपोर्ट एस्केलेशन अंतराल कम से कम 60 मिनट (1 घंटा) होना चाहिए।",
+    "incidentReportEscalationMinutes_max": "घटना रिपोर्ट एस्केलेशन अंतराल 10080 मिनट (7 दिन) से अधिक नहीं होना चाहिए।",
+    "incidentReminderLessThanEscalation": "घटना रिपोर्ट अनुस्मारक अंतराल एस्केलेशन अंतराल से कम होना चाहिए।"
   },
   "selfie_reminder": {
     "sent_successfully": "सेल्फी अनुस्मारक सफलतापूर्वक भेजा गया।",

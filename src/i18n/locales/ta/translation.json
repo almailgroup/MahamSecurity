@@ -1,4 +1,4 @@
-{
+﻿{
   "app": {
     "connection_established": "BOOM..முனையத்தில் செயல்படும் செயலி: {{port}}",
     "failure_connection": "அய்யோ, தற்காலிக செயலி இணைப்பு நின்றுவிட்டது."
@@ -182,6 +182,11 @@
     "full_address_required": "முழு முகவரி தேவை",
     "zip_required": "அஞ்சல் குறியீடு தேவை",
     "creds_not_verified": "முதலில் உங்கள் பழைய சான்றுகளைச் சரிபார்க்கவும்",
+    "title_en_required": "ஆங்கில தலைப்பு தேவை.",
+    "title_hi_required": "இந்தி தலைப்பு தேவை.",
+    "title_ar_required": "அரபு தலைப்பு தேவை.",
+    "title_ur_required": "உருது தலைப்பு தேவை.",
+    "policy_code_required": "கொள்கை குறியீடு தேவை.",
     "title_required": "தலைப்பு தேவை.",
     "title_string": "தலைப்பு ஒரு உரையாக இருக்க வேண்டும்.",
     "title_min": "தலைப்பு குறைந்தபட்சம் 5 எழுத்துக்கள் நீளமாக இருக்க வேண்டும்",
@@ -194,6 +199,7 @@
     "target_type_required": "அனுப்பும் இலக்கு தேவை.",
     "target_type_invalid": "அனுப்பும் இலக்கு தவறானது.",
     "role_ids_required": "குறைந்தபட்சம் ஒரு பாத்திரத்தைத் தேர்ந்தெடுக்கவும்.",
+    "company_target_audience_required": "நிறுவன உரிமையாளர் மற்றும்/அல்லது குறைந்தபட்சம் ஒரு நிறுவன பங்கைத் தேர்ந்தெடுக்கவும்.",
     "site_ids_required": "குறைந்தபட்சம் ஒரு தளத்தைத் தேர்ந்தெடுக்கவும்.",
     "title_invalid_chars": "தலைப்பில் சிறப்பு எழுத்துக்கள் அனுமதிக்கப்படாது.",
     "user_id_invalid": "தவறான பயனர் ஐடி.",
@@ -1441,6 +1447,7 @@
       "present_days_wage": "வந்திருந்த நாட்களின் கூலி",
       "overtime_amount": "கூடுதல் நேரத் தொகை",
       "bonus": "ஊக்கத்தொகை",
+      "penalty": "அபராதம்",
       "unpaid_leave_cut": "சம்பளமில்லா விடுப்பு பிடித்தம்",
       "payable_salary": "செலுத்தத்தக்க சம்பளம்",
       "salary_in_words": "வார்த்தைகளில் சம்பளம்",
@@ -1933,7 +1940,12 @@
     "selfieActionTimeoutMinutes_min": "சுயபடம் நடவடிக்கை காலக்கெடு குறைந்தபட்சம் 1 நிமிடமாக இருக்க வேண்டும்.",
     "selfieActionTimeoutMinutes_max": "சுயபடம் நடவடிக்கை காலக்கெடு 120 நிமிடங்களுக்கு மேல் இருக்கக்கூடாது.",
     "selfieActionTimeoutMinutes_required_when_enabled": "சுயபடம் நினைவூட்டல்கள் இயக்கப்பட்டிருக்கும் போது நடவடிக்கை காலக்கெடு தேவை (குறைந்தபட்சம் 3 நிமிடங்கள்).",
-    "selfieReminderEnabled_required": "சுயபடம் நினைவூட்டல் செயல்படுத்தல் தேவை."
+    "selfieReminderEnabled_required": "சுயபடம் நினைவூட்டல் செயல்படுத்தல் தேவை.",
+    "incidentReportReminderMinutes_min": "சம்பவ அறிக்கை நினைவூட்டல் இடைவெளி குறைந்தபட்சம் 15 நிமிடங்களாக இருக்க வேண்டும்.",
+    "incidentReportReminderMinutes_max": "சம்பவ அறிக்கை நினைவூட்டல் இடைவெளி 10080 நிமிடங்களை (7 நாட்கள்) தாண்டக்கூடாது.",
+    "incidentReportEscalationMinutes_min": "சம்பவ அறிக்கை மேல்நிலைப்படுத்தல் இடைவெளி குறைந்தபட்சம் 60 நிமிடங்களாக (1 மணிநேரம்) இருக்க வேண்டும்.",
+    "incidentReportEscalationMinutes_max": "சம்பவ அறிக்கை மேல்நிலைப்படுத்தல் இடைவெளி 10080 நிமிடங்களை (7 நாட்கள்) தாண்டக்கூடாது.",
+    "incidentReminderLessThanEscalation": "சம்பவ அறிக்கை நினைவூட்டல் இடைவெளி மேல்நிலைப்படுத்தல் இடைவெளியை விட குறைவாக இருக்க வேண்டும்."
   },
   "selfie_reminder": {
     "sent_successfully": "சுயபடம் நினைவூட்டல் அனுப்பப்பட்டது.",
@@ -2003,6 +2015,9 @@
     "Invalid_incident_report_id": "தவறான சம்பவ அறிக்கை ஐடி",
     "Incident_cannot_be_deleted_after_action_taken": "நடவடிக்கை எடுக்கப்பட்ட பிறகு சம்பவத்தை நீக்க முடியாது",
     "Incident_cannot_be_updated_after_action_taken": "நடவடிக்கை எடுக்கப்பட்ட பிறகு சம்பவத்தைப் புதுப்பிக்க முடியாது",
+    "Incident_assigned_successfully": "சம்பவ அறிக்கை வெற்றிகரமாக ஒதுக்கப்பட்டது.",
+    "Incident_reassigned_successfully": "சம்பவ அறிக்கை வெற்றிகரமாக மீண்டும் ஒதுக்கப்பட்டது.",
+    "Incident_assignment_history_fetched_successfully": "சம்பவ ஒதுக்கீட்டு வரலாறு வெற்றிகரமாக பெறப்பட்டது.",
     "export": {
       "subject": "பொருள்",
       "description": "விளக்கம்",
@@ -2144,5 +2159,13 @@
       "escalated": "மேம்படுத்தப்பட்டது",
       "invalid_export_type": "தவறான ஏற்றுமதி வகை"
     }
+  },
+  "policy": {
+    "Policy_created": "கொள்கை வார்ப்புரு வெற்றிகரமாக உருவாக்கப்பட்டது.",
+    "Policy_updated": "கொள்கை வார்ப்புரு வெற்றிகரமாக புதுப்பிக்கப்பட்டது.",
+    "Policy_deleted": "கொள்கை வார்ப்புரு வெற்றிகரமாக நீக்கப்பட்டது.",
+    "Policy_not_found": "கொள்கை வார்ப்புரு காணப்படவில்லை.",
+    "Policy_code_already_exists": "கொள்கை குறியீடு ஏற்கனவே உள்ளது.",
+    "Policy_id_required": "கொள்கை வார்ப்புரு ஐடி தேவை."
   }
 }

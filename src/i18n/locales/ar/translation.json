@@ -1,4 +1,4 @@
-{
+﻿{
   "app": {
     "connection_established": "تم تشغيل التطبيق على المنفذ: {{port}}",
     "failure_connection": "عذراً، تم إيقاف اتصال التطبيق المؤقت."
@@ -1447,6 +1447,7 @@
       "present_days_wage": "أجر أيام الحضور",
       "overtime_amount": "مبلغ العمل الإضافي",
       "bonus": "مكافأة",
+      "penalty": "غرامة",
       "unpaid_leave_cut": "خصم الإجازة غير المدفوعة",
       "payable_salary": "الراتب المستحق",
       "salary_in_words": "الراتب كتابة",
@@ -1939,7 +1940,12 @@
     "selfieActionTimeoutMinutes_min": "يجب أن تكون مهلة إجراء السيلفي دقيقة واحدة على الأقل.",
     "selfieActionTimeoutMinutes_max": "لا يمكن أن تتجاوز مهلة إجراء السيلفي 120 دقيقة.",
     "selfieActionTimeoutMinutes_required_when_enabled": "مهلة الإجراء مطلوبة عند تمكين تذكيرات السيلفي (الحد الأدنى 3 دقائق).",
-    "selfieReminderEnabled_required": "مطلوب تمكين تذكير السيلفي."
+    "selfieReminderEnabled_required": "مطلوب تمكين تذكير السيلفي.",
+    "incidentReportReminderMinutes_min": "يجب أن تكون فترة تذكير تقرير الحادث 15 دقيقة على الأقل.",
+    "incidentReportReminderMinutes_max": "يجب ألا تتجاوز فترة تذكير تقرير الحادث 10080 دقيقة (7 أيام).",
+    "incidentReportEscalationMinutes_min": "يجب أن تكون فترة تصعيد تقرير الحادث 60 دقيقة على الأقل (ساعة واحدة).",
+    "incidentReportEscalationMinutes_max": "يجب ألا تتجاوز فترة تصعيد تقرير الحادث 10080 دقيقة (7 أيام).",
+    "incidentReminderLessThanEscalation": "يجب أن تكون فترة تذكير تقرير الحادث أقل من فترة التصعيد."
   },
   "selfie_reminder": {
     "sent_successfully": "تم إرسال تذكير السيلفي بنجاح.",

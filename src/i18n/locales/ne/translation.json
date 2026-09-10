@@ -1,4 +1,4 @@
-{
+﻿{
   "app": {
     "connection_established": "BOOM..पोर्ट {{port}} मा एप कार्य गर्दैछ",
     "failure_connection": "ओहो, कुनै कारणले अस्थायी एप जडान रोकियो।"
@@ -182,6 +182,11 @@
     "full_address_required": "पूरा ठेगाना आवश्यक छ",
     "zip_required": "जिप कोड आवश्यक छ",
     "creds_not_verified": "पहिले आफ्नो पुरानो विवरण प्रमाणित गर्नुहोस्",
+    "title_en_required": "अंग्रेजी शीर्षक आवश्यक छ।",
+    "title_hi_required": "हिन्दी शीर्षक आवश्यक छ।",
+    "title_ar_required": "अरबी शीर्षक आवश्यक छ।",
+    "title_ur_required": "उर्दू शीर्षक आवश्यक छ।",
+    "policy_code_required": "नीति कोड आवश्यक छ।",
     "title_required": "शीर्षक आवश्यक छ।",
     "title_string": "शीर्षक एउटा स्ट्रिङ हुनुपर्छ।",
     "title_min": "शीर्षक कम्तिमा ५ अक्षर लामो हुनुपर्छ",
@@ -194,6 +199,7 @@
     "target_type_required": "पठाउने लक्ष्य आवश्यक छ।",
     "target_type_invalid": "पठाउने लक्ष्य अमान्य छ।",
     "role_ids_required": "कृपया कम्तिमा एउटा भूमिका चयन गर्नुहोस्।",
+    "company_target_audience_required": "कृपया कम्पनी मालिक र/वा कम्तिमा एउटा कम्पनी भूमिका चयन गर्नुहोस्।",
     "site_ids_required": "कृपया कम्तिमा एउटा साइट चयन गर्नुहोस्।",
     "title_invalid_chars": "शीर्षकमा विशेष वर्णहरू प्रयोग गर्न पाइँदैन।",
     "user_id_invalid": "अमान्य प्रयोगकर्ता आईडी।",
@@ -1441,6 +1447,7 @@
       "present_days_wage": "उपस्थित दिनको ज्याला",
       "overtime_amount": "ओभरटाइम रकम",
       "bonus": "बोनस",
+      "penalty": "जरिवाना",
       "unpaid_leave_cut": "बिना तलब बिदा कटौती",
       "payable_salary": "भुक्तानी योग्य तलब",
       "salary_in_words": "अक्षरमा तलब",
@@ -1933,7 +1940,12 @@
     "selfieActionTimeoutMinutes_min": "सेल्फी समयसीमा कम्तिमा १ मिनेट हुनुपर्छ।",
     "selfieActionTimeoutMinutes_max": "सेल्फी समयसीमा १२० मिनेटभन्दा बढी हुन सक्दैन।",
     "selfieActionTimeoutMinutes_required_when_enabled": "सेल्फी स्मरण सक्षम हुँदा कारबाही समयसीमा आवश्यक छ (न्यूनतम ३ मिनेट)।",
-    "selfieReminderEnabled_required": "सेल्फी स्मरण सक्षमीकरण आवश्यक छ।"
+    "selfieReminderEnabled_required": "सेल्फी स्मरण सक्षमीकरण आवश्यक छ।",
+    "incidentReportReminderMinutes_min": "घटना प्रतिवेदन स्मरण समयान्तर कम्तिमा १५ मिनेट हुनुपर्छ।",
+    "incidentReportReminderMinutes_max": "घटना प्रतिवेदन स्मरण समयान्तर १००८० मिनेट (७ दिन) भन्दा बढी हुनु हुँदैन।",
+    "incidentReportEscalationMinutes_min": "घटना प्रतिवेदन एस्केलेसन समयान्तर कम्तिमा ६० मिनेट (१ घण्टा) हुनुपर्छ।",
+    "incidentReportEscalationMinutes_max": "घटना प्रतिवेदन एस्केलेसन समयान्तर १००८० मिनेट (७ दिन) भन्दा बढी हुनु हुँदैन।",
+    "incidentReminderLessThanEscalation": "घटना प्रतिवेदन स्मरण समयान्तर एस्केलेसन समयान्तर भन्दा कम हुनुपर्छ।"
   },
   "selfie_reminder": {
     "sent_successfully": "सेल्फी स्मरण पठाइयो।",
@@ -2003,6 +2015,9 @@
     "Invalid_incident_report_id": "अमान्य घटना प्रतिवेदन आईडी",
     "Incident_cannot_be_deleted_after_action_taken": "कारबाही भइसकेपछि घटना हटाउन सकिँदैन",
     "Incident_cannot_be_updated_after_action_taken": "कारबाही भइसकेपछि घटना अद्यावधिक गर्न सकिँदैन",
+    "Incident_assigned_successfully": "घटना प्रतिवेदन सफलतापूर्वक असाइन गरियो।",
+    "Incident_reassigned_successfully": "घटना प्रतिवेदन सफलतापूर्वक पुन: असाइन गरियो।",
+    "Incident_assignment_history_fetched_successfully": "घटना असाइनमेन्ट इतिहास सफलतापूर्वक प्राप्त भयो।",
     "export": {
       "subject": "विषय",
       "description": "विवरण",
@@ -2144,5 +2159,13 @@
       "escalated": "एस्केलेट गरिएको",
       "invalid_export_type": "अमान्य निर्यात प्रकार"
     }
+  },
+  "policy": {
+    "Policy_created": "नीति टेम्प्लेट सफलतापूर्वक सिर्जना गरियो।",
+    "Policy_updated": "नीति टेम्प्लेट सफलतापूर्वक अद्यावधिक गरियो।",
+    "Policy_deleted": "नीति टेम्प्लेट सफलतापूर्वक हटाइयो।",
+    "Policy_not_found": "नीति टेम्प्लेट भेटिएन।",
+    "Policy_code_already_exists": "नीति कोड पहिले नै अवस्थित छ।",
+    "Policy_id_required": "नीति टेम्प्लेट आईडी आवश्यक छ।"
   }
 }
