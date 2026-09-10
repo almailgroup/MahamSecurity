@@ -260,8 +260,6 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
                 return (
                     <a
                         href={href}
-                        target="_blank"
-                        rel="noopener noreferrer"
                         data-table-truncate="true"
                         className={DETAIL_LINK_CLASS}
                         title={name}

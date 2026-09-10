@@ -450,8 +450,6 @@ const PenaltyList = ({ t, lng }: Props) => {
                     return (
                         <a
                             href={href}
-                            target="_blank"
-                            rel="noopener noreferrer"
                             data-table-truncate="true"
                             className={DETAIL_LINK_CLASS}
                             title={name}
@@ -479,8 +477,6 @@ const PenaltyList = ({ t, lng }: Props) => {
                     return (
                         <a
                             href={href}
-                            target="_blank"
-                            rel="noopener noreferrer"
                             data-table-truncate="true"
                             className="block w-full min-w-0 truncate text-sm text-foreground no-underline hover:underline hover:text-foreground visited:text-foreground visited:no-underline active:text-foreground active:no-underline focus:text-foreground focus:no-underline focus-visible:outline-none"
                             title={siteName}

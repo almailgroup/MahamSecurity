@@ -349,8 +349,6 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                         {employeeDetailHref && employeeName ? (
                             <a
                                 href={employeeDetailHref}
-                                target="_blank"
-                                rel="noopener noreferrer"
                                 data-table-truncate="true"
                                 className="block w-full min-w-0 truncate text-sm text-foreground no-underline hover:underline hover:text-foreground visited:text-foreground visited:no-underline active:text-foreground active:no-underline focus:text-foreground focus:no-underline focus-visible:outline-none"
                                 title={employeeName}
@@ -399,8 +397,6 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                   {siteDetailHref && siteName ? (
                                       <a
                                           href={siteDetailHref}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
                                           data-table-truncate="true"
                                           className="block w-full min-w-0 truncate text-sm text-foreground no-underline hover:underline hover:text-foreground visited:text-foreground visited:no-underline active:text-foreground active:no-underline focus:text-foreground focus:no-underline focus-visible:outline-none"
                                           title={siteName}

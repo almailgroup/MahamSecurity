@@ -56,7 +56,7 @@ import {
   pendingManualEntryHasSessionTimes,
 } from "@/helpers/manualEntryShiftHelper";
 import { buildManualEntryListHref } from "@/helpers/manualEntryActionUiHelper";
-import { useParams, usePathname } from "next/navigation";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import SelfiePreviewModal, { type SelfiePreviewDetail } from "./SelfiePreviewModal";
 
 export interface AttendanceData {
@@ -974,6 +974,7 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
 }) => {
   const params = useParams() as { lng: string };
   const pathname = usePathname();
+  const router = useRouter();
   const webUserMatch = pathname?.match(/^\/([a-z]{2})\/([^/]+)(\/|$)/);
   const webUser = webUserMatch?.[2] ?? "";
   const companyId = resolveCompanyIdForDetailLink(adminData);
@@ -982,7 +983,7 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
     const href = buildManualEntryListHref(params.lng, webUser, {
       status: ManualEntryRequestStatus.PENDING,
     });
-    window.open(href, "_blank", "noopener,noreferrer");
+    router.push(href);
   };
 
   const canUpsert = canManualAttendanceUpsert(adminData.userType, permissions);

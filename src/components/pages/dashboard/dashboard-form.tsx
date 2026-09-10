@@ -13,7 +13,7 @@ import moment from "moment";
 import { AttendanceApprovalStatus, DailyAttendanceStatus, LeaveStatus, ManualEntryRequestStatus, ProfileUpdateStatus, UserType } from "@/actions/clientCommon";
 import { ComplainReviewStatus } from "@/actions/complainTypes";
 import { cn } from "@/lib/utils";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { handleApiError } from "@/lib/validation";
 import permissionProvider from "@/context/PermissionProvider";
@@ -69,13 +69,14 @@ const TodayAttendanceCards = ({
   attendanceCountData,
 }: TodayAttendanceCardsProps) => {
   const params = useParams() as { lng: string; webUser: string };
+  const router = useRouter();
 
-  const openInNewTab = (path: string) => {
-    window.open(`/${params.lng}/${params.webUser}${path}`, "_blank", "noopener,noreferrer");
+  const openInSamePage = (path: string) => {
+    router.push(`/${params.lng}/${params.webUser}${path}`);
   };
 
   const redirectIfCount = (count: number | undefined, path: string) =>
-    (count ?? 0) > 0 ? () => openInNewTab(path) : undefined;
+    (count ?? 0) > 0 ? () => openInSamePage(path) : undefined;
 
   const showTodayStats = visibility.attendance;
   const showPendingApprovals = visibility.attendanceApproval;
@@ -347,6 +348,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
   const userType = adminData?.userType;
   const { permissions } = permissionProvider();
   const routeParams = useParams() as { lng: string; webUser: string };
+  const router = useRouter();
   const isCompany = userType === UserType.COMPANY;
   const isSupervisor = userType === UserType.SUPERVISOR;
   const isSite = userType === UserType.SITES;
@@ -372,16 +374,12 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
   };
 
   const openCompanySupportTickets = () => {
-    window.open(
-      `/${routeParams.lng}/${routeParams.webUser}/support-ticket?status=1`,
-      "_blank",
-      "noopener,noreferrer"
-    );
+    router.push(`/${routeParams.lng}/${routeParams.webUser}/support-ticket?status=1`);
   };
 
   const openEmployeeList = (isActive?: boolean) => {
     const query = isActive ? "?isActive=1" : "";
-    window.open(`/${routeParams.lng}/${routeParams.webUser}/guard/list${query}`, "_blank", "noopener,noreferrer");
+    router.push(`/${routeParams.lng}/${routeParams.webUser}/guard/list${query}`);
   };
 
   const renderActiveEmployeeCard = () => (

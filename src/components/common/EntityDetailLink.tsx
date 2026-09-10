@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import { UserType } from "@/actions/clientCommon";
@@ -40,7 +41,7 @@ type EntityDetailLinkProps = {
 };
 
 /**
- * Truncated name that opens guard/site detail in a new tab when an id is available.
+ * Truncated name that opens guard/site detail in the same page when an id is available.
  */
 export function EntityDetailLink({
     name,
@@ -72,15 +73,13 @@ export function EntityDetailLink({
     }
 
     return (
-        <a
+        <Link
             href={href}
-            target="_blank"
-            rel="noopener noreferrer"
             data-table-truncate="true"
             className={cn(ENTITY_DETAIL_LINK_CLASS, className)}
             title={label}
         >
             {label}
-        </a>
+        </Link>
     );
 }
