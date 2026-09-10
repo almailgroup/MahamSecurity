@@ -946,7 +946,11 @@
     "purpose_delivery": "توصيل",
     "purpose_interview": "مقابلة",
     "purpose_maintenance": "صيانة",
-    "purpose_other": "آخر"
+    "purpose_other": "آخر",
+    "reason": "السبب",
+    "reason_required": "السبب مطلوب عندما يكون الغرض آخر.",
+    "reason_min": "يجب أن يحتوي السبب على حرفين على الأقل.",
+    "reason_max": "لا يمكن أن يتجاوز السبب 255 حرفًا."
   },
   "shifting": {
     "Shift_created": "تم إنشاء الوردية بنجاح",
@@ -1879,6 +1883,7 @@
     "complaint_cannot_be_approved": "لا يمكن الموافقة على هذه الشكوى.",
     "assign_role_required": "تعيين الدور مطلوب.",
     "priority": "الأولوية",
+    "priority_required": "الأولوية مطلوبة.",
     "priority_invalid": "قيمة الأولوية غير صالحة.",
     "priority_low": "منخفضة",
     "priority_medium": "متوسطة",
@@ -2087,6 +2092,7 @@
     "guard_id_invalid": "معرف الموظف غير صالح.",
     "comments_required": "التعليقات إلزامية.",
     "comments_min_length": "يجب أن تحتوي الملاحظات على 5 أحرف على الأقل.",
+    "attachments_invalid_type": "يُسمح فقط بملفات الصور (PNG, JPG, WEBP).",
     "amount_must_be_positive": "يجب أن يكون مبلغ الغرامة أكبر من 0.",
     "amount_max": "لا يمكن أن يتجاوز مبلغ الغرامة 99999.99.",
     "inspection_id_invalid": "معرف التفتيش غير صالح.",

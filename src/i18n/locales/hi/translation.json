@@ -946,7 +946,11 @@
     "purpose_delivery": "वितरण",
     "purpose_interview": "साक्षात्कार",
     "purpose_maintenance": "रखरखाव",
-    "purpose_other": "अन्य"
+    "purpose_other": "अन्य",
+    "reason": "कारण",
+    "reason_required": "उद्देश्य अन्य होने पर कारण आवश्यक है।",
+    "reason_min": "कारण कम से कम 2 अक्षरों का होना चाहिए।",
+    "reason_max": "कारण 255 अक्षरों से अधिक नहीं हो सकता।"
   },
   "shifting": {
     "Shift_created": "शिफ्ट सफलतापूर्वक बनाई गई.",
@@ -1879,6 +1883,7 @@
     "complaint_cannot_be_approved": "इस शिकायत को स्वीकृत नहीं किया जा सकता।",
     "assign_role_required": "भूमिका असाइनमेंट आवश्यक है।",
     "priority": "प्राथमिकता",
+    "priority_required": "प्राथमिकता आवश्यक है।",
     "priority_invalid": "अमान्य प्राथमिकता मान।",
     "priority_low": "कम",
     "priority_medium": "मध्यम",
@@ -2087,6 +2092,7 @@
     "guard_id_invalid": "अमान्य कर्मचारी आईडी।",
     "comments_required": "टिप्पणियाँ अनिवार्य हैं।",
     "comments_min_length": "टिप्पणियाँ कम से कम 5 अक्षरों की होनी चाहिए।",
+    "attachments_invalid_type": "केवल छवि फ़ाइलें (PNG, JPG, WEBP) अनुमत हैं।",
     "amount_must_be_positive": "जुर्माना राशि 0 से अधिक होनी चाहिए।",
     "amount_max": "जुर्माना राशि 99999.99 से अधिक नहीं हो सकती।",
     "inspection_id_invalid": "अमान्य निरीक्षण आईडी।",

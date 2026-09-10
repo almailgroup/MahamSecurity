@@ -946,7 +946,11 @@
     "purpose_delivery": "Delivery",
     "purpose_interview": "Interview",
     "purpose_maintenance": "Maintenance",
-    "purpose_other": "Other"
+    "purpose_other": "Other",
+    "reason": "Reason",
+    "reason_required": "Reason is required when purpose is Other.",
+    "reason_min": "Reason must be at least 2 characters.",
+    "reason_max": "Reason cannot exceed 255 characters."
   },
   "shifting": {
     "Shift_created": "Shift created successfully.",

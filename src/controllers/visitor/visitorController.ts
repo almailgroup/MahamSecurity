@@ -4,7 +4,7 @@ import ExcelJS from "exceljs";
 import ejs from "ejs";
 import { launchPuppeteerBrowser } from "../../utils/helper/puppeteerHelper";
 
-import { Visitor, VisitorVehicle } from "../../models/visitorModel";
+import { Purpose, Visitor, VisitorVehicle } from "../../models/visitorModel";
 import {
   prepareErrorResponse,
   preparePaginationResponse,
@@ -51,6 +51,7 @@ export const createVisitor = async (req: Request, res: Response) => {
       mobile,
       email,
       purpose,
+      reason,
       notes,
       civilId,
       passportNumber,
@@ -158,6 +159,9 @@ export const createVisitor = async (req: Request, res: Response) => {
       mobile,
       checkIn: checkInDate,
       purpose,
+      ...(Number(purpose) === Purpose.Other && typeof reason === "string" && reason.trim() !== ""
+        ? { reason: reason.trim() }
+        : { reason: null }),
       notes,
       guard: userId,
       site,
@@ -394,6 +398,7 @@ export const updateVisitor = async (req: Request, res: Response) => {
       checkIn,
       checkOut,
       purpose,
+      reason,
       notes,
       civilId,
       passportNumber,
@@ -467,6 +472,22 @@ export const updateVisitor = async (req: Request, res: Response) => {
     if (checkOut !== undefined) visitor.checkOut = updatedCheckOut;
     if (purpose !== undefined) visitor.purpose = purpose;
     if (notes !== undefined) visitor.notes = notes;
+
+    const finalPurpose = purpose !== undefined ? Number(purpose) : Number(visitor.purpose);
+    if (finalPurpose === Purpose.Other) {
+      const finalReason =
+        reason !== undefined
+          ? typeof reason === "string"
+            ? reason.trim()
+            : ""
+          : String(visitor.reason || "").trim();
+      if (!finalReason) {
+        return throwError("visitor.reason_required", StatusCodes.BAD_REQUEST);
+      }
+      if (reason !== undefined) visitor.reason = finalReason;
+    } else if (purpose !== undefined || reason !== undefined) {
+      visitor.reason = null;
+    }
     if (email !== undefined) {
       visitor.email =
         typeof email === "string" && email.trim() !== "" ? email.trim() : undefined;
@@ -925,7 +946,7 @@ export const getPublicVisitorPass = async (req: Request, res: Response) => {
         path: "vehicles.vehicleImage",
         select: "fileUrl fileType fileSize",
       })
-      .select("name email mobile checkIn checkOut visitorPassId purpose hasVehicle vehicles site notes");
+      .select("name email mobile checkIn checkOut visitorPassId purpose reason hasVehicle vehicles site notes");
 
     if (!visitor) {
       return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
