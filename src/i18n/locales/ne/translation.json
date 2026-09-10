@@ -1815,6 +1815,7 @@
       "id": "आईडी",
       "employee": "कर्मचारी / साइट",
       "subject": "विषय",
+      "priority": "प्राथमिकता",
       "description": "विवरण",
       "assigned_to": "तोकिएको",
       "review_status": "समीक्षा स्थिति",

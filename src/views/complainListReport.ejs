@@ -53,24 +53,26 @@
     <thead>
       <tr>
         <th class="center" style="width: 4%"><%= labels.id %></th>
-        <th style="width: 14%"><%= labels.employee %></th>
-        <th style="width: 14%"><%= labels.subject %></th>
-        <th style="width: 20%"><%= labels.description %></th>
-        <th style="width: 14%"><%= labels.assignedTo %></th>
-        <th style="width: 10%"><%= labels.reviewStatus %></th>
-        <th style="width: 10%"><%= labels.status %></th>
+        <th style="width: 13%"><%= labels.employee %></th>
+        <th style="width: 12%"><%= labels.subject %></th>
+        <th style="width: 8%"><%= labels.priority %></th>
+        <th style="width: 18%"><%= labels.description %></th>
+        <th style="width: 13%"><%= labels.assignedTo %></th>
+        <th style="width: 9%"><%= labels.reviewStatus %></th>
+        <th style="width: 9%"><%= labels.status %></th>
         <th class="nowrap" style="width: 14%"><%= labels.createdAt %></th>
       </tr>
     </thead>
     <tbody>
       <% if (!rows.length) { %>
-        <tr><td class="empty" colspan="8"><%= labels.noRecords %></td></tr>
+        <tr><td class="empty" colspan="9"><%= labels.noRecords %></td></tr>
       <% } else { %>
         <% rows.forEach(function(row) { %>
           <tr>
             <td class="center"><%= row.id %></td>
             <td><%= row.employee %></td>
             <td><%= row.subject %></td>
+            <td><%= row.priority %></td>
             <td><%= row.description %></td>
             <td><%= row.assignedTo %></td>
             <td><%= row.reviewStatus %></td>

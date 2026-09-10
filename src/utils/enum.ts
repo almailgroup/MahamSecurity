@@ -240,6 +240,13 @@ export enum ComplainType {
   SITE = 2,
 }
 
+export enum ComplainPriority {
+  LOW = 1,
+  MEDIUM = 2,
+  HIGH = 3,
+  URGENT = 4,
+}
+
 export enum ComplainHistoryAction {
   COMPLAINT_CREATED = "COMPLAINT_CREATED",
   COMPLAINT_UPDATED = "COMPLAINT_UPDATED",

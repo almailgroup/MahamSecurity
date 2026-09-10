@@ -1815,6 +1815,7 @@
       "id": "ஐடி",
       "employee": "ஊழியர் / தளம்",
       "subject": "பொருள்",
+      "priority": "முன்னுரிமை",
       "description": "விளக்கம்",
       "assigned_to": "ஒதுக்கப்பட்டது",
       "review_status": "மதிப்பாய்வு நிலை",

@@ -1815,6 +1815,7 @@
       "id": "آئی ڈی",
       "employee": "ملازم / سائٹ",
       "subject": "موضوع",
+      "priority": "ترجیح",
       "description": "تفصیل",
       "assigned_to": "تفویض کردہ",
       "review_status": "جائزہ کی صورتحال",
