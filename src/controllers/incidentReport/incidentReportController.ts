@@ -933,9 +933,9 @@ export const listIncidentReports = async (req: Request, res: Response) => {
             { assignedTo: loggedInUserId },
         ];
 
-        // Company-level access: only COMPANY and SUB_ADMIN see all incidents under their company.
+        // Company-level access: only COMPANY can see all incidents .
         // Supervisors, Guards, Patrolling Officers, Maintenance etc. must NOT get company-wide access.
-        if (userType === UserType.COMPANY || userType === UserType.SUB_ADMIN) {
+        if (userType === UserType.COMPANY ) {
             const companyId = await getCompanyId(req);
             if (companyId) {
                 visibilityOr.push({ companyId: new mongoose.Types.ObjectId(companyId.toString()) });
@@ -1064,6 +1064,99 @@ export const listIncidentReports = async (req: Request, res: Response) => {
                 page,
                 limit,
             }
+        );
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
+export const getIncidentReportDetails = async (req: Request, res: Response) => {
+    try {
+        const incidentReportId = (req.query.incidentReportId || req.params.incidentReportId) as string;
+
+        if (!incidentReportId || !mongoose.Types.ObjectId.isValid(incidentReportId)) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "incident.Invalid_incident_report_id",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
+        const { _id: userId, userType } = req.user as UserPayload;
+        const loggedInUserId = new mongoose.Types.ObjectId(userId.toString());
+
+        const visibilityOr: any[] = [
+            { createdById: loggedInUserId },
+            { assignedTo: loggedInUserId },
+        ];
+
+        console.log("<<<<<<<<<<<<<UserPayload>>>>>>>>>>");
+        console.log(req.user);
+
+        if (userType === UserType.COMPANY ) {
+            const companyId = await getCompanyId(req);
+            if (companyId) {
+                visibilityOr.push({ companyId: new mongoose.Types.ObjectId(companyId.toString()) });
+            }
+        }
+
+        if (userType === UserType.SITES) {
+            visibilityOr.push({ siteId: loggedInUserId });
+        }
+
+        const matchCondition: any = {
+            _id: new mongoose.Types.ObjectId(incidentReportId),
+            isDeleted: 0,
+            $or: visibilityOr,
+        };
+
+        const data = await IncidentReport.findOne(matchCondition)
+            .populate({
+                path: "siteId",
+                select: "name email companyName userType",
+            })
+            .populate({
+                path: "companyId",
+                select: "name email companyName userType",
+            })
+            .populate({
+                path: "guardId",
+                select: "name email companyName userType",
+            })
+            .lean();
+
+        if (!data) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "incident.Incident_report_not_found",
+                StatusCodes.NOT_FOUND
+            );
+        }
+
+        const allDocs = await IncidentDocumentModel.find({
+            incidentReport: data._id,
+            type: UserDocumentType.INCIDENT_REPORT,
+            isDeleted: 0,
+        }).lean();
+
+        const responseData = {
+            ...data,
+            document: allDocs || [],
+        };
+
+        return await prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "incident.Incident_report_fetched_successfully",
+            responseData
         );
     } catch (error: any) {
         return await prepareErrorResponse(
@@ -1596,4 +1689,5 @@ export default {
     exportIncidentReports,
     assignIncidentReport,
     getIncidentAssignmentHistory,
+    getIncidentReportDetails,
 };

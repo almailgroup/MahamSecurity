@@ -2003,6 +2003,7 @@
     "At_least_one_field_required": "مطلوب حقل واحد على الأقل للتحديث.",
     "Company_response_already_exists": "رد الشركة موجود بالفعل. يرجى استخدام واجهة التحديث.",
     "Company_response_not_found": "رد الشركة غير موجود. يرجى إضافة الرد أولاً.",
+    "Incident_report_fetched_successfully": "تم جلب تفاصيل تقرير الحادث بنجاح.",
     "Company_response_added_successfully": "تمت إضافة رد الشركة بنجاح.",
     "Company_response_updated_successfully": "تم تحديث رد الشركة بنجاح.",
     "Site_response_already_exists": "رد الموقع موجود بالفعل. يرجى استخدام واجهة التحديث.",

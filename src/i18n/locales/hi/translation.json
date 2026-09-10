@@ -2003,6 +2003,7 @@
     "At_least_one_field_required": "अपडेट के लिए कम से कम एक फ़ील्ड आवश्यक है।",
     "Company_response_already_exists": "कंपनी की प्रतिक्रिया पहले से मौजूद है। कृपया अपडेट API का उपयोग करें।",
     "Company_response_not_found": "कंपनी की प्रतिक्रिया नहीं मिली। कृपया पहले प्रतिक्रिया जोड़ें।",
+    "Incident_report_fetched_successfully": "घटना रिपोर्ट विवरण सफलतापूर्वक प्राप्त किया गया।",
     "Company_response_added_successfully": "कंपनी की प्रतिक्रिया सफलतापूर्वक जोड़ी गई।",
     "Company_response_updated_successfully": "कंपनी की प्रतिक्रिया सफलतापूर्वक अपडेट की गई।",
     "Site_response_already_exists": "साइट की प्रतिक्रिया पहले से मौजूद है। कृपया अपडेट API का उपयोग करें।",
