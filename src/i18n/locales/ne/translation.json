@@ -2125,7 +2125,8 @@
       "invalid_export_type": "अमान्य निर्यात प्रकार"
     },
     "salary_required": "जरिवाना कारबाही गर्नु अघि पहिले तलब विवरण थप्नुहोस्।",
-    "amount_exceeds_daily_salary": "जरिवाना रकम एक दिनको तलब भन्दा बढी हुन सक्दैन।",
+    "amount_exceeds_daily_salary": "जरिवाना रकम कर्मचारीको मासिक तलब भन्दा बढी हुन सक्दैन।",
+    "amount_exceeds_monthly_salary": "जरिवाना रकम कर्मचारीको मासिक तलब भन्दा बढी हुन सक्दैन।",
     "salary_limit_retrieved": "जरिवाना तलब सीमा सफलतापूर्वक प्राप्त भयो।"
   },
   "guard_module": {

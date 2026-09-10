@@ -16,6 +16,12 @@ export interface IPenalty extends Document {
   actionAt?: Date | null;
   createdBy?: mongoose.Types.ObjectId | null;
   date: Date;
+  attachments?: {
+    name: string;
+    path: string;
+    size?: number | null;
+    type?: string | null;
+  }[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -89,6 +95,18 @@ const penaltySchema = new Schema<IPenalty>(
       type: Date,
       required: true,
       default: Date.now,
+    },
+    attachments: {
+      type: [
+        {
+          name: { type: String, required: true },
+          path: { type: String, required: true },
+          size: { type: Number, required: false, default: null },
+          type: { type: String, required: false, default: null },
+        },
+      ],
+      required: false,
+      default: [],
     },
   },
   {

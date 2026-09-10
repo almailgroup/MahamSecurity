@@ -3,7 +3,6 @@ import { Request } from "express";
 import mongoose from "mongoose";
 import moment from "moment-timezone";
 import { PenaltyStatus } from "../../enum";
-import { PENALTY_AMOUNT_MAX } from "../../constants/penaltyAmountConstants";
 
 export const createPenaltyValidator = (req: Request) =>
   z.object({
@@ -11,11 +10,32 @@ export const createPenaltyValidator = (req: Request) =>
     comments: z.string().trim().min(5, req.t("penalty.comments_min_length")),
     penaltyAmount: z
       .number()
-      .gt(0, req.t("penalty.amount_must_be_positive"))
-      .max(PENALTY_AMOUNT_MAX, req.t("penalty.amount_max")),
+      .gt(0, req.t("penalty.amount_must_be_positive")),
     inspectionId: z.string().optional().nullable(),
     scheduledTaskId: z.string().optional().nullable(),
     date: z.string().optional().nullable(),
+    attachments: z
+      .array(
+        z.object({
+          name: z.string().min(1),
+          path: z.string().min(1),
+          size: z.number().optional().nullable(),
+          type: z
+            .string()
+            .optional()
+            .nullable()
+            .refine(
+              (value) =>
+                value == null ||
+                value === "" ||
+                ["image/jpeg", "image/jpg", "image/png", "image/webp"].includes(value),
+              { message: req.t("penalty.attachments_invalid_type") }
+            ),
+        })
+      )
+      .max(5)
+      .optional()
+      .nullable(),
   }).superRefine((data, ctx) => {
     if (!mongoose.Types.ObjectId.isValid(data.guardId)) {
       ctx.addIssue({
@@ -63,7 +83,6 @@ export const reviewPenaltyValidator = (req: Request) =>
     companyPenaltyAmount: z
       .number()
       .gt(0, req.t("penalty.amount_must_be_positive"))
-      .max(PENALTY_AMOUNT_MAX, req.t("penalty.amount_max"))
       .optional()
       .nullable(),
     rejectReason: z.string().optional().nullable(),

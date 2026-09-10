@@ -3,7 +3,6 @@ import mongoose from "mongoose";
 import { StatusCodes } from "http-status-codes";
 import { PayrollSetting } from "../../models/payrollSettingModel";
 import { PayrollHistory } from "../../models/payrollHistoryModel";
-import { PENALTY_AMOUNT_MAX } from "../constants/penaltyAmountConstants";
 
 export type PenaltySalaryLimit = {
   hasSalary: boolean;
@@ -64,8 +63,7 @@ async function resolveActiveNetWage(
 }
 
 /**
- * One-day salary = salary active on penalty date / days in that month.
- * Used as the max allowed penalty amount.
+ * Monthly net wage active on the penalty date is the max allowed penalty amount.
  */
 export async function getPenaltySalaryLimit(
   guardId: string | mongoose.Types.ObjectId,
@@ -80,17 +78,12 @@ export async function getPenaltySalaryLimit(
 
   const daysInMonth = moment(refDate).daysInMonth() || 1;
   const hasSalary = hasSetting && monthlySalary > 0;
-  const oneDaySalary = hasSalary
-    ? Number((monthlySalary / daysInMonth).toFixed(2))
-    : 0;
 
   return {
     hasSalary,
     monthlySalary: hasSalary ? monthlySalary : 0,
     daysInMonth,
-    maxPenaltyAmount: hasSalary
-      ? Math.min(oneDaySalary, PENALTY_AMOUNT_MAX)
-      : 0,
+    maxPenaltyAmount: hasSalary ? Number(monthlySalary.toFixed(2)) : 0,
   };
 }
 
@@ -109,7 +102,7 @@ export async function assertPenaltyAmountWithinSalaryLimit(
   }
 
   if (penaltyAmount > limit.maxPenaltyAmount) {
-    const err = new Error("penalty.amount_exceeds_daily_salary");
+    const err = new Error("penalty.amount_exceeds_monthly_salary");
     (err as any).statusCode = StatusCodes.BAD_REQUEST;
     throw err;
   }

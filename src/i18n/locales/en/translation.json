@@ -2080,6 +2080,7 @@
     "guard_id_invalid": "Invalid Employee ID.",
     "comments_required": "Comments are mandatory.",
     "comments_min_length": "Comments must be at least 5 characters.",
+    "attachments_invalid_type": "Only image files (PNG, JPG, WEBP) are allowed.",
     "amount_must_be_positive": "Penalty amount must be greater than 0.",
     "amount_max": "Penalty amount cannot exceed 99999.99.",
     "inspection_id_invalid": "Invalid Inspection ID.",
@@ -2103,7 +2104,8 @@
     "future_date_not_allowed": "Future date is not allowed.",
     "date_out_of_allowed_range": "Penalty date must be within the current or previous month.",
     "salary_required": "Please add salary details first before taking a penalty action.",
-    "amount_exceeds_daily_salary": "Penalty amount cannot exceed one-day salary.",
+    "amount_exceeds_daily_salary": "Penalty amount cannot exceed employee monthly salary.",
+    "amount_exceeds_monthly_salary": "Penalty amount cannot exceed employee monthly salary.",
     "salary_limit_retrieved": "Penalty salary limit retrieved successfully.",
     "export": {
       "report_title": "Penalty List Report",

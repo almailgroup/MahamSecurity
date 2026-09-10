@@ -1,4 +1,4 @@
-{
+﻿{
   "app": {
     "connection_established": "BOOM..APP پورٹ پر کام کر رہی ہے:{{port}}",
     "failure_connection": "افوہ، کسی طرح عارضی ایپ کنکشن رک گیا۔"
@@ -2125,7 +2125,8 @@
       "invalid_export_type": "برآمد کی قسم درست نہیں ہے"
     },
     "salary_required": "براہ کرم جرمانہ کارروائی سے پہلے تنخواہ کی تفصیلات شامل کریں۔",
-    "amount_exceeds_daily_salary": "جرمانے کی رقم ایک دن کی تنخواہ سے زیادہ نہیں ہو سکتی۔",
+    "amount_exceeds_daily_salary": "جرمانے کی رقم ملازم کی ماہانہ تنخواہ سے زیادہ نہیں ہو سکتی۔",
+    "amount_exceeds_monthly_salary": "جرمانے کی رقم ملازم کی ماہانہ تنخواہ سے زیادہ نہیں ہو سکتی۔",
     "salary_limit_retrieved": "جرمانہ تنخواہ کی حد کامیابی سے حاصل ہو گئی۔"
   },
   "guard_module": {

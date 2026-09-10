@@ -48,7 +48,7 @@ const resolvePenaltySalaryMonthYear = (penaltyDate: Date, timezone: string) => {
 // POST /penalties
 export const createPenalty = async (req: Request, res: Response) => {
   try {
-    const { guardId, comments, penaltyAmount, inspectionId, date, scheduledTaskId } = req.body;
+    const { guardId, comments, penaltyAmount, inspectionId, date, scheduledTaskId, attachments } = req.body;
     const sitePenaltyAmount = penaltyAmount;
     const loggedInUser = req.user;
 
@@ -198,6 +198,18 @@ export const createPenalty = async (req: Request, res: Response) => {
       }
     }
 
+    const normalizedAttachments = Array.isArray(attachments)
+      ? attachments
+          .filter((item: any) => item?.path && item?.name)
+          .slice(0, 5)
+          .map((item: any) => ({
+            name: String(item.name),
+            path: String(item.path),
+            size: item.size != null ? Number(item.size) : null,
+            type: item.type != null ? String(item.type) : null,
+          }))
+      : [];
+
     const penalty = new Penalty({
       guardId,
       companyId: resolvedCompanyId,
@@ -211,6 +223,7 @@ export const createPenalty = async (req: Request, res: Response) => {
       actionAt,
       createdBy: loggedInUser._id,
       date: penaltyDate,
+      attachments: normalizedAttachments,
     });
 
     await penalty.save();
