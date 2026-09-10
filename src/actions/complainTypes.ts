@@ -57,6 +57,7 @@ export interface ComplainPayload {
     description: string;
     status: number;
     reviewStatus?: number;
+    priority?: number;
     reply: string | null;
     createdAt: string;
     updatedAt: string;
@@ -86,6 +87,7 @@ export interface ComplainListPayload {
     search?: string;
     status?: string;
     reviewStatus?: string;
+    priority?: string;
     siteId?: string;
     complainType?: number;
     fromDate?: string;
@@ -95,6 +97,13 @@ export interface ComplainListPayload {
 export enum ComplainType {
     GUARD = 1,
     SITE = 2,
+}
+
+export enum ComplainPriority {
+    LOW = 1,
+    MEDIUM = 2,
+    HIGH = 3,
+    URGENT = 4,
 }
 
 export interface Attachment {
@@ -109,6 +118,7 @@ export interface AddComplainPayload {
     subject: string;
     description: string;
     assignToRoleId: string;
+    priority: number;
     complainDocument?: Attachment[];
 }
 
@@ -117,6 +127,7 @@ export interface EditComplainPayload {
     subject: string;
     description: string;
     assignToRoleId?: string;
+    priority?: number;
     complainDocument?: Attachment[];
     removecomplainDocument?: string[];
 }

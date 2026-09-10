@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ComplainValidationSchema } from "@/validation/validations";
 import { addComplain, editComplain, fetchComplainTargetRoles } from "@/actions/complainAction";
 import type { AddComplainPayload, ComplainPayload, ComplainRoleOption, EditComplainPayload } from "@/actions/complainTypes";
-import { ComplainStatus } from "@/actions/complainTypes";
+import { ComplainPriority, ComplainStatus } from "@/actions/complainTypes";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import Image from "next/image";
@@ -154,6 +154,7 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
          subject: editData?.subject ?? "",
          description: editData?.description ?? "",
          assignToRoleId: editData?.assignToRoleId?.toString() ?? "",
+         priority: editData?.priority ?? ComplainPriority.MEDIUM,
          complainDocument: editData?.documents || [],
          removecomplainDocument: [],
       },
@@ -470,6 +471,37 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                                     </div>
                                  )}
                                  <ErrorMessage name="assignToRoleId" component="span" className="pt-1 text-red-600 text-sm" />
+                              </div>
+                              <div>
+                                 <label htmlFor="priority" className="block text-sm font-medium mb-2">
+                                    {t("complain.priority") || "Priority"}
+                                    <span className="text-red-600">*</span>
+                                 </label>
+                                 <Select
+                                    value={String(values.priority ?? ComplainPriority.MEDIUM)}
+                                    onValueChange={(value) => setFieldValue("priority", Number(value))}
+                                 >
+                                    <SelectTrigger id="priority">
+                                       <SelectValue placeholder={t("complain.priority") || "Priority"} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                       <SelectGroup>
+                                          <SelectItem value={String(ComplainPriority.LOW)}>
+                                             {t("complain.priority_low") || t("task.low") || "Low"}
+                                          </SelectItem>
+                                          <SelectItem value={String(ComplainPriority.MEDIUM)}>
+                                             {t("complain.priority_medium") || t("task.medium") || "Medium"}
+                                          </SelectItem>
+                                          <SelectItem value={String(ComplainPriority.HIGH)}>
+                                             {t("complain.priority_high") || t("task.high") || "High"}
+                                          </SelectItem>
+                                          <SelectItem value={String(ComplainPriority.URGENT)}>
+                                             {t("complain.priority_urgent") || t("task.urgent") || "Urgent"}
+                                          </SelectItem>
+                                       </SelectGroup>
+                                    </SelectContent>
+                                 </Select>
+                                 <ErrorMessage name="priority" component="span" className="pt-1 text-red-600 text-sm" />
                               </div>
                               {/* File Upload */}
                               <div className="mt-4">

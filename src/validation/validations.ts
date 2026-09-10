@@ -2718,6 +2718,14 @@ export const ComplainValidationSchema = (t: any) =>
             message: t("complain.description_required"),
          }),
       assignToRoleId: z.string().optional(),
+      priority: z.preprocess(
+         (val) => (val === undefined || val === null || val === "" ? 2 : Number(val)),
+         z
+            .number({ invalid_type_error: t("complain.priority_invalid") })
+            .refine((val) => [1, 2, 3, 4].includes(val), {
+               message: t("complain.priority_invalid") || "Invalid priority value.",
+            })
+      ),
    });
 
 export const packageValidationSchema = (t: any) => {

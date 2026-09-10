@@ -1,5 +1,5 @@
 import type { ComplainPayload } from "@/actions/complainTypes";
-import { ComplainReviewStatus, ComplainStatus } from "@/actions/complainTypes";
+import { ComplainPriority, ComplainReviewStatus, ComplainStatus } from "@/actions/complainTypes";
 import { UserType } from "@/actions/clientCommon";
 import { REVIEW_STATUS_VARIANTS } from "@/helpers/supportTicketHelper";
 
@@ -115,6 +115,24 @@ export const getComplainStatusVariant = (status: number): any =>
 
 export const getComplainReviewStatusVariant = (reviewStatus: number): any =>
     REVIEW_STATUS_VARIANTS[reviewStatus] ?? "light";
+
+export const getComplainPriorityLabelKey = (priority?: number | null): string => {
+    const map: Record<number, string> = {
+        [ComplainPriority.LOW]: "complain.priority_low",
+        [ComplainPriority.MEDIUM]: "complain.priority_medium",
+        [ComplainPriority.HIGH]: "complain.priority_high",
+        [ComplainPriority.URGENT]: "complain.priority_urgent",
+    };
+    return map[Number(priority)] ?? "complain.priority_medium";
+};
+
+export const getComplainPriorityVariant = (priority?: number | null): any => {
+    const num = Number(priority);
+    if (num === ComplainPriority.LOW) return "lightSuccess";
+    if (num === ComplainPriority.HIGH) return "lightOrange";
+    if (num === ComplainPriority.URGENT) return "lightDanger";
+    return "lightSecondary";
+};
 
 export const isComplainCreator = (
     complain: ComplainPayload | null | undefined,

@@ -25,7 +25,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { sitesList } from "@/actions/siteAction";
 import { ExportFormat, UserType } from "@/actions/clientCommon";
 import { complainListApi, deleteComplain, exportComplainApi, replyComplainStatus } from "@/actions/complainAction";
-import { ComplainPayload, ComplainReviewStatus, ComplainStatus, ComplainType } from "@/actions/complainTypes";
+import { ComplainPayload, ComplainPriority, ComplainReviewStatus, ComplainStatus, ComplainType } from "@/actions/complainTypes";
 import ComplainModal from "@/modals/ComplainModal";
 import ComplainReplayModal from "@/modals/ComplainReplayModal";
 import ComplainHistoryModal from "@/modals/ComplainHistoryModal";
@@ -36,6 +36,8 @@ import {
     canShowComplainReplyButton,
     getComplainApproveModalMode,
     getComplainAssignedToLabel,
+    getComplainPriorityLabelKey,
+    getComplainPriorityVariant,
     getComplainReviewStatusLabelKey,
     getComplainReviewStatusVariant,
     getComplainStatusLabelKey,
@@ -76,6 +78,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
     const [editData, setEditData] = useState<ComplainPayload | null>(null);
     const [filterOption, setFilterOption] = useState("");
     const [reviewStatusFilter, setReviewStatusFilter] = useState("");
+    const [priorityFilter, setPriorityFilter] = useState("");
     const [siteId, setSiteId] = useState<string>("");
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
@@ -116,8 +119,8 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
         refetch,
     } = useQuery(
         useMemo(
-            () => ["complain-list", currentPage, limit, searchText, filterOption, reviewStatusFilter, siteId, complainType, startDate, endDate],
-            [currentPage, limit, searchText, filterOption, reviewStatusFilter, siteId, complainType, startDate, endDate]
+            () => ["complain-list", currentPage, limit, searchText, filterOption, reviewStatusFilter, priorityFilter, siteId, complainType, startDate, endDate],
+            [currentPage, limit, searchText, filterOption, reviewStatusFilter, priorityFilter, siteId, complainType, startDate, endDate]
         ),
         async () => {
             const response = await complainListApi({
@@ -126,6 +129,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                 limit: limit,
                 status: filterOption,
                 reviewStatus: reviewStatusFilter,
+                priority: priorityFilter,
                 ...(complainType === ComplainType.GUARD ? {} : { siteId }),
                 complainType,
                 fromDate: startDate
@@ -157,6 +161,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
         search: searchText || undefined,
         status: filterOption || undefined,
         reviewStatus: reviewStatusFilter || undefined,
+        priority: priorityFilter || undefined,
         ...(complainType === ComplainType.GUARD ? {} : { siteId: siteId || undefined }),
         complainType,
         fromDate: startDate
@@ -434,6 +439,18 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                 const value = getValue() as string;
                 const truncated = value.length > 30 ? value.slice(0, 30) + "..." : value;
                 return <div title={value}>{truncated}</div>;
+            },
+        },
+        {
+            accessorKey: "priority",
+            header: t("complain.priority") || "Priority",
+            cell: ({ row }) => {
+                const priority = row.original.priority;
+                return (
+                    <Badge variant={getComplainPriorityVariant(priority)}>
+                        {t(getComplainPriorityLabelKey(priority))}
+                    </Badge>
+                );
             },
         },
         {
@@ -834,6 +851,35 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                                         <SelectItem value="2">{t("complain.resolved")}</SelectItem>
                                         <SelectItem value="3">{t("complain.closed")}</SelectItem>
                                     </SelectGroup>
+                            </SelectContent>
+                        </Select>
+
+                        <Select
+                            value={priorityFilter}
+                            onValueChange={(value) => {
+                                setPriorityFilter(value.trim());
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted w-[160px]">
+                                <SelectValue placeholder={t("complain.select_priority") || t("complain.priority") || "Select Priority"} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                    <SelectItem value={String(ComplainPriority.LOW)}>
+                                        {t("complain.priority_low") || "Low"}
+                                    </SelectItem>
+                                    <SelectItem value={String(ComplainPriority.MEDIUM)}>
+                                        {t("complain.priority_medium") || "Medium"}
+                                    </SelectItem>
+                                    <SelectItem value={String(ComplainPriority.HIGH)}>
+                                        {t("complain.priority_high") || "High"}
+                                    </SelectItem>
+                                    <SelectItem value={String(ComplainPriority.URGENT)}>
+                                        {t("complain.priority_urgent") || "Urgent"}
+                                    </SelectItem>
+                                </SelectGroup>
                             </SelectContent>
                         </Select>
 

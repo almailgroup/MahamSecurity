@@ -26,6 +26,8 @@ import {
     canShowComplainApproveButton,
     canShowComplainReplyButton,
     getComplainApproveModalMode,
+    getComplainPriorityLabelKey,
+    getComplainPriorityVariant,
     getComplainReviewStatusLabelKey,
     getComplainReviewStatusVariant,
     getComplainStatusLabelKey,
@@ -349,6 +351,13 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                             </p>
                                         </div>
                                     )}
+
+                                    <div className="flex justify-between items-center py-1 border-b border-border/30">
+                                        <span className="text-muted-foreground">{t("complain.priority") || "Priority"}</span>
+                                        <Badge variant={getComplainPriorityVariant(complainData?.priority)}>
+                                            {t(getComplainPriorityLabelKey(complainData?.priority))}
+                                        </Badge>
+                                    </div>
 
                                     <div className="flex justify-between items-center py-1 border-b border-border/30">
                                         <span className="text-muted-foreground">{t("complain.review_status")}</span>
