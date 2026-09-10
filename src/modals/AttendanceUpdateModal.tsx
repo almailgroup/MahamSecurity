@@ -18,7 +18,6 @@ import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClo
 import {
    sanitizePenaltyAmountInput,
    isPenaltyAmountFormatValid,
-   isPenaltyAmountWithinRange,
 } from "@/helpers/penaltyAmountInputHelper";
 import { attendanceDayHasPendingManualEntry } from "@/helpers/attendanceManualApprovalHelper";
 import { PenaltyAmountInput } from "@/components/common/penalty/PenaltyAmountInput";
@@ -294,8 +293,6 @@ const AttendanceUpdateModal: FC<Props> = ({ open, close, editData, companyTimezo
             nextErrors.penaltyAmount = t("attendance.approval_penalty_amount_format");
          } else if (Number(amount) <= 0) {
             nextErrors.penaltyAmount = t("attendance.approval_penalty_amount_positive");
-         } else if (!isPenaltyAmountWithinRange(amount)) {
-            nextErrors.penaltyAmount = t("attendance.approval_penalty_amount_max");
          }
       }
 

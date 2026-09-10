@@ -3364,6 +3364,10 @@
     "guard_name": "பணியாளர் பெயர்",
     "site_name": "தளத்தின் பெயர்",
     "comments": "கருத்துக்கள்",
+    "image": "படம்",
+    "attachments_hint": "PNG, JPG, WEBP (அதிகபட்சம் 5 படங்கள், ஒவ்வொன்றும் 5 MB)",
+    "attachments_max": "நீங்கள் அதிகபட்சம் 5 படங்களைப் பதிவேற்றலாம்.",
+    "attachments_invalid_type": "படக் கோப்புகள் மட்டும் அனுமதிக்கப்படும் (PNG, JPG, WEBP).",
     "penalty_amount": "அபராதத் தொகை",
     "site_penalty_amount": "தள அபராதத் தொகை",
     "company_penalty_amount": "நிறுவனம் அங்கீகரித்த தொகை",
@@ -3403,8 +3407,9 @@
     "guard_required": "ஒரு பணியாளரைத் தேர்ந்தெடுக்கவும்.",
     "amount_greater_than_zero": "அபராதத் தொகை 0 வை விட அதிகமாக இருக்க வேண்டும்.",
     "salary_required": "அபராத நடவடிக்கை எடுப்பதற்கு முன் முதலில் சம்பள விவரங்களைச் சேர்க்கவும்.",
-    "amount_exceeds_daily_salary": "அபராதத் தொகை {{max}} (ஒரு நாள் சம்பளம்) ஐத் தாண்டக்கூடாது.",
-    "max_one_day_salary": "அதிகபட்சம்: {{max}} (ஒரு நாள் சம்பளம்)"
+    "amount_exceeds_daily_salary": "அபராதத் தொகை {{max}} (பணியாளரின் மாத சம்பளம்) ஐத் தாண்டக்கூடாது.",
+    "amount_exceeds_monthly_salary": "அபராதத் தொகை பணியாளரின் மாத சம்பளத்தைத் தாண்டக்கூடாது ({{max}}).",
+    "max_one_day_salary": "அதிகபட்சம்: {{max}} (பணியாளரின் மாத சம்பளம்)"
   },
   "policy": {
     "policy": "கொள்கை",

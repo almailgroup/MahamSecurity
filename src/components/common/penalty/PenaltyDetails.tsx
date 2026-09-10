@@ -277,6 +277,47 @@ const PenaltyDetails = ({ t, lng }: Props) => {
                             />
                         </div>
 
+                        {Array.isArray(penalty.attachments) && penalty.attachments.length > 0 && (
+                            <div className="border-t border-border pt-4">
+                                <h4 className="text-sm font-medium text-muted-foreground mb-2">
+                                    {t("penalty.image") || "Image"}
+                                </h4>
+                                <div className="flex flex-wrap gap-2">
+                                    {penalty.attachments.map((file: any, index: number) => {
+                                        const filePath = file?.path || file?.fileUrl || "";
+                                        const fileName = file?.name || `Image ${index + 1}`;
+                                        const href = filePath
+                                            ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${filePath}`
+                                            : "";
+                                        return href ? (
+                                            <a
+                                                key={`${filePath}-${index}`}
+                                                href={href}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="relative h-20 w-20 overflow-hidden rounded-lg border border-border"
+                                                title={fileName}
+                                            >
+                                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                <img
+                                                    src={href}
+                                                    alt={fileName}
+                                                    className="h-full w-full object-cover"
+                                                />
+                                            </a>
+                                        ) : (
+                                            <div
+                                                key={`image-${index}`}
+                                                className="flex h-20 w-20 items-center justify-center rounded-lg border border-border bg-muted/30 text-xs text-muted-foreground"
+                                            >
+                                                {fileName}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
+
                         {/* Audit Details */}
                         {!isPending && (
                             <div className="border-t border-border pt-4 bg-muted/20 p-4 rounded-lg space-y-3">
@@ -343,6 +384,18 @@ const PenaltyDetails = ({ t, lng }: Props) => {
                 sitePenaltyAmount={penalty?.sitePenaltyAmount ?? 0}
                 siteComment={penalty?.comments ?? ""}
                 defaultCompanyPenaltyAmount={companyPenaltyAmount !== "" ? Number(companyPenaltyAmount) : null}
+                employeeName={penalty?.guardName ?? null}
+                guardId={
+                    typeof penalty?.guardId === "object" && penalty?.guardId
+                        ? penalty.guardId._id
+                        : penalty?.guardId
+                }
+                penaltyDate={
+                    penalty?.date || penalty?.createdAt
+                        ? formatDateInTimezone(penalty.date || penalty.createdAt, companyTimezone, "YYYY-MM-DD")
+                        : null
+                }
+                companyTimezone={companyTimezone}
                 t={t}
                 onSubmit={handleApproveSubmit}
             />

@@ -1,4 +1,4 @@
-{
+﻿{
   "auth": {
     "login": "लॉग इन करें",
     "title": "अपने अकाउंट में लॉग इन करें",
@@ -3571,6 +3571,10 @@
     "guard_name": "कर्मचारी का नाम",
     "site_name": "साइट का नाम",
     "comments": "टिप्पणियाँ",
+    "image": "छवि",
+    "attachments_hint": "PNG, JPG, WEBP (अधिकतम 5 छवियाँ, प्रत्येक 5 MB)",
+    "attachments_max": "आप अधिकतम 5 छवियाँ अपलोड कर सकते हैं।",
+    "attachments_invalid_type": "केवल छवि फ़ाइलें (PNG, JPG, WEBP) अनुमत हैं।",
     "penalty_amount": "जुर्माना राशि",
     "site_penalty_amount": "साइट जुर्माना राशि",
     "company_penalty_amount": "कंपनी द्वारा स्वीकृत राशि",
@@ -3610,8 +3614,9 @@
     "guard_required": "कृपया एक कर्मचारी चुनें।",
     "amount_greater_than_zero": "जुर्माने की राशि 0 से अधिक होनी चाहिए।",
     "salary_required": "कृपया जुर्माना कार्रवाई से पहले पहले वेतन विवरण जोड़ें।",
-    "amount_exceeds_daily_salary": "जुर्माना राशि {{max}} (एक दिन का वेतन) से अधिक नहीं हो सकती।",
-    "max_one_day_salary": "अधिकतम: {{max}} (एक दिन का वेतन)"
+    "amount_exceeds_daily_salary": "जुर्माना राशि {{max}} (कर्मचारी का मासिक वेतन) से अधिक नहीं हो सकती।",
+    "amount_exceeds_monthly_salary": "जुर्माना राशि कर्मचारी के मासिक वेतन से अधिक नहीं हो सकती ({{max}}).",
+    "max_one_day_salary": "अधिकतम: {{max}} (कर्मचारी का मासिक वेतन)"
   },
   "communications": {
     "communications": "संचार"

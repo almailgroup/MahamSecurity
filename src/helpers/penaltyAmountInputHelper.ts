@@ -1,7 +1,8 @@
 export const PENALTY_AMOUNT_MAX = 99999.99;
 
 const PENALTY_AMOUNT_PATTERN = /^\d+(\.\d{1,2})?$/;
-const PENALTY_AMOUNT_MAX_INT_DIGITS = String(Math.floor(PENALTY_AMOUNT_MAX)).length;
+/** Allow monthly salary amounts with up to 10 integer digits. */
+const PENALTY_AMOUNT_MAX_INT_DIGITS = 10;
 
 export type PenaltySalaryLimit = {
     hasSalary: boolean;
@@ -55,7 +56,13 @@ export function getPenaltyAmountValidationError(
         return t("penalty.amount_positive") || "Penalty amount must be greater than 0.";
     }
     if (parsed > maxAmount) {
-        return t("penalty.amount_max") || `Penalty amount cannot exceed ${maxAmount}.`;
+        return (
+            t("penalty.amount_exceeds_monthly_salary", {
+                max: Number(maxAmount).toFixed(2),
+            }) ||
+            t("penalty.amount_max") ||
+            `Penalty amount cannot exceed employee monthly salary (${Number(maxAmount).toFixed(2)}).`
+        );
     }
     return null;
 }
@@ -69,7 +76,7 @@ export function getPenaltySalaryValidationError(
         return t("penalty.salary_required");
     }
     if (amount > limit.maxPenaltyAmount) {
-        return t("penalty.amount_exceeds_daily_salary", {
+        return t("penalty.amount_exceeds_monthly_salary", {
             max: Number(limit.maxPenaltyAmount).toFixed(2),
         });
     }

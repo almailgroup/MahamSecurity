@@ -14,8 +14,10 @@ import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClo
 import { cn } from "@/lib/utils";
 import {
   getPenaltyAmountValidationError,
+  PenaltySalaryLimit,
   sanitizePenaltyAmountInput,
 } from "@/helpers/penaltyAmountInputHelper";
+import { getPenaltySalaryLimitApi } from "@/actions/penaltyAction";
 
 export type IncompleteTaskPenaltyRow = {
   _id: string;
@@ -59,6 +61,7 @@ const IncompleteTaskPenaltyDecisionModal: FC<Props> = ({
   const companyTimezone = adminData?.attendanceTimezone || "UTC";
   const [btnLoading, setBtnLoading] = useState(false);
   const [decisions, setDecisions] = useState<Record<string, DecisionState>>({});
+  const [salaryLimitsByGuard, setSalaryLimitsByGuard] = useState<Record<string, PenaltySalaryLimit | null>>({});
 
   useEffect(() => {
     if (!open) return;
@@ -71,7 +74,23 @@ const IncompleteTaskPenaltyDecisionModal: FC<Props> = ({
       };
     });
     setDecisions(next);
-  }, [open, tasks]);
+    setSalaryLimitsByGuard({});
+
+    const uniqueGuardIds = Array.from(new Set(tasks.map((task) => String(task.guardId)).filter(Boolean)));
+    uniqueGuardIds.forEach((guardId) => {
+      const task = tasks.find((row) => String(row.guardId) === guardId);
+      const date =
+        task?.startDate && /^\d{4}-\d{2}-\d{2}/.test(String(task.startDate))
+          ? String(task.startDate).slice(0, 10)
+          : `${year}-${String(month).padStart(2, "0")}-01`;
+      getPenaltySalaryLimitApi(guardId, date).then((res) => {
+        setSalaryLimitsByGuard((prev) => ({
+          ...prev,
+          [guardId]: res?.status === 2 || !res?.data ? null : (res.data as PenaltySalaryLimit),
+        }));
+      });
+    });
+  }, [open, tasks, month, year]);
 
   useHeadlessDialogEscapeClose(open, close);
 
@@ -135,10 +154,22 @@ const IncompleteTaskPenaltyDecisionModal: FC<Props> = ({
 
       if (cleared.applyPenalty) {
         const amountStr = sanitizePenaltyAmountInput(cleared.penaltyAmount || "").trim();
-        const amountError = getPenaltyAmountValidationError(amountStr, t);
-        if (amountError) {
-          cleared.amountError = amountError;
+        const limit = salaryLimitsByGuard[String(task.guardId)];
+        if (!limit?.hasSalary || !limit.maxPenaltyAmount) {
+          cleared.amountError =
+            t("penalty.salary_required") ||
+            "Please add salary details first before taking a penalty action.";
           hasError = true;
+        } else {
+          const amountError = getPenaltyAmountValidationError(
+            amountStr,
+            t as any,
+            limit.maxPenaltyAmount
+          );
+          if (amountError) {
+            cleared.amountError = amountError;
+            hasError = true;
+          }
         }
         if (!cleared.comments || cleared.comments.trim().length < 5) {
           cleared.commentsError = t(

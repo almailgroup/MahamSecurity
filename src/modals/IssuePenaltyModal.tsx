@@ -4,15 +4,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { PenaltyAmountInput } from "@/components/common/penalty/PenaltyAmountInput";
-import { FC, useState, useEffect } from "react";
+import { FC, useState, useEffect, useRef } from "react";
 import { useFormik, FormikProvider } from "formik";
 import { useMutation } from "react-query";
 import { toast } from "react-toastify";
-import { Loader } from "lucide-react";
+import { Loader, X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
-import { createPenaltyApi } from "@/actions/penaltyAction";
+import { createPenaltyApi, getPenaltySalaryLimitApi } from "@/actions/penaltyAction";
 import { createPenaltyValidationSchema } from "@/validation/validations";
 import { getGuardList } from "@/actions/authAction";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup } from "@/components/ui/select";
@@ -26,6 +26,14 @@ import {
     parseYmdToLocalDate,
 } from "@/helpers/timezoneHelper";
 import moment from "moment-timezone";
+import FileUploader from "@/components/ui/FileUploader";
+import { uploadS3File } from "@/helpers/uploadImageHelper";
+import {
+    getPenaltySalaryValidationError,
+    PenaltySalaryLimit,
+    sanitizePenaltyAmountInput,
+} from "@/helpers/penaltyAmountInputHelper";
+import type { FileRejection } from "react-dropzone";
 
 interface Props {
     open: boolean;
@@ -39,13 +47,25 @@ interface Props {
         } | null;
         siteName?: string | null;
     } | null;
-    t: (key: string) => string;
+    t: (key: string, options?: any) => string;
     onSuccess?: () => void;
     /** Prefill date (YYYY-MM-DD), e.g. incomplete task date for salary-month checks */
     defaultDate?: string | null;
     /** Link penalty to one incomplete scheduled task (one penalty per task). */
     scheduledTaskId?: string | null;
 }
+
+type AttachmentItem = {
+    file?: File;
+    name: string;
+    size?: number;
+    type?: string;
+    path?: string;
+    preview?: string;
+};
+
+const MAX_ATTACHMENTS = 5;
+const MAX_ATTACHMENT_SIZE = 5 * 1024 * 1024; // 5 MB
 
 const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, defaultDate, scheduledTaskId }) => {
     const useStore = useAuthStore();
@@ -55,6 +75,10 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
     const [guardsList, setGuardsList] = useState<any[]>([]);
     const [isFetchingGuards, setIsFetchingGuards] = useState(false);
     const [sitePenaltyAmountStr, setSitePenaltyAmountStr] = useState("");
+    const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
+    const [salaryLimit, setSalaryLimit] = useState<PenaltySalaryLimit | null>(null);
+    const salaryLimitRef = useRef<PenaltySalaryLimit | null>(null);
+    salaryLimitRef.current = salaryLimit;
 
     const todayInCompanyTz = getTimezoneTodayLocalDate(companyTimezone);
     const todayYmdInCompanyTz = getTimezoneTodayYmd(companyTimezone);
@@ -73,8 +97,6 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
                 .format("YYYY-MM-DD")
         ) ?? todayInCompanyTz;
 
-    const schema = createPenaltyValidationSchema(t, companyTimezone);
-
     useEffect(() => {
         if (open && !guardData) {
             setIsFetchingGuards(true);
@@ -91,7 +113,14 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
     }, [open, guardData]);
 
     const { mutateAsync: issuePenalty } = useMutation(
-        async (data: { guardId: string; comments: string; penaltyAmount: number; date?: string; scheduledTaskId?: string }) => {
+        async (data: {
+            guardId: string;
+            comments: string;
+            penaltyAmount: number;
+            date?: string;
+            scheduledTaskId?: string;
+            attachments?: { name: string; path: string; size?: number | null; type?: string | null }[];
+        }) => {
             return await createPenaltyApi(data);
         },
         {
@@ -121,19 +150,71 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
         },
         validateOnBlur: true,
         validateOnChange: true,
-        validate: createZodValidator(schema),
-        onSubmit: async (values) => {
-            if (!values.guardId) return;
+        validate: (formValues) => {
+            const limit = salaryLimitRef.current;
+            const dynamicSchema = createPenaltyValidationSchema(
+                t,
+                companyTimezone,
+                limit?.hasSalary ? limit.maxPenaltyAmount : null
+            );
+            return createZodValidator(dynamicSchema)(formValues);
+        },
+        onSubmit: async (formValues) => {
+            if (!formValues.guardId) return;
+
+            const salaryError = getPenaltySalaryValidationError(
+                Number(formValues.sitePenaltyAmount),
+                salaryLimitRef.current,
+                t
+            );
+            if (salaryError) {
+                setFieldError("sitePenaltyAmount", salaryError);
+                return;
+            }
+
             setBtnLoading(true);
             try {
+                let uploadedAttachments: {
+                    name: string;
+                    path: string;
+                    size?: number | null;
+                    type?: string | null;
+                }[] = [];
+
+                if (!scheduledTaskId && attachments.length > 0) {
+                    const filesToUpload = attachments
+                        .map((item) => item.file)
+                        .filter((file): file is File => file instanceof File);
+
+                    if (filesToUpload.length > 0) {
+                        try {
+                            const uploadedFiles = await uploadS3File(filesToUpload, "image");
+                            uploadedAttachments = uploadedFiles.map((uploaded: any, index: number) => ({
+                                name: filesToUpload[index].name,
+                                path: uploaded.path,
+                                size: filesToUpload[index].size,
+                                type: filesToUpload[index].type,
+                            }));
+                        } catch (uploadError: any) {
+                            toast.error(uploadError?.message || t("common.failed_to_upload"));
+                            setBtnLoading(false);
+                            return;
+                        }
+                    }
+                }
+
                 await issuePenalty({
-                    guardId: values.guardId,
-                    comments: values.comments,
-                    penaltyAmount: values.sitePenaltyAmount,
-                    // Task penalty: no date picker — backend records decidedAt as now
+                    guardId: formValues.guardId,
+                    comments: formValues.comments,
+                    penaltyAmount: formValues.sitePenaltyAmount,
                     ...(scheduledTaskId
                         ? { scheduledTaskId }
-                        : { date: values.date || undefined }),
+                        : {
+                              date: formValues.date || undefined,
+                              ...(uploadedAttachments.length > 0
+                                  ? { attachments: uploadedAttachments }
+                                  : {}),
+                          }),
                 });
             } catch {
                 setBtnLoading(false);
@@ -141,22 +222,116 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
         },
     });
 
+    const clearAttachments = (items: AttachmentItem[] = attachments) => {
+        items.forEach((item) => {
+            if (item.preview) URL.revokeObjectURL(item.preview);
+        });
+        setAttachments([]);
+    };
+
     const handleClose = () => {
         close();
         resetForm();
         setSitePenaltyAmountStr("");
+        setSalaryLimit(null);
+        clearAttachments();
         setBtnLoading(false);
     };
 
-    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue } = formik;
+    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, validateField } = formik;
 
     useEffect(() => {
         if (!open) return;
         setFieldValue("date", resolvedDefaultDate);
         setSitePenaltyAmountStr("");
+        setSalaryLimit(null);
+        clearAttachments();
     }, [open, resolvedDefaultDate, setFieldValue]);
 
+    useEffect(() => {
+        if (!open) return;
+        const guardId = values.guardId;
+        const date = values.date;
+        if (!guardId) {
+            setSalaryLimit(null);
+            return;
+        }
+
+        let cancelled = false;
+        getPenaltySalaryLimitApi(guardId, date || undefined).then((res) => {
+            if (cancelled) return;
+            if (res?.status === 2 || !res?.data) {
+                setSalaryLimit(null);
+                return;
+            }
+            setSalaryLimit(res.data as PenaltySalaryLimit);
+        });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [open, values.guardId, values.date]);
+
+    useEffect(() => {
+        if (!open || !salaryLimit) return;
+        if (values.sitePenaltyAmount !== "" && values.sitePenaltyAmount != null) {
+            validateField("sitePenaltyAmount");
+        }
+    }, [open, salaryLimit, validateField, values.sitePenaltyAmount]);
+
     useHeadlessDialogEscapeClose(open, handleClose);
+
+    const handleAttachmentChange = (files: File[]) => {
+        if (!files?.length) return;
+        const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+        if (attachments.length + files.length > MAX_ATTACHMENTS) {
+            toast.error(t("penalty.attachments_max") || `You can upload up to ${MAX_ATTACHMENTS} images.`);
+            return;
+        }
+        const invalidType = files.find((file) => !allowedTypes.includes(file.type));
+        if (invalidType) {
+            toast.error(t("penalty.attachments_invalid_type") || "Only image files (PNG, JPG, WEBP) are allowed.");
+            return;
+        }
+        const oversized = files.find((file) => file.size > MAX_ATTACHMENT_SIZE);
+        if (oversized) {
+            toast.error(t("common.image_too_large") || "Each file must be under 5 MB.");
+            return;
+        }
+        setAttachments((prev) => [
+            ...prev,
+            ...files.map((file) => ({
+                file,
+                name: file.name,
+                size: file.size,
+                type: file.type,
+                preview: URL.createObjectURL(file),
+            })),
+        ]);
+    };
+
+    const handleAttachmentReject = (fileRejections: FileRejection[]) => {
+        const codes = new Set(fileRejections.flatMap((rejection) => rejection.errors.map((error) => error.code)));
+        if (codes.has("file-invalid-type")) {
+            toast.error(t("penalty.attachments_invalid_type") || "Only image files (PNG, JPG, WEBP) are allowed.");
+            return;
+        }
+        if (codes.has("file-too-large")) {
+            toast.error(t("common.image_too_large") || "Each file must be under 5 MB.");
+            return;
+        }
+        if (codes.has("too-many-files")) {
+            toast.error(t("penalty.attachments_max") || `You can upload up to ${MAX_ATTACHMENTS} images.`);
+        }
+    };
+
+    const handleRemoveAttachment = (index: number) => {
+        setAttachments((prev) => {
+            const removed = prev[index];
+            if (removed?.preview) URL.revokeObjectURL(removed.preview);
+            return prev.filter((_, i) => i !== index);
+        });
+    };
 
     return (
         <Dialog
@@ -203,14 +378,29 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
                                             disabled={isFetchingGuards}
                                         >
                                             <SelectTrigger className="w-full h-10">
-                                                <SelectValue placeholder={isFetchingGuards ? "Loading Employees..." : (t("penalty.select_guard_placeholder") || "Select Employee...")} />
+                                                <SelectValue
+                                                    placeholder={
+                                                        isFetchingGuards
+                                                            ? "Loading Employees..."
+                                                            : t("penalty.select_guard_placeholder") ||
+                                                              "Select Employee..."
+                                                    }
+                                                />
                                             </SelectTrigger>
-                                            <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}>
+                                            <SelectContent
+                                                showSearch={true}
+                                                searchPlaceholder={
+                                                    t("guard_module.search_employee") || "Search employee..."
+                                                }
+                                            >
                                                 <SelectGroup>
                                                     {guardsList.map((guard: any) => (
-                                                         <SelectItem key={guard._id} value={guard._id}>
-                                                             <EmployeeSelectOption name={guard.name} email={guard.email} />
-                                                         </SelectItem>
+                                                        <SelectItem key={guard._id} value={guard._id}>
+                                                            <EmployeeSelectOption
+                                                                name={guard.name}
+                                                                email={guard.email}
+                                                            />
+                                                        </SelectItem>
                                                     ))}
                                                 </SelectGroup>
                                             </SelectContent>
@@ -267,7 +457,10 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
                                 </div>
 
                                 <div>
-                                    <label htmlFor="sitePenaltyAmount" className="block text-sm font-medium text-foreground mb-1">
+                                    <label
+                                        htmlFor="sitePenaltyAmount"
+                                        className="block text-sm font-medium text-foreground mb-1"
+                                    >
                                         {t("penalty.penalty_amount")}
                                         <span className="text-red-500 ms-1">*</span>
                                     </label>
@@ -277,23 +470,85 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
                                         placeholder="0.00"
                                         value={sitePenaltyAmountStr}
                                         onChange={(e) => {
-                                            const val = e.target.value;
-                                            if (val === "" || /^\d*(\.\d{0,2})?$/.test(val)) {
-                                                setSitePenaltyAmountStr(val);
-                                                setFieldValue("sitePenaltyAmount", val === "" ? "" : Number(val));
-                                                if (!formik.touched.sitePenaltyAmount) {
-                                                    formik.setFieldTouched("sitePenaltyAmount", true, false);
-                                                }
+                                            const val = sanitizePenaltyAmountInput(e.target.value);
+                                            setSitePenaltyAmountStr(val);
+                                            setFieldValue("sitePenaltyAmount", val === "" || val === "." ? "" : Number(val));
+                                            if (!formik.touched.sitePenaltyAmount) {
+                                                formik.setFieldTouched("sitePenaltyAmount", true, false);
                                             }
                                         }}
                                         onBlur={formik.handleBlur}
                                     />
+                                    {salaryLimit?.hasSalary && salaryLimit.maxPenaltyAmount > 0 && (
+                                        <p className="pt-1 text-xs text-muted-foreground">
+                                            {t("penalty.max_one_day_salary", {
+                                                max: Number(salaryLimit.maxPenaltyAmount).toFixed(2),
+                                            }) ||
+                                                `Max: ${Number(salaryLimit.maxPenaltyAmount).toFixed(2)} (employee monthly salary)`}
+                                        </p>
+                                    )}
                                     {formik.touched.sitePenaltyAmount && formik.errors.sitePenaltyAmount && (
                                         <span className="pt-1 text-red-600 text-sm block">
                                             {formik.errors.sitePenaltyAmount as string}
                                         </span>
                                     )}
                                 </div>
+
+                                {!scheduledTaskId && (
+                                    <div>
+                                        <label className="block text-sm font-medium text-foreground mb-1">
+                                            {t("penalty.image") || "Image"}
+                                            <span className="ms-1 text-xs text-muted-foreground font-normal">
+                                                ({t("common.optional") || "Optional"})
+                                            </span>
+                                        </label>
+                                        <FileUploader
+                                            onChange={handleAttachmentChange}
+                                            onReject={handleAttachmentReject}
+                                            selectedFiles={attachments}
+                                            multiple
+                                            maxFiles={MAX_ATTACHMENTS}
+                                            maxSize={MAX_ATTACHMENT_SIZE}
+                                            accept={{
+                                                "image/png": [".png"],
+                                                "image/jpeg": [".jpg", ".jpeg"],
+                                                "image/webp": [".webp"],
+                                            }}
+                                            selectFileText={t("common.select_file") || "Select file"}
+                                            fileTypeText={
+                                                t("penalty.attachments_hint") ||
+                                                "PNG, JPG, WEBP (max 5 images, 5 MB each)"
+                                            }
+                                            disabled={btnLoading || attachments.length >= MAX_ATTACHMENTS}
+                                        />
+                                        {attachments.length > 0 && (
+                                            <div className="mt-3 flex flex-wrap gap-2">
+                                                {attachments.map((file, index) => (
+                                                    <div
+                                                        key={`${file.name}-${index}`}
+                                                        className="relative h-20 w-20 overflow-hidden rounded-lg border border-border bg-muted/30"
+                                                    >
+                                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                        <img
+                                                            src={file.preview || ""}
+                                                            alt={file.name}
+                                                            title={file.name}
+                                                            className="h-full w-full object-cover"
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            className="absolute top-1 right-1 rounded-full bg-red-500 p-1 text-white shadow-md hover:bg-red-600"
+                                                            onClick={() => handleRemoveAttachment(index)}
+                                                            aria-label={t("common.remove") || "Remove"}
+                                                        >
+                                                            <X className="h-3 w-3" />
+                                                        </button>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
                             </div>
                             <DialogFooter className="px-6 pb-4">
                                 <Button type="submit" disabled={btnLoading} className="w-full">

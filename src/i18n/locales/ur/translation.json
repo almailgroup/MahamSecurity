@@ -1,4 +1,4 @@
-{
+﻿{
   "auth": {
     "login": "لاگ ان",
     "title": "اپنے اکاؤنٹ میں لاگ ان کریں۔",
@@ -3502,6 +3502,10 @@
     "guard_name": "ملازم کا نام",
     "site_name": "سائٹ کا نام",
     "comments": "تبصرے",
+    "image": "تصویر",
+    "attachments_hint": "PNG, JPG, WEBP (زیادہ سے زیادہ 5 تصاویر، ہر ایک 5 MB)",
+    "attachments_max": "آپ زیادہ سے زیادہ 5 تصاویر اپ لوڈ کر سکتے ہیں۔",
+    "attachments_invalid_type": "صرف تصویر فائلیں (PNG, JPG, WEBP) اجازت ہیں۔",
     "penalty_amount": "جرمانے کی رقم",
     "site_penalty_amount": "سائٹ جرمانے کی رقم",
     "company_penalty_amount": "کمپنی منظور شدہ رقم",
@@ -3541,8 +3545,9 @@
     "guard_required": "براہ کرم ایک ملازم منتخب کریں۔",
     "amount_greater_than_zero": "جرمانے کی رقم 0 سے زیادہ ہونی چاہیے۔",
     "salary_required": "براہ کرم جرمانہ کارروائی سے پہلے تنخواہ کی تفصیلات شامل کریں۔",
-    "amount_exceeds_daily_salary": "جرمانے کی رقم {{max}} (ایک دن کی تنخواہ) سے زیادہ نہیں ہو سکتی۔",
-    "max_one_day_salary": "زیادہ سے زیادہ: {{max}} (ایک دن کی تنخواہ)"
+    "amount_exceeds_daily_salary": "جرمانے کی رقم {{max}} (ملازم کی ماہانہ تنخواہ) سے زیادہ نہیں ہو سکتی۔",
+    "amount_exceeds_monthly_salary": "جرمانے کی رقم ملازم کی ماہانہ تنخواہ سے زیادہ نہیں ہو سکتی ({{max}}).",
+    "max_one_day_salary": "زیادہ سے زیادہ: {{max}} (ملازم کی ماہانہ تنخواہ)"
   },
   "policy": {
     "policy": "پالیسی",

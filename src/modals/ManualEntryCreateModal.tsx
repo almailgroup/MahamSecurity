@@ -21,7 +21,7 @@ import ManualEntryShiftRequestsPanel from "@/components/common/manual-entry/Manu
 import { PenaltyAmountInput } from "@/components/common/penalty/PenaltyAmountInput";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
-import { sanitizePenaltyAmountInput, isPenaltyAmountFormatValid, isPenaltyAmountWithinRange } from "@/helpers/penaltyAmountInputHelper";
+import { sanitizePenaltyAmountInput, isPenaltyAmountFormatValid } from "@/helpers/penaltyAmountInputHelper";
 import { attendanceDayHasPendingManualEntry } from "@/helpers/attendanceManualApprovalHelper";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { cn } from "@/lib/utils";
@@ -217,8 +217,6 @@ const ManualEntryCreateModal: FC<Props> = ({ open, close, editData, companyTimez
                 nextErrors.penaltyAmount = t("attendance.approval_penalty_amount_format");
             } else if (Number(amount) <= 0) {
                 nextErrors.penaltyAmount = t("attendance.approval_penalty_amount_positive");
-            } else if (!isPenaltyAmountWithinRange(amount)) {
-                nextErrors.penaltyAmount = t("attendance.approval_penalty_amount_max");
             }
         }
 

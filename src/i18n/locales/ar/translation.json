@@ -1,4 +1,4 @@
-{
+﻿{
   "auth": {
     "login": "تسجيل الدخول",
     "title": "تسجيل الدخول إلى حسابك",
@@ -3502,6 +3502,10 @@
     "guard_name": "اسم الموظف",
     "site_name": "اسم الموقع",
     "comments": "ملاحظات",
+    "image": "صورة",
+    "attachments_hint": "PNG, JPG, WEBP (بحد أقصى 5 صور، 5 ميجابايت لكل صورة)",
+    "attachments_max": "يمكنك رفع ما يصل إلى 5 صور.",
+    "attachments_invalid_type": "يُسمح فقط بملفات الصور (PNG, JPG, WEBP).",
     "penalty_amount": "مبلغ الغرامة",
     "site_penalty_amount": "مبلغ غرامة الموقع",
     "company_penalty_amount": "المبلغ المعتمد من الشركة",
@@ -3541,8 +3545,9 @@
     "guard_required": "يرجى اختيار موظف،.",
     "amount_greater_than_zero": "يجب أن يكون مبلغ الغرامة أكبر من 0.",
     "salary_required": "يرجى إضافة تفاصيل الراتب أولاً قبل اتخاذ إجراء الغرامة.",
-    "amount_exceeds_daily_salary": "لا يمكن أن يتجاوز مبلغ الغرامة {{max}} (راتب يوم واحد).",
-    "max_one_day_salary": "الحد الأقصى: {{max}} (راتب يوم واحد)"
+    "amount_exceeds_daily_salary": "لا يمكن أن يتجاوز مبلغ الغرامة {{max}} (الراتب الشهري للموظف).",
+    "amount_exceeds_monthly_salary": "لا يمكن أن يتجاوز مبلغ الغرامة الراتب الشهري للموظف ({{max}}).",
+    "max_one_day_salary": "الحد الأقصى: {{max}} (الراتب الشهري للموظف)"
   },
   "policy": {
     "policy": "سياسة",

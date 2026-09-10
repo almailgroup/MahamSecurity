@@ -1,15 +1,17 @@
 import { FC, useCallback } from "react";
-import { useDropzone } from "react-dropzone";
+import { FileRejection, useDropzone } from "react-dropzone";
 import { IconUpload } from "../icons/Upload";
 import { useParams } from "next/navigation";
 import { useTranslation } from "@/i18n/client";
 
 interface FileUploaderProps {
    onChange: (files: File[]) => void | any;
+   onReject?: (fileRejections: FileRejection[]) => void;
    selectedFiles?: (File | { file: File } | { _id?: string; path?: string; name?: string })[];
    multiple?: boolean;
    accept?: string | any;
    maxFiles?: number;
+   maxSize?: number;
    disabled?: boolean;
    className?: string;
    selectFileText?: string; // Text when no files are selected
@@ -20,10 +22,12 @@ interface FileUploaderProps {
 
 const FileUploader: FC<FileUploaderProps> = ({
    onChange,
+   onReject,
    selectedFiles = [],
    multiple = false,
    accept,
    maxFiles,
+   maxSize,
    disabled = false,
    className = "",
    selectFileText = multiple ? "Select files" : "Select file",
@@ -44,10 +48,22 @@ const FileUploader: FC<FileUploaderProps> = ({
       [onChange, disabled]
    );
 
+   const onDropRejected = useCallback(
+      (fileRejections: FileRejection[]) => {
+         if (!disabled && fileRejections.length > 0) {
+            onReject?.(fileRejections);
+         }
+      },
+      [onReject, disabled]
+   );
+
    const { getRootProps, getInputProps } = useDropzone({
       onDrop,
+      onDropRejected,
       multiple,
       accept,
+      maxFiles,
+      maxSize,
       disabled,
    });
 

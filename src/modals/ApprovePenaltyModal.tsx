@@ -6,7 +6,12 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { useEffect, useState } from "react";
 import { Loader } from "lucide-react";
 import { APP_CURRENCY_SYMBOL } from "@/constants/currency";
-import { PENALTY_AMOUNT_MAX } from "@/helpers/penaltyAmountInputHelper";
+import {
+    getPenaltySalaryValidationError,
+    PenaltySalaryLimit,
+    sanitizePenaltyAmountInput,
+} from "@/helpers/penaltyAmountInputHelper";
+import { getPenaltySalaryLimitApi } from "@/actions/penaltyAction";
 
 interface Props {
     open: boolean;
@@ -14,10 +19,11 @@ interface Props {
     sitePenaltyAmount: number;
     siteComment?: string | null;
     defaultCompanyPenaltyAmount?: number | null;
+    employeeName?: string | null;
     guardId?: string | null;
     penaltyDate?: string | null;
     companyTimezone?: string;
-    t: (key: string) => string;
+    t: (key: string, options?: Record<string, unknown>) => string;
     onSubmit: (companyPenaltyAmount: number | null) => Promise<void>;
 }
 
@@ -27,6 +33,9 @@ const ApprovePenaltyModal = ({
     sitePenaltyAmount,
     siteComment,
     defaultCompanyPenaltyAmount = null,
+    employeeName,
+    guardId,
+    penaltyDate,
     t,
     onSubmit,
 }: Props) => {
@@ -35,12 +44,36 @@ const ApprovePenaltyModal = ({
         defaultCompanyPenaltyAmount != null ? String(defaultCompanyPenaltyAmount) : ""
     );
     const [error, setError] = useState<string | null>(null);
+    const [salaryLimit, setSalaryLimit] = useState<PenaltySalaryLimit | null>(null);
+    const [limitLoading, setLimitLoading] = useState(false);
 
     useEffect(() => {
         if (!open) return;
         setCompanyPenaltyAmount(defaultCompanyPenaltyAmount != null ? String(defaultCompanyPenaltyAmount) : "");
         setError(null);
-    }, [open, defaultCompanyPenaltyAmount]);
+        setSalaryLimit(null);
+
+        if (!guardId) return;
+
+        let cancelled = false;
+        setLimitLoading(true);
+        getPenaltySalaryLimitApi(guardId, penaltyDate || undefined)
+            .then((res) => {
+                if (cancelled) return;
+                if (res?.status === 2 || !res?.data) {
+                    setSalaryLimit(null);
+                    return;
+                }
+                setSalaryLimit(res.data as PenaltySalaryLimit);
+            })
+            .finally(() => {
+                if (!cancelled) setLimitLoading(false);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [open, defaultCompanyPenaltyAmount, guardId, penaltyDate]);
 
     const handleClose = () => {
         setBtnLoading(false);
@@ -49,8 +82,8 @@ const ApprovePenaltyModal = ({
     };
 
     const handleSubmit = async () => {
-        const amount = companyPenaltyAmount.trim();
-        if (amount === "") {
+        const amount = sanitizePenaltyAmountInput(companyPenaltyAmount).trim();
+        if (amount === "" || amount === ".") {
             setError(t("penalty.amount_required") || "Penalty amount is required.");
             return;
         }
@@ -59,10 +92,13 @@ const ApprovePenaltyModal = ({
             setError(t("penalty.amount_positive") || "Penalty amount must be greater than 0.");
             return;
         }
-        if (parsedAmount > PENALTY_AMOUNT_MAX) {
-            setError(t("penalty.amount_max") || "Penalty amount cannot exceed 99999.99.");
+
+        const salaryError = getPenaltySalaryValidationError(parsedAmount, salaryLimit, t);
+        if (salaryError) {
+            setError(salaryError);
             return;
         }
+
         setError(null);
         setBtnLoading(true);
         try {
@@ -84,6 +120,14 @@ const ApprovePenaltyModal = ({
                     <DialogTitle>{t("penalty.approve") || "Approve Penalty"}</DialogTitle>
                 </DialogHeader>
                 <div className="dialog-body px-6 pt-4 pb-4 space-y-4">
+                    {employeeName ? (
+                        <div className="rounded-xl border border-border bg-muted/10 p-4 space-y-2">
+                            <p className="text-sm text-muted-foreground">
+                                {t("penalty.guard_name") || "Employee Name"}
+                            </p>
+                            <p className="text-base font-semibold text-foreground">{employeeName}</p>
+                        </div>
+                    ) : null}
                     <div className="rounded-xl border border-border bg-muted/10 p-4 space-y-3">
                         <p className="text-sm text-muted-foreground">{t("penalty.site_penalty_amount") || "Site Penalty Amount"}</p>
                         <p className="text-lg font-semibold">
@@ -105,14 +149,21 @@ const ApprovePenaltyModal = ({
                             id="companyPenaltyAmount"
                             value={companyPenaltyAmount}
                             onChange={(e) => {
-                                const val = e.target.value;
-                                if (val === "" || /^\d*(\.\d{0,2})?$/.test(val)) {
-                                    setCompanyPenaltyAmount(val);
-                                    setError(null);
-                                }
+                                const val = sanitizePenaltyAmountInput(e.target.value);
+                                setCompanyPenaltyAmount(val);
+                                setError(null);
                             }}
                             placeholder="0.00"
+                            disabled={limitLoading}
                         />
+                        {salaryLimit?.hasSalary && salaryLimit.maxPenaltyAmount > 0 && (
+                            <p className="text-xs text-muted-foreground">
+                                {t("penalty.max_one_day_salary", {
+                                    max: Number(salaryLimit.maxPenaltyAmount).toFixed(2),
+                                }) ||
+                                    `Max: ${Number(salaryLimit.maxPenaltyAmount).toFixed(2)} (employee monthly salary)`}
+                            </p>
+                        )}
                         {error && (
                             <span className="text-red-600 text-sm block mt-1">
                                 {error}
@@ -122,8 +173,13 @@ const ApprovePenaltyModal = ({
                 </div>
                 <DialogFooter className="px-6 pb-4">
                     <div className="flex w-full justify-end">
-                        <Button type="button" onClick={handleSubmit} disabled={btnLoading} className="h-11 w-full sm:w-auto">
-                            {btnLoading ? <Loader className="h-4 w-4 animate-spin" /> : t("penalty.approve")}
+                        <Button
+                            type="button"
+                            onClick={handleSubmit}
+                            disabled={btnLoading || limitLoading}
+                            className="h-11 w-full sm:w-auto"
+                        >
+                            {btnLoading || limitLoading ? <Loader className="h-4 w-4 animate-spin" /> : t("penalty.approve")}
                         </Button>
                     </div>
                 </DialogFooter>

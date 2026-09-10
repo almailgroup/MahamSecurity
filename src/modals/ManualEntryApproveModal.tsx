@@ -17,7 +17,7 @@ import {
     formatManualEntryRequestTime,
     formatManualEntryShiftTime,
 } from "@/helpers/manualEntryShiftHelper";
-import { sanitizePenaltyAmountInput, isPenaltyAmountFormatValid, isPenaltyAmountWithinRange } from "@/helpers/penaltyAmountInputHelper";
+import { sanitizePenaltyAmountInput, isPenaltyAmountFormatValid } from "@/helpers/penaltyAmountInputHelper";
 import { PenaltyAmountInput } from "@/components/common/penalty/PenaltyAmountInput";
 import { cn } from "@/lib/utils";
 import { handleApiError } from "@/lib/validation";
@@ -142,10 +142,6 @@ const ManualEntryApproveModal: FC<Props> = ({
                 }
                 if (Number(amount) <= 0) {
                     toast.error(t("attendance.approval_penalty_amount_positive"));
-                    return;
-                }
-                if (!isPenaltyAmountWithinRange(amount)) {
-                    toast.error(t("attendance.approval_penalty_amount_max"));
                     return;
                 }
             }

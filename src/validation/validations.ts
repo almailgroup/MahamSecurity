@@ -8,7 +8,6 @@ import {
    getGuardConditionalPairErrors,
 } from "@/lib/guardExpiryValidation";
 import { getGuardPasswordValidationError } from "@/lib/guardPasswordValidation";
-import { PENALTY_AMOUNT_MAX } from "@/helpers/penaltyAmountInputHelper";
 import { UserType, TaskPriority, TaskType } from "@/actions/clientCommon";
 
 const parseLocalYYYYMMDD = (dateString: string | undefined): Date | undefined => {
@@ -1942,14 +1941,6 @@ export const attendanceApprovalRejectValidationSchema = (t: any) => {
                   message: t("attendance.approval_penalty_amount_positive"),
                   path: ["penaltyAmount"],
                });
-               return;
-            }
-            if (parsed > PENALTY_AMOUNT_MAX) {
-               ctx.addIssue({
-                  code: z.ZodIssueCode.custom,
-                  message: t("attendance.approval_penalty_amount_max"),
-                  path: ["penaltyAmount"],
-               });
             }
          }
       });
@@ -3440,7 +3431,11 @@ export const policyValidationSchema = (t: any, options?: { isAdmin?: boolean }) 
    });
 };
 
-export const createPenaltyValidationSchema = (t: any, companyTimezone?: string) =>
+export const createPenaltyValidationSchema = (
+   t: any,
+   companyTimezone?: string,
+   maxPenaltyAmount?: number | null
+) =>
    z.object({
       guardId: z
          .string()
@@ -3452,7 +3447,19 @@ export const createPenaltyValidationSchema = (t: any, companyTimezone?: string) 
       sitePenaltyAmount: z
          .number({ invalid_type_error: t("penalty.amount_required") })
          .gt(0, { message: t("penalty.amount_positive") })
-         .max(PENALTY_AMOUNT_MAX, { message: t("penalty.amount_max") }),
+         .superRefine((value, ctx) => {
+            if (maxPenaltyAmount != null && maxPenaltyAmount > 0 && value > maxPenaltyAmount) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message:
+                     t("penalty.amount_exceeds_monthly_salary", {
+                        max: Number(maxPenaltyAmount).toFixed(2),
+                     }) ||
+                     t("penalty.amount_max") ||
+                     "Penalty amount cannot exceed employee monthly salary.",
+               });
+            }
+         }),
       date: z
          .string()
          .optional()

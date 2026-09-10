@@ -3364,6 +3364,10 @@
     "guard_name": "कर्मचारीको नाम",
     "site_name": "साइटको नाम",
     "comments": "टिप्पणीहरू",
+    "image": "छवि",
+    "attachments_hint": "PNG, JPG, WEBP (अधिकतम ५ छवि, प्रत्येक ५ MB)",
+    "attachments_max": "तपाईं बढीमा ५ छवि अपलोड गर्न सक्नुहुन्छ।",
+    "attachments_invalid_type": "केवल छवि फाइलहरू (PNG, JPG, WEBP) मात्र अनुमति छ।",
     "penalty_amount": "जरिवाना रकम",
     "site_penalty_amount": "साइट जरिवाना रकम",
     "company_penalty_amount": "कम्पनी स्वीकृत रकम",
@@ -3403,8 +3407,9 @@
     "guard_required": "कृपया एउटा कर्मचारी छान्नुहोस्।",
     "amount_greater_than_zero": "जरिवाना रकम ० भन्दा बढी हुनुपर्छ।",
     "salary_required": "जरिवाना कारबाही गर्नु अघि पहिले तलब विवरण थप्नुहोस्।",
-    "amount_exceeds_daily_salary": "जरिवाना रकम {{max}} (एक दिनको तलब) भन्दा बढी हुन सक्दैन।",
-    "max_one_day_salary": "अधिकतम: {{max}} (एक दिनको तलब)"
+    "amount_exceeds_daily_salary": "जरिवाना रकम {{max}} (कर्मचारीको मासिक तलब) भन्दा बढी हुन सक्दैन।",
+    "amount_exceeds_monthly_salary": "जरिवाना रकम कर्मचारीको मासिक तलब भन्दा बढी हुन सक्दैन ({{max}}).",
+    "max_one_day_salary": "अधिकतम: {{max}} (कर्मचारीको मासिक तलब)"
   },
   "communications": {
     "communications": "सञ्चार"

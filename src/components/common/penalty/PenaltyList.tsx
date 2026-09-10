@@ -184,6 +184,7 @@ const PenaltyList = ({ t, lng }: Props) => {
     const [approveComment, setApproveComment] = useState<string | null>(null);
     const [approveGuardId, setApproveGuardId] = useState<string | null>(null);
     const [approvePenaltyDate, setApprovePenaltyDate] = useState<string | null>(null);
+    const [approveEmployeeName, setApproveEmployeeName] = useState<string | null>(null);
 
 
     // ==========================================
@@ -295,6 +296,7 @@ const PenaltyList = ({ t, lng }: Props) => {
                 setApproveComment(null);
                 setApproveGuardId(null);
                 setApprovePenaltyDate(null);
+                setApproveEmployeeName(null);
             },
             onError: (error: any) => {
                 toast.error(error?.message || t("common.failed"));
@@ -322,13 +324,15 @@ const PenaltyList = ({ t, lng }: Props) => {
         companyPenaltyAmount: number | null,
         comments?: string | null,
         guardId?: string | null,
-        penaltyDate?: string | null
+        penaltyDate?: string | null,
+        employeeName?: string | null
     ) => {
         setApprovePenaltyId(id);
         setApproveAmount(companyPenaltyAmount);
         setApproveComment(comments ?? null);
         setApproveGuardId(guardId ?? null);
         setApprovePenaltyDate(penaltyDate ?? null);
+        setApproveEmployeeName(employeeName ?? null);
         setApproveModalOpen(true);
     };
 
@@ -573,7 +577,8 @@ const PenaltyList = ({ t, lng }: Props) => {
                                                             row.original.sitePenaltyAmount,
                                                             row.original.comments,
                                                             resolveEntityId(row.original.guardId),
-                                                            row.original.date || row.original.createdAt
+                                                            row.original.date || row.original.createdAt,
+                                                            row.original.guardName
                                                         )
                                                     }
                                                 >
@@ -799,10 +804,12 @@ const PenaltyList = ({ t, lng }: Props) => {
                     setApproveComment(null);
                     setApproveGuardId(null);
                     setApprovePenaltyDate(null);
+                    setApproveEmployeeName(null);
                 }}
                 sitePenaltyAmount={approveAmount ?? 0}
                 siteComment={approveComment}
                 defaultCompanyPenaltyAmount={approveAmount != null ? approveAmount : null}
+                employeeName={approveEmployeeName}
                 guardId={approveGuardId}
                 penaltyDate={approvePenaltyDate}
                 companyTimezone={companyTimezone}
