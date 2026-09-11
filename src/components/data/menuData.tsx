@@ -325,6 +325,12 @@ export function useMenuList(pathname: string): Group[] {
   const cmpPenaltyList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("penalty_list"));
+  const cmpAssetList =
+    [UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("asset_list"));
+  const cmpAssetCategoryList =
+    [UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("asset_category_list"));
   const cmpMissedSelfieList =
     [UserType.COMPANY /*, UserType.SITES */].includes(adminData.userType) || // TODO: Uncomment SITES when site side is enabled
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("missed_selfie_list"));
@@ -858,6 +864,42 @@ export function useMenuList(pathname: string): Group[] {
               icon: <Banknote className="size-5" />,
               badgeCount: pendingPenaltiesMenuCount,
               submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
+    ...(cmpAssetList || cmpAssetCategoryList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: cmpAssetList ? `${webUser}/assets/list` : `${webUser}/assets/categories`,
+              label: t("asset.assets") || "Assets",
+              active: pathname.includes("assets"),
+              icon: <Package className="size-5" />,
+              submenus: [
+                ...(cmpAssetList
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/assets/list`,
+                      label: t("asset.assets") || "Assets",
+                      active: pathname.includes("assets/list") || pathname.includes("assets/details"),
+                    },
+                  ]
+                  : []),
+                ...(cmpAssetCategoryList
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/assets/categories`,
+                      label: t("asset_category.categories") || "Categories",
+                      active: pathname.includes("assets/categories"),
+                    },
+                  ]
+                  : []),
+              ],
             },
           ],
         },
@@ -1609,6 +1651,18 @@ export function useMenuList(pathname: string): Group[] {
               active: pathname.includes("penalties"),
               icon: <Banknote className="size-5" />,
               badgeCount: pendingPenaltiesMenuCount,
+              submenus: [],
+            },
+          ],
+        },
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/assets/list`,
+              label: t("asset.assets") || "Assets",
+              active: pathname.includes("assets"),
+              icon: <Package className="size-5" />,
               submenus: [],
             },
           ],

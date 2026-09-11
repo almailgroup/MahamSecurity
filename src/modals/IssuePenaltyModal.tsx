@@ -340,7 +340,7 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
                 if (!v) handleClose();
             }}
         >
-            <DialogContent className="max-w-md">
+            <DialogContent className="max-w-md overflow-hidden">
                 <DialogHeader>
                     <DialogTitle>
                         {scheduledTaskId
@@ -348,9 +348,9 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
                             : t("penalty.issue_penalty")}
                     </DialogTitle>
                 </DialogHeader>
-                <div className="dialog-body">
-                    <FormikProvider value={formik}>
-                        <form onSubmit={handleSubmit} className="flex flex-col">
+                <FormikProvider value={formik}>
+                    <form onSubmit={handleSubmit} className="flex min-h-0 flex-col">
+                        <div className="dialog-body min-h-0 max-h-[70vh] overflow-y-auto">
                             <div className="px-6 pt-4 pb-4 space-y-4">
                                 {guardData?._id ? (
                                     <div>
@@ -550,18 +550,18 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
                                     </div>
                                 )}
                             </div>
-                            <DialogFooter className="px-6 pb-4">
-                                <Button type="submit" disabled={btnLoading} className="w-full">
-                                    {btnLoading ? (
-                                        <Loader className="w-4 h-4 animate-spin" />
-                                    ) : (
-                                        t("penalty.submit")
-                                    )}
-                                </Button>
-                            </DialogFooter>
-                        </form>
-                    </FormikProvider>
-                </div>
+                        </div>
+                        <DialogFooter className="px-6 pb-4">
+                            <Button type="submit" disabled={btnLoading} className="w-full">
+                                {btnLoading ? (
+                                    <Loader className="w-4 h-4 animate-spin" />
+                                ) : (
+                                    t("penalty.submit")
+                                )}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </FormikProvider>
             </DialogContent>
         </Dialog>
     );

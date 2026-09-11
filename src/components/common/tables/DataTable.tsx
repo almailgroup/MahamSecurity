@@ -230,7 +230,7 @@ export function DataTable<TData, TValue>({
                                 </div>
                                 {/* Right side: Action buttons */}
                                 {headerActions && (
-                                    <div className="flex items-center gap-2 shrink-0">
+                                    <div className="flex items-center gap-2 shrink-0 ms-auto">
                                         {headerActions}
                                     </div>
                                 )}

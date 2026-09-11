@@ -3503,6 +3503,39 @@ export const rejectPenaltyValidationSchema = (t: any) =>
          .min(1, { message: t("penalty.reject_reason_required") }),
    });
 
+export const createAssetValidationSchema = (t: any) =>
+   z.object({
+      name: z.string().trim().min(2, { message: t("asset.name_min") }),
+      assetTag: z.string().trim().min(1, { message: t("asset.asset_tag_required") }),
+      serialNumber: z.string().trim().optional().nullable(),
+      category: z.string().min(1, { message: t("asset.category_required") }),
+      condition: z.number({ invalid_type_error: t("asset.condition_required") }),
+      description: z.string().trim().optional().nullable(),
+   });
+
+export const assetCategoryValidationSchema = (t: any) =>
+   z.object({
+      title: z
+         .string({ required_error: t("asset_category.name_required") })
+         .trim()
+         .min(2, { message: t("asset_category.name_min") })
+         .max(50, { message: t("asset_category.name_max") })
+         .regex(/^[\p{L}\p{N} .\-_]+$/u, { message: t("asset_category.name_format") }),
+   });
+
+export const assignAssetsValidationSchema = (t: any) =>
+   z.object({
+      toUserId: z.string().min(1, { message: t("asset.recipient_required") }),
+      assetIds: z.array(z.string()).min(1, { message: t("asset.assets_required") }),
+      notes: z.string().optional().nullable(),
+   });
+
+export const reassignGuardValidationSchema = (t: any) =>
+   z.object({
+      toGuardId: z.string().min(1, { message: t("asset.to_guard_required") }),
+      notes: z.string().optional().nullable(),
+   });
+
 export const sendNotificationValidationSchema = (t: any, options?: { isAdmin?: boolean; isCompanyActor?: boolean }) => {
    const contentSchema = z.object({
       title: z.string().trim().optional().default(""),

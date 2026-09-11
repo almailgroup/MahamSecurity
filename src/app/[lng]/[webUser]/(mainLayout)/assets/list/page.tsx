@@ -1,0 +1,18 @@
+"use client";
+
+import AssetsList from "@/components/common/assets/AssetsList";
+import { ContentLayout } from "@/components/layout/contentLayout";
+import { useTranslation } from "@/i18n/client";
+import { useParams } from "next/navigation";
+
+export default function AssetsListPage() {
+    const params = useParams() as { lng: string };
+    const { lng } = params;
+    const { t } = useTranslation(lng);
+
+    return (
+        <ContentLayout title={t("asset.assets")}>
+            <AssetsList t={t} lng={lng} />
+        </ContentLayout>
+    );
+}

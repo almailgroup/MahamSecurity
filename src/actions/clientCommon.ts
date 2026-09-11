@@ -251,3 +251,58 @@ export enum ExportFormat {
   EXCEL = 1,
   PDF = 2,
 }
+
+export enum AssetCategory {
+  UNIFORM = 1,
+  EQUIPMENT = 2,
+  DEVICE = 3,
+  VEHICLE = 4,
+  OTHER = 5,
+}
+
+export enum AssetCondition {
+  GOOD = 1,
+  FAIR = 2,
+  DAMAGED = 3,
+  LOST = 4,
+}
+
+export enum AssetStatus {
+  AVAILABLE = 1,
+  PENDING_HANDOVER = 2,
+  WITH_SUPERVISOR = 3,
+  WITH_GUARD = 4,
+}
+
+export enum AssetAssignmentLevel {
+  COMPANY_TO_SUPERVISOR = 1,
+  SUPERVISOR_TO_GUARD = 2,
+}
+
+export enum AssetAssignmentBatchStatus {
+  PENDING_HANDOVER = 1,
+  ACTIVE = 2,
+  PARTIALLY_RETURNED = 3,
+  RETURNED = 4,
+  CANCELLED = 5,
+}
+
+export enum AssetAssignmentLineStatus {
+  PENDING_HANDOVER = 1,
+  ACTIVE = 2,
+  RETURNED = 3,
+  CANCELLED = 4,
+}
+
+export enum AssetAssignmentAction {
+  CREATED = "CREATED",
+  UPDATED = "UPDATED",
+  DEACTIVATED = "DEACTIVATED",
+  ACTIVATED = "ACTIVATED",
+  DELETED = "DELETED",
+  ASSIGN = "ASSIGN",
+  HANDOVER = "HANDOVER",
+  RETURN = "RETURN",
+  CANCEL = "CANCEL",
+  REASSIGN = "REASSIGN",
+}

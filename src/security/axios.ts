@@ -339,6 +339,21 @@ const ADMIN_API_URL = {
    getPenaltyById: path(BASE_URL, "/penalties"),
    reviewPenalty: path(BASE_URL, "/penalties"),
 
+   createAsset: path(BASE_URL, "/assets"),
+   getAssets: path(BASE_URL, "/assets"),
+   getAssetHolders: path(BASE_URL, "/assets/holders"),
+   getAssetById: path(BASE_URL, "/assets"),
+   updateAsset: path(BASE_URL, "/assets"),
+   updateAssetStatus: path(BASE_URL, "/assets"),
+   deleteAsset: path(BASE_URL, "/assets"),
+   createAssetAssignment: path(BASE_URL, "/assets/assignments"),
+   assetAssignmentAction: path(BASE_URL, "/assets/assignments"),
+   reassignAssetGuard: path(BASE_URL, "/assets"),
+   getAssetCategories: path(BASE_URL, "/assets/categories"),
+   createAssetCategory: path(BASE_URL, "/assets/categories"),
+   updateAssetCategory: path(BASE_URL, "/assets/categories"),
+   updateAssetCategoryStatus: path(BASE_URL, "/assets/categories/status"),
+
    // Incident Report Module
    listIncidentReports: path(BASE_URL, "/incident-report/list-incident-reports"),
    exportIncidentReports: path(BASE_URL, "/incident-report/export-incident-reports"),
