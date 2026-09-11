@@ -69,6 +69,11 @@ const modelConstants = {
   SelfieReminderRequestModel: "SelfieReminderRequest",
   SendEmailModel: "SendEmail",
   IncidentAssignmentHistoryModel: "IncidentAssignmentHistory",
+  AssetModel: "Asset",
+  AssetCategoryModel: "AssetCategory",
+  AssetAssignmentBatchModel: "AssetAssignmentBatch",
+  AssetAssignmentLineModel: "AssetAssignmentLine",
+  AssetAssignmentHistoryModel: "AssetAssignmentHistory",
 };
 
 export default { modelConstants };
