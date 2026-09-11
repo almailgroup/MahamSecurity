@@ -224,12 +224,12 @@ const AssetsList = ({ t, lng }: Props) => {
         cell: ({ row }) => {
           const asset = row.original;
           return (
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="flex flex-nowrap items-center justify-end gap-1 min-w-max">
               {canView && (
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button size="icon-sm" variant="ghost" onClick={() => navigateTo(`assets/details?id=${asset._id}`)}>
+                      <Button size="icon-sm" variant="lightSecondary" onClick={() => navigateTo(`assets/details?id=${asset._id}`)}>
                         <Eye className="size-4" />
                       </Button>
                     </TooltipTrigger>

@@ -141,13 +141,16 @@ const AssetActionButtons = ({
     label: string,
     onClick: () => void,
     icon: ReactNode,
-    extra?: { variant?: "outline" | "danger" | "default" | "ghost"; className?: string }
+    extra?: {
+      variant?: "outline" | "danger" | "default" | "ghost" | "lightPrimary" | "lightSuccess" | "lightDanger" | "lightWarning" | "lightSecondary";
+      className?: string;
+    }
   ) => {
     const button = (
       <Button
         size={iconOnly ? "icon-sm" : "sm"}
         type="button"
-        variant={iconOnly ? "ghost" : extra?.variant || "outline"}
+        variant={iconOnly ? extra?.variant || "lightPrimary" : extra?.variant || "outline"}
         className={extra?.className}
         onClick={onClick}
       >
@@ -165,17 +168,17 @@ const AssetActionButtons = ({
   };
 
   const buttons = (
-    <div className="flex flex-wrap items-center gap-1">
+    <div className={`flex items-center gap-1 ${iconOnly ? "flex-nowrap" : "flex-wrap"}`}>
       {canUpdate &&
-        renderButton(t("common.edit"), () => confirmThen(t("asset.edit_confirm_title"), t("asset.edit_confirm_text"), onEdit), <Pencil className="size-4" />)}
+        renderButton(t("common.edit"), onEdit, <Pencil className="size-4" />)}
       {canAssign &&
         asset.status === AssetStatus.AVAILABLE &&
         asset.isActive === 1 &&
         renderButton(
           t("asset.assign"),
-          () => confirmThen(t("asset.assign_confirm_title"), t("asset.assign_confirm_text"), onAssign),
+          onAssign,
           <UserPlus className="size-4" />,
-          { variant: "default" }
+          { variant: iconOnly ? "lightPrimary" : "default" }
         )}
       {isPendingHandover &&
         renderButton(
@@ -188,7 +191,7 @@ const AssetActionButtons = ({
               t("asset.success_handover")
             ),
           <Check className="size-4" />,
-          { variant: "default" }
+          { variant: iconOnly ? "lightSuccess" : "default" }
         )}
       {isPendingHandover &&
         renderButton(
@@ -200,7 +203,8 @@ const AssetActionButtons = ({
               () => cancelAssetAssignmentApi(assignment.batchId),
               t("asset.success_cancelled")
             ),
-          <X className="size-4" />
+          <X className="size-4" />,
+          { variant: iconOnly ? "lightDanger" : "outline" }
         )}
       {canReturn &&
         renderButton(
@@ -212,14 +216,16 @@ const AssetActionButtons = ({
               () => returnAssetAssignmentApi(assignment.batchId),
               t("asset.success_returned")
             ),
-          <Undo2 className="size-4" />
+          <Undo2 className="size-4" />,
+          { variant: iconOnly ? "lightWarning" : "outline" }
         )}
       {canReassign &&
         asset.status === AssetStatus.WITH_GUARD &&
         renderButton(
           t("asset.reassign_guard"),
           () => confirmThen(t("asset.reassign_confirm_title"), t("asset.reassign_confirm_text"), onReassign),
-          <Repeat2 className="size-4" />
+          <Repeat2 className="size-4" />,
+          { variant: iconOnly ? "lightSecondary" : "outline" }
         )}
       {showStatusToggle &&
         canToggleStatus &&
@@ -249,8 +255,8 @@ const AssetActionButtons = ({
               t("asset.success_deleted"),
               onDeleted
             ),
-          <Trash2 className={`size-4 ${iconOnly ? "text-destructive" : ""}`} />,
-          { variant: "danger" }
+          <Trash2 className="size-4" />,
+          { variant: iconOnly ? "lightDanger" : "danger" }
         )}
     </div>
   );

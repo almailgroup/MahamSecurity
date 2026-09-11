@@ -258,7 +258,10 @@ export function DataTable<TData, TValue>({
                                     {table.getHeaderGroups().map((headerGroup) => (
                                         <TR key={headerGroup.id} className="dark:border-primary/50">
                                             {headerGroup.headers.map((header) => (
-                                                <TH key={header.id}>
+                                                <TH
+                                                    key={header.id}
+                                                    className={header.column.id === "actions" ? "sticky right-0 z-10 bg-card" : undefined}
+                                                >
                                                     {header.isPlaceholder
                                                         ? null
                                                         : flexRender(header.column.columnDef.header, header.getContext())}
@@ -279,7 +282,7 @@ export function DataTable<TData, TValue>({
                                                         key={cell.id}
                                                         className={cn(
                                                             TABLE_TRUNCATED_TD_CLASS,
-                                                            cell.id.includes("_actions") ? "text-end" : "text-start"
+                                                            cell.id.includes("_actions") ? "text-end sticky right-0 z-10 bg-card" : "text-start"
                                                         )}
                                                     >
                                                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
