@@ -381,6 +381,53 @@ export function userName(user: any) {
   return null;
 }
 
+export async function loadActiveAssignments(assetIds: ObjectIdLike[]) {
+  const ids = assetIds
+    .filter(Boolean)
+    .map((id) => new mongoose.Types.ObjectId(String(id)));
+  if (!ids.length) return new Map<string, any>();
+
+  const lines = await AssetAssignmentLine.find({
+    assetId: { $in: ids },
+    status: {
+      $in: [AssetAssignmentLineStatus.PENDING_HANDOVER, AssetAssignmentLineStatus.ACTIVE],
+    },
+  })
+    .sort({ createdAt: -1 })
+    .lean();
+
+  const latestByAsset = new Map<string, any>();
+  for (const line of lines) {
+    const key = String(line.assetId);
+    if (!latestByAsset.has(key)) latestByAsset.set(key, line);
+  }
+
+  const batchIds = [...new Set([...latestByAsset.values()].map((line) => String(line.batchId)))];
+  const batches = await AssetAssignmentBatch.find({
+    _id: { $in: batchIds },
+    isDeleted: 0,
+  }).lean();
+  const batchById = new Map(batches.map((batch) => [String(batch._id), batch]));
+
+  const result = new Map<string, any>();
+  for (const [assetId, line] of latestByAsset) {
+    const batch = batchById.get(String(line.batchId));
+    if (!batch) continue;
+    result.set(assetId, {
+      batchId: batch._id,
+      lineId: line._id,
+      level: batch.level,
+      batchStatus: batch.status,
+      lineStatus: line.status,
+      fromUserId: batch.fromUserId,
+      toUserId: batch.toUserId,
+      toSiteId: batch.toSiteId,
+      notes: batch.notes,
+    });
+  }
+  return result;
+}
+
 export function formatAssetDoc(asset: any) {
   const supervisor = asset.currentSupervisorId;
   const guard = asset.currentGuardId;

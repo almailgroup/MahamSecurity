@@ -30,6 +30,7 @@ import {
   getGuardProfile,
   getSiteGuardUserIds,
   holderSnapshot,
+  loadActiveAssignments,
   normalizeAssetPhotos,
   ObjectIdLike,
   refreshBatchStatus,
@@ -396,11 +397,18 @@ export const getAssets = async (req: Request, res: Response) => {
       Asset.countDocuments(query),
     ]);
 
+    const formatted = rows.map(formatAssetDoc);
+    const assignments = await loadActiveAssignments(formatted.map((row: any) => row._id));
+    const data = formatted.map((row: any) => ({
+      ...row,
+      activeAssignment: assignments.get(String(row._id)) || null,
+    }));
+
     return preparePaginationResponse(
       StatusCodes.OK,
       req,
       res,
-      rows.map(formatAssetDoc),
+      data,
       { total, page, limit }
     );
   } catch (error: any) {
@@ -434,33 +442,8 @@ export const getAssetById = async (req: Request, res: Response) => {
       .limit(30)
       .lean();
 
-    const activeLine = await AssetAssignmentLine.findOne({
-      assetId: asset._id,
-      status: {
-        $in: [AssetAssignmentLineStatus.PENDING_HANDOVER, AssetAssignmentLineStatus.ACTIVE],
-      },
-    }).sort({ createdAt: -1 });
-
-    let activeAssignment = null;
-    if (activeLine) {
-      const batch = await AssetAssignmentBatch.findOne({
-        _id: activeLine.batchId,
-        isDeleted: 0,
-      }).lean();
-      if (batch) {
-        activeAssignment = {
-          batchId: batch._id,
-          lineId: activeLine._id,
-          level: batch.level,
-          batchStatus: batch.status,
-          lineStatus: activeLine.status,
-          fromUserId: batch.fromUserId,
-          toUserId: batch.toUserId,
-          toSiteId: batch.toSiteId,
-          notes: batch.notes,
-        };
-      }
-    }
+    const assignments = await loadActiveAssignments([asset._id]);
+    const activeAssignment = assignments.get(String(asset._id)) || null;
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, "asset.details_retrieved", {
       ...formatAssetDoc(populated),
