@@ -59,6 +59,7 @@ const modelConstants = {
   RoleTemplateModel: "RoleTemplate",
   PolicyTemplateModel: "PolicyTemplate",
   IncidentReportModel: "IncidentReport",
+  IncidentTypeModel: "IncidentType",
   ManualEntryRequestModel: "ManualEntryRequest",
   PayrollHistoryModel: "PayrollHistory",
   AccountDeleteRequestModel: "AccountDeleteRequest",

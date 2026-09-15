@@ -26,6 +26,7 @@ export interface incidentReportModelDoc {
     createdById?: mongoose.Schema.Types.ObjectId;
     subject: string;
     description: string;
+    incidentTypeId: mongoose.Types.ObjectId;
     document?: IncidentDocument[] | null;
     address: {
         fullAddress: string;
@@ -111,6 +112,12 @@ const incidentReportSchema = new Schema<incidentReportModelDoc>(
         },
         subject: { type: String, required: true, trim: true },
         description: { type: String, required: true, trim: true },
+        incidentTypeId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.IncidentTypeModel,
+            required: false,
+            index: true,
+        },
         document: {
             type: [incidentDocumentSchema],
             default: [],

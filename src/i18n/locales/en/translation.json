@@ -2055,8 +2055,28 @@
       "status_open": "Open",
       "status_under_investigation": "Under Investigation",
       "status_close": "Closed",
-      "status_unknown": "Unknown"
-    }
+      "status_unknown": "Unknown",
+      "incident_type": "Incident Type"
+    },
+    "type_required": "Incident type is required.",
+    "type_invalid": "Invalid incident type.",
+    "type_not_found": "Incident type not found or inactive."
+  },
+  "incident_type": {
+    "title_required": "Incident type name is required.",
+    "title_min": "Incident type name must be at least 2 characters.",
+    "title_max": "Incident type name cannot exceed 50 characters.",
+    "title_format": "Incident type name may only contain letters, numbers, spaces, and . - _",
+    "already_exists": "This incident type already exists.",
+    "id_required": "Incident type ID is required.",
+    "id_invalid": "Invalid incident type ID.",
+    "created": "Incident type created successfully.",
+    "updated": "Incident type updated successfully.",
+    "not_found": "Incident type not found.",
+    "in_use": "Cannot deactivate this type because it is used by an incident report.",
+    "activated": "Incident type activated successfully.",
+    "deactivated": "Incident type deactivated successfully.",
+    "list_retrieved": "Incident types retrieved successfully."
   },
   "news": {
     "News_created": "News created successfully.",

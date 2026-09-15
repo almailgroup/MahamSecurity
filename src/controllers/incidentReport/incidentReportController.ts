@@ -7,6 +7,7 @@ import { launchPuppeteerBrowser } from "../../utils/helper/puppeteerHelper";
 import moment from "moment-timezone";
 import { IncidentReport } from "../../models/incidentReportModel";
 import { IncidentAssignmentHistory } from "../../models/incidentAssignmentHistoryModel";
+import "../../models/incidentTypeModel";
 import { Document as IncidentDocumentModel, UserDocumentType } from "../../models/documentModel";
 import { UserPayload } from "../../utils/interface/user";
 import { IncidentActionStatus, IncidentAssignmentAction, NotificationType, UserType, ExportFormat } from "../../utils/enum";
@@ -479,6 +480,7 @@ export const createIncidentReport = async (req: Request, res: Response) => {
             subject,
             description,
             address,
+            incidentTypeId,
         } = req.body;
 
         // Accept both "document" and "documents" keys from frontend
@@ -552,6 +554,7 @@ export const createIncidentReport = async (req: Request, res: Response) => {
             createdById: userId,
             subject: subject?.trim(),
             description: description?.trim(),
+            incidentTypeId: new Types.ObjectId(incidentTypeId),
             address: cleanAddress,
             location: finalLocation,
             isDeleted: 0,
@@ -640,6 +643,7 @@ export const updateIncidentReport = async (req: Request, res: Response) => {
             subject,
             description,
             address,
+            incidentTypeId,
         } = req.body;
 
         // Accept both "document" and "documents" keys from frontend
@@ -704,6 +708,9 @@ export const updateIncidentReport = async (req: Request, res: Response) => {
         const updateData: any = {};
         if (subject !== undefined) updateData.subject = subject.trim();
         if (description !== undefined) updateData.description = description.trim();
+        if (incidentTypeId !== undefined) {
+            updateData.incidentTypeId = new Types.ObjectId(incidentTypeId);
+        }
 
         if (address !== undefined) {
             const cleanAddress = { ...address };
@@ -1015,6 +1022,10 @@ export const listIncidentReports = async (req: Request, res: Response) => {
                     path: "guardId",
                     select: "name email companyName userType",
                 })
+                .populate({
+                    path: "incidentTypeId",
+                    select: "title isActive",
+                })
                 .sort({ createdAt: -1 })
                 .skip(skip)
                 .limit(limit)
@@ -1128,6 +1139,10 @@ export const getIncidentReportDetails = async (req: Request, res: Response) => {
             .populate({
                 path: "guardId",
                 select: "name email companyName userType",
+            })
+            .populate({
+                path: "incidentTypeId",
+                select: "title isActive",
             })
             .lean();
 
@@ -1256,6 +1271,10 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
                 path: "guardId",
                 select: "name email companyName userType",
             })
+            .populate({
+                path: "incidentTypeId",
+                select: "title",
+            })
             .sort({ createdAt: -1 })
             .lean() as any;
 
@@ -1316,6 +1335,7 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
             generatedOn: t("incident.export.report_generated_on"),
             subject: t("incident.export.subject"),
             description: t("incident.export.description"),
+            incidentType: t("incident.export.incident_type"),
             creatorType: t("incident.export.creator_type"),
             guardName: t("incident.export.guard_name"),
             siteName: t("incident.export.site_name"),
@@ -1348,7 +1368,7 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
             subtitleRow.getCell(3).value = `${reportTitle} ${formattedDateRange} - ${labels.generatedOn} ${generatedAtStr}`;
             subtitleRow.getCell(3).font = { size: 10 };
 
-            let totalCols = 5;
+            let totalCols = 6;
             if (showGuardNameCol) totalCols++;
             if (showSiteNameCol) totalCols++;
             if (showSiteStatusCol) totalCols++;
@@ -1363,6 +1383,7 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
             const headers = [
                 "#",
                 labels.subject,
+                labels.incidentType,
                 labels.description,
             ];
             if (showGuardNameCol) {
@@ -1392,6 +1413,7 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
             let colIdx = 1;
             sheet.getColumn(colIdx++).width = 6;   // #
             sheet.getColumn(colIdx++).width = 25;  // Subject
+            sheet.getColumn(colIdx++).width = 18;  // Incident Type
             sheet.getColumn(colIdx++).width = 35;  // Description
             if (showGuardNameCol) {
                 sheet.getColumn(colIdx++).width = 20;  // Guard Name
@@ -1420,6 +1442,7 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
                 const rowData = [
                     localizeDigitString(String(rowIdx++), lng),
                     r.subject || "-",
+                    (r.incidentTypeId as any)?.title || "-",
                     r.description || "-",
                 ];
                 if (showGuardNameCol) {
@@ -1454,6 +1477,7 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
                 return {
                     rowNumber: localizeDigitString(String(idx + 1), lng),
                     subject: r.subject || "-",
+                    incidentType: (r.incidentTypeId as any)?.title || "-",
                     description: r.description || "-",
                     guardName: (r.guardId as any)?.name || "-",
                     siteName: (r.siteId as any)?.name || "-",

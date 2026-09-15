@@ -5,7 +5,6 @@ import { throwError } from "../../utils/handler/errorHandler";
 import { StatusCodes } from "http-status-codes";
 import { UserPayload } from "../../utils/interface/user";
 import { UserType } from "../../utils/enum";
-import { ensureAssetPermissions } from "../../utils/helper/assetHelper";
 
 async function addPermission(req: Request, res: Response) {
     try {
@@ -84,7 +83,6 @@ async function listPermission(req: Request, res: Response) {
         }
         if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
             type = 2;
-            await ensureAssetPermissions();
         }
 
         const lang: any = req.headers.lang || "en";

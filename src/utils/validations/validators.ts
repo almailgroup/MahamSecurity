@@ -46,6 +46,7 @@ import policyTemplateValidator from "./policyTemplate/policyTemplateValidator";
 import policyValidator from "./policy/policyValidator";
 import assetValidator from "./asset/assetValidator";
 import assetCategoryValidator from "./asset/assetCategoryValidator";
+import incidentTypeValidator from "./incidentType/incidentTypeValidator";
 
 export default {
   // Policy template validator
@@ -249,4 +250,6 @@ export default {
   reassignGuardValidator: assetValidator.reassignGuardValidator,
   createAssetCategoryValidator: assetCategoryValidator.createAssetCategoryValidator,
   updateAssetCategoryValidator: assetCategoryValidator.updateAssetCategoryValidator,
+  createIncidentTypeValidator: incidentTypeValidator.createIncidentTypeValidator,
+  updateIncidentTypeValidator: incidentTypeValidator.updateIncidentTypeValidator,
 };
