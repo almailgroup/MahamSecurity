@@ -454,14 +454,13 @@ export enum AssetCondition {
 
 export enum AssetStatus {
   AVAILABLE = 1,
-  PENDING_HANDOVER = 2,
-  WITH_SUPERVISOR = 3,
+  WITH_SITE = 3,
   WITH_GUARD = 4,
 }
 
 export enum AssetAssignmentLevel {
-  COMPANY_TO_SUPERVISOR = 1,
-  SUPERVISOR_TO_GUARD = 2,
+  COMPANY_TO_SITE = 1,
+  SITE_TO_GUARD = 2,
 }
 
 export enum AssetAssignmentBatchStatus {

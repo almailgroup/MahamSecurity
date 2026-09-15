@@ -6,14 +6,11 @@ import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 import {
-  cancelAssignment,
   createAsset,
   createAssignment,
   deleteAsset,
   getAssetById,
   getAssets,
-  handoverAssignment,
-  lookupAssetHolders,
   reassignGuard,
   returnAssignment,
   updateAsset,
@@ -88,15 +85,6 @@ const assetRoutesArray: RouteProps[] = [
     ],
   },
   {
-    method: "get",
-    path: "/holders",
-    handler: lookupAssetHolders,
-    middleware: [
-      JwtAuth(companySupervisorSite),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["asset_list", "asset_assign"] }, true),
-    ],
-  },
-  {
     method: "post",
     path: "/assignments",
     handler: createAssignment,
@@ -108,28 +96,8 @@ const assetRoutesArray: RouteProps[] = [
   },
   {
     method: "post",
-    path: "/assignments/:batchId/handover",
-    handler: handoverAssignment,
-    validation: validation("assignmentActionValidator"),
-    middleware: [
-      JwtAuth(companySupervisorSite),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["asset_assign"] }),
-    ],
-  },
-  {
-    method: "post",
     path: "/assignments/:batchId/return",
     handler: returnAssignment,
-    validation: validation("assignmentActionValidator"),
-    middleware: [
-      JwtAuth(companySupervisorSite),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["asset_assign"] }),
-    ],
-  },
-  {
-    method: "post",
-    path: "/assignments/:batchId/cancel",
-    handler: cancelAssignment,
     validation: validation("assignmentActionValidator"),
     middleware: [
       JwtAuth(companySupervisorSite),

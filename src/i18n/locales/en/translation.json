@@ -1,4 +1,4 @@
-﻿{
+{
   "app": {
     "connection_established": "BOOM..APP WORKING ON PORT: {{port}}",
     "failure_connection": "Oops, somehow the temporary app connection stopped."
@@ -2186,9 +2186,15 @@
   "asset": {
     "name_required": "Asset name is required.",
     "name_min": "Asset name must be at least 2 characters.",
-    "asset_tag_required": "Asset tag is required.",
-    "asset_tag_exists": "Asset tag already exists for this company.",
+    "name_max": "Asset name cannot exceed 50 characters.",
+    "name_format": "Asset name may only contain letters, numbers, spaces, and . - _",
+    "serial_required": "Serial number is required.",
+    "serial_min": "Serial number must be at least 2 characters.",
+    "serial_max": "Serial number cannot exceed 50 characters.",
+    "serial_format": "Serial number may only contain letters, numbers, and . - _ /",
     "serial_exists": "This serial number is already used. Each serial number can be used only once.",
+    "description_max": "Description cannot exceed 255 characters.",
+    "notes_max": "Notes cannot exceed 255 characters.",
     "category_invalid": "Invalid asset category.",
     "category_required": "Asset category is required.",
     "category_title_required": "Category name is required.",
@@ -2227,6 +2233,8 @@
     "level_invalid": "Invalid assignment level.",
     "to_user_required": "Assignment recipient is required.",
     "to_user_invalid": "Invalid recipient.",
+    "to_site_required": "Site is required.",
+    "site_not_found": "Site not found.",
     "asset_ids_required": "Select at least one asset.",
     "asset_ids_invalid": "One or more assets are invalid.",
     "supervisor_not_found": "Supervisor not found.",
@@ -2235,6 +2243,9 @@
     "guard_no_site": "Employee is not assigned to any site.",
     "assets_inactive": "Inactive assets cannot be assigned. Please activate the asset first.",
     "assets_not_available": "One or more assets are not available for this assignment.",
+    "assets_not_with_site": "One or more assets are not currently at a site.",
+    "assets_not_at_site": "One or more assets are not at the employee's site.",
+    "already_assigned_to_employee": "This asset is already assigned to an employee. Refresh the list and ask the site to return it first.",
     "assets_not_with_supervisor": "One or more assets are not currently with a supervisor.",
     "mixed_supervisors": "All selected assets must be held by the same supervisor.",
     "assigned": "Assets assigned successfully.",

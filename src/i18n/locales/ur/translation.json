@@ -1,4 +1,4 @@
-﻿{
+{
   "app": {
     "connection_established": "BOOM..APP پورٹ پر کام کر رہی ہے:{{port}}",
     "failure_connection": "افوہ، کسی طرح عارضی ایپ کنکشن رک گیا۔"
@@ -193,9 +193,9 @@
     "title_max": "عنوان 100 حروف سے زیادہ نہیں ہونا چاہیے",
     "lang_required": "زبان درکار ہے۔",
     "lang_invalid": "منتخب زبان درست نہیں ہے۔",
-    "contents_required": "Notification content is required.",
-    "contents_en_required": "English title and description are required.",
-    "contents_all_languages_required": "Title and description are required for all languages.",
+    "contents_required": "کم از کم ایک زبان کے لیے اطلاع کا مواد درکار ہے۔",
+    "contents_en_required": "انگریزی عنوان اور تفصیل درکار ہیں (فالبیک کے طور پر استعمال)۔",
+    "contents_all_languages_required": "تمام زبانوں کے لیے عنوان اور تفصیل درکار ہیں۔",
     "target_type_required": "بھیجنے کا ہدف درکار ہے۔",
     "target_type_invalid": "بھیجنے کا ہدف درست نہیں ہے۔",
     "role_ids_required": "براہ کرم کم از کم ایک کردار منتخب کریں۔",
@@ -741,8 +741,8 @@
     "Invalid_profile_image_path": "غلط پروفائل تصویر کا راستہ۔",
     "No_face_detected_in_profile_image": "پروفائل تصویر میں چہرہ نہیں ملا۔ واضح سامنے کی تصویر اپ لوڈ کریں۔",
     "Multiple_faces_detected_in_profile_image": "پروفائل کی تصویر میں ایک سے زیادہ چہرے پائے گئے۔ براہ کرم سامنے سے لی گئی واضح تصویر اپ لوڈ کریں۔",
-    "No_guards_found": "No employees found.",
-    "All_guards_permanently_deleted": "All employees permanently deleted.",
+    "No_guards_found": "کوئی ملازم نہیں ملا۔",
+    "All_guards_permanently_deleted": "تمام ملازمین مستقل طور پر حذف کر دیے گئے۔",
     "profile_update_already_pending": "ایک پروفائل اپ ڈیٹ کی درخواست پہلے ہی منظوری کے لیے زیر التواء ہے۔",
     "guard_profile_not_found": "ملازم کا پروفائل نہیں ملا۔",
     "default_site_required": "پروفائل اپ ڈیٹس کی درخواست کرنے کے لیے پہلے سے طے شدہ سائٹ تفویض درکار ہے۔",
@@ -835,7 +835,7 @@
   "send_notification": {
     "Notification_sent": "اطلاع کامیابی سے بھیج دی گئی۔",
     "No_recipients": "منتخب ہدف کے لیے کوئی وصول کنندہ نہیں ملا۔",
-    "No_content": "Notification title and description are missing.",
+    "No_content": "اطلاع کا عنوان اور تفصیل موجود نہیں۔",
     "Roles_fetched": "کردار کامیابی سے حاصل ہو گئے۔",
     "Sites_fetched": "سائٹس کامیابی سے حاصل ہو گئیں۔",
     "List_fetched": "بھیجی گئی اطلاعات کامیابی سے حاصل ہو گئیں۔",
@@ -844,13 +844,13 @@
     "Cannot_resend": "ہدف کی تفصیلات دستیاب نہ ہونے کی وجہ سے اس اطلاع کو دوبارہ نہیں بھیجا جا سکتا۔"
   },
   "send_email": {
-    "Email_sent": "Email sent successfully.",
-    "No_recipients": "No recipients found for the selected target.",
-    "No_content": "Email subject and description are missing.",
-    "Invalid_attachment": "Invalid attachment path.",
-    "Roles_fetched": "Roles fetched successfully.",
-    "Sites_fetched": "Sites fetched successfully.",
-    "List_fetched": "Sent emails fetched successfully."
+    "Email_sent": "ای میل کامیابی سے بھیج دی گئی۔",
+    "No_recipients": "منتخب ہدف کے لیے کوئی وصول کنندہ نہیں ملا۔",
+    "No_content": "ای میل کا موضوع اور تفصیل موجود نہیں۔",
+    "Invalid_attachment": "منسلکہ کا راستہ غلط ہے۔",
+    "Roles_fetched": "رول کامیابی سے حاصل ہو گئے۔",
+    "Sites_fetched": "سائٹس کامیابی سے حاصل ہو گئیں۔",
+    "List_fetched": "بھیجی گئی ای میلز کامیابی سے حاصل ہو گئیں۔"
   },
   "site": {
     "Site_created": "سائٹ کامیابی کے ساتھ بنائی گئی۔",
@@ -2186,9 +2186,15 @@
   "asset": {
     "name_required": "اثاثہ کا نام ضروری ہے۔",
     "name_min": "اثاثہ کا نام کم از کم 2 حروف کا ہونا چاہیے۔",
-    "asset_tag_required": "اثاثہ ٹیگ ضروری ہے۔",
-    "asset_tag_exists": "اس کمپنی کے لیے اثاثہ ٹیگ پہلے سے موجود ہے۔",
+    "name_max": "اثاثہ کا نام 50 حروف سے زیادہ نہیں ہو سکتا۔",
+    "name_format": "اثاثہ کے نام میں صرف حروف، اعداد، اسپیس اور . - _ ہو سکتے ہیں۔",
+    "serial_required": "سیریل نمبر ضروری ہے۔",
+    "serial_min": "سیریل نمبر کم از کم 2 حروف کا ہونا چاہیے۔",
+    "serial_max": "سیریل نمبر 50 حروف سے زیادہ نہیں ہو سکتا۔",
+    "serial_format": "سیریل نمبر میں صرف حروف، اعداد اور . - _ / ہو سکتے ہیں۔",
     "serial_exists": "یہ سیریل نمبر پہلے سے استعمال ہو چکا ہے۔ ہر سیریل نمبر صرف ایک بار استعمال ہو سکتا ہے۔",
+    "description_max": "تفصیل 255 حروف سے زیادہ نہیں ہو سکتی۔",
+    "notes_max": "نوٹس 255 حروف سے زیادہ نہیں ہو سکتے۔",
     "category_invalid": "اثاثہ کی قسم غلط ہے۔",
     "category_required": "اثاثہ کیٹیگری ضروری ہے۔",
     "category_title_required": "کیٹیگری کا نام ضروری ہے۔",
@@ -2227,6 +2233,8 @@
     "level_invalid": "تفویض کی سطح غلط ہے۔",
     "to_user_required": "تفویض وصول کنندہ ضروری ہے۔",
     "to_user_invalid": "وصول کنندہ غلط ہے۔",
+    "to_site_required": "سائٹ ضروری ہے۔",
+    "site_not_found": "سائٹ نہیں ملی۔",
     "asset_ids_required": "کم از کم ایک اثاثہ منتخب کریں۔",
     "asset_ids_invalid": "ایک یا زیادہ اثاثے غلط ہیں۔",
     "supervisor_not_found": "سپروائزر نہیں ملا۔",
@@ -2235,6 +2243,9 @@
     "guard_no_site": "ملازم کسی سائٹ پر تفویض نہیں ہے۔",
     "assets_inactive": "غیر فعال اثاثے تفویض نہیں کیے جا سکتے۔ براہ کرم پہلے اثاثہ فعال کریں۔",
     "assets_not_available": "ایک یا زیادہ اثاثے اس تفویض کے لیے دستیاب نہیں۔",
+    "assets_not_with_site": "ایک یا زیادہ اثاثے اس وقت سائٹ پر نہیں۔",
+    "assets_not_at_site": "ایک یا زیادہ اثاثے ملازم کی سائٹ پر نہیں۔",
+    "already_assigned_to_employee": "یہ اثاثہ پہلے سے ملازم کو تفویض ہے۔ فہرست ریفریش کریں اور پہلے سائٹ سے واپس کروائیں۔",
     "assets_not_with_supervisor": "ایک یا زیادہ اثاثے اس وقت سپروائزر کے پاس نہیں۔",
     "mixed_supervisors": "تمام منتخب اثاثے ایک ہی سپروائزر کے پاس ہونے چاہئیں۔",
     "assigned": "اثاثے کامیابی سے تفویض ہو گئے۔",

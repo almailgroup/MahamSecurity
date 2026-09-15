@@ -150,7 +150,7 @@ export function canUpdateAssetStatus(userType: number) {
 }
 
 export function canReassignGuard(userType: number) {
-  return [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType);
+  return userType === UserType.SITES;
 }
 
 export function normalizeAssetPhotos(photos: any[] | null | undefined) {
@@ -178,58 +178,48 @@ export function normalizeAssetPhotos(photos: any[] | null | undefined) {
 
 export async function assertUniqueAssetFields(params: {
   companyId: ObjectIdLike;
-  assetTag: string;
-  serialNumber?: string | null;
-  excludeId?: ObjectIdLike;
+  serialNumber: string;
+  excludeId?: unknown;
 }) {
   const companyId = new mongoose.Types.ObjectId(String(params.companyId));
-  const tagQuery: any = {
-    companyId,
-    isDeleted: 0,
-    assetTag: params.assetTag.trim(),
-  };
-  if (params.excludeId) tagQuery._id = { $ne: new mongoose.Types.ObjectId(String(params.excludeId)) };
-  const tagExists = await Asset.exists(tagQuery);
-  if (tagExists) {
-    throwError("asset.asset_tag_exists", StatusCodes.CONFLICT, { field: "assetTag" });
+  const serial = params.serialNumber.trim();
+  if (!serial) {
+    throwError("asset.serial_required", StatusCodes.BAD_REQUEST, { field: "serialNumber" });
   }
 
-  const serial = params.serialNumber?.trim();
-  if (serial) {
-    const serialQuery: any = {
-      companyId,
-      isDeleted: 0,
-      serialNumber: { $regex: `^${serial.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, $options: "i" },
-    };
-    if (params.excludeId) serialQuery._id = { $ne: new mongoose.Types.ObjectId(String(params.excludeId)) };
-    const serialExists = await Asset.exists(serialQuery);
-    if (serialExists) {
-      throwError("asset.serial_exists", StatusCodes.CONFLICT, { field: "serialNumber" });
-    }
+  const serialQuery: any = {
+    companyId,
+    isDeleted: 0,
+    serialNumber: { $regex: `^${serial.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, $options: "i" },
+  };
+  if (params.excludeId) serialQuery._id = { $ne: new mongoose.Types.ObjectId(String(params.excludeId)) };
+  const serialExists = await Asset.exists(serialQuery);
+  if (serialExists) {
+    throwError("asset.serial_exists", StatusCodes.CONFLICT, { field: "serialNumber" });
   }
 }
 
 export function holderSnapshot(asset: {
   status?: number | null;
-  currentSupervisorId?: ObjectIdLike | null;
-  currentGuardId?: ObjectIdLike | null;
-  currentSiteId?: ObjectIdLike | null;
+  currentSupervisorId?: unknown;
+  currentGuardId?: unknown;
+  currentSiteId?: unknown;
 }) {
   return {
     status: asset.status ?? null,
-    currentSupervisorId: asset.currentSupervisorId ?? null,
-    currentGuardId: asset.currentGuardId ?? null,
-    currentSiteId: asset.currentSiteId ?? null,
+    currentSupervisorId: (asset.currentSupervisorId ?? null) as ObjectIdLike | null,
+    currentGuardId: (asset.currentGuardId ?? null) as ObjectIdLike | null,
+    currentSiteId: (asset.currentSiteId ?? null) as ObjectIdLike | null,
   };
 }
 
 export async function applyAssetHolders(
-  assetId: ObjectIdLike,
+  assetId: unknown,
   holders: {
     status: AssetStatus;
-    currentSupervisorId?: ObjectIdLike | null;
-    currentGuardId?: ObjectIdLike | null;
-    currentSiteId?: ObjectIdLike | null;
+    currentSupervisorId?: unknown;
+    currentGuardId?: unknown;
+    currentSiteId?: unknown;
     condition?: number | null;
   }
 ) {
@@ -246,22 +236,22 @@ export async function applyAssetHolders(
 }
 
 export async function writeAssetHistory(params: {
-  assetId: ObjectIdLike;
-  actorId: ObjectIdLike;
+  assetId: unknown;
+  actorId: unknown;
   action: AssetAssignmentAction;
-  batchId?: ObjectIdLike | null;
-  lineId?: ObjectIdLike | null;
+  batchId?: unknown;
+  lineId?: unknown;
   from?: {
     status?: number | null;
-    currentSupervisorId?: ObjectIdLike | null;
-    currentGuardId?: ObjectIdLike | null;
-    currentSiteId?: ObjectIdLike | null;
+    currentSupervisorId?: unknown;
+    currentGuardId?: unknown;
+    currentSiteId?: unknown;
   };
   to?: {
     status?: number | null;
-    currentSupervisorId?: ObjectIdLike | null;
-    currentGuardId?: ObjectIdLike | null;
-    currentSiteId?: ObjectIdLike | null;
+    currentSupervisorId?: unknown;
+    currentGuardId?: unknown;
+    currentSiteId?: unknown;
   };
   notes?: string | null;
 }) {
@@ -309,52 +299,16 @@ export async function getGuardProfile(
   return { guardUser, profile };
 }
 
-export async function getSupervisorUser(
-  supervisorId: ObjectIdLike,
-  companyId: ObjectIdLike
-) {
+export async function getSiteUser(siteUserId: ObjectIdLike, companyId: ObjectIdLike) {
   return User.findOne({
-    _id: supervisorId,
-    userType: UserType.SUPERVISOR,
+    _id: siteUserId,
+    userType: UserType.SITES,
     companyId,
     isDeleted: 0,
   });
 }
 
-export function resolveBatchHolders(level: AssetAssignmentLevel, toUserId: mongoose.Types.ObjectId, toSiteId?: mongoose.Types.ObjectId | null) {
-  if (level === AssetAssignmentLevel.COMPANY_TO_SUPERVISOR) {
-    return {
-      pending: {
-        status: AssetStatus.PENDING_HANDOVER,
-        currentSupervisorId: toUserId,
-        currentGuardId: null,
-        currentSiteId: null,
-      },
-      active: {
-        status: AssetStatus.WITH_SUPERVISOR,
-        currentSupervisorId: toUserId,
-        currentGuardId: null,
-        currentSiteId: null,
-      },
-    };
-  }
-  return {
-    pending: {
-      status: AssetStatus.PENDING_HANDOVER,
-      currentSupervisorId: null as mongoose.Types.ObjectId | null,
-      currentGuardId: toUserId,
-      currentSiteId: toSiteId || null,
-    },
-    active: {
-      status: AssetStatus.WITH_GUARD,
-      currentSupervisorId: null as mongoose.Types.ObjectId | null,
-      currentGuardId: toUserId,
-      currentSiteId: toSiteId || null,
-    },
-  };
-}
-
-export async function refreshBatchStatus(batchId: ObjectIdLike) {
+export async function refreshBatchStatus(batchId: unknown) {
   const lines = await AssetAssignmentLine.find({ batchId });
   if (!lines.length) return;
   const allCancelled = lines.every((l) => l.status === AssetAssignmentLineStatus.CANCELLED);
@@ -381,7 +335,7 @@ export function userName(user: any) {
   return null;
 }
 
-export async function loadActiveAssignments(assetIds: ObjectIdLike[]) {
+export async function loadActiveAssignments(assetIds: unknown[]) {
   const ids = assetIds
     .filter(Boolean)
     .map((id) => new mongoose.Types.ObjectId(String(id)));
@@ -426,6 +380,18 @@ export async function loadActiveAssignments(assetIds: ObjectIdLike[]) {
     });
   }
   return result;
+}
+
+export function matchActiveAssignment(assetStatus: number | null | undefined, assignment: any | null) {
+  if (!assignment) return null;
+  if (assetStatus === AssetStatus.AVAILABLE) return null;
+  if (assetStatus === AssetStatus.WITH_SITE) {
+    return assignment.level === AssetAssignmentLevel.COMPANY_TO_SITE ? assignment : null;
+  }
+  if (assetStatus === AssetStatus.WITH_GUARD) {
+    return assignment.level === AssetAssignmentLevel.SITE_TO_GUARD ? assignment : null;
+  }
+  return assignment;
 }
 
 export function formatAssetDoc(asset: any) {

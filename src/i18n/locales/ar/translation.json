@@ -1,4 +1,4 @@
-﻿{
+{
   "app": {
     "connection_established": "تم تشغيل التطبيق على المنفذ: {{port}}",
     "failure_connection": "عذراً، تم إيقاف اتصال التطبيق المؤقت."
@@ -193,9 +193,9 @@
     "title_max": "يجب ألا يتجاوز العنوان 100 حرف",
     "lang_required": "اللغة مطلوبة.",
     "lang_invalid": "اللغة المحددة غير صالحة.",
-    "contents_required": "Notification content is required.",
-    "contents_en_required": "English title and description are required.",
-    "contents_all_languages_required": "Title and description are required for all languages.",
+    "contents_required": "محتوى الإشعار مطلوب للغة واحدة على الأقل.",
+    "contents_en_required": "العنوان والوصف بالإنجليزية مطلوبان (يُستخدمان كاحتياطي).",
+    "contents_all_languages_required": "العنوان والوصف مطلوبان لجميع اللغات.",
     "target_type_required": "جهة الإرسال مطلوبة.",
     "target_type_invalid": "جهة الإرسال غير صالحة.",
     "role_ids_required": "يرجى اختيار دور واحد على الأقل.",
@@ -741,8 +741,8 @@
     "Invalid_profile_image_path": "مسار صورة الملف الشخصي غير صالح.",
     "No_face_detected_in_profile_image": "لم يُكتشف وجه في صورة الملف الشخصي. ارفع صورة واضحة للوجه من الأمام.",
     "Multiple_faces_detected_in_profile_image": "تم اكتشاف وجوه متعددة في صورة الملف الشخصي. ارفع صورة واضحة للوجه من الأمام.",
-    "No_guards_found": "No employees found.",
-    "All_guards_permanently_deleted": "All employees permanently deleted.",
+    "No_guards_found": "لم يتم العثور على موظفين.",
+    "All_guards_permanently_deleted": "تم حذف جميع الموظفين نهائياً.",
     "profile_update_already_pending": "طلب تحديث الملف الشخصي قيد الانتظار بالفعل.",
     "guard_profile_not_found": "ملف تعريف الموظف غير موجود.",
     "default_site_required": "مطلوب تعيين الموقع الافتراضي لطلب تحديثات الملف الشخصي.",
@@ -835,7 +835,7 @@
   "send_notification": {
     "Notification_sent": "تم إرسال الإشعار بنجاح.",
     "No_recipients": "لم يتم العثور على مستلمين للهدف المحدد.",
-    "No_content": "Notification title and description are missing.",
+    "No_content": "عنوان الإشعار ووصفه مفقودان.",
     "Roles_fetched": "تم جلب الأدوار بنجاح.",
     "Sites_fetched": "تم جلب المواقع بنجاح.",
     "List_fetched": "تم جلب الإشعارات المرسلة بنجاح.",
@@ -844,13 +844,13 @@
     "Cannot_resend": "لا يمكن إعادة إرسال هذا الإشعار لأن تفاصيل المستلم غير متوفرة."
   },
   "send_email": {
-    "Email_sent": "Email sent successfully.",
-    "No_recipients": "No recipients found for the selected target.",
-    "No_content": "Email subject and description are missing.",
-    "Invalid_attachment": "Invalid attachment path.",
-    "Roles_fetched": "Roles fetched successfully.",
-    "Sites_fetched": "Sites fetched successfully.",
-    "List_fetched": "Sent emails fetched successfully."
+    "Email_sent": "تم إرسال البريد الإلكتروني بنجاح.",
+    "No_recipients": "لم يتم العثور على مستلمين للهدف المحدد.",
+    "No_content": "موضوع البريد الإلكتروني ووصفه مفقودان.",
+    "Invalid_attachment": "مسار المرفق غير صالح.",
+    "Roles_fetched": "تم جلب الأدوار بنجاح.",
+    "Sites_fetched": "تم جلب المواقع بنجاح.",
+    "List_fetched": "تم جلب الرسائل المرسلة بنجاح."
   },
   "site": {
     "Site_created": "تم إنشاء الموقع بنجاح",
@@ -2186,9 +2186,15 @@
   "asset": {
     "name_required": "اسم الأصل مطلوب.",
     "name_min": "يجب ألا يقل اسم الأصل عن حرفين.",
-    "asset_tag_required": "وسم الأصل مطلوب.",
-    "asset_tag_exists": "وسم الأصل موجود بالفعل لهذه الشركة.",
+    "name_max": "يجب ألا يتجاوز اسم الأصل 50 حرفاً.",
+    "name_format": "يجوز أن يحتوي اسم الأصل على أحرف وأرقام ومسافات والرموز . - _ فقط.",
+    "serial_required": "الرقم التسلسلي مطلوب.",
+    "serial_min": "يجب ألا يقل الرقم التسلسلي عن حرفين.",
+    "serial_max": "يجب ألا يتجاوز الرقم التسلسلي 50 حرفاً.",
+    "serial_format": "يجوز أن يحتوي الرقم التسلسلي على أحرف وأرقام والرموز . - _ / فقط.",
     "serial_exists": "هذا الرقم التسلسلي مستخدم بالفعل. يمكن استخدام كل رقم تسلسلي مرة واحدة فقط.",
+    "description_max": "يجب ألا يتجاوز الوصف 255 حرفاً.",
+    "notes_max": "يجب ألا تتجاوز الملاحظات 255 حرفاً.",
     "category_invalid": "فئة الأصل غير صالحة.",
     "category_required": "فئة الأصل مطلوبة.",
     "category_title_required": "اسم الفئة مطلوب.",
@@ -2227,6 +2233,8 @@
     "level_invalid": "مستوى التعيين غير صالح.",
     "to_user_required": "مستلم التعيين مطلوب.",
     "to_user_invalid": "المستلم غير صالح.",
+    "to_site_required": "الموقع مطلوب.",
+    "site_not_found": "الموقع غير موجود.",
     "asset_ids_required": "حدد أصلاً واحداً على الأقل.",
     "asset_ids_invalid": "واحد أو أكثر من الأصول غير صالح.",
     "supervisor_not_found": "المشرف غير موجود.",
@@ -2235,6 +2243,9 @@
     "guard_no_site": "الموظف غير معيّن لأي موقع.",
     "assets_inactive": "لا يمكن تعيين الأصول غير النشطة. يرجى تفعيل الأصل أولاً.",
     "assets_not_available": "واحد أو أكثر من الأصول غير متاح لهذا التعيين.",
+    "assets_not_with_site": "واحد أو أكثر من الأصول ليس في الموقع حالياً.",
+    "assets_not_at_site": "واحد أو أكثر من الأصول ليس في موقع الموظف.",
+    "already_assigned_to_employee": "هذا الأصل معيّن بالفعل لموظف. حدّث القائمة واطلب من الموقع إرجاعه أولاً.",
     "assets_not_with_supervisor": "واحد أو أكثر من الأصول ليس لدى مشرف حالياً.",
     "mixed_supervisors": "يجب أن تكون جميع الأصول المحددة لدى نفس المشرف.",
     "assigned": "تم تعيين الأصول بنجاح.",

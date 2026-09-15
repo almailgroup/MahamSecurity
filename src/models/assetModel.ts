@@ -13,8 +13,7 @@ export interface IAssetPhoto {
 export interface IAsset extends Document {
   companyId: mongoose.Types.ObjectId;
   name: string;
-  assetTag: string;
-  serialNumber?: string | null;
+  serialNumber: string;
   category: mongoose.Types.ObjectId;
   condition: AssetCondition;
   description?: string | null;
@@ -50,8 +49,7 @@ const assetSchema = new Schema<IAsset>(
       index: true,
     },
     name: { type: String, required: true, trim: true },
-    assetTag: { type: String, required: true, trim: true },
-    serialNumber: { type: String, default: null, trim: true },
+    serialNumber: { type: String, required: true, trim: true },
     category: {
       type: Schema.Types.ObjectId,
       ref: AppStatic.modelConstants.AssetCategoryModel,
@@ -97,10 +95,6 @@ const assetSchema = new Schema<IAsset>(
   { timestamps: true }
 );
 
-assetSchema.index(
-  { companyId: 1, assetTag: 1 },
-  { unique: true, partialFilterExpression: { isDeleted: 0 } }
-);
 assetSchema.index(
   { companyId: 1, serialNumber: 1 },
   {
