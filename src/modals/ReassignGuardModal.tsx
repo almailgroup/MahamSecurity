@@ -12,7 +12,8 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { reassignGuardValidationSchema } from "@/validation/validations";
-import { getAssetHoldersApi, reassignAssetGuardApi } from "@/actions/assetAction";
+import { reassignAssetGuardApi } from "@/actions/assetAction";
+import { getGuardList } from "@/actions/authAction";
 
 interface Props {
   open: boolean;
@@ -38,17 +39,18 @@ const ReassignGuardModal: FC<Props> = ({ open, close, t, asset, onSuccess }) => 
     onSubmit: async () => {},
   });
 
-  const { data: holdersRes, isFetching } = useQuery(
+  const { data: guardsRes, isFetching } = useQuery(
     ["reassign-guards", asset?.currentSiteId, open],
     async () =>
-      getAssetHoldersApi({
-        kind: "guard",
+      getGuardList({
+        isActive: "1",
+        isPermission: true,
         siteId: asset?.currentSiteId || undefined,
       }),
     { enabled: open && !!asset?._id, refetchOnWindowFocus: false }
   );
 
-  const guards = ((holdersRes?.data || []) as { _id: string; name: string }[]).filter(
+  const guards = ((guardsRes?.data || []) as { _id: string; name: string }[]).filter(
     (guard) => guard._id !== asset?.currentGuardId
   );
 
@@ -124,7 +126,10 @@ const ReassignGuardModal: FC<Props> = ({ open, close, t, asset, onSuccess }) => 
                   <SelectTrigger className="w-full h-10">
                     <SelectValue placeholder={isFetching ? t("common.loading") : t("asset.select_guard_placeholder")} />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent
+                    showSearch
+                    searchPlaceholder={t("guard_module.search_employee") || t("common.search")}
+                  >
                     <SelectGroup>
                       {guards.map((guard) => (
                         <SelectItem key={guard._id} value={guard._id}>
@@ -144,9 +149,14 @@ const ReassignGuardModal: FC<Props> = ({ open, close, t, asset, onSuccess }) => 
                   name="notes"
                   value={formik.values.notes}
                   onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                  maxLength={255}
                   rows={3}
                   className="w-full resize-none"
                 />
+                {formik.touched.notes && formik.errors.notes && (
+                  <span className="pt-1 text-red-600 text-sm block">{formik.errors.notes as string}</span>
+                )}
               </div>
             </div>
           </FormikProvider>

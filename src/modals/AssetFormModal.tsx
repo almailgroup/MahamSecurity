@@ -147,7 +147,6 @@ const AssetFormModal: FC<Props> = ({ open, close, t, editData, onSuccess }) => {
     enableReinitialize: true,
     initialValues: {
       name: editData?.name || "",
-      assetTag: editData?.assetTag || "",
       serialNumber: editData?.serialNumber || "",
       category: resolveCategoryId(editData?.category),
       condition: editData?.condition ?? AssetCondition.GOOD,
@@ -170,8 +169,7 @@ const AssetFormModal: FC<Props> = ({ open, close, t, editData, onSuccess }) => {
 
         await saveAsset({
           name: values.name.trim(),
-          assetTag: values.assetTag.trim(),
-          serialNumber: values.serialNumber?.trim() || null,
+          serialNumber: values.serialNumber.trim(),
           category: values.category,
           condition: Number(values.condition),
           description: values.description?.trim() || null,
@@ -241,6 +239,7 @@ const AssetFormModal: FC<Props> = ({ open, close, t, editData, onSuccess }) => {
                     name="name"
                     groupClassName="w-full"
                     placeholder={t("asset.name")}
+                    maxLength={50}
                     value={formik.values.name}
                     onChange={formik.handleChange}
                     onBlur={formik.handleBlur}
@@ -250,39 +249,23 @@ const AssetFormModal: FC<Props> = ({ open, close, t, editData, onSuccess }) => {
                   )}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="min-w-0">
-                    <FieldLabel htmlFor="asset-tag" required>
-                      {t("asset.asset_tag")}
-                    </FieldLabel>
-                    <Input
-                      id="asset-tag"
-                      name="assetTag"
-                      groupClassName="w-full"
-                      placeholder={t("asset.asset_tag")}
-                      value={formik.values.assetTag}
-                      onChange={formik.handleChange}
-                      onBlur={formik.handleBlur}
-                    />
-                    {formik.touched.assetTag && formik.errors.assetTag && (
-                      <span className="pt-1 text-red-600 text-sm block">{formik.errors.assetTag as string}</span>
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <FieldLabel htmlFor="asset-serial">{t("asset.serial_number")}</FieldLabel>
-                    <Input
-                      id="asset-serial"
-                      name="serialNumber"
-                      groupClassName="w-full"
-                      placeholder={t("asset.serial_number")}
-                      value={formik.values.serialNumber}
-                      onChange={formik.handleChange}
-                      onBlur={formik.handleBlur}
-                    />
-                    {formik.touched.serialNumber && formik.errors.serialNumber && (
-                      <span className="pt-1 text-red-600 text-sm block">{formik.errors.serialNumber as string}</span>
-                    )}
-                  </div>
+                <div>
+                  <FieldLabel htmlFor="asset-serial" required>
+                    {t("asset.serial_number")}
+                  </FieldLabel>
+                  <Input
+                    id="asset-serial"
+                    name="serialNumber"
+                    groupClassName="w-full"
+                    placeholder={t("asset.serial_number")}
+                    maxLength={50}
+                    value={formik.values.serialNumber}
+                    onChange={formik.handleChange}
+                    onBlur={formik.handleBlur}
+                  />
+                  {formik.touched.serialNumber && formik.errors.serialNumber && (
+                    <span className="pt-1 text-red-600 text-sm block">{formik.errors.serialNumber as string}</span>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -336,11 +319,16 @@ const AssetFormModal: FC<Props> = ({ open, close, t, editData, onSuccess }) => {
                     id="asset-description"
                     name="description"
                     placeholder={t("asset.description")}
+                    maxLength={255}
                     value={formik.values.description}
                     onChange={formik.handleChange}
+                    onBlur={formik.handleBlur}
                     rows={3}
                     className="w-full resize-none"
                   />
+                  {formik.touched.description && formik.errors.description && (
+                    <span className="pt-1 text-red-600 text-sm block">{formik.errors.description as string}</span>
+                  )}
                 </div>
 
                 <div>

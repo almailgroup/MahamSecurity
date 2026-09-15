@@ -341,7 +341,6 @@ const ADMIN_API_URL = {
 
    createAsset: path(BASE_URL, "/assets"),
    getAssets: path(BASE_URL, "/assets"),
-   getAssetHolders: path(BASE_URL, "/assets/holders"),
    getAssetById: path(BASE_URL, "/assets"),
    updateAsset: path(BASE_URL, "/assets"),
    updateAssetStatus: path(BASE_URL, "/assets"),

@@ -3503,15 +3503,39 @@ export const rejectPenaltyValidationSchema = (t: any) =>
          .min(1, { message: t("penalty.reject_reason_required") }),
    });
 
+const assetNamePattern = new RegExp("^[\\p{L}\\p{N} ._\\-]+$", "u");
+const assetSerialPattern = new RegExp("^[\\p{L}\\p{N}._\\-/]+$", "u");
+const ASSET_NAME_MAX = 50;
+const ASSET_SERIAL_MAX = 50;
+const ASSET_DESCRIPTION_MAX = 255;
+
 export const createAssetValidationSchema = (t: any) =>
    z.object({
-      name: z.string().trim().min(2, { message: t("asset.name_min") }),
-      assetTag: z.string().trim().min(1, { message: t("asset.asset_tag_required") }),
-      serialNumber: z.string().trim().optional().nullable(),
+      name: z
+         .string({ required_error: t("asset.name_required") })
+         .trim()
+         .min(1, { message: t("asset.name_required") })
+         .min(2, { message: t("asset.name_min") })
+         .max(ASSET_NAME_MAX, { message: t("asset.name_max") })
+         .refine((value) => assetNamePattern.test(value), { message: t("asset.name_format") }),
+      serialNumber: z
+         .string({ required_error: t("asset.serial_required") })
+         .trim()
+         .min(1, { message: t("asset.serial_required") })
+         .min(2, { message: t("asset.serial_min") })
+         .max(ASSET_SERIAL_MAX, { message: t("asset.serial_max") })
+         .refine((value) => assetSerialPattern.test(value), { message: t("asset.serial_format") }),
       category: z.string().min(1, { message: t("asset.category_required") }),
       condition: z.number({ invalid_type_error: t("asset.condition_required") }),
-      description: z.string().trim().optional().nullable(),
+      description: z
+         .string()
+         .trim()
+         .max(ASSET_DESCRIPTION_MAX, { message: t("asset.description_max") })
+         .optional()
+         .nullable(),
    });
+
+const assetCategoryNamePattern = assetNamePattern;
 
 export const assetCategoryValidationSchema = (t: any) =>
    z.object({
@@ -3520,20 +3544,56 @@ export const assetCategoryValidationSchema = (t: any) =>
          .trim()
          .min(2, { message: t("asset_category.name_min") })
          .max(50, { message: t("asset_category.name_max") })
-         .regex(/^[\p{L}\p{N} .\-_]+$/u, { message: t("asset_category.name_format") }),
+         .refine((value) => assetCategoryNamePattern.test(value), {
+            message: t("asset_category.name_format"),
+         }),
    });
 
-export const assignAssetsValidationSchema = (t: any) =>
-   z.object({
-      toUserId: z.string().min(1, { message: t("asset.recipient_required") }),
-      assetIds: z.array(z.string()).min(1, { message: t("asset.assets_required") }),
-      notes: z.string().optional().nullable(),
-   });
+export const assignAssetsValidationSchema = (
+   t: any,
+   options?: { mode?: "toSite" | "toGuard" }
+) => {
+   const mode = options?.mode || "toSite";
+   return z
+      .object({
+         toSiteId: z.string().optional().nullable(),
+         toUserId: z.string().optional().nullable(),
+         assetIds: z.array(z.string()).min(1, { message: t("asset.assets_required") }),
+         notes: z
+            .string()
+            .trim()
+            .max(ASSET_DESCRIPTION_MAX, { message: t("asset.notes_max") })
+            .optional()
+            .nullable(),
+      })
+      .superRefine((data, ctx) => {
+         if (mode === "toSite") {
+            if (!data.toSiteId) {
+               ctx.addIssue({
+                  path: ["toSiteId"],
+                  code: z.ZodIssueCode.custom,
+                  message: t("asset.select_site_required"),
+               });
+            }
+         } else if (!data.toUserId) {
+            ctx.addIssue({
+               path: ["toUserId"],
+               code: z.ZodIssueCode.custom,
+               message: t("asset.recipient_required"),
+            });
+         }
+      });
+};
 
 export const reassignGuardValidationSchema = (t: any) =>
    z.object({
       toGuardId: z.string().min(1, { message: t("asset.to_guard_required") }),
-      notes: z.string().optional().nullable(),
+      notes: z
+         .string()
+         .trim()
+         .max(ASSET_DESCRIPTION_MAX, { message: t("asset.notes_max") })
+         .optional()
+         .nullable(),
    });
 
 export const sendNotificationValidationSchema = (t: any, options?: { isAdmin?: boolean; isCompanyActor?: boolean }) => {

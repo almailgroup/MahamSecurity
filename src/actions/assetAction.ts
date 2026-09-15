@@ -14,8 +14,7 @@ export interface AssetPhoto {
 
 export interface AssetPayload {
   name: string;
-  assetTag: string;
-  serialNumber?: string | null;
+  serialNumber: string;
   category: string;
   condition?: number | null;
   description?: string | null;
@@ -42,8 +41,8 @@ export interface AssetListParams {
 
 export interface CreateAssignmentPayload {
   level?: number;
-  toUserId: string;
-  toSiteId?: string | null;
+  toUserId?: string;
+  toSiteId?: string;
   assetIds: string[];
   notes?: string | null;
   conditionAtAssign?: number | null;
@@ -128,30 +127,9 @@ export async function deleteAssetApi(id: string) {
   }
 }
 
-export async function getAssetHoldersApi(params: { kind: "supervisor" | "guard"; search?: string; siteId?: string }) {
-  try {
-    const response = await createAxiosPrivate().get(ADMIN_API_URL.getAssetHolders, { params });
-    return response.data as DataResponse;
-  } catch (error: any) {
-    return asError(error);
-  }
-}
-
 export async function createAssetAssignmentApi(payload: CreateAssignmentPayload) {
   try {
     const response = await createAxiosPrivate().post(ADMIN_API_URL.createAssetAssignment, payload);
-    return response.data as DataResponse;
-  } catch (error: any) {
-    return asError(error);
-  }
-}
-
-export async function handoverAssetAssignmentApi(batchId: string, payload?: AssignmentActionPayload) {
-  try {
-    const response = await createAxiosPrivate().post(
-      `${ADMIN_API_URL.assetAssignmentAction}/${batchId}/handover`,
-      payload || {}
-    );
     return response.data as DataResponse;
   } catch (error: any) {
     return asError(error);
@@ -162,18 +140,6 @@ export async function returnAssetAssignmentApi(batchId: string, payload?: Assign
   try {
     const response = await createAxiosPrivate().post(
       `${ADMIN_API_URL.assetAssignmentAction}/${batchId}/return`,
-      payload || {}
-    );
-    return response.data as DataResponse;
-  } catch (error: any) {
-    return asError(error);
-  }
-}
-
-export async function cancelAssetAssignmentApi(batchId: string, payload?: AssignmentActionPayload) {
-  try {
-    const response = await createAxiosPrivate().post(
-      `${ADMIN_API_URL.assetAssignmentAction}/${batchId}/cancel`,
       payload || {}
     );
     return response.data as DataResponse;

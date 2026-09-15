@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Check, Pencil, Repeat2, Trash2, Undo2, UserPlus, X } from "lucide-react";
+import { Pencil, Repeat2, Trash2, Undo2, UserPlus } from "lucide-react";
 import Swal from "sweetalert2";
 import { toast } from "react-toastify";
 import { fireSwal } from "@/lib/swal";
@@ -10,13 +10,11 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import {
   AssetAssignmentBatchStatus,
   AssetAssignmentLevel,
-  AssetAssignmentLineStatus,
   AssetStatus,
+  UserType,
 } from "@/actions/clientCommon";
 import {
-  cancelAssetAssignmentApi,
   deleteAssetApi,
-  handoverAssetAssignmentApi,
   returnAssetAssignmentApi,
   updateAssetStatusApi,
 } from "@/actions/assetAction";
@@ -24,6 +22,7 @@ import {
 interface Props {
   asset: any;
   t: (key: string) => string;
+  userType?: number;
   canUpdate: boolean;
   canAssign: boolean;
   canToggleStatus: boolean;
@@ -65,6 +64,7 @@ const askConfirm = (
 const AssetActionButtons = ({
   asset,
   t,
+  userType,
   canUpdate,
   canAssign,
   canToggleStatus,
@@ -81,22 +81,28 @@ const AssetActionButtons = ({
   const assignment = asset?.activeAssignment;
   const yes = t("common.yes");
   const cancel = t("common.cancel");
+  const isSiteActor = Number(userType) === UserType.SITES;
 
-  const isPendingHandover =
-    canAssign &&
-    asset.status === AssetStatus.PENDING_HANDOVER &&
-    assignment?.lineStatus === AssetAssignmentLineStatus.PENDING_HANDOVER &&
-    assignment?.batchId;
   const canReturn =
     canAssign &&
     assignment?.batchId &&
     [AssetAssignmentBatchStatus.ACTIVE, AssetAssignmentBatchStatus.PARTIALLY_RETURNED].includes(
       assignment.batchStatus
     ) &&
-    ((assignment.level === AssetAssignmentLevel.SUPERVISOR_TO_GUARD &&
-      asset.status === AssetStatus.WITH_GUARD) ||
-      (assignment.level === AssetAssignmentLevel.COMPANY_TO_SUPERVISOR &&
-        asset.status === AssetStatus.WITH_SUPERVISOR));
+    (isSiteActor
+      ? asset.status === AssetStatus.WITH_GUARD &&
+        assignment.level === AssetAssignmentLevel.SITE_TO_GUARD
+      : asset.status === AssetStatus.WITH_SITE &&
+        assignment.level === AssetAssignmentLevel.COMPANY_TO_SITE);
+
+  const canAssignNow =
+    canAssign &&
+    asset.isActive === 1 &&
+    ((!isSiteActor && asset.status === AssetStatus.AVAILABLE) ||
+      (isSiteActor && asset.status === AssetStatus.WITH_SITE));
+
+  const canReassignNow =
+    canReassign && isSiteActor && asset.status === AssetStatus.WITH_GUARD;
 
   const confirmThen = async (title: string, text: string, next: () => void) => {
     if (await askConfirm(title, text, yes, cancel)) next();
@@ -107,7 +113,8 @@ const AssetActionButtons = ({
     text: string,
     fn: () => Promise<any>,
     fallback: string,
-    afterSuccess?: () => void
+    afterSuccess?: () => void,
+    refetchOnError = false
   ) => {
     window.setTimeout(async () => {
       const result = await fireSwal({
@@ -125,7 +132,14 @@ const AssetActionButtons = ({
         preConfirm: async () => {
           const response = await fn();
           if (response?.status === 2) {
-            Swal.showValidationMessage(response?.error?.error || t("common.failed"));
+            const message =
+              response?.error?.error ||
+              response?.message ||
+              t("common.failed");
+            Swal.showValidationMessage(message);
+            if (refetchOnError) {
+              (afterSuccess || onSuccess)();
+            }
             return false;
           }
           return response;
@@ -171,40 +185,12 @@ const AssetActionButtons = ({
     <div className={`flex items-center gap-1 ${iconOnly ? "flex-nowrap" : "flex-wrap"}`}>
       {canUpdate &&
         renderButton(t("common.edit"), onEdit, <Pencil className="size-4" />)}
-      {canAssign &&
-        asset.status === AssetStatus.AVAILABLE &&
-        asset.isActive === 1 &&
+      {canAssignNow &&
         renderButton(
-          t("asset.assign"),
+          isSiteActor ? t("asset.assign_to_employee") : t("asset.assign_to_site"),
           onAssign,
           <UserPlus className="size-4" />,
           { variant: iconOnly ? "lightPrimary" : "default" }
-        )}
-      {isPendingHandover &&
-        renderButton(
-          t("asset.confirm_handover"),
-          () =>
-            confirmAndRun(
-              t("asset.handover_confirm_title"),
-              t("asset.handover_confirm_text"),
-              () => handoverAssetAssignmentApi(assignment.batchId),
-              t("asset.success_handover")
-            ),
-          <Check className="size-4" />,
-          { variant: iconOnly ? "lightSuccess" : "default" }
-        )}
-      {isPendingHandover &&
-        renderButton(
-          t("asset.cancel_assignment"),
-          () =>
-            confirmAndRun(
-              t("asset.cancel_confirm_title"),
-              t("asset.cancel_confirm_text"),
-              () => cancelAssetAssignmentApi(assignment.batchId),
-              t("asset.success_cancelled")
-            ),
-          <X className="size-4" />,
-          { variant: iconOnly ? "lightDanger" : "outline" }
         )}
       {canReturn &&
         renderButton(
@@ -214,13 +200,14 @@ const AssetActionButtons = ({
               t("asset.return_confirm_title"),
               t("asset.return_confirm_text"),
               () => returnAssetAssignmentApi(assignment.batchId),
-              t("asset.success_returned")
+              t("asset.success_returned"),
+              onSuccess,
+              true
             ),
           <Undo2 className="size-4" />,
           { variant: iconOnly ? "lightWarning" : "outline" }
         )}
-      {canReassign &&
-        asset.status === AssetStatus.WITH_GUARD &&
+      {canReassignNow &&
         renderButton(
           t("asset.reassign_guard"),
           () => confirmThen(t("asset.reassign_confirm_title"), t("asset.reassign_confirm_text"), onReassign),

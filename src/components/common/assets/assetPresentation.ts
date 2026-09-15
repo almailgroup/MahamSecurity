@@ -60,10 +60,8 @@ export const statusLabel = (t: (key: string) => string, status?: number) => {
   switch (status) {
     case AssetStatus.AVAILABLE:
       return t("asset.status_available");
-    case AssetStatus.PENDING_HANDOVER:
-      return t("asset.status_pending_handover");
-    case AssetStatus.WITH_SUPERVISOR:
-      return t("asset.status_with_supervisor");
+    case AssetStatus.WITH_SITE:
+      return t("asset.status_with_site");
     case AssetStatus.WITH_GUARD:
       return t("asset.status_with_guard");
     default:
@@ -75,9 +73,7 @@ export const statusBadgeVariant = (status?: number) => {
   switch (status) {
     case AssetStatus.AVAILABLE:
       return "lightSuccess" as const;
-    case AssetStatus.PENDING_HANDOVER:
-      return "lightWarning" as const;
-    case AssetStatus.WITH_SUPERVISOR:
+    case AssetStatus.WITH_SITE:
       return "lightPrimary" as const;
     case AssetStatus.WITH_GUARD:
       return "lightOrange" as const;
@@ -93,8 +89,12 @@ export const actionLabel = (t: (key: string) => string, action?: string) => {
 };
 
 export const assignmentLevelLabel = (t: (key: string) => string, level?: number) => {
-  if (level === AssetAssignmentLevel.COMPANY_TO_SUPERVISOR) return t("asset.level_company_to_supervisor");
-  if (level === AssetAssignmentLevel.SUPERVISOR_TO_GUARD) return t("asset.level_supervisor_to_guard");
+  if (level === AssetAssignmentLevel.COMPANY_TO_SITE) {
+    return t("asset.level_company_to_site");
+  }
+  if (level === AssetAssignmentLevel.SITE_TO_GUARD) {
+    return t("asset.level_site_to_guard");
+  }
   return "-";
 };
 

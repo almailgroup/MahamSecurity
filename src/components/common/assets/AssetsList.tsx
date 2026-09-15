@@ -34,7 +34,8 @@ interface Props {
 const AssetsList = ({ t, lng }: Props) => {
   const useStore = useAuthStore();
   const { adminData } = useStore();
-  const userType = adminData?.userType;
+  const userType = Number(adminData?.userType);
+  const isSiteActor = userType === UserType.SITES;
   const { permissions } = permissionProvider();
   const { navigateTo } = useAppNavigation();
   const queryClient = useQueryClient();
@@ -73,10 +74,7 @@ const AssetsList = ({ t, lng }: Props) => {
     userType === UserType.COMPANY ||
     userType === UserType.SITES ||
     (userType === UserType.SUPERVISOR && permissions.includes("asset_update"));
-  const canReassign =
-    userType === UserType.SITES ||
-    userType === UserType.COMPANY ||
-    (userType === UserType.SUPERVISOR && permissions.includes("asset_assign"));
+  const canReassign = userType === UserType.SITES;
   const canView = userType !== UserType.SUPERVISOR || permissions.includes("asset_view");
 
   const { data: listData, isFetching } = useQuery(
@@ -155,9 +153,9 @@ const AssetsList = ({ t, lng }: Props) => {
         cell: ({ row }) => formatTableRowIndex(row.index, limit, currentPage, lng),
       },
       {
-        accessorKey: "assetTag",
-        header: t("asset.asset_tag"),
-        cell: ({ row }) => <TableTruncatedCell value={row.original.assetTag} />,
+        accessorKey: "serialNumber",
+        header: t("asset.serial_number"),
+        cell: ({ row }) => <TableTruncatedCell value={row.original.serialNumber} />,
       },
       {
         accessorKey: "name",
@@ -188,7 +186,7 @@ const AssetsList = ({ t, lng }: Props) => {
           <TableTruncatedCell
             value={
               row.original.currentGuardName ||
-              row.original.currentSupervisorName ||
+              row.original.currentSiteName ||
               t("asset.company_pool")
             }
           />
@@ -240,6 +238,7 @@ const AssetsList = ({ t, lng }: Props) => {
               <AssetActionButtons
                 asset={asset}
                 t={t}
+                userType={userType}
                 iconOnly
                 showStatusToggle={false}
                 canUpdate={canUpdate}
@@ -306,7 +305,7 @@ const AssetsList = ({ t, lng }: Props) => {
                 }}
               >
                 <UserPlus className="size-4 me-1" />
-                {t("asset.assign_assets")}
+                {isSiteActor ? t("asset.assign_to_employee") : t("asset.assign_to_site")}
               </Button>
             )}
             {canAdd && (
@@ -331,11 +330,19 @@ const AssetsList = ({ t, lng }: Props) => {
               <SelectContent>
                 <SelectGroup>
                   <SelectItem value="ALL">{t("asset.all_statuses")}</SelectItem>
-                  <SelectItem value={String(AssetStatus.AVAILABLE)}>{t("asset.status_available")}</SelectItem>
-                  <SelectItem value={String(AssetStatus.PENDING_HANDOVER)}>{t("asset.status_pending_handover")}</SelectItem>
-                  <SelectItem value={String(AssetStatus.WITH_GUARD)}>{t("asset.status_with_guard")}</SelectItem>
+                  {!isSiteActor && (
+                    <SelectItem value={String(AssetStatus.AVAILABLE)}>
+                      {t("asset.status_available")}
+                    </SelectItem>
+                  )}
+                  <SelectItem value={String(AssetStatus.WITH_SITE)}>
+                    {t("asset.status_with_site")}
+                  </SelectItem>
+                  <SelectItem value={String(AssetStatus.WITH_GUARD)}>
+                    {t("asset.status_with_guard")}
+                  </SelectItem>
                 </SelectGroup>
-              </SelectContent>
+              </SelectContent> 
             </Select>
             <Select value={categoryFilter} onValueChange={(value) => { setCategoryFilter(value); setCurrentPage(1); }}>
               <SelectTrigger className="input-class text-muted h-10 w-[180px]">
@@ -407,6 +414,7 @@ const AssetsList = ({ t, lng }: Props) => {
         }}
         t={t}
         defaultAsset={assignAsset}
+        isSiteActor={isSiteActor}
         onSuccess={refresh}
       />
       <ReassignGuardModal

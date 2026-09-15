@@ -39,7 +39,8 @@ const AssetsDetails = ({ t, lng }: Props) => {
   const queryClient = useQueryClient();
   const useStore = useAuthStore();
   const { adminData } = useStore();
-  const userType = adminData?.userType;
+  const userType = Number(adminData?.userType);
+  const isSiteActor = userType === UserType.SITES;
   const companyTimezone = adminData?.attendanceTimezone || "UTC";
   const { permissions } = permissionProvider();
 
@@ -62,10 +63,7 @@ const AssetsDetails = ({ t, lng }: Props) => {
     userType === UserType.COMPANY ||
     userType === UserType.SITES ||
     (userType === UserType.SUPERVISOR && permissions.includes("asset_update"));
-  const canReassign =
-    userType === UserType.SITES ||
-    userType === UserType.COMPANY ||
-    (userType === UserType.SUPERVISOR && permissions.includes("asset_assign"));
+  const canReassign = userType === UserType.SITES;
 
   const { data: assetRes, isFetching } = useQuery(
     ["assetDetails", assetId],
@@ -116,6 +114,7 @@ const AssetsDetails = ({ t, lng }: Props) => {
         <AssetActionButtons
           asset={asset}
           t={t}
+          userType={userType}
           canUpdate={canUpdate}
           canAssign={canAssign}
           canToggleStatus={canToggleStatus}
@@ -142,15 +141,11 @@ const AssetsDetails = ({ t, lng }: Props) => {
           <div className="flex items-center justify-between border-b border-border pb-4">
             <div>
               <h2 className="text-xl font-bold">{asset.name}</h2>
-              <p className="text-sm text-muted-foreground">{asset.assetTag}</p>
+              <p className="text-sm text-muted-foreground">{asset.serialNumber || "-"}</p>
             </div>
             <Badge variant={statusBadgeVariant(asset.status)}>{statusLabel(t, asset.status)}</Badge>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <p className="text-sm text-muted-foreground">{t("asset.serial_number")}</p>
-              <p className="font-medium">{asset.serialNumber || "-"}</p>
-            </div>
             <div>
               <p className="text-sm text-muted-foreground">{t("asset.category")}</p>
               <p className="font-medium">{categoryLabel(t, asset.category, asset.categoryName)}</p>
@@ -162,7 +157,7 @@ const AssetsDetails = ({ t, lng }: Props) => {
             <div>
               <p className="text-sm text-muted-foreground">{t("asset.current_holder")}</p>
               <p className="font-medium">
-                {asset.currentGuardName || asset.currentSupervisorName || t("asset.company_pool")}
+                {asset.currentGuardName || asset.currentSiteName || t("asset.company_pool")}
               </p>
             </div>
             <div>
@@ -252,6 +247,7 @@ const AssetsDetails = ({ t, lng }: Props) => {
         close={() => setAssignOpen(false)}
         t={t}
         defaultAsset={asset}
+        isSiteActor={isSiteActor}
         onSuccess={refresh}
       />
       <ReassignGuardModal
