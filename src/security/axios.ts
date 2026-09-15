@@ -353,6 +353,13 @@ const ADMIN_API_URL = {
    updateAssetCategory: path(BASE_URL, "/assets/categories"),
    updateAssetCategoryStatus: path(BASE_URL, "/assets/categories/status"),
 
+   // Incident Types (admin master)
+   getIncidentTypes: path(BASE_URL, "/incident-types"),
+   getActiveIncidentTypes: path(BASE_URL, "/incident-types/active"),
+   createIncidentType: path(BASE_URL, "/incident-types"),
+   updateIncidentType: path(BASE_URL, "/incident-types"),
+   updateIncidentTypeStatus: path(BASE_URL, "/incident-types/status"),
+
    // Incident Report Module
    listIncidentReports: path(BASE_URL, "/incident-report/list-incident-reports"),
    exportIncidentReports: path(BASE_URL, "/incident-report/export-incident-reports"),

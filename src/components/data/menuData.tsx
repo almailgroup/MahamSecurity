@@ -310,6 +310,10 @@ export function useMenuList(pathname: string): Group[] {
   const adminSosList =
     [UserType.ADMIN].includes(adminData.userType) ||
     ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_sos_list"));
+  const adminIncidentTypeList =
+    [UserType.ADMIN].includes(adminData.userType) ||
+    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+      permissions.includes("admin_incident_type_list"));
   const cmpSosList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("sos_list"));
@@ -399,6 +403,23 @@ export function useMenuList(pathname: string): Group[] {
               label: t("sos.sos"),
               active: pathname.includes("/sos"),
               icon: <Siren className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
+    ...(adminIncidentTypeList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/incident-reports/types`,
+              label: t("incident_type.types"),
+              active: pathname.includes("incident-reports/types"),
+              icon: <FileWarning className="size-5" />,
               submenus: [],
             },
           ],

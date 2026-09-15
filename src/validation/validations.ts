@@ -2840,6 +2840,10 @@ export const IncidentReportValidationSchema = (t: any) =>
    z
       .object({
          guardId: z.string().trim().optional(),
+         incidentTypeId: z
+            .string()
+            .trim()
+            .refine((val) => val !== "", { message: t("incident_report.type_required") }),
          subject: z
             .string()
             .trim()
@@ -3546,6 +3550,18 @@ export const assetCategoryValidationSchema = (t: any) =>
          .max(50, { message: t("asset_category.name_max") })
          .refine((value) => assetCategoryNamePattern.test(value), {
             message: t("asset_category.name_format"),
+         }),
+   });
+
+export const incidentTypeValidationSchema = (t: any) =>
+   z.object({
+      title: z
+         .string({ required_error: t("incident_type.name_required") })
+         .trim()
+         .min(2, { message: t("incident_type.name_min") })
+         .max(50, { message: t("incident_type.name_max") })
+         .refine((value) => assetCategoryNamePattern.test(value), {
+            message: t("incident_type.name_format"),
          }),
    });
 

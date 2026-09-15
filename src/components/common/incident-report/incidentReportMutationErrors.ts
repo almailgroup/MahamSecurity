@@ -5,7 +5,7 @@ import {
 } from "@/actions/incidentReportPermissions";
 
 export const resolveIncidentReportMutationErrorMessage = (
-    response: { error?: { error?: string; message?: string } | string; message?: string } | null | undefined,
+    response: { error?: { error?: string | Record<string, string>; message?: string } | string; message?: string } | null | undefined,
     t: (key: string) => string,
     action: "delete" | "update" | "response" = "update"
 ): string => {
@@ -38,10 +38,21 @@ export const resolveIncidentReportMutationErrorMessage = (
         return t("incident_report.status_revert_blocked");
     }
 
+    if (typeof errorCode === "object" && errorCode !== null) {
+        const fieldMessages = Object.values(errorCode).filter(
+            (value): value is string => typeof value === "string" && value.trim().length > 0
+        );
+        if (fieldMessages.length > 0) {
+            return fieldMessages[0];
+        }
+    }
+
     const rawMessage =
         typeof response?.error === "string"
             ? response.error
-            : errorCode || response?.message;
+            : typeof errorCode === "string"
+              ? errorCode
+              : response?.message;
 
     if (typeof rawMessage === "string" && rawMessage.trim() && !rawMessage.includes("<")) {
         return rawMessage;

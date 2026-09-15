@@ -513,6 +513,11 @@ export const routeArray = [
       userType: [UserType.COMPANY, UserType.SUPERVISOR],
    },
    {
+      routeName: "/incident-reports/types",
+      permissionName: [{ admin: ["admin_incident_type_list"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN],
+   },
+   {
       routeName: "/feedbacks",
       permissionName: [{ admin: ["feedback_list"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN],

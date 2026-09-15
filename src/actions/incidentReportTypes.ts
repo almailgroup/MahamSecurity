@@ -52,6 +52,13 @@ export interface IncidentReportPayload {
     assignedTo?: string[];
     assignedToRoleId?: string;
     description?: string;
+    incidentTypeId?:
+        | string
+        | {
+              _id?: string;
+              title?: string;
+              isActive?: number;
+          };
     address?: string | IncidentReportAddress;
     latitude?: string | number;
     longitude?: string | number;
@@ -141,6 +148,7 @@ export interface IncidentReportLocation {
 export interface AddIncidentReportPayload {
     subject: string;
     description: string;
+    incidentTypeId: string;
     address: IncidentReportAddress;
     companyId: string;
     siteId: string;
@@ -156,6 +164,7 @@ export interface UpdateIncidentReportPayload {
     incidentReportId: string;
     subject: string;
     description: string;
+    incidentTypeId: string;
     address: IncidentReportAddress;
     companyId: string;
     guardId: string | null;

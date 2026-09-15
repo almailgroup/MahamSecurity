@@ -3402,7 +3402,31 @@
     "previous_responses": "پچھلے جوابات",
     "assignment_history": "تفویض کی تاریخ",
     "no_assignment_history": "کوئی تفویض کی تاریخ نہیں ملی",
-    "assign_incident":"واقعہ کی رپورٹ تفویض کریں"  
+    "assign_incident":"واقعہ کی رپورٹ تفویض کریں",
+    "incident_type": "واقعہ کی قسم",
+    "select_incident_type": "واقعہ کی قسم منتخب کریں",
+    "type_required": "واقعہ کی قسم ضروری ہے"
+  },
+  "incident_type": {
+    "types": "واقعہ کی اقسام",
+    "type": "واقعہ کی قسم",
+    "type_list": "واقعہ کی اقسام",
+    "add_type": "واقعہ کی قسم شامل کریں",
+    "edit_type": "واقعہ کی قسم میں ترمیم کریں",
+    "enter_type": "واقعہ کی قسم کا نام درج کریں",
+    "name": "نام",
+    "id": "آئی ڈی",
+    "status": "حیثیت",
+    "edit": "ترمیم",
+    "name_required": "واقعہ کی قسم کا نام ضروری ہے",
+    "name_min": "واقعہ کی قسم کا نام کم از کم 2 حروف کا ہونا چاہیے",
+    "name_max": "واقعہ کی قسم کا نام 50 حروف سے زیادہ نہیں ہو سکتا",
+    "name_format": "واقعہ کی قسم کے نام میں صرف حروف، نمبرز، اسپیس اور . - _ ہو سکتے ہیں",
+    "statusConfirmTitle": "کیا آپ یقین رکھتے ہیں؟",
+    "statusConfirmText": "آپ کرنا چاہتے ہیں",
+    "success_created": "واقعہ کی قسم کامیابی سے بن گئی۔",
+    "success_updated": "واقعہ کی قسم کامیابی سے اپ ڈیٹ ہو گئی۔",
+    "success_status": "واقعہ کی قسم کی حیثیت کامیابی سے اپ ڈیٹ ہو گئی۔"
   },
   "employee_activation_request": {
     "employee_activation_requests": "اکاؤنٹ حذف کرنے کی درخواست",

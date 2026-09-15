@@ -3471,7 +3471,31 @@
     "previous_responses": "previous responses",
     "assignment_history": "Assignment History",
     "no_assignment_history": "No assignment history found",
-    "assign_incident":"Assign Incident Report"
+    "assign_incident":"Assign Incident Report",
+    "incident_type": "Incident Type",
+    "select_incident_type": "Select incident type",
+    "type_required": "Incident type is required"
+  },
+  "incident_type": {
+    "types": "Incident Types",
+    "type": "Incident Type",
+    "type_list": "Incident Types",
+    "add_type": "Add Incident Type",
+    "edit_type": "Edit Incident Type",
+    "enter_type": "Enter incident type name",
+    "name": "Name",
+    "id": "Id",
+    "status": "Status",
+    "edit": "Edit",
+    "name_required": "Incident type name is required",
+    "name_min": "Incident type name must be at least 2 characters",
+    "name_max": "Incident type name cannot exceed 50 characters",
+    "name_format": "Incident type name may only contain letters, numbers, spaces, and . - _",
+    "statusConfirmTitle": "Are you sure?",
+    "statusConfirmText": "You want to",
+    "success_created": "Incident type created successfully.",
+    "success_updated": "Incident type updated successfully.",
+    "success_status": "Incident type status updated successfully."
   },
   "employee_activation_request": {
     "employee_activation_requests": "Account Delete Request",

@@ -3402,7 +3402,31 @@
     "previous_responses": "الردود السابقة",
     "assignment_history": "سجل التعيين",
     "no_assignment_history": "لم يتم العثور على سجل تعيين",
-    "assign_incident":"تعيين تقرير الحادث"
+    "assign_incident":"تعيين تقرير الحادث",
+    "incident_type": "نوع الحادث",
+    "select_incident_type": "اختر نوع الحادث",
+    "type_required": "نوع الحادث مطلوب"
+  },
+  "incident_type": {
+    "types": "أنواع الحوادث",
+    "type": "نوع الحادث",
+    "type_list": "أنواع الحوادث",
+    "add_type": "إضافة نوع حادث",
+    "edit_type": "تعديل نوع الحادث",
+    "enter_type": "أدخل اسم نوع الحادث",
+    "name": "الاسم",
+    "id": "المعرف",
+    "status": "الحالة",
+    "edit": "تعديل",
+    "name_required": "اسم نوع الحادث مطلوب",
+    "name_min": "يجب أن يكون اسم نوع الحادث حرفين على الأقل",
+    "name_max": "لا يمكن أن يتجاوز اسم نوع الحادث 50 حرفًا",
+    "name_format": "قد يحتوي اسم نوع الحادث على أحرف وأرقام ومسافات و . - _ فقط",
+    "statusConfirmTitle": "هل أنت متأكد؟",
+    "statusConfirmText": "تريد أن",
+    "success_created": "تم إنشاء نوع الحادث بنجاح.",
+    "success_updated": "تم تحديث نوع الحادث بنجاح.",
+    "success_status": "تم تحديث حالة نوع الحادث بنجاح."
   },
   "employee_activation_request": {
     "employee_activation_requests": "طلب حذف الحساب",

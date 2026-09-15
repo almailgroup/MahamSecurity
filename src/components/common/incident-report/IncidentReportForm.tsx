@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useRef, type FormEvent } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
-import { useMutation } from "react-query";
+import { useMutation, useQuery } from "react-query";
 import { Loader } from "lucide-react";
 import { toast } from "react-toastify";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -17,6 +17,7 @@ import {
     addIncidentReportApi,
     updateIncidentReportApi,
 } from "@/actions/incidentReportAction";
+import { getActiveIncidentTypesApi } from "@/actions/incidentTypeAction";
 import type {
     AddIncidentReportPayload,
     IncidentReportPayload,
@@ -35,6 +36,14 @@ import {
 } from "./incidentReportAddress";
 import { canSiteUserMutateIncidentReport } from "@/actions/incidentReportPermissions";
 import { resolveIncidentReportMutationErrorMessage } from "./incidentReportMutationErrors";
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 
 export const INCIDENT_REPORT_FORM_ID = "incident-report-form";
 
@@ -87,6 +96,12 @@ interface IncidentReportFormProps {
 const resolveEditGuardId = (editData?: IncidentReportPayload | null) =>
     editData?.guardId || editData?.guard?._id || editData?.user?._id || "";
 
+const resolveEditIncidentTypeId = (editData?: IncidentReportPayload | null) => {
+    if (!editData?.incidentTypeId) return "";
+    if (typeof editData.incidentTypeId === "string") return editData.incidentTypeId;
+    return editData.incidentTypeId._id || "";
+};
+
 const INCIDENT_REPORT_FIELD_ERROR_CLASS = "text-red-600 text-md mt-1";
 
 const IncidentReportForm = ({
@@ -132,9 +147,32 @@ const IncidentReportForm = ({
         async (data: UpdateIncidentReportPayload) => updateIncidentReportApi(data)
     );
 
+    const { data: incidentTypesResponse, isLoading: incidentTypesLoading } = useQuery(
+        ["incidentTypesActive"],
+        async () => {
+            const response = await getActiveIncidentTypesApi();
+            if (response?.status === 2) handleApiError(response);
+            return response;
+        },
+        { refetchOnWindowFocus: false }
+    );
+
+    const incidentTypes = useMemo(() => {
+        const rows = Array.isArray(incidentTypesResponse?.data) ? incidentTypesResponse.data : [];
+        const editType = editData?.incidentTypeId;
+        if (editType && typeof editType === "object" && editType._id) {
+            const exists = rows.some((row: { _id: string }) => row._id === editType._id);
+            if (!exists) {
+                return [...rows, { _id: editType._id, title: editType.title || editType._id }];
+            }
+        }
+        return rows;
+    }, [incidentTypesResponse, editData]);
+
     const initialValues = useMemo(
         () => ({
             guardId: resolveEditGuardId(editData),
+            incidentTypeId: resolveEditIncidentTypeId(editData),
             subject: editData?.subject || editData?.title || "",
             description: editData?.description || "",
             address: resolveIncidentReportAddressText(editData?.address),
@@ -182,10 +220,10 @@ const IncidentReportForm = ({
                             return {
                                 name: filesToUpload[index].name,
                                 description: "",
-                                type: filesToUpload[index].type,
+                                type: filesToUpload[index].type || "",
                                 fileUrl: uploaded.path,
                                 url: uploaded.path,
-                                size: filesToUpload[index].size,
+                                size: String(filesToUpload[index].size ?? ""),
                             };
                         });
                     } catch (uploadError: any) {
@@ -205,12 +243,15 @@ const IncidentReportForm = ({
                                 : "");
 
                         return {
-                            name: file.name,
+                            name: file.name || "",
                             description: file.description || "",
-                            type: file.type || file.fileType,
+                            type:
+                                (typeof file.fileType === "string" && file.fileType) ||
+                                (typeof file.type === "string" && file.type) ||
+                                "",
                             fileUrl: rawUrl,
                             url: rawUrl,
-                            size: file.size,
+                            size: file.size != null ? String(file.size) : undefined,
                             ...(file._id ? { _id: file._id } : {}),
                         };
                     })
@@ -237,6 +278,7 @@ const IncidentReportForm = ({
                         createdById: userId,
                         subject: values.subject.trim(),
                         description: values.description.trim(),
+                        incidentTypeId: values.incidentTypeId.trim(),
                         address: addressPayload,
                         location: locationPayload,
                         document: combinedDocuments,
@@ -247,7 +289,11 @@ const IncidentReportForm = ({
                     const data = await submitUpdateReportApi(payload);
 
                     if (data?.status === 2) {
-                        toast.error(resolveIncidentReportMutationErrorMessage(data, t));
+                        handleApiError(data?.error, setFieldError);
+                        const message = resolveIncidentReportMutationErrorMessage(data, t);
+                        if (message && message !== t("common.failedToUpdate")) {
+                            toast.error(message);
+                        }
                         setBtnLoading(false);
                         if (newlyUploadedFilesRef.current.length > 0) {
                             await Promise.all(
@@ -285,6 +331,7 @@ const IncidentReportForm = ({
                         createdById: userId,
                         subject: values.subject.trim(),
                         description: values.description.trim(),
+                        incidentTypeId: values.incidentTypeId.trim(),
                         address: addressPayload,
                         location: locationPayload,
                         siteId,
@@ -438,6 +485,35 @@ const IncidentReportForm = ({
                     />
                     <ErrorMessage name="guardId" component="p" className={INCIDENT_REPORT_FIELD_ERROR_CLASS} />
                 </div> */}
+
+                <div>
+                    <label htmlFor="incidentTypeId" className="block text-sm font-medium mb-1">
+                        {t("incident_report.incident_type")}
+                        <span className="text-red-600">*</span>
+                    </label>
+                    <Select
+                        value={values.incidentTypeId || undefined}
+                        onValueChange={(value) => {
+                            setFieldValue("incidentTypeId", value);
+                            setFieldTouched("incidentTypeId", true, false);
+                        }}
+                        disabled={incidentTypesLoading}
+                    >
+                        <SelectTrigger id="incidentTypeId" className="input-class h-10 text-sm">
+                            <SelectValue placeholder={t("incident_report.select_incident_type")} />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectGroup>
+                                {incidentTypes.map((type: { _id: string; title: string }) => (
+                                    <SelectItem key={type._id} value={type._id}>
+                                        {type.title}
+                                    </SelectItem>
+                                ))}
+                            </SelectGroup>
+                        </SelectContent>
+                    </Select>
+                    <ErrorMessage name="incidentTypeId" component="p" className={INCIDENT_REPORT_FIELD_ERROR_CLASS} />
+                </div>
 
                 <div>
                     <label htmlFor="subject" className="block text-sm font-medium mb-1">

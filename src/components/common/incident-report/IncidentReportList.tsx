@@ -304,6 +304,20 @@ const IncidentReportViewDetails = ({
 
                     <div className="flex items-start gap-3 sm:col-span-2">
                         <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                            <FileText className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                        </span>
+                        <div>
+                            <p className="text-xs text-muted-foreground">{t("incident_report.incident_type")}</p>
+                            <p className="text-sm font-semibold truncate max-w-full">
+                                {typeof report.incidentTypeId === "object" && report.incidentTypeId
+                                    ? report.incidentTypeId.title || "-"
+                                    : "-"}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="flex items-start gap-3 sm:col-span-2">
+                        <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
                             <AlignLeft className="w-4 h-4 text-slate-500 dark:text-slate-400" />
                         </span>
 
@@ -854,6 +868,18 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                 const value = row.original.title || row.original.subject || "-";
                 const truncated = value.length > 30 ? `${value.slice(0, 30)}...` : value;
                 return <div title={value}>{truncated}</div>;
+            },
+        },
+        {
+            accessorKey: "incidentTypeId",
+            header: t("incident_report.incident_type"),
+            cell: ({ row }) => {
+                const type = row.original.incidentTypeId;
+                const value =
+                    typeof type === "object" && type
+                        ? type.title || "-"
+                        : "-";
+                return <div>{value}</div>;
             },
         },
         {
