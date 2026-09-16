@@ -3609,7 +3609,7 @@ export const incidentTypeValidationSchema = (t: any) => {
 };
 
 export const penaltyOptionValidationSchema = (t: any) => {
-   const penaltyNamePattern = /^[\p{L}\p{N} .'’,\-_]+$/u;
+   const penaltyNamePattern = new RegExp("^[\\p{L}\\p{N} .'’,\\-_]+$", "u");
    const namePattern = (message: string) =>
       z
          .string({ required_error: message })
