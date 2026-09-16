@@ -60,6 +60,7 @@ const modelConstants = {
   PolicyTemplateModel: "PolicyTemplate",
   IncidentReportModel: "IncidentReport",
   IncidentTypeModel: "IncidentType",
+  PenaltyOptionModel: "PenaltyOption",
   ManualEntryRequestModel: "ManualEntryRequest",
   PayrollHistoryModel: "PayrollHistory",
   AccountDeleteRequestModel: "AccountDeleteRequest",

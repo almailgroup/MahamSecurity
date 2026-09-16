@@ -7,8 +7,9 @@ export interface IPenalty extends Document {
   companyId: mongoose.Types.ObjectId;
   siteId: mongoose.Types.ObjectId;
   inspectionId?: mongoose.Types.ObjectId | null;
-  comments: string;
+  comments?: string | null;
   sitePenaltyAmount: number;
+  penaltyOptionId?: mongoose.Types.ObjectId | null;
   companyPenaltyAmount?: number | null;
   status: PenaltyStatus;
   rejectReason?: string | null;
@@ -51,7 +52,14 @@ const penaltySchema = new Schema<IPenalty>(
     },
     comments: {
       type: String,
-      required: true,
+      required: false,
+      default: "",
+    },
+    penaltyOptionId: {
+      type: Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.PenaltyOptionModel,
+      required: false,
+      default: null,
     },
     sitePenaltyAmount: {
       type: Number,

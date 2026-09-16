@@ -38,6 +38,7 @@ import companyLeavePolicyRoutes from "./companyLeavePolicy/companyLeavePolicyRou
 import profileUpdateRequestRouter from "./profileUpdateRequest/profileUpdateRequestRouter";
 import incidentReportRoutes from "./incidentReport/incidentReportRoutes";
 import incidentTypeRoutes from "./incidentType/incidentTypeRoutes";
+import penaltyOptionRoutes from "./penalty/penaltyOptionRoutes";
 import newsRouter from "./news/newsRouter";
 import announcementRouter from "./announcement/announcementRouter";
 import penaltyRoutes from "./penalty/penaltyRoutes";
@@ -95,6 +96,7 @@ router.use("/company-leave-policy", companyLeavePolicyRoutes);
 router.use("/profile-update-requests", profileUpdateRequestRouter);
 router.use("/incident-report", incidentReportRoutes);
 router.use("/incident-types", incidentTypeRoutes);
+router.use("/penalty-options", penaltyOptionRoutes);
 router.use("/news", newsRouter);
 router.use("/announcements", announcementRouter);
 router.use("/penalties", penaltyRoutes);

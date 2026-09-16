@@ -2,21 +2,30 @@ import { Request } from "express";
 import { z } from "zod";
 import { Types } from "mongoose";
 import { IncidentType } from "../../../models/incidentTypeModel";
+import { normalizeMultiLangTitle } from "../../helper/multiLangTitleHelper";
 
-const titleSchema = (req: Request) =>
+const titleLangSchema = (req: Request, langKey: "en" | "hi" | "ar" | "ur") =>
   z
     .string({
-      required_error: req.t("incident_type.title_required"),
-      invalid_type_error: req.t("incident_type.title_required"),
+      required_error: req.t(`validation.title_${langKey}_required`),
+      invalid_type_error: req.t(`validation.title_${langKey}_required`),
     })
     .trim()
     .min(2, req.t("incident_type.title_min"))
     .max(50, req.t("incident_type.title_max"))
     .regex(new RegExp("^[\\p{L}\\p{N} .\\-_]+$", "u"), req.t("incident_type.title_format"));
 
-const typeTitleExists = async (title: string, excludeId?: string) => {
+const multiLangTitleSchema = (req: Request) =>
+  z.object({
+    en: titleLangSchema(req, "en"),
+    hi: titleLangSchema(req, "hi"),
+    ar: titleLangSchema(req, "ar"),
+    ur: titleLangSchema(req, "ur"),
+  });
+
+const typeTitleExists = async (titleEn: string, excludeId?: string) => {
   const query: any = {
-    title: { $regex: `^${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, $options: "i" },
+    "title.en": { $regex: `^${titleEn.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, $options: "i" },
   };
   if (excludeId && Types.ObjectId.isValid(excludeId)) {
     query._id = { $ne: excludeId };
@@ -26,9 +35,10 @@ const typeTitleExists = async (title: string, excludeId?: string) => {
 
 export const createIncidentTypeValidator = (req: Request) =>
   z.object({
-    title: titleSchema(req).superRefine(async (title, ctx) => {
-      if (await typeTitleExists(title)) {
+    title: multiLangTitleSchema(req).superRefine(async (title, ctx) => {
+      if (await typeTitleExists(title.en)) {
         ctx.addIssue({
+          path: ["en"],
           code: z.ZodIssueCode.custom,
           message: req.t("incident_type.already_exists"),
         });
@@ -47,12 +57,13 @@ export const updateIncidentTypeValidator = (req: Request) =>
         .refine((value) => Types.ObjectId.isValid(value), {
           message: req.t("incident_type.id_invalid"),
         }),
-      title: titleSchema(req),
+      title: multiLangTitleSchema(req),
     })
     .superRefine(async (data, ctx) => {
-      if (await typeTitleExists(data.title, data._id)) {
+      const title = normalizeMultiLangTitle(data.title);
+      if (await typeTitleExists(title.en, data._id)) {
         ctx.addIssue({
-          path: ["title"],
+          path: ["title", "en"],
           code: z.ZodIssueCode.custom,
           message: req.t("incident_type.already_exists"),
         });

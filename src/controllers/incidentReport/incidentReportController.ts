@@ -28,6 +28,7 @@ import {
     resolveExportLanguage,
     exportFileTimestamp,
 } from "../../utils/helper/exportLanguageHelper";
+import { resolveLocalizedTitle } from "../../utils/helper/multiLangTitleHelper";
 
 const localizeDigitString = (str: string, lng: string): string => localizeExportDigits(str, lng);
 
@@ -1442,7 +1443,7 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
                 const rowData = [
                     localizeDigitString(String(rowIdx++), lng),
                     r.subject || "-",
-                    (r.incidentTypeId as any)?.title || "-",
+                    resolveLocalizedTitle((r.incidentTypeId as any)?.title, lng) || "-",
                     r.description || "-",
                 ];
                 if (showGuardNameCol) {
@@ -1477,7 +1478,7 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
                 return {
                     rowNumber: localizeDigitString(String(idx + 1), lng),
                     subject: r.subject || "-",
-                    incidentType: (r.incidentTypeId as any)?.title || "-",
+                    incidentType: resolveLocalizedTitle((r.incidentTypeId as any)?.title, lng) || "-",
                     description: r.description || "-",
                     guardName: (r.guardId as any)?.name || "-",
                     siteName: (r.siteId as any)?.name || "-",

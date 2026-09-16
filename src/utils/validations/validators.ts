@@ -47,6 +47,7 @@ import policyValidator from "./policy/policyValidator";
 import assetValidator from "./asset/assetValidator";
 import assetCategoryValidator from "./asset/assetCategoryValidator";
 import incidentTypeValidator from "./incidentType/incidentTypeValidator";
+import penaltyOptionValidator from "./penalty/penaltyOptionValidator";
 
 export default {
   // Policy template validator
@@ -252,4 +253,6 @@ export default {
   updateAssetCategoryValidator: assetCategoryValidator.updateAssetCategoryValidator,
   createIncidentTypeValidator: incidentTypeValidator.createIncidentTypeValidator,
   updateIncidentTypeValidator: incidentTypeValidator.updateIncidentTypeValidator,
+  createPenaltyOptionValidator: penaltyOptionValidator.createPenaltyOptionValidator,
+  updatePenaltyOptionValidator: penaltyOptionValidator.updatePenaltyOptionValidator,
 };

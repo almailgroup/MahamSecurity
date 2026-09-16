@@ -9,15 +9,60 @@ import {
   preparePaginationResponse,
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
+import {
+  multiLangTitleSearchFilter,
+  normalizeMultiLangTitle,
+} from "../../utils/helper/multiLangTitleHelper";
 
-const DEFAULT_TITLES = ["Theft", "Injury", "Fire", "Other"];
+const DEFAULT_TYPES = [
+  {
+    en: "Theft",
+    hi: "चोरी",
+    ar: "سرقة",
+    ur: "چوری",
+  },
+  {
+    en: "Injury",
+    hi: "चोट",
+    ar: "إصابة",
+    ur: "زخم",
+  },
+  {
+    en: "Fire",
+    hi: "आग",
+    ar: "حريق",
+    ur: "آگ",
+  },
+  {
+    en: "Other",
+    hi: "अन्य",
+    ar: "أخرى",
+    ur: "دیگر",
+  },
+];
+
+async function migrateLegacyTitles() {
+  await IncidentType.collection.updateMany({ title: { $type: "string" } }, [
+    {
+      $set: {
+        title: {
+          en: "$title",
+          hi: "$title",
+          ar: "$title",
+          ur: "$title",
+        },
+      },
+    },
+  ]);
+}
 
 async function seedDefaultTypes() {
+  await migrateLegacyTitles();
   const existingCount = await IncidentType.countDocuments({});
   if (existingCount > 0) return;
 
   await IncidentType.insertMany(
-    DEFAULT_TITLES.map((title) => ({
+    DEFAULT_TYPES.map((title) => ({
       title,
       isActive: 1,
     }))
@@ -29,7 +74,7 @@ export const createIncidentType = async (req: Request, res: Response) => {
     const { title } = req.body;
 
     await IncidentType.create({
-      title: title.trim(),
+      title: normalizeMultiLangTitle(title),
     });
 
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "incident_type.created");
@@ -56,7 +101,7 @@ export const getIncidentTypes = async (req: Request, res: Response) => {
     const query: any = {};
 
     if (search) {
-      query.title = { $regex: search, $options: "i" };
+      Object.assign(query, multiLangTitleSearchFilter(search));
     }
 
     if (isActive === "1" || isActive === "2") {
@@ -68,7 +113,7 @@ export const getIncidentTypes = async (req: Request, res: Response) => {
         .select("title isActive")
         .skip(skip)
         .limit(limit || 0)
-        .sort({ title: 1 })
+        .sort({ "title.en": 1 })
         .collation({ locale: "en", strength: 2 }),
       IncidentType.countDocuments(query),
     ]);
@@ -94,7 +139,7 @@ export const getActiveIncidentTypes = async (req: Request, res: Response) => {
 
     const rows = await IncidentType.find({ isActive: 1 })
       .select("title")
-      .sort({ title: 1 })
+      .sort({ "title.en": 1 })
       .collation({ locale: "en", strength: 2 })
       .lean();
 
@@ -124,7 +169,7 @@ export const updateIncidentType = async (req: Request, res: Response) => {
       return throwError("incident_type.not_found", StatusCodes.NOT_FOUND);
     }
 
-    incidentType.title = title.trim();
+    incidentType.title = normalizeMultiLangTitle(title);
     await incidentType.save();
 
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "incident_type.updated");
