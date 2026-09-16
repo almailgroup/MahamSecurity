@@ -4,15 +4,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { PenaltyAmountInput } from "@/components/common/penalty/PenaltyAmountInput";
-import { FC, useState, useEffect, useRef } from "react";
+import { FC, useState, useEffect, useRef, useMemo } from "react";
 import { useFormik, FormikProvider } from "formik";
-import { useMutation } from "react-query";
+import { useMutation, useQuery } from "react-query";
 import { toast } from "react-toastify";
 import { Loader, X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { createPenaltyApi, getPenaltySalaryLimitApi } from "@/actions/penaltyAction";
+import { getActivePenaltyOptionsApi } from "@/actions/penaltyOptionAction";
 import { createPenaltyValidationSchema } from "@/validation/validations";
 import { getGuardList } from "@/actions/authAction";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup } from "@/components/ui/select";
@@ -34,6 +35,8 @@ import {
     sanitizePenaltyAmountInput,
 } from "@/helpers/penaltyAmountInputHelper";
 import type { FileRejection } from "react-dropzone";
+import { useParams } from "next/navigation";
+import { getLocalizedText } from "@/utils/multiLangUtils";
 
 interface Props {
     open: boolean;
@@ -64,10 +67,23 @@ type AttachmentItem = {
     preview?: string;
 };
 
+type PenaltyOptionRow = {
+    _id: string;
+    title: any;
+    amount?: number | null;
+};
+
 const MAX_ATTACHMENTS = 5;
 const MAX_ATTACHMENT_SIZE = 5 * 1024 * 1024; // 5 MB
 
+const isOtherPenaltyOption = (title: any): boolean => {
+    const en = typeof title === "object" && title ? String(title.en || "") : String(title || "");
+    return /^others?$/i.test(en.trim());
+};
+
 const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, defaultDate, scheduledTaskId }) => {
+    const params = useParams() as { lng?: string };
+    const lng = params?.lng || "en";
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const companyTimezone = adminData?.attendanceTimezone || "UTC";
@@ -97,6 +113,21 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
                 .format("YYYY-MM-DD")
         ) ?? todayInCompanyTz;
 
+    const { data: penaltyOptionsResponse, isLoading: penaltyOptionsLoading } = useQuery(
+        ["penaltyOptionsActive", open],
+        async () => {
+            const response = await getActivePenaltyOptionsApi();
+            if (response?.status === 2) {
+                handleApiError(response);
+                return [];
+            }
+            return Array.isArray(response?.data) ? (response.data as PenaltyOptionRow[]) : [];
+        },
+        { enabled: open, refetchOnWindowFocus: false }
+    );
+
+    const penaltyOptions = penaltyOptionsResponse || [];
+
     useEffect(() => {
         if (open && !guardData) {
             setIsFetchingGuards(true);
@@ -117,6 +148,7 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
             guardId: string;
             comments: string;
             penaltyAmount: number;
+            penaltyOptionId: string;
             date?: string;
             scheduledTaskId?: string;
             attachments?: { name: string; path: string; size?: number | null; type?: string | null }[];
@@ -144,6 +176,7 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
         enableReinitialize: true,
         initialValues: {
             guardId: guardData?._id || "",
+            penaltyOptionId: "",
             comments: "",
             sitePenaltyAmount: "" as any,
             date: resolvedDefaultDate,
@@ -151,16 +184,20 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
         validateOnBlur: true,
         validateOnChange: true,
         validate: (formValues) => {
+            const selected = penaltyOptions.find((opt) => opt._id === formValues.penaltyOptionId);
+            const amountLocked = !!(selected && selected.amount != null && Number(selected.amount) > 0);
+            const requireComments = selected ? isOtherPenaltyOption(selected.title) : false;
             const limit = salaryLimitRef.current;
             const dynamicSchema = createPenaltyValidationSchema(
                 t,
                 companyTimezone,
-                limit?.hasSalary ? limit.maxPenaltyAmount : null
+                limit?.hasSalary ? limit.maxPenaltyAmount : null,
+                { amountLocked, requireComments }
             );
             return createZodValidator(dynamicSchema)(formValues);
         },
         onSubmit: async (formValues) => {
-            if (!formValues.guardId) return;
+            if (!formValues.guardId || !formValues.penaltyOptionId) return;
 
             const salaryError = getPenaltySalaryValidationError(
                 Number(formValues.sitePenaltyAmount),
@@ -205,8 +242,9 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
 
                 await issuePenalty({
                     guardId: formValues.guardId,
-                    comments: formValues.comments,
-                    penaltyAmount: formValues.sitePenaltyAmount,
+                    comments: formValues.comments || "",
+                    penaltyOptionId: formValues.penaltyOptionId,
+                    penaltyAmount: Number(formValues.sitePenaltyAmount),
                     ...(scheduledTaskId
                         ? { scheduledTaskId }
                         : {
@@ -240,9 +278,25 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
 
     const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, validateField } = formik;
 
+    const selectedPenaltyOption = useMemo(
+        () => penaltyOptions.find((opt) => opt._id === values.penaltyOptionId) || null,
+        [penaltyOptions, values.penaltyOptionId]
+    );
+    const amountLocked = !!(
+        selectedPenaltyOption &&
+        selectedPenaltyOption.amount != null &&
+        Number(selectedPenaltyOption.amount) > 0
+    );
+    const commentsRequired = selectedPenaltyOption
+        ? isOtherPenaltyOption(selectedPenaltyOption.title)
+        : false;
+
     useEffect(() => {
         if (!open) return;
         setFieldValue("date", resolvedDefaultDate);
+        setFieldValue("penaltyOptionId", "");
+        setFieldValue("comments", "");
+        setFieldValue("sitePenaltyAmount", "");
         setSitePenaltyAmountStr("");
         setSalaryLimit(null);
         clearAttachments();
@@ -280,6 +334,28 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
     }, [open, salaryLimit, validateField, values.sitePenaltyAmount]);
 
     useHeadlessDialogEscapeClose(open, handleClose);
+
+    const handlePenaltyOptionChange = async (optionId: string) => {
+        const selected = penaltyOptions.find((opt) => opt._id === optionId);
+        const hasPresetAmount =
+            !!(selected && selected.amount != null && Number(selected.amount) > 0);
+        const nextAmount = hasPresetAmount ? Number(selected!.amount) : "";
+        const nextAmountStr = hasPresetAmount ? Number(selected!.amount).toFixed(2) : "";
+
+        setSitePenaltyAmountStr(nextAmountStr);
+        await formik.setValues(
+            {
+                ...formik.values,
+                penaltyOptionId: optionId,
+                sitePenaltyAmount: nextAmount,
+            },
+            false
+        );
+        formik.setFieldTouched("penaltyOptionId", true, false);
+        formik.setFieldTouched("sitePenaltyAmount", hasPresetAmount, false);
+        formik.setFieldError("penaltyOptionId", undefined as any);
+        await formik.validateForm();
+    };
 
     const handleAttachmentChange = (files: File[]) => {
         if (!files?.length) return;
@@ -439,19 +515,44 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
                                 )}
 
                                 <div>
-                                    <label htmlFor="comments" className="block text-sm font-medium text-foreground mb-1">
-                                        {t("penalty.comments")}
+                                    <label
+                                        htmlFor="penaltyOptionId"
+                                        className="block text-sm font-medium text-foreground mb-1"
+                                    >
+                                        {t("penalty.penalty_option") || "Penalty Option"}
                                         <span className="text-red-500 ms-1">*</span>
                                     </label>
-                                    <Textarea
-                                        id="comments"
-                                        placeholder={t("penalty.comments_required")}
-                                        {...getFieldProps("comments")}
-                                        rows={3}
-                                    />
-                                    {formik.touched.comments && formik.errors.comments && (
+                                    <Select
+                                        value={formik.values.penaltyOptionId || undefined}
+                                        onValueChange={handlePenaltyOptionChange}
+                                        disabled={penaltyOptionsLoading}
+                                    >
+                                        <SelectTrigger id="penaltyOptionId" className="w-full h-10">
+                                            <SelectValue
+                                                placeholder={
+                                                    penaltyOptionsLoading
+                                                        ? t("common.loading") || "Loading..."
+                                                        : t("penalty.select_penalty_option") ||
+                                                          "Select penalty option"
+                                                }
+                                            />
+                                        </SelectTrigger>
+                                        <SelectContent showSearch searchPlaceholder={t("common.search") || "Search"}>
+                                            <SelectGroup>
+                                                {penaltyOptions.map((option) => (
+                                                    <SelectItem key={option._id} value={option._id}>
+                                                        {getLocalizedText(option.title, lng)}
+                                                        {option.amount != null && Number(option.amount) > 0
+                                                            ? ` (${Number(option.amount).toFixed(2)})`
+                                                            : ""}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+                                    {formik.touched.penaltyOptionId && formik.errors.penaltyOptionId && (
                                         <span className="pt-1 text-red-600 text-sm block">
-                                            {formik.errors.comments}
+                                            {formik.errors.penaltyOptionId as string}
                                         </span>
                                     )}
                                 </div>
@@ -469,10 +570,20 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
                                         name="sitePenaltyAmount"
                                         placeholder="0.00"
                                         value={sitePenaltyAmountStr}
+                                        disabled={amountLocked || !formik.values.penaltyOptionId}
+                                        className={
+                                            amountLocked || !formik.values.penaltyOptionId
+                                                ? "bg-muted cursor-not-allowed"
+                                                : undefined
+                                        }
                                         onChange={(e) => {
+                                            if (amountLocked) return;
                                             const val = sanitizePenaltyAmountInput(e.target.value);
                                             setSitePenaltyAmountStr(val);
-                                            setFieldValue("sitePenaltyAmount", val === "" || val === "." ? "" : Number(val));
+                                            setFieldValue(
+                                                "sitePenaltyAmount",
+                                                val === "" || val === "." ? "" : Number(val)
+                                            );
                                             if (!formik.touched.sitePenaltyAmount) {
                                                 formik.setFieldTouched("sitePenaltyAmount", true, false);
                                             }
@@ -490,6 +601,28 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
                                     {formik.touched.sitePenaltyAmount && formik.errors.sitePenaltyAmount && (
                                         <span className="pt-1 text-red-600 text-sm block">
                                             {formik.errors.sitePenaltyAmount as string}
+                                        </span>
+                                    )}
+                                </div>
+
+                                <div>
+                                    <label htmlFor="comments" className="block text-sm font-medium text-foreground mb-1">
+                                        {t("penalty.comments")}
+                                        {commentsRequired && <span className="text-red-500 ms-1">*</span>}
+                                    </label>
+                                    <Textarea
+                                        id="comments"
+                                        placeholder={
+                                            commentsRequired
+                                                ? t("penalty.comments_required")
+                                                : t("penalty.enter_comments") || t("penalty.comments")
+                                        }
+                                        {...getFieldProps("comments")}
+                                        rows={3}
+                                    />
+                                    {formik.touched.comments && formik.errors.comments && (
+                                        <span className="pt-1 text-red-600 text-sm block">
+                                            {formik.errors.comments}
                                         </span>
                                     )}
                                 </div>

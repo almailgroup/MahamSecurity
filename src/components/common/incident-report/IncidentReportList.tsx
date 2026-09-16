@@ -56,6 +56,7 @@ import {
 } from "./incidentReportStatus";
 import { resolveSiteCompanyId, resolveSiteCompanyName } from "./incidentReportAddress";
 import { resolveIncidentReportMutationErrorMessage } from "./incidentReportMutationErrors";
+import { getLocalizedText } from "@/utils/multiLangUtils";
 import {
     IncidentReportDetailRow,
     IncidentReportViewAttachments,
@@ -310,7 +311,7 @@ const IncidentReportViewDetails = ({
                             <p className="text-xs text-muted-foreground">{t("incident_report.incident_type")}</p>
                             <p className="text-sm font-semibold truncate max-w-full">
                                 {typeof report.incidentTypeId === "object" && report.incidentTypeId
-                                    ? report.incidentTypeId.title || "-"
+                                    ? getLocalizedText(report.incidentTypeId.title, lng)
                                     : "-"}
                             </p>
                         </div>
@@ -877,7 +878,7 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                 const type = row.original.incidentTypeId;
                 const value =
                     typeof type === "object" && type
-                        ? type.title || "-"
+                        ? getLocalizedText(type.title, lng)
                         : "-";
                 return <div>{value}</div>;
             },

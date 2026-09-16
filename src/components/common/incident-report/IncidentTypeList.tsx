@@ -21,6 +21,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { UserType } from "@/actions/clientCommon";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
+import { getLocalizedText } from "@/utils/multiLangUtils";
 
 interface Props {
   t: (key: string) => string;
@@ -66,7 +67,7 @@ const IncidentTypeList = ({ t, lng }: Props) => {
     const nextLabel = row.isActive === 1 ? t("common.inactive") : t("common.active");
     const confirmed = await Swal.fire({
       title: t("incident_type.statusConfirmTitle"),
-      text: `${t("incident_type.statusConfirmText")} ${nextLabel} ${row.title}?`,
+      text: `${t("incident_type.statusConfirmText")} ${nextLabel} ${getLocalizedText(row.title, lng)}?`,
       icon: "warning",
       showCancelButton: true,
       confirmButtonColor: "#3085d6",
@@ -97,6 +98,7 @@ const IncidentTypeList = ({ t, lng }: Props) => {
     {
       accessorKey: "title",
       header: t("incident_type.name"),
+      cell: ({ row }) => getLocalizedText(row.original.title, lng),
     },
     {
       accessorKey: "isActive",

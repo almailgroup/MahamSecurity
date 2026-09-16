@@ -19,7 +19,7 @@ import TaskIcon from "../icons/sidebar/TaskIcon";
 import SupportTicketIcon from "../icons/sidebar/SupportTicketIcon";
 import RolePermissionIcon from "../icons/sidebar/RolePermissionIcon";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { NotebookTabs, ListTodo, FileWarning, MessageSquare, Camera, Banknote, CircleDollarSign, Newspaper, Megaphone, Package, Siren } from "lucide-react";
+import { NotebookTabs, ListTodo, FileWarning, MessageSquare, Camera, Banknote, CircleDollarSign, Newspaper, Megaphone, Package, Siren, Layers } from "lucide-react";
 import { useMemo } from "react";
 import { useQuery } from "react-query";
 import { todayAttendanceSummary } from "@/actions/authAction";
@@ -314,6 +314,11 @@ export function useMenuList(pathname: string): Group[] {
     [UserType.ADMIN].includes(adminData.userType) ||
     ([UserType.SUB_ADMIN].includes(adminData.userType) &&
       permissions.includes("admin_incident_type_list"));
+  const adminPenaltyOptionList =
+    [UserType.ADMIN].includes(adminData.userType) ||
+    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+      permissions.includes("admin_penalty_option_list"));
+  const adminMastersMenu = adminIncidentTypeList || adminPenaltyOptionList;
   const cmpSosList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("sos_list"));
@@ -409,24 +414,6 @@ export function useMenuList(pathname: string): Group[] {
         },
       ]
       : []),
-
-    ...(adminIncidentTypeList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/incident-reports/types`,
-              label: t("incident_type.types"),
-              active: pathname.includes("incident-reports/types"),
-              icon: <FileWarning className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-      ]
-      : []),
-
 
     ...(adminRolePermissionList
       ? [
@@ -658,6 +645,45 @@ export function useMenuList(pathname: string): Group[] {
         },
       ]
       : []),
+
+    ...(adminMastersMenu
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "",
+              label: t("masters.masters"),
+              active:
+                pathname.includes("incident-reports/types") ||
+                pathname.includes("/penalty-options"),
+              icon: <Layers className="size-5" />,
+              submenus: [
+                ...(adminIncidentTypeList
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/incident-reports/types`,
+                      label: t("incident_type.types"),
+                      active: pathname.includes("incident-reports/types"),
+                    },
+                  ]
+                  : []),
+                ...(adminPenaltyOptionList
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/penalty-options`,
+                      label: t("penalty_option.options"),
+                      active: pathname.includes("/penalty-options"),
+                    },
+                  ]
+                  : []),
+              ],
+            },
+          ],
+        },
+      ]
+      : []),
+
     // ...(adminCmsList
     //   ? [
     //     {

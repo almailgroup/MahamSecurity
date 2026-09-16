@@ -6,7 +6,12 @@ import type { DataResponse } from "@/actions/attendanceAction";
 
 export interface IncidentTypePayload {
   _id?: string;
-  title: string;
+  title: {
+    en: string;
+    hi: string;
+    ar: string;
+    ur: string;
+  };
 }
 
 const asError = (error: any) =>

@@ -3446,58 +3446,92 @@ export const policyValidationSchema = (t: any, options?: { isAdmin?: boolean }) 
 export const createPenaltyValidationSchema = (
    t: any,
    companyTimezone?: string,
-   maxPenaltyAmount?: number | null
-) =>
-   z.object({
-      guardId: z
-         .string()
-         .min(1, { message: t("penalty.guard_required") || "Guard is required" }),
-      comments: z
-         .string()
-         .trim()
-         .min(5, { message: t("penalty.comments_min_length") }),
-      sitePenaltyAmount: z
-         .number({ invalid_type_error: t("penalty.amount_required") })
-         .gt(0, { message: t("penalty.amount_positive") })
-         .superRefine((value, ctx) => {
-            if (maxPenaltyAmount != null && maxPenaltyAmount > 0 && value > maxPenaltyAmount) {
+   maxPenaltyAmount?: number | null,
+   options?: { amountLocked?: boolean; requireComments?: boolean }
+) => {
+   const amountLocked = options?.amountLocked === true;
+   const requireComments = options?.requireComments === true;
+
+   return z
+      .object({
+         guardId: z
+            .string()
+            .min(1, { message: t("penalty.guard_required") || "Guard is required" }),
+         penaltyOptionId: z
+            .string()
+            .min(1, { message: t("penalty.penalty_option_required") || "Penalty option is required" }),
+         comments: z.string().optional().nullable(),
+         sitePenaltyAmount: z.preprocess(
+            (val) => {
+               if (val === "" || val === null || val === undefined) return undefined;
+               return val;
+            },
+            z.coerce
+               .number({
+                  invalid_type_error: t("penalty.amount_required"),
+                  required_error: t("penalty.amount_required"),
+               })
+               .gt(0, { message: t("penalty.amount_positive") })
+               .superRefine((value, ctx) => {
+                  if (maxPenaltyAmount != null && maxPenaltyAmount > 0 && value > maxPenaltyAmount) {
+                     ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message:
+                           t("penalty.amount_exceeds_monthly_salary", {
+                              max: Number(maxPenaltyAmount).toFixed(2),
+                           }) ||
+                           t("penalty.amount_max") ||
+                           "Penalty amount cannot exceed employee monthly salary.",
+                     });
+                  }
+               })
+         ),
+         date: z
+            .string()
+            .optional()
+            .nullable()
+            .refine((val) => {
+               if (!val) return true;
+               const tz =
+                  companyTimezone && String(companyTimezone).trim()
+                     ? String(companyTimezone).trim()
+                     : undefined;
+               const selectedYmd = /^\d{4}-\d{2}-\d{2}$/.test(val)
+                  ? val
+                  : formatDateInTimezone(val, tz, "YYYY-MM-DD");
+               const zone = tz && moment.tz.zone(tz) ? tz : moment.tz.guess();
+               const todayYmd = getTimezoneTodayYmd(zone);
+               const minYmd = moment.tz(zone).subtract(1, "month").startOf("month").format("YYYY-MM-DD");
+               if (!selectedYmd || selectedYmd === "-" || !todayYmd) {
+                  return true;
+               }
+               return selectedYmd >= minYmd && selectedYmd <= todayYmd;
+            }, {
+               message:
+                  t("penalty.date_out_of_allowed_range") ||
+                  "Penalty date must be within the current or previous month.",
+            }),
+      })
+      .superRefine((data, ctx) => {
+         if (requireComments) {
+            const comments = String(data.comments || "").trim();
+            if (comments.length < 5) {
                ctx.addIssue({
+                  path: ["comments"],
                   code: z.ZodIssueCode.custom,
-                  message:
-                     t("penalty.amount_exceeds_monthly_salary", {
-                        max: Number(maxPenaltyAmount).toFixed(2),
-                     }) ||
-                     t("penalty.amount_max") ||
-                     "Penalty amount cannot exceed employee monthly salary.",
+                  message: t("penalty.comments_min_length") || "Comments must be at least 5 characters.",
                });
             }
-         }),
-      date: z
-         .string()
-         .optional()
-         .nullable()
-         .refine((val) => {
-            if (!val) return true;
-            const tz =
-               companyTimezone && String(companyTimezone).trim()
-                  ? String(companyTimezone).trim()
-                  : undefined;
-            const selectedYmd = /^\d{4}-\d{2}-\d{2}$/.test(val)
-               ? val
-               : formatDateInTimezone(val, tz, "YYYY-MM-DD");
-            const zone = tz && moment.tz.zone(tz) ? tz : moment.tz.guess();
-            const todayYmd = getTimezoneTodayYmd(zone);
-            const minYmd = moment.tz(zone).subtract(1, "month").startOf("month").format("YYYY-MM-DD");
-            if (!selectedYmd || selectedYmd === "-" || !todayYmd) {
-               return true;
-            }
-            return selectedYmd >= minYmd && selectedYmd <= todayYmd;
-         }, {
-            message:
-               t("penalty.date_out_of_allowed_range") ||
-               "Penalty date must be within the current or previous month.",
-         }),
-   });
+         }
+         if (!amountLocked && (data.sitePenaltyAmount == null || Number.isNaN(Number(data.sitePenaltyAmount)))) {
+            ctx.addIssue({
+               path: ["sitePenaltyAmount"],
+               code: z.ZodIssueCode.custom,
+               message: t("penalty.amount_required") || "Penalty amount is required.",
+            });
+         }
+      });
+};
 
 export const rejectPenaltyValidationSchema = (t: any) =>
    z.object({
@@ -3553,17 +3587,65 @@ export const assetCategoryValidationSchema = (t: any) =>
          }),
    });
 
-export const incidentTypeValidationSchema = (t: any) =>
-   z.object({
-      title: z
-         .string({ required_error: t("incident_type.name_required") })
+export const incidentTypeValidationSchema = (t: any) => {
+   const namePattern = (message: string) =>
+      z
+         .string({ required_error: message })
          .trim()
          .min(2, { message: t("incident_type.name_min") })
          .max(50, { message: t("incident_type.name_max") })
          .refine((value) => assetCategoryNamePattern.test(value), {
             message: t("incident_type.name_format"),
-         }),
+         });
+
+   return z.object({
+      title: z.object({
+         en: namePattern(t("incident_type.name_required_en") || "Name (English) is required"),
+         hi: namePattern(t("incident_type.name_required_hi") || "Name (Hindi) is required"),
+         ar: namePattern(t("incident_type.name_required_ar") || "Name (Arabic) is required"),
+         ur: namePattern(t("incident_type.name_required_ur") || "Name (Urdu) is required"),
+      }),
    });
+};
+
+export const penaltyOptionValidationSchema = (t: any) => {
+   const penaltyNamePattern = /^[\p{L}\p{N} .'’,\-_]+$/u;
+   const namePattern = (message: string) =>
+      z
+         .string({ required_error: message })
+         .trim()
+         .min(2, { message: t("penalty_option.name_min") })
+         .max(150, { message: t("penalty_option.name_max") })
+         .refine((value) => penaltyNamePattern.test(value), {
+            message: t("penalty_option.name_format"),
+         });
+
+   return z.object({
+      title: z.object({
+         en: namePattern(t("penalty_option.name_required_en") || "Name (English) is required"),
+         hi: namePattern(t("penalty_option.name_required_hi") || "Name (Hindi) is required"),
+         ar: namePattern(t("penalty_option.name_required_ar") || "Name (Arabic) is required"),
+         ur: namePattern(t("penalty_option.name_required_ur") || "Name (Urdu) is required"),
+      }),
+      amount: z.preprocess(
+         (val) => {
+            if (val === "" || val === null || val === undefined) return null;
+            return val;
+         },
+         z
+            .union([
+               z.null(),
+               z.coerce
+                  .number({
+                     invalid_type_error: t("penalty_option.amount_invalid"),
+                  })
+                  .positive({ message: t("penalty_option.amount_positive") })
+                  .max(99999.99, { message: t("penalty_option.amount_max") }),
+            ])
+            .optional()
+      ),
+   });
+};
 
 export const assignAssetsValidationSchema = (
    t: any,

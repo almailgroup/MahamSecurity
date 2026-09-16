@@ -8,8 +8,9 @@ import { ExportFormat, PenaltyStatus } from "@/actions/clientCommon";
 export interface PenaltyPayload {
   _id?: string;
   guardId: string;
-  comments: string;
+  comments?: string;
   penaltyAmount: number;
+  penaltyOptionId: string;
   inspectionId?: string | null;
   scheduledTaskId?: string | null;
   date?: string;

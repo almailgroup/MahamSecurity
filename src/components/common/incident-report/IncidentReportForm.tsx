@@ -44,6 +44,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
+import { useParams } from "next/navigation";
+import { getLocalizedText } from "@/utils/multiLangUtils";
 
 export const INCIDENT_REPORT_FORM_ID = "incident-report-form";
 
@@ -118,6 +120,8 @@ const IncidentReportForm = ({
     hideSubmitButton = false,
     onSubmitStateChange,
 }: IncidentReportFormProps) => {
+    const params = useParams() as { lng?: string };
+    const lng = params?.lng || "en";
     const [btnLoading, setBtnLoading] = useState(false);
     const [submitAttempted, setSubmitAttempted] = useState(false);
     const isEditing = Boolean(editData?._id);
@@ -504,9 +508,9 @@ const IncidentReportForm = ({
                         </SelectTrigger>
                         <SelectContent>
                             <SelectGroup>
-                                {incidentTypes.map((type: { _id: string; title: string }) => (
+                                {incidentTypes.map((type: { _id: string; title: any }) => (
                                     <SelectItem key={type._id} value={type._id}>
-                                        {type.title}
+                                        {getLocalizedText(type.title, lng)}
                                     </SelectItem>
                                 ))}
                             </SelectGroup>
