@@ -12,7 +12,30 @@ import redisClient from "../../utils/helper/redisHelper";
 export const createAndUpdateSetting = async (req: Request, res: Response) => {
     try {
         const companyId: any = await getCompanyId(req);
-        const { type, applyTo, lateCheckInTime, earlyCheckOutTime, profileUpdateThreshold, supportTicketReminderInterval, supportTicketEscalationInterval, complaintReminderMinutes, complaintEscalationMinutes, leavePendingReminderIntervalMinutes, autoCheckoutAfterShiftMinutes, earlyCheckInTime, guardOneTimeTaskReminderMinutes, guardDailyTaskReminderMinutes, guardWeeklyTaskReminderMinutes, siteOneTimeTaskReminderMinutes, siteDailyTaskReminderMinutes, siteWeeklyTaskReminderMinutes, incidentReminderMinutes, incidentAutoUnassignMinutes, guardAssetReturnEnabled } = req.body;
+        const {
+            type,
+            applyTo,
+            lateCheckInTime,
+            earlyCheckOutTime,
+            profileUpdateThreshold,
+            supportTicketReminderInterval,
+            supportTicketEscalationInterval,
+            complaintReminderMinutes,
+            complaintEscalationMinutes,
+            leavePendingReminderIntervalMinutes,
+            autoCheckoutAfterShiftMinutes,
+            earlyCheckInTime,
+            guardOneTimeTaskReminderMinutes,
+            guardDailyTaskReminderMinutes,
+            guardWeeklyTaskReminderMinutes,
+            siteOneTimeTaskReminderMinutes,
+            siteDailyTaskReminderMinutes,
+            siteWeeklyTaskReminderMinutes,
+            incidentReminderMinutes,
+            incidentAutoUnassignMinutes,
+            guardAssetReturnEnabled,
+            guardLeavePolicyVisible,
+        } = req.body;
 
         const result = await CompnaySetting.updateOne(
             { companyId, type, isDeleted: 0 },
@@ -41,6 +64,9 @@ export const createAndUpdateSetting = async (req: Request, res: Response) => {
                     ...(guardAssetReturnEnabled !== undefined
                         ? { guardAssetReturnEnabled: Boolean(guardAssetReturnEnabled) }
                         : {}),
+                    ...(guardLeavePolicyVisible !== undefined
+                        ? { guardLeavePolicyVisible: Boolean(guardLeavePolicyVisible) }
+                        : {}),
                     isDeleted: 0,
                     updatedAt: new Date(),
                 },
@@ -48,11 +74,7 @@ export const createAndUpdateSetting = async (req: Request, res: Response) => {
             { upsert: true }
         );
 
-        if (
-            guardAssetReturnEnabled !== undefined &&
-            Number(applyTo) === ApplyToOption.ALL
-        ) {
-            const enabled = Boolean(guardAssetReturnEnabled);
+        if (Number(applyTo) === ApplyToOption.ALL) {
             const activeGuardUsers = await User.find({
                 companyId,
                 userType: UserType.GUARD,
@@ -62,10 +84,16 @@ export const createAndUpdateSetting = async (req: Request, res: Response) => {
                 .lean();
             const guardUserIds = activeGuardUsers.map((u) => u._id);
             if (guardUserIds.length) {
-                await Guard.updateMany(
-                    { user: { $in: guardUserIds } },
-                    { $set: { assetReturnEnabled: enabled } }
-                );
+                const guardBulkSet: Record<string, boolean> = {};
+                if (guardAssetReturnEnabled !== undefined) {
+                    guardBulkSet.assetReturnEnabled = Boolean(guardAssetReturnEnabled);
+                }
+                if (Object.keys(guardBulkSet).length) {
+                    await Guard.updateMany(
+                        { user: { $in: guardUserIds } },
+                        { $set: guardBulkSet }
+                    );
+                }
             }
         }
 
@@ -99,18 +127,13 @@ export const getSetting = async (req: Request, res: Response) => {
             },
             {
                 $lookup: {
-                    from: "users",
+                    from: "companies",
                     localField: "companyId",
                     foreignField: "_id",
                     as: "companyDetails",
                 },
             },
-            {
-                $unwind: {
-                    path: "$companyDetails",
-                    preserveNullAndEmptyArrays: true,
-                },
-            },
+            { $unwind: { path: "$companyDetails", preserveNullAndEmptyArrays: true } },
             {
                 $project: {
                     type: 1,
@@ -133,6 +156,7 @@ export const getSetting = async (req: Request, res: Response) => {
                     incidentReminderMinutes: 1,
                     incidentAutoUnassignMinutes: 1,
                     guardAssetReturnEnabled: 1,
+                    guardLeavePolicyVisible: 1,
                     selfieReminderCount: 1,
                     selfieActionTimeoutMinutes: 1,
                     isDeleted: 1,
@@ -157,7 +181,7 @@ export const getSetting = async (req: Request, res: Response) => {
             settings
         );
     } catch (error: any) {
-        return await prepareErrorResponse(
+        return prepareErrorResponse(
             req,
             res,
             error?.message || "error.internal_server_error",

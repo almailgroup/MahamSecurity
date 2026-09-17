@@ -59,6 +59,16 @@ export const settingValidator = (req: Request) =>
                 },
                 z.boolean().optional()
             ),
+        guardLeavePolicyVisible: z
+            .preprocess(
+                (val) => {
+                    if (val === "" || val === null || val === undefined) return undefined;
+                    if (val === true || val === "true" || val === 1 || val === "1") return true;
+                    if (val === false || val === "false" || val === 0 || val === "0") return false;
+                    return val;
+                },
+                z.boolean().optional()
+            ),
         applyTo: z.union([z.literal(0), z.literal(1)]).optional(),
     }).refine(
         (data) => {

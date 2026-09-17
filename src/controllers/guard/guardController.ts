@@ -240,16 +240,29 @@ async function createGuard(req: Request, res: Response) {
     const resolvedPresentAddress = resolvePresentAddress(req.body);
 
     let resolvedAssetReturnEnabled = false;
+    const needsCompanyDefaults =
+      assetReturnEnabled === undefined ||
+      assetReturnEnabled === null ||
+      assetReturnEnabled === "";
+
+    const companySetting = needsCompanyDefaults
+      ? await CompnaySetting.findOne({
+          companyId: companyIdFromUser,
+          type: SettingType.ADTTENDANCEDAY,
+          isDeleted: 0,
+        })
+          .select("guardAssetReturnEnabled")
+          .lean()
+      : null;
+
     if (assetReturnEnabled !== undefined && assetReturnEnabled !== null && assetReturnEnabled !== "") {
-      resolvedAssetReturnEnabled = Boolean(assetReturnEnabled === true || assetReturnEnabled === "true" || assetReturnEnabled === 1 || assetReturnEnabled === "1");
+      resolvedAssetReturnEnabled = Boolean(
+        assetReturnEnabled === true ||
+          assetReturnEnabled === "true" ||
+          assetReturnEnabled === 1 ||
+          assetReturnEnabled === "1"
+      );
     } else {
-      const companySetting = await CompnaySetting.findOne({
-        companyId: companyIdFromUser,
-        type: SettingType.ADTTENDANCEDAY,
-        isDeleted: 0,
-      })
-        .select("guardAssetReturnEnabled")
-        .lean();
       resolvedAssetReturnEnabled = Boolean(companySetting?.guardAssetReturnEnabled);
     }
 

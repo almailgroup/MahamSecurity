@@ -729,6 +729,7 @@
     "leave_policy_change_blocked_pending": "Cannot change leave policy while the employee has pending leave requests. Approve or reject pending leave first.",
     "leave_policy_change_blocked": "Cannot change leave policy while the employee has pending leave requests. Approve or reject pending leave first.",
     "weekoff_change_blocked_pending": "Cannot update week-off days while the employee has pending leave requests. Approve or reject pending leave first.",
+    "leave_policy_not_visible": "Leave policy is not visible for this employee.",
     "leave_policy_use_confirm_endpoint": "Use the leave policy confirm endpoint to change an assigned leave policy.",
     "leave_policy_already_assigned": "This leave policy is already assigned to the employee.",
     "leave_assignment_not_found": "No active leave policy assignment found for this employee.",

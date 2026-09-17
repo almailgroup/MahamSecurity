@@ -40,6 +40,8 @@ export interface Setting extends Document {
     incidentAutoUnassignMinutes: number;
     /** Default: whether newly created guards may self-return assigned assets. */
     guardAssetReturnEnabled: boolean;
+    /** Default: whether newly created guards can view their leave policy. */
+    guardLeavePolicyVisible: boolean;
 }
 
 const SettingSchema: Schema = new Schema(
@@ -145,6 +147,10 @@ const SettingSchema: Schema = new Schema(
             min: 60,
         },
         guardAssetReturnEnabled: {
+            type: Boolean,
+            default: false,
+        },
+        guardLeavePolicyVisible: {
             type: Boolean,
             default: false,
         },
