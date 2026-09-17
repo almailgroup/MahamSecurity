@@ -360,7 +360,7 @@ const ADMIN_API_URL = {
    updateIncidentType: path(BASE_URL, "/incident-types"),
    updateIncidentTypeStatus: path(BASE_URL, "/incident-types/status"),
 
-   // Penalty Options (admin master)
+   // Penalty Options (company master)
    getPenaltyOptions: path(BASE_URL, "/penalty-options"),
    getActivePenaltyOptions: path(BASE_URL, "/penalty-options/active"),
    createPenaltyOption: path(BASE_URL, "/penalty-options"),

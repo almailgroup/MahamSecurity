@@ -134,7 +134,9 @@ export const buildGuardPresentAddressPayload = (
         values.presentAddressZipCode
     ) ?? null;
 
-export type AttendanceSettingRecord = {};
+export type AttendanceSettingRecord = {
+    guardAssetReturnEnabled?: boolean;
+};
 
 export const resolveAttendanceSettingRecord = (data: unknown): AttendanceSettingRecord | null => {
     if (Array.isArray(data)) {

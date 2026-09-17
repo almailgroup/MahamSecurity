@@ -3103,6 +3103,7 @@ export const adminSettingValidationSchema = (t: any) =>
          })
          .min(60, { message: t("common_setting.incidentReportEscalationMinutes_min") })
          .max(10080, { message: t("common_setting.incidentReportEscalationMinutes_max") }),
+      guardAssetReturnEnabled: z.boolean().optional(),
    }).refine(
       (data) => data.supportTicketReminderInterval < data.supportTicketEscalationInterval,
       {
@@ -3447,9 +3448,8 @@ export const createPenaltyValidationSchema = (
    t: any,
    companyTimezone?: string,
    maxPenaltyAmount?: number | null,
-   options?: { amountLocked?: boolean; requireComments?: boolean }
+   options?: { requireComments?: boolean }
 ) => {
-   const amountLocked = options?.amountLocked === true;
    const requireComments = options?.requireComments === true;
 
    return z
@@ -3523,7 +3523,7 @@ export const createPenaltyValidationSchema = (
                });
             }
          }
-         if (!amountLocked && (data.sitePenaltyAmount == null || Number.isNaN(Number(data.sitePenaltyAmount)))) {
+         if (data.sitePenaltyAmount == null || Number.isNaN(Number(data.sitePenaltyAmount))) {
             ctx.addIssue({
                path: ["sitePenaltyAmount"],
                code: z.ZodIssueCode.custom,

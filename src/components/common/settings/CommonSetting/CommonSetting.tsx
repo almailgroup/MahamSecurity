@@ -8,7 +8,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { createZodValidator, handleApiError } from "@/lib/validation";
+import { fireSwal } from "@/lib/swal";
 import { adminSettingValidationSchema } from "@/validation/validations";
 import { ErrorMessage, FormikProvider, useFormik } from "formik";
 import { Loader } from "lucide-react";
@@ -57,6 +59,8 @@ const normalizeAttendanceSettingsPayload = (
         siteOneTimeTaskReminderMinutes: toNumber(values.siteOneTimeTaskReminderMinutes),
         siteDailyTaskReminderMinutes: toNumber(values.siteDailyTaskReminderMinutes),
         siteWeeklyTaskReminderMinutes: toNumber(values.siteWeeklyTaskReminderMinutes),
+        guardAssetReturnEnabled: Boolean(values.guardAssetReturnEnabled),
+        applyTo: values.applyTo,
     };
 };
 
@@ -138,13 +142,45 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
             siteOneTimeTaskReminderMinutes: attendanceSettingData?.[0]?.siteOneTimeTaskReminderMinutes ?? "",
             siteDailyTaskReminderMinutes: attendanceSettingData?.[0]?.siteDailyTaskReminderMinutes ?? "",
             siteWeeklyTaskReminderMinutes: attendanceSettingData?.[0]?.siteWeeklyTaskReminderMinutes ?? "",
+            guardAssetReturnEnabled: Boolean(attendanceSettingData?.[0]?.guardAssetReturnEnabled),
         },
         validateOnBlur: false,
         validate: createZodValidator(schema),
         onSubmit: async (values) => {
             setBtnLoading(true);
             try {
-                await createLeaveSettingsApi(normalizeAttendanceSettingsPayload(values));
+                const previousEnabled = Boolean(attendanceSettingData?.[0]?.guardAssetReturnEnabled);
+                const nextEnabled = Boolean(values.guardAssetReturnEnabled);
+                let applyTo: 0 | 1 | undefined;
+
+                if (previousEnabled !== nextEnabled) {
+                    const result = await fireSwal({
+                        title: t("common_setting.apply_guard_asset_return_title"),
+                        html: `<p class="text-sm mb-2">${t("common_setting.apply_guard_asset_return")}</p>
+                            <p class="text-xs text-left mb-1"><strong>${t("common_setting.all_employees")}</strong> — ${t("common_setting.all_employees_asset_return_desc")}</p>
+                            <p class="text-xs text-left"><strong>${t("common_setting.new_employees")}</strong> — ${t("common_setting.new_employees_asset_return_desc")}</p>`,
+                        icon: "question",
+                        showDenyButton: true,
+                        showCancelButton: true,
+                        confirmButtonText: t("common_setting.all_employees"),
+                        denyButtonText: t("common_setting.new_employees"),
+                        cancelButtonText: t("common.cancel"),
+                        focusConfirm: false,
+                    });
+
+                    if (result.isDismissed) {
+                        setBtnLoading(false);
+                        return;
+                    }
+                    applyTo = result.isConfirmed ? 1 : 0;
+                }
+
+                await createLeaveSettingsApi(
+                    normalizeAttendanceSettingsPayload({
+                        ...values,
+                        applyTo,
+                    })
+                );
             } catch (error) {
                 setBtnLoading(false);
             }
@@ -585,6 +621,23 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                 }}
                                             />
                                             <ErrorMessage name="siteWeeklyTaskReminderMinutes" component="span" className="text-red-600 text-sm block mt-1" />
+                                        </div>
+                                        <div className="md:col-span-2 xl:col-span-3 border border-border rounded-lg p-4">
+                                            <div className="flex items-start justify-between gap-4">
+                                                <div>
+                                                    <label htmlFor="guardAssetReturnEnabled" className="block text-md font-medium mb-1">
+                                                        {t("common_setting.guard_asset_return_enabled")}
+                                                    </label>
+                                                    <p className="text-xs text-muted-foreground" title={t("common_setting.guard_asset_return_note")}>
+                                                        {t("common_setting.guard_asset_return_note")}
+                                                    </p>
+                                                </div>
+                                                <Switch
+                                                    id="guardAssetReturnEnabled"
+                                                    checked={Boolean(values.guardAssetReturnEnabled)}
+                                                    onCheckedChange={(checked) => setFieldValue("guardAssetReturnEnabled", checked)}
+                                                />
+                                            </div>
                                         </div>
                                         {([UserType.COMPANY].includes(adminData.userType) ||
                                             ([UserType.SUPERVISOR].includes(adminData.userType) &&

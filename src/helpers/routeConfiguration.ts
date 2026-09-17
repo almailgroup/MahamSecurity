@@ -519,8 +519,8 @@ export const routeArray = [
    },
    {
       routeName: "/penalty-options",
-      permissionName: [{ admin: ["admin_penalty_option_list"] }],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN],
+      permissionName: [{ company: ["penalty_option_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
    },
    {
       routeName: "/feedbacks",

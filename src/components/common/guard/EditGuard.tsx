@@ -26,6 +26,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import Image from "next/image";
 import PhoneInput from "@/components/ui/phone-input";
 import { InputIcon } from "@/components/ui/input-icon";
@@ -57,6 +58,7 @@ import {
 import { useGuardFormPrerequisites } from "@/components/common/guard/useGuardFormPrerequisites";
 import { GuardJoinDateField } from "@/components/common/guard/GuardJoinDateField";
 import {
+    GUARD_PAIRED_FIELD_HINT_CLASS,
     GUARD_PAIRED_FIELD_LABEL_CLASS,
     GUARD_PAIRED_ROW_CLASS,
     GUARD_JOIN_WEEKOFF_ROW_CLASS,
@@ -396,6 +398,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 guardData?.guard?.leavePolicyId ??
                 guardData?.leavePolicyDetails?._id ??
                 "",
+            assetReturnEnabled: Boolean(
+                (guardData?.guard as { assetReturnEnabled?: boolean } | undefined)?.assetReturnEnabled
+            ),
         },
         validateOnMount: false,
         validateOnBlur: true,
@@ -508,6 +513,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                         : null,
                     siteId: values.siteId?.trim() || null,
                     leavePolicyId: (appliedPolicyId ?? values.leavePolicyId)?.toString().trim() || null,
+                    assetReturnEnabled: Boolean(values.assetReturnEnabled),
                     height: values.height?.trim() || undefined,
                     weight: values.weight?.trim() || undefined,
                     guardNumber:
@@ -983,6 +989,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         setFieldValue(
             "weekOffDays",
             sanitizeWeekOffDays((guard as { weekOffDays?: number[] } | undefined)?.weekOffDays ?? [])
+        );
+        setFieldValue(
+            "assetReturnEnabled",
+            Boolean((guard as { assetReturnEnabled?: boolean } | undefined)?.assetReturnEnabled)
         );
         setFieldValue(
             "nationality",
@@ -1526,6 +1536,21 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     markGuardFieldTouched(setFieldTouched, "weekOffDays");
                                                 }}
                                             />
+                                            <div className="w-full space-y-0">
+                                                <label htmlFor="assetReturnEnabled" className={GUARD_PAIRED_FIELD_LABEL_CLASS}>
+                                                    {t("guard_module.asset_return_enabled")}
+                                                </label>
+                                                <p className={GUARD_PAIRED_FIELD_HINT_CLASS}>
+                                                    {t("guard_module.asset_return_enabled_note")}
+                                                </p>
+                                                <div className="flex items-center h-10">
+                                                    <Switch
+                                                        id="assetReturnEnabled"
+                                                        checked={Boolean(values.assetReturnEnabled)}
+                                                        onCheckedChange={(checked) => setFieldValue("assetReturnEnabled", checked)}
+                                                    />
+                                                </div>
+                                            </div>
                                         </div>
 
                                         <div className={GUARD_PAIRED_ROW_CLASS}>

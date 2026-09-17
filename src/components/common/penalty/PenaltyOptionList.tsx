@@ -46,13 +46,13 @@ const PenaltyOptionList = ({ t, lng }: Props) => {
   const { permissions } = permissionProvider();
 
   const canAdd =
-    [UserType.ADMIN].includes(adminData.userType) ||
-    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
-      permissions.includes("admin_penalty_option_add"));
+    [UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+      permissions.includes("penalty_option_add"));
   const canUpdate =
-    [UserType.ADMIN].includes(adminData.userType) ||
-    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
-      permissions.includes("admin_penalty_option_update"));
+    [UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+      permissions.includes("penalty_option_update"));
 
   const openView = (row: any) => {
     setEditData({

@@ -689,6 +689,8 @@ export interface AddGuardPayload {
     experience?: number | null;
     siteId?: string | null;
     leavePolicyId?: string | null;
+    /** Whether this employee may self-return assigned assets */
+    assetReturnEnabled?: boolean;
     // Present address location ObjectIds
     presentAddressCountryId?: string | null;
     presentAddressStateId?: string | null;
@@ -758,6 +760,8 @@ export interface UpdateGuardPayload {
     profileImage?: string | null;
     siteId?: string | null;
     leavePolicyId?: string | null;
+    /** Whether this employee may self-return assigned assets */
+    assetReturnEnabled?: boolean;
     // Present address location ObjectIds
     presentAddressCountryId?: string | null;
     presentAddressStateId?: string | null;

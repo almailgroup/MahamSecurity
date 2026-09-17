@@ -305,7 +305,7 @@ const AssetsList = ({ t, lng }: Props) => {
                 }}
               >
                 <UserPlus className="size-4 me-1" />
-                {isSiteActor ? t("asset.assign_to_employee") : t("asset.assign_to_site")}
+                {isSiteActor ? t("asset.assign_to_employee") : t("asset.assign_asset")}
               </Button>
             )}
             {canAdd && (

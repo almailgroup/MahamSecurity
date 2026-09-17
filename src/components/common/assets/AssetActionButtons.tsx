@@ -82,23 +82,30 @@ const AssetActionButtons = ({
   const yes = t("common.yes");
   const cancel = t("common.cancel");
   const isSiteActor = Number(userType) === UserType.SITES;
+  const isGuardActor = Number(userType) === UserType.GUARD;
 
   const canReturn =
-    canAssign &&
     assignment?.batchId &&
     [AssetAssignmentBatchStatus.ACTIVE, AssetAssignmentBatchStatus.PARTIALLY_RETURNED].includes(
       assignment.batchStatus
     ) &&
-    (isSiteActor
+    (isGuardActor
       ? asset.status === AssetStatus.WITH_GUARD &&
-        assignment.level === AssetAssignmentLevel.SITE_TO_GUARD
-      : asset.status === AssetStatus.WITH_SITE &&
-        assignment.level === AssetAssignmentLevel.COMPANY_TO_SITE);
+        assignment.level === AssetAssignmentLevel.SITE_TO_GUARD &&
+        asset.canReturn !== false
+      : canAssign &&
+        (isSiteActor
+          ? asset.status === AssetStatus.WITH_GUARD &&
+            assignment.level === AssetAssignmentLevel.SITE_TO_GUARD
+          : (asset.status === AssetStatus.WITH_SITE &&
+              assignment.level === AssetAssignmentLevel.COMPANY_TO_SITE) ||
+            (asset.status === AssetStatus.WITH_GUARD &&
+              assignment.level === AssetAssignmentLevel.SITE_TO_GUARD)));
 
   const canAssignNow =
     canAssign &&
     asset.isActive === 1 &&
-    ((!isSiteActor && asset.status === AssetStatus.AVAILABLE) ||
+    ((!isSiteActor && !isGuardActor && asset.status === AssetStatus.AVAILABLE) ||
       (isSiteActor && asset.status === AssetStatus.WITH_SITE));
 
   const canReassignNow =
@@ -151,6 +158,49 @@ const AssetActionButtons = ({
     }, 0);
   };
 
+  const handleReturn = () => {
+    if (!assignment?.batchId) return;
+
+    if (!isGuardActor) {
+      confirmAndRun(
+        t("asset.return_confirm_title"),
+        t("asset.return_confirm_text"),
+        () => returnAssetAssignmentApi(assignment.batchId),
+        t("asset.success_returned"),
+        onSuccess,
+        true
+      );
+      return;
+    }
+
+    window.setTimeout(async () => {
+      const choice = await fireSwal({
+        title: t("asset.return_target_title"),
+        text: t("asset.return_target_text"),
+        icon: "question",
+        showDenyButton: true,
+        showCancelButton: true,
+        focusConfirm: false,
+        confirmButtonText: t("asset.return_to_site"),
+        denyButtonText: t("asset.return_to_company"),
+        cancelButtonText: cancel,
+        allowOutsideClick: true,
+      });
+
+      if (choice.isDismissed) return;
+      const returnTo: "site" | "company" = choice.isConfirmed ? "site" : "company";
+
+      const response = await returnAssetAssignmentApi(assignment.batchId, { returnTo });
+      if (response?.status === 2) {
+        toast.error(response?.error?.error || response?.message || t("common.failed"));
+        onSuccess();
+        return;
+      }
+      toast.success(response?.message || t("asset.success_returned"));
+      onSuccess();
+    }, 0);
+  };
+
   const renderButton = (
     label: string,
     onClick: () => void,
@@ -187,7 +237,7 @@ const AssetActionButtons = ({
         renderButton(t("common.edit"), onEdit, <Pencil className="size-4" />)}
       {canAssignNow &&
         renderButton(
-          isSiteActor ? t("asset.assign_to_employee") : t("asset.assign_to_site"),
+          isSiteActor ? t("asset.assign_to_employee") : t("asset.assign_asset"),
           onAssign,
           <UserPlus className="size-4" />,
           { variant: iconOnly ? "lightPrimary" : "default" }
@@ -195,15 +245,7 @@ const AssetActionButtons = ({
       {canReturn &&
         renderButton(
           t("asset.return_asset"),
-          () =>
-            confirmAndRun(
-              t("asset.return_confirm_title"),
-              t("asset.return_confirm_text"),
-              () => returnAssetAssignmentApi(assignment.batchId),
-              t("asset.success_returned"),
-              onSuccess,
-              true
-            ),
+          handleReturn,
           <Undo2 className="size-4" />,
           { variant: iconOnly ? "lightWarning" : "outline" }
         )}

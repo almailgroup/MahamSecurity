@@ -314,11 +314,7 @@ export function useMenuList(pathname: string): Group[] {
     [UserType.ADMIN].includes(adminData.userType) ||
     ([UserType.SUB_ADMIN].includes(adminData.userType) &&
       permissions.includes("admin_incident_type_list"));
-  const adminPenaltyOptionList =
-    [UserType.ADMIN].includes(adminData.userType) ||
-    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
-      permissions.includes("admin_penalty_option_list"));
-  const adminMastersMenu = adminIncidentTypeList || adminPenaltyOptionList;
+  const adminMastersMenu = adminIncidentTypeList;
   const cmpSosList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("sos_list"));
@@ -334,6 +330,10 @@ export function useMenuList(pathname: string): Group[] {
   const cmpPenaltyList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("penalty_list"));
+  const cmpPenaltyOptionList =
+    [UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+      permissions.includes("penalty_option_list"));
   const cmpAssetList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("asset_list"));
@@ -655,8 +655,7 @@ export function useMenuList(pathname: string): Group[] {
               href: "",
               label: t("masters.masters"),
               active:
-                pathname.includes("incident-reports/types") ||
-                pathname.includes("/penalty-options"),
+                pathname.includes("incident-reports/types"),
               icon: <Layers className="size-5" />,
               submenus: [
                 ...(adminIncidentTypeList
@@ -665,15 +664,6 @@ export function useMenuList(pathname: string): Group[] {
                       href: `/${lng}/${webUser}/incident-reports/types`,
                       label: t("incident_type.types"),
                       active: pathname.includes("incident-reports/types"),
-                    },
-                  ]
-                  : []),
-                ...(adminPenaltyOptionList
-                  ? [
-                    {
-                      href: `/${lng}/${webUser}/penalty-options`,
-                      label: t("penalty_option.options"),
-                      active: pathname.includes("/penalty-options"),
                     },
                   ]
                   : []),
@@ -899,18 +889,42 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-    ...(cmpPenaltyList
+    ...(cmpPenaltyList || cmpPenaltyOptionList
       ? [
         {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/penalties/list`,
+              href: cmpPenaltyList
+                ? `${webUser}/penalties/list`
+                : `${webUser}/penalty-options`,
               label: t("penalty.penalties") || "Penalties",
-              active: pathname.includes("penalties"),
+              active:
+                pathname.includes("penalties") || pathname.includes("penalty-options"),
               icon: <Banknote className="size-5" />,
               badgeCount: pendingPenaltiesMenuCount,
-              submenus: [],
+              submenus: [
+                ...(cmpPenaltyList
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/penalties/list`,
+                      label: t("penalty.penalties") || "Penalties",
+                      active:
+                        pathname.includes("penalties/list") ||
+                        pathname.includes("penalties/details"),
+                    },
+                  ]
+                  : []),
+                ...(cmpPenaltyOptionList
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/penalty-options`,
+                      label: t("penalty_option.options") || "Penalty Options",
+                      active: pathname.includes("penalty-options"),
+                    },
+                  ]
+                  : []),
+              ],
             },
           ],
         },

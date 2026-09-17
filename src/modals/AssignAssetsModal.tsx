@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useEffect, useMemo, useState } from "react";
+import { FC, useEffect, useMemo, useRef, useState } from "react";
 import { useFormik, FormikProvider } from "formik";
 import { useMutation, useQuery } from "react-query";
 import { toast } from "react-toastify";
@@ -19,6 +19,8 @@ import { getGuardList } from "@/actions/authAction";
 import { sitesList } from "@/actions/siteAction";
 import { AssetAssignmentLevel, AssetStatus, UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
+
+type CompanyAssignTarget = "site" | "employee";
 
 interface Props {
   open: boolean;
@@ -39,7 +41,11 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
     typeof isSiteActorProp === "boolean"
       ? isSiteActorProp
       : userType === UserType.SITES || params?.webUser === "site";
-  const assignLevel = isSiteActor
+  const [companyTarget, setCompanyTarget] = useState<CompanyAssignTarget>("site");
+  const assignToEmployee = isSiteActor || companyTarget === "employee";
+  const assignToEmployeeRef = useRef(assignToEmployee);
+  assignToEmployeeRef.current = assignToEmployee;
+  const assignLevel = assignToEmployee
     ? AssetAssignmentLevel.SITE_TO_GUARD
     : AssetAssignmentLevel.COMPANY_TO_SITE;
   const sourceStatus = isSiteActor ? AssetStatus.WITH_SITE : AssetStatus.AVAILABLE;
@@ -55,7 +61,12 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
       assetIds: defaultAsset?._id ? [defaultAsset._id] : [],
       notes: "",
     },
-    validate: createZodValidator(assignAssetsValidationSchema(t, { mode: isSiteActor ? "toGuard" : "toSite" })),
+    validate: (values) =>
+      createZodValidator(
+        assignAssetsValidationSchema(t, {
+          mode: assignToEmployeeRef.current ? "toGuard" : "toSite",
+        })
+      )(values),
     onSubmit: async () => {},
   });
 
@@ -66,9 +77,9 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
   );
 
   const { data: optionsRes, isFetching: loadingHolders } = useQuery(
-    ["asset-assign-options", isSiteActor ? "guard" : "site", open],
+    ["asset-assign-options", assignToEmployee ? "guard" : "site", open],
     async () => {
-      if (isSiteActor) {
+      if (assignToEmployee) {
         return getGuardList({ isActive: "1", isPermission: true });
       }
       return sitesList({ isActive: "1", isPermission: true, page: 1, limit: 500 });
@@ -100,6 +111,7 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
 
   useEffect(() => {
     if (!open) return;
+    setCompanyTarget("site");
     const canPreselect =
       !!defaultAsset?._id &&
       defaultAsset.isActive === 1 &&
@@ -110,6 +122,14 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
     formik.setFieldValue("notes", "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, defaultAsset?._id, sourceStatus]);
+
+  useEffect(() => {
+    if (!open || isSiteActor) return;
+    formik.setFieldValue("toSiteId", "");
+    formik.setFieldValue("toUserId", "");
+    formik.setTouched({ toSiteId: false, toUserId: false, assetIds: formik.touched.assetIds });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [companyTarget]);
 
   const { mutateAsync: assignAssets } = useMutation(
     (payload: any) => createAssetAssignmentApi(payload),
@@ -149,24 +169,47 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
     setBtnLoading(true);
     await assignAssets({
       level: assignLevel,
-      toSiteId: isSiteActor ? undefined : formik.values.toSiteId,
-      toUserId: isSiteActor ? formik.values.toUserId : undefined,
+      toSiteId: assignToEmployee ? undefined : formik.values.toSiteId,
+      toUserId: assignToEmployee ? formik.values.toUserId : undefined,
       assetIds: formik.values.assetIds,
       notes: formik.values.notes?.trim() || null,
     });
   };
 
+  const dialogTitle = isSiteActor
+    ? t("asset.assign_to_employee")
+    : t("asset.assign_asset");
+
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && close()}>
       <DialogContent className="max-w-lg overflow-hidden">
         <DialogHeader>
-          <DialogTitle>
-            {isSiteActor ? t("asset.assign_to_employee") : t("asset.assign_to_site")}
-          </DialogTitle>
+          <DialogTitle>{dialogTitle}</DialogTitle>
         </DialogHeader>
         <div className="dialog-body">
           <FormikProvider value={formik}>
             <div className="px-6 pt-5 pb-4 space-y-4">
+              {!isSiteActor && (
+                <div>
+                  <label className="block text-sm font-medium text-foreground mb-1.5">
+                    {t("asset.assign_target")} <span className="text-red-500">*</span>
+                  </label>
+                  <Select
+                    value={companyTarget}
+                    onValueChange={(value) => setCompanyTarget(value as CompanyAssignTarget)}
+                  >
+                    <SelectTrigger className="w-full h-10">
+                      <SelectValue placeholder={t("asset.assign_target_placeholder")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        <SelectItem value="site">{t("asset.assign_to_site")}</SelectItem>
+                        <SelectItem value="employee">{t("asset.assign_to_employee")}</SelectItem>
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
               <div>
                 <label className="block text-sm font-medium text-foreground mb-1.5">
                   {t("asset.select_assets")} <span className="text-red-500">*</span>
@@ -190,13 +233,13 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
               </div>
               <div>
                 <label className="block text-sm font-medium text-foreground mb-1.5">
-                  {isSiteActor ? t("asset.select_guard") : t("asset.select_site")}{" "}
+                  {assignToEmployee ? t("asset.select_guard") : t("asset.select_site")}{" "}
                   <span className="text-red-500">*</span>
                 </label>
                 <Select
-                  value={isSiteActor ? formik.values.toUserId : formik.values.toSiteId}
+                  value={assignToEmployee ? formik.values.toUserId : formik.values.toSiteId}
                   onValueChange={(value) =>
-                    formik.setFieldValue(isSiteActor ? "toUserId" : "toSiteId", value)
+                    formik.setFieldValue(assignToEmployee ? "toUserId" : "toSiteId", value)
                   }
                 >
                   <SelectTrigger className="w-full h-10">
@@ -204,7 +247,7 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
                       placeholder={
                         loadingHolders
                           ? t("common.loading")
-                          : isSiteActor
+                          : assignToEmployee
                             ? t("asset.select_guard_placeholder")
                             : t("asset.select_site_placeholder")
                       }
@@ -213,7 +256,7 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
                   <SelectContent
                     showSearch
                     searchPlaceholder={
-                      isSiteActor
+                      assignToEmployee
                         ? t("guard_module.search_employee") || t("common.search")
                         : t("guard_module.search_site") || t("common.search")
                     }
@@ -227,7 +270,7 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
                     </SelectGroup>
                   </SelectContent>
                 </Select>
-                {isSiteActor
+                {assignToEmployee
                   ? formik.touched.toUserId &&
                     formik.errors.toUserId && (
                       <span className="pt-1 text-red-600 text-sm block">

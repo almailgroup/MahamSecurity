@@ -270,6 +270,7 @@ export interface CreateAttendanceSettingsPayload {
     siteWeeklyTaskReminderMinutes?: number;
     incidentReminderMinutes?: number;
     incidentAutoUnassignMinutes?: number;
+    guardAssetReturnEnabled?: boolean;
     applyTo?: 0 | 1;
 }
 

@@ -54,6 +54,8 @@ export interface AssignmentActionPayload {
   conditionAtReturn?: number | null;
   damageNotes?: string | null;
   lostNotes?: string | null;
+  /** Guard only: return to company pool or site pool */
+  returnTo?: "company" | "site";
 }
 
 export interface ReassignGuardPayload {

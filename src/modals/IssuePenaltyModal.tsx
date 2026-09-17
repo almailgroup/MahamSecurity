@@ -185,14 +185,13 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
         validateOnChange: true,
         validate: (formValues) => {
             const selected = penaltyOptions.find((opt) => opt._id === formValues.penaltyOptionId);
-            const amountLocked = !!(selected && selected.amount != null && Number(selected.amount) > 0);
             const requireComments = selected ? isOtherPenaltyOption(selected.title) : false;
             const limit = salaryLimitRef.current;
             const dynamicSchema = createPenaltyValidationSchema(
                 t,
                 companyTimezone,
                 limit?.hasSalary ? limit.maxPenaltyAmount : null,
-                { amountLocked, requireComments }
+                { requireComments }
             );
             return createZodValidator(dynamicSchema)(formValues);
         },
@@ -281,11 +280,6 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
     const selectedPenaltyOption = useMemo(
         () => penaltyOptions.find((opt) => opt._id === values.penaltyOptionId) || null,
         [penaltyOptions, values.penaltyOptionId]
-    );
-    const amountLocked = !!(
-        selectedPenaltyOption &&
-        selectedPenaltyOption.amount != null &&
-        Number(selectedPenaltyOption.amount) > 0
     );
     const commentsRequired = selectedPenaltyOption
         ? isOtherPenaltyOption(selectedPenaltyOption.title)
@@ -570,14 +564,13 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
                                         name="sitePenaltyAmount"
                                         placeholder="0.00"
                                         value={sitePenaltyAmountStr}
-                                        disabled={amountLocked || !formik.values.penaltyOptionId}
+                                        disabled={!formik.values.penaltyOptionId}
                                         className={
-                                            amountLocked || !formik.values.penaltyOptionId
+                                            !formik.values.penaltyOptionId
                                                 ? "bg-muted cursor-not-allowed"
                                                 : undefined
                                         }
                                         onChange={(e) => {
-                                            if (amountLocked) return;
                                             const val = sanitizePenaltyAmountInput(e.target.value);
                                             setSitePenaltyAmountStr(val);
                                             setFieldValue(

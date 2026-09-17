@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeft, Loader, AlertCircle, Calendar, User, Building2 } from "lucide-react";
+import { ArrowLeft, Loader, AlertCircle, Calendar, User, Building2, FileText } from "lucide-react";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "react-query";
 import { getPenaltyByIdApi, reviewPenaltyApi } from "@/actions/penaltyAction";
@@ -16,6 +16,7 @@ import ApprovePenaltyModal from "@/modals/ApprovePenaltyModal";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import permissionProvider from "@/context/PermissionProvider";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
+import { getLocalizedText } from "@/utils/multiLangUtils";
 
 interface Props {
     t: (key: string) => string;
@@ -263,6 +264,18 @@ const PenaltyDetails = ({ t, lng }: Props) => {
                                 <div>
                                     <h4 className="text-sm font-medium text-muted-foreground">{t("penalty.created_by") || "Created By"}</h4>
                                     <p className="text-base font-semibold text-foreground mt-0.5">{penalty.createdByName || "-"}</p>
+                                </div>
+                            </div>
+
+                            <div className="flex items-start gap-3">
+                                <FileText className="w-5 h-5 text-primary mt-0.5" />
+                                <div>
+                                    <h4 className="text-sm font-medium text-muted-foreground">
+                                        {t("penalty.penalty_option") || "Penalty Option"}
+                                    </h4>
+                                    <p className="text-base font-semibold text-foreground mt-0.5">
+                                        {getLocalizedText(penalty.penaltyOptionId?.title, lng)}
+                                    </p>
                                 </div>
                             </div>
                         </div>

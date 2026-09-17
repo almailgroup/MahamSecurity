@@ -27,6 +27,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import Image from "next/image";
 import PhoneInput from "@/components/ui/phone-input";
 import { addGuardValidationSchema } from "@/validation/validations";
@@ -72,6 +73,7 @@ import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { UserType } from "@/actions/clientCommon";
 import { getAttandanceSettingV2 } from "@/actions/profileAction";
 import {
+    GUARD_PAIRED_FIELD_HINT_CLASS,
     GUARD_PAIRED_FIELD_LABEL_CLASS,
     GUARD_PAIRED_ROW_CLASS,
     GUARD_JOIN_WEEKOFF_ROW_CLASS,
@@ -347,6 +349,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             // weekoffDateKeys: [],
             siteId: "",
             leavePolicyId: "",
+            assetReturnEnabled: Boolean(attendanceSetting?.guardAssetReturnEnabled),
             isPresentSameAsPermanent: false,
             ...emptyGuardExtendedFormValues,
         },
@@ -425,6 +428,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     civilId: values.civilId?.trim() || null,
                     siteId: values.siteId?.trim() || null,
                     leavePolicyId: values.leavePolicyId?.trim() || null,
+                    assetReturnEnabled: Boolean(values.assetReturnEnabled),
                     height: values.height?.trim() || undefined,
                     weight: values.weight?.trim() || undefined,
                     notes: values.notes?.trim() || undefined,
@@ -1248,6 +1252,21 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         weekOffDays={values.weekOffDays}
                                         onWeekOffDaysChange={(next) => setFieldValue("weekOffDays", next)}
                                     />
+                                    <div className="w-full space-y-0">
+                                        <label htmlFor="assetReturnEnabled" className={GUARD_PAIRED_FIELD_LABEL_CLASS}>
+                                            {t("guard_module.asset_return_enabled")}
+                                        </label>
+                                        <p className={GUARD_PAIRED_FIELD_HINT_CLASS}>
+                                            {t("guard_module.asset_return_enabled_note")}
+                                        </p>
+                                        <div className="flex items-center h-10">
+                                            <Switch
+                                                id="assetReturnEnabled"
+                                                checked={Boolean(values.assetReturnEnabled)}
+                                                onCheckedChange={(checked) => setFieldValue("assetReturnEnabled", checked)}
+                                            />
+                                        </div>
+                                    </div>
                                 </div>
 
                                 <div className={GUARD_PAIRED_ROW_CLASS}>
