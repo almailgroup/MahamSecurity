@@ -136,6 +136,7 @@ export const buildGuardPresentAddressPayload = (
 
 export type AttendanceSettingRecord = {
     guardAssetReturnEnabled?: boolean;
+    guardLeavePolicyVisible?: boolean;
 };
 
 export const resolveAttendanceSettingRecord = (data: unknown): AttendanceSettingRecord | null => {

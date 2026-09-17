@@ -3104,6 +3104,7 @@ export const adminSettingValidationSchema = (t: any) =>
          .min(60, { message: t("common_setting.incidentReportEscalationMinutes_min") })
          .max(10080, { message: t("common_setting.incidentReportEscalationMinutes_max") }),
       guardAssetReturnEnabled: z.boolean().optional(),
+      guardLeavePolicyVisible: z.boolean().optional(),
    }).refine(
       (data) => data.supportTicketReminderInterval < data.supportTicketEscalationInterval,
       {

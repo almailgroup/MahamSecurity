@@ -60,6 +60,7 @@ const normalizeAttendanceSettingsPayload = (
         siteDailyTaskReminderMinutes: toNumber(values.siteDailyTaskReminderMinutes),
         siteWeeklyTaskReminderMinutes: toNumber(values.siteWeeklyTaskReminderMinutes),
         guardAssetReturnEnabled: Boolean(values.guardAssetReturnEnabled),
+        guardLeavePolicyVisible: Boolean(values.guardLeavePolicyVisible),
         applyTo: values.applyTo,
     };
 };
@@ -143,17 +144,20 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
             siteDailyTaskReminderMinutes: attendanceSettingData?.[0]?.siteDailyTaskReminderMinutes ?? "",
             siteWeeklyTaskReminderMinutes: attendanceSettingData?.[0]?.siteWeeklyTaskReminderMinutes ?? "",
             guardAssetReturnEnabled: Boolean(attendanceSettingData?.[0]?.guardAssetReturnEnabled),
+            guardLeavePolicyVisible: Boolean(attendanceSettingData?.[0]?.guardLeavePolicyVisible),
         },
         validateOnBlur: false,
         validate: createZodValidator(schema),
         onSubmit: async (values) => {
             setBtnLoading(true);
             try {
-                const previousEnabled = Boolean(attendanceSettingData?.[0]?.guardAssetReturnEnabled);
-                const nextEnabled = Boolean(values.guardAssetReturnEnabled);
+                const previousAssetReturn = Boolean(attendanceSettingData?.[0]?.guardAssetReturnEnabled);
+                const nextAssetReturn = Boolean(values.guardAssetReturnEnabled);
                 let applyTo: 0 | 1 | undefined;
 
-                if (previousEnabled !== nextEnabled) {
+                const assetReturnChanged = previousAssetReturn !== nextAssetReturn;
+
+                if (assetReturnChanged) {
                     const result = await fireSwal({
                         title: t("common_setting.apply_guard_asset_return_title"),
                         html: `<p class="text-sm mb-2">${t("common_setting.apply_guard_asset_return")}</p>
@@ -636,6 +640,23 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                     id="guardAssetReturnEnabled"
                                                     checked={Boolean(values.guardAssetReturnEnabled)}
                                                     onCheckedChange={(checked) => setFieldValue("guardAssetReturnEnabled", checked)}
+                                                />
+                                            </div>
+                                        </div>
+                                        <div className="md:col-span-2 xl:col-span-3 border border-border rounded-lg p-4">
+                                            <div className="flex items-start justify-between gap-4">
+                                                <div>
+                                                    <label htmlFor="guardLeavePolicyVisible" className="block text-md font-medium mb-1">
+                                                        {t("common_setting.guard_leave_policy_visible")}
+                                                    </label>
+                                                    <p className="text-xs text-muted-foreground" title={t("common_setting.guard_leave_policy_note")}>
+                                                        {t("common_setting.guard_leave_policy_note")}
+                                                    </p>
+                                                </div>
+                                                <Switch
+                                                    id="guardLeavePolicyVisible"
+                                                    checked={Boolean(values.guardLeavePolicyVisible)}
+                                                    onCheckedChange={(checked) => setFieldValue("guardLeavePolicyVisible", checked)}
                                                 />
                                             </div>
                                         </div>

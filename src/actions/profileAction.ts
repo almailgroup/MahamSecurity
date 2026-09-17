@@ -271,6 +271,7 @@ export interface CreateAttendanceSettingsPayload {
     incidentReminderMinutes?: number;
     incidentAutoUnassignMinutes?: number;
     guardAssetReturnEnabled?: boolean;
+    guardLeavePolicyVisible?: boolean;
     applyTo?: 0 | 1;
 }
 
