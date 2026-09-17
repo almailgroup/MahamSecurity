@@ -13,8 +13,8 @@ import {
   updatePenaltyOption,
 } from "../../controllers/penalty/penaltyOptionController";
 
-const adminUsers = [UserType.ADMIN, UserType.SUB_ADMIN];
-const companyUsers = [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES];
+const companyManageUsers = [UserType.COMPANY, UserType.SUPERVISOR];
+const activeListUsers = [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES];
 
 const penaltyOptionRoutesArray: RouteProps[] = [
   {
@@ -23,8 +23,8 @@ const penaltyOptionRoutesArray: RouteProps[] = [
     handler: createPenaltyOption,
     validation: validation("createPenaltyOptionValidator"),
     middleware: [
-      JwtAuth(adminUsers),
-      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_penalty_option_add"] }),
+      JwtAuth(companyManageUsers),
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["penalty_option_add"] }),
     ],
   },
   {
@@ -32,15 +32,15 @@ const penaltyOptionRoutesArray: RouteProps[] = [
     path: "/",
     handler: getPenaltyOptions,
     middleware: [
-      JwtAuth(adminUsers),
-      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_penalty_option_list"] }),
+      JwtAuth(companyManageUsers),
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["penalty_option_list"] }),
     ],
   },
   {
     method: "get",
     path: "/active",
     handler: getActivePenaltyOptions,
-    middleware: [JwtAuth(companyUsers)],
+    middleware: [JwtAuth(activeListUsers)],
   },
   {
     method: "put",
@@ -48,8 +48,8 @@ const penaltyOptionRoutesArray: RouteProps[] = [
     handler: updatePenaltyOption,
     validation: validation("updatePenaltyOptionValidator"),
     middleware: [
-      JwtAuth(adminUsers),
-      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_penalty_option_update"] }),
+      JwtAuth(companyManageUsers),
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["penalty_option_update"] }),
     ],
   },
   {
@@ -57,8 +57,8 @@ const penaltyOptionRoutesArray: RouteProps[] = [
     path: "/status",
     handler: togglePenaltyOptionStatus,
     middleware: [
-      JwtAuth(adminUsers),
-      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_penalty_option_update"] }),
+      JwtAuth(companyManageUsers),
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["penalty_option_update"] }),
     ],
   },
 ];

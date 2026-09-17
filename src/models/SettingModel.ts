@@ -38,6 +38,8 @@ export interface Setting extends Document {
      * removed from the incident and the company is notified to reassign (default 2880 = 48 h).
      */
     incidentAutoUnassignMinutes: number;
+    /** Default: whether newly created guards may self-return assigned assets. */
+    guardAssetReturnEnabled: boolean;
 }
 
 const SettingSchema: Schema = new Schema(
@@ -141,6 +143,10 @@ const SettingSchema: Schema = new Schema(
             type: Number,
             default: 2880,
             min: 60,
+        },
+        guardAssetReturnEnabled: {
+            type: Boolean,
+            default: false,
         },
         isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
     },

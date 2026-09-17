@@ -81,9 +81,12 @@ export const createPenalty = async (req: Request, res: Response) => {
 
     const hasPresetAmount =
       penaltyOption.amount != null && Number(penaltyOption.amount) > 0;
-    const sitePenaltyAmount = hasPresetAmount
-      ? Number(penaltyOption.amount)
-      : Number(penaltyAmount);
+    const sitePenaltyAmount =
+      penaltyAmount != null && !Number.isNaN(Number(penaltyAmount)) && Number(penaltyAmount) > 0
+        ? Number(penaltyAmount)
+        : hasPresetAmount
+          ? Number(penaltyOption.amount)
+          : 0;
 
     if (!sitePenaltyAmount || sitePenaltyAmount <= 0) {
       return await prepareErrorResponse(
@@ -433,6 +436,7 @@ export const getPenalties = async (req: Request, res: Response) => {
         .populate({ path: "companyId", select: "name companyName" })
         .populate({ path: "actionBy", select: "name" })
         .populate({ path: "createdBy", select: "name" })
+        .populate({ path: "penaltyOptionId", select: "title amount" })
         .sort({ createdAt: -1 });
     if (hasPagination) {
       penaltyQuery = penaltyQuery.skip(skip).limit(limit);
@@ -747,6 +751,7 @@ export const getPenaltyById = async (req: Request, res: Response) => {
       .populate({ path: "companyId", select: "name companyName" })
       .populate({ path: "actionBy", select: "name" })
       .populate({ path: "createdBy", select: "name" })
+      .populate({ path: "penaltyOptionId", select: "title amount" })
       .lean()) as any;
 
     if (!penalty) {

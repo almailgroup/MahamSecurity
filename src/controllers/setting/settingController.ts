@@ -12,7 +12,7 @@ import redisClient from "../../utils/helper/redisHelper";
 export const createAndUpdateSetting = async (req: Request, res: Response) => {
     try {
         const companyId: any = await getCompanyId(req);
-        const { type, applyTo, lateCheckInTime, earlyCheckOutTime, profileUpdateThreshold, supportTicketReminderInterval, supportTicketEscalationInterval, complaintReminderMinutes, complaintEscalationMinutes, leavePendingReminderIntervalMinutes, autoCheckoutAfterShiftMinutes, earlyCheckInTime, guardOneTimeTaskReminderMinutes, guardDailyTaskReminderMinutes, guardWeeklyTaskReminderMinutes, siteOneTimeTaskReminderMinutes, siteDailyTaskReminderMinutes, siteWeeklyTaskReminderMinutes, incidentReminderMinutes, incidentAutoUnassignMinutes } = req.body;
+        const { type, applyTo, lateCheckInTime, earlyCheckOutTime, profileUpdateThreshold, supportTicketReminderInterval, supportTicketEscalationInterval, complaintReminderMinutes, complaintEscalationMinutes, leavePendingReminderIntervalMinutes, autoCheckoutAfterShiftMinutes, earlyCheckInTime, guardOneTimeTaskReminderMinutes, guardDailyTaskReminderMinutes, guardWeeklyTaskReminderMinutes, siteOneTimeTaskReminderMinutes, siteDailyTaskReminderMinutes, siteWeeklyTaskReminderMinutes, incidentReminderMinutes, incidentAutoUnassignMinutes, guardAssetReturnEnabled } = req.body;
 
         const result = await CompnaySetting.updateOne(
             { companyId, type, isDeleted: 0 },
@@ -38,12 +38,36 @@ export const createAndUpdateSetting = async (req: Request, res: Response) => {
                     siteWeeklyTaskReminderMinutes,
                     incidentReminderMinutes,
                     incidentAutoUnassignMinutes,
+                    ...(guardAssetReturnEnabled !== undefined
+                        ? { guardAssetReturnEnabled: Boolean(guardAssetReturnEnabled) }
+                        : {}),
                     isDeleted: 0,
                     updatedAt: new Date(),
                 },
             },
             { upsert: true }
         );
+
+        if (
+            guardAssetReturnEnabled !== undefined &&
+            Number(applyTo) === ApplyToOption.ALL
+        ) {
+            const enabled = Boolean(guardAssetReturnEnabled);
+            const activeGuardUsers = await User.find({
+                companyId,
+                userType: UserType.GUARD,
+                isDeleted: 0,
+            })
+                .select("_id")
+                .lean();
+            const guardUserIds = activeGuardUsers.map((u) => u._id);
+            if (guardUserIds.length) {
+                await Guard.updateMany(
+                    { user: { $in: guardUserIds } },
+                    { $set: { assetReturnEnabled: enabled } }
+                );
+            }
+        }
 
         const message =
             result.upsertedCount > 0 ? "setting.created_successfully" : "setting.updated_successfully";
@@ -108,6 +132,7 @@ export const getSetting = async (req: Request, res: Response) => {
                     siteWeeklyTaskReminderMinutes: 1,
                     incidentReminderMinutes: 1,
                     incidentAutoUnassignMinutes: 1,
+                    guardAssetReturnEnabled: 1,
                     selfieReminderCount: 1,
                     selfieActionTimeoutMinutes: 1,
                     isDeleted: 1,

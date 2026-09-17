@@ -7,14 +7,12 @@ import { AssetAssignmentBatch } from "../../models/assetAssignmentBatchModel";
 import { AssetAssignmentLine } from "../../models/assetAssignmentLineModel";
 import { Guard } from "../../models/guardModel";
 import { User } from "../../models/userModel";
-import { Permission } from "../../models/permissionModel";
 import {
   AssetAssignmentAction,
   AssetAssignmentBatchStatus,
   AssetAssignmentLineStatus,
   AssetAssignmentLevel,
   AssetStatus,
-  RolePermissionType,
   UserType,
 } from "../enum";
 import { throwError } from "../handler/errorHandler";
@@ -22,99 +20,6 @@ import { throwError } from "../handler/errorHandler";
 const ALLOWED_PHOTO_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
 export type ObjectIdLike = mongoose.Types.ObjectId | mongoose.Schema.Types.ObjectId | string;
-
-export const ASSET_PERMISSIONS = [
-  {
-    permissionName: "asset_list",
-    showName: { en: "List Assets", ar: "عرض الأصول", hi: "संपत्ति सूची", ur: "اثاثہ کی فہرست" },
-  },
-  {
-    permissionName: "asset_view",
-    showName: { en: "View Asset", ar: "عرض الأصل", hi: "संपत्ति देखें", ur: "اثاثہ دیکھیں" },
-  },
-  {
-    permissionName: "asset_add",
-    showName: { en: "Add Asset", ar: "إضافة أصل", hi: "संपत्ति जोड़ें", ur: "اثاثہ شامل کریں" },
-  },
-  {
-    permissionName: "asset_update",
-    showName: { en: "Update Asset", ar: "تحديث الأصل", hi: "संपत्ति अपडेट करें", ur: "اثاثہ اپ ڈیٹ کریں" },
-  },
-  {
-    permissionName: "asset_delete",
-    showName: { en: "Delete Asset", ar: "حذف الأصل", hi: "संपत्ति हटाएं", ur: "اثاثہ حذف کریں" },
-  },
-  {
-    permissionName: "asset_assign",
-    showName: { en: "Assign Asset", ar: "تعيين الأصل", hi: "संपत्ति असाइन करें", ur: "اثاثہ تفویض کریں" },
-  },
-];
-
-export const ASSET_CATEGORY_PERMISSIONS = [
-  {
-    permissionName: "asset_category_list",
-    showName: { en: "List Asset Categories", ar: "عرض فئات الأصول", hi: "संपत्ति श्रेणी सूची", ur: "اثاثہ کیٹیگری کی فہرست" },
-  },
-  {
-    permissionName: "asset_category_add",
-    showName: { en: "Add Asset Category", ar: "إضافة فئة أصل", hi: "संपत्ति श्रेणी जोड़ें", ur: "اثاثہ کیٹیگری شامل کریں" },
-  },
-  {
-    permissionName: "asset_category_update",
-    showName: { en: "Update Asset Category", ar: "تحديث فئة الأصل", hi: "संपत्ति श्रेणी अपडेट करें", ur: "اثاثہ کیٹیگری اپ ڈیٹ کریں" },
-  },
-];
-
-const MODULE_NAME = {
-  en: "Assets",
-  ar: "الأصول",
-  hi: "संपत्तियाँ",
-  ur: "اثاثہ",
-};
-
-const CATEGORY_MODULE_NAME = {
-  en: "Asset Categories",
-  ar: "فئات الأصول",
-  hi: "संपत्ति श्रेणियाँ",
-  ur: "اثاثہ کیٹیگریز",
-};
-
-export async function ensureAssetPermissions() {
-  await Permission.updateMany(
-    {
-      permissionName: "asset_category_delete",
-      type: RolePermissionType.COMPANY,
-      isDeleted: 0,
-    },
-    { $set: { isDeleted: 1, status: 0 } }
-  );
-
-  const groups = [
-    { perms: ASSET_PERMISSIONS, moduleName: MODULE_NAME },
-    { perms: ASSET_CATEGORY_PERMISSIONS, moduleName: CATEGORY_MODULE_NAME },
-  ];
-
-  for (const group of groups) {
-    for (const perm of group.perms) {
-      const existing = await Permission.findOne({
-        permissionName: perm.permissionName,
-        type: RolePermissionType.COMPANY,
-        isDeleted: 0,
-      });
-      if (existing) continue;
-      await Permission.create({
-        permissionName: perm.permissionName,
-        type: RolePermissionType.COMPANY,
-        status: 1,
-        isDeleted: 0,
-        en: { showName: perm.showName.en, moduleName: group.moduleName.en },
-        ar: { showName: perm.showName.ar, moduleName: group.moduleName.ar },
-        hi: { showName: perm.showName.hi, moduleName: group.moduleName.hi },
-        ur: { showName: perm.showName.ur, moduleName: group.moduleName.ur },
-      });
-    }
-  }
-}
 
 export async function assertValidAssetCategory(
   categoryId: string,

@@ -100,7 +100,7 @@ const assetRoutesArray: RouteProps[] = [
     handler: returnAssignment,
     validation: validation("assignmentActionValidator"),
     middleware: [
-      JwtAuth(companySupervisorSite),
+      JwtAuth([...companySupervisorSite, UserType.GUARD]),
       checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["asset_assign"] }),
     ],
   },

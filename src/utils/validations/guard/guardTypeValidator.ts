@@ -537,6 +537,17 @@ const guardValidator = (req: Request) =>
 
     weekOffDays: weekOffDaysValidator(req),
 
+    assetReturnEnabled: z
+      .preprocess(
+        (val) => {
+          if (val === "" || val === null || val === undefined) return undefined;
+          if (val === true || val === "true" || val === 1 || val === "1") return true;
+          if (val === false || val === "false" || val === 0 || val === "0") return false;
+          return val;
+        },
+        z.boolean().optional()
+      ),
+
     profileImage: uploadRelativePathValidator(req, "guard.Profile_image_required").optional().nullable(),
 
     countryId: objectIdValidator(req, "countryId"),
@@ -797,6 +808,17 @@ const guardupdateValidator = (req: Request) =>
       // weekoffDates: deprecated — use weekOffDays on Guard profile
 
       weekOffDays: weekOffDaysValidator(req),
+
+      assetReturnEnabled: z
+        .preprocess(
+          (val) => {
+            if (val === "" || val === null || val === undefined) return undefined;
+            if (val === true || val === "true" || val === 1 || val === "1") return true;
+            if (val === false || val === "false" || val === 0 || val === "0") return false;
+            return val;
+          },
+          z.boolean().optional()
+        ),
 
       profileImage: uploadRelativePathValidator(req, "guard.Profile_image_required").optional().nullable(),
 

@@ -188,6 +188,8 @@ export const assignmentActionValidator = (req: Request) =>
     conditionAtReturn: conditionSchema(req).optional().nullable(),
     damageNotes: notesSchema(req),
     lostNotes: notesSchema(req),
+    /** Guard return destination: company pool or site pool */
+    returnTo: z.enum(["company", "site"]).optional().nullable(),
   }).superRefine((data, ctx) => {
     (data.lineIds || []).forEach((id, index) => {
       if (!mongoose.Types.ObjectId.isValid(id)) {

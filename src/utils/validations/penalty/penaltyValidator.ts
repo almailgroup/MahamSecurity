@@ -80,15 +80,12 @@ export const createPenaltyValidator = (req: Request) =>
         return;
       }
 
-      const hasPresetAmount = option.amount != null && Number(option.amount) > 0;
-      if (!hasPresetAmount) {
-        if (data.penaltyAmount == null || Number(data.penaltyAmount) <= 0) {
-          ctx.addIssue({
-            path: ["penaltyAmount"],
-            code: z.ZodIssueCode.custom,
-            message: req.t("penalty.amount_must_be_positive"),
-          });
-        }
+      if (data.penaltyAmount == null || Number.isNaN(Number(data.penaltyAmount)) || Number(data.penaltyAmount) <= 0) {
+        ctx.addIssue({
+          path: ["penaltyAmount"],
+          code: z.ZodIssueCode.custom,
+          message: req.t("penalty.amount_must_be_positive"),
+        });
       }
 
       if (isOtherPenaltyOptionTitle(option.title)) {
