@@ -17,6 +17,7 @@ import { UserType } from "../../utils/enum";
 import { Company } from "../../models/companyModel";
 import { Guard } from "../../models/guardModel";
 import { Salary } from "../../models/salaryModel";
+import { CompnaySetting } from "../../models/SettingModel";
 import { getUnreadNotificationCount } from "../../utils/helper/notificationHelper";
 import { emitForceLogout } from "../../utils/helper/socketHelper";
 import faceRecognitionService from "../../services/faceRecognitionService";
@@ -93,8 +94,6 @@ async function getProfile(req: Request, res: Response) {
                     .lean();
                 if (lastSalary) userData.lastSalary = lastSalary;
                 if (guard) userData.guardDetails = guard;
-                // Explicit flag for guard app: whether this employee may self-return assets
-                userData.assetReturnEnabled = Boolean(guard?.assetReturnEnabled);
                 const companyUserId = await getCompanyId(req);
                 userData.attendanceTimezone = await getCompanyAttendanceTimezone(companyUserId);
                 if (companyUserId) {
@@ -102,6 +101,17 @@ async function getProfile(req: Request, res: Response) {
                         .select("companyName _id company")
                         .lean();
                     if (companyDetails) userData.companyDetails = companyDetails;
+                    const companySetting = await CompnaySetting.findOne({
+                        companyId: companyUserId,
+                        isDeleted: 0,
+                    })
+                        .select("guardLeavePolicyVisible")
+                        .lean();
+                    userData.guardLeavePolicyVisible = Boolean(
+                        companySetting?.guardLeavePolicyVisible
+                    );
+                } else {
+                    userData.guardLeavePolicyVisible = false;
                 }
                 break;
             case UserType.SITES:
