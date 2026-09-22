@@ -93,6 +93,8 @@ async function getProfile(req: Request, res: Response) {
                     .lean();
                 if (lastSalary) userData.lastSalary = lastSalary;
                 if (guard) userData.guardDetails = guard;
+                // Explicit flag for guard app: whether this employee may self-return assets
+                userData.assetReturnEnabled = Boolean(guard?.assetReturnEnabled);
                 const companyUserId = await getCompanyId(req);
                 userData.attendanceTimezone = await getCompanyAttendanceTimezone(companyUserId);
                 if (companyUserId) {
