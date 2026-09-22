@@ -12,7 +12,7 @@ import {
   getAssetById,
   getAssets,
   reassignGuard,
-  returnAssignment,
+  returnAssetById,
   updateAsset,
   updateAssetStatus,
 } from "../../controllers/asset/assetController";
@@ -96,8 +96,8 @@ const assetRoutesArray: RouteProps[] = [
   },
   {
     method: "post",
-    path: "/assignments/:batchId/return",
-    handler: returnAssignment,
+    path: "/:id/return",
+    handler: returnAssetById,
     validation: validation("assignmentActionValidator"),
     middleware: [
       JwtAuth([...companySupervisorSite, UserType.GUARD]),

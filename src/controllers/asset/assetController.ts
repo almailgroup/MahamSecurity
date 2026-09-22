@@ -35,6 +35,9 @@ import {
   normalizeAssetPhotos,
   ObjectIdLike,
   refreshBatchStatus,
+  ensureCompanyToSiteHolding,
+  closeActiveCompanyToSiteHoldings,
+  resolveReturnHolders,
   writeAssetHistory,
 } from "../../utils/helper/assetHelper";
 import {
@@ -103,6 +106,7 @@ const loadScopedAsset = async (
 const siteListScope = async (req: Request, companyId: ObjectIdLike) => {
   const guardIds = await getSiteGuardUserIds(companyId, req.user._id);
   return {
+    status: { $in: [AssetStatus.WITH_SITE, AssetStatus.WITH_GUARD] },
     $or: [
       { currentSiteId: req.user._id },
       { currentGuardId: { $in: guardIds } },
@@ -476,7 +480,7 @@ export const createAssignment = async (req: Request, res: Response) => {
     if (denied) return denied;
 
     const companyId = await getCompanyId(req);
-    const { toUserId, toSiteId, assetIds, notes, conditionAtAssign, level: bodyLevel } = req.body;
+    const { toUserId, toSiteId, assetIds, notes, level: bodyLevel } = req.body;
     const uniqueAssetIds = [...new Set(assetIds as string[])];
 
     const isSiteActor = req.user.userType === UserType.SITES;
@@ -591,7 +595,7 @@ export const createAssignment = async (req: Request, res: Response) => {
         batchId: batch._id,
         assetId: asset._id,
         status: AssetAssignmentLineStatus.ACTIVE,
-        conditionAtAssign: conditionAtAssign ?? asset.condition,
+        conditionAtAssign: asset.condition,
         previousStatus: asset.status,
         previousSupervisorId: asset.currentSupervisorId,
         previousGuardId: asset.currentGuardId,
@@ -656,7 +660,9 @@ const loadCompanyBatch = async (
   });
 };
 
-export const returnAssignment = async (req: Request, res: Response) => {
+
+/** Return a single asset by asset id (resolves its active line internally). */
+export const returnAssetById = async (req: Request, res: Response) => {
   try {
     const isGuardActor = req.user.userType === UserType.GUARD;
     if (!isGuardActor) {
@@ -665,35 +671,19 @@ export const returnAssignment = async (req: Request, res: Response) => {
     }
 
     const companyId = await getCompanyId(req);
-    const batch = await loadCompanyBatch(routeParam(req.params.batchId), companyId);
-    if (!batch) {
-      return prepareErrorResponse(req, res, "asset.batch_not_found", StatusCodes.NOT_FOUND);
+    const asset = await loadScopedAsset(req, routeParam(req.params.id), companyId);
+    if (!asset) {
+      return prepareErrorResponse(req, res, "asset.not_found", StatusCodes.NOT_FOUND);
     }
-    const siteDenied = assertSiteBatchAccess(req, res, batch);
-    if (siteDenied) return siteDenied;
 
-    // Site may only return employee assignments.
-    // Company/supervisor may return site-pool assignments or employee assignments.
-    // Guard may only return their own SITE_TO_GUARD holdings when enabled.
-    if (
-      req.user.userType === UserType.SITES &&
-      batch.level !== AssetAssignmentLevel.SITE_TO_GUARD
-    ) {
-      return prepareErrorResponse(req, res, "asset.unauthorized", StatusCodes.FORBIDDEN);
-    }
-    if (
-      [UserType.COMPANY, UserType.SUPERVISOR].includes(req.user.userType) &&
-      ![AssetAssignmentLevel.COMPANY_TO_SITE, AssetAssignmentLevel.SITE_TO_GUARD].includes(
-        batch.level
-      )
-    ) {
-      return prepareErrorResponse(req, res, "asset.unauthorized", StatusCodes.FORBIDDEN);
-    }
     const returnTo =
       typeof req.body.returnTo === "string" ? String(req.body.returnTo).toLowerCase().trim() : "";
 
     if (isGuardActor) {
-      if (batch.level !== AssetAssignmentLevel.SITE_TO_GUARD) {
+      if (asset.status !== AssetStatus.WITH_GUARD) {
+        return prepareErrorResponse(req, res, "asset.not_with_guard", StatusCodes.BAD_REQUEST);
+      }
+      if (String(asset.currentGuardId || "") !== String(req.user._id)) {
         return prepareErrorResponse(req, res, "asset.unauthorized", StatusCodes.FORBIDDEN);
       }
       const guardData = await getGuardProfile(req.user._id, companyId);
@@ -703,7 +693,85 @@ export const returnAssignment = async (req: Request, res: Response) => {
       if (!["company", "site"].includes(returnTo)) {
         return prepareErrorResponse(req, res, "asset.return_to_required", StatusCodes.BAD_REQUEST);
       }
+    } else if (req.user.userType === UserType.SITES) {
+      if (![AssetStatus.WITH_SITE, AssetStatus.WITH_GUARD].includes(asset.status)) {
+        return prepareErrorResponse(req, res, "asset.assets_not_with_site", StatusCodes.BAD_REQUEST);
+      }
+      if (String(asset.currentSiteId || "") !== String(req.user._id)) {
+        return prepareErrorResponse(req, res, "asset.unauthorized", StatusCodes.FORBIDDEN);
+      }
+    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(req.user.userType)) {
+      if (![AssetStatus.WITH_SITE, AssetStatus.WITH_GUARD].includes(asset.status)) {
+        return prepareErrorResponse(req, res, "asset.assets_not_with_site", StatusCodes.BAD_REQUEST);
+      }
+    } else {
+      return prepareErrorResponse(req, res, "asset.unauthorized", StatusCodes.FORBIDDEN);
     }
+
+    const assignments = await loadActiveAssignments([asset._id]);
+    const activeAssignment = matchActiveAssignment(
+      asset.status,
+      assignments.get(String(asset._id)) || null
+    );
+
+    let batch: any = null;
+    let line: any = null;
+
+    if (activeAssignment?.batchId && activeAssignment?.lineId) {
+      batch = await loadCompanyBatch(String(activeAssignment.batchId), companyId);
+      if (batch) {
+        const siteDenied = assertSiteBatchAccess(req, res, batch);
+        if (siteDenied) return siteDenied;
+        line = await AssetAssignmentLine.findOne({
+          _id: activeAssignment.lineId,
+          batchId: batch._id,
+          assetId: asset._id,
+          status: AssetAssignmentLineStatus.ACTIVE,
+        });
+      }
+    }
+
+    // WITH_SITE without an active line: company/supervisor/site can still return to company pool.
+    if (!line && asset.status === AssetStatus.WITH_SITE) {
+      if (
+        ![UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(req.user.userType)
+      ) {
+        return prepareErrorResponse(req, res, "asset.no_returnable_lines", StatusCodes.BAD_REQUEST);
+      }
+      if (
+        req.user.userType === UserType.SITES &&
+        String(asset.currentSiteId || "") !== String(req.user._id)
+      ) {
+        return prepareErrorResponse(req, res, "asset.unauthorized", StatusCodes.FORBIDDEN);
+      }
+      const from = holderSnapshot(asset);
+      const nextHolders = {
+        status: AssetStatus.AVAILABLE,
+        currentSupervisorId: null as ObjectIdLike | null,
+        currentGuardId: null as ObjectIdLike | null,
+        currentSiteId: null as ObjectIdLike | null,
+        condition: asset.condition,
+      };
+      await applyAssetHolders(asset._id, nextHolders);
+      await closeActiveCompanyToSiteHoldings(asset._id as ObjectIdLike);
+      await writeAssetHistory({
+        assetId: asset._id,
+        actorId: req.user._id,
+        action: AssetAssignmentAction.RETURN,
+        from,
+        to: nextHolders,
+        notes: req.body.notes,
+      });
+      return prepareSuccessResponse(StatusCodes.OK, req, res, "asset.returned", {
+        assetId: asset._id,
+        status: nextHolders.status,
+      });
+    }
+
+    if (!batch || !line) {
+      return prepareErrorResponse(req, res, "asset.no_returnable_lines", StatusCodes.BAD_REQUEST);
+    }
+
     if (
       ![
         AssetAssignmentBatchStatus.ACTIVE,
@@ -713,115 +781,65 @@ export const returnAssignment = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "asset.batch_not_active", StatusCodes.BAD_REQUEST);
     }
 
-    const lineFilter: any = {
+    if (
+      batch.level === AssetAssignmentLevel.COMPANY_TO_SITE &&
+      asset.status === AssetStatus.WITH_GUARD
+    ) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "asset.already_assigned_to_employee",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    const from = holderSnapshot(asset);
+    line.status = AssetAssignmentLineStatus.RETURNED;
+    line.returnedAt = new Date();
+    await line.save();
+
+    // Site return of employee → site pool (WITH_SITE).
+    // Guard may choose site or company via returnTo.
+    // Company / supervisor return → company pool (AVAILABLE).
+    const nextHolders = resolveReturnHolders({
+      actorUserType: req.user.userType,
+      batchLevel: batch.level,
+      returnTo,
+      siteId: (batch.toSiteId || asset.currentSiteId) as ObjectIdLike,
+      condition: asset.condition,
+    });
+    const returnToSitePool = nextHolders.status === AssetStatus.WITH_SITE;
+
+    await applyAssetHolders(asset._id, nextHolders);
+    await writeAssetHistory({
+      assetId: asset._id,
+      actorId: req.user._id,
+      action: AssetAssignmentAction.RETURN,
       batchId: batch._id,
-      status: AssetAssignmentLineStatus.ACTIVE,
-    };
-    if (Array.isArray(req.body.lineIds) && req.body.lineIds.length) {
-      lineFilter._id = { $in: req.body.lineIds };
-    }
+      lineId: line._id,
+      from,
+      to: nextHolders,
+      notes: req.body.notes,
+    });
 
-    const lines = await AssetAssignmentLine.find(lineFilter);
-    if (!lines.length) {
-      return prepareErrorResponse(req, res, "asset.no_returnable_lines", StatusCodes.BAD_REQUEST);
-    }
-
-    // Company cannot return assets the site has already given to an employee
-    if (batch.level === AssetAssignmentLevel.COMPANY_TO_SITE) {
-      const assetsForBatch = await Asset.find({
-        _id: { $in: lines.map((line) => line.assetId) },
-        ...companyQuery(companyId),
-      });
-      if (assetsForBatch.some((asset) => asset.status === AssetStatus.WITH_GUARD)) {
-        return prepareErrorResponse(
-          req,
-          res,
-          "asset.already_assigned_to_employee",
-          StatusCodes.BAD_REQUEST
-        );
-      }
-    }
-
-    let returnedCount = 0;
-    for (const line of lines) {
-      const asset = await Asset.findOne({ _id: line.assetId, ...companyQuery(companyId) });
-      if (!asset) continue;
-
-      if (
-        batch.level === AssetAssignmentLevel.COMPANY_TO_SITE &&
-        asset.status !== AssetStatus.WITH_SITE
-      ) {
-        continue;
-      }
-      if (
-        batch.level === AssetAssignmentLevel.SITE_TO_GUARD &&
-        asset.status !== AssetStatus.WITH_GUARD
-      ) {
-        continue;
-      }
-      if (
-        isGuardActor &&
-        String(asset.currentGuardId || "") !== String(req.user._id)
-      ) {
-        continue;
-      }
-
-      const from = holderSnapshot(asset);
-      line.status = AssetAssignmentLineStatus.RETURNED;
-      line.returnedAt = new Date();
-      if (req.body.conditionAtReturn != null) line.conditionAtReturn = req.body.conditionAtReturn;
-      if (req.body.damageNotes != null) line.damageNotes = req.body.damageNotes;
-      if (req.body.lostNotes != null) line.lostNotes = req.body.lostNotes;
-      await line.save();
-
-      // Site return of employee assignment → site pool.
-      // Guard chooses company pool (AVAILABLE) or site pool (WITH_SITE) via returnTo.
-      // Company/supervisor return of employee assignment → company pool (AVAILABLE).
-      // Company→site return → company pool.
-      const returnEmployeeToCompany =
-        batch.level === AssetAssignmentLevel.SITE_TO_GUARD &&
-        (isGuardActor
-          ? returnTo === "company"
-          : [UserType.COMPANY, UserType.SUPERVISOR].includes(req.user.userType));
-
-      const nextHolders =
-        batch.level === AssetAssignmentLevel.SITE_TO_GUARD && !returnEmployeeToCompany
-          ? {
-              status: AssetStatus.WITH_SITE,
-              currentSupervisorId: null as ObjectIdLike | null,
-              currentGuardId: null as ObjectIdLike | null,
-              currentSiteId: batch.toSiteId || asset.currentSiteId,
-              condition: req.body.conditionAtReturn ?? asset.condition,
-            }
-          : {
-              status: AssetStatus.AVAILABLE,
-              currentSupervisorId: null as ObjectIdLike | null,
-              currentGuardId: null as ObjectIdLike | null,
-              currentSiteId: null as ObjectIdLike | null,
-              condition: req.body.conditionAtReturn ?? asset.condition,
-            };
-
-      await applyAssetHolders(asset._id, nextHolders);
-      await writeAssetHistory({
-        assetId: asset._id,
-        actorId: req.user._id,
-        action: AssetAssignmentAction.RETURN,
-        batchId: batch._id,
-        lineId: line._id,
-        from,
-        to: nextHolders,
+    if (returnToSitePool && nextHolders.currentSiteId) {
+      await ensureCompanyToSiteHolding({
+        companyId: companyId as ObjectIdLike,
+        assetId: asset._id as ObjectIdLike,
+        siteId: nextHolders.currentSiteId as ObjectIdLike,
+        actorId: req.user._id as ObjectIdLike,
+        condition: nextHolders.condition,
         notes: req.body.notes,
       });
-      returnedCount += 1;
-    }
-
-    if (!returnedCount) {
-      return prepareErrorResponse(req, res, "asset.no_returnable_lines", StatusCodes.BAD_REQUEST);
+    } else if (nextHolders.status === AssetStatus.AVAILABLE) {
+      await closeActiveCompanyToSiteHoldings(asset._id as ObjectIdLike);
     }
 
     await refreshBatchStatus(batch._id);
     return prepareSuccessResponse(StatusCodes.OK, req, res, "asset.returned", {
+      assetId: asset._id,
       batchId: batch._id,
+      status: nextHolders.status,
     });
   } catch (error: any) {
     return prepareErrorResponse(

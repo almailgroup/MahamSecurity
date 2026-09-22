@@ -151,7 +151,6 @@ export const createAssignmentValidator = (req: Request) =>
       toSiteId: z.string().optional().nullable(),
       assetIds: z.array(z.string()).min(1, req.t("asset.asset_ids_required")),
       notes: notesSchema(req),
-      conditionAtAssign: conditionSchema(req).optional().nullable(),
     })
     .superRefine((data, ctx) => {
       const level =
@@ -184,22 +183,8 @@ export const createAssignmentValidator = (req: Request) =>
 export const assignmentActionValidator = (req: Request) =>
   z.object({
     notes: notesSchema(req),
-    lineIds: z.array(z.string()).optional().nullable(),
-    conditionAtReturn: conditionSchema(req).optional().nullable(),
-    damageNotes: notesSchema(req),
-    lostNotes: notesSchema(req),
     /** Guard return destination: company pool or site pool */
     returnTo: z.enum(["company", "site"]).optional().nullable(),
-  }).superRefine((data, ctx) => {
-    (data.lineIds || []).forEach((id, index) => {
-      if (!mongoose.Types.ObjectId.isValid(id)) {
-        ctx.addIssue({
-          path: ["lineIds", index],
-          code: z.ZodIssueCode.custom,
-          message: req.t("asset.line_ids_invalid"),
-        });
-      }
-    });
   });
 
 export const reassignGuardValidator = (req: Request) =>

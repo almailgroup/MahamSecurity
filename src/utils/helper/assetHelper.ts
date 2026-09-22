@@ -137,7 +137,57 @@ export async function applyAssetHolders(
   if (holders.condition != null) {
     update.condition = holders.condition;
   }
+  // Company pool must clear site/guard holders even if callers pass leftovers.
+  if (holders.status === AssetStatus.AVAILABLE) {
+    update.currentSupervisorId = null;
+    update.currentGuardId = null;
+    update.currentSiteId = null;
+  }
   await Asset.updateOne({ _id: assetId }, { $set: update });
+}
+
+/**
+ * Resolve asset holders after a return.
+ * - Site returning an employee asset → WITH_SITE (site pool)
+ * - Site / company / supervisor returning a site-pool asset → AVAILABLE
+ * - Guard with returnTo="site" → WITH_SITE
+ * - Guard with returnTo="company" → AVAILABLE
+ */
+export function resolveReturnHolders(params: {
+  actorUserType: number;
+  batchLevel: number;
+  returnTo?: string | null;
+  siteId?: ObjectIdLike | null;
+  condition?: number | null;
+}) {
+  const actorType = Number(params.actorUserType);
+  const batchLevel = Number(params.batchLevel);
+  const returnTo = String(params.returnTo || "")
+    .toLowerCase()
+    .trim();
+
+  const returnToSitePool =
+    batchLevel === AssetAssignmentLevel.SITE_TO_GUARD &&
+    (actorType === UserType.SITES ||
+      (actorType === UserType.GUARD && returnTo === "site"));
+
+  if (returnToSitePool) {
+    return {
+      status: AssetStatus.WITH_SITE,
+      currentSupervisorId: null as ObjectIdLike | null,
+      currentGuardId: null as ObjectIdLike | null,
+      currentSiteId: (params.siteId || null) as ObjectIdLike | null,
+      condition: params.condition ?? null,
+    };
+  }
+
+  return {
+    status: AssetStatus.AVAILABLE,
+    currentSupervisorId: null as ObjectIdLike | null,
+    currentGuardId: null as ObjectIdLike | null,
+    currentSiteId: null as ObjectIdLike | null,
+    condition: params.condition ?? null,
+  };
 }
 
 export async function writeAssetHistory(params: {
@@ -234,6 +284,85 @@ export async function refreshBatchStatus(batchId: unknown) {
   await AssetAssignmentBatch.updateOne({ _id: batchId }, { $set: { status } });
 }
 
+/** Close leftover company→site active lines when an asset returns to the company pool. */
+export async function closeActiveCompanyToSiteHoldings(assetId: ObjectIdLike) {
+  const activeLines = await AssetAssignmentLine.find({
+    assetId,
+    status: AssetAssignmentLineStatus.ACTIVE,
+  });
+  if (!activeLines.length) return;
+
+  const batches = await AssetAssignmentBatch.find({
+    _id: { $in: activeLines.map((l) => l.batchId) },
+    level: AssetAssignmentLevel.COMPANY_TO_SITE,
+    isDeleted: 0,
+  })
+    .select("_id")
+    .lean();
+  const companyToSiteBatchIds = new Set(batches.map((b) => String(b._id)));
+  if (!companyToSiteBatchIds.size) return;
+
+  const now = new Date();
+  for (const line of activeLines) {
+    if (!companyToSiteBatchIds.has(String(line.batchId))) continue;
+    line.status = AssetAssignmentLineStatus.RETURNED;
+    line.returnedAt = now;
+    await line.save();
+  }
+  for (const batchId of companyToSiteBatchIds) {
+    await refreshBatchStatus(batchId);
+  }
+}
+
+/** Ensure a company→site holding exists so company can later return a site-pooled asset. */
+export async function ensureCompanyToSiteHolding(params: {
+  companyId: ObjectIdLike;
+  assetId: ObjectIdLike;
+  siteId: ObjectIdLike;
+  actorId: ObjectIdLike;
+  condition?: number | null;
+  notes?: string | null;
+}) {
+  const existingLines = await AssetAssignmentLine.find({
+    assetId: params.assetId,
+    status: AssetAssignmentLineStatus.ACTIVE,
+  }).lean();
+  if (existingLines.length) {
+    const batches = await AssetAssignmentBatch.find({
+      _id: { $in: existingLines.map((l) => l.batchId) },
+      level: AssetAssignmentLevel.COMPANY_TO_SITE,
+      isDeleted: 0,
+    })
+      .select("_id")
+      .lean();
+    if (batches.length) return;
+  }
+
+  const batch = await AssetAssignmentBatch.create({
+    companyId: params.companyId,
+    level: AssetAssignmentLevel.COMPANY_TO_SITE,
+    fromUserId: params.actorId,
+    toUserId: params.siteId,
+    toSiteId: params.siteId,
+    status: AssetAssignmentBatchStatus.ACTIVE,
+    notes: params.notes?.trim() || null,
+    createdBy: params.actorId,
+    isDeleted: 0,
+  });
+
+  await AssetAssignmentLine.create({
+    batchId: batch._id,
+    assetId: params.assetId,
+    status: AssetAssignmentLineStatus.ACTIVE,
+    conditionAtAssign: params.condition ?? null,
+    previousStatus: AssetStatus.WITH_GUARD,
+    previousSupervisorId: null,
+    previousGuardId: null,
+    previousSiteId: params.siteId,
+    handoverAt: new Date(),
+  });
+}
+
 export function userName(user: any) {
   if (!user) return null;
   if (typeof user === "object" && user.name) return user.name;
@@ -255,48 +384,79 @@ export async function loadActiveAssignments(assetIds: unknown[]) {
     .sort({ createdAt: -1 })
     .lean();
 
-  const latestByAsset = new Map<string, any>();
+  const linesByAsset = new Map<string, any[]>();
   for (const line of lines) {
     const key = String(line.assetId);
-    if (!latestByAsset.has(key)) latestByAsset.set(key, line);
+    const list = linesByAsset.get(key) || [];
+    list.push(line);
+    linesByAsset.set(key, list);
   }
 
-  const batchIds = [...new Set([...latestByAsset.values()].map((line) => String(line.batchId)))];
+  const batchIds = [
+    ...new Set(lines.map((line) => String(line.batchId))),
+  ];
   const batches = await AssetAssignmentBatch.find({
     _id: { $in: batchIds },
     isDeleted: 0,
   }).lean();
   const batchById = new Map(batches.map((batch) => [String(batch._id), batch]));
 
+  const toAssignment = (line: any, batch: any) => ({
+    batchId: batch._id,
+    lineId: line._id,
+    level: batch.level,
+    batchStatus: batch.status,
+    lineStatus: line.status,
+    fromUserId: batch.fromUserId,
+    toUserId: batch.toUserId,
+    toSiteId: batch.toSiteId,
+    notes: batch.notes,
+  });
+
   const result = new Map<string, any>();
-  for (const [assetId, line] of latestByAsset) {
-    const batch = batchById.get(String(line.batchId));
-    if (!batch) continue;
-    result.set(assetId, {
-      batchId: batch._id,
-      lineId: line._id,
-      level: batch.level,
-      batchStatus: batch.status,
-      lineStatus: line.status,
-      fromUserId: batch.fromUserId,
-      toUserId: batch.toUserId,
-      toSiteId: batch.toSiteId,
-      notes: batch.notes,
-    });
+  for (const [assetId, assetLines] of linesByAsset) {
+    const assignments = assetLines
+      .map((line) => {
+        const batch = batchById.get(String(line.batchId));
+        return batch ? toAssignment(line, batch) : null;
+      })
+      .filter(Boolean);
+    if (assignments.length) {
+      // Keep all candidates; matchActiveAssignment picks by asset status/level.
+      result.set(assetId, assignments);
+    }
   }
   return result;
 }
 
-export function matchActiveAssignment(assetStatus: number | null | undefined, assignment: any | null) {
-  if (!assignment) return null;
-  if (assetStatus === AssetStatus.AVAILABLE) return null;
-  if (assetStatus === AssetStatus.WITH_SITE) {
-    return assignment.level === AssetAssignmentLevel.COMPANY_TO_SITE ? assignment : null;
+export function matchActiveAssignment(
+  assetStatus: number | null | undefined,
+  assignmentOrList: any | any[] | null
+) {
+  if (!assignmentOrList) return null;
+  const assignments = Array.isArray(assignmentOrList)
+    ? assignmentOrList
+    : [assignmentOrList];
+  if (!assignments.length) return null;
+
+  const status = Number(assetStatus);
+  if (status === AssetStatus.AVAILABLE) return null;
+
+  if (status === AssetStatus.WITH_SITE) {
+    return (
+      assignments.find(
+        (a) => Number(a.level) === AssetAssignmentLevel.COMPANY_TO_SITE
+      ) || null
+    );
   }
-  if (assetStatus === AssetStatus.WITH_GUARD) {
-    return assignment.level === AssetAssignmentLevel.SITE_TO_GUARD ? assignment : null;
+  if (status === AssetStatus.WITH_GUARD) {
+    return (
+      assignments.find(
+        (a) => Number(a.level) === AssetAssignmentLevel.SITE_TO_GUARD
+      ) || null
+    );
   }
-  return assignment;
+  return assignments[0] || null;
 }
 
 export function formatAssetDoc(asset: any) {
