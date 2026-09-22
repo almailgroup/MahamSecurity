@@ -3726,6 +3726,7 @@
     "cancel_confirm_text": "سيعود الأصل إلى مخزون الشركة.",
     "return_confirm_title": "إرجاع هذا الأصل؟",
     "return_confirm_text": "سيتم إرجاع الأصل إلى مخزون الشركة.",
+    "return_notes_placeholder": "أدخل ملاحظات الإرجاع (اختياري)",
     "return_target_title": "إرجاع الأصل إلى؟",
     "return_target_text": "اختر إرجاع هذا الأصل إلى الشركة أو إلى الموقع.",
     "return_to_site": "الموقع",

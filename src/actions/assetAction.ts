@@ -45,15 +45,10 @@ export interface CreateAssignmentPayload {
   toSiteId?: string;
   assetIds: string[];
   notes?: string | null;
-  conditionAtAssign?: number | null;
 }
 
 export interface AssignmentActionPayload {
   notes?: string | null;
-  lineIds?: string[];
-  conditionAtReturn?: number | null;
-  damageNotes?: string | null;
-  lostNotes?: string | null;
   /** Guard only: return to company pool or site pool */
   returnTo?: "company" | "site";
 }
@@ -138,10 +133,10 @@ export async function createAssetAssignmentApi(payload: CreateAssignmentPayload)
   }
 }
 
-export async function returnAssetAssignmentApi(batchId: string, payload?: AssignmentActionPayload) {
+export async function returnAssetByIdApi(assetId: string, payload?: AssignmentActionPayload) {
   try {
     const response = await createAxiosPrivate().post(
-      `${ADMIN_API_URL.assetAssignmentAction}/${batchId}/return`,
+      `${ADMIN_API_URL.returnAssetById}/${assetId}/return`,
       payload || {}
     );
     return response.data as DataResponse;

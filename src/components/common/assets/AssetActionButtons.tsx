@@ -15,7 +15,6 @@ import {
 } from "@/actions/clientCommon";
 import {
   deleteAssetApi,
-  returnAssetAssignmentApi,
   updateAssetStatusApi,
 } from "@/actions/assetAction";
 
@@ -31,6 +30,7 @@ interface Props {
   onEdit: () => void;
   onAssign: () => void;
   onReassign: () => void;
+  onReturn: () => void;
   onSuccess: () => void;
   onDeleted?: () => void;
   iconOnly?: boolean;
@@ -73,6 +73,7 @@ const AssetActionButtons = ({
   onEdit,
   onAssign,
   onReassign,
+  onReturn,
   onSuccess,
   onDeleted,
   iconOnly = false,
@@ -83,33 +84,49 @@ const AssetActionButtons = ({
   const cancel = t("common.cancel");
   const isSiteActor = Number(userType) === UserType.SITES;
   const isGuardActor = Number(userType) === UserType.GUARD;
+  const assetStatus = Number(asset?.status);
+  const assignmentLevel = Number(assignment?.level);
+  const batchStatus = Number(assignment?.batchStatus);
+
+  const hasReturnableBatch =
+    !!assignment?.batchId &&
+    [AssetAssignmentBatchStatus.ACTIVE, AssetAssignmentBatchStatus.PARTIALLY_RETURNED].includes(
+      batchStatus
+    );
 
   const canReturn =
-    assignment?.batchId &&
-    [AssetAssignmentBatchStatus.ACTIVE, AssetAssignmentBatchStatus.PARTIALLY_RETURNED].includes(
-      assignment.batchStatus
-    ) &&
-    (isGuardActor
-      ? asset.status === AssetStatus.WITH_GUARD &&
-        assignment.level === AssetAssignmentLevel.SITE_TO_GUARD &&
+    isGuardActor
+      ? hasReturnableBatch &&
+        assetStatus === AssetStatus.WITH_GUARD &&
+        assignmentLevel === AssetAssignmentLevel.SITE_TO_GUARD &&
         asset.canReturn !== false
       : canAssign &&
         (isSiteActor
-          ? asset.status === AssetStatus.WITH_GUARD &&
-            assignment.level === AssetAssignmentLevel.SITE_TO_GUARD
-          : (asset.status === AssetStatus.WITH_SITE &&
-              assignment.level === AssetAssignmentLevel.COMPANY_TO_SITE) ||
-            (asset.status === AssetStatus.WITH_GUARD &&
-              assignment.level === AssetAssignmentLevel.SITE_TO_GUARD)));
+          ? // Site: return employee → site pool, or return site pool → company (Available)
+            (hasReturnableBatch &&
+              assetStatus === AssetStatus.WITH_GUARD &&
+              assignmentLevel === AssetAssignmentLevel.SITE_TO_GUARD) ||
+            (assetStatus === AssetStatus.WITH_SITE &&
+              (hasReturnableBatch
+                ? assignmentLevel === AssetAssignmentLevel.COMPANY_TO_SITE
+                : !!asset?.currentSiteId))
+          : // Company/supervisor: return from site pool or from employee
+            (assetStatus === AssetStatus.WITH_SITE &&
+              (hasReturnableBatch
+                ? assignmentLevel === AssetAssignmentLevel.COMPANY_TO_SITE
+                : !!asset?.currentSiteId)) ||
+            (hasReturnableBatch &&
+              assetStatus === AssetStatus.WITH_GUARD &&
+              assignmentLevel === AssetAssignmentLevel.SITE_TO_GUARD));
 
   const canAssignNow =
     canAssign &&
     asset.isActive === 1 &&
-    ((!isSiteActor && !isGuardActor && asset.status === AssetStatus.AVAILABLE) ||
-      (isSiteActor && asset.status === AssetStatus.WITH_SITE));
+    ((!isSiteActor && !isGuardActor && assetStatus === AssetStatus.AVAILABLE) ||
+      (isSiteActor && assetStatus === AssetStatus.WITH_SITE));
 
   const canReassignNow =
-    canReassign && isSiteActor && asset.status === AssetStatus.WITH_GUARD;
+    canReassign && isSiteActor && assetStatus === AssetStatus.WITH_GUARD;
 
   const confirmThen = async (title: string, text: string, next: () => void) => {
     if (await askConfirm(title, text, yes, cancel)) next();
@@ -158,49 +175,6 @@ const AssetActionButtons = ({
     }, 0);
   };
 
-  const handleReturn = () => {
-    if (!assignment?.batchId) return;
-
-    if (!isGuardActor) {
-      confirmAndRun(
-        t("asset.return_confirm_title"),
-        t("asset.return_confirm_text"),
-        () => returnAssetAssignmentApi(assignment.batchId),
-        t("asset.success_returned"),
-        onSuccess,
-        true
-      );
-      return;
-    }
-
-    window.setTimeout(async () => {
-      const choice = await fireSwal({
-        title: t("asset.return_target_title"),
-        text: t("asset.return_target_text"),
-        icon: "question",
-        showDenyButton: true,
-        showCancelButton: true,
-        focusConfirm: false,
-        confirmButtonText: t("asset.return_to_site"),
-        denyButtonText: t("asset.return_to_company"),
-        cancelButtonText: cancel,
-        allowOutsideClick: true,
-      });
-
-      if (choice.isDismissed) return;
-      const returnTo: "site" | "company" = choice.isConfirmed ? "site" : "company";
-
-      const response = await returnAssetAssignmentApi(assignment.batchId, { returnTo });
-      if (response?.status === 2) {
-        toast.error(response?.error?.error || response?.message || t("common.failed"));
-        onSuccess();
-        return;
-      }
-      toast.success(response?.message || t("asset.success_returned"));
-      onSuccess();
-    }, 0);
-  };
-
   const renderButton = (
     label: string,
     onClick: () => void,
@@ -245,7 +219,7 @@ const AssetActionButtons = ({
       {canReturn &&
         renderButton(
           t("asset.return_asset"),
-          handleReturn,
+          onReturn,
           <Undo2 className="size-4" />,
           { variant: iconOnly ? "lightWarning" : "outline" }
         )}

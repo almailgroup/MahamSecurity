@@ -23,6 +23,7 @@ import { handleApiError } from "@/lib/validation";
 import AssetFormModal from "@/modals/AssetFormModal";
 import AssignAssetsModal from "@/modals/AssignAssetsModal";
 import ReassignGuardModal from "@/modals/ReassignGuardModal";
+import ReturnAssetModal from "@/modals/ReturnAssetModal";
 import AssetActionButtons from "./AssetActionButtons";
 import { categoryLabel, conditionLabel, statusBadgeVariant, statusLabel } from "./assetPresentation";
 
@@ -53,6 +54,8 @@ const AssetsList = ({ t, lng }: Props) => {
   const [assignAsset, setAssignAsset] = useState<any | null>(null);
   const [reassignOpen, setReassignOpen] = useState(false);
   const [reassignAsset, setReassignAsset] = useState<any | null>(null);
+  const [returnOpen, setReturnOpen] = useState(false);
+  const [returnAsset, setReturnAsset] = useState<any | null>(null);
 
   const canFilterBySite =
     userType !== UserType.SITES &&
@@ -258,6 +261,10 @@ const AssetsList = ({ t, lng }: Props) => {
                   setReassignAsset(asset);
                   setReassignOpen(true);
                 }}
+                onReturn={() => {
+                  setReturnAsset(asset);
+                  setReturnOpen(true);
+                }}
                 onSuccess={refresh}
               />
             </div>
@@ -425,6 +432,17 @@ const AssetsList = ({ t, lng }: Props) => {
         }}
         t={t}
         asset={reassignAsset}
+        onSuccess={refresh}
+      />
+      <ReturnAssetModal
+        open={returnOpen}
+        close={() => {
+          setReturnOpen(false);
+          setReturnAsset(null);
+        }}
+        t={t}
+        asset={returnAsset}
+        userType={userType}
         onSuccess={refresh}
       />
     </>

@@ -3726,6 +3726,7 @@
     "cancel_confirm_text": "اثاثہ کمپنی پول میں واپس چلا جائے گا۔",
     "return_confirm_title": "یہ اثاثہ واپس کریں؟",
     "return_confirm_text": "اثاثہ کمپنی پول میں واپس ہو جائے گا۔",
+    "return_notes_placeholder": "واپسی نوٹس درج کریں (اختیاری)",
     "return_target_title": "اثاثہ کہاں واپس کریں؟",
     "return_target_text": "کمپنی یا سائٹ میں سے منتخب کریں۔",
     "return_to_site": "سائٹ",

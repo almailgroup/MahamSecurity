@@ -14,6 +14,7 @@ import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import AssetFormModal from "@/modals/AssetFormModal";
 import AssignAssetsModal from "@/modals/AssignAssetsModal";
 import ReassignGuardModal from "@/modals/ReassignGuardModal";
+import ReturnAssetModal from "@/modals/ReturnAssetModal";
 import AssetActionButtons from "./AssetActionButtons";
 import {
   actionLabel,
@@ -47,6 +48,7 @@ const AssetsDetails = ({ t, lng }: Props) => {
   const [formOpen, setFormOpen] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
   const [reassignOpen, setReassignOpen] = useState(false);
+  const [returnOpen, setReturnOpen] = useState(false);
 
   const canView = userType !== UserType.SUPERVISOR || permissions.includes("asset_view");
   const canUpdate =
@@ -123,6 +125,7 @@ const AssetsDetails = ({ t, lng }: Props) => {
           onEdit={() => setFormOpen(true)}
           onAssign={() => setAssignOpen(true)}
           onReassign={() => setReassignOpen(true)}
+          onReturn={() => setReturnOpen(true)}
           onSuccess={refresh}
           onDeleted={() => router.push(`/${lng}/${webUser}/assets/list`)}
         />
@@ -255,6 +258,14 @@ const AssetsDetails = ({ t, lng }: Props) => {
         close={() => setReassignOpen(false)}
         t={t}
         asset={asset}
+        onSuccess={refresh}
+      />
+      <ReturnAssetModal
+        open={returnOpen}
+        close={() => setReturnOpen(false)}
+        t={t}
+        asset={asset}
+        userType={userType}
         onSuccess={refresh}
       />
     </div>
