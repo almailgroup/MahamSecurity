@@ -141,9 +141,8 @@ const guardRoutesArray: RouteProps[] = [
     },
     {
         method: "get",
-        path: "/:guardId/assets",
+        path: "/assets",
         handler: getGuardAssignedAssets,
-        validation: validation("guardIdParamValidator"),
         middleware: [JwtAuth([UserType.GUARD])],
     },
     {

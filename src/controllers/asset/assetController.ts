@@ -925,12 +925,7 @@ export const reassignGuard = async (req: Request, res: Response) => {
 
 export const getGuardAssignedAssets = async (req: Request, res: Response) => {
   try {
-    const guardId = routeParam(req.params.guardId);
-
-    if (!mongoose.Types.ObjectId.isValid(guardId) || String(req.user._id) !== String(guardId)) {
-      return prepareErrorResponse(req, res, "asset.unauthorized", StatusCodes.FORBIDDEN);
-    }
-
+    const guardId = String(req.user._id);
     const companyId = await getCompanyId(req);
     const guardData = await getGuardProfile(guardId, companyId);
     if (!guardData?.profile) {
@@ -962,10 +957,9 @@ export const getGuardAssignedAssets = async (req: Request, res: Response) => {
       .sort({ updatedAt: -1 });
     if (hasPagination) findQuery.skip(skip).limit(limit);
 
-    const [rows, total, assignedAssetCount] = await Promise.all([
+    const [rows, total] = await Promise.all([
       findQuery.lean(),
       Asset.countDocuments(listQuery),
-      Asset.countDocuments(assignedQuery),
     ]);
 
     const formatted = rows.map(formatAssetDoc);
@@ -995,9 +989,6 @@ export const getGuardAssignedAssets = async (req: Request, res: Response) => {
       total,
       page,
       limit,
-      assignedAssetCount,
-      guardId,
-      assetReturnEnabled: canReturn,
     });
   } catch (error: any) {
     return prepareErrorResponse(
