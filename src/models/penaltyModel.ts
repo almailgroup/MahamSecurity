@@ -23,6 +23,10 @@ export interface IPenalty extends Document {
     size?: number | null;
     type?: string | null;
   }[];
+  location?: {
+    type: "Point";
+    coordinates: [number, number];
+  } | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -115,6 +119,17 @@ const penaltySchema = new Schema<IPenalty>(
       ],
       required: false,
       default: [],
+    },
+    location: {
+      type: new Schema(
+        {
+          type: { type: String, enum: ["Point"], default: "Point" },
+          coordinates: { type: [Number], default: undefined },
+        },
+        { _id: false }
+      ),
+      required: false,
+      default: null,
     },
   },
   {

@@ -10,6 +10,9 @@ const isOtherPenaltyOptionTitle = (title: any): boolean => {
   return /^others?$/i.test(en.trim());
 };
 
+const isBlank = (value: unknown) =>
+  value === undefined || value === null || (typeof value === "string" && value.trim() === "");
+
 export const createPenaltyValidator = (req: Request) =>
   z
     .object({
@@ -48,8 +51,52 @@ export const createPenaltyValidator = (req: Request) =>
         .max(5)
         .optional()
         .nullable(),
+      latitude: z.union([z.number(), z.string()]).optional().nullable(),
+      longitude: z.union([z.number(), z.string()]).optional().nullable(),
     })
     .superRefine(async (data, ctx) => {
+      const hasLatitude = !isBlank(data.latitude);
+      const hasLongitude = !isBlank(data.longitude);
+      if (hasLatitude !== hasLongitude) {
+        ctx.addIssue({
+          path: [hasLatitude ? "longitude" : "latitude"],
+          code: z.ZodIssueCode.custom,
+          message: req.t("site.Location_required"),
+        });
+      }
+      if (hasLatitude) {
+        const lat = Number(data.latitude);
+        if (!Number.isFinite(lat)) {
+          ctx.addIssue({
+            path: ["latitude"],
+            code: z.ZodIssueCode.custom,
+            message: req.t("validation.latitude_invalid"),
+          });
+        } else if (lat < -90 || lat > 90) {
+          ctx.addIssue({
+            path: ["latitude"],
+            code: z.ZodIssueCode.custom,
+            message: req.t("validation.latitude_range"),
+          });
+        }
+      }
+      if (hasLongitude) {
+        const lng = Number(data.longitude);
+        if (!Number.isFinite(lng)) {
+          ctx.addIssue({
+            path: ["longitude"],
+            code: z.ZodIssueCode.custom,
+            message: req.t("validation.longitude_invalid"),
+          });
+        } else if (lng < -180 || lng > 180) {
+          ctx.addIssue({
+            path: ["longitude"],
+            code: z.ZodIssueCode.custom,
+            message: req.t("validation.longitude_range"),
+          });
+        }
+      }
+
       if (!mongoose.Types.ObjectId.isValid(data.guardId)) {
         ctx.addIssue({
           path: ["guardId"],

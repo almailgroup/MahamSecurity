@@ -51,6 +51,20 @@ const isOtherPenaltyOptionTitle = (title: any): boolean => {
   return /^others?$/i.test(en.trim());
 };
 
+const parseGeoPoint = (
+  latitude: unknown,
+  longitude: unknown
+): { type: "Point"; coordinates: [number, number] } | null => {
+  if (latitude == null || longitude == null) return null;
+  if (typeof latitude === "string" && latitude.trim() === "") return null;
+  if (typeof longitude === "string" && longitude.trim() === "") return null;
+  const lat = Number(latitude);
+  const lng = Number(longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+  return { type: "Point", coordinates: [lng, lat] };
+};
+
 // POST /penalties
 export const createPenalty = async (req: Request, res: Response) => {
   try {
@@ -63,6 +77,8 @@ export const createPenalty = async (req: Request, res: Response) => {
       date,
       scheduledTaskId,
       attachments,
+      latitude,
+      longitude,
     } = req.body;
     const loggedInUser = req.user;
 
@@ -281,6 +297,7 @@ export const createPenalty = async (req: Request, res: Response) => {
       createdBy: loggedInUser._id,
       date: penaltyDate,
       attachments: normalizedAttachments,
+      location: parseGeoPoint(latitude, longitude),
     });
 
     await penalty.save();
