@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeft, Loader, AlertCircle, Calendar, User, Building2, FileText } from "lucide-react";
+import { ArrowLeft, Loader, AlertCircle, Calendar, User, Building2, FileText, MapPin, Map as MapIcon } from "lucide-react";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "react-query";
 import { getPenaltyByIdApi, reviewPenaltyApi } from "@/actions/penaltyAction";
@@ -184,6 +184,16 @@ const PenaltyDetails = ({ t, lng }: Props) => {
 
     const isPending = penalty.status === PenaltyStatus.PENDING || penalty.status === "PENDING";
 
+    // GeoJSON stores [longitude, latitude]; Google Maps expects "latitude,longitude".
+    const coordinates = penalty.location?.coordinates;
+    const mapQuery =
+        Array.isArray(coordinates) &&
+        coordinates.length === 2 &&
+        Number.isFinite(Number(coordinates[0])) &&
+        Number.isFinite(Number(coordinates[1]))
+            ? `${coordinates[1]},${coordinates[0]}`
+            : null;
+
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
@@ -289,6 +299,38 @@ const PenaltyDetails = ({ t, lng }: Props) => {
                                 rows={4}
                             />
                         </div>
+
+                        {mapQuery && (
+                            <div className="border-t border-border pt-4">
+                                <h4 className="text-sm font-medium text-muted-foreground mb-2 flex items-center gap-1">
+                                    <MapPin size={14} />
+                                    {t("site.location")}
+                                </h4>
+                                <div className="overflow-hidden rounded-lg border border-border">
+                                    <iframe
+                                        title={t("site.location")}
+                                        width="100%"
+                                        height="260"
+                                        style={{ border: 0 }}
+                                        loading="lazy"
+                                        allowFullScreen
+                                        referrerPolicy="no-referrer-when-downgrade"
+                                        src={`https://maps.google.com/maps?q=${mapQuery}&z=15&output=embed`}
+                                    />
+                                    <div className="flex items-center gap-2 border-t border-border p-3">
+                                        <MapIcon size={16} className="text-primary" />
+                                        <a
+                                            href={`https://www.google.com/maps?q=${mapQuery}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-sm font-semibold text-primary hover:underline"
+                                        >
+                                            {t("sos.open_in_google_maps")}
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
 
                         {Array.isArray(penalty.attachments) && penalty.attachments.length > 0 && (
                             <div className="border-t border-border pt-4">
