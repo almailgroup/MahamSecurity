@@ -135,7 +135,6 @@ export const routeArray = [
          UserType.SUPERVISOR,
          UserType.SITES,
          UserType.GUARD,
-         UserType.MAINTENANCE,
       ],
    },
    {
@@ -159,7 +158,6 @@ export const routeArray = [
          UserType.SUPERVISOR,
          UserType.SITES,
          UserType.GUARD,
-         UserType.MAINTENANCE,
       ],
    },
    {
@@ -183,7 +181,6 @@ export const routeArray = [
          UserType.SUPERVISOR,
          UserType.SITES,
          UserType.GUARD,
-         UserType.MAINTENANCE,
       ],
    },
     {

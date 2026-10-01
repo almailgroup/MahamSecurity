@@ -85,7 +85,7 @@ const resolveNoteNameByType = (note: NoteItem, noteApiUserType: number): string 
     if (noteApiUserType === UserType.ADMIN || noteApiUserType === UserType.SUB_ADMIN) {
         return note.adminName || note.userId?.name || "-";
     }
-    if (noteApiUserType === UserType.GUARD || noteApiUserType === UserType.MAINTENANCE) {
+    if (noteApiUserType === UserType.GUARD) {
         return note.guardName || note.userId?.name || "-";
     }
     if (noteApiUserType === UserType.SITES) {
@@ -102,7 +102,7 @@ const resolveNoteNameLabel = (noteApiUserType: number, t: (key: string) => strin
     if (noteApiUserType === UserType.ADMIN || noteApiUserType === UserType.SUB_ADMIN) {
         return t("notes.admin_name");
     }
-    if (noteApiUserType === UserType.GUARD || noteApiUserType === UserType.MAINTENANCE) {
+    if (noteApiUserType === UserType.GUARD) {
         return t("notes.employee_name");
     }
     if (noteApiUserType === UserType.SITES) {
@@ -305,9 +305,7 @@ export default function NotesList({
     const params = useParams() as { webUser?: string };
     const webUser = params?.webUser || "";
     const detailLinkCompanyId = resolveCompanyIdForDetailLink(adminData);
-    const isGuardNoteType = [UserType.GUARD, UserType.MAINTENANCE].includes(
-        noteApiUserType
-    );
+    const isGuardNoteType = noteApiUserType === UserType.GUARD;
     const isSiteNoteType = noteApiUserType === UserType.SITES;
 
     const [searchText, setSearchText] = useState("");
