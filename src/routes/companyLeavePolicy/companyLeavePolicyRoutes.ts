@@ -14,9 +14,9 @@ const companyLeavePolicyRoutesArray: RouteProps[] = [
         handler: companyLeavePolicyController.createPolicy,
         validation: validation("companyLeavePolicyValidator"),
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
             checkUserPermissionMiddleware({
-                [UserType.SUPERVISOR]: ["leave_policy_list", "leave_policy_upsert"],
+                [UserType.COMPANY_ROLE]: ["leave_policy_list", "leave_policy_upsert"],
             }),
         ],
     },
@@ -25,9 +25,9 @@ const companyLeavePolicyRoutesArray: RouteProps[] = [
         path: "/company-get-leave-policies",
         handler: companyLeavePolicyController.getPolicies,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD]),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD]),
             checkUserPermissionMiddleware({
-                [UserType.SUPERVISOR]: ["leave_policy_list"],
+                [UserType.COMPANY_ROLE]: ["leave_policy_list"],
             }),
         ],
     },
@@ -36,9 +36,9 @@ const companyLeavePolicyRoutesArray: RouteProps[] = [
         path: "/company-check-leave-year-type",
         handler: companyLeavePolicyController.checkLeaveYearType,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
             checkUserPermissionMiddleware({
-                [UserType.SUPERVISOR]: ["leave_policy_list", "leave_policy_upsert"],
+                [UserType.COMPANY_ROLE]: ["leave_policy_list", "leave_policy_upsert"],
             }),
         ],
     },
@@ -47,9 +47,9 @@ const companyLeavePolicyRoutesArray: RouteProps[] = [
         path: "/company-get-leave-types",
         handler: companyLeavePolicyController.getLeaveTypes,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD]),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD]),
             checkUserPermissionMiddleware({
-                [UserType.SUPERVISOR]: ["leave_policy_list"],
+                [UserType.COMPANY_ROLE]: ["leave_policy_list"],
             }),
         ],
     },
@@ -59,9 +59,9 @@ const companyLeavePolicyRoutesArray: RouteProps[] = [
         handler: companyLeavePolicyController.createLeaveType,
         validation: validation("updateLeaveTypeValidator"),
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
             checkUserPermissionMiddleware({
-                [UserType.SUPERVISOR]: ["leave_policy_list", "leave_policy_upsert"],
+                [UserType.COMPANY_ROLE]: ["leave_policy_list", "leave_policy_upsert"],
             }),
         ],
     },
@@ -70,9 +70,9 @@ const companyLeavePolicyRoutesArray: RouteProps[] = [
         path: "/company-update-leave-type-status",
         handler: companyLeavePolicyController.updateLeaveTypeStatus,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
             checkUserPermissionMiddleware({
-                [UserType.SUPERVISOR]: ["leave_policy_list", "leave_policy_upsert"],
+                [UserType.COMPANY_ROLE]: ["leave_policy_list", "leave_policy_upsert"],
             }),
         ],
     },
@@ -82,9 +82,9 @@ const companyLeavePolicyRoutesArray: RouteProps[] = [
         handler: companyLeavePolicyController.updateLeaveType,
         validation: validation("updateLeaveTypeValidator"),
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
             checkUserPermissionMiddleware({
-                [UserType.SUPERVISOR]: ["leave_policy_list", "leave_policy_upsert"],
+                [UserType.COMPANY_ROLE]: ["leave_policy_list", "leave_policy_upsert"],
             }),
         ],
     },

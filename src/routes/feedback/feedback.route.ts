@@ -19,7 +19,7 @@ const feedbackRoutesArray: RouteProps[] = [
                 UserType.SITES,
                 UserType.COMPANY,
                 UserType.SUB_ADMIN,
-                UserType.SUPERVISOR,
+                UserType.COMPANY_ROLE,
             ]),
         ],
     },

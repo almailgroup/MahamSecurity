@@ -144,7 +144,7 @@ const processGuardSiteTickets = async (now: moment.Moment) => {
                             ceoUser = await User.findOne({
                                 companyId: new mongoose.Types.ObjectId(companyId),
                                 roleId: ceoRole._id,
-                                userType: UserType.SUPERVISOR,
+                                userType: UserType.COMPANY_ROLE,
                                 isDeleted: 0,
                                 isActive: 1
                             }).select("_id");
@@ -165,7 +165,7 @@ const processGuardSiteTickets = async (now: moment.Moment) => {
                         updateFields.assignType = SupportTicketAssignType.ROLE;
                         updateFields.assignToRoleId = ceoRole._id;
                         updateFields.assignToSiteId = null;
-                        assignedRef = { user: ceoRole._id, userType: UserType.SUPERVISOR };
+                        assignedRef = { user: ceoRole._id, userType: UserType.COMPANY_ROLE };
                     } else {
                         updateFields.assignType = null;
                         updateFields.assignToRoleId = null;
@@ -225,7 +225,7 @@ const processGuardSiteTickets = async (now: moment.Moment) => {
                             const ceoUser = await User.findOne({
                                 companyId: new mongoose.Types.ObjectId(companyId),
                                 roleId: ceoRole._id,
-                                userType: UserType.SUPERVISOR,
+                                userType: UserType.COMPANY_ROLE,
                                 isDeleted: 0,
                                 isActive: 1
                             }).select("_id");
@@ -247,7 +247,7 @@ const processGuardSiteTickets = async (now: moment.Moment) => {
                                 await addSupportTicketHistoryLog({
                                     ticketId: ticket._id,
                                     actionBy: { user: null, userType: null },
-                                    actionAssign: { user: ceoRole._id, userType: UserType.SUPERVISOR },
+                                    actionAssign: { user: ceoRole._id, userType: UserType.COMPANY_ROLE },
                                     fromStatus: SupportTicketReviewStatus.ESCALATED,
                                     toStatus: SupportTicketReviewStatus.ESCALATED,
                                     action: SupportTicketHistoryAction.ESCALATED,

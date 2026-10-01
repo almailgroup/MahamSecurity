@@ -42,7 +42,7 @@ const complainModelSchema = new Schema<complainModelDoc>(
         },
         assignType: {
             type: Number,
-            enum: [UserType.SUPERVISOR, UserType.SITES],
+            enum: [UserType.COMPANY_ROLE, UserType.SITES],
             default: null,
         },
         assignToRoleId: {

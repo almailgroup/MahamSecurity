@@ -8,5 +8,5 @@ export const SUPERVISOR_ATTENDANCE_PERMISSIONS = [
 ] as const;
 
 export function isCompanySideAttendanceActor(userType: UserType): boolean {
-  return userType === UserType.COMPANY || userType === UserType.SUPERVISOR;
+  return userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE;
 }

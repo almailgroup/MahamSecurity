@@ -12,8 +12,8 @@ const dailyAttendanceRoutesArray: RouteProps[] = [
     path: "/list",
     handler: dailyAttendanceController.getDailyAttendanceSummary,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["attendance_list"] }),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES]),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["attendance_list"] }),
     ],
   },
   {
@@ -21,8 +21,8 @@ const dailyAttendanceRoutesArray: RouteProps[] = [
     path: "/export-list",
     handler: dailyAttendanceController.exportDailyAttendanceList,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["attendance_list"] }),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES]),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["attendance_list"] }),
     ],
   },
   {
@@ -30,13 +30,13 @@ const dailyAttendanceRoutesArray: RouteProps[] = [
     path: "/:attendanceId/status",
     handler: dailyAttendanceController.updateDailyAttendanceStatus,
     // validation: validation("updateDailyAttendanceStatus"),
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    middleware: [JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE])],
   },
   {
     method: "get",
     path: "/get-one",
     handler: dailyAttendanceController.getDailyAttendanceDetails,
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.GUARD])],
+    middleware: [JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES, UserType.GUARD])],
   },
   {
     method: "get",

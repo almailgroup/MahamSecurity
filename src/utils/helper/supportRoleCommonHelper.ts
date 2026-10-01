@@ -109,7 +109,7 @@ export const getSupportRoleCommonRoleUsers = async (
         roleId: new mongoose.Types.ObjectId(roleId),
         isActive: 1,
         isDeleted: 0,
-        userType: forAdminSupport ? UserType.SUB_ADMIN : UserType.SUPERVISOR,
+        userType: forAdminSupport ? UserType.SUB_ADMIN : UserType.COMPANY_ROLE,
     })
         .select("_id name email mobile profileImage")
         .sort({ name: 1 })
@@ -129,7 +129,7 @@ export const validateSupportRoleCommonAssignToUserIds = async (
         roleId: new mongoose.Types.ObjectId(roleId),
         isActive: 1,
         isDeleted: 0,
-        userType: UserType.SUPERVISOR,
+        userType: UserType.COMPANY_ROLE,
     }).select("_id");
 
     if (validUsers.length !== userIds.length) {

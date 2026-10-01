@@ -453,7 +453,7 @@ export const editLeaveByActor = async (
 
     const zone = options?.attendanceZone ?? (await resolveGuardAttendanceZone(guardId));
 
-    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(actor.userType)) {
+    if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(actor.userType)) {
         if (options?.companyId && String(guardUser.companyId) !== String(options.companyId)) {
             throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
         }
@@ -509,7 +509,7 @@ export const editLeaveByActor = async (
 
         await (leave! as any).save({ session: options?.session ?? null });
     } else if (
-        [UserType.COMPANY, UserType.SUPERVISOR].includes(actor.userType) &&
+        [UserType.COMPANY, UserType.COMPANY_ROLE].includes(actor.userType) &&
         wasCompanyApproved
     ) {
         await revertAttendanceForLeave(leaveBeforeAttendanceRevert);

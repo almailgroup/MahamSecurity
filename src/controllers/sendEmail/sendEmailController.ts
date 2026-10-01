@@ -48,7 +48,7 @@ type RecipientUser = {
 };
 
 const isCompanyActor = (userType: number) =>
-  userType === UserType.COMPANY || userType === UserType.SUPERVISOR;
+  userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE;
 
 const isAdminActor = (userType: number) =>
   userType === UserType.ADMIN || userType === UserType.SUB_ADMIN;

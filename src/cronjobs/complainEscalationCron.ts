@@ -152,7 +152,7 @@ const processComplainRemindersAndEscalation = async () => {
                         const ceoUser = await User.findOne({
                             companyId: new mongoose.Types.ObjectId(companyId),
                             roleId: ceoRole._id,
-                            userType: UserType.SUPERVISOR,
+                            userType: UserType.COMPANY_ROLE,
                             isDeleted: 0,
                             isActive: 1
                         }).select("_id");
@@ -163,7 +163,7 @@ const processComplainRemindersAndEscalation = async () => {
                                 { _id: complaintDoc._id },
                                 {
                                     $set: {
-                                        assignType: UserType.SUPERVISOR,
+                                        assignType: UserType.COMPANY_ROLE,
                                         assignToRoleId: ceoRole._id,
                                         assignToSiteId: null,
                                         lastReminderAt: null,
@@ -174,7 +174,7 @@ const processComplainRemindersAndEscalation = async () => {
                             await addComplainAuditLog({
                                 complainId: complaintDoc._id,
                                 actionBy: { user: null, userType: null },
-                                actionAssign: { user: ceoRole._id, userType: UserType.SUPERVISOR },
+                                actionAssign: { user: ceoRole._id, userType: UserType.COMPANY_ROLE },
                                 assignToRoleId: ceoRole._id,
                                 fromStatus: ComplainReviewStatus.ESCALATED,
                                 toStatus: ComplainReviewStatus.ESCALATED,

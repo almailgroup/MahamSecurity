@@ -276,7 +276,7 @@ export const sendNotification = async (data: any) => {
         ? `${senderData?.name} has applied leave on ${receiverData?.userType == UserType.GUARD ? "Your" : leaveData?.userId?.name
         } behalf for ${leaveData?.totalDays ?? 0} days.`
         : `${senderData?.name} has submitted a leave request for ${leaveData?.totalDays ?? 0} days.` +
-        ([UserType.COMPANY, UserType.SUPERVISOR].includes(receiverData?.userType)
+        ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(receiverData?.userType)
           ? " Please review the request and take appropriate action."
           : "");
 

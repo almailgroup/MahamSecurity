@@ -1310,7 +1310,7 @@ export async function applyManualAttendanceTimesOnly(
 
   if (
     input.actorUserType === UserType.COMPANY ||
-    input.actorUserType === UserType.SUPERVISOR
+    input.actorUserType === UserType.COMPANY_ROLE
   ) {
     await assertNoSitePendingManualEntryForGuardDate({
       guardId: input.guardId,
@@ -1932,7 +1932,7 @@ export async function isCompanyDirectManualEntryAttendance(
   if (!actorId) return false;
 
   const actor = await User.findOne({ _id: actorId, isDeleted: 0 }).select("userType").lean();
-  return actor?.userType === UserType.COMPANY || actor?.userType === UserType.SUPERVISOR;
+  return actor?.userType === UserType.COMPANY || actor?.userType === UserType.COMPANY_ROLE;
 }
 
 export async function submitSiteAttendanceDeleteRequest(params: {

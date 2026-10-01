@@ -1221,7 +1221,7 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
             matchCondition.siteId = userId;
         }
 
-        if (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) {
+        if (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) {
             matchCondition.companyId = companyId;
             if (siteIdParam && mongoose.Types.ObjectId.isValid(siteIdParam)) {
                 matchCondition.siteId = new mongoose.Types.ObjectId(siteIdParam);

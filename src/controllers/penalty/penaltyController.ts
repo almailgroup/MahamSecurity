@@ -232,7 +232,7 @@ export const createPenalty = async (req: Request, res: Response) => {
       Number(sitePenaltyAmount)
     );
 
-    const isAutoApproved = [UserType.COMPANY, UserType.SUPERVISOR].includes(loggedInUser.userType);
+    const isAutoApproved = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(loggedInUser.userType);
     const status = isAutoApproved ? PenaltyStatus.APPROVED : PenaltyStatus.PENDING;
     const companyPenaltyAmount = isAutoApproved ? sitePenaltyAmount : null;
     const actionBy = isAutoApproved ? loggedInUser._id : null;
@@ -370,7 +370,7 @@ export const getPenalties = async (req: Request, res: Response) => {
       query.guardId = loggedInUser._id;
     } else if (loggedInUser.userType === UserType.SITES) {
       query.siteId = loggedInUser._id;
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(loggedInUser.userType)) {
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(loggedInUser.userType)) {
       query.companyId = resolvedCompanyId;
     }
 
@@ -393,7 +393,7 @@ export const getPenalties = async (req: Request, res: Response) => {
     if (
       siteId &&
       mongoose.Types.ObjectId.isValid(siteId) &&
-      [UserType.COMPANY, UserType.SUPERVISOR].includes(loggedInUser.userType)
+      [UserType.COMPANY, UserType.COMPANY_ROLE].includes(loggedInUser.userType)
     ) {
       query.siteId = new mongoose.Types.ObjectId(siteId);
     }
@@ -787,7 +787,7 @@ export const getPenaltyById = async (req: Request, res: Response) => {
         return await prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
       }
     }
-    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(loggedInUser.userType) && String(penalty.companyId?._id) !== String(resolvedCompanyId)) {
+    if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(loggedInUser.userType) && String(penalty.companyId?._id) !== String(resolvedCompanyId)) {
       return await prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
     }
 

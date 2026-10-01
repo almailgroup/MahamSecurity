@@ -30,7 +30,7 @@ async function resolveRoleIdsFromRoleCodes(roleCodes: string[], createdByType: n
     roleCode: { $in: roleCodes },
   };
 
-  const isCompanyBased = [UserType.COMPANY, UserType.SUPERVISOR,].includes(createdByType);
+  const isCompanyBased = [UserType.COMPANY, UserType.COMPANY_ROLE,].includes(createdByType);
   let roles;
 
   if (isCompanyBased && companyId) {
@@ -80,7 +80,7 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
     // Resolve Company Id
     let companyId: Types.ObjectId | null = null;
 
-    const companyUsers = [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.GUARD];
+    const companyUsers = [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES, UserType.GUARD];
 
     if (companyUsers.includes(userType)) {
       if (userType === UserType.COMPANY) {
@@ -105,7 +105,7 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
       if (!Types.ObjectId.isValid(_id)) { return throwError("announcement.Invalid_announcement_id", StatusCodes.BAD_REQUEST); }
 
       const query: any = { _id, isDeleted: 0 };
-      if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) query.companyId = companyId;
+      if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) query.companyId = companyId;
 
       const existing = await Announcement.findOne(query);
       if (!existing) { return throwError("announcement.Announcement_not_found", StatusCodes.NOT_FOUND); }
@@ -291,7 +291,7 @@ export const getAnnouncementList = async (req: Request, res: Response) => {
       type === AnnouncementListType.CREATED
         ? checkUserPermission(userId.toString(), userType, {
           [UserType.SUB_ADMIN]: ["admin_announcement_create_list"],
-          [UserType.SUPERVISOR]: ["announcement_create_list"],
+          [UserType.COMPANY_ROLE]: ["announcement_create_list"],
         })
         : Promise.resolve(),
       User.findById(userId).select("companyId roleId").lean(),

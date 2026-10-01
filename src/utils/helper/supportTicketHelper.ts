@@ -17,7 +17,7 @@ import { Scheduling } from "../../models/schedulingModel";
 import moment from "moment";
 
 export const GUARD_SITE_USER_TYPES = [UserType.GUARD, UserType.SITES];
-export const COMPANY_ADMIN_TICKET_USER_TYPES = [UserType.COMPANY, UserType.SUPERVISOR];
+export const COMPANY_ADMIN_TICKET_USER_TYPES = [UserType.COMPANY, UserType.COMPANY_ROLE];
 
 export const isGuardOrSiteTicket = (userType: number) =>
     GUARD_SITE_USER_TYPES.includes(userType);
@@ -241,7 +241,7 @@ export const validateSupportAssignToUserIds = async (
         roleId: new mongoose.Types.ObjectId(roleId),
         isActive: 1,
         isDeleted: 0,
-        userType: UserType.SUPERVISOR,
+        userType: UserType.COMPANY_ROLE,
     }).select("_id");
 
     if (validUsers.length !== userIds.length) {
@@ -303,7 +303,7 @@ export const getAssignmentRecipients = async (params: {
     if (params.assignType === SupportTicketAssignType.ROLE && params.assignToRoleId) {
         if (params.assignToUserIds?.length) {
             for (const userId of params.assignToUserIds) {
-                recipients.push({ id: userId.toString(), type: UserType.SUPERVISOR });
+                recipients.push({ id: userId.toString(), type: UserType.COMPANY_ROLE });
             }
         } else {
             const roleUsers = await getUsersByRoleId(
@@ -522,7 +522,7 @@ export const canUserApproveTicket = (
             (!hasCeoUser || (!ticket.assignToRoleId && !ticket.assignToSiteId))
         );
     }
-    if (viewerUserType === UserType.SUPERVISOR && isCeo) {
+    if (viewerUserType === UserType.COMPANY_ROLE && isCeo) {
         return (
             isGuardOrSiteTicket(ticket.userType ?? 0) &&
             ticket.status !== SupportTicketStatus.CLOSE &&
@@ -578,7 +578,7 @@ export const applyTicketAssignment = async (params: {
         );
         updatePayload.assignToRoleId = params.assignToRoleId;
         updatePayload.assignToUserIds = assignToUserIds;
-        actionAssign = { user: params.assignToRoleId, userType: UserType.SUPERVISOR };
+        actionAssign = { user: params.assignToRoleId, userType: UserType.COMPANY_ROLE };
     } else if (params.assignType === SupportTicketAssignType.SITE) {
         if (!params.assignToSiteId || !mongoose.Types.ObjectId.isValid(params.assignToSiteId)) {
             throwError("support.assign_site_required", StatusCodes.BAD_REQUEST);

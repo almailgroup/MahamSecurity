@@ -15,14 +15,14 @@ import { SUPERVISOR_ATTENDANCE_PERMISSIONS } from "../../utils/helper/attendance
 
 const supervisorAttendancePermissionMiddleware = checkUserPermissionMiddleware(
   {
-    [UserType.SUPERVISOR]: [...SUPERVISOR_ATTENDANCE_PERMISSIONS],
+    [UserType.COMPANY_ROLE]: [...SUPERVISOR_ATTENDANCE_PERMISSIONS],
   },
   true
 );
 
 const supervisorMissedSelfiePermissionMiddleware = checkUserPermissionMiddleware(
   {
-    [UserType.SUPERVISOR]: ["missed_selfie_list"],
+    [UserType.COMPANY_ROLE]: ["missed_selfie_list"],
   },
   true
 );
@@ -34,7 +34,7 @@ const selfieReminderRoutesArray: RouteProps[] = [
     handler: sendManualSelfieReminder,
     validation: validation("sendSelfieReminderValidator"),
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
       supervisorAttendancePermissionMiddleware,
     ],
   },
@@ -50,7 +50,7 @@ const selfieReminderRoutesArray: RouteProps[] = [
     path: "/missed/export",
     handler: exportMissedSelfieReminders,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES]),
       supervisorMissedSelfiePermissionMiddleware,
     ],
   },
@@ -59,7 +59,7 @@ const selfieReminderRoutesArray: RouteProps[] = [
     path: "/missed",
     handler: listMissedSelfieReminders,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES]),
       supervisorMissedSelfiePermissionMiddleware,
     ],
   },

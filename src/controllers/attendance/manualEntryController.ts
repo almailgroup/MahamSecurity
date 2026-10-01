@@ -513,7 +513,7 @@ const submitManualEntryCreate = async (req: Request, res: Response) => {
       );
     }
 
-    if (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) {
+    if (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) {
       companyRequest = await createManualEntryRequestRecord({
         ...sharedPayload,
         source: ManualEntrySource.COMPANY_DIRECT,
@@ -605,7 +605,7 @@ const approveManualEntryRequest = async (req: Request, res: Response) => {
     const companyId = String(await getCompanyId(req));
     const { userType, _id: userId } = req.user as UserPayload;
 
-    if (userType !== UserType.COMPANY && userType !== UserType.SUPERVISOR) {
+    if (userType !== UserType.COMPANY && userType !== UserType.COMPANY_ROLE) {
       return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
     }
 
@@ -758,7 +758,7 @@ const rejectManualEntryRequest = async (req: Request, res: Response) => {
     const companyId = String(await getCompanyId(req));
     const { userType, _id: userId } = req.user as UserPayload;
 
-    if (userType !== UserType.COMPANY && userType !== UserType.SUPERVISOR) {
+    if (userType !== UserType.COMPANY && userType !== UserType.COMPANY_ROLE) {
       return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
     }
 
@@ -1139,7 +1139,7 @@ const submitManualAttendanceTimes = async (req: Request, res: Response) => {
     const companyId = String(await getCompanyId(req));
     const { userType, _id: userId } = req.user as UserPayload;
 
-    if (![UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType)) {
+    if (![UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES].includes(userType)) {
       return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
     }
 

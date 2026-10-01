@@ -15,8 +15,8 @@ const profileRoutesArray: RouteProps[] = [
         path: "/get-profile",
         handler: profileController.getProfile,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_view"], [UserType.SUPERVISOR]: ["company_profile_view"] }),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.GUARD, UserType.SITES]),
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_view"], [UserType.COMPANY_ROLE]: ["company_profile_view"] }),
         ],
     },
     {
@@ -24,8 +24,8 @@ const profileRoutesArray: RouteProps[] = [
         path: "/update-personal-profile",
         handler: profileController.updatePersonalDetails,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_view", "admin_profile_update"], [UserType.SUPERVISOR]: ["company_profile_view", "company_profile_update"] }),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.GUARD, UserType.SITES]),
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_view", "admin_profile_update"], [UserType.COMPANY_ROLE]: ["company_profile_view", "company_profile_update"] }),
         ],
     },
     {
@@ -34,8 +34,8 @@ const profileRoutesArray: RouteProps[] = [
         handler: profileController.sendOtpToOldCredential,
         validation: validation("sendOtpToOldCredentialValidator"),
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_view", "admin_profile_update"], [UserType.SUPERVISOR]: ["company_profile_view", "company_profile_update"] }),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.GUARD, UserType.SITES]),
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_view", "admin_profile_update"], [UserType.COMPANY_ROLE]: ["company_profile_view", "company_profile_update"] }),
             createRateLimiter("verifyOldCreds"),
         ],
     },
@@ -45,7 +45,7 @@ const profileRoutesArray: RouteProps[] = [
         handler: profileController.changeCredential,
         validation: validation("changeCredentialValidator"),
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.SITES]),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.GUARD, UserType.SITES]),
             createRateLimiter("verifyNewCreds"),
         ],
     },
@@ -53,27 +53,27 @@ const profileRoutesArray: RouteProps[] = [
         method: "delete",
         path: "/delete-account",
         handler: profileController.deleteAccount,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])],
+        middleware: [JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD, UserType.SITES])],
     },
     {
         method: "post",
         path: "/account-delete-request",
         handler: profileController.accountDeleteRequest,
-        // middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])],
+        // middleware: [JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD, UserType.SITES])],
         middleware: [JwtAuth([UserType.GUARD])],
     },
     {
         method: "get",
         path: "/account-delete-request-list",
         handler: profileController.getAccountDeleteRequestList,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])],
+        middleware: [JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD, UserType.SITES])],
     },
     {
         method: "post",
         path: "/account-delete-request-approval-reject",
         handler: profileController.accountDeleteRequestApprovalReject,
         validation: validation("accountDeleteRequestApprovalRejectValidator"),
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
+        middleware: [JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES])],
     },
     {
         method: "delete",

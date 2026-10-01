@@ -81,7 +81,7 @@ async function listPermission(req: Request, res: Response) {
         if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
             type = 1;
         }
-        if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+        if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
             type = 2;
         }
 
@@ -161,7 +161,7 @@ async function editPermission(req: Request, res: Response) {
         if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
             type = 1;
         }
-        if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+        if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
             type = 2;
         }
         const permissions = await Permission.findOne({ _id: id, type }).select(
@@ -222,7 +222,7 @@ async function deletePermission(req: Request, res: Response) {
         if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
             type = 1;
         }
-        if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+        if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
             type = 2;
         }
 

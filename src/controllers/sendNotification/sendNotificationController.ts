@@ -30,7 +30,7 @@ const GUARD_ALL_TARGET_ID = "__all_guards__";
 const SITE_ALL_TARGET_ID = "__all_sites__";
 
 const isCompanyActor = (userType: number) =>
-  userType === UserType.COMPANY || userType === UserType.SUPERVISOR;
+  userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE;
 
 const isAdminActor = (userType: number) =>
   userType === UserType.ADMIN || userType === UserType.SUB_ADMIN;

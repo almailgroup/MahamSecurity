@@ -440,7 +440,7 @@ export const getProfileUpdateRequests = async (req: Request, res: Response) => {
             match.guardId = new Types.ObjectId(userId);
         } else if (userType === UserType.SITES) {
             match.siteId = new Types.ObjectId(userId);
-        } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+        } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
             const companyId = await getCompanyId(req);
             match.companyId = new Types.ObjectId(String(companyId));
             match.siteStatus = { $in: [ProfileUpdateStatus.APPROVED, ProfileUpdateStatus.ESCALATED] };
@@ -453,7 +453,7 @@ export const getProfileUpdateRequests = async (req: Request, res: Response) => {
         }
         if (req.query.siteStatus) {
             const siteStatusVal = parseInt(req.query.siteStatus as string);
-            if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+            if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
                 if ([ProfileUpdateStatus.APPROVED, ProfileUpdateStatus.ESCALATED].includes(siteStatusVal)) {
                     match.siteStatus = siteStatusVal;
                 } else {
@@ -573,7 +573,7 @@ export const getProfileUpdateRequestById = async (req: Request, res: Response) =
             if (String(reqSiteId) !== String(userId)) {
                 return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
             }
-        } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+        } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
             const companyId = await getCompanyId(req);
             if (String(request.companyId) !== String(companyId)) {
                 return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
@@ -613,7 +613,7 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
         const { _id: userId, userType } = req.user as UserPayload;
         const { action, rejectionReason } = req.body;
 
-        if (![UserType.SITES, UserType.SUPERVISOR, UserType.COMPANY].includes(userType)) {
+        if (![UserType.SITES, UserType.COMPANY_ROLE, UserType.COMPANY].includes(userType)) {
             return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
         }
 
@@ -755,8 +755,8 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                     for (const supervisor of supervisors) {
                         const isUserPermission = await isPermission(
                             supervisor?._id.toString(),
-                            UserType.SUPERVISOR,
-                            { [UserType.SUPERVISOR]: ["view_request_profile_list"] }
+                            UserType.COMPANY_ROLE,
+                            { [UserType.COMPANY_ROLE]: ["view_request_profile_list"] }
                         );
                         if (isUserPermission) {
                             await sendNotification({
@@ -787,7 +787,7 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
             }
         }
 
-        if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+        if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
             const companyId = await getCompanyId(req);
             if (String(request.companyId) !== String(companyId)) {
                 return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);

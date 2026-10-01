@@ -86,7 +86,7 @@ export const getDashboard = async (req: Request, res: Response) => {
           SupportTicket.countDocuments({
             isDeleted: 0,
             status: SupportTicketStatus.OPEN,
-            userType: { $in: [UserType.COMPANY, UserType.SUPERVISOR] },
+            userType: { $in: [UserType.COMPANY, UserType.COMPANY_ROLE] },
           }),
         ]);
 
@@ -99,7 +99,7 @@ export const getDashboard = async (req: Request, res: Response) => {
     }
 
     // ---------- Company / Supervisor ----------
-    else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       const [totalSites, todaySites, totalGuards, todayGuards, activeGuards] = await Promise.all([
         countWithCompanyCheck(UserType.SITES, { companyId }),
         countWithCompanyCheck(UserType.SITES, { companyId }, true),
@@ -185,7 +185,7 @@ export const getDashboard = async (req: Request, res: Response) => {
       [UserType.ADMIN]: "dashboard.Data_fetched_successfully",
       [UserType.SUB_ADMIN]: "dashboard.Data_fetched_successfully",
       [UserType.COMPANY]: "dashboard.COMPANY_Data_fetched_successfully",
-      [UserType.SUPERVISOR]: "dashboard.COMPANY_Data_fetched_successfully",
+      [UserType.COMPANY_ROLE]: "dashboard.COMPANY_Data_fetched_successfully",
       [UserType.SITES]: "dashboard.SITE_Data_fetched_successfully",
     };
 

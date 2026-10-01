@@ -243,7 +243,7 @@ export const buildInitialApprovalState = (
 ) => {
     const now = moment().utc().toDate();
 
-    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType) && isNewLeave) {
+    if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType) && isNewLeave) {
         return {
             status: LeaveStatus.APPROVED,
             siteStatus: LeaveApprovalStatus.APPROVED,

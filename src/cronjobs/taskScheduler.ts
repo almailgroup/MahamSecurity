@@ -142,8 +142,8 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
 
   if (supervisors.length > 0) {
     for (const supervisor of supervisors) {
-      const isUserPermission = await isPermission(supervisor?._id.toString(), UserType.SUPERVISOR, {
-        [UserType.SUPERVISOR]: ["task_main_list"],
+      const isUserPermission = await isPermission(supervisor?._id.toString(), UserType.COMPANY_ROLE, {
+        [UserType.COMPANY_ROLE]: ["task_main_list"],
       });
 
       if (isUserPermission) {

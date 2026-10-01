@@ -129,7 +129,7 @@ export const sendEmailCreateValidator = (req: Request) =>
       const isAdmin =
         senderType === UserType.ADMIN || senderType === UserType.SUB_ADMIN;
       const isCompanyActor =
-        senderType === UserType.COMPANY || senderType === UserType.SUPERVISOR;
+        senderType === UserType.COMPANY || senderType === UserType.COMPANY_ROLE;
       const targetOwner =
         isAdmin && data.targetType === "company" ? Boolean(data.targetOwner) : false;
       const hasRoles = Array.isArray(data.roleIds) && data.roleIds.length > 0;

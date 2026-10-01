@@ -8,7 +8,7 @@ export function checkLoginUserType(user: { userType: number }, loginUserType?: n
     if (loginUserType === UserType.ADMIN) {
       allowedTypes = [UserType.ADMIN, UserType.SUB_ADMIN];
     } else if (loginUserType === UserType.COMPANY) {
-      allowedTypes = [UserType.COMPANY, UserType.SUPERVISOR];
+      allowedTypes = [UserType.COMPANY, UserType.COMPANY_ROLE];
     } else if (loginUserType === UserType.SITES) {
       allowedTypes = [UserType.SITES];
     } else {

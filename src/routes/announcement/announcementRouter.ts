@@ -18,12 +18,12 @@ const announcementRoutesArray: RouteProps[] = [
         UserType.ADMIN,
         UserType.SUB_ADMIN,
         UserType.COMPANY,
-        UserType.SUPERVISOR,
+        UserType.COMPANY_ROLE,
       ]),
       checkUserPermissionMiddleware(
         {
           [UserType.SUB_ADMIN]: ["admin_add_announcement", "admin_edit_announcement"],
-          [UserType.SUPERVISOR]: ["add_announcement", "edit_announcement"],
+          [UserType.COMPANY_ROLE]: ["add_announcement", "edit_announcement"],
         },
         true
       ),
@@ -39,7 +39,7 @@ const announcementRoutesArray: RouteProps[] = [
         UserType.ADMIN,
         UserType.SUB_ADMIN,
         UserType.COMPANY,
-        UserType.SUPERVISOR,
+        UserType.COMPANY_ROLE,
         UserType.SITES,
         UserType.GUARD,
       ]),
@@ -55,12 +55,12 @@ const announcementRoutesArray: RouteProps[] = [
         UserType.ADMIN,
         UserType.SUB_ADMIN,
         UserType.COMPANY,
-        UserType.SUPERVISOR,
+        UserType.COMPANY_ROLE,
       ]),
       checkUserPermissionMiddleware(
         {
           [UserType.SUB_ADMIN]: ["admin_delete_announcement"],
-          [UserType.SUPERVISOR]: ["delete_announcement"],
+          [UserType.COMPANY_ROLE]: ["delete_announcement"],
         },
         true
       ),
@@ -76,12 +76,12 @@ const announcementRoutesArray: RouteProps[] = [
         UserType.ADMIN,
         UserType.SUB_ADMIN,
         UserType.COMPANY,
-        UserType.SUPERVISOR,
+        UserType.COMPANY_ROLE,
       ]),
       checkUserPermissionMiddleware(
         {
           [UserType.SUB_ADMIN]: ["admin_status_announcement"],
-          [UserType.SUPERVISOR]: ["status_announcement"],
+          [UserType.COMPANY_ROLE]: ["status_announcement"],
         },
         true
       ),

@@ -14,8 +14,8 @@ const availabilitySettingRoutesArray: /* RouteProps[] */ any[] = [
   //   handler: availabilitySettingController.upsertAvailabilitySetting,
   //   // validation: validation("availabilitySettingValidator"),
   //   middleware: [
-  //     JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-  //     checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["availability_setting_view", "availability_setting_update"] }),
+  //     JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+  //     checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["availability_setting_view", "availability_setting_update"] }),
   //   ],
   // },
   // {
@@ -23,8 +23,8 @@ const availabilitySettingRoutesArray: /* RouteProps[] */ any[] = [
   //   path: "/get-availability-setting",
   //   handler: availabilitySettingController.getAvailabilitySetting,
   //   middleware: [
-  //     JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-  //     checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["availability_setting_view"] }),
+  //     JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+  //     checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["availability_setting_view"] }),
   //   ],
   // },
 ];

@@ -493,7 +493,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
     const { userType, _id: loginUserID } = req.user as UserPayload;
 
     await checkUserPermission(loginUserID.toString(), userType, {
-      [UserType.SUPERVISOR]: taskId
+      [UserType.COMPANY_ROLE]: taskId
         ? ["task_main_list", "task_main_update"]
         : ["task_main_list", "task_main_add"],
     });
@@ -2260,8 +2260,8 @@ export const updateTask = async (req: Request, res: Response) => {
           for (const supervisor of supervisors) {
             const isUserPermission = await isPermission(
               supervisor?._id.toString(),
-              UserType.SUPERVISOR,
-              { [UserType.SUPERVISOR]: ["task_scheduled_list"] }
+              UserType.COMPANY_ROLE,
+              { [UserType.COMPANY_ROLE]: ["task_scheduled_list"] }
             );
             if (isUserPermission) {
               await sendNotification({
@@ -2590,12 +2590,12 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
     const canIncompleteSiteAction =
       isIncompleteOpen &&
       scheduledTask.userType === UserType.SITES &&
-      [UserType.COMPANY, UserType.SUPERVISOR, UserType.SUB_ADMIN].includes(actorUserType);
+      [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SUB_ADMIN].includes(actorUserType);
 
     const canIncompleteGuardAction =
       isIncompleteOpen &&
       scheduledTask.userType === UserType.GUARD &&
-      [UserType.COMPANY, UserType.SUPERVISOR, UserType.SUB_ADMIN, UserType.SITES].includes(
+      [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SUB_ADMIN, UserType.SITES].includes(
         actorUserType
       );
 

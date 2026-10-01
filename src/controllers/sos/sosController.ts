@@ -114,7 +114,7 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
       // Find supervisors
       User.find({
         companyId: senderGuard.companyId,
-        userType: UserType.SUPERVISOR,
+        userType: UserType.COMPANY_ROLE,
         isDeleted: 0,
       }).select("_id name email userType"),
       // Find admins
@@ -240,7 +240,7 @@ export const sosHistoryList = async (req: Request, res: Response) => {
       matchCondition.companyId = userId;
     } else if (userType === UserType.SITES) {
       matchCondition.siteId = userId;
-    } else if (userType === UserType.SUPERVISOR) {
+    } else if (userType === UserType.COMPANY_ROLE) {
       matchCondition.companyId = companyId;
     } else if (userType === UserType.GUARD) {
       matchCondition.companyId = companyId;
@@ -541,7 +541,7 @@ export const getSosDetails = async (req: Request, res: Response) => {
       matchCondition.companyId = userId;
     } else if (userType === UserType.SITES) {
       matchCondition.siteId = userId;
-    } else if (userType === UserType.SUPERVISOR) {
+    } else if (userType === UserType.COMPANY_ROLE) {
       matchCondition.companyId = companyId;
     } else if (userType === UserType.GUARD) {
       matchCondition.companyId = companyId;
@@ -767,7 +767,7 @@ export const exportSosHistory = async (req: Request, res: Response) => {
       matchCondition.companyId = userId;
     } else if (userType === UserType.SITES) {
       matchCondition.siteId = userId;
-    } else if (userType === UserType.SUPERVISOR) {
+    } else if (userType === UserType.COMPANY_ROLE) {
       matchCondition.companyId = companyId;
     } else if (userType === UserType.GUARD) {
       matchCondition.companyId = companyId;
@@ -895,7 +895,7 @@ export const exportSosHistory = async (req: Request, res: Response) => {
         case UserType.ADMIN: return t("roles.admin") || "Admin";
         case UserType.SUB_ADMIN: return t("roles.sub_admin") || "Sub Admin";
         case UserType.COMPANY: return t("roles.company") || "Company";
-        case UserType.SUPERVISOR: return t("roles.supervisor") || "Supervisor";
+        case UserType.COMPANY_ROLE: return t("roles.COMPANY_ROLE") || "Supervisor";
         case UserType.GUARD: return t("roles.guard") || "Guard";
         case UserType.SITES: return t("roles.site") || "Site";
         default: return "-";

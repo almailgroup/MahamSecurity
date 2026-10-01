@@ -365,7 +365,7 @@ export const getAssets = async (req: Request, res: Response) => {
     if (
       siteId &&
       mongoose.Types.ObjectId.isValid(siteId) &&
-      [UserType.COMPANY, UserType.SUPERVISOR].includes(req.user.userType)
+      [UserType.COMPANY, UserType.COMPANY_ROLE].includes(req.user.userType)
     ) {
       query.currentSiteId = new mongoose.Types.ObjectId(siteId);
     }
@@ -493,7 +493,7 @@ export const createAssignment = async (req: Request, res: Response) => {
     }
     if (
       !isSiteActor &&
-      ![UserType.COMPANY, UserType.SUPERVISOR].includes(req.user.userType)
+      ![UserType.COMPANY, UserType.COMPANY_ROLE].includes(req.user.userType)
     ) {
       return prepareErrorResponse(req, res, "asset.unauthorized", StatusCodes.FORBIDDEN);
     }
@@ -700,7 +700,7 @@ export const returnAssetById = async (req: Request, res: Response) => {
       if (String(asset.currentSiteId || "") !== String(req.user._id)) {
         return prepareErrorResponse(req, res, "asset.unauthorized", StatusCodes.FORBIDDEN);
       }
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(req.user.userType)) {
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(req.user.userType)) {
       if (![AssetStatus.WITH_SITE, AssetStatus.WITH_GUARD].includes(asset.status)) {
         return prepareErrorResponse(req, res, "asset.assets_not_with_site", StatusCodes.BAD_REQUEST);
       }
@@ -734,7 +734,7 @@ export const returnAssetById = async (req: Request, res: Response) => {
     // WITH_SITE without an active line: company/supervisor/site can still return to company pool.
     if (!line && asset.status === AssetStatus.WITH_SITE) {
       if (
-        ![UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(req.user.userType)
+        ![UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES].includes(req.user.userType)
       ) {
         return prepareErrorResponse(req, res, "asset.no_returnable_lines", StatusCodes.BAD_REQUEST);
       }

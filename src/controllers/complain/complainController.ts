@@ -103,7 +103,7 @@ const buildComplainListMatch = async (req: Request) => {
     } else if (userType === UserType.COMPANY) {
         const companyId = await getCompanyId(req);
         matchStage.companyId = new mongoose.Types.ObjectId(String(companyId));
-    } else if (userType === UserType.SUPERVISOR) {
+    } else if (userType === UserType.COMPANY_ROLE) {
         const companyId = await getCompanyId(req);
         matchStage.companyId = new mongoose.Types.ObjectId(String(companyId));
         const supervisor = await User.findById(userId).select("roleId");
@@ -112,7 +112,7 @@ const buildComplainListMatch = async (req: Request) => {
             $or: [
                 { userId: new mongoose.Types.ObjectId(userId) },
                 {
-                    assignType: UserType.SUPERVISOR,
+                    assignType: UserType.COMPANY_ROLE,
                     assignToRoleId: effectiveRoleId
                         ? new mongoose.Types.ObjectId(String(effectiveRoleId))
                         : null,
@@ -743,7 +743,7 @@ export const getComplainOneDetails = async (req: Request, res: Response) => {
             if (!(await assertComplainCompanyAccess(req, existingComplain as any))) {
                 return await prepareErrorResponse(req, res, "complain.Unauthorized_to_view_complaint", StatusCodes.FORBIDDEN);
             }
-        } else if (userType === UserType.SUPERVISOR) {
+        } else if (userType === UserType.COMPANY_ROLE) {
             const hasAccess =
                 (await assertComplainCompanyAccess(req, existingComplain as any)) &&
                 (supervisorHasRoleAccessToComplain(existingComplain as any, userId.toString(), roleId as any) ||
@@ -836,8 +836,8 @@ export const approveComplain = async (req: Request, res: Response) => {
             return await prepareErrorResponse(req, res, "complain.complaint_cannot_be_approved", StatusCodes.BAD_REQUEST);
         }
 
-        const resolvedAssignType = assignType ?? UserType.SUPERVISOR;
-        let resolvedRoleId = Number(resolvedAssignType) === UserType.SUPERVISOR ? (assignTo || existingComplain.assignToRoleId?.toString()) : null;
+        const resolvedAssignType = assignType ?? UserType.COMPANY_ROLE;
+        let resolvedRoleId = Number(resolvedAssignType) === UserType.COMPANY_ROLE ? (assignTo || existingComplain.assignToRoleId?.toString()) : null;
         let resolvedSiteId = Number(resolvedAssignType) === UserType.SITES ? assignTo : null;
         const fromReviewStatus =
             existingComplain.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
@@ -852,7 +852,7 @@ export const approveComplain = async (req: Request, res: Response) => {
                 complainId,
                 complainDoc: existingComplain,
                 assignment: {
-                    assignType: UserType.SUPERVISOR,
+                    assignType: UserType.COMPANY_ROLE,
                     assignToRoleId: resolvedRoleId,
                     assignToUserIds,
                     assignmentNotes,
@@ -893,7 +893,7 @@ export const approveComplain = async (req: Request, res: Response) => {
                 complainId,
                 complainDoc: existingComplain,
                 assignment: {
-                    assignType: UserType.SUPERVISOR,
+                    assignType: UserType.COMPANY_ROLE,
                     assignToRoleId: resolvedRoleId,
                     assignToUserIds,
                     assignmentNotes,
@@ -938,7 +938,7 @@ export const reassignComplain = async (req: Request, res: Response) => {
             return await prepareErrorResponse(req, res, "complain.Unauthorized_to_reassign_complaint", StatusCodes.FORBIDDEN);
         }
 
-        const resolvedAssignToRoleId = Number(assignType) === UserType.SUPERVISOR ? assignTo : undefined;
+        const resolvedAssignToRoleId = Number(assignType) === UserType.COMPANY_ROLE ? assignTo : undefined;
         const resolvedAssignToSiteId = Number(assignType) === UserType.SITES ? assignTo : undefined;
 
         await assertComplainNotReassignedToCeoAgain(

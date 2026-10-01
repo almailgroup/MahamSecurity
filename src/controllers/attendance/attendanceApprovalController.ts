@@ -142,7 +142,7 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
     const extraFilters: { siteStatus?: number; companyStatus?: number } = {};
 
     if (
-      (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) &&
+      (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) &&
       siteStatusFilter != null
     ) {
       extraFilters.siteStatus = siteStatusFilter;
@@ -587,7 +587,7 @@ const approveAttendanceApproval = async (req: Request, res: Response) => {
     const companyId = await getCompanyId(req);
     const { userType, _id: approverId } = req.user as UserPayload;
 
-    if (![UserType.SITES, UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    if (![UserType.SITES, UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       return prepareErrorResponse(req, res, "attendance.Approval_not_allowed", StatusCodes.FORBIDDEN);
     }
 
@@ -764,7 +764,7 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
       penaltyAmount,
     } = req.body;
 
-    if (![UserType.SITES, UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    if (![UserType.SITES, UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       return prepareErrorResponse(req, res, "attendance.Approval_not_allowed", StatusCodes.FORBIDDEN);
     }
 

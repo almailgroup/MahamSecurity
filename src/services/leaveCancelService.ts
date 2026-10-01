@@ -76,7 +76,7 @@ export const cancelLeave = async (
         if (String(guardId) !== String(actor._id)) {
             throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
         }
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(actor.userType)) {
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(actor.userType)) {
         const guard = await User.findById(guardId).select("companyId").session(session ?? null);
         const companyId = guard?.companyId;
         if (!companyId) {

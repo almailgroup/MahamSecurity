@@ -298,9 +298,9 @@ export const updatedsubAdminRoleValidator = (req: Request) =>
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
       userId = (await getSuperAdminId(req)).toString();
       type = UserType.SUB_ADMIN;
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       userId = (await getCompanyId(req)).toString();
-      type = UserType.SUPERVISOR;
+      type = UserType.COMPANY_ROLE;
     }
     if (data.id && data.email) {
       const query: any = {

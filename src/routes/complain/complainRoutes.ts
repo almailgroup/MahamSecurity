@@ -20,8 +20,8 @@ const complainRoutesArray: RouteProps[] = [
         path: "/get-complain",
         handler: complainController.getComplain,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.GUARD]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["complaint_list"] }),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES, UserType.GUARD]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["complaint_list"] }),
         ],
     },
     {
@@ -36,8 +36,8 @@ const complainRoutesArray: RouteProps[] = [
         path: "/delete-complain",
         handler: complainController.deleteComplain,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.GUARD]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["complaint_list", "complaint_delete"] }),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES, UserType.GUARD]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["complaint_list", "complaint_delete"] }),
         ],
     },
     {
@@ -46,8 +46,8 @@ const complainRoutesArray: RouteProps[] = [
         handler: complainController.statusUpdateComplain,
         validation: validation("statusUpdateComplainValidator"),
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["complaint_list", "complaint_reply"] }),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["complaint_list", "complaint_reply"] }),
         ],
     },
     {
@@ -55,8 +55,8 @@ const complainRoutesArray: RouteProps[] = [
         path: "/get-complain-one-details",
         handler: complainController.getComplainOneDetails,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.GUARD]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["complaint_list", "complaint_view_details"] }),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES, UserType.GUARD]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["complaint_list", "complaint_view_details"] }),
         ],
     },
     {
@@ -72,8 +72,8 @@ const complainRoutesArray: RouteProps[] = [
         handler: complainController.reassignComplain,
         validation: validation("reassignComplainValidator"),
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["complaint_list", "complaint_reply"] }),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["complaint_list", "complaint_reply"] }),
         ],
     },
     {
@@ -81,8 +81,8 @@ const complainRoutesArray: RouteProps[] = [
         path: "/export-complain",
         handler: complainController.exportComplain,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["complaint_list"] }),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["complaint_list"] }),
         ],
     },
 ];

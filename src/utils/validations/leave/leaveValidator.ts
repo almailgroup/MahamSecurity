@@ -83,7 +83,7 @@ export const leaveValidator = (req: Request) =>
   }).superRefine((data, ctx) => {
     const { userType } = req.user as UserPayload;
     if (
-      [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType) &&
+      [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES].includes(userType) &&
       !isEmpty(data.guardId) &&
       !mongoose.Types.ObjectId.isValid(data.guardId)
     ) {
@@ -94,7 +94,7 @@ export const leaveValidator = (req: Request) =>
       });
     }
     if (
-      [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType) &&
+      [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES].includes(userType) &&
       isEmpty(data.guardId)
     ) {
       ctx.addIssue({

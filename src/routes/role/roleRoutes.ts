@@ -16,8 +16,8 @@ const roleRoutesArray: RouteProps[] = [
         handler: roleController.addRole,
         validation: validation("createRoleValidator"),
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_role_list", "admin_role_add"], [UserType.SUPERVISOR]: ["supervisor_role_list", "supervisor_role_add"] }),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE]),
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_role_list", "admin_role_add"], [UserType.COMPANY_ROLE]: ["supervisor_role_list", "supervisor_role_add"] }),
         ],
     },
     {
@@ -25,21 +25,21 @@ const roleRoutesArray: RouteProps[] = [
         path: "/list",
         handler: roleController.listRole,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_role_list"], [UserType.SUPERVISOR]: ["supervisor_role_list"] }),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.GUARD, UserType.SITES]),
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_role_list"], [UserType.COMPANY_ROLE]: ["supervisor_role_list"] }),
         ],
     },
     {
         method: "get",
         path: "/details",
         handler: roleController.getRoleDetail,
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.SITES])],
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.GUARD, UserType.SITES])],
     },
     {
         method: "get",
         path: "/permission-list",
         handler: roleController.getPermission,
-        middleware: [JwtAuth([UserType.SUB_ADMIN, UserType.SUPERVISOR])],
+        middleware: [JwtAuth([UserType.SUB_ADMIN, UserType.COMPANY_ROLE])],
     },
     {
         method: "put",
@@ -47,8 +47,8 @@ const roleRoutesArray: RouteProps[] = [
         handler: roleController.editRole,
         validation: validation("updateRoleValidator"),
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_role_list", "admin_role_update"], [UserType.SUPERVISOR]: ["supervisor_role_list", "supervisor_role_update"] }),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE]),
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_role_list", "admin_role_update"], [UserType.COMPANY_ROLE]: ["supervisor_role_list", "supervisor_role_update"] }),
         ],
     },
     {
@@ -56,8 +56,8 @@ const roleRoutesArray: RouteProps[] = [
         path: "/update-status",
         handler: roleController.updateRoleStatus,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_role_list", "admin_role_update"], [UserType.SUPERVISOR]: ["supervisor_role_list", "supervisor_role_update"] }),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE]),
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_role_list", "admin_role_update"], [UserType.COMPANY_ROLE]: ["supervisor_role_list", "supervisor_role_update"] }),
         ],
     },
     {
@@ -65,8 +65,8 @@ const roleRoutesArray: RouteProps[] = [
         path: "/delete",
         handler: roleController.deleteRole,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_role_list", "admin_role_delete"], [UserType.SUPERVISOR]: ["supervisor_role_list", "supervisor_role_delete"] }),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE]),
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_role_list", "admin_role_delete"], [UserType.COMPANY_ROLE]: ["supervisor_role_list", "supervisor_role_delete"] }),
         ],
     },
     {
@@ -75,8 +75,8 @@ const roleRoutesArray: RouteProps[] = [
         handler: roleController.createSubAdmin,
         validation: validation("subAdminRoleValidator"),
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["sub_admin_list", "sub_admin_add"], [UserType.SUPERVISOR]: ["supervisor_list", "supervisor_add"] }),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE]),
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["sub_admin_list", "sub_admin_add"], [UserType.COMPANY_ROLE]: ["supervisor_list", "supervisor_add"] }),
         ],
     },
     {
@@ -85,8 +85,8 @@ const roleRoutesArray: RouteProps[] = [
         handler: roleController.updateSubAdmin,
         validation: validation("updatedsubAdminRoleValidator"),
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["sub_admin_list", "sub_admin_update"], [UserType.SUPERVISOR]: ["supervisor_list", "supervisor_update"] }),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE]),
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["sub_admin_list", "sub_admin_update"], [UserType.COMPANY_ROLE]: ["supervisor_list", "supervisor_update"] }),
         ],
     },
     {
@@ -94,8 +94,8 @@ const roleRoutesArray: RouteProps[] = [
         path: "/get-sub-admin",
         handler: roleController.getSubAdmin,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["sub_admin_list"], [UserType.SUPERVISOR]: ["supervisor_list"] }),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE]),
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["sub_admin_list"], [UserType.COMPANY_ROLE]: ["supervisor_list"] }),
         ],
     },
     {
@@ -103,8 +103,8 @@ const roleRoutesArray: RouteProps[] = [
         path: "/delete-sub-admin",
         handler: roleController.deleteSubAdmin,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["sub_admin_list", "sub_admin_delete"], [UserType.SUPERVISOR]: ["supervisor_list", "supervisor_delete"] }),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE]),
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["sub_admin_list", "sub_admin_delete"], [UserType.COMPANY_ROLE]: ["supervisor_list", "supervisor_delete"] }),
         ],
     },
     {
@@ -112,8 +112,8 @@ const roleRoutesArray: RouteProps[] = [
         path: "/update-sub-admin-status",
         handler: roleController.updateSubAdminStatus,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["sub_admin_list", "sub_admin_update"], [UserType.SUPERVISOR]: ["supervisor_list", "supervisor_update"] }),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE]),
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["sub_admin_list", "sub_admin_update"], [UserType.COMPANY_ROLE]: ["supervisor_list", "supervisor_update"] }),
         ],
     },
     {
@@ -121,7 +121,7 @@ const roleRoutesArray: RouteProps[] = [
         path: "/role-templates",
         handler: roleController.getRoleTemplates,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE]),
         ],
     },
     {

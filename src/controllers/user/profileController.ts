@@ -78,7 +78,7 @@ async function getProfile(req: Request, res: Response) {
                 if (company) userData.companyDetails = company;
                 break;
 
-            case UserType.SUPERVISOR:
+            case UserType.COMPANY_ROLE:
                 const companyId = await getCompanyId(req);
                 const supervisor: any = await User.findOne({ _id: companyId });
                 userData.startDate = supervisor.createdAt;
@@ -403,7 +403,7 @@ async function deleteAccount(req: Request, res: Response) {
 
             case UserType.SITES:
             case UserType.GUARD:
-            case UserType.SUPERVISOR:
+            case UserType.COMPANY_ROLE:
                 user.isActive = 2;
                 await user.save();
                 usersToLogout.push(user._id.toString());
@@ -522,7 +522,7 @@ async function getAccountDeleteRequestList(req: Request, res: Response) {
 
         switch (userType) {
             case UserType.COMPANY:
-            case UserType.SUPERVISOR:
+            case UserType.COMPANY_ROLE:
                 matchFilter.companyId = companyId;
                 break;
 
@@ -630,7 +630,7 @@ async function accountDeleteRequestApprovalReject(req: Request, res: Response) {
         let isCompanyActor = false;
         let isSiteActor = false;
 
-        if (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) {
+        if (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) {
             isCompanyActor = accountDeleteRequest.companyId?.toString() === companyId.toString();
         } else if (userType === UserType.SITES) {
             isSiteActor = accountDeleteRequest.siteId?.toString() === userId.toString();

@@ -701,7 +701,7 @@ async function getGuardById(req: Request, res: Response) {
       // isDeleted: 0,
     };
 
-    if ([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType)) {
+    if ([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES].includes(userType)) {
       matchStage.companyId = companyIdFromUser;
     }
 

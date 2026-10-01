@@ -245,15 +245,15 @@ async function getSiteById(req: Request, res: Response) {
             isDeleted: 0,
         };
 
-        if ([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType)) {
+        if ([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES].includes(userType)) {
             matchStage.companyId = companyIdFromUser;
         }
 
         // Supervisors need site_qr to receive the QR secret; others keep existing access.
         const canAccessQR =
-            userType !== UserType.SUPERVISOR ||
+            userType !== UserType.COMPANY_ROLE ||
             (await isPermission(userId.toString(), userType, {
-                [UserType.SUPERVISOR]: ["site_qr"],
+                [UserType.COMPANY_ROLE]: ["site_qr"],
             }));
 
         const site = await User.findOne(matchStage).select({

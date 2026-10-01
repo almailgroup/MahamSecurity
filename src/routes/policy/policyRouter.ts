@@ -18,12 +18,12 @@ const policyRoutesArray: RouteProps[] = [
         UserType.ADMIN,
         UserType.SUB_ADMIN,
         UserType.COMPANY,
-        UserType.SUPERVISOR,
+        UserType.COMPANY_ROLE,
       ]),
       checkUserPermissionMiddleware(
         {
           [UserType.SUB_ADMIN]: ["admin_add_policy", "admin_edit_policy"],
-          [UserType.SUPERVISOR]: ["add_policy", "edit_policy"],
+          [UserType.COMPANY_ROLE]: ["add_policy", "edit_policy"],
         },
         true
       ),
@@ -39,7 +39,7 @@ const policyRoutesArray: RouteProps[] = [
         UserType.ADMIN,
         UserType.SUB_ADMIN,
         UserType.COMPANY,
-        UserType.SUPERVISOR,
+        UserType.COMPANY_ROLE,
         UserType.SITES,
         UserType.GUARD,
       ]),
@@ -55,12 +55,12 @@ const policyRoutesArray: RouteProps[] = [
         UserType.ADMIN,
         UserType.SUB_ADMIN,
         UserType.COMPANY,
-        UserType.SUPERVISOR,
+        UserType.COMPANY_ROLE,
       ]),
       checkUserPermissionMiddleware(
         {
           [UserType.SUB_ADMIN]: ["admin_delete_policy"],
-          [UserType.SUPERVISOR]: ["delete_policy"],
+          [UserType.COMPANY_ROLE]: ["delete_policy"],
         },
         true
       ),
@@ -76,12 +76,12 @@ const policyRoutesArray: RouteProps[] = [
         UserType.ADMIN,
         UserType.SUB_ADMIN,
         UserType.COMPANY,
-        UserType.SUPERVISOR,
+        UserType.COMPANY_ROLE,
       ]),
       checkUserPermissionMiddleware(
         {
           [UserType.SUB_ADMIN]: ["admin_policy_status"],
-          [UserType.SUPERVISOR]: ["policy_status"],
+          [UserType.COMPANY_ROLE]: ["policy_status"],
         },
         true
       ),

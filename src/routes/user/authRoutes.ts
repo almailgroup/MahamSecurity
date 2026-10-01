@@ -25,7 +25,7 @@ const authRoutesArray: RouteProps[] = [
     path: "/generate-google-2fa",
     handler: authController.generateGoogle2fa,
     middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.SITES, UserType.GUARD]),
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.SITES, UserType.GUARD]),
     ],
   },
   {
@@ -34,7 +34,7 @@ const authRoutesArray: RouteProps[] = [
     handler: authController.google2faCheck,
     validation: validation("google2faCheckValidator"),
     middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.SITES, UserType.GUARD]),
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.SITES, UserType.GUARD]),
     ],
   },
   {
@@ -43,7 +43,7 @@ const authRoutesArray: RouteProps[] = [
     handler: authController.google2faVerify,
     validation: validation("google2faVerifyValidator"),
     middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.SITES, UserType.GUARD]),
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.SITES, UserType.GUARD]),
     ],
   },
   {
@@ -84,8 +84,8 @@ const authRoutesArray: RouteProps[] = [
     handler: authController.changePassword,
     validation: validation("changePasswordValidator"),
     middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.SITES]),
-      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_changes_password"], [UserType.SUPERVISOR]: ["company_changes_password"] }),
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.GUARD, UserType.SITES]),
+      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_changes_password"], [UserType.COMPANY_ROLE]: ["company_changes_password"] }),
     ],
   },
   {
@@ -94,7 +94,7 @@ const authRoutesArray: RouteProps[] = [
     handler: authController.resetUserPassword,
     validation: validation("resetUserPasswordValidator"),
     middleware: [
-      JwtAuth([UserType.ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SUB_ADMIN]),
+      JwtAuth([UserType.ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SUB_ADMIN]),
       // Gate-keeping: Check if user has AT LEAST ONE password change permission
       // Specific permission for target user type is validated in controller
       checkUserPermissionMiddleware({
@@ -102,7 +102,7 @@ const authRoutesArray: RouteProps[] = [
           "company_changes_password",
           "subadmin_changes_password"
         ],
-        [UserType.SUPERVISOR]: [
+        [UserType.COMPANY_ROLE]: [
           "supervisor_employee_changes_password",
           "supervisor_site_changes_password",
           "supervisor_supervisor_changes_password"
@@ -119,7 +119,7 @@ const authRoutesArray: RouteProps[] = [
     method: "patch",
     path: "/log-out",
     handler: authController.logOut,
-    middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.SITES])],
+    middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.GUARD, UserType.SITES])],
   },
 ];
 

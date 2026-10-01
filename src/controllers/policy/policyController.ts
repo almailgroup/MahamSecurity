@@ -37,7 +37,7 @@ async function resolveRoleIdsFromRoleCodes(
     roleCode: { $in: roleCodes },
   };
 
-  const isCompanyBased = [UserType.COMPANY, UserType.SUPERVISOR].includes(createdByType);
+  const isCompanyBased = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(createdByType);
   let roles;
 
   if (isCompanyBased && companyId) {
@@ -108,7 +108,7 @@ export const addOrUpdatePolicy = async (req: Request, res: Response) => {
 
     const companyUsers = [
       UserType.COMPANY,
-      UserType.SUPERVISOR,
+      UserType.COMPANY_ROLE,
       UserType.SITES,
       UserType.GUARD,
     ];
@@ -144,7 +144,7 @@ export const addOrUpdatePolicy = async (req: Request, res: Response) => {
 
       const query: Record<string, any> = { _id, isDeleted: 0 };
       // Scope to company for COMPANY and SUPERVISOR creators
-      if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+      if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
         query.companyId = companyId;
       }
 
@@ -396,7 +396,7 @@ export const getPolicyList = async (req: Request, res: Response) => {
       type === "created"
         ? checkUserPermission(userId.toString(), userType, {
           [UserType.SUB_ADMIN]: ["admin_policy_List"],
-          [UserType.SUPERVISOR]: ["policy_List"],
+          [UserType.COMPANY_ROLE]: ["policy_List"],
         })
         : Promise.resolve(),
       User.findById(userId).select("companyId roleId").lean(),

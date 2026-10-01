@@ -139,7 +139,7 @@ export const getUsersByRoleIdForComplain = async (roleId: string, companyId: str
         roleId: new mongoose.Types.ObjectId(roleId),
         isActive: 1,
         isDeleted: 0,
-        userType: UserType.SUPERVISOR,
+        userType: UserType.COMPANY_ROLE,
     })
         .select("_id name email mobile profileImage")
         .sort({ name: 1 })
@@ -175,10 +175,10 @@ export const getComplainAssignmentRecipients = async (params: {
 }) => {
     const recipients: { id: string; type: number }[] = [];
 
-    if (params.assignType === UserType.SUPERVISOR && params.assignToRoleId) {
+    if (params.assignType === UserType.COMPANY_ROLE && params.assignToRoleId) {
         if (params.assignToUserIds?.length) {
             for (const userId of params.assignToUserIds) {
-                recipients.push({ id: userId.toString(), type: UserType.SUPERVISOR });
+                recipients.push({ id: userId.toString(), type: UserType.COMPANY_ROLE });
             }
         } else {
             const roleUsers = await User.find({
@@ -230,7 +230,7 @@ export const supervisorHasRoleAccessToComplain = (
 ) => {
     const reviewStatus = complainDoc.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
     if (!POST_APPROVAL_COMPLAIN_REVIEW_STATUSES.includes(reviewStatus)) return false;
-    if (complainDoc.assignType !== UserType.SUPERVISOR) return false;
+    if (complainDoc.assignType !== UserType.COMPANY_ROLE) return false;
 
     if (complainDoc.assignToUserIds?.length) {
         return complainDoc.assignToUserIds.some((id) => id.toString() === userId);
@@ -275,7 +275,7 @@ export const canUserReplyToComplain = async (
         return !isCompanyComplainViewOnly(complainDoc);
     }
 
-    if (viewer.userType === UserType.SUPERVISOR) {
+    if (viewer.userType === UserType.COMPANY_ROLE) {
         const isCeo = viewer.roleId ? await checkIfRoleIsCeo(viewer.roleId) : false;
         if (isCeo && complainDoc.reviewStatus === ComplainReviewStatus.ESCALATED) {
             return true;
@@ -296,7 +296,7 @@ export const canUserReassignComplain = async (
 ) => {
     if (complainDoc.reviewStatus !== ComplainReviewStatus.ESCALATED) return false;
     if (viewer.userType === UserType.COMPANY) return true;
-    if (viewer.userType === UserType.SUPERVISOR && viewer.roleId) {
+    if (viewer.userType === UserType.COMPANY_ROLE && viewer.roleId) {
         return checkIfRoleIsCeo(viewer.roleId);
     }
     return false;
@@ -330,7 +330,7 @@ export const canUserApproveComplain = async (
         return !hasCeoUser || (!complainDoc.assignToRoleId && !complainDoc.assignToSiteId);
     }
 
-    if (viewer.userType === UserType.SUPERVISOR && viewer.roleId) {
+    if (viewer.userType === UserType.COMPANY_ROLE && viewer.roleId) {
         const isCeo = await checkIfRoleIsCeo(viewer.roleId);
         if (isCeo && reviewStatus === ComplainReviewStatus.ESCALATED) return true;
     }
@@ -343,7 +343,7 @@ export const assertComplainNotReassignedToCeoAgain = async (
     assignType: number,
     assignToRoleId?: string | null
 ) => {
-    if (viewer.userType !== UserType.SUPERVISOR) return;
+    if (viewer.userType !== UserType.COMPANY_ROLE) return;
 
     let supervisorRoleId = viewer.roleId;
     if (!supervisorRoleId) {
@@ -354,7 +354,7 @@ export const assertComplainNotReassignedToCeoAgain = async (
     if (!supervisorRoleId || !(await checkIfRoleIsCeo(supervisorRoleId))) return;
 
     if (
-        Number(assignType) === UserType.SUPERVISOR &&
+        Number(assignType) === UserType.COMPANY_ROLE &&
         assignToRoleId &&
         String(assignToRoleId) === String(supervisorRoleId)
     ) {
@@ -403,7 +403,7 @@ export const buildComplainAssignmentLookupStages = (): PipelineStage[] => [
                         $switch: {
                             branches: [
                                 {
-                                    case: { $eq: ["$assignType", UserType.SUPERVISOR] },
+                                    case: { $eq: ["$assignType", UserType.COMPANY_ROLE] },
                                     then: {
                                         $let: {
                                             vars: {
@@ -557,7 +557,7 @@ export const applyComplainAssignment = async (params: {
     let assignToSiteId: mongoose.Types.ObjectId | null = null;
     let assignToUserIds: mongoose.Types.ObjectId[] = [];
 
-    if (assignment.assignType === UserType.SUPERVISOR) {
+    if (assignment.assignType === UserType.COMPANY_ROLE) {
         if (!assignment.assignToRoleId || !mongoose.Types.ObjectId.isValid(assignment.assignToRoleId)) {
             throwError("complain.assign_role_required", StatusCodes.BAD_REQUEST);
         }
@@ -596,8 +596,8 @@ export const applyComplainAssignment = async (params: {
     await complain.updateOne({ _id: params.complainId }, { $set: updatePayload });
 
     let actionAssign: ComplainAuditUserRef = { user: null, userType: null };
-    if (assignment.assignType === UserType.SUPERVISOR && assignToRoleId) {
-        actionAssign = { user: assignToRoleId, userType: UserType.SUPERVISOR };
+    if (assignment.assignType === UserType.COMPANY_ROLE && assignToRoleId) {
+        actionAssign = { user: assignToRoleId, userType: UserType.COMPANY_ROLE };
     } else if (assignment.assignType === UserType.SITES && assignToSiteId) {
         actionAssign = { user: assignToSiteId, userType: UserType.SITES };
     }
@@ -670,7 +670,7 @@ export const escalateComplainToCeoOrCompany = async (params: {
             }).select("_id");
 
             if (ceoUsers.length > 0) {
-                updateFields.assignType = UserType.SUPERVISOR;
+                updateFields.assignType = UserType.COMPANY_ROLE;
                 updateFields.assignToRoleId = ceoRole._id;
                 updateFields.assignToSiteId = null;
                 updateFields.assignToUserIds = [];
@@ -713,7 +713,7 @@ export const escalateComplainToCeoOrCompany = async (params: {
 
     const recipients = assignToRoleId
         ? await getComplainAssignmentRecipients({
-              assignType: UserType.SUPERVISOR,
+              assignType: UserType.COMPANY_ROLE,
               assignToRoleId,
               companyId,
           })

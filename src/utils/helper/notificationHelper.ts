@@ -625,15 +625,15 @@ export async function getUnreadNotificationCount(userId: string) {
 export type CompanySupervisorNotifyModule = "leave" | "attendance" | "penalty";
 
 const SUPERVISOR_LEAVE_MODULE_PERMISSIONS = {
-    [UserType.SUPERVISOR]: ["leave_list"],
+    [UserType.COMPANY_ROLE]: ["leave_list"],
 };
 
 const SUPERVISOR_ATTENDANCE_MODULE_PERMISSIONS = {
-    [UserType.SUPERVISOR]: ["attendance_list"],
+    [UserType.COMPANY_ROLE]: ["attendance_list"],
 };
 
 const SUPERVISOR_PENALTY_MODULE_PERMISSIONS = {
-    [UserType.SUPERVISOR]: ["penalty_list"],
+    [UserType.COMPANY_ROLE]: ["penalty_list"],
 };
 
 /** Notify company user and supervisors with module permission. */
@@ -649,7 +649,7 @@ export async function sendNotificationToCompanyAndSupervisors(
 
     const supervisors = await User.find({
         companyId,
-        userType: UserType.SUPERVISOR,
+        userType: UserType.COMPANY_ROLE,
         isDeleted: 0,
     }).select("_id");
 
@@ -660,7 +660,7 @@ export async function sendNotificationToCompanyAndSupervisors(
         }
         const hasPermission = await isPermission(
             supervisorId,
-            UserType.SUPERVISOR,
+            UserType.COMPANY_ROLE,
             module === "leave"
                 ? SUPERVISOR_LEAVE_MODULE_PERMISSIONS
                 : module === "penalty"
@@ -732,7 +732,7 @@ export const sendLeaveNotifications = async ({
         // Handle based on creator type
         if (createdByType === UserType.GUARD) {
             await sendNotificationToCompanyAndSupervisors(companyId, baseNotification, "leave");
-        } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(createdByType)) {
+        } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(createdByType)) {
             // Company/Supervisor applied → Notify the guard
             await sendNotification({
                 ...baseNotification,
@@ -1232,7 +1232,7 @@ async function getAnnouncementRecipientIds({
                 // Always include all company supervisors
                 const users = await User.find({
                     userType: {
-                        $in: [UserType.SUPERVISOR],
+                        $in: [UserType.COMPANY_ROLE],
                     },
                     isDeleted: 0,
                 }).select("_id").lean();
@@ -1294,7 +1294,7 @@ async function getAnnouncementRecipientIds({
                     companyId,
                     userType: {
                         $in: [
-                            UserType.SUPERVISOR,
+                            UserType.COMPANY_ROLE,
                         ],
                     },
                     isDeleted: 0,

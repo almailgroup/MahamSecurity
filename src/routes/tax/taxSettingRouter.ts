@@ -12,13 +12,13 @@ const taxRoutesArray: RouteProps[] = [
         path: "/add-tax-setting",
         handler: taxSettingController.createOrUpdateTaxSetting,
         validation: validation("taxSettingValidator"),
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+        middleware: [JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE])],
     },
     {
         method: "get",
         path: "/get-tax-setting",
         handler: taxSettingController.gettaxSetting,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD])],
+        middleware: [JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD])],
     },
 ];
 

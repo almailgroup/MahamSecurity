@@ -224,7 +224,7 @@ export const getVisitor = async (req: Request, res: Response) => {
       ];
     } else if ([UserType.SITES].includes(userType)) {
       match.site = new Types.ObjectId(_id);
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       const companyId = await getCompanyId(req);
 
       if (guardId && Types.ObjectId.isValid(guardId)) {
@@ -682,7 +682,7 @@ export const deleteVisitor = async (req: Request, res: Response) => {
       if (String(userId) != String(visitor.site)) {
         return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
       }
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       if (String(companyId) != String((visitor.guard as any).companyId)) {
         return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
       }
@@ -742,7 +742,7 @@ export const getVisitorDetails = async (req: Request, res: Response) => {
       if (String(userId) != String((visitor.site as any)._id)) {
         return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
       }
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       if (String(companyId) != String((visitor.guard as any).companyId)) {
         return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
       }
@@ -1022,7 +1022,7 @@ export const exportVisitors = async (req: Request, res: Response) => {
       ];
     } else if ([UserType.SITES].includes(userType)) {
       match.site = new Types.ObjectId(_id);
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       if (guardId && Types.ObjectId.isValid(guardId)) {
         const guardExists = await User.exists({ _id: guardId, companyId, userType: UserType.GUARD, isDeleted: 0 });
         match.guard = guardExists ? new Types.ObjectId(guardId) : "";

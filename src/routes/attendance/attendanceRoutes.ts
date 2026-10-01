@@ -11,33 +11,33 @@ import { SUPERVISOR_ATTENDANCE_PERMISSIONS } from "../../utils/helper/attendance
 
 const supervisorAttendancePermissionMiddleware = checkUserPermissionMiddleware(
   {
-    [UserType.SUPERVISOR]: [...SUPERVISOR_ATTENDANCE_PERMISSIONS],
+    [UserType.COMPANY_ROLE]: [...SUPERVISOR_ATTENDANCE_PERMISSIONS],
   },
   true
 );
 
 const manualEntryListMiddleware = [
-  JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+  JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES]),
   checkUserPermissionMiddleware(
     {
-      [UserType.SUPERVISOR]: ["manual_entry_list"],
+      [UserType.COMPANY_ROLE]: ["manual_entry_list"],
     },
     true
   ),
 ];
 
 const manualEntryActionMiddleware = [
-  JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+  JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
   checkUserPermissionMiddleware(
     {
-      [UserType.SUPERVISOR]: ["manual_entry_add"],
+      [UserType.COMPANY_ROLE]: ["manual_entry_add"],
     },
     true
   ),
 ];
 
 const manualEntryMiddleware = [
-  JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+  JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES]),
   supervisorAttendancePermissionMiddleware,
 ];
 
@@ -134,10 +134,10 @@ const attendanceRoutesArray: RouteProps[] = [
     path: "/delete_attendance",
     handler: attendanceController.deleteAttendance,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES]),
       checkUserPermissionMiddleware(
         {
-          [UserType.SUPERVISOR]: [...SUPERVISOR_ATTENDANCE_PERMISSIONS],
+          [UserType.COMPANY_ROLE]: [...SUPERVISOR_ATTENDANCE_PERMISSIONS],
         },
         true
       ),

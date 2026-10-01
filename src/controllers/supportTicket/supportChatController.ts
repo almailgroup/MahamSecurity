@@ -171,7 +171,7 @@ async function buildTicketSearchQuery(req: Request, userType: UserType, userId: 
     let searchQuery: any = {};
 
     if (userType === UserType.ADMIN) {
-        searchQuery.userType = { $in: [UserType.COMPANY, UserType.SUPERVISOR] };
+        searchQuery.userType = { $in: [UserType.COMPANY, UserType.COMPANY_ROLE] };
     } else if (userType === UserType.SUB_ADMIN) {
         const currentUser = await User.findById(userId).select("roleId");
         searchQuery = buildSubAdminTicketAccessFilter(currentUser?.roleId, userId);
@@ -185,7 +185,7 @@ async function buildTicketSearchQuery(req: Request, userType: UserType, userId: 
 
         searchQuery.userId = { $in: [...companyUserIds, new mongoose.Types.ObjectId(companyId)] };
         searchQuery.userType = {
-            $in: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.GUARD],
+            $in: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES, UserType.GUARD],
         };
     } else if ([UserType.SITES].includes(userType)) {
         const baseConditions = {
@@ -206,7 +206,7 @@ async function buildTicketSearchQuery(req: Request, userType: UserType, userId: 
             userId: new mongoose.Types.ObjectId(userId),
             userType: UserType.GUARD,
         };
-    } else if ([UserType.SUPERVISOR].includes(userType)) {
+    } else if ([UserType.COMPANY_ROLE].includes(userType)) {
         const currentUser = await User.findById(userId).select("roleId companyId");
 
         if (!currentUser?.roleId) {
@@ -280,14 +280,14 @@ async function listOfTicket(req: Request, res: Response) {
         if (filterUserType) {
             const userTypeArray = filterUserType?.split(",");
             searchQuery.userType = { $in: userTypeArray?.map((type) => +type) };
-        } else if (userType === UserType.SUPERVISOR) {
+        } else if (userType === UserType.COMPANY_ROLE) {
             // Without Employee/Site permission, supervisors only see Admin tickets (own company/supervisor tickets)
-            const hasManagedAccess = await isPermission(userId.toString(), UserType.SUPERVISOR, {
-                [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
+            const hasManagedAccess = await isPermission(userId.toString(), UserType.COMPANY_ROLE, {
+                [UserType.COMPANY_ROLE]: ["supervisor_support_ticket_list"],
             });
             if (!hasManagedAccess) {
                 searchQuery.userType = {
-                    $in: [UserType.COMPANY, UserType.SUPERVISOR],
+                    $in: [UserType.COMPANY, UserType.COMPANY_ROLE],
                 };
             }
         }
@@ -411,7 +411,7 @@ async function listOfTicket(req: Request, res: Response) {
         const total = result[0]?.total[0]?.count || 0;
 
         let isCeo = false;
-        if (userType === UserType.SUPERVISOR && req.user?.roleId) {
+        if (userType === UserType.COMPANY_ROLE && req.user?.roleId) {
             isCeo = await checkIfRoleIsCeo(req.user.roleId);
         }
 
@@ -431,7 +431,7 @@ async function listOfTicket(req: Request, res: Response) {
                 const ceoUser = await User.findOne({
                     companyId: new mongoose.Types.ObjectId(companyId.toString()),
                     roleId: ceoRole._id,
-                    userType: UserType.SUPERVISOR,
+                    userType: UserType.COMPANY_ROLE,
                     isDeleted: 0,
                     isActive: 1
                 }).select("_id");
@@ -529,7 +529,7 @@ async function getTicketData(req: Request, res: Response) {
         }
 
         let isCeo = false;
-        if (userType === UserType.SUPERVISOR && req.user?.roleId) {
+        if (userType === UserType.COMPANY_ROLE && req.user?.roleId) {
             isCeo = await checkIfRoleIsCeo(req.user.roleId);
         }
 
@@ -550,7 +550,7 @@ async function getTicketData(req: Request, res: Response) {
                 const ceoUser = await User.findOne({
                     companyId: new mongoose.Types.ObjectId(companyId.toString()),
                     roleId: ceoRole._id,
-                    userType: UserType.SUPERVISOR,
+                    userType: UserType.COMPANY_ROLE,
                     isDeleted: 0,
                     isActive: 1
                 }).select("_id");
@@ -613,8 +613,8 @@ async function sendMessage(req: Request, res: Response) {
         const { userType, _id: userId } = req.user as UserPayload;
         const findTicket = await validateAndGetTicket(req, userType, userId.toString(), ticketId);
         const isAdminResponse = [UserType.ADMIN, UserType.SUB_ADMIN].includes(userType);
-        const isCompanyResponse = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType);
-        const isCompanyTicket = [UserType.COMPANY, UserType.SUPERVISOR].includes(findTicket.userType);
+        const isCompanyResponse = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType);
+        const isCompanyTicket = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(findTicket.userType);
         const isLowerLevelTicket = [UserType.GUARD, UserType.SITES].includes(findTicket.userType);
 
         if (userType === UserType.ADMIN && isCompanyAdminTicket(findTicket.userType)) {
@@ -650,7 +650,7 @@ async function sendMessage(req: Request, res: Response) {
                     const ceoUser = await User.findOne({
                         companyId: new mongoose.Types.ObjectId(companyId.toString()),
                         roleId: ceoRole._id,
-                        userType: UserType.SUPERVISOR,
+                        userType: UserType.COMPANY_ROLE,
                         isDeleted: 0,
                         isActive: 1
                     }).select("_id");
@@ -915,13 +915,13 @@ export async function getSupportTicketCloseNotificationRecipients(
     ticketId: string
 ): Promise<{ id: string; type: number }[]> {
     const recipients: { id: string; type: number }[] = [];
-    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(senderType)) {
+    if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(senderType)) {
         recipients.push({ id: ticketUserId.toString(), type: ticketUserType });
     }
 
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(senderType)) {
         let companyId = ticketUserId;
-        if ([UserType.SUPERVISOR].includes(ticketUserType)) {
+        if ([UserType.COMPANY_ROLE].includes(ticketUserType)) {
             const ticketUser = await User.findOne({ _id: ticketUserId }, "companyId");
             if (!ticketUser) return recipients;
             companyId = ticketUser.companyId.toString();
@@ -929,12 +929,12 @@ export async function getSupportTicketCloseNotificationRecipients(
         const [companies, supervisors] = await Promise.all([
             User.find({ _id: companyId, isActive: 1, isDeleted: 0 }, "_id"),
             User.find(
-                { companyId, userType: UserType.SUPERVISOR, isActive: 1, isDeleted: 0 },
+                { companyId, userType: UserType.COMPANY_ROLE, isActive: 1, isDeleted: 0 },
                 "_id roleId"
             ),
         ]);
         for (const supervisor of supervisors) {
-            recipients.push({ id: supervisor._id.toString(), type: UserType.SUPERVISOR });
+            recipients.push({ id: supervisor._id.toString(), type: UserType.COMPANY_ROLE });
         }
         recipients.push(...companies.map((a) => ({ id: a._id.toString(), type: UserType.COMPANY })));
     }
@@ -948,7 +948,7 @@ export async function getSupportNotificationRecipients(
 ): Promise<{ id: string; type: number }[]> {
     const recipients: { id: string; type: number }[] = [];
 
-    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
         const [admins, subAdmins] = await Promise.all([
             User.find({ userType: UserType.ADMIN, isDeleted: 0 }, "_id"),
             User.find({ userType: UserType.SUB_ADMIN, isActive: 1, isDeleted: 0 }, "_id"),
@@ -968,17 +968,17 @@ export async function getSupportNotificationRecipients(
         const [companies, supervisors] = await Promise.all([
             User.find({ _id: companyId, isActive: 1, isDeleted: 0 }, "_id"),
             User.find(
-                { companyId, userType: UserType.SUPERVISOR, isActive: 1, isDeleted: 0 },
+                { companyId, userType: UserType.COMPANY_ROLE, isActive: 1, isDeleted: 0 },
                 "_id roleId"
             ),
         ]);
 
         for (const supervisor of supervisors) {
-            const hasPerm = await isPermission(supervisor._id.toString(), UserType.SUPERVISOR, {
-                [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
+            const hasPerm = await isPermission(supervisor._id.toString(), UserType.COMPANY_ROLE, {
+                [UserType.COMPANY_ROLE]: ["supervisor_support_ticket_list"],
             });
             if (hasPerm) {
-                recipients.push({ id: supervisor._id.toString(), type: UserType.SUPERVISOR });
+                recipients.push({ id: supervisor._id.toString(), type: UserType.COMPANY_ROLE });
             }
         }
         recipients.push(...companies.map((a) => ({ id: a._id.toString(), type: UserType.COMPANY })));
@@ -1003,10 +1003,10 @@ export async function getSupportMessageRecipients(
 
     if (
         [UserType.ADMIN, UserType.SUB_ADMIN].includes(senderType) &&
-        [UserType.COMPANY, UserType.SUPERVISOR].includes(ticketUserType)
+        [UserType.COMPANY, UserType.COMPANY_ROLE].includes(ticketUserType)
     ) {
         let companyId = ticketUserId;
-        if ([UserType.SUPERVISOR].includes(ticketUserType)) {
+        if ([UserType.COMPANY_ROLE].includes(ticketUserType)) {
             const ticketUser = await User.findOne({ _id: ticketUserId }, "companyId");
             if (!ticketUser) return recipients;
             companyId = ticketUser.companyId.toString();
@@ -1014,19 +1014,19 @@ export async function getSupportMessageRecipients(
         const [companies, supervisors] = await Promise.all([
             User.find({ _id: companyId, isActive: 1, isDeleted: 0 }, "_id"),
             User.find(
-                { companyId, userType: UserType.SUPERVISOR, isActive: 1, isDeleted: 0 },
+                { companyId, userType: UserType.COMPANY_ROLE, isActive: 1, isDeleted: 0 },
                 "_id roleId"
             ),
         ]);
         for (const supervisor of supervisors) {
-            recipients.push({ id: supervisor._id.toString(), type: UserType.SUPERVISOR });
+            recipients.push({ id: supervisor._id.toString(), type: UserType.COMPANY_ROLE });
         }
         recipients.push(...companies.map((a) => ({ id: a._id.toString(), type: UserType.COMPANY })));
     }
 
     if (
-        [UserType.COMPANY, UserType.SUPERVISOR].includes(senderType) &&
-        [UserType.COMPANY, UserType.SUPERVISOR].includes(ticketUserType)
+        [UserType.COMPANY, UserType.COMPANY_ROLE].includes(senderType) &&
+        [UserType.COMPANY, UserType.COMPANY_ROLE].includes(ticketUserType)
     ) {
         if (ticket && isAdminTicketAssignedToSupport(ticket)) {
             const adminOwner = await User.findOne({ userType: UserType.ADMIN, isDeleted: 0 }).select(
@@ -1047,7 +1047,7 @@ export async function getSupportMessageRecipients(
     }
 
     if (
-        [UserType.COMPANY, UserType.SUPERVISOR].includes(senderType) &&
+        [UserType.COMPANY, UserType.COMPANY_ROLE].includes(senderType) &&
         [UserType.GUARD, UserType.SITES].includes(ticketUserType)
     ) {
         recipients.push({ id: ticketUserId, type: ticketUserType });
@@ -1063,16 +1063,16 @@ export async function getSupportMessageRecipients(
         const [companies, supervisors] = await Promise.all([
             User.find({ _id: companyId, isActive: 1, isDeleted: 0 }, "_id"),
             User.find(
-                { companyId, userType: UserType.SUPERVISOR, isActive: 1, isDeleted: 0 },
+                { companyId, userType: UserType.COMPANY_ROLE, isActive: 1, isDeleted: 0 },
                 "_id roleId"
             ),
         ]);
         for (const supervisor of supervisors) {
-            const hasPerm = await isPermission(supervisor._id.toString(), UserType.SUPERVISOR, {
-                [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
+            const hasPerm = await isPermission(supervisor._id.toString(), UserType.COMPANY_ROLE, {
+                [UserType.COMPANY_ROLE]: ["supervisor_support_ticket_list"],
             });
             if (hasPerm) {
-                recipients.push({ id: supervisor._id.toString(), type: UserType.SUPERVISOR });
+                recipients.push({ id: supervisor._id.toString(), type: UserType.COMPANY_ROLE });
             }
         }
         recipients.push(...companies.map((a) => ({ id: a._id.toString(), type: UserType.COMPANY })));
@@ -1272,7 +1272,7 @@ async function assignTicket(req: Request, res: Response) {
         const assignToRoleId = Number(assignType) === SupportTicketAssignType.ROLE ? assignTo : null;
         const assignToSiteId = Number(assignType) === SupportTicketAssignType.SITE ? assignTo : null;
 
-        if (userType === UserType.SUPERVISOR) {
+        if (userType === UserType.COMPANY_ROLE) {
             const roleId = req.user?.roleId || (await User.findById(userId).select("roleId"))?.roleId;
             if (roleId && await checkIfRoleIsCeo(roleId)) {
                 if (Number(assignType) === SupportTicketAssignType.ROLE && String(assignToRoleId) === String(roleId)) {
@@ -1511,13 +1511,13 @@ const buildSupportTicketExportSearchQuery = async (req: Request) => {
     if (filterUserType) {
         const userTypeArray = filterUserType.split(",");
         searchQuery.userType = { $in: userTypeArray.map((type) => +type) };
-    } else if (userType === UserType.SUPERVISOR) {
-        const hasManagedAccess = await isPermission(userId.toString(), UserType.SUPERVISOR, {
-            [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
+    } else if (userType === UserType.COMPANY_ROLE) {
+        const hasManagedAccess = await isPermission(userId.toString(), UserType.COMPANY_ROLE, {
+            [UserType.COMPANY_ROLE]: ["supervisor_support_ticket_list"],
         });
         if (!hasManagedAccess) {
             searchQuery.userType = {
-                $in: [UserType.COMPANY, UserType.SUPERVISOR],
+                $in: [UserType.COMPANY, UserType.COMPANY_ROLE],
             };
         }
     }

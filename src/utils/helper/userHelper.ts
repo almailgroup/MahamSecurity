@@ -111,7 +111,7 @@ export async function findCompanyGuardById(guardId: string | Types.ObjectId, com
 
 export async function findSupervisorsByCompany(companyId: string | Types.ObjectId) {
   const users = await User.find({
-    userType: UserType.SUPERVISOR,
+    userType: UserType.COMPANY_ROLE,
     companyId: new mongoose.Types.ObjectId(companyId),
     isActive: 1,
     isDeleted: 0,
@@ -151,7 +151,7 @@ export async function getCompanyAttendanceTimezone(
 export async function getCompanyId(req: Request) {
   const { _id: companyId, userType } = req.user;
 
-  if ([UserType.SUPERVISOR, UserType.SITES, UserType.GUARD].includes(userType)) {
+  if ([UserType.COMPANY_ROLE, UserType.SITES, UserType.GUARD].includes(userType)) {
     const companyIdFromUser = await getCompanyIdFromUserType(req);
     if (!companyIdFromUser) {
       throwError("company.Company_not_found", StatusCodes.UNPROCESSABLE_ENTITY);
@@ -607,7 +607,7 @@ export function getUserTypeInfo(userType: UserType): {
       successKey: "auth.site_password_reset_success",
       nameKey: "siteName",
     },
-    [UserType.SUPERVISOR]: {
+    [UserType.COMPANY_ROLE]: {
       label: "Supervisor",
       activityLabel: "Supervisor",
       successKey: "auth.supervisor_password_reset_success",
@@ -652,7 +652,7 @@ export function validatePasswordResetAuthorization(
   targetCompanyId: string | Types.ObjectId | ObjectId | undefined
 ): void {
   // For COMPANY, SUPERVISOR, and SITES, verify they're in the same company
-  if ([UserType.COMPANY, UserType.SUPERVISOR].includes(loggedInUserType)) {
+  if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(loggedInUserType)) {
     const loggedInCompanyIdStr = loggedInUserType === UserType.COMPANY 
       ? String(loggedInUserId) 
       : String(loggedInCompanyId);
@@ -678,12 +678,12 @@ export function getPasswordResetPermissionMap(loggedInUserType: UserType): Parti
   const supervisorPermissionMap: Partial<Record<UserType, string>> = {
     [UserType.GUARD]: "supervisor_employee_changes_password",
     [UserType.SITES]: "supervisor_site_changes_password",
-    [UserType.SUPERVISOR]: "supervisor_supervisor_changes_password",
+    [UserType.COMPANY_ROLE]: "supervisor_supervisor_changes_password",
   };
 
   if (loggedInUserType === UserType.SUB_ADMIN) {
     return subAdminPermissionMap;
-  } else if (loggedInUserType === UserType.SUPERVISOR) {
+  } else if (loggedInUserType === UserType.COMPANY_ROLE) {
     return supervisorPermissionMap;
   }
 

@@ -457,7 +457,7 @@ export const attendanceRecordsLookupPipeline: Record<string, unknown>[] = [
               {
                 $in: [
                   { $arrayElemAt: ["$manualCheckInByUserArr.userType", 0] },
-                  [UserType.COMPANY, UserType.SUPERVISOR],
+                  [UserType.COMPANY, UserType.COMPANY_ROLE],
                 ],
               },
             ],

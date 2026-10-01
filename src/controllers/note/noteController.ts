@@ -62,7 +62,7 @@ export const createAndUpdateNote = async (req: Request, res: Response) => {
             companyId = siteUser.companyId;
         } else if (
             userType === UserType.COMPANY ||
-            userType === UserType.SUPERVISOR
+            userType === UserType.COMPANY_ROLE
         ) {
             const companyUser: any = await User.findById(loginUserId)
                 .select("_id companyId");
@@ -248,9 +248,9 @@ export const getNotes = async (req: Request, res: Response) => {
         // ── Scope filter ──────────────────────────────────────────────────────
         const scopeFilter: any = { isDeleted: 0 };
 
-        if ([UserType.COMPANY, UserType.SUPERVISOR].includes(loginUserType)) {
+        if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(loginUserType)) {
             scopeFilter.createdByType = {
-                $in: [UserType.COMPANY, UserType.SUPERVISOR],
+                $in: [UserType.COMPANY, UserType.COMPANY_ROLE],
             };
             scopeFilter.companyId = new mongoose.Types.ObjectId(companyId.toString());
         } else if (loginUserType === UserType.SITES) {
@@ -261,9 +261,9 @@ export const getNotes = async (req: Request, res: Response) => {
 
         if (userTypeFilter) {
             const type = Number(userTypeFilter);
-            if (type === UserType.COMPANY || type === UserType.SUPERVISOR) {
+            if (type === UserType.COMPANY || type === UserType.COMPANY_ROLE) {
                 scopeFilter.createdByType = {
-                    $in: [UserType.COMPANY, UserType.SUPERVISOR],
+                    $in: [UserType.COMPANY, UserType.COMPANY_ROLE],
                 };
             }
             else {

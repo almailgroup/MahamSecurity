@@ -2,7 +2,7 @@ export enum UserType {
   ADMIN = 1,
   SUB_ADMIN = 2,
   COMPANY = 3,
-  SUPERVISOR = 4,
+  COMPANY_ROLE = 4,
   GUARD = 5,
   SITES = 8,
 }
@@ -78,7 +78,7 @@ export enum SupportTicketReviewStatus {
 }
 
 export enum SupportTicketAssignType {
-  ROLE = UserType.SUPERVISOR,
+  ROLE = UserType.COMPANY_ROLE,
   SITE = UserType.SITES,
   SUB_ADMIN = UserType.SUB_ADMIN,
 }

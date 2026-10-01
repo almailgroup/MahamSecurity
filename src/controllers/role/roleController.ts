@@ -31,7 +31,7 @@ export async function getUserId(req: Request) {
     userId = (await getSuperAdminId(req)).toString();
     expectedPermissionType = RolePermissionType.ADMIN;
   }
-  if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+  if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
     userId = (await getCompanyId(req)).toString();
     expectedPermissionType = RolePermissionType.COMPANY;
   }
@@ -353,9 +353,9 @@ export const createSubAdmin = async (req: Request, res: Response) => {
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
       userId = (await getSuperAdminId(req)).toString();
       type = UserType.SUB_ADMIN;
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       userId = (await getCompanyId(req)).toString();
-      type = UserType.SUPERVISOR;
+      type = UserType.COMPANY_ROLE;
     }
     // Enforce: Only use role created by the same user
     let role;
@@ -407,9 +407,9 @@ export const updateSubAdmin = async (req: Request, res: Response) => {
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
       userId = (await getSuperAdminId(req)).toString();
       type = UserType.SUB_ADMIN;
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       userId = (await getCompanyId(req)).toString();
-      type = UserType.SUPERVISOR;
+      type = UserType.COMPANY_ROLE;
     }
 
     let user = await User.findOne({
@@ -472,9 +472,9 @@ async function getSubAdmin(req: Request, res: Response) {
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
       userId = (await getSuperAdminId(req)).toString();
       type = UserType.SUB_ADMIN;
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       userId = (await getCompanyId(req)).toString();
-      type = UserType.SUPERVISOR;
+      type = UserType.COMPANY_ROLE;
     }
 
     const pageNumber = parseInt(req.query.page as string) || 1;
@@ -540,9 +540,9 @@ export const deleteSubAdmin = async (req: Request, res: Response) => {
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
       userId = (await getSuperAdminId(req)).toString();
       type = UserType.SUB_ADMIN;
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       userId = (await getCompanyId(req)).toString();
-      type = UserType.SUPERVISOR;
+      type = UserType.COMPANY_ROLE;
     }
 
     const user = await User.findOne({
@@ -597,9 +597,9 @@ export const updateSubAdminStatus = async (req: Request, res: Response) => {
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
       userId = (await getSuperAdminId(req)).toString();
       type = UserType.SUB_ADMIN;
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       userId = (await getCompanyId(req)).toString();
-      type = UserType.SUPERVISOR;
+      type = UserType.COMPANY_ROLE;
     }
     // Find the sub-admin user
     const user = await User.findOne({

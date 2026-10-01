@@ -27,7 +27,7 @@ const policyTemplateRoutesArray: RouteProps[] = [
         UserType.ADMIN,
         UserType.SUB_ADMIN,
         UserType.COMPANY,
-        UserType.SUPERVISOR,
+        UserType.COMPANY_ROLE,
         UserType.GUARD,
         UserType.SITES,
       ]),

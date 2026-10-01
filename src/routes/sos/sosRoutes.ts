@@ -20,9 +20,9 @@ const sosRoutesArray: RouteProps[] = [
         path: "/history",
         handler: sosController.sosHistoryList,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SITES, UserType.SUPERVISOR, UserType.GUARD]),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SITES, UserType.COMPANY_ROLE, UserType.GUARD]),
             checkUserPermissionMiddleware({
-                [UserType.SUPERVISOR]: ["sos_list"],
+                [UserType.COMPANY_ROLE]: ["sos_list"],
                 [UserType.SUB_ADMIN]: ["admin_sos_list"]
             })
         ],
@@ -32,9 +32,9 @@ const sosRoutesArray: RouteProps[] = [
         path: "/export",
         handler: sosController.exportSosHistory,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SITES, UserType.SUPERVISOR, UserType.GUARD]),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SITES, UserType.COMPANY_ROLE, UserType.GUARD]),
             checkUserPermissionMiddleware({
-                [UserType.SUPERVISOR]: ["sos_list"],
+                [UserType.COMPANY_ROLE]: ["sos_list"],
                 [UserType.SUB_ADMIN]: ["admin_sos_list"]
             })
         ],
@@ -44,16 +44,16 @@ const sosRoutesArray: RouteProps[] = [
         path: "/response",
         handler: sosController.addSosResponse,
         validation: validation("sosResponseValidator"),
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SITES, UserType.SUPERVISOR, UserType.GUARD])],
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SITES, UserType.COMPANY_ROLE, UserType.GUARD])],
     },
     {
         method: "get",
         path: "/details/:id",
         handler: sosController.getSosDetails,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SITES, UserType.SUPERVISOR, UserType.GUARD]),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SITES, UserType.COMPANY_ROLE, UserType.GUARD]),
             checkUserPermissionMiddleware({
-                [UserType.SUPERVISOR]: ["sos_list"],
+                [UserType.COMPANY_ROLE]: ["sos_list"],
                 [UserType.SUB_ADMIN]: ["admin_sos_list"]
             })
         ],

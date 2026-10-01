@@ -43,15 +43,15 @@ export async function assertValidAssetCategory(
 }
 
 export function canMutateCatalog(userType: number) {
-  return [UserType.COMPANY, UserType.SUPERVISOR].includes(userType);
+  return [UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType);
 }
 
 export function canAssignBatch(userType: number) {
-  return [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType);
+  return [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES].includes(userType);
 }
 
 export function canUpdateAssetStatus(userType: number) {
-  return [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType);
+  return [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES].includes(userType);
 }
 
 export function canReassignGuard(userType: number) {

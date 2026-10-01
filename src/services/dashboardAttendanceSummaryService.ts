@@ -106,7 +106,7 @@ const countPendingIncidentReports = async (
     return { site: 0, guard };
   }
 
-  if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+  if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
     const companyMatch = {
       ...baseMatch,
       companyId: new mongoose.Types.ObjectId(String(companyId)),
@@ -147,7 +147,7 @@ const countPendingAccountDeleteRequests = async (
     });
   }
 
-  if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+  if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
     return AccountDeleteRequest.countDocuments({
       ...baseMatch,
       companyId: new mongoose.Types.ObjectId(String(companyId)),
@@ -338,7 +338,7 @@ const countPendingProfileRequests = async (
   if (userType === UserType.SITES) {
     match.siteId = new mongoose.Types.ObjectId(String(userId));
     match.siteStatus = ProfileUpdateStatus.PENDING;
-  } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+  } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
     match.companyId = new mongoose.Types.ObjectId(String(companyId));
     match.companyStatus = ProfileUpdateStatus.PENDING;
     match.siteStatus = { $in: [ProfileUpdateStatus.APPROVED, ProfileUpdateStatus.ESCALATED] };
@@ -398,7 +398,7 @@ const countPendingComplaints = async (
     return { employee, site };
   }
 
-  if (userType === UserType.SUPERVISOR) {
+  if (userType === UserType.COMPANY_ROLE) {
     let effectiveRoleId = roleId
       ? new mongoose.Types.ObjectId(String(roleId))
       : null;
@@ -415,7 +415,7 @@ const countPendingComplaints = async (
       status: { $nin: [ComplainStatus.RESOLVED, ComplainStatus.CLOSED] },
       $or: [
         {
-          assignType: UserType.SUPERVISOR,
+          assignType: UserType.COMPANY_ROLE,
           assignToRoleId: effectiveRoleId,
           reviewStatus: { $in: POST_APPROVAL_COMPLAIN_REVIEW_STATUSES },
           $or: [{ assignToUserIds: { $size: 0 } }, { assignToUserIds: { $exists: false } }],
@@ -522,7 +522,7 @@ const countPendingTasks = async (
     };
   }
 
-  if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+  if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
     const companyObjectId = new mongoose.Types.ObjectId(String(companyId));
     const rows = await ScheduledTask.aggregate<{ _id: number; count: number }>([
       {
@@ -635,7 +635,7 @@ const countPendingSupportTickets = async (
     const admin = await SupportTicket.countDocuments({
       isDeleted: 0,
       status: SupportTicketStatus.OPEN,
-      userType: { $in: [UserType.COMPANY, UserType.SUPERVISOR] },
+      userType: { $in: [UserType.COMPANY, UserType.COMPANY_ROLE] },
     });
     return { ...empty, admin };
   }
@@ -661,7 +661,7 @@ const countPendingSupportTickets = async (
     return { ...empty, employee, site };
   }
 
-  if (userType === UserType.SUPERVISOR) {
+  if (userType === UserType.COMPANY_ROLE) {
     let effectiveRoleId = roleId
       ? new mongoose.Types.ObjectId(String(roleId))
       : null;
