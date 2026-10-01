@@ -111,7 +111,7 @@ const UserMenu = ({ }: userMenuProps) => {
     if (adminData.userType === UserType.SUB_ADMIN) return FeedbackCreatedByType.SUB_ADMIN;
     if (adminData.userType === UserType.COMPANY) return FeedbackCreatedByType.COMPANY;
     if (adminData.userType === UserType.COMPANY_ROLE) return FeedbackCreatedByType.COMPANY_ROLE;
-    if (adminData.userType === UserType.SITE_SUPERVISOR) return FeedbackCreatedByType.SITE;
+    if (adminData.userType === UserType.SITE_SUPERVISOR) return FeedbackCreatedByType.SITE_SUPERVISOR;
     return FeedbackCreatedByType.ADMIN;
   };
 

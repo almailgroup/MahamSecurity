@@ -6,6 +6,7 @@ export enum UserType {
     COMPANY = 3,
     COMPANY_ROLE = 4,
     GUARD = 5,
+    SITE_MANAGEMENT = 6,
     SITE_SUPERVISOR = 8,
 }
 
