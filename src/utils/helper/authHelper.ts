@@ -9,8 +9,8 @@ export function checkLoginUserType(user: { userType: number }, loginUserType?: n
       allowedTypes = [UserType.ADMIN, UserType.SUB_ADMIN];
     } else if (loginUserType === UserType.COMPANY) {
       allowedTypes = [UserType.COMPANY, UserType.COMPANY_ROLE];
-    } else if (loginUserType === UserType.SITES) {
-      allowedTypes = [UserType.SITES];
+    } else if (loginUserType === UserType.SITE_SUPERVISOR) {
+      allowedTypes = [UserType.SITE_SUPERVISOR];
     } else {
       // If an unsupported loginUserType is passed, block the action
       throw throwError("user.user_not_found", StatusCodes.NOT_FOUND);

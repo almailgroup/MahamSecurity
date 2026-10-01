@@ -14,7 +14,7 @@ import { UserType } from "../../utils/enum";
 
 const getInstructionScopeFilter = (req: Request) => {
   const user = req.user as UserPayload;
-  if (user.userType === UserType.SITES) {
+  if (user.userType === UserType.SITE_SUPERVISOR) {
     return { site: user._id };
   }
   return { company: user._id };
@@ -25,10 +25,10 @@ export const createInstruction = async (req: Request, res: Response) => {
     const user = req.user as UserPayload;
     const companyId = await getCompanyId(req);
     let { site, title, description } = req.body;
-    if (user.userType === UserType.SITES) {
+    if (user.userType === UserType.SITE_SUPERVISOR) {
       site = String(user._id);
     }
-    const findSite = await findUserByType(site, UserType.SITES);
+    const findSite = await findUserByType(site, UserType.SITE_SUPERVISOR);
     if (!findSite) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
 
     const instruction = await Instruction.create({ site, title, description, company: companyId });
@@ -58,7 +58,7 @@ export const getInstructions = async (req: Request, res: Response) => {
     const siteId = req.query.siteId as string;
     const skip = page && limit ? (page - 1) * limit : 0;
     const matchStage: Record<string, any> = { isDeleted: 0 };
-    if ([UserType.SITES].includes(req.user.userType)) {
+    if ([UserType.SITE_SUPERVISOR].includes(req.user.userType)) {
       matchStage.site = userId;
     } else {
       matchStage.company = userId;
@@ -149,7 +149,7 @@ export const updateInstruction = async (req: Request, res: Response) => {
     }
 
     // Check if the site is deleted
-    const siteData = await findUserByType(instruction.site.toString(), UserType.SITES);
+    const siteData = await findUserByType(instruction.site.toString(), UserType.SITE_SUPERVISOR);
     if (!siteData || siteData.isDeleted === 1) {
       return await prepareErrorResponse(
         req,

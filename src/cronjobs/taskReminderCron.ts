@@ -10,7 +10,7 @@ import { getCompanyAttendanceTimezone, getShiftStartTimeForDay, getShiftEndTimeF
 // Helper function to check if the current time is at least 5 minutes after the guard's shift start time
 const checkShiftReminderEligibility = async (task: any, now: Date): Promise<boolean> => {
   try {
-    if (task.userType === UserType.SITES) {
+    if (task.userType === UserType.SITE_SUPERVISOR) {
       return true; // Eligibility shift checks are strictly for guards
     }
 
@@ -123,7 +123,7 @@ const processTaskReminders = async () => {
     );
 
     for (const task of activeTasks) {
-      const isSite = task.userType === UserType.SITES;
+      const isSite = task.userType === UserType.SITE_SUPERVISOR;
       const recipientId = isSite ? (task.siteId as any)?._id : (task.guardId as any)?._id;
       const companyId = isSite ? (task.siteId as any)?.companyId : (task.guardId as any)?.companyId;
 

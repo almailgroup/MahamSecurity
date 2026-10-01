@@ -10,7 +10,7 @@ export const PACKAGE_CHECK_USER_TYPES = [
   UserType.COMPANY,
   UserType.COMPANY_ROLE,
   UserType.GUARD,
-  UserType.SITES,
+  UserType.SITE_SUPERVISOR,
 ];
 
 // package check

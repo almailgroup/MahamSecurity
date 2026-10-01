@@ -26,7 +26,7 @@ export const getTaskExportPriorityLabel = (priority: number, t: TaskExportTransl
 };
 
 export const getTaskExportAssigneeTypeLabel = (userType: number, t: TaskExportTranslate): string => {
-  return userType === UserType.SITES
+  return userType === UserType.SITE_SUPERVISOR
     ? t("task.export.assignee_site")
     : t("task.export.assignee_employee");
 };

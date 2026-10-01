@@ -25,7 +25,7 @@ const authRoutesArray: RouteProps[] = [
     path: "/generate-google-2fa",
     handler: authController.generateGoogle2fa,
     middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.SITES, UserType.GUARD]),
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.SITE_SUPERVISOR, UserType.GUARD]),
     ],
   },
   {
@@ -34,7 +34,7 @@ const authRoutesArray: RouteProps[] = [
     handler: authController.google2faCheck,
     validation: validation("google2faCheckValidator"),
     middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.SITES, UserType.GUARD]),
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.SITE_SUPERVISOR, UserType.GUARD]),
     ],
   },
   {
@@ -43,7 +43,7 @@ const authRoutesArray: RouteProps[] = [
     handler: authController.google2faVerify,
     validation: validation("google2faVerifyValidator"),
     middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.SITES, UserType.GUARD]),
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.SITE_SUPERVISOR, UserType.GUARD]),
     ],
   },
   {
@@ -84,7 +84,7 @@ const authRoutesArray: RouteProps[] = [
     handler: authController.changePassword,
     validation: validation("changePasswordValidator"),
     middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.GUARD, UserType.SITES]),
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.GUARD, UserType.SITE_SUPERVISOR]),
       checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_changes_password"], [UserType.COMPANY_ROLE]: ["company_changes_password"] }),
     ],
   },
@@ -119,7 +119,7 @@ const authRoutesArray: RouteProps[] = [
     method: "patch",
     path: "/log-out",
     handler: authController.logOut,
-    middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.GUARD, UserType.SITES])],
+    middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.GUARD, UserType.SITE_SUPERVISOR])],
   },
 ];
 

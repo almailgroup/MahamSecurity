@@ -31,7 +31,7 @@ async function createShifting(req: Request, res: Response) {
     const shiftName = rawShiftName?.trim();
 
     // DB Existence Checks for site
-    const site = await findActiveUserByCompany(siteId, companyId, UserType.SITES);
+    const site = await findActiveUserByCompany(siteId, companyId, UserType.SITE_SUPERVISOR);
     if (!site) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
 
     // Conflict check: same site, overlapping shift time
@@ -80,7 +80,7 @@ async function getAllShifts(req: Request, res: Response) {
       isDeleted: 0,
     };
 
-    if (userType === UserType.SITES) {
+    if (userType === UserType.SITE_SUPERVISOR) {
       matchStage.siteId = new Types.ObjectId(String(loginUserId));
     } else if (siteId && Types.ObjectId.isValid(siteId)) {
       matchStage.siteId = new Types.ObjectId(siteId);

@@ -44,7 +44,7 @@ async function getLeaveBalances(req: Request, res: Response) {
         }
 
         const { userType, _id: loggedInUserId } = req.user as UserPayload;
-        if (userType === UserType.SITES) {
+        if (userType === UserType.SITE_SUPERVISOR) {
             const guardProfile = await Guard.findOne({ user: guardId, isDeleted: 0 })
                 .select("siteId")
                 .lean();

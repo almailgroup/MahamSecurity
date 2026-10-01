@@ -34,7 +34,7 @@ const guardRoutesArray: RouteProps[] = [
                 UserType.COMPANY_ROLE,
                 UserType.COMPANY,
                 UserType.GUARD,
-                UserType.SITES,
+                UserType.SITE_SUPERVISOR,
             ]),
             checkUserPermissionMiddleware({
                 [UserType.SUB_ADMIN]: ["company_list", "company_guard_list"],
@@ -86,7 +86,7 @@ const guardRoutesArray: RouteProps[] = [
         path: "/guard-list",
         handler: guardController.getAllGuards,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES]),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR]),
             checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_guard_list"], [UserType.COMPANY_ROLE]: ["employee_list"] }),
         ],
     },
@@ -95,7 +95,7 @@ const guardRoutesArray: RouteProps[] = [
         path: "/get-guard",
         handler: guardController.getGuardById,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES]),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR]),
             checkUserPermissionMiddleware({
                 [UserType.SUB_ADMIN]: ["company_list", "company_guard_list", "company_guard_view"],
                 [UserType.COMPANY_ROLE]: ["employee_view"],
@@ -151,7 +151,7 @@ const guardRoutesArray: RouteProps[] = [
         handler: guardLeavePolicyController.getLeaveBalances,
         validation: validation("guardIdParamValidator"),
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD, UserType.SITES]),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD, UserType.SITE_SUPERVISOR]),
             checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["employee_list", "leave_list"] }),
         ],
     },

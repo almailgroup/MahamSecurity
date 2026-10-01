@@ -318,7 +318,7 @@ export interface SendEmailPwdUserData {
 
 const sendEmailPwdUsers = async (data: SendEmailPwdUserData) => {
   const webOrgName = webName;
-  const webOrgLink = data.userType == UserType.SITES ? `${webUrl}/site` : `${webUrl}/company`;
+  const webOrgLink = data.userType == UserType.SITE_SUPERVISOR ? `${webUrl}/site` : `${webUrl}/company`;
   const webOrgMail = `"${data.userType === UserType.COMPANY ? webOrgName : data.cmpName || webOrgName
     }" <${data.userType === UserType.COMPANY ? smtpFromEmail : data.cmpEmail || smtpFromEmail}>`;
   const fromName =

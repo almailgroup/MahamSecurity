@@ -8,7 +8,7 @@ import attendanceApprovalController from "../../controllers/attendance/attendanc
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
 const attendanceApprovalListMiddleware = [
-  JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES]),
+  JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR]),
   checkUserPermissionMiddleware(
     {
       [UserType.COMPANY_ROLE]: ["attendance_approval_list"],
@@ -18,7 +18,7 @@ const attendanceApprovalListMiddleware = [
 ];
 
 const attendanceApprovalActionMiddleware = [
-  JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES]),
+  JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR]),
   checkUserPermissionMiddleware(
     {
       [UserType.COMPANY_ROLE]: ["attendance_approval_add"],

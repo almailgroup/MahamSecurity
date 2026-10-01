@@ -20,7 +20,7 @@ const visitorRoutesArray: RouteProps[] = [
         path: "/get-visitors",
         handler: visitorController.getVisitor,
         middleware: [
-            JwtAuth([UserType.COMPANY_ROLE, UserType.COMPANY, UserType.GUARD, UserType.SITES]),
+            JwtAuth([UserType.COMPANY_ROLE, UserType.COMPANY, UserType.GUARD, UserType.SITE_SUPERVISOR]),
             checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["visitor_list"] }),
         ],
     },
@@ -28,7 +28,7 @@ const visitorRoutesArray: RouteProps[] = [
         method: "get",
         path: "/visitor-details/:id",
         handler: visitorController.getVisitorDetails,
-        middleware: [JwtAuth([UserType.COMPANY_ROLE, UserType.COMPANY, UserType.GUARD, UserType.SITES])],
+        middleware: [JwtAuth([UserType.COMPANY_ROLE, UserType.COMPANY, UserType.GUARD, UserType.SITE_SUPERVISOR])],
     },
     {
         method: "put",
@@ -42,7 +42,7 @@ const visitorRoutesArray: RouteProps[] = [
         path: "/delete-visitor/:id",
         handler: visitorController.deleteVisitor,
         middleware: [
-            JwtAuth([UserType.GUARD, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.SITES]),
+            JwtAuth([UserType.GUARD, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.SITE_SUPERVISOR]),
             checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["visitor_list", "visitor_delete"] }),
         ],
     },
@@ -57,7 +57,7 @@ const visitorRoutesArray: RouteProps[] = [
         method: "get",
         path: "/scan-history/:id",
         handler: visitorController.getVisitorScanHistory,
-        middleware: [JwtAuth([UserType.GUARD, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.SITES])],
+        middleware: [JwtAuth([UserType.GUARD, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.SITE_SUPERVISOR])],
     },
     {
         method: "get",
@@ -70,7 +70,7 @@ const visitorRoutesArray: RouteProps[] = [
         path: "/export",
         handler: visitorController.exportVisitors,
         middleware: [
-            JwtAuth([UserType.COMPANY_ROLE, UserType.COMPANY, UserType.GUARD, UserType.SITES]),
+            JwtAuth([UserType.COMPANY_ROLE, UserType.COMPANY, UserType.GUARD, UserType.SITE_SUPERVISOR]),
             checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["visitor_list"] }),
         ],
     },

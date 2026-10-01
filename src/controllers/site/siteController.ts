@@ -80,7 +80,7 @@ async function createSite(req: Request, res: Response) {
             name,
             email,
             mobile,
-            userType: UserType.SITES,
+            userType: UserType.SITE_SUPERVISOR,
             password: hashedPassword,
             companyId: companyIdFromUser,
             countryId,
@@ -127,7 +127,7 @@ async function createSite(req: Request, res: Response) {
             name,
             findCmp?.companyName,
             findCmp?.company?.email,
-            UserType.SITES
+            UserType.SITE_SUPERVISOR
         );
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "site.Site_created");
     } catch (error: any) {
@@ -156,7 +156,7 @@ async function getAllSites(req: Request, res: Response) {
             companyIdFromUser = new mongoose.Types.ObjectId(companyqueryId);
         }
         const matchStage: any = {
-            userType: UserType.SITES,
+            userType: UserType.SITE_SUPERVISOR,
             companyId: companyIdFromUser,
             isDeleted: 0,
         };
@@ -241,11 +241,11 @@ async function getSiteById(req: Request, res: Response) {
 
         const matchStage: any = {
             _id: siteId,
-            userType: UserType.SITES,
+            userType: UserType.SITE_SUPERVISOR,
             isDeleted: 0,
         };
 
-        if ([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES].includes(userType)) {
+        if ([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR].includes(userType)) {
             matchStage.companyId = companyIdFromUser;
         }
 
@@ -316,7 +316,7 @@ async function updateSite(req: Request, res: Response) {
             displayAddress,
         } = req.body;
 
-        const site = await findActiveUserByCompany(siteId, companyIdFromUser, UserType.SITES);
+        const site = await findActiveUserByCompany(siteId, companyIdFromUser, UserType.SITE_SUPERVISOR);
         if (!site) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
 
         // Store original email and mobile before update
@@ -428,7 +428,7 @@ async function deleteSite(req: Request, res: Response) {
         const site = await User.findOne({
             _id: siteId,
             companyId: companyIdFromUser,
-            userType: UserType.SITES,
+            userType: UserType.SITE_SUPERVISOR,
             // isActive: 1
         });
 
@@ -462,7 +462,7 @@ async function deleteSite(req: Request, res: Response) {
         await inactiveShifting(siteId.toString());
 
         // Cancel all tasks associated with this site
-        await cancelAndDeactivateTasksForUser(siteId.toString(), UserType.SITES);
+        await cancelAndDeactivateTasksForUser(siteId.toString(), UserType.SITE_SUPERVISOR);
 
         // Close pending support tickets and complaints for this site
         await checkSitePendingRequests(siteId.toString());
@@ -492,7 +492,7 @@ async function updateSiteStatus(req: Request, res: Response) {
         const site = await User.findOne({
             _id: siteId,
             companyId: companyIdFromUser,
-            userType: UserType.SITES,
+            userType: UserType.SITE_SUPERVISOR,
             isDeleted: 0,
         });
 
@@ -502,7 +502,7 @@ async function updateSiteStatus(req: Request, res: Response) {
         const newStatus = site.isActive === 1 ? 2 : 1;
 
         // If activating, check package limit
-        if (newStatus === 1) await checkPackageLimits(companyIdFromUser.toString(), UserType.SITES);
+        if (newStatus === 1) await checkPackageLimits(companyIdFromUser.toString(), UserType.SITE_SUPERVISOR);
 
         // If trying to deactivate, check for existing schedules using helper function
         if (newStatus === 2) {
@@ -533,7 +533,7 @@ async function updateSiteStatus(req: Request, res: Response) {
             await inactiveShifting(siteId.toString());
 
             // Cancel all tasks associated with this site
-            await cancelAndDeactivateTasksForUser(siteId.toString(), UserType.SITES);
+            await cancelAndDeactivateTasksForUser(siteId.toString(), UserType.SITE_SUPERVISOR);
 
             // Add this: Check if site has any active shifts assigned
             // const activeShifts = await Shifting.findOne({

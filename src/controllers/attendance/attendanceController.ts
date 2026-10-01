@@ -744,7 +744,7 @@ const manualAttendance = async (req: Request, res: Response) => {
   }
 
   const userType = (req.user as { userType: UserType }).userType;
-  if (userType === UserType.SITES) {
+  if (userType === UserType.SITE_SUPERVISOR) {
     await releaseLock(lock);
     return manualEntryController.submitManualEntryEdit(req, res);
   }
@@ -1225,7 +1225,7 @@ const getAttendanceList = async (req: Request, res: Response) => {
     const guardId = req.query.guardId as string;
     let siteId;
     siteId = req.query.siteId as string;
-    if (req.user.userType == UserType.SITES) {
+    if (req.user.userType == UserType.SITE_SUPERVISOR) {
       siteId = req.user._id;
     }
 
@@ -2049,7 +2049,7 @@ const getAttendanceSummary = async (req: Request, res: Response) => {
 export const deleteAttendance = async (req: Request, res: Response) => {
   const userType = (req.user as { userType: UserType }).userType;
 
-  if (userType === UserType.SITES) {
+  if (userType === UserType.SITE_SUPERVISOR) {
     return manualEntryController.submitManualEntryDelete(req, res);
   }
 

@@ -272,7 +272,7 @@ export const listMissedSelfieReminders = async (req: Request, res: Response) => 
       actionStatus: SelfieReminderActionStatus.PENDING,
     };
 
-    if (req.user.userType === UserType.SITES) {
+    if (req.user.userType === UserType.SITE_SUPERVISOR) {
       match.siteId = new mongoose.Types.ObjectId(String(req.user._id));
     } else if (siteIdFilter && mongoose.Types.ObjectId.isValid(siteIdFilter)) {
       match.siteId = new mongoose.Types.ObjectId(siteIdFilter);
@@ -494,7 +494,7 @@ export const exportMissedSelfieReminders = async (req: Request, res: Response) =
       status: statusLabel,
     }));
     const owner = await User.findById(
-      req.user.userType === UserType.SITES ? req.user._id : companyId
+      req.user.userType === UserType.SITE_SUPERVISOR ? req.user._id : companyId
     )
       .select("name")
       .lean();

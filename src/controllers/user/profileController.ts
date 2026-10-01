@@ -114,7 +114,7 @@ async function getProfile(req: Request, res: Response) {
                     userData.guardLeavePolicyVisible = false;
                 }
                 break;
-            case UserType.SITES:
+            case UserType.SITE_SUPERVISOR:
                 const siteCompanyId = await getCompanyId(req);
                 userData.attendanceTimezone = await getCompanyAttendanceTimezone(siteCompanyId);
                 break;
@@ -401,7 +401,7 @@ async function deleteAccount(req: Request, res: Response) {
                 break;
             }
 
-            case UserType.SITES:
+            case UserType.SITE_SUPERVISOR:
             case UserType.GUARD:
             case UserType.COMPANY_ROLE:
                 user.isActive = 2;
@@ -526,7 +526,7 @@ async function getAccountDeleteRequestList(req: Request, res: Response) {
                 matchFilter.companyId = companyId;
                 break;
 
-            case UserType.SITES:
+            case UserType.SITE_SUPERVISOR:
                 matchFilter.siteId = userId;
                 break;
 
@@ -632,7 +632,7 @@ async function accountDeleteRequestApprovalReject(req: Request, res: Response) {
 
         if (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) {
             isCompanyActor = accountDeleteRequest.companyId?.toString() === companyId.toString();
-        } else if (userType === UserType.SITES) {
+        } else if (userType === UserType.SITE_SUPERVISOR) {
             isSiteActor = accountDeleteRequest.siteId?.toString() === userId.toString();
         } else {
             return throwError("error.you_are_not_authorized", StatusCodes.FORBIDDEN);
@@ -705,7 +705,7 @@ async function accountDeleteRequestApprovalReject(req: Request, res: Response) {
                     // Close pending support tickets and complaints for guard or site
                     if (targetUser.userType === UserType.GUARD) {
                         await checkGuardPendingRequests(targetUser._id.toString());
-                    } else if (targetUser.userType === UserType.SITES) {
+                    } else if (targetUser.userType === UserType.SITE_SUPERVISOR) {
                         await checkSitePendingRequests(targetUser._id.toString());
                     }
                 }

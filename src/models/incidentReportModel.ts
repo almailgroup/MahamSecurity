@@ -99,7 +99,7 @@ const incidentReportSchema = new Schema<incidentReportModelDoc>(
         // Who created the report
         createdByType: {
             type: Number,
-            enum: [UserType.GUARD, UserType.SITES],
+            enum: [UserType.GUARD, UserType.SITE_SUPERVISOR],
             default: UserType.GUARD,
             index: true,
         },

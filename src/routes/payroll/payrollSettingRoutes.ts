@@ -72,7 +72,7 @@ const payrollSettingRoutesArray: RouteProps[] = [
                 UserType.COMPANY,
                 UserType.COMPANY_ROLE,
                 UserType.GUARD,
-                UserType.SITES,
+                UserType.SITE_SUPERVISOR,
             ]),
             checkUserPermissionMiddleware({
                 [UserType.COMPANY_ROLE]: ["payroll_setting_history_list"],

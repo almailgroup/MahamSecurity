@@ -457,7 +457,7 @@ export const editLeaveByActor = async (
         if (options?.companyId && String(guardUser.companyId) !== String(options.companyId)) {
             throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
         }
-    } else if (actor.userType === UserType.SITES) {
+    } else if (actor.userType === UserType.SITE_SUPERVISOR) {
         await assertSiteCanAccessLeave(leave!, actor._id, zone);
     } else {
         throwError("leave.Cannot_edit_leave", StatusCodes.FORBIDDEN);
@@ -492,7 +492,7 @@ export const editLeaveByActor = async (
 
     let resetCompanyApproval = false;
 
-    if (actor.userType === UserType.SITES && wasSiteApproved) {
+    if (actor.userType === UserType.SITE_SUPERVISOR && wasSiteApproved) {
         leave!.companyStatus = LeaveApprovalStatus.PENDING;
         leave!.companyActionBy = null;
         leave!.companyActionAt = null;

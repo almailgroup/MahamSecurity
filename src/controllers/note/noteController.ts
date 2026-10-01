@@ -53,7 +53,7 @@ export const createAndUpdateNote = async (req: Request, res: Response) => {
             guardId = guardData.user;
             siteId = guardData.siteId;
             companyId = guardData.companyId;
-        } else if (userType === UserType.SITES) {
+        } else if (userType === UserType.SITE_SUPERVISOR) {
             const siteUser: any = await User.findById(loginUserId).select("_id companyId");
             if (!siteUser) {
                 return await prepareErrorResponse(req, res, "user.User_not_found", StatusCodes.NOT_FOUND);
@@ -253,7 +253,7 @@ export const getNotes = async (req: Request, res: Response) => {
                 $in: [UserType.COMPANY, UserType.COMPANY_ROLE],
             };
             scopeFilter.companyId = new mongoose.Types.ObjectId(companyId.toString());
-        } else if (loginUserType === UserType.SITES) {
+        } else if (loginUserType === UserType.SITE_SUPERVISOR) {
             scopeFilter.siteId = new mongoose.Types.ObjectId(userId.toString());
         } else if (loginUserType === UserType.GUARD) {
             scopeFilter.guardId = new mongoose.Types.ObjectId(userId.toString());

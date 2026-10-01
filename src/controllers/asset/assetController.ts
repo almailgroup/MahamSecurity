@@ -78,7 +78,7 @@ const assertStatusAccess = (req: Request, res: Response) => {
 };
 
 const assertSiteBatchAccess = (req: Request, res: Response, batch: { toSiteId?: any }) => {
-  if (req.user.userType === UserType.SITES && String(batch.toSiteId || "") !== String(req.user._id)) {
+  if (req.user.userType === UserType.SITE_SUPERVISOR && String(batch.toSiteId || "") !== String(req.user._id)) {
     return prepareErrorResponse(req, res, "asset.unauthorized", StatusCodes.FORBIDDEN);
   }
   return null;
@@ -92,7 +92,7 @@ const loadScopedAsset = async (
   if (!mongoose.Types.ObjectId.isValid(assetId)) return null;
   const query: any = { _id: assetId, ...companyQuery(companyId) };
 
-  if (req.user.userType === UserType.SITES) {
+  if (req.user.userType === UserType.SITE_SUPERVISOR) {
     const guardIds = await getSiteGuardUserIds(companyId, req.user._id);
     query.$or = [
       { currentSiteId: req.user._id },
@@ -342,7 +342,7 @@ export const getAssets = async (req: Request, res: Response) => {
     const skip = (page - 1) * limit;
 
     const query: any = { ...companyQuery(companyId) };
-    if (req.user.userType === UserType.SITES) {
+    if (req.user.userType === UserType.SITE_SUPERVISOR) {
       Object.assign(query, await siteListScope(req, companyId));
     }
 
@@ -483,7 +483,7 @@ export const createAssignment = async (req: Request, res: Response) => {
     const { toUserId, toSiteId, assetIds, notes, level: bodyLevel } = req.body;
     const uniqueAssetIds = [...new Set(assetIds as string[])];
 
-    const isSiteActor = req.user.userType === UserType.SITES;
+    const isSiteActor = req.user.userType === UserType.SITE_SUPERVISOR;
     const level: AssetAssignmentLevel =
       bodyLevel ??
       (isSiteActor ? AssetAssignmentLevel.SITE_TO_GUARD : AssetAssignmentLevel.COMPANY_TO_SITE);
@@ -693,7 +693,7 @@ export const returnAssetById = async (req: Request, res: Response) => {
       if (!["company", "site"].includes(returnTo)) {
         return prepareErrorResponse(req, res, "asset.return_to_required", StatusCodes.BAD_REQUEST);
       }
-    } else if (req.user.userType === UserType.SITES) {
+    } else if (req.user.userType === UserType.SITE_SUPERVISOR) {
       if (![AssetStatus.WITH_SITE, AssetStatus.WITH_GUARD].includes(asset.status)) {
         return prepareErrorResponse(req, res, "asset.assets_not_with_site", StatusCodes.BAD_REQUEST);
       }
@@ -734,12 +734,12 @@ export const returnAssetById = async (req: Request, res: Response) => {
     // WITH_SITE without an active line: company/supervisor/site can still return to company pool.
     if (!line && asset.status === AssetStatus.WITH_SITE) {
       if (
-        ![UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES].includes(req.user.userType)
+        ![UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR].includes(req.user.userType)
       ) {
         return prepareErrorResponse(req, res, "asset.no_returnable_lines", StatusCodes.BAD_REQUEST);
       }
       if (
-        req.user.userType === UserType.SITES &&
+        req.user.userType === UserType.SITE_SUPERVISOR &&
         String(asset.currentSiteId || "") !== String(req.user._id)
       ) {
         return prepareErrorResponse(req, res, "asset.unauthorized", StatusCodes.FORBIDDEN);
@@ -882,7 +882,7 @@ export const reassignGuard = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "asset.guards_different_site", StatusCodes.BAD_REQUEST);
     }
 
-    if (req.user.userType === UserType.SITES) {
+    if (req.user.userType === UserType.SITE_SUPERVISOR) {
       if (String(fromGuard.profile.siteId) !== String(req.user._id)) {
         return prepareErrorResponse(req, res, "asset.unauthorized", StatusCodes.FORBIDDEN);
       }

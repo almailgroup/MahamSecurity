@@ -420,11 +420,11 @@ async function getAllGuards(req: Request, res: Response) {
       siteIdParam &&
       !CLEARED_SITE_FILTER_VALUES.has(normalizedSiteIdParam) &&
       Types.ObjectId.isValid(siteIdParam) &&
-      userType !== UserType.SITES
+      userType !== UserType.SITE_SUPERVISOR
     ) {
       const siteUser = await User.findOne({
         _id: new Types.ObjectId(siteIdParam),
-        userType: UserType.SITES,
+        userType: UserType.SITE_SUPERVISOR,
         companyId,
         isDeleted: 0,
       })
@@ -445,7 +445,7 @@ async function getAllGuards(req: Request, res: Response) {
       matchStage.isActive = +isActive;
     }
 
-    if (userType === UserType.SITES) {
+    if (userType === UserType.SITE_SUPERVISOR) {
       const assignedGuards = await Guard.find({
         siteId: userId,
         companyId,
@@ -701,7 +701,7 @@ async function getGuardById(req: Request, res: Response) {
       // isDeleted: 0,
     };
 
-    if ([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES].includes(userType)) {
+    if ([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR].includes(userType)) {
       matchStage.companyId = companyIdFromUser;
     }
 

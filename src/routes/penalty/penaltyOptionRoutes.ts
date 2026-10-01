@@ -14,7 +14,7 @@ import {
 } from "../../controllers/penalty/penaltyOptionController";
 
 const companyManageUsers = [UserType.COMPANY, UserType.COMPANY_ROLE];
-const activeListUsers = [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES];
+const activeListUsers = [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR];
 
 const penaltyOptionRoutesArray: RouteProps[] = [
   {

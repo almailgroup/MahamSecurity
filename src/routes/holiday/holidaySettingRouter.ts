@@ -25,7 +25,7 @@ const holidaySettingRoutesArray: RouteProps[] = [
     path: "/get-holiday-setting",
     handler: holidaySettingController.getHolidaySetting,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD, UserType.SITES]),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD, UserType.SITE_SUPERVISOR]),
       checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["holiday_setting_view"] }),
     ],
   },

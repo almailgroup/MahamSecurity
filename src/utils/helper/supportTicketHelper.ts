@@ -16,7 +16,7 @@ import {
 import { Scheduling } from "../../models/schedulingModel";
 import moment from "moment";
 
-export const GUARD_SITE_USER_TYPES = [UserType.GUARD, UserType.SITES];
+export const GUARD_SITE_USER_TYPES = [UserType.GUARD, UserType.SITE_SUPERVISOR];
 export const COMPANY_ADMIN_TICKET_USER_TYPES = [UserType.COMPANY, UserType.COMPANY_ROLE];
 
 export const isGuardOrSiteTicket = (userType: number) =>
@@ -280,7 +280,7 @@ export const getActiveSiteForGuard = async (guardUserId: string) => {
 
     const site = await User.findOne({
         _id: guardRecord.siteId,
-        userType: UserType.SITES,
+        userType: UserType.SITE_SUPERVISOR,
         isDeleted: 0,
     })
         .select("_id name")
@@ -317,7 +317,7 @@ export const getAssignmentRecipients = async (params: {
     if (params.assignType === SupportTicketAssignType.SITE && params.assignToSiteId) {
         recipients.push({
             id: params.assignToSiteId.toString(),
-            type: UserType.SITES,
+            type: UserType.SITE_SUPERVISOR,
         });
     }
 
@@ -586,14 +586,14 @@ export const applyTicketAssignment = async (params: {
         const site = await User.findOne({
             _id: params.assignToSiteId,
             companyId: params.companyId,
-            userType: UserType.SITES,
+            userType: UserType.SITE_SUPERVISOR,
             isDeleted: 0,
         }).select("_id userType");
         if (!site) {
             throwError("support.invalid_assign_site", StatusCodes.BAD_REQUEST);
         }
         updatePayload.assignToSiteId = params.assignToSiteId;
-        actionAssign = { user: site._id, userType: UserType.SITES };
+        actionAssign = { user: site._id, userType: UserType.SITE_SUPERVISOR };
     } else {
         throwError("support.invalid_assign_type", StatusCodes.BAD_REQUEST);
     }

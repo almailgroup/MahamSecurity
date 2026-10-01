@@ -153,7 +153,7 @@ async function loginUser(req: Request, res: Response) {
     );
 
     const attendanceTimezone =
-      user.userType === UserType.COMPANY || user.userType === UserType.SITES ? await getCompanyAttendanceTimezone(user.userType === UserType.COMPANY ? String(user._id) : String(user.companyId)) : undefined;
+      user.userType === UserType.COMPANY || user.userType === UserType.SITE_SUPERVISOR ? await getCompanyAttendanceTimezone(user.userType === UserType.COMPANY ? String(user._id) : String(user.companyId)) : undefined;
 
     const responseUserData = {
       _id: user._id,
@@ -392,7 +392,7 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
       }
 
       const attendanceTimezone =
-        user.userType === UserType.COMPANY || user.userType === UserType.SITES
+        user.userType === UserType.COMPANY || user.userType === UserType.SITE_SUPERVISOR
           ? await getCompanyAttendanceTimezone(
               user.userType === UserType.COMPANY ? String(user._id) : String(user.companyId)
             )
@@ -797,14 +797,14 @@ async function resetUserPassword(req: Request, res: Response) {
 
     // ADMIN restrictions: Cannot reset SITES, GUARD, or SUPERVISOR passwords
     if (loggedInUserRecord.userType === UserType.ADMIN) {
-      if ([UserType.GUARD, UserType.SITES, UserType.COMPANY_ROLE].includes(targetUser.userType)) {
+      if ([UserType.GUARD, UserType.SITE_SUPERVISOR, UserType.COMPANY_ROLE].includes(targetUser.userType)) {
         return throwError("auth.admin_cannot_reset_guard_site_password", StatusCodes.FORBIDDEN);
       }
     }
 
     // SUB_ADMIN restrictions: Cannot reset SITES, GUARD, or SUPERVISOR passwords
     if (loggedInUserRecord.userType === UserType.SUB_ADMIN) {
-      if ([UserType.GUARD, UserType.SITES, UserType.COMPANY_ROLE].includes(targetUser.userType)) {
+      if ([UserType.GUARD, UserType.SITE_SUPERVISOR, UserType.COMPANY_ROLE].includes(targetUser.userType)) {
         return throwError("auth.subadmin_cannot_reset_guard_site_password", StatusCodes.FORBIDDEN);
       }
     }

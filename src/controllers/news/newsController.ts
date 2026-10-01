@@ -90,7 +90,7 @@ export const addOrUpdateNews = async (req: Request, res: Response) => {
     const companyUsers = [
       UserType.COMPANY,
       UserType.COMPANY_ROLE,
-      UserType.SITES,
+      UserType.SITE_SUPERVISOR,
       UserType.GUARD,
     ];
 
@@ -379,7 +379,7 @@ export const getNewsList = async (req: Request, res: Response) => {
           { companyId: new Types.ObjectId(userId.toString()) },
         ];
 
-      } else if (userType === UserType.GUARD || userType === UserType.SITES) {
+      } else if (userType === UserType.GUARD || userType === UserType.SITE_SUPERVISOR) {
         // Guard / Sites — match their targetType, admin-created (null) or same company
         query.targetType = userType;
         query.$or = [
@@ -464,7 +464,7 @@ export const getNewsList = async (req: Request, res: Response) => {
       ...item,
       document: docsByNewsId[item._id.toString()] || [],
       roleCodes:
-        item.targetType === UserType.GUARD || item.targetType === UserType.SITES
+        item.targetType === UserType.GUARD || item.targetType === UserType.SITE_SUPERVISOR
           ? []
           : (item.roleCodes || []).map((code: string) => roleCodeMap[code] || code),
     }));

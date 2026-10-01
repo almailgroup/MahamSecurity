@@ -155,7 +155,7 @@ export const createAssignmentValidator = (req: Request) =>
     .superRefine((data, ctx) => {
       const level =
         data.level ??
-        (req.user?.userType === UserType.SITES
+        (req.user?.userType === UserType.SITE_SUPERVISOR
           ? AssetAssignmentLevel.SITE_TO_GUARD
           : AssetAssignmentLevel.COMPANY_TO_SITE);
 

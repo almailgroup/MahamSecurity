@@ -24,7 +24,7 @@ import {
 } from "../../controllers/asset/assetCategoryController";
 
 const companySupervisor = [UserType.COMPANY, UserType.COMPANY_ROLE];
-const companySupervisorSite = [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES];
+const companySupervisorSite = [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR];
 
 const assetRoutesArray: RouteProps[] = [
   {

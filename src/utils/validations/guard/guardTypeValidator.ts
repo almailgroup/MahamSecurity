@@ -27,7 +27,7 @@ const validateSiteIdForCompany = async (
   ctx: z.RefinementCtx
 ) => {
   const companyId = await getCompanyId(req);
-  const site = await findActiveUserByCompany(siteId, String(companyId), UserType.SITES);
+  const site = await findActiveUserByCompany(siteId, String(companyId), UserType.SITE_SUPERVISOR);
   if (!site) {
     ctx.addIssue({
       path: ["siteId"],

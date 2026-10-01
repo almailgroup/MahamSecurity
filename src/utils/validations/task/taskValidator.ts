@@ -79,7 +79,7 @@ export const taskCreteAndUpdateValidator = (req: Request) =>
             userType: z
                 .number()
                 .int()
-                .refine((val) => [UserType.GUARD, UserType.SITES].includes(val), {
+                .refine((val) => [UserType.GUARD, UserType.SITE_SUPERVISOR].includes(val), {
                     message: req.t("validation.invalid_user_type"),
                 })
                 .optional()
@@ -130,7 +130,7 @@ export const taskCreteAndUpdateValidator = (req: Request) =>
         )
         .refine(
             (data) => {
-                if (data.userType === UserType.SITES) {
+                if (data.userType === UserType.SITE_SUPERVISOR) {
                     return !!data.siteId && data.siteId.trim().length > 0;
                 }
                 return true;

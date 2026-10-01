@@ -97,7 +97,7 @@ const  applyLeave = async (req: Request, res: Response) => {
       [UserType.COMPANY_ROLE]: _id ? ["leave_list", "leave_update"] : ["leave_list", "leave_add"],
     });
 
-    let userId = [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES].includes(userType)
+    let userId = [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR].includes(userType)
       ? guardId
       : loginUserID;
 
@@ -122,7 +122,7 @@ const  applyLeave = async (req: Request, res: Response) => {
     const findGuard = await User.findOne({ _id: userId, isDeleted: 0 });
 
     if (
-      [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES].includes(userType) &&
+      [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR].includes(userType) &&
       isEmpty(_id) &&
       (!guardId || !findGuard)
     ) {
@@ -137,7 +137,7 @@ const  applyLeave = async (req: Request, res: Response) => {
     const approvalState = buildInitialApprovalState(userType, isEmpty(_id), loginUserID);
 
     if (
-      [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES].includes(userType) &&
+      [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR].includes(userType) &&
       String(findGuard?.companyId) !== String(companyId)
     ) {
       return throwError("validation.guard_not_found", StatusCodes.NOT_FOUND);
@@ -212,7 +212,7 @@ const  applyLeave = async (req: Request, res: Response) => {
       );
     }
 
-    if (userType === UserType.SITES && isEmpty(_id) && findGuard) {
+    if (userType === UserType.SITE_SUPERVISOR && isEmpty(_id) && findGuard) {
       await assertSiteLeaveDatesWithinSchedule(
         loginUserID,
         userId,
@@ -225,7 +225,7 @@ const  applyLeave = async (req: Request, res: Response) => {
     // Guard:   currentDate - 5 days  to currentDate + 3 months
     // Company: currentDate - 1 month to currentDate + 3 months
     const nowInCompanyTz = moment.tz(attendanceZone).startOf("day");
-    const minAllowedDate = [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES].includes(userType)
+    const minAllowedDate = [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR].includes(userType)
       ? nowInCompanyTz.clone().subtract(1, "month").startOf("day")
       : nowInCompanyTz.clone().subtract(5, "days").startOf("day");
     const maxAllowedDate = nowInCompanyTz.clone().add(3, "months").endOf("day");
@@ -238,7 +238,7 @@ const  applyLeave = async (req: Request, res: Response) => {
     const isAdminLeaveEdit =
       _id &&
       mongoose.Types.ObjectId.isValid(_id) &&
-      [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES].includes(userType);
+      [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR].includes(userType);
 
     if (!isAdminLeaveEdit && outOfAllowedRange) {
       return prepareErrorResponse(
@@ -426,7 +426,7 @@ const  applyLeave = async (req: Request, res: Response) => {
         }
 
         editResult = await editGuardLeave(_id, targetGuardId, editPayload, undefined, editOptions);
-      } else if ([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES].includes(userType)) {
+      } else if ([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR].includes(userType)) {
         if (
           [UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType) &&
           String(findGuard?.companyId) !== String(companyId)
@@ -538,7 +538,7 @@ const  applyLeave = async (req: Request, res: Response) => {
         createdByType: userType,
         senderId: loginUserID.toString(),
       });
-    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES].includes(userType)) {
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR].includes(userType)) {
       sendLeaveNotifications({
         guard: findNewGuard,
         companyId,
@@ -586,7 +586,7 @@ const getLeaveList = async (req: Request, res: Response) => {
 
     if (user.userType === UserType.GUARD) {
       matchFilter.userId = new mongoose.Types.ObjectId(user._id);
-    } else if (user.userType === UserType.SITES) {
+    } else if (user.userType === UserType.SITE_SUPERVISOR) {
       const guardUserIds = await getGuardUserIdsAssignedToSite(user._id, companyId);
       matchFilter.userId = { $in: guardUserIds };
     } else if (user.userType === UserType.COMPANY) {
@@ -1060,7 +1060,7 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
       return prepareSuccessResponse(StatusCodes.OK, req, res, msg, { leaveId: leave._id });
     }
 
-    if (approver.userType === UserType.SITES) {
+    if (approver.userType === UserType.SITE_SUPERVISOR) {
       const leave = await applySiteAction(leaveId, action, approver._id, rejectionReason);
       const msg =
         action === LeaveApprovalStatus.APPROVED
@@ -1158,7 +1158,7 @@ export const bulkLeaveApproval = async (req: Request, res: Response) => {
                 : "leave.Reject_successful"
             ),
           });
-        } else if (approver.userType === UserType.SITES) {
+        } else if (approver.userType === UserType.SITE_SUPERVISOR) {
           await applySiteAction(leaveId, action, approver._id, rejectionReason);
           results.push({
             leaveId,
@@ -1431,7 +1431,7 @@ const getLeaveDetails = async (req: Request, res: Response) => {
       if (String(companyId) != String((leave.userId as any).companyId)) {
         return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
       }
-    } else if ([UserType.SITES].includes(userType)) {
+    } else if ([UserType.SITE_SUPERVISOR].includes(userType)) {
       const guardObjectId =
         leave.userId?._id != null
           ? new mongoose.Types.ObjectId(String(leave.userId._id))
@@ -1762,7 +1762,7 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
       {
         $match: {
           $or: [
-            { appliedByType: { $in: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES] } },
+            { appliedByType: { $in: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR] } },
             {
               $expr: {
                 $gt: [
@@ -1897,7 +1897,7 @@ const fetchLeaveRowsForExport = async (req: Request): Promise<any[]> => {
     }
   ) as Request;
 
-  if ((req.user as UserPayload).userType === UserType.SITES) {
+  if ((req.user as UserPayload).userType === UserType.SITE_SUPERVISOR) {
     await getSiteLeaveList(exportReq, captureRes);
   } else {
     await getLeaveList(exportReq, captureRes);
@@ -1934,14 +1934,14 @@ const exportLeaveList = async (req: Request, res: Response) => {
     const t = (key: string, options?: Record<string, unknown>): string =>
       String(fixedT(key, options as any));
     const owner = await User.findById(
-      user.userType === UserType.SITES ? user._id : companyId
+      user.userType === UserType.SITE_SUPERVISOR ? user._id : companyId
     )
       .select("name")
       .lean();
     const companyName = owner?.name || "Company System";
     const rows = leaves.map((leave, index) =>
       buildLeaveExportRow(
-        user.userType === UserType.SITES && !leave.siteName
+        user.userType === UserType.SITE_SUPERVISOR && !leave.siteName
           ? { ...leave, siteName: companyName }
           : leave,
         index,

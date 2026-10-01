@@ -130,7 +130,7 @@ async function createScheduling(req: Request, res: Response) {
         senderId: assignedBy.toString(),
         recipientId: siteId,
         senderType: userType,
-        recipientType: UserType.SITES,
+        recipientType: UserType.SITE_SUPERVISOR,
         scheduling: scheduling,
       }),
     ]);
@@ -170,7 +170,7 @@ async function getAllScheduling(req: Request, res: Response) {
     };
 
     if (guardId && Types.ObjectId.isValid(guardId)) match.guardId = new Types.ObjectId(guardId);
-    if (userType === UserType.SITES) {
+    if (userType === UserType.SITE_SUPERVISOR) {
       match.siteId = new Types.ObjectId(String(loginUserId));
     } else if (siteId && Types.ObjectId.isValid(siteId)) {
       match.siteId = new Types.ObjectId(siteId);
@@ -377,7 +377,7 @@ async function getSchedules(req: Request, res: Response) {
     // Set filter based on user type
     if (userType === UserType.GUARD) {
       match.guardId = new Types.ObjectId(userId);
-    } else if (userType === UserType.SITES) {
+    } else if (userType === UserType.SITE_SUPERVISOR) {
       match.siteId = new Types.ObjectId(userId);
     }
 
@@ -1092,7 +1092,7 @@ async function validateSchedulingData(
   const { shiftId, guardId, siteId, fromDate } = data;
 
   if (siteId) {
-    const site = await findActiveUserByCompany(siteId, companyId, UserType.SITES);
+    const site = await findActiveUserByCompany(siteId, companyId, UserType.SITE_SUPERVISOR);
     if (!site) throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
   }
 

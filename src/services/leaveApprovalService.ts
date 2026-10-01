@@ -257,7 +257,7 @@ export const buildInitialApprovalState = (
         };
     }
 
-    if (userType === UserType.SITES && isNewLeave) {
+    if (userType === UserType.SITE_SUPERVISOR && isNewLeave) {
         return {
             status: LeaveStatus.PENDING,
             siteStatus: LeaveApprovalStatus.APPROVED,

@@ -139,7 +139,7 @@ export const createPenalty = async (req: Request, res: Response) => {
     const attendanceZone = resolveAttendanceZone(companyTimezone);
     let siteId: any = null;
 
-    if (loggedInUser.userType === UserType.SITES) {
+    if (loggedInUser.userType === UserType.SITE_SUPERVISOR) {
       siteId = loggedInUser._id;
       if (String(guardProfile.siteId) !== String(loggedInUser._id)) {
         return await prepareErrorResponse(req, res, "auth.guard_not_assigned_to_site", StatusCodes.FORBIDDEN);
@@ -368,7 +368,7 @@ export const getPenalties = async (req: Request, res: Response) => {
     // Apply role-based scoping
     if (loggedInUser.userType === UserType.GUARD) {
       query.guardId = loggedInUser._id;
-    } else if (loggedInUser.userType === UserType.SITES) {
+    } else if (loggedInUser.userType === UserType.SITE_SUPERVISOR) {
       query.siteId = loggedInUser._id;
     } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(loggedInUser.userType)) {
       query.companyId = resolvedCompanyId;
@@ -428,7 +428,7 @@ export const getPenalties = async (req: Request, res: Response) => {
       }).select("_id").lean();
 
       const matchingSites = await User.find({
-        userType: UserType.SITES,
+        userType: UserType.SITE_SUPERVISOR,
         isDeleted: 0,
         companyId: companyObjectId,
         name: { $regex: search, $options: "i" },
@@ -586,7 +586,7 @@ export const exportPenalties = async (req: Request, res: Response) => {
       createdDate: formatDate(penalty.createdAt, true),
     }));
     const owner = await User.findById(
-      req.user.userType === UserType.SITES ? req.user._id : companyId
+      req.user.userType === UserType.SITE_SUPERVISOR ? req.user._id : companyId
     )
       .select("name")
       .lean();
@@ -781,7 +781,7 @@ export const getPenaltyById = async (req: Request, res: Response) => {
     if (loggedInUser.userType === UserType.GUARD && String(penalty.guardId?._id) !== String(loggedInUser._id)) {
       return await prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
     }
-    if (loggedInUser.userType === UserType.SITES) {
+    if (loggedInUser.userType === UserType.SITE_SUPERVISOR) {
       const isGuardAtSite = await Guard.findOne({ user: penalty.guardId?._id, siteId: loggedInUser._id }).lean();
       if (!isGuardAtSite && String(penalty.siteId?._id) !== String(loggedInUser._id)) {
         return await prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);

@@ -4,7 +4,7 @@ export enum UserType {
   COMPANY = 3,
   COMPANY_ROLE = 4,
   GUARD = 5,
-  SITES = 8,
+  SITE_SUPERVISOR = 8,
 }
 
 export enum Days {
@@ -79,7 +79,7 @@ export enum SupportTicketReviewStatus {
 
 export enum SupportTicketAssignType {
   ROLE = UserType.COMPANY_ROLE,
-  SITE = UserType.SITES,
+  SITE = UserType.SITE_SUPERVISOR,
   SUB_ADMIN = UserType.SUB_ADMIN,
 }
 

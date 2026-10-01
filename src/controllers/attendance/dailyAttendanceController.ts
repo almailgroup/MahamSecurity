@@ -57,7 +57,7 @@ const fetchDailyAttendanceListRows = async (
   const status = req.query.status as string;
   const checkInTiming = req.query.checkInTiming as string;
   let siteId = req.query.siteId as string;
-  if (req.user.userType === UserType.SITES) {
+  if (req.user.userType === UserType.SITE_SUPERVISOR) {
     siteId = req.user._id.toString();
   }
 
@@ -189,7 +189,7 @@ const fetchDailyAttendanceListRows = async (
         pipeline: [
           {
             $match: {
-              $expr: { $eq: ["$userType", UserType.SITES] },
+              $expr: { $eq: ["$userType", UserType.SITE_SUPERVISOR] },
             },
           },
           {
@@ -396,7 +396,7 @@ const exportDailyAttendanceList = async (req: Request, res: Response) => {
     if (siteId) {
       const site = await User.findById(siteId).lean();
       if (site) companyName = site.name;
-    } else if (currentUser?.userType === UserType.SITES) {
+    } else if (currentUser?.userType === UserType.SITE_SUPERVISOR) {
       const site = await User.findById(currentUser.id).lean();
       if (site) companyName = site.name;
     }
@@ -766,7 +766,7 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
           pipeline: [
             {
               $match: {
-                $expr: { $eq: ["$userType", UserType.SITES] },
+                $expr: { $eq: ["$userType", UserType.SITE_SUPERVISOR] },
               },
             },
             {
@@ -973,7 +973,7 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
           pipeline: [
             {
               $match: {
-                $expr: { $eq: ["$userType", UserType.SITES] },
+                $expr: { $eq: ["$userType", UserType.SITE_SUPERVISOR] },
               },
             },
             {

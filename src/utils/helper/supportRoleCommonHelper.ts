@@ -146,7 +146,7 @@ const resolveSiteFromDefaultSiteId = async (defaultSiteId: mongoose.Types.Object
 
     const siteUser = await User.findOne({
         _id: defaultSiteId,
-        userType: UserType.SITES,
+        userType: UserType.SITE_SUPERVISOR,
         isDeleted: 0,
     })
         .select("_id name")

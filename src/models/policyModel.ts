@@ -2,7 +2,7 @@ import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
 import { UserType } from "../utils/enum";
 
-export const PolicyTargetTypeValues = [UserType.COMPANY, UserType.GUARD, UserType.SITES] as const;
+export const PolicyTargetTypeValues = [UserType.COMPANY, UserType.GUARD, UserType.SITE_SUPERVISOR] as const;
 export type PolicyTargetType = typeof PolicyTargetTypeValues[number];
 
 export interface ILanguage {

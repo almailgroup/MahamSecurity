@@ -47,15 +47,15 @@ export function canMutateCatalog(userType: number) {
 }
 
 export function canAssignBatch(userType: number) {
-  return [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES].includes(userType);
+  return [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR].includes(userType);
 }
 
 export function canUpdateAssetStatus(userType: number) {
-  return [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES].includes(userType);
+  return [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR].includes(userType);
 }
 
 export function canReassignGuard(userType: number) {
-  return userType === UserType.SITES;
+  return userType === UserType.SITE_SUPERVISOR;
 }
 
 export function normalizeAssetPhotos(photos: any[] | null | undefined) {
@@ -168,7 +168,7 @@ export function resolveReturnHolders(params: {
 
   const returnToSitePool =
     batchLevel === AssetAssignmentLevel.SITE_TO_GUARD &&
-    (actorType === UserType.SITES ||
+    (actorType === UserType.SITE_SUPERVISOR ||
       (actorType === UserType.GUARD && returnTo === "site"));
 
   if (returnToSitePool) {
@@ -257,7 +257,7 @@ export async function getGuardProfile(
 export async function getSiteUser(siteUserId: ObjectIdLike, companyId: ObjectIdLike) {
   return User.findOne({
     _id: siteUserId,
-    userType: UserType.SITES,
+    userType: UserType.SITE_SUPERVISOR,
     companyId,
     isDeleted: 0,
   });

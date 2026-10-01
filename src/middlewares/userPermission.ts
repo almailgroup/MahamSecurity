@@ -9,7 +9,7 @@ import { Role } from "../models/roleModel";
 import { SupportTicket } from "../models/supportTicketModel";
 import mongoose from "mongoose";
 
-const MANAGED_SUPPORT_TICKET_USER_TYPES = [UserType.GUARD, UserType.SITES];
+const MANAGED_SUPPORT_TICKET_USER_TYPES = [UserType.GUARD, UserType.SITE_SUPERVISOR];
 
 const parseFilterUserTypes = (filterUserType?: string): number[] => {
   if (!filterUserType?.trim()) return [];

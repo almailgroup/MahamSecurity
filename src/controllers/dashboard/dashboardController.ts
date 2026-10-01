@@ -78,8 +78,8 @@ export const getDashboard = async (req: Request, res: Response) => {
         await Promise.all([
           countByUserType(UserType.COMPANY),
           countTodayByUserType(UserType.COMPANY),
-          countWithCompanyCheck(UserType.SITES),
-          countWithCompanyCheck(UserType.SITES, {}, true),
+          countWithCompanyCheck(UserType.SITE_SUPERVISOR),
+          countWithCompanyCheck(UserType.SITE_SUPERVISOR, {}, true),
           countWithCompanyCheck(UserType.GUARD),
           countWithCompanyCheck(UserType.GUARD, {}, true),
           countWithCompanyCheck(UserType.GUARD, { isActive: 1 }),
@@ -101,8 +101,8 @@ export const getDashboard = async (req: Request, res: Response) => {
     // ---------- Company / Supervisor ----------
     else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       const [totalSites, todaySites, totalGuards, todayGuards, activeGuards] = await Promise.all([
-        countWithCompanyCheck(UserType.SITES, { companyId }),
-        countWithCompanyCheck(UserType.SITES, { companyId }, true),
+        countWithCompanyCheck(UserType.SITE_SUPERVISOR, { companyId }),
+        countWithCompanyCheck(UserType.SITE_SUPERVISOR, { companyId }, true),
         countWithCompanyCheck(UserType.GUARD, { companyId }),
         countWithCompanyCheck(UserType.GUARD, { companyId }, true),
         countWithCompanyCheck(UserType.GUARD, { companyId, isActive: 1 }),
@@ -115,7 +115,7 @@ export const getDashboard = async (req: Request, res: Response) => {
     }
 
     // ---------- Site ----------
-    else if (userType === UserType.SITES) {
+    else if (userType === UserType.SITE_SUPERVISOR) {
       const activeSchedules = await Scheduling.find({
         siteId: _id,
         isDeleted: 0,
@@ -186,7 +186,7 @@ export const getDashboard = async (req: Request, res: Response) => {
       [UserType.SUB_ADMIN]: "dashboard.Data_fetched_successfully",
       [UserType.COMPANY]: "dashboard.COMPANY_Data_fetched_successfully",
       [UserType.COMPANY_ROLE]: "dashboard.COMPANY_Data_fetched_successfully",
-      [UserType.SITES]: "dashboard.SITE_Data_fetched_successfully",
+      [UserType.SITE_SUPERVISOR]: "dashboard.SITE_Data_fetched_successfully",
     };
 
     return await prepareSuccessResponse(
@@ -237,7 +237,7 @@ export const getAttendanceCounts = async (req: Request, res: Response) => {
       fromDate: { $lte: endOfDay },
       toDate: { $gte: startOfDay },
     };
-    if (userType === UserType.SITES) schedulingQuery.siteId = _id;
+    if (userType === UserType.SITE_SUPERVISOR) schedulingQuery.siteId = _id;
 
     const schedules = await Scheduling.find(schedulingQuery)
       .select("guardId shiftId")
@@ -264,7 +264,7 @@ export const getAttendanceCounts = async (req: Request, res: Response) => {
       date: { $gte: startOfDay, $lte: endOfDay },
       isDeleted: 0,
     };
-    if (userType === UserType.SITES) {
+    if (userType === UserType.SITE_SUPERVISOR) {
       dailyAttendanceQuery.guardId = {
         $in: scheduledGuardIds.map((id) => new mongoose.Types.ObjectId(id)),
       };

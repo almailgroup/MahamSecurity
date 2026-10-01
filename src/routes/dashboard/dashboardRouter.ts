@@ -11,7 +11,7 @@ const dashboardRoutesArray: RouteProps[] = [
     path: "/get-dashboard",
     handler: dashboardController.getDashboard,
     middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.SITES]),
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.SITE_SUPERVISOR]),
     ],
   },
   {
@@ -21,7 +21,7 @@ const dashboardRoutesArray: RouteProps[] = [
     path: "/attendance-counts",
     handler: dashboardController.getAttendanceCounts,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES]),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR]),
     ],
   },
   {
@@ -35,7 +35,7 @@ const dashboardRoutesArray: RouteProps[] = [
         UserType.SUB_ADMIN,
         UserType.COMPANY,
         UserType.COMPANY_ROLE,
-        UserType.SITES,
+        UserType.SITE_SUPERVISOR,
       ]),
     ],
   },

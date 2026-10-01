@@ -108,7 +108,7 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
       // Find sites
       User.find({
         companyId: senderGuard.companyId,
-        userType: UserType.SITES,
+        userType: UserType.SITE_SUPERVISOR,
         isDeleted: 0,
       }).select("_id name email userType"),
       // Find supervisors
@@ -238,7 +238,7 @@ export const sosHistoryList = async (req: Request, res: Response) => {
     let matchCondition: any = {};
     if (userType === UserType.COMPANY) {
       matchCondition.companyId = userId;
-    } else if (userType === UserType.SITES) {
+    } else if (userType === UserType.SITE_SUPERVISOR) {
       matchCondition.siteId = userId;
     } else if (userType === UserType.COMPANY_ROLE) {
       matchCondition.companyId = companyId;
@@ -539,7 +539,7 @@ export const getSosDetails = async (req: Request, res: Response) => {
     let matchCondition: any = { _id: new mongoose.Types.ObjectId(sosId) };
     if (userType === UserType.COMPANY) {
       matchCondition.companyId = userId;
-    } else if (userType === UserType.SITES) {
+    } else if (userType === UserType.SITE_SUPERVISOR) {
       matchCondition.siteId = userId;
     } else if (userType === UserType.COMPANY_ROLE) {
       matchCondition.companyId = companyId;
@@ -765,7 +765,7 @@ export const exportSosHistory = async (req: Request, res: Response) => {
     let matchCondition: any = { isDeleted: 0 };
     if (userType === UserType.COMPANY) {
       matchCondition.companyId = userId;
-    } else if (userType === UserType.SITES) {
+    } else if (userType === UserType.SITE_SUPERVISOR) {
       matchCondition.siteId = userId;
     } else if (userType === UserType.COMPANY_ROLE) {
       matchCondition.companyId = companyId;
@@ -897,7 +897,7 @@ export const exportSosHistory = async (req: Request, res: Response) => {
         case UserType.COMPANY: return t("roles.company") || "Company";
         case UserType.COMPANY_ROLE: return t("roles.COMPANY_ROLE") || "Supervisor";
         case UserType.GUARD: return t("roles.guard") || "Guard";
-        case UserType.SITES: return t("roles.site") || "Site";
+        case UserType.SITE_SUPERVISOR: return t("roles.site") || "Site";
         default: return "-";
       }
     };

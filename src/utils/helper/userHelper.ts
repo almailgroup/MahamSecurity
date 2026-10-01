@@ -151,7 +151,7 @@ export async function getCompanyAttendanceTimezone(
 export async function getCompanyId(req: Request) {
   const { _id: companyId, userType } = req.user;
 
-  if ([UserType.COMPANY_ROLE, UserType.SITES, UserType.GUARD].includes(userType)) {
+  if ([UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR, UserType.GUARD].includes(userType)) {
     const companyIdFromUser = await getCompanyIdFromUserType(req);
     if (!companyIdFromUser) {
       throwError("company.Company_not_found", StatusCodes.UNPROCESSABLE_ENTITY);
@@ -369,7 +369,7 @@ export async function checkPackageLimits(companyId: string, type: UserType): Pro
     // Get current count
     const count = await User.countDocuments({
       companyId: new Types.ObjectId(companyId),
-      userType: type === UserType.GUARD ? UserType.GUARD : UserType.SITES,
+      userType: type === UserType.GUARD ? UserType.GUARD : UserType.SITE_SUPERVISOR,
       isActive: 1,
       isDeleted: 0,
     });
@@ -601,7 +601,7 @@ export function getUserTypeInfo(userType: UserType): {
       successKey: "auth.guard_password_reset_success",
       nameKey: "guardName",
     },
-    [UserType.SITES]: {
+    [UserType.SITE_SUPERVISOR]: {
       label: "Site",
       activityLabel: "Site",
       successKey: "auth.site_password_reset_success",
@@ -677,7 +677,7 @@ export function getPasswordResetPermissionMap(loggedInUserType: UserType): Parti
 
   const supervisorPermissionMap: Partial<Record<UserType, string>> = {
     [UserType.GUARD]: "supervisor_employee_changes_password",
-    [UserType.SITES]: "supervisor_site_changes_password",
+    [UserType.SITE_SUPERVISOR]: "supervisor_site_changes_password",
     [UserType.COMPANY_ROLE]: "supervisor_supervisor_changes_password",
   };
 

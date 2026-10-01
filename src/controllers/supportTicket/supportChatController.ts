@@ -185,18 +185,18 @@ async function buildTicketSearchQuery(req: Request, userType: UserType, userId: 
 
         searchQuery.userId = { $in: [...companyUserIds, new mongoose.Types.ObjectId(companyId)] };
         searchQuery.userType = {
-            $in: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES, UserType.GUARD],
+            $in: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR, UserType.GUARD],
         };
-    } else if ([UserType.SITES].includes(userType)) {
+    } else if ([UserType.SITE_SUPERVISOR].includes(userType)) {
         const baseConditions = {
             userId: new mongoose.Types.ObjectId(userId),
-            userType: UserType.SITES,
+            userType: UserType.SITE_SUPERVISOR,
         };
 
         const assignedConditions = {
             assignToSiteId: new mongoose.Types.ObjectId(userId),
             assignType: SupportTicketAssignType.SITE,
-            userType: { $in: [UserType.GUARD, UserType.SITES] },
+            userType: { $in: [UserType.GUARD, UserType.SITE_SUPERVISOR] },
             reviewStatus: { $in: POST_APPROVAL_REVIEW_STATUSES },
         };
 
@@ -615,7 +615,7 @@ async function sendMessage(req: Request, res: Response) {
         const isAdminResponse = [UserType.ADMIN, UserType.SUB_ADMIN].includes(userType);
         const isCompanyResponse = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType);
         const isCompanyTicket = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(findTicket.userType);
-        const isLowerLevelTicket = [UserType.GUARD, UserType.SITES].includes(findTicket.userType);
+        const isLowerLevelTicket = [UserType.GUARD, UserType.SITE_SUPERVISOR].includes(findTicket.userType);
 
         if (userType === UserType.ADMIN && isCompanyAdminTicket(findTicket.userType)) {
             if (!canAdminInteractWithCompanyTicket(findTicket)) {
@@ -964,7 +964,7 @@ export async function getSupportNotificationRecipients(
         recipients.push(...admins.map((a) => ({ id: a._id.toString(), type: UserType.ADMIN })));
     }
 
-    if (userType === UserType.GUARD || userType === UserType.SITES) {
+    if (userType === UserType.GUARD || userType === UserType.SITE_SUPERVISOR) {
         const [companies, supervisors] = await Promise.all([
             User.find({ _id: companyId, isActive: 1, isDeleted: 0 }, "_id"),
             User.find(
@@ -1048,14 +1048,14 @@ export async function getSupportMessageRecipients(
 
     if (
         [UserType.COMPANY, UserType.COMPANY_ROLE].includes(senderType) &&
-        [UserType.GUARD, UserType.SITES].includes(ticketUserType)
+        [UserType.GUARD, UserType.SITE_SUPERVISOR].includes(ticketUserType)
     ) {
         recipients.push({ id: ticketUserId, type: ticketUserType });
     }
 
     if (
-        [UserType.GUARD, UserType.SITES].includes(senderType) &&
-        [UserType.GUARD, UserType.SITES].includes(ticketUserType)
+        [UserType.GUARD, UserType.SITE_SUPERVISOR].includes(senderType) &&
+        [UserType.GUARD, UserType.SITE_SUPERVISOR].includes(ticketUserType)
     ) {
         const ticketUser = await User.findOne({ _id: ticketUserId }, "companyId");
         const companyId = ticketUser?.companyId.toString();
@@ -1108,7 +1108,7 @@ async function approveTicket(req: Request, res: Response) {
         let assignmentRecipients: { id: string; type: number }[] = [];
         const defaultRoleId = findTicket.assignToRoleId?.toString();
 
-        if (findTicket.userType === UserType.SITES) {
+        if (findTicket.userType === UserType.SITE_SUPERVISOR) {
             const resolvedRoleId = assignToRoleId || defaultRoleId;
             if (!resolvedRoleId || !mongoose.Types.ObjectId.isValid(resolvedRoleId)) {
                 return throwError("support.assign_role_required", StatusCodes.BAD_REQUEST);
@@ -1685,7 +1685,7 @@ async function exportSupportTickets(req: Request, res: Response) {
         }));
 
         const owner = await User.findById(
-            req.user.userType === UserType.SITES ? req.user._id : companyId
+            req.user.userType === UserType.SITE_SUPERVISOR ? req.user._id : companyId
         )
             .select("name")
             .lean();

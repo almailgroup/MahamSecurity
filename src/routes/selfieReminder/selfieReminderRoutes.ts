@@ -50,7 +50,7 @@ const selfieReminderRoutesArray: RouteProps[] = [
     path: "/missed/export",
     handler: exportMissedSelfieReminders,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES]),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR]),
       supervisorMissedSelfiePermissionMiddleware,
     ],
   },
@@ -59,7 +59,7 @@ const selfieReminderRoutesArray: RouteProps[] = [
     path: "/missed",
     handler: listMissedSelfieReminders,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES]),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR]),
       supervisorMissedSelfiePermissionMiddleware,
     ],
   },

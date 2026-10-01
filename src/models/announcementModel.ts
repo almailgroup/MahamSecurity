@@ -3,7 +3,7 @@ import AppStatic from "../utils/common/AppStatic";
 import { UserType } from "../utils/enum";
 
 // targetType = UserType values: COMPANY=3, GUARD=5, SITES=8
-export const AnnouncementTargetTypeValues = [UserType.COMPANY, UserType.GUARD, UserType.SITES] as const;
+export const AnnouncementTargetTypeValues = [UserType.COMPANY, UserType.GUARD, UserType.SITE_SUPERVISOR] as const;
 export type AnnouncementTargetType = typeof AnnouncementTargetTypeValues[number];
 
 export interface ILanguage {

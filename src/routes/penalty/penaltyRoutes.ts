@@ -22,7 +22,7 @@ const penaltyRoutesArray: RouteProps[] = [
     handler: createPenalty,
     validation: validation("createPenaltyValidator"),
     middleware: [
-      JwtAuth([UserType.SITES, UserType.COMPANY_ROLE, UserType.COMPANY]),
+      JwtAuth([UserType.SITE_SUPERVISOR, UserType.COMPANY_ROLE, UserType.COMPANY]),
       checkUserPermissionMiddleware({
         [UserType.COMPANY_ROLE]: ["penalty_add"],
       }),
@@ -36,7 +36,7 @@ const penaltyRoutesArray: RouteProps[] = [
       JwtAuth([
         UserType.COMPANY,
         UserType.COMPANY_ROLE,
-        UserType.SITES,
+        UserType.SITE_SUPERVISOR,
         UserType.GUARD,
       ]),
       checkUserPermissionMiddleware({
@@ -52,7 +52,7 @@ const penaltyRoutesArray: RouteProps[] = [
       JwtAuth([
         UserType.COMPANY,
         UserType.COMPANY_ROLE,
-        UserType.SITES,
+        UserType.SITE_SUPERVISOR,
         UserType.GUARD,
       ]),
       checkUserPermissionMiddleware({
@@ -65,7 +65,7 @@ const penaltyRoutesArray: RouteProps[] = [
     path: "/salary-limit/:guardId",
     handler: getPenaltySalaryLimitByGuard,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES]),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR]),
       checkUserPermissionMiddleware(
         {
           [UserType.COMPANY_ROLE]: [
@@ -91,7 +91,7 @@ const penaltyRoutesArray: RouteProps[] = [
       JwtAuth([
         UserType.COMPANY,
         UserType.COMPANY_ROLE,
-        UserType.SITES,
+        UserType.SITE_SUPERVISOR,
         UserType.GUARD,
       ]),
       checkUserPermissionMiddleware({

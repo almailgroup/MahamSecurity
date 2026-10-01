@@ -121,7 +121,7 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
       match.rejectionActionType = AttendanceRejectionActionType.PENALTY_DEDUCTION;
     }
 
-    if (userType === UserType.SITES) {
+    if (userType === UserType.SITE_SUPERVISOR) {
       match.siteId = new mongoose.Types.ObjectId(String(userId));
     }
 
@@ -137,7 +137,7 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
       match.createdAt = createdAtFilter;
     }
 
-    const statusFilterBy = userType === UserType.SITES ? "site" : "company";
+    const statusFilterBy = userType === UserType.SITE_SUPERVISOR ? "site" : "company";
 
     const extraFilters: { siteStatus?: number; companyStatus?: number } = {};
 
@@ -148,14 +148,14 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
       extraFilters.siteStatus = siteStatusFilter;
     }
 
-    if (userType === UserType.SITES && companyStatusFilter != null) {
+    if (userType === UserType.SITE_SUPERVISOR && companyStatusFilter != null) {
       extraFilters.companyStatus = companyStatusFilter;
     }
 
     // Site "pending" = actionable for site: site pending AND company still pending.
     // If company already approved/rejected, do not count/list as site pending.
     if (
-      userType === UserType.SITES &&
+      userType === UserType.SITE_SUPERVISOR &&
       status === AttendanceApprovalStatus.PENDING &&
       extraFilters.companyStatus == null
     ) {
@@ -301,7 +301,7 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
       companyId: new mongoose.Types.ObjectId(String(companyId)),
       isDeleted: 0,
     };
-    if (userType === UserType.SITES) {
+    if (userType === UserType.SITE_SUPERVISOR) {
       match.siteId = new mongoose.Types.ObjectId(String(userId));
     }
 
@@ -587,7 +587,7 @@ const approveAttendanceApproval = async (req: Request, res: Response) => {
     const companyId = await getCompanyId(req);
     const { userType, _id: approverId } = req.user as UserPayload;
 
-    if (![UserType.SITES, UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
+    if (![UserType.SITE_SUPERVISOR, UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       return prepareErrorResponse(req, res, "attendance.Approval_not_allowed", StatusCodes.FORBIDDEN);
     }
 
@@ -610,12 +610,12 @@ const approveAttendanceApproval = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "attendance.Employee_inactive_or_deleted", StatusCodes.BAD_REQUEST);
     }
 
-    if (userType === UserType.SITES && approval.siteId.toString() !== approverId.toString()) {
+    if (userType === UserType.SITE_SUPERVISOR && approval.siteId.toString() !== approverId.toString()) {
       return prepareErrorResponse(req, res, "attendance.Approval_not_allowed", StatusCodes.FORBIDDEN);
     }
 
     const actorMeta = hydrateApprovalActorStatuses(approval);
-    if (userType === UserType.SITES && !canSiteActOnApproval(actorMeta)) {
+    if (userType === UserType.SITE_SUPERVISOR && !canSiteActOnApproval(actorMeta)) {
       return prepareErrorResponse(req, res, "attendance.Site_approval_locked", StatusCodes.FORBIDDEN);
     }
     if (isCompanySideAttendanceActor(userType) && !canCompanyActOnApproval(actorMeta)) {
@@ -626,7 +626,7 @@ const approveAttendanceApproval = async (req: Request, res: Response) => {
     const approverObjectId = new mongoose.Types.ObjectId(String(approverId));
     const previousCompanyStatus = actorMeta.companyStatus;
 
-    if (userType === UserType.SITES) {
+    if (userType === UserType.SITE_SUPERVISOR) {
       approval.siteStatus = AttendanceApprovalStatus.APPROVED;
       approval.siteApprovedBy = approverObjectId;
       approval.siteApprovedAt = now;
@@ -764,7 +764,7 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
       penaltyAmount,
     } = req.body;
 
-    if (![UserType.SITES, UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
+    if (![UserType.SITE_SUPERVISOR, UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       return prepareErrorResponse(req, res, "attendance.Approval_not_allowed", StatusCodes.FORBIDDEN);
     }
 
@@ -787,12 +787,12 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "attendance.Employee_inactive_or_deleted", StatusCodes.BAD_REQUEST);
     }
 
-    if (userType === UserType.SITES && approval.siteId.toString() !== approverId.toString()) {
+    if (userType === UserType.SITE_SUPERVISOR && approval.siteId.toString() !== approverId.toString()) {
       return prepareErrorResponse(req, res, "attendance.Approval_not_allowed", StatusCodes.FORBIDDEN);
     }
 
     const actorMeta = hydrateApprovalActorStatuses(approval);
-    if (userType === UserType.SITES && !canSiteActOnApproval(actorMeta)) {
+    if (userType === UserType.SITE_SUPERVISOR && !canSiteActOnApproval(actorMeta)) {
       return prepareErrorResponse(req, res, "attendance.Site_approval_locked", StatusCodes.FORBIDDEN);
     }
     if (isCompanySideAttendanceActor(userType) && !canCompanyActOnApproval(actorMeta)) {
@@ -828,7 +828,7 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
           : undefined,
     };
 
-    if (userType === UserType.SITES) {
+    if (userType === UserType.SITE_SUPERVISOR) {
       approval.siteStatus = AttendanceApprovalStatus.REJECTED;
       approval.siteApprovedBy = null;
       approval.siteApprovedAt = null;

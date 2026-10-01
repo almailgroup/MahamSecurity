@@ -36,7 +36,7 @@ export interface LeaveDecisionNotificationOptions {
 
 export interface SchedulingNotificationOptions {
     recipientId: string;
-    recipientType: number; // UserType.GUARD or UserType.SITES
+    recipientType: number; // UserType.GUARD or UserType.SITE_SUPERVISOR
     senderId: string;
     senderType: number;
     scheduling: any;

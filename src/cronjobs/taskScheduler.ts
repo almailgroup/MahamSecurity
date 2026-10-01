@@ -60,7 +60,7 @@ export async function isGuardUnavailableForTaskOnDate(
 
 // Function to create a new scheduled task
 export async function createScheduledTask(task: any, startDate: Date, endDate: Date) {
-  const isSiteTask = task.userType === UserType.SITES;
+  const isSiteTask = task.userType === UserType.SITE_SUPERVISOR;
   const assigneeId = isSiteTask ? task.siteId : task.guardId;
   const createdAt = new Date();
 
@@ -161,7 +161,7 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
   // Check for active schedules and notify site (only for guard tasks)
   // If the task is assigned directly to a site, no guard schedule validation/notification is required.
   //comented for if again notification flow change we will use this
-  /*if (task.userType !== UserType.SITES) {
+  /*if (task.userType !== UserType.SITE_SUPERVISOR) {
     const activeSchedules = await Scheduling.find({
       guardId: task.guardId,
       isDeleted: 0,
@@ -200,7 +200,7 @@ async function processCompanyTasks(companyUserId: mongoose.Types.ObjectId, timez
     // Fetch active and non-deleted company assignees (guards & sites) once
     const assigneeIds = await User.distinct("_id", {
       companyId: companyUserId,
-      userType: { $in: [UserType.GUARD, UserType.SITES] },
+      userType: { $in: [UserType.GUARD, UserType.SITE_SUPERVISOR] },
       isActive: 1,
       isDeleted: 0,
     });
@@ -234,7 +234,7 @@ async function processCompanyTasks(companyUserId: mongoose.Types.ObjectId, timez
       }
 
       // Guard tasks (UserType.GUARD) require a valid, active scheduling record to generate executions.
-      // Site tasks (UserType.SITES) do not depend on schedules and generate tasks directly.
+      // Site tasks (UserType.SITE_SUPERVISOR) do not depend on schedules and generate tasks directly.
       if (task.userType === UserType.GUARD) {
         if (!task.scheduleId) {
           console.log(`Task ${task._id} does not have a scheduleId, skipping.`);

@@ -34,7 +34,7 @@ export async function computeScheduledTaskDeadlineAt(
     options?.timezone || (await getCompanyAttendanceTimezone(String(companyId))) || "UTC";
   const taskUserType = Number(task.userType);
 
-  if (taskUserType === UserType.SITES) {
+  if (taskUserType === UserType.SITE_SUPERVISOR) {
     const taskDay = task.endDate || task.startDate;
     if (!taskDay) return null;
     return moment.tz(taskDay, timezone).endOf("day").toDate();

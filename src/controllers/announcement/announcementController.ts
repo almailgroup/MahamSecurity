@@ -80,7 +80,7 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
     // Resolve Company Id
     let companyId: Types.ObjectId | null = null;
 
-    const companyUsers = [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES, UserType.GUARD];
+    const companyUsers = [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR, UserType.GUARD];
 
     if (companyUsers.includes(userType)) {
       if (userType === UserType.COMPANY) {
@@ -369,7 +369,7 @@ export const getAnnouncementList = async (req: Request, res: Response) => {
           { createdByType: UserType.COMPANY, companyId: new Types.ObjectId(userId.toString()) },
         ];
 
-      } else if (userType === UserType.GUARD || userType === UserType.SITES) {
+      } else if (userType === UserType.GUARD || userType === UserType.SITE_SUPERVISOR) {
         // Guards and Sites
         query.targetType = userType;
         query.$or = [
@@ -452,7 +452,7 @@ export const getAnnouncementList = async (req: Request, res: Response) => {
       document: docsByAnnouncementId[item._id.toString()] || [],
       roleCodes:
         item.targetType === UserType.GUARD ||
-        item.targetType === UserType.SITES
+        item.targetType === UserType.SITE_SUPERVISOR
           ? []
           : (item.roleCodes || []).map(
             (code: string) => roleCodeMap[code] || code

@@ -1501,7 +1501,7 @@ async function recordAppliedManualAttendanceTimesRequest(params: {
   attendanceId: mongoose.Types.ObjectId;
 }): Promise<void> {
   const source =
-    params.actorUserType === UserType.SITES
+    params.actorUserType === UserType.SITE_SUPERVISOR
       ? ManualEntrySource.SITE_REQUEST
       : ManualEntrySource.COMPANY_DIRECT;
 
@@ -2059,7 +2059,7 @@ export async function submitSiteAttendanceDeleteRequest(params: {
     status: ManualEntryRequestStatus.PENDING,
     source: ManualEntrySource.SITE_REQUEST,
     requestedBy: params.requestedBy,
-    requestedByUserType: UserType.SITES,
+    requestedByUserType: UserType.SITE_SUPERVISOR,
     attendanceId: attendance._id,
   });
 
@@ -2283,7 +2283,7 @@ export async function submitSiteAttendanceEditRequest(params: {
     status: ManualEntryRequestStatus.PENDING,
     source: ManualEntrySource.SITE_REQUEST,
     requestedBy: params.requestedBy,
-    requestedByUserType: UserType.SITES,
+    requestedByUserType: UserType.SITE_SUPERVISOR,
     attendanceId: attendance._id,
   });
 

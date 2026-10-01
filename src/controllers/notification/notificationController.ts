@@ -174,7 +174,7 @@ export const sendNotification = async (data: any) => {
         .tz(findTaskScheduled.startDate, attendanceZone)
         .format("DD-MM-YYYY");
 
-      const assigneeName = findTaskScheduled?.userType === UserType.SITES
+      const assigneeName = findTaskScheduled?.userType === UserType.SITE_SUPERVISOR
         ? (findTaskScheduled?.siteId?.name || "the site")
         : (findTaskScheduled?.guardId?.name || "the guard");
 

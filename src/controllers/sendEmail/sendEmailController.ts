@@ -151,7 +151,7 @@ async function resolveSiteRecipients(req: Request, siteIds: string[] = []): Prom
   const sender = req.user as UserPayload;
   const senderObjectId = new mongoose.Types.ObjectId(String(sender._id));
   const query: Record<string, unknown> = {
-    userType: UserType.SITES,
+    userType: UserType.SITE_SUPERVISOR,
     isActive: 1,
     isDeleted: 0,
   };

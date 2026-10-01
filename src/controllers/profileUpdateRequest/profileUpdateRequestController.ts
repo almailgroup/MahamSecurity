@@ -438,7 +438,7 @@ export const getProfileUpdateRequests = async (req: Request, res: Response) => {
 
         if (userType === UserType.GUARD) {
             match.guardId = new Types.ObjectId(userId);
-        } else if (userType === UserType.SITES) {
+        } else if (userType === UserType.SITE_SUPERVISOR) {
             match.siteId = new Types.ObjectId(userId);
         } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
             const companyId = await getCompanyId(req);
@@ -568,7 +568,7 @@ export const getProfileUpdateRequestById = async (req: Request, res: Response) =
             if (String(reqGuardId) !== String(userId)) {
                 return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
             }
-        } else if (userType === UserType.SITES) {
+        } else if (userType === UserType.SITE_SUPERVISOR) {
             const reqSiteId = (request.siteId as any)?._id || request.siteId;
             if (String(reqSiteId) !== String(userId)) {
                 return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
@@ -613,7 +613,7 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
         const { _id: userId, userType } = req.user as UserPayload;
         const { action, rejectionReason } = req.body;
 
-        if (![UserType.SITES, UserType.COMPANY_ROLE, UserType.COMPANY].includes(userType)) {
+        if (![UserType.SITE_SUPERVISOR, UserType.COMPANY_ROLE, UserType.COMPANY].includes(userType)) {
             return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
         }
 
@@ -687,7 +687,7 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
         const now = new Date();
         const isEscalated = request.siteStatus === ProfileUpdateStatus.ESCALATED;
 
-        if (userType === UserType.SITES) {
+        if (userType === UserType.SITE_SUPERVISOR) {
             if (String(request.siteId) !== String(userId)) {
                 return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
             }

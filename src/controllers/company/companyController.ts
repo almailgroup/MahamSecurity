@@ -322,7 +322,7 @@ export const updateCompany = async (req: Request, res: Response) => {
             if (oldSiteLimit > packageExists.siteLimit) {
                 const excessSites = await User.find({
                     companyId: company._id,
-                    userType: UserType.SITES,
+                    userType: UserType.SITE_SUPERVISOR,
                     isActive: 1,
                     isDeleted: 0,
                 })

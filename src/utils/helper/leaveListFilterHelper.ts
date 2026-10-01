@@ -33,7 +33,7 @@ export const resolveLeaveListSiteFilterObjectId = async (
     !trimmed ||
     CLEARED_SITE_FILTER_VALUES.has(normalized) ||
     !Types.ObjectId.isValid(trimmed) ||
-    userType === UserType.SITES ||
+    userType === UserType.SITE_SUPERVISOR ||
     userType === UserType.GUARD
   ) {
     return null;
@@ -41,7 +41,7 @@ export const resolveLeaveListSiteFilterObjectId = async (
 
   const siteUser = await User.findOne({
     _id: new Types.ObjectId(trimmed),
-    userType: UserType.SITES,
+    userType: UserType.SITE_SUPERVISOR,
     companyId: new Types.ObjectId(String(companyId)),
     isDeleted: 0,
   })

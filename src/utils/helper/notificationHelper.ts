@@ -117,7 +117,7 @@ export type FcmBroadcastTopic =
 
 export function getBroadcastTopicForUserType(userType: number): FcmBroadcastTopic | null {
     if (userType === UserType.COMPANY) return FCM_BROADCAST_TOPICS.company;
-    if (userType === UserType.SITES) return FCM_BROADCAST_TOPICS.site;
+    if (userType === UserType.SITE_SUPERVISOR) return FCM_BROADCAST_TOPICS.site;
     if (userType === UserType.GUARD) return FCM_BROADCAST_TOPICS.guard;
     return null;
 }
@@ -704,7 +704,7 @@ export const sendLeaveNotifications = async ({
 
         const notifiedSiteIds = new Set<string>();
         const applyingSiteId =
-            createdByType === UserType.SITES && senderId ? String(senderId) : null;
+            createdByType === UserType.SITE_SUPERVISOR && senderId ? String(senderId) : null;
 
         for (const schedule of schedules) {
             const scheduleFrom = moment(schedule.fromDate).startOf("day").utc();
@@ -738,7 +738,7 @@ export const sendLeaveNotifications = async ({
                 ...baseNotification,
                 recipientId: guard._id,
             });
-        } else if (createdByType === UserType.SITES) {
+        } else if (createdByType === UserType.SITE_SUPERVISOR) {
             await sendNotification({
                 ...baseNotification,
                 recipientId: guard._id,
@@ -1214,8 +1214,8 @@ async function getAnnouncementRecipientIds({
                 .select("_id").lean();
             addIds(users.map((u) => u._id as mongoose.Types.ObjectId));
 
-        } else if (targetType === UserType.SITES) {
-            const users = await User.find({ userType: UserType.SITES, isDeleted: 0 })
+        } else if (targetType === UserType.SITE_SUPERVISOR) {
+            const users = await User.find({ userType: UserType.SITE_SUPERVISOR, isDeleted: 0 })
                 .select("_id").lean();
             addIds(users.map((u) => u._id as mongoose.Types.ObjectId));
 
@@ -1270,9 +1270,9 @@ async function getAnnouncementRecipientIds({
             }).select("_id").lean();
             addIds(users.map((u) => u._id as mongoose.Types.ObjectId));
 
-        } else if (targetType === UserType.SITES) {
+        } else if (targetType === UserType.SITE_SUPERVISOR) {
             const users = await User.find({
-                userType: UserType.SITES,
+                userType: UserType.SITE_SUPERVISOR,
                 companyId,
                 isDeleted: 0,
             }).select("_id").lean();

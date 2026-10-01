@@ -23,7 +23,7 @@ const schedulingRoutesArray: RouteProps[] = [
     path: "/scheduling-list",
     handler: schedulingController.getAllScheduling,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES]),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR]),
       checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["scheduling_list"] }),
     ],
   },
@@ -40,7 +40,7 @@ const schedulingRoutesArray: RouteProps[] = [
     method: "get",
     path: "/assigned-schedules",
     handler: schedulingController.getSchedules,
-    middleware: [JwtAuth([UserType.GUARD, UserType.SITES])],
+    middleware: [JwtAuth([UserType.GUARD, UserType.SITE_SUPERVISOR])],
   },
   {
     method: "get",

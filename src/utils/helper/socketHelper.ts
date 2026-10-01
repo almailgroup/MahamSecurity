@@ -182,7 +182,7 @@ export async function pushActiveSosAlerts(userId: string, socket: any) {
             let matchCondition: any = {};
             if (userType === UserType.COMPANY) {
                 matchCondition.companyId = new mongoose.Types.ObjectId(currentUser._id.toString());
-            } else if (userType === UserType.SITES) {
+            } else if (userType === UserType.SITE_SUPERVISOR) {
                 matchCondition.siteId = new mongoose.Types.ObjectId(currentUser._id.toString());
             } else if (userType === UserType.COMPANY_ROLE) {
                 matchCondition.companyId = new mongoose.Types.ObjectId(currentUser.companyId?.toString());

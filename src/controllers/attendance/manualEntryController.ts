@@ -154,7 +154,7 @@ const listManualEntryRequests = async (req: Request, res: Response) => {
       ];
     }
 
-    if (userType === UserType.SITES) {
+    if (userType === UserType.SITE_SUPERVISOR) {
       match.siteId = new mongoose.Types.ObjectId(String(userId));
     }
 
@@ -348,7 +348,7 @@ const getManualEntryRequestDetail = async (req: Request, res: Response) => {
       isDeleted: 0,
     };
 
-    if (userType === UserType.SITES) {
+    if (userType === UserType.SITE_SUPERVISOR) {
       match.siteId = new mongoose.Types.ObjectId(String(userId));
     }
 
@@ -418,7 +418,7 @@ const getManualEntryShiftContext = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "attendance.No_active_scheduling", StatusCodes.BAD_REQUEST);
     }
 
-    if (userType === UserType.SITES) {
+    if (userType === UserType.SITE_SUPERVISOR) {
       const siteId = resolveSchedulingSiteId(scheduling.siteId);
       if (siteId !== String(userId)) {
         return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
@@ -492,7 +492,7 @@ const submitManualEntryCreate = async (req: Request, res: Response) => {
       attendanceId: attendanceId || null,
     };
 
-    if (userType === UserType.SITES) {
+    if (userType === UserType.SITE_SUPERVISOR) {
       const request = await createManualEntryRequestRecord({
         ...sharedPayload,
         source: ManualEntrySource.SITE_REQUEST,
@@ -837,7 +837,7 @@ const submitManualEntryEdit = async (req: Request, res: Response) => {
     const { userType, _id: userId } = req.user as UserPayload;
     const reason = req.body?.reason as string | undefined;
 
-    if (userType !== UserType.SITES) {
+    if (userType !== UserType.SITE_SUPERVISOR) {
       return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
     }
 
@@ -942,7 +942,7 @@ const submitManualEntryDelete = async (req: Request, res: Response) => {
     const { userType, _id: userId } = req.user as UserPayload;
     const reason = req.body?.reason as string | undefined;
 
-    if (userType !== UserType.SITES) {
+    if (userType !== UserType.SITE_SUPERVISOR) {
       return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
     }
 
@@ -1060,7 +1060,7 @@ const cancelManualEntryRequest = async (req: Request, res: Response) => {
     const companyId = String(await getCompanyId(req));
     const { userType, _id: userId } = req.user as UserPayload;
 
-    if (userType !== UserType.SITES) {
+    if (userType !== UserType.SITE_SUPERVISOR) {
       return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
     }
 
@@ -1139,7 +1139,7 @@ const submitManualAttendanceTimes = async (req: Request, res: Response) => {
     const companyId = String(await getCompanyId(req));
     const { userType, _id: userId } = req.user as UserPayload;
 
-    if (![UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES].includes(userType)) {
+    if (![UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR].includes(userType)) {
       return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
     }
 

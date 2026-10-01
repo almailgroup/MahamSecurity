@@ -191,10 +191,10 @@ export const getComplainAssignmentRecipients = async (params: {
         }
     }
 
-    if (params.assignType === UserType.SITES && params.assignToSiteId) {
+    if (params.assignType === UserType.SITE_SUPERVISOR && params.assignToSiteId) {
         recipients.push({
             id: params.assignToSiteId.toString(),
-            type: UserType.SITES,
+            type: UserType.SITE_SUPERVISOR,
         });
     }
 
@@ -250,7 +250,7 @@ export const siteHasAccessToComplain = (
 ) => {
     const reviewStatus = complainDoc.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
     if (!POST_APPROVAL_COMPLAIN_REVIEW_STATUSES.includes(reviewStatus)) return false;
-    if (complainDoc.assignType !== UserType.SITES) return false;
+    if (complainDoc.assignType !== UserType.SITE_SUPERVISOR) return false;
     return complainDoc.assignToSiteId?.toString() === siteUserId;
 };
 
@@ -283,7 +283,7 @@ export const canUserReplyToComplain = async (
         return supervisorHasRoleAccessToComplain(complainDoc, viewer._id, viewer.roleId);
     }
 
-    if (viewer.userType === UserType.SITES) {
+    if (viewer.userType === UserType.SITE_SUPERVISOR) {
         return siteHasAccessToComplain(complainDoc, viewer._id);
     }
 
@@ -445,7 +445,7 @@ export const buildComplainAssignmentLookupStages = (): PipelineStage[] => [
                                     },
                                 },
                                 {
-                                    case: { $eq: ["$assignType", UserType.SITES] },
+                                    case: { $eq: ["$assignType", UserType.SITE_SUPERVISOR] },
                                     then: {
                                         $concat: [
                                             "Site: ",
@@ -570,7 +570,7 @@ export const applyComplainAssignment = async (params: {
         );
         updatePayload.assignToRoleId = assignToRoleId;
         updatePayload.assignToUserIds = assignToUserIds;
-    } else if (assignment.assignType === UserType.SITES) {
+    } else if (assignment.assignType === UserType.SITE_SUPERVISOR) {
         if (params.complainDoc.complainType === ComplainType.SITE) {
             throwError("complain.site_assignment_not_allowed", StatusCodes.BAD_REQUEST);
         }
@@ -580,7 +580,7 @@ export const applyComplainAssignment = async (params: {
         const site = await User.findOne({
             _id: assignment.assignToSiteId,
             companyId,
-            userType: UserType.SITES,
+            userType: UserType.SITE_SUPERVISOR,
             isDeleted: 0,
         }).select("_id");
         if (!site) {
@@ -598,8 +598,8 @@ export const applyComplainAssignment = async (params: {
     let actionAssign: ComplainAuditUserRef = { user: null, userType: null };
     if (assignment.assignType === UserType.COMPANY_ROLE && assignToRoleId) {
         actionAssign = { user: assignToRoleId, userType: UserType.COMPANY_ROLE };
-    } else if (assignment.assignType === UserType.SITES && assignToSiteId) {
-        actionAssign = { user: assignToSiteId, userType: UserType.SITES };
+    } else if (assignment.assignType === UserType.SITE_SUPERVISOR && assignToSiteId) {
+        actionAssign = { user: assignToSiteId, userType: UserType.SITE_SUPERVISOR };
     }
 
     const historyAction = params.isApprove

@@ -90,7 +90,7 @@ const buildComplainListMatch = async (req: Request) => {
 
     if (userType === UserType.GUARD) {
         matchStage.userId = new mongoose.Types.ObjectId(userId);
-    } else if (userType === UserType.SITES) {
+    } else if (userType === UserType.SITE_SUPERVISOR) {
         andConditions.push({
             $or: [
                 { userId: new mongoose.Types.ObjectId(userId) },
@@ -479,7 +479,7 @@ export const updateComplain = async (req: Request, res: Response) => {
             return await prepareErrorResponse(req, res, "complain.Complaint_not_found", StatusCodes.NOT_FOUND);
         }
 
-        if ([UserType.SITES, UserType.GUARD].includes(userType)) {
+        if ([UserType.SITE_SUPERVISOR, UserType.GUARD].includes(userType)) {
             if (existingComplain.userId.toString() !== userId.toString()) {
                 return await prepareErrorResponse(req, res, "complain.Unauthorized_to_update_complaint", StatusCodes.FORBIDDEN);
             }
@@ -591,7 +591,7 @@ export const deleteComplain = async (req: Request, res: Response) => {
             return await prepareErrorResponse(req, res, "complain.Complaint_not_found", StatusCodes.NOT_FOUND);
         }
 
-        if (![UserType.SITES, UserType.GUARD].includes(userType)) {
+        if (![UserType.SITE_SUPERVISOR, UserType.GUARD].includes(userType)) {
             return await prepareErrorResponse(req, res, "complain.Unauthorized_to_delete_complaint", StatusCodes.FORBIDDEN);
         }
         if (existingComplain.userId.toString() !== userId.toString()) {
@@ -733,7 +733,7 @@ export const getComplainOneDetails = async (req: Request, res: Response) => {
             if (existingComplain.userId.toString() !== userId.toString()) {
                 return await prepareErrorResponse(req, res, "complain.Unauthorized_to_view_complaint", StatusCodes.FORBIDDEN);
             }
-        } else if (userType === UserType.SITES) {
+        } else if (userType === UserType.SITE_SUPERVISOR) {
             const isCreator = existingComplain.userId.toString() === userId.toString();
             const isAssignee = siteHasAccessToComplain(existingComplain as any, userId.toString());
             if (!isCreator && !isAssignee) {
@@ -838,7 +838,7 @@ export const approveComplain = async (req: Request, res: Response) => {
 
         const resolvedAssignType = assignType ?? UserType.COMPANY_ROLE;
         let resolvedRoleId = Number(resolvedAssignType) === UserType.COMPANY_ROLE ? (assignTo || existingComplain.assignToRoleId?.toString()) : null;
-        let resolvedSiteId = Number(resolvedAssignType) === UserType.SITES ? assignTo : null;
+        let resolvedSiteId = Number(resolvedAssignType) === UserType.SITE_SUPERVISOR ? assignTo : null;
         const fromReviewStatus =
             existingComplain.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
 
@@ -863,7 +863,7 @@ export const approveComplain = async (req: Request, res: Response) => {
                 toReviewStatus: ComplainReviewStatus.APPROVED,
                 fromReviewStatus,
             });
-        } else if (Number(resolvedAssignType) === UserType.SITES) {
+        } else if (Number(resolvedAssignType) === UserType.SITE_SUPERVISOR) {
             if (!resolvedSiteId) {
                 const defaultSite = await getActiveSiteForGuard(existingComplain.userId.toString());
                 resolvedSiteId = defaultSite?._id;
@@ -875,7 +875,7 @@ export const approveComplain = async (req: Request, res: Response) => {
                 complainId,
                 complainDoc: existingComplain,
                 assignment: {
-                    assignType: UserType.SITES,
+                    assignType: UserType.SITE_SUPERVISOR,
                     assignToSiteId: resolvedSiteId,
                     assignmentNotes,
                 },
@@ -939,7 +939,7 @@ export const reassignComplain = async (req: Request, res: Response) => {
         }
 
         const resolvedAssignToRoleId = Number(assignType) === UserType.COMPANY_ROLE ? assignTo : undefined;
-        const resolvedAssignToSiteId = Number(assignType) === UserType.SITES ? assignTo : undefined;
+        const resolvedAssignToSiteId = Number(assignType) === UserType.SITE_SUPERVISOR ? assignTo : undefined;
 
         await assertComplainNotReassignedToCeoAgain(
             { userType, roleId: roleId?.toString(), userId: userId.toString() },
@@ -1189,7 +1189,7 @@ export const exportComplain = async (req: Request, res: Response) => {
         }));
 
         const owner = await User.findById(
-            req.user.userType === UserType.SITES ? req.user._id : companyId
+            req.user.userType === UserType.SITE_SUPERVISOR ? req.user._id : companyId
         )
             .select("name")
             .lean();
