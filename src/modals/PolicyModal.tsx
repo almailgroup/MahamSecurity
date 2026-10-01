@@ -238,7 +238,7 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
 
     const reverseTargetTypeMap: Record<number, string> = {
         [UserType.COMPANY]: "company",
-        [UserType.SITES]: "site",
+        [UserType.SITE_SUPERVISOR]: "site",
         [UserType.GUARD]: "guard",
     };
 
@@ -347,7 +347,7 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
 
                 const targetTypeMap: Record<string, number> = {
                     company: UserType.COMPANY,
-                    site: UserType.SITES,
+                    site: UserType.SITE_SUPERVISOR,
                     guard: UserType.GUARD,
                 };
 

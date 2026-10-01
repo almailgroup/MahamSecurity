@@ -88,7 +88,7 @@ const resolveNoteNameByType = (note: NoteItem, noteApiUserType: number): string 
     if (noteApiUserType === UserType.GUARD) {
         return note.guardName || note.userId?.name || "-";
     }
-    if (noteApiUserType === UserType.SITES) {
+    if (noteApiUserType === UserType.SITE_SUPERVISOR) {
         return note.siteName || note.userId?.name || "-";
     }
     if (noteApiUserType === UserType.COMPANY || noteApiUserType === UserType.COMPANY_ROLE) {
@@ -105,7 +105,7 @@ const resolveNoteNameLabel = (noteApiUserType: number, t: (key: string) => strin
     if (noteApiUserType === UserType.GUARD) {
         return t("notes.employee_name");
     }
-    if (noteApiUserType === UserType.SITES) {
+    if (noteApiUserType === UserType.SITE_SUPERVISOR) {
         return t("notes.site_name");
     }
     if (noteApiUserType === UserType.COMPANY || noteApiUserType === UserType.COMPANY_ROLE) {
@@ -254,7 +254,7 @@ const NoteViewModal = ({
 // ─── Main Component ────────────────────────────────────────────────────────────
 
 const getAddButtonLabelKey = (noteApiUserType: number): string => {
-    if (noteApiUserType === UserType.SITES) return "notes.add_site_note";
+    if (noteApiUserType === UserType.SITE_SUPERVISOR) return "notes.add_site_note";
     if (noteApiUserType === UserType.COMPANY) return "notes.add_company_note";
     if (noteApiUserType === UserType.ADMIN) return "notes.add_admin_note";
     return "notes.add_note";
@@ -271,8 +271,8 @@ const canAddNoteForList = (
         if ((userType === UserType.ADMIN) || (userType === UserType.SUB_ADMIN)) return true;
         return false;
     }
-    if (noteApiUserType === UserType.SITES) {
-        return userType === UserType.SITES;
+    if (noteApiUserType === UserType.SITE_SUPERVISOR) {
+        return userType === UserType.SITE_SUPERVISOR;
     }
     if (noteApiUserType === UserType.COMPANY) {
         if ((userType === UserType.COMPANY) || (userType === UserType.COMPANY_ROLE)) return true;
@@ -306,7 +306,7 @@ export default function NotesList({
     const webUser = params?.webUser || "";
     const detailLinkCompanyId = resolveCompanyIdForDetailLink(adminData);
     const isGuardNoteType = noteApiUserType === UserType.GUARD;
-    const isSiteNoteType = noteApiUserType === UserType.SITES;
+    const isSiteNoteType = noteApiUserType === UserType.SITE_SUPERVISOR;
 
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
@@ -321,7 +321,7 @@ export default function NotesList({
     const userId = adminData?._id || adminData?.id || "";
     const canAddNote = canAddNoteForList(adminData?.userType, noteApiUserType);
     const siteId =
-        noteApiUserType === UserType.SITES && adminData?.userType === UserType.SITES
+        noteApiUserType === UserType.SITE_SUPERVISOR && adminData?.userType === UserType.SITE_SUPERVISOR
             ? userId
             : undefined;
     const companyId =
@@ -403,7 +403,7 @@ export default function NotesList({
             ),
         },
         // Site login viewing site notes: site name is always the logged-in site — hide column.
-        ...(!(isSiteNoteType && adminData?.userType === UserType.SITES)
+        ...(!(isSiteNoteType && adminData?.userType === UserType.SITE_SUPERVISOR)
             ? [
                   {
                       accessorKey: "userId.name",

@@ -41,7 +41,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
     const [mobileChangeLoading, setMobileChangeLoading] = useState(false);
     const generalSchema = getAccountSchema(t);
     const siteSchema = getSiteAccountSchema(t);
-    const schema = adminData?.userType === UserType.SITES ? siteSchema : generalSchema;
+    const schema = adminData?.userType === UserType.SITE_SUPERVISOR ? siteSchema : generalSchema;
 
     const { data: profileData, isFetching: profileLoading } = useQuery(
         useMemo(() => ["adminProfile"], []),
@@ -303,7 +303,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                             </div>
                                         )}
                                     </div>
-                                    {([UserType.COMPANY, UserType.ADMIN, UserType.SITES].includes(adminData.userType) ||
+                                    {([UserType.COMPANY, UserType.ADMIN, UserType.SITE_SUPERVISOR].includes(adminData.userType) ||
                                         ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                             permissions.includes("admin_profile_update")) ||
                                         ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
@@ -327,7 +327,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                 </div>
                             </div>
 
-                            {adminData?.userType !== UserType.SITES && (
+                            {adminData?.userType !== UserType.SITE_SUPERVISOR && (
                                 <div>
                                     <Label className="text-sm text-foreground inline-block mb-1.5 font-normal">
                                         {t("general_module.name")}
@@ -351,7 +351,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                 </div>
                             )}
 
-                            {adminData?.userType === UserType.SITES && (
+                            {adminData?.userType === UserType.SITE_SUPERVISOR && (
                                 <div>
                                     <Label className="text-sm text-foreground inline-block mb-1.5 font-normal">
                                         {t("site.site_name")}
@@ -378,7 +378,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                 <div className="relative">
                                     <Mail className="text-primary absolute start-3 top-1/2 transform -translate-y-1/2 w-4 h-4" />
                                     <Input type="email" className="ps-10 pe-16" {...getFieldProps("email")} disabled={true} />
-                                    {([UserType.COMPANY, UserType.ADMIN, UserType.SITES].includes(adminData.userType) ||
+                                    {([UserType.COMPANY, UserType.ADMIN, UserType.SITE_SUPERVISOR].includes(adminData.userType) ||
                                         ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                             permissions.includes("admin_profile_update")) ||
                                         ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
@@ -412,7 +412,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                         }}
                                         disabled={true}
                                     />
-                                    {([UserType.COMPANY, UserType.ADMIN, UserType.SITES].includes(adminData.userType) ||
+                                    {([UserType.COMPANY, UserType.ADMIN, UserType.SITE_SUPERVISOR].includes(adminData.userType) ||
                                         ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                             permissions.includes("admin_profile_update")) ||
                                         ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
@@ -431,7 +431,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                 <ErrorMessage name="mobile" component="span" className="pt-1 text-red-600 text-sm" />
                             </div>
                         </div>
-                        {([UserType.COMPANY, UserType.ADMIN, UserType.SITES].includes(adminData.userType) ||
+                        {([UserType.COMPANY, UserType.ADMIN, UserType.SITE_SUPERVISOR].includes(adminData.userType) ||
                             ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                 permissions.includes("admin_profile_update")) ||
                             ([UserType.COMPANY_ROLE].includes(adminData.userType) &&

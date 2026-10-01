@@ -113,7 +113,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         },
         {
             enabled:
-                adminData?.userType !== UserType.SITES &&
+                adminData?.userType !== UserType.SITE_SUPERVISOR &&
                 (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")),
             refetchOnWindowFocus: false,
         }
@@ -146,7 +146,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         setFilterOption(siteStatusFromUrl || statusFromUrl || "all");
         if (companyStatusFromUrl) {
             setCompanyFilterOption(companyStatusFromUrl);
-        } else if (statusFromUrl && adminData.userType === UserType.SITES) {
+        } else if (statusFromUrl && adminData.userType === UserType.SITE_SUPERVISOR) {
             setCompanyFilterOption(statusFromUrl);
         }
     }, [
@@ -176,11 +176,11 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                         ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD")
                         : undefined,
                     leaveType:
-                        adminData?.userType === UserType.SITES
+                        adminData?.userType === UserType.SITE_SUPERVISOR
                             ? filterLeaveSite
                             : filterLeave,
                     siteId:
-                        adminData?.userType === UserType.SITES
+                        adminData?.userType === UserType.SITE_SUPERVISOR
                             ? undefined
                             : siteFilterId || undefined,
                     isAll: true,
@@ -312,7 +312,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             };
         },
         {
-            enabled: adminData?.userType !== UserType.SITES,
+            enabled: adminData?.userType !== UserType.SITE_SUPERVISOR,
             refetchOnWindowFocus: false,
             onSuccess: (data) => {
                 // Move setTotal to onSuccess callback
@@ -368,7 +368,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             return response; // Return the full response
         },
         {
-            enabled: adminData?.userType === UserType.SITES,
+            enabled: adminData?.userType === UserType.SITE_SUPERVISOR,
             refetchOnWindowFocus: false,
             onSuccess: (data) => {
                 // Move setTotal to onSuccess callback
@@ -397,7 +397,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     };
 
     const checkGuardStatus = (data: LeavePayload) => {
-        const guard = adminData?.userType === UserType.SITES ? (data as any).user : data.userId;
+        const guard = adminData?.userType === UserType.SITE_SUPERVISOR ? (data as any).user : data.userId;
         if (guard && (guard.isDeleted === 1 || guard.isActive === 2)) {
             Swal.fire({
                 title: t("common.warning") || "Warning",
@@ -504,7 +504,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
 
         if (confirmed.isConfirmed || approvalAttempted) {
             invalidateLeaveSidebarCounts();
-            if (adminData?.userType === UserType.SITES) {
+            if (adminData?.userType === UserType.SITE_SUPERVISOR) {
                 refetchSiteList();
             } else {
                 refetch();
@@ -542,7 +542,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
 
         if (confirmed.isConfirmed) {
             invalidateLeaveSidebarCounts();
-            if (adminData?.userType === UserType.SITES) {
+            if (adminData?.userType === UserType.SITE_SUPERVISOR) {
                 refetchSiteList();
             } else {
                 refetch();
@@ -554,7 +554,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         canCancelLeave(row, adminData?.userType, permissions, companyTimezone);
 
     const userNameColumn: ColumnDef<LeavePayload> =
-        adminData?.userType !== UserType.SITES
+        adminData?.userType !== UserType.SITE_SUPERVISOR
             ? {
                 accessorKey: "userId.name",
                 header: t("leave.user_name"),
@@ -681,7 +681,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         },
     ];
     // Add site name column after userNameColumn (only for non-SITES users)
-    if (adminData?.userType !== UserType.SITES) {
+    if (adminData?.userType !== UserType.SITE_SUPERVISOR) {
         columns.splice(2, 0, {
             id: "siteName",
             accessorKey: "siteName",
@@ -711,7 +711,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             },
         });
     }
-    const isSite = [UserType.SITES].includes(adminData.userType);
+    const isSite = [UserType.SITE_SUPERVISOR].includes(adminData.userType);
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
     const isSupervisorWithPermissions =
         [UserType.COMPANY_ROLE].includes(adminData.userType) &&
@@ -736,7 +736,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
 
                     return (
                         <div className="flex items-center gap-2">
-                            {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
+                            {([UserType.COMPANY, UserType.SITE_SUPERVISOR].includes(adminData.userType) ||
                                 ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                     permissions.includes("leave_view")) ||
                                 isGuard) && (
@@ -774,7 +774,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                             {canAct &&
                                 (([UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                     canCompanyActOnLeave(row.original)) ||
-                                    ([UserType.SITES].includes(adminData.userType) &&
+                                    ([UserType.SITE_SUPERVISOR].includes(adminData.userType) &&
                                         canSiteActOnLeave(row.original))) &&
                                 ([UserType.COMPANY].includes(adminData.userType) ||
                                     ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
@@ -833,8 +833,8 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 },
             });
     }
-    const isLoading = adminData?.userType === UserType.SITES ? isFetchingSiteData : isFetching;
-    const tableData = adminData?.userType === UserType.SITES ? listSiteData?.data || [] : listData?.data || [];
+    const isLoading = adminData?.userType === UserType.SITE_SUPERVISOR ? isFetchingSiteData : isFetching;
+    const tableData = adminData?.userType === UserType.SITE_SUPERVISOR ? listSiteData?.data || [] : listData?.data || [];
     return (
         <TooltipProvider>
             <>
@@ -887,7 +887,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                                 )}
 
                                 {/* Site filter — Company/Supervisor only */}
-                                {adminData?.userType !== UserType.SITES &&
+                                {adminData?.userType !== UserType.SITE_SUPERVISOR &&
                                     (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")) && (
                                         <Select
                                             value={siteFilterId}
@@ -915,7 +915,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
 
                                 {/* Legacy Paid/Unpaid/Comp/Floater leave type filter removed — use leave policy leave codes */}
                                 {/*
-                            {adminData?.userType !== UserType.SITES && (
+                            {adminData?.userType !== UserType.SITE_SUPERVISOR && (
                                 <Select
                                     value={filterLeave}
                                     onValueChange={(value) => {
@@ -938,7 +938,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                                 </Select>
                             )}
 
-                            {adminData?.userType === UserType.SITES && (
+                            {adminData?.userType === UserType.SITE_SUPERVISOR && (
                                 <Select
                                     value={filterLeaveSite}
                                     onValueChange={(value) => {
@@ -1005,7 +1005,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                                 </Button>
                             </>
                         )}
-                        {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
+                        {([UserType.COMPANY, UserType.SITE_SUPERVISOR].includes(adminData.userType) ||
                             ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("leave_add"))) && (
                                 <Button onClick={() => setOpenLeaveModal(true)}>{t("leave.apply_leave")}</Button>
                             )}

@@ -33,7 +33,7 @@ export function canListAttendanceApprovals(
   userType?: number,
   permissions: string[] = []
 ): boolean {
-  if (userType === UserType.COMPANY || userType === UserType.SITES) return true;
+  if (userType === UserType.COMPANY || userType === UserType.SITE_SUPERVISOR) return true;
   if (userType === UserType.COMPANY_ROLE) return permissions.includes("attendance_approval_list");
   return false;
 }
@@ -43,7 +43,7 @@ export function canAddAttendanceApprovals(
   userType?: number,
   permissions: string[] = []
 ): boolean {
-  if (userType === UserType.COMPANY || userType === UserType.SITES) return true;
+  if (userType === UserType.COMPANY || userType === UserType.SITE_SUPERVISOR) return true;
   if (userType === UserType.COMPANY_ROLE) return permissions.includes("attendance_approval_add");
   return false;
 }
@@ -53,7 +53,7 @@ export function canListManualEntries(
   userType?: number,
   permissions: string[] = []
 ): boolean {
-  if (userType === UserType.COMPANY || userType === UserType.SITES) return true;
+  if (userType === UserType.COMPANY || userType === UserType.SITE_SUPERVISOR) return true;
   if (userType === UserType.COMPANY_ROLE) return permissions.includes("manual_entry_list");
   return false;
 }
@@ -63,7 +63,7 @@ export function canAddManualEntries(
   userType?: number,
   permissions: string[] = []
 ): boolean {
-  if (userType === UserType.COMPANY || userType === UserType.SITES) return true;
+  if (userType === UserType.COMPANY || userType === UserType.SITE_SUPERVISOR) return true;
   if (userType === UserType.COMPANY_ROLE) return permissions.includes("manual_entry_add");
   return false;
 }
@@ -191,12 +191,12 @@ export function canDeleteAttendanceSession(
 
   const hasDeleteRole =
     userType === UserType.COMPANY ||
-    userType === UserType.SITES ||
+    userType === UserType.SITE_SUPERVISOR ||
     (userType === UserType.COMPANY_ROLE && supervisorHasAttendancePermission(permissions));
 
   if (!hasDeleteRole) return false;
   if (isToday) return false;
-  if (userType === UserType.SITES && isCompanyCreatedManualEntrySession(attendance)) return false;
+  if (userType === UserType.SITE_SUPERVISOR && isCompanyCreatedManualEntrySession(attendance)) return false;
   if (
     hasBlockingPendingManualEntry ??
     (hasPendingManualEntry === true)
@@ -228,13 +228,13 @@ export function canEditAttendanceSession(
 
   const hasEditRole =
     userType === UserType.COMPANY ||
-    userType === UserType.SITES ||
+    userType === UserType.SITE_SUPERVISOR ||
     (userType === UserType.COMPANY_ROLE && supervisorHasAttendancePermission(permissions));
 
   if (!hasEditRole) return false;
   if (isToday) return false;
   // Company-created manual sessions are not editable by site.
-  if (userType === UserType.SITES && isCompanyCreatedManualEntrySession(attendance)) {
+  if (userType === UserType.SITE_SUPERVISOR && isCompanyCreatedManualEntrySession(attendance)) {
     return false;
   }
   if (
@@ -252,7 +252,7 @@ export function canManualAttendanceUpsert(
   userType?: number,
   permissions: string[] = []
 ): boolean {
-  if (userType === UserType.COMPANY || userType === UserType.SITES) {
+  if (userType === UserType.COMPANY || userType === UserType.SITE_SUPERVISOR) {
     return true;
   }
   if (userType === UserType.COMPANY_ROLE) {

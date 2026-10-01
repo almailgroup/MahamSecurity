@@ -85,7 +85,7 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
          if (!isMatchingRoute) {
             return false;
          }
-         const isAdminUser = [UserType.SITES, UserType.COMPANY, UserType.ADMIN].includes(currentUserType);
+         const isAdminUser = [UserType.SITE_SUPERVISOR, UserType.COMPANY, UserType.ADMIN].includes(currentUserType);
          if (isAdminUser) {
             return routeItem?.userType.includes(currentUserType);
          }

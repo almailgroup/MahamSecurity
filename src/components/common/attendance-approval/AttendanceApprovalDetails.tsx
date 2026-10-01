@@ -83,7 +83,7 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
     const canApprove =
         !!approvalData &&
         canUserActOnApproval(approvalData, adminData?.userType) &&
-        (adminData?.userType === UserType.SITES ||
+        (adminData?.userType === UserType.SITE_SUPERVISOR ||
             canAddAttendanceApprovals(adminData?.userType, permissions));
 
     const checkGuardStatus = () => {

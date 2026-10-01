@@ -35,7 +35,7 @@ interface Props {
 }
 
 const ASSIGN_TYPE_ROLE = UserType.COMPANY_ROLE;
-const ASSIGN_TYPE_SITE = UserType.SITES;
+const ASSIGN_TYPE_SITE = UserType.SITE_SUPERVISOR;
 
 type RoleOption = { _id: string; roleName: string; hasSupportPermission?: boolean };
 
@@ -77,7 +77,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
     const [assignToUserIds, setAssignToUserIds] = useState<string[]>([]);
     const [defaultSite, setDefaultSite] = useState<{ _id: string; name: string } | null>(null);
     const [assignmentNotes, setAssignmentNotes] = useState("");
-    const isSiteTicket = ticket?.userType === UserType.SITES;
+    const isSiteTicket = ticket?.userType === UserType.SITE_SUPERVISOR;
     const isGuardTicket = ticket?.userType === UserType.GUARD;
 
     const { data: ticketDetailsResponse, isFetching: isLoadingTicket } = useQuery(

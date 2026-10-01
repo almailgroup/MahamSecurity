@@ -243,7 +243,7 @@ const PolicyCreateList = ({ t, lng }: { t: (key: string) => string; lng: string 
 
     const typeMap: Record<number | string, string> = {
         [UserType.COMPANY]: t("policy.target_company"),
-        [UserType.SITES]: t("policy.target_site"),
+        [UserType.SITE_SUPERVISOR]: t("policy.target_site"),
         [UserType.GUARD]: t("policy.target_guard"),
     };
 
@@ -392,7 +392,7 @@ const PolicyCreateList = ({ t, lng }: { t: (key: string) => string; lng: string 
                                     <SelectGroup>
                                         <SelectItem value="all">{t("policy.all")}</SelectItem>
                                         <SelectItem value={String(UserType.COMPANY)}>{t("policy.target_company")}</SelectItem>
-                                        <SelectItem value={String(UserType.SITES)}>{t("policy.target_site")}</SelectItem>
+                                        <SelectItem value={String(UserType.SITE_SUPERVISOR)}>{t("policy.target_site")}</SelectItem>
                                         <SelectItem value={String(UserType.GUARD)}>{t("policy.target_guard")}</SelectItem>
                                     </SelectGroup>
                                 </SelectContent>

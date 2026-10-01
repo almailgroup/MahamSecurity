@@ -415,7 +415,7 @@ export function resolveNotificationDescription(
             if (notification?.senderType === UserType.GUARD) {
                 return translateNotification("notification.profileUpdateRequestedGuard", { guard: senderName }, lng);
             }
-            if (notification?.senderType === UserType.SITES) {
+            if (notification?.senderType === UserType.SITE_SUPERVISOR) {
                 const guard = (notification?.guardDetails as { name?: string } | undefined)?.name || "Guard";
                 return translateNotification("notification.profileUpdateRequestedSite", { guard }, lng);
             }
@@ -538,7 +538,7 @@ export function resolveNotificationDescription(
 
         case NotificationType.LEAVE_APPLIED: {
             const totalDays = resolveLeaveTotalDays(notification);
-            if (Number(userType) === UserType.SITES) {
+            if (Number(userType) === UserType.SITE_SUPERVISOR) {
                 return translateNotification("notification.leaveApplied.site", { sender: senderName, days: totalDays }, lng);
             }
             return translateNotification("notification.leaveApplied.guard", { sender: senderName, days: totalDays }, lng);
@@ -547,7 +547,7 @@ export function resolveNotificationDescription(
         case NotificationType.LEAVE_APPLIED_ON_BEHALF: {
             const totalDays = resolveLeaveTotalDays(notification);
             const appliedForName = resolveLeaveGuardName(notification) || "a user";
-            const isSiteUser = Number(userType) === UserType.SITES;
+            const isSiteUser = Number(userType) === UserType.SITE_SUPERVISOR;
             const titleKey = isSiteUser
                 ? "notification.leaveOnBehalf.title.site"
                 : "notification.leaveOnBehalf.title.guard";

@@ -199,7 +199,7 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string; lng: string }
         }
     };
 
-    const isSiteLogin = adminData?.userType === UserType.SITES;
+    const isSiteLogin = adminData?.userType === UserType.SITE_SUPERVISOR;
 
     // Base columns without actions
     const columns: ColumnDef<guardType>[] = [
@@ -275,7 +275,7 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string; lng: string }
         },
     ];
 
-    const isCompany = [UserType.COMPANY, UserType.SITES].includes(adminData.userType);
+    const isCompany = [UserType.COMPANY, UserType.SITE_SUPERVISOR].includes(adminData.userType);
     const isSupervisorWithPermissions =
         [UserType.COMPANY_ROLE].includes(adminData.userType) &&
         (permissions.includes("instruction_update") ||
@@ -290,8 +290,8 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string; lng: string }
                 cell: ({ row }) => {
                     const data: any = row.original;
                     const siteStatus = data.site?.isActive;
-                    // Show only View button for UserType.SITES
-                    if (adminData.userType === UserType.SITES) {
+                    // Show only View button for UserType.SITE_SUPERVISOR
+                    if (adminData.userType === UserType.SITE_SUPERVISOR) {
                         return (
                             <TooltipProvider>
                                 <div className="flex items-center gap-2">
@@ -423,7 +423,7 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string; lng: string }
                 // }
 
                 headerActions={
-                    adminData?.userType !== UserType.SITES &&
+                    adminData?.userType !== UserType.SITE_SUPERVISOR &&
                         ([UserType.COMPANY].includes(adminData.userType) ||
                             (adminData.userType === UserType.COMPANY_ROLE && permissions.includes("instruction_add"))) ? (
                         <Button type="button" onClick={() => setInstructionModal(true)}>

@@ -95,8 +95,8 @@ export default function ManualEntryList({
     const companyTimezone = adminData?.attendanceTimezone ?? "";
     const companyId = resolveCompanyIdForDetailLink(adminData);
     const canApprove = canReviewManualEntries(adminData?.userType, permissions);
-    const canCancel = adminData?.userType === UserType.SITES;
-    const isSiteLogin = adminData?.userType === UserType.SITES;
+    const canCancel = adminData?.userType === UserType.SITE_SUPERVISOR;
+    const isSiteLogin = adminData?.userType === UserType.SITE_SUPERVISOR;
     const queryClient = useQueryClient();
 
     const handleSetCreatedStartDate = (date: Date | null) => {

@@ -140,7 +140,7 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
     },
     {
       enabled:
-        adminData?.userType !== UserType.SITES &&
+        adminData?.userType !== UserType.SITE_SUPERVISOR &&
         (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")),
       refetchOnWindowFocus: false,
     }
@@ -349,7 +349,7 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
                 <p>{t("general_module.view")}</p>
               </TooltipContent>
             </Tooltip>
-            {adminData?.userType !== UserType.SITES &&
+            {adminData?.userType !== UserType.SITE_SUPERVISOR &&
               ([UserType.COMPANY].includes(adminData?.userType) ||
                 ([UserType.COMPANY_ROLE].includes(adminData?.userType) &&
                   permissions.includes("visitor_delete"))) && (
@@ -391,7 +391,7 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
         loadingComponent={<Loading />}
         headerFilters={
           <>
-            {adminData?.userType !== UserType.SITES &&
+            {adminData?.userType !== UserType.SITE_SUPERVISOR &&
               (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")) && (
                 <Select
                   value={siteId}

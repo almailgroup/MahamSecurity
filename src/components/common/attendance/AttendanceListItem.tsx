@@ -1006,7 +1006,7 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
     hasPendingManualEntry,
   });
   const pendingManualEntryRequests = getPendingManualEntryRequests(attendanceData);
-  const canCancelPendingManualEntry = adminData.userType === UserType.SITES;
+  const canCancelPendingManualEntry = adminData.userType === UserType.SITE_SUPERVISOR;
   const actionablePendingApprovalRequests = collectUserActionablePendingApprovalRequests(
     attendanceData.attendances,
     adminData.userType
@@ -1449,7 +1449,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
 
   const handleDelete = async (data: any) => {
     setIsPopoverOpen(false);
-    const isSiteUser = adminData?.userType === UserType.SITES;
+    const isSiteUser = adminData?.userType === UserType.SITE_SUPERVISOR;
     const confirmed = await Swal.fire({
       title: t("attendance.delete_confirm_title"),
       text: isSiteUser

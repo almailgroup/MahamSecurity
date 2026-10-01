@@ -740,7 +740,7 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                                                                {/* Action Buttons */}
                                                                <TooltipProvider>
                                                                      {String(guard.status) === "1" &&
-                                                                        adminData?.userType !== UserType.SITES ? (
+                                                                        adminData?.userType !== UserType.SITE_SUPERVISOR ? (
                                                                         <div className="flex items-center gap-2">
                                                                            <Tooltip>
                                                                               <TooltipTrigger asChild>

@@ -123,7 +123,7 @@ export function canCompanyActOnLeave(row: Pick<LeavePayload, "siteStatus" | "com
 }
 
 export function canUserActOnLeave(row: LeavePayload, userType?: number) {
-    if (userType === UserType.SITES) {
+    if (userType === UserType.SITE_SUPERVISOR) {
         return canSiteActOnLeave(row);
     }
     if (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) {
@@ -165,7 +165,7 @@ export function canEditLeave(
     timezone?: string,
     permissions: string[] = []
 ) {
-    if (userType === UserType.SITES) {
+    if (userType === UserType.SITE_SUPERVISOR) {
         return canAdminEditLeave(row);
     }
     if (userType === UserType.COMPANY) {
@@ -209,7 +209,7 @@ export function getAppliedByTypeLabel(
         [UserType.COMPANY]: t("leave.applied_by_types.company"),
         [UserType.COMPANY_ROLE]: t("leave.applied_by_types.COMPANY_ROLE"),
         [UserType.GUARD]: t("leave.applied_by_types.guard"),
-        [UserType.SITES]: t("leave.applied_by_types.site"),
+        [UserType.SITE_SUPERVISOR]: t("leave.applied_by_types.site"),
     };
     return labels[appliedByType] ?? "-";
 }
@@ -223,7 +223,7 @@ export function getLeaveSiteApproverName(
     row: Pick<LeavePayload, "siteStatus" | "siteActionBy">
 ): string | null {
     if (
-        row.siteActionBy?.userType === UserType.SITES &&
+        row.siteActionBy?.userType === UserType.SITE_SUPERVISOR &&
         row.siteActionBy?.name &&
         row.siteStatus !== AttendanceApprovalStatus.PENDING
     ) {

@@ -174,7 +174,7 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
             return response.data || [];
         },
         {
-            enabled: adminData?.userType !== UserType.SITES,
+            enabled: adminData?.userType !== UserType.SITE_SUPERVISOR,
         }
     );
 
@@ -365,7 +365,7 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
             cell: ({ row }) => {
                 const data: any = row.original;
                 const guardStatus = data.guard?.isActive; // Get site status from nested site object
-                const isSiteAssignee = Number(data.userType) === UserType.SITES;
+                const isSiteAssignee = Number(data.userType) === UserType.SITE_SUPERVISOR;
 
                 return (
                     <div className="flex min-w-0 flex-col items-start gap-1">
@@ -397,7 +397,7 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
             header: t("task.assignee_type") || "Assignee Type",
             cell: ({ row }) => {
                 const userType = Number(row.original.userType);
-                return <div>{userType === UserType.SITES ? t("task.site") : t("task.guard")}</div>;
+                return <div>{userType === UserType.SITE_SUPERVISOR ? t("task.site") : t("task.guard")}</div>;
             }
         },
         {
@@ -532,7 +532,7 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
                             </Tooltip>
                             {row.original.status === TaskActiveStatus.ACTIVE && guardStatus === TaskActiveStatus.ACTIVE &&
                                 (!row.original.createdBy?._id || row.original.createdBy._id === adminData._id) &&
-                                ([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
+                                ([UserType.COMPANY, UserType.SITE_SUPERVISOR].includes(adminData.userType) ||
                                     ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                         permissions.includes("task_main_update"))) && (
                                     <>
@@ -556,7 +556,7 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
                                     </>
                                 )}
                             {(!row.original.createdBy?._id || row.original.createdBy._id === adminData._id) &&
-                                ([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
+                                ([UserType.COMPANY, UserType.SITE_SUPERVISOR].includes(adminData.userType) ||
                                     ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                         permissions.includes("task_main_delete"))) && (
                                     <>
@@ -578,7 +578,7 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
                                         )}
                                     </>
                                 )}
-                            {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
+                            {([UserType.COMPANY, UserType.SITE_SUPERVISOR].includes(adminData.userType) ||
                                 ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                     permissions.includes("task_scheduled_list"))) && (
                                     <Tooltip>
@@ -631,7 +631,7 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
                 loadingComponent={<Loading />}
                 headerFilters={
                     <>
-                        {adminData?.userType !== UserType.SITES && (
+                        {adminData?.userType !== UserType.SITE_SUPERVISOR && (
                             <Select
                                 value={filterUserType}
                                 onValueChange={(value) => {
@@ -645,14 +645,14 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
                                 <SelectContent>
                                     <SelectGroup>
                                         <SelectItem value="all">{t("common.all")}</SelectItem>
-                                        <SelectItem value={String(UserType.SITES)}>{t("task.site_task")}</SelectItem>
+                                        <SelectItem value={String(UserType.SITE_SUPERVISOR)}>{t("task.site_task")}</SelectItem>
                                         <SelectItem value={String(UserType.GUARD)}>{t("task.employee_task")}</SelectItem>
                                     </SelectGroup>
                                 </SelectContent>
                             </Select>
                         )}
 
-                        {adminData?.userType !== UserType.SITES && (
+                        {adminData?.userType !== UserType.SITE_SUPERVISOR && (
                             <Select
                                 value={filterSiteId}
                                 onValueChange={(value) => {
@@ -770,7 +770,7 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
                                 </Button>
                             </>
                         )}
-                        {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
+                        {([UserType.COMPANY, UserType.SITE_SUPERVISOR].includes(adminData.userType) ||
                             ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("task_main_add"))) && (
                                 <Button type="button" onClick={() => setTaskModal(true)}>
                                     <Plus className="mr-2 h-4 w-4" />

@@ -1,7 +1,7 @@
 import { AttendanceApprovalPayload } from "@/actions/attendanceApprovalAction";
 import { AttendanceApprovalStatus, UserType } from "@/actions/clientCommon";
 
-const isSiteUserType = (userType?: number) => userType === UserType.SITES;
+const isSiteUserType = (userType?: number) => userType === UserType.SITE_SUPERVISOR;
 
 const isCompanySideUserType = (userType?: number) =>
     userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE;
@@ -53,7 +53,7 @@ export function canCompanyActOnApproval(row: AttendanceApprovalPayload) {
 }
 
 export function canUserActOnApproval(row: AttendanceApprovalPayload, userType?: number) {
-    if (userType === UserType.SITES) {
+    if (userType === UserType.SITE_SUPERVISOR) {
         return canSiteActOnApproval(row);
     }
     if (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) {

@@ -6,7 +6,7 @@ export enum UserType {
     COMPANY = 3,
     COMPANY_ROLE = 4,
     GUARD = 5,
-    SITES = 8,
+    SITE_SUPERVISOR = 8,
 }
 
 export enum NotificationType {

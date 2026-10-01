@@ -13,7 +13,7 @@ export default function SiteNotesPage() {
 
     return (
         <ContentLayout title={t("notes.site_notes")}>
-            <NotesList t={t} lng={lng} noteApiUserType={UserType.SITES} />
+            <NotesList t={t} lng={lng} noteApiUserType={UserType.SITE_SUPERVISOR} />
         </ContentLayout>
     );
 }

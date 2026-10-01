@@ -59,7 +59,7 @@ const resolveFeedbackCreatedAt = (fb: FeedbackItem): string =>
 const resolveFeedbackNameByType = (fb: FeedbackItem, feedbackApiUserType: number): string => {
     const nameFromUser = fb.createdBy?.name || fb.userId?.name || "-";
     if (feedbackApiUserType === UserType.GUARD) return fb.guardName || nameFromUser;
-    if (feedbackApiUserType === UserType.SITES) return fb.siteName || nameFromUser;
+    if (feedbackApiUserType === UserType.SITE_SUPERVISOR) return fb.siteName || nameFromUser;
     if (feedbackApiUserType === UserType.COMPANY) return fb.companyName || nameFromUser;
     return nameFromUser;
 };
@@ -81,7 +81,7 @@ const resolveFeedbackTopic = (topic: number | undefined, t: any): string => {
 
 const resolveFeedbackNameLabel = (feedbackApiUserType: number, t: (key: string) => string): string => {
     if (feedbackApiUserType === UserType.GUARD) return t("notes.guard_name") || "Guard Name";
-    if (feedbackApiUserType === UserType.SITES) return t("notes.site_name") || "Site Name";
+    if (feedbackApiUserType === UserType.SITE_SUPERVISOR) return t("notes.site_name") || "Site Name";
     if (feedbackApiUserType === UserType.COMPANY) return t("notes.company_name") || "Company Name";
     return t("notes.employee_name");
 };

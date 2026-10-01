@@ -20,7 +20,7 @@ export default function IncidentReportsPage() {
 
     useEffect(() => {
         if (adminData == null) return;
-        if (adminData.userType !== UserType.SITES) {
+        if (adminData.userType !== UserType.SITE_SUPERVISOR) {
             router.replace(`/${lng}/${webUser}/incident-reports/site`);
         }
     }, [adminData, router, lng, webUser]);
@@ -33,7 +33,7 @@ export default function IncidentReportsPage() {
         );
     }
 
-    if (adminData.userType !== UserType.SITES) {
+    if (adminData.userType !== UserType.SITE_SUPERVISOR) {
         return null;
     }
 

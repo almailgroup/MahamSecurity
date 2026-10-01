@@ -278,7 +278,7 @@ const IncidentReportForm = ({
                         incidentReportId: editData._id,
                         companyId,
                         guardId: resolvedGuardId,
-                        createdByType: UserType.SITES,
+                        createdByType: UserType.SITE_SUPERVISOR,
                         createdById: userId,
                         subject: values.subject.trim(),
                         description: values.description.trim(),
@@ -331,7 +331,7 @@ const IncidentReportForm = ({
                 } else {
                     const payload: AddIncidentReportPayload = {
                         guardId: resolvedGuardId,
-                        createdByType: UserType.SITES,
+                        createdByType: UserType.SITE_SUPERVISOR,
                         createdById: userId,
                         subject: values.subject.trim(),
                         description: values.description.trim(),

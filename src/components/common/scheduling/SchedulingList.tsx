@@ -73,7 +73,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
         },
         {
             enabled:
-                adminData?.userType !== UserType.SITES &&
+                adminData?.userType !== UserType.SITE_SUPERVISOR &&
                 (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")),
             refetchOnWindowFocus: false,
         }
@@ -118,7 +118,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             return response.data;
         },
         {
-            enabled: adminData?.userType !== UserType.SITES,
+            enabled: adminData?.userType !== UserType.SITE_SUPERVISOR,
             refetchOnWindowFocus: false,
         }
     );
@@ -146,7 +146,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             return response.data;
         },
         {
-            enabled: adminData?.userType === UserType.SITES,
+            enabled: adminData?.userType === UserType.SITE_SUPERVISOR,
             refetchOnWindowFocus: false,
         }
     );
@@ -311,7 +311,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
         }
     };
 
-    const isSiteLogin = adminData?.userType === UserType.SITES;
+    const isSiteLogin = adminData?.userType === UserType.SITE_SUPERVISOR;
 
     // Define table columns
     const columns: ColumnDef<SchedulingPayload>[] = [
@@ -489,7 +489,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 const canUpdate = isCompany || (isSupervisor && permissions.includes("scheduling_update"));
 
                 // SITE user: read-only badge
-                if (adminData?.userType === UserType.SITES) {
+                if (adminData?.userType === UserType.SITE_SUPERVISOR) {
                     return (
                         <Badge variant={data?.isCancel === 1 ? "lightSuccess" : "lightDanger"}>
                             {data?.isCancel === 1 ? t("common.actived") : t("scheduling.cancelled")}
@@ -607,7 +607,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
         },
     ];
 
-    const isLoading = adminData?.userType === UserType.SITES ? isFetchingSiteData : isFetching;
+    const isLoading = adminData?.userType === UserType.SITE_SUPERVISOR ? isFetchingSiteData : isFetching;
 
     return (
         <>
@@ -615,7 +615,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 columns={columns}
                 // data={listData || []}
-                data={adminData?.userType === UserType.SITES ? listSchedulingData || [] : listData || []}
+                data={adminData?.userType === UserType.SITE_SUPERVISOR ? listSchedulingData || [] : listData || []}
                 totalCount={total}
                 currentPage={currentPage}
                 limit={limit}
@@ -667,7 +667,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                             </SelectContent>
                         </Select>
 
-                        {adminData?.userType !== UserType.SITES && (
+                        {adminData?.userType !== UserType.SITE_SUPERVISOR && (
                             <>
                                 {(adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")) && (
                                     <Select
@@ -721,7 +721,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                     </div>
                 }
                 headerActions={
-                    adminData?.userType !== UserType.SITES &&
+                    adminData?.userType !== UserType.SITE_SUPERVISOR &&
                         ([UserType.COMPANY].includes(adminData.userType) ||
                             (adminData.userType === UserType.COMPANY_ROLE && permissions.includes("scheduling_add"))) ? (
                         <Button type="button" onClick={() => setOpenModal(true)}>

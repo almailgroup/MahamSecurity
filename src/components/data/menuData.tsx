@@ -62,7 +62,7 @@ export function useMenuList(pathname: string): Group[] {
   const canFetchPendingApprovals = [
     UserType.COMPANY,
     UserType.COMPANY_ROLE,
-    UserType.SITES,
+    UserType.SITE_SUPERVISOR,
     UserType.ADMIN,
     UserType.SUB_ADMIN,
   ].includes(Number(adminData?.userType));
@@ -341,7 +341,7 @@ export function useMenuList(pathname: string): Group[] {
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("asset_category_list"));
   const cmpMissedSelfieList =
-    [UserType.COMPANY /*, UserType.SITES */].includes(adminData.userType) || // TODO: Uncomment SITES when site side is enabled
+    [UserType.COMPANY /*, UserType.SITE_SUPERVISOR */].includes(adminData.userType) || // TODO: Uncomment SITES when site side is enabled
     ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("missed_selfie_list"));
 
   return [
@@ -1576,7 +1576,7 @@ export function useMenuList(pathname: string): Group[] {
       : []),
 
     // For sites
-    ...(adminData?.userType === UserType.SITES
+    ...(adminData?.userType === UserType.SITE_SUPERVISOR
       ? [
         {
           groupLabel: "",

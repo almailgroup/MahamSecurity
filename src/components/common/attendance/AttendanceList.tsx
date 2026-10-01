@@ -250,7 +250,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     },
     {
       enabled:
-        adminData?.userType !== UserType.SITES &&
+        adminData?.userType !== UserType.SITE_SUPERVISOR &&
         (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")),
       refetchOnWindowFocus: false,
     }
@@ -594,7 +594,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 </Select>
               )}
 
-              {adminData?.userType !== UserType.SITES &&
+              {adminData?.userType !== UserType.SITE_SUPERVISOR &&
                 (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")) && (
                   <Select
                     value={siteId}

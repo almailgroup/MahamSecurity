@@ -52,7 +52,7 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
   const canAction = useMemo(() => {
     if (!editData || editData.status !== ProfileUpdateStatus.PENDING) return false;
 
-    if (adminData.userType === UserType.SITES) {
+    if (adminData.userType === UserType.SITE_SUPERVISOR) {
       return editData.siteStatus === ProfileUpdateStatus.PENDING;
     }
 

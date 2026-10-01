@@ -92,7 +92,7 @@ const GuardList = ({
     const isAuthReady = Boolean(adminData && typeof adminData === "object");
 
     const showSiteFilter =
-        userType !== UserType.SITES &&
+        userType !== UserType.SITE_SUPERVISOR &&
         (![UserType.ADMIN, UserType.SUB_ADMIN].includes(userType) || !!companyId);
 
     const { data: guardTypeOptions = [] } = useQuery(
@@ -120,7 +120,7 @@ const GuardList = ({
         {
             enabled:
                 isAuthReady &&
-                [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES].includes(
+                [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR].includes(
                     userType
                 ),
             staleTime: 0,
@@ -661,7 +661,7 @@ const GuardList = ({
                 );
 
                 // If user type is SITES, return just the badge
-                if (adminData?.userType === UserType.SITES) {
+                if (adminData?.userType === UserType.SITE_SUPERVISOR) {
                     return badgeElement;
                 }
 
@@ -683,7 +683,7 @@ const GuardList = ({
         },
     ];
 
-    const isSite = [UserType.SITES].includes(userType);
+    const isSite = [UserType.SITE_SUPERVISOR].includes(userType);
     const isAdmin = [UserType.ADMIN].includes(userType);
     const isSubAdminWithPermissions =
         [UserType.SUB_ADMIN].includes(userType) && permissions.includes("company_guard_view");
@@ -708,7 +708,7 @@ const GuardList = ({
                                         permissions.includes("company_guard_view")) ||
                                     [UserType.COMPANY].includes(userType) ||
                                     ([UserType.COMPANY_ROLE].includes(userType) && permissions.includes("employee_view")) ||
-                                    userType === UserType.SITES) && (
+                                    userType === UserType.SITE_SUPERVISOR) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Button
@@ -766,7 +766,7 @@ const GuardList = ({
                                         </Tooltip>
                                     )}
 
-                                {adminData?.userType !== UserType.SITES && (
+                                {adminData?.userType !== UserType.SITE_SUPERVISOR && (
                                     <>
                                         {!companyId && (
                                             <>

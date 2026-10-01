@@ -37,10 +37,10 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
   const { adminData } = useStore();
   const params = useParams() as { webUser?: string };
   const userType = Number(adminData?.userType);
-  const isSiteActor =
+  const isSiteActor = 
     typeof isSiteActorProp === "boolean"
       ? isSiteActorProp
-      : userType === UserType.SITES || params?.webUser === "site";
+      : userType === UserType.SITE_SUPERVISOR || params?.webUser === "site";
   const [companyTarget, setCompanyTarget] = useState<CompanyAssignTarget>("site");
   const assignToEmployee = isSiteActor || companyTarget === "employee";
   const assignToEmployeeRef = useRef(assignToEmployee);

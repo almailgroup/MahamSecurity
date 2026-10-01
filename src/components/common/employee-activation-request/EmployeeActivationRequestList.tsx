@@ -178,12 +178,12 @@ const EmployeeActivationRequestList = ({
         return t("employee_activation_request.pending");
     };
 
-    const isSite = adminData?.userType === UserType.SITES;
+    const isSite = adminData?.userType === UserType.SITE_SUPERVISOR;
 
     // COMPANY → always can approve/reject; SUPERVISOR → needs account_delete_req_approve_reject permission
     const canApproveReject =
         adminData?.userType === UserType.COMPANY ||
-        adminData?.userType === UserType.SITES ||
+        adminData?.userType === UserType.SITE_SUPERVISOR ||
         (adminData?.userType === UserType.COMPANY_ROLE && permissions.includes("account_delete_req_approve_reject"));
 
     const getAccountDeleteReason = (record: EmployeeActivationRequestPayload) => {

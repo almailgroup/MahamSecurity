@@ -89,7 +89,7 @@ const UserMenu = ({ }: userMenuProps) => {
     });
   };
 
-  const isSite = [UserType.SITES].includes(adminData.userType);
+  const isSite = [UserType.SITE_SUPERVISOR].includes(adminData.userType);
   const isCompany = [UserType.COMPANY].includes(adminData.userType);
   const isSupervisorWithPermissions =
     [UserType.COMPANY_ROLE].includes(adminData.userType) &&
@@ -111,7 +111,7 @@ const UserMenu = ({ }: userMenuProps) => {
     if (adminData.userType === UserType.SUB_ADMIN) return FeedbackCreatedByType.SUB_ADMIN;
     if (adminData.userType === UserType.COMPANY) return FeedbackCreatedByType.COMPANY;
     if (adminData.userType === UserType.COMPANY_ROLE) return FeedbackCreatedByType.COMPANY_ROLE;
-    if (adminData.userType === UserType.SITES) return FeedbackCreatedByType.SITE;
+    if (adminData.userType === UserType.SITE_SUPERVISOR) return FeedbackCreatedByType.SITE;
     return FeedbackCreatedByType.ADMIN;
   };
 

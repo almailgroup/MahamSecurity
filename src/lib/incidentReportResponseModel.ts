@@ -19,7 +19,7 @@ const resolveDocumentTypeCode = (mimeType?: string): number => {
 };
 
 const resolveIncidentReportCreatedByType = (reportType: IncidentReportType): number =>
-    reportType === IncidentReportType.GUARD ? UserType.GUARD : UserType.SITES;
+    reportType === IncidentReportType.GUARD ? UserType.GUARD : UserType.SITE_SUPERVISOR;
 
 export type IncidentReportResponseOwner = "site" | "company";
 
@@ -38,7 +38,7 @@ export const isSiteResponseOwner = (owner: IncidentReportResponseOwner): boolean
 
 export const resolveIncidentReportListContext = (adminData: any): IncidentReportListContext => {
     const userType = adminData?.userType;
-    const isSiteUser = userType === UserType.SITES;
+    const isSiteUser = userType === UserType.SITE_SUPERVISOR;
 
     if (isSiteUser) {
         return {

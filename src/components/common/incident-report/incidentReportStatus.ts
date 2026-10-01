@@ -174,7 +174,7 @@ export const isIncidentReportClosedByCompany = (report: IncidentReportPayload): 
     isIncidentReportClosed(report);
 
 export const resolveIncidentReportCreatedByType = (reportType: IncidentReportType): number =>
-    reportType === IncidentReportType.GUARD ? UserType.GUARD : UserType.SITES;
+    reportType === IncidentReportType.GUARD ? UserType.GUARD : UserType.SITE_SUPERVISOR;
 
 export const matchesIncidentReportType = (
     report: IncidentReportPayload,
@@ -186,7 +186,7 @@ export const matchesIncidentReportType = (
         return createdByType === UserType.GUARD;
     }
 
-    return createdByType === UserType.SITES;
+    return createdByType === UserType.SITE_SUPERVISOR;
 };
 
 export {
@@ -215,7 +215,7 @@ export const canEditSiteIncidentReport = ({
         return false;
     }
 
-    if (userType === UserType.SITES) {
+    if (userType === UserType.SITE_SUPERVISOR) {
         return canSiteUserMutateIncidentReport(report);
     }
 
@@ -243,7 +243,7 @@ export const canDeleteSiteIncidentReport = ({
         return false;
     }
 
-    if (userType === UserType.SITES) {
+    if (userType === UserType.SITE_SUPERVISOR) {
         return canSiteUserMutateIncidentReport(report);
     }
 
@@ -266,7 +266,7 @@ export const canViewIncidentReportList = ({
     userType?: number;
     permissions: string[];
 }): boolean => {
-    if (userType === UserType.COMPANY || userType === UserType.SITES) {
+    if (userType === UserType.COMPANY || userType === UserType.SITE_SUPERVISOR) {
         return true;
     }
     if (userType === UserType.COMPANY_ROLE) {
@@ -287,7 +287,7 @@ export const canAddEditIncidentReportResponse = ({
     userType?: number;
     permissions: string[];
 }): boolean => {
-    if (userType === UserType.COMPANY || userType === UserType.SITES) {
+    if (userType === UserType.COMPANY || userType === UserType.SITE_SUPERVISOR) {
         return true;
     }
     if (userType === UserType.COMPANY_ROLE) {

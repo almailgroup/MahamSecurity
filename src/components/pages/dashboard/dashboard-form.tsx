@@ -351,7 +351,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
   const router = useRouter();
   const isCompany = userType === UserType.COMPANY;
   const isSupervisor = userType === UserType.COMPANY_ROLE;
-  const isSite = userType === UserType.SITES;
+  const isSite = userType === UserType.SITE_SUPERVISOR;
 
   // Mirror sidebar menu permission gates so dashboard only shows allowed modules
   const moduleVisibility: DashboardModuleVisibility = {
@@ -428,7 +428,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
   );
 
   const canViewSosAlerts =
-    [UserType.ADMIN, UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
+    [UserType.ADMIN, UserType.COMPANY, UserType.SITE_SUPERVISOR].includes(adminData.userType) ||
     ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_sos_list")) ||
     ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("sos_list"));
 
@@ -471,7 +471,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     },
     {
       enabled:
-        [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES].includes(userType) &&
+        [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR].includes(userType) &&
         needsAttendanceSummary,
       refetchOnWindowFocus: false,
     }
@@ -687,7 +687,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 <GuardTable t={t} tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto" lng={lng} />
               )}
             </div>
-          ) : [UserType.SITES].includes(userType) ? (
+          ) : [UserType.SITE_SUPERVISOR].includes(userType) ? (
             <TaskTable t={t} lng={lng} />
           ) : null}
         </div>

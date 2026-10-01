@@ -102,7 +102,7 @@ export const hasCompanyTakenActionOnIncidentReport = (report: IncidentReportPayl
 };
 
 export const isSiteCreatedIncidentReport = (report: IncidentReportPayload): boolean =>
-    Number(report.createdByType) === UserType.SITES;
+    Number(report.createdByType) === UserType.SITE_SUPERVISOR;
 
 export const canSiteUserMutateIncidentReport = (report: IncidentReportPayload): boolean =>
     isSiteCreatedIncidentReport(report) && !hasCompanyTakenActionOnIncidentReport(report);

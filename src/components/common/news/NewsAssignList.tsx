@@ -174,7 +174,7 @@ const NewsAssignList = ({ t, lng }: { t: (key: string) => string; lng: string })
     const companyTimezone = adminData?.attendanceTimezone || "";
     const userType = adminData?.userType;
 
-    const isSite = userType === UserType.SITES;
+    const isSite = userType === UserType.SITE_SUPERVISOR;
     const isCompany = userType === UserType.COMPANY;
     const isSupervisor = userType === UserType.COMPANY_ROLE;
 

@@ -28,7 +28,7 @@ export default function DashboardClient() {
       return;
     }
 
-    if ([UserType.SITES, UserType.ADMIN, UserType.COMPANY].includes(userType)) {
+    if ([UserType.SITE_SUPERVISOR, UserType.ADMIN, UserType.COMPANY].includes(userType)) {
       setHideShow(true);
     } else if (
       (userType === UserType.SUB_ADMIN && permissions.includes("admin_dashboard")) ||
