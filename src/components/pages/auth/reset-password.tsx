@@ -57,7 +57,7 @@ const ResetPassword = () => {
         onSubmit: async (values) => {
             const payload: any = {
                 ...values,
-                loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 : webUser == "site" ? 8 : 0,
+                loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 : webUser == "site" ? 6 : 0,
             };
             try {
                 if (parsedForgotData?.type !== undefined && parsedForgotData?.type !== null) {

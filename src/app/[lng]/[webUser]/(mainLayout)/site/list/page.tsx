@@ -13,7 +13,7 @@ export default function SiteListpage({ }: Props) {
   const { t } = useTranslation(lng, "validations");
 
   return (
-    <ContentLayout title={t("site.sites")}>
+    <ContentLayout title={t("site.site_management")}>
       <SitesList t={t} lng={lng} />
     </ContentLayout>
   );

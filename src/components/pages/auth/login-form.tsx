@@ -73,7 +73,7 @@ const LoginForm = () => {
         deviceId: `${webUser.toUpperCase()}-${resultData?.visitorId}`,
         type: loginMethod === "email" ? 2 : 1,
         ...(loginMethod === "email" ? { email: values.email } : { mobile: values.mobile }),
-        loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 : webUser == "site" ? 8 : 0,
+        loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 : webUser == "site" ? 6 : 0,
       };
       setAuthPayload(payload);
       await loginApi(payload);

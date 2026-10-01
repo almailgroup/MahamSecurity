@@ -67,7 +67,7 @@ const OtpVerify = () => {
         onSubmit: async (values) => {
             const payload: any = {
                 ...values,
-                loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 : webUser == "site" ? 8 : 0,
+                loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 : webUser == "site" ? 6 : 0,
             };
             try {
                 if (parsedForgotData?.verifyType !== undefined && parsedForgotData?.verifyType !== null) {
@@ -108,7 +108,7 @@ const OtpVerify = () => {
             const response = await resendOtp({
                 preToken: token ?? "",
                 type: values.type,
-                loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 : webUser == "site" ? 8 : 0,
+                loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 : webUser == "site" ? 6 : 0,
             });
 
             const { message, data, error } = response;

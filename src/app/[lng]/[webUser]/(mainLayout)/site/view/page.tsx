@@ -13,7 +13,7 @@ export default function SiteViewpage({ }: Props) {
   const { t } = useTranslation(lng, "validations");
 
   return (
-    <ContentLayout title={t("site.sites")}>
+    <ContentLayout title={t("site.site_management")}>
       <ViewSite t={t} webUser={webUser} />
     </ContentLayout>
   );

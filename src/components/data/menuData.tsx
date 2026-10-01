@@ -745,7 +745,17 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("site/edit") ||
                 pathname.includes("site/view"),
               icon: <SitesIcon className="size-5" />,
-              submenus: [],
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/site/list`,
+                  label: t("site.site_management"),
+                  active:
+                    pathname.includes("site/list") ||
+                    pathname.includes("site/add") ||
+                    pathname.includes("site/edit") ||
+                    pathname.includes("site/view"),
+                },
+              ],
             },
           ],
         },

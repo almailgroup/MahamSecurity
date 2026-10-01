@@ -46,7 +46,7 @@ const ForgotPassword = () => {
                 const payload: any = {
                     type: forgotPasswordMethod === "email" ? 2 : 1,
                     ...(forgotPasswordMethod === "email" ? { email: values.email } : { mobile: values.mobile }),
-                    loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 : webUser == "site" ? 8 : 0,
+                    loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 : webUser == "site" ? 6 : 0,
                 };
                 await forgotPasswordApi(payload);
             } catch (error) {

@@ -564,6 +564,7 @@
   },
   "site": {
     "sites": "Sites",
+    "site_management": "Site Management",
     "add_site": "Add Site",
     "edit_site": "Edit Site",
     "site_list": "Site List",

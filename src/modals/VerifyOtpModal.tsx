@@ -97,7 +97,7 @@ const VerifyOtpModal: FC<VerifyOtpModalProps> = ({
          const response = await resendOtp({
             preToken: userAuthData?.token,
             type: userAuthData?.type,
-            loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 : webUser == "site" ? 8 : 0,
+            loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 : webUser == "site" ? 6 : 0,
          });
          const { message, data, error } = response;
          const errorStatus = data?.status;
@@ -126,7 +126,7 @@ const VerifyOtpModal: FC<VerifyOtpModalProps> = ({
          otp: Number(values.otp),
          token: userAuthData?.token,
          type: userAuthData?.type,
-         loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 : webUser == "site" ? 8 : 0,
+         loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 : webUser == "site" ? 6 : 0,
       };
 
       try {
