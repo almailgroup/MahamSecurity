@@ -80,7 +80,7 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
     // Resolve Company Id
     let companyId: Types.ObjectId | null = null;
 
-    const companyUsers = [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.GUARD, UserType.PATROLLING, UserType.MAINTENANCE,];
+    const companyUsers = [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.GUARD, UserType.MAINTENANCE,];
 
     if (companyUsers.includes(userType)) {
       if (userType === UserType.COMPANY) {

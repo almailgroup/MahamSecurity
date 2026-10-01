@@ -942,7 +942,7 @@ export const listIncidentReports = async (req: Request, res: Response) => {
         ];
 
         // Company-level access: only COMPANY can see all incidents .
-        // Supervisors, Guards, Patrolling Officers, Maintenance etc. must NOT get company-wide access.
+        // Supervisors, Guards Officers, Maintenance etc. must NOT get company-wide access.
         if (userType === UserType.COMPANY ) {
             const companyId = await getCompanyId(req);
             if (companyId) {

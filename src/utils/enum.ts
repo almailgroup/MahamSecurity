@@ -4,7 +4,6 @@ export enum UserType {
   COMPANY = 3,
   SUPERVISOR = 4,
   GUARD = 5,
-  PATROLLING = 6,
   MAINTENANCE = 7,
   SITES = 8,
 }

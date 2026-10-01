@@ -23,7 +23,7 @@ const packageRoutesArray: RouteProps[] = [
         path: "/get-package",
         handler: packageController.getPackage,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.SITES]),
             checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["package_list"] }),
         ],
     },

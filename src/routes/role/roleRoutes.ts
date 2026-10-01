@@ -25,7 +25,7 @@ const roleRoutesArray: RouteProps[] = [
         path: "/list",
         handler: roleController.listRole,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.SITES]),
             checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_role_list"], [UserType.SUPERVISOR]: ["supervisor_role_list"] }),
         ],
     },
@@ -33,7 +33,7 @@ const roleRoutesArray: RouteProps[] = [
         method: "get",
         path: "/details",
         handler: roleController.getRoleDetail,
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES])],
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.SITES])],
     },
     {
         method: "get",

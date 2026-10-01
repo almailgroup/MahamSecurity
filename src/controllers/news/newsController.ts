@@ -92,7 +92,6 @@ export const addOrUpdateNews = async (req: Request, res: Response) => {
       UserType.SUPERVISOR,
       UserType.SITES,
       UserType.GUARD,
-      UserType.PATROLLING,
       UserType.MAINTENANCE,
     ];
 
@@ -360,7 +359,7 @@ export const getNewsList = async (req: Request, res: Response) => {
       } else if (userType === UserType.COMPANY) {
         query.companyId = new Types.ObjectId(userId.toString());
       } else {
-        // Supervisor / Patrolling / Maintenance / Sites / Guard
+        // Supervisor / Maintenance / Sites / Guard
         // See all news created under their company
         query.companyId = loginUser.companyId ?? null;
       }
@@ -390,7 +389,7 @@ export const getNewsList = async (req: Request, res: Response) => {
         ];
 
       } else {
-        // Supervisor / Patrolling / Maintenance etc.
+        // Supervisor / Maintenance etc.
         query.targetType = UserType.COMPANY;
 
         const roleMatchConditions: any[] = [{ roleCodes: "all" }];
