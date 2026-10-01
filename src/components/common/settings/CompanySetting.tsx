@@ -526,7 +526,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                                 {t("general_module.logo")}
                                             </label>
                                             {([UserType.COMPANY].includes(adminData.userType) ||
-                                                ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                                ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                                     permissions.includes("company_setting_update"))) && (
                                                     <input type="file" id="upload-file" accept="image/*" onChange={handleImageChange} />
                                                 )}
@@ -550,7 +550,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                         </div>
                                     </div>
                                     {([UserType.COMPANY].includes(adminData.userType) ||
-                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                             permissions.includes("company_setting_update"))) && (
                                             <CardFooter className="p-0 xl:p-0 flex items-center justify-end">
                                                 <Button disabled={btnLoading} type="submit" className="min-w-28">

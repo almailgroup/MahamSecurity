@@ -215,7 +215,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
     const { permissions } = permissionProvider();
     const canEditLeaveType =
         userType === UserType.COMPANY ||
-        (userType === UserType.SUPERVISOR && permissions.includes("leave_policy_upsert"));
+        (userType === UserType.COMPANY_ROLE && permissions.includes("leave_policy_upsert"));
 
     const [editModalOpen, setEditModalOpen] = useState(false);
     const [editingLeaveType, setEditingLeaveType] = useState<LeaveTypeRecord | null>(null);
@@ -914,7 +914,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
 
                 const canUpdateStatus =
                     userType === UserType.COMPANY ||
-                    (userType === UserType.SUPERVISOR && permissions.includes("leave_policy_upsert"));
+                    (userType === UserType.COMPANY_ROLE && permissions.includes("leave_policy_upsert"));
 
                 return canUpdateStatus ? (
                     <button

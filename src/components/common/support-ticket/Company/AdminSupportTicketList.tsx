@@ -168,7 +168,7 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
         },
     ];
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
-    const isSupervisor = [UserType.SUPERVISOR].includes(adminData.userType);
+    const isSupervisor = [UserType.COMPANY_ROLE].includes(adminData.userType);
     {
         (isCompany || isSupervisor) &&
             columns.push({
@@ -274,7 +274,7 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                     </>
                 }
                 headerActions={
-                    [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType) && (
+                    [UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData.userType) && (
                         <Button type="button" onClick={() => setOpenModal(true)}>
                             <Plus className="mr-2 h-4 w-4" />
                             {t("ticket.ticket_create")}

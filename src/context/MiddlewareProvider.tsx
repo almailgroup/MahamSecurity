@@ -21,7 +21,7 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
 
    const userType = Number(adminData?.userType);
    const needsPermissionFetch = Boolean(
-      isAuthenticated && [UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(userType)
+      isAuthenticated && [UserType.SUB_ADMIN, UserType.COMPANY_ROLE].includes(userType)
    );
 
    const queryKey: [string] = useMemo(() => ["assignPermissionApi"], []);
@@ -108,7 +108,7 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
                }
                return routeItem?.userType.includes(currentUserType);
             }
-            if ([UserType.SUPERVISOR].includes(currentUserType)) {
+            if ([UserType.COMPANY_ROLE].includes(currentUserType)) {
                const companyPermissions =
                   routeItem?.permissionName?.find((item: any) => item.hasOwnProperty("company"))?.company || [];
                if (companyPermissions?.length) {

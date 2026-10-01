@@ -150,7 +150,7 @@ const FloaterLeaveContainer = ({ t, title, lng }: Props) => {
                 </CardContent>
                 <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
                   {([UserType.COMPANY].includes(adminData.userType) ||
-                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                       permissions.includes("leave_policy_upsert"))) && (
                       <Button
                         type="submit"
@@ -197,7 +197,7 @@ const FloaterLeaveContainer = ({ t, title, lng }: Props) => {
                 </CardContent>
                 <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
                   {([UserType.COMPANY].includes(adminData.userType) ||
-                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                       permissions.includes("leave_policy_upsert"))) && (
                       <Button
                         type="submit"
@@ -243,7 +243,7 @@ const FloaterLeaveContainer = ({ t, title, lng }: Props) => {
                 </CardContent>
                 <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
                   {([UserType.COMPANY].includes(adminData.userType) ||
-                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                       permissions.includes("leave_policy_upsert"))) && (
                       <Button
                         type="submit"
@@ -289,7 +289,7 @@ const FloaterLeaveContainer = ({ t, title, lng }: Props) => {
                 </CardContent>
                 <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
                   {([UserType.COMPANY].includes(adminData.userType) ||
-                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                       permissions.includes("leave_policy_upsert"))) && (
                       <Button
                         type="submit"

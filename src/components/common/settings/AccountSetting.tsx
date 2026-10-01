@@ -306,7 +306,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                     {([UserType.COMPANY, UserType.ADMIN, UserType.SITES].includes(adminData.userType) ||
                                         ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                             permissions.includes("admin_profile_update")) ||
-                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                             permissions.includes("company_profile_update"))) && (
                                             <div>
                                                 <label
@@ -381,7 +381,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                     {([UserType.COMPANY, UserType.ADMIN, UserType.SITES].includes(adminData.userType) ||
                                         ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                             permissions.includes("admin_profile_update")) ||
-                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                             permissions.includes("company_profile_update"))) && (
                                             <Button
                                                 variant="default"
@@ -415,7 +415,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                     {([UserType.COMPANY, UserType.ADMIN, UserType.SITES].includes(adminData.userType) ||
                                         ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                             permissions.includes("admin_profile_update")) ||
-                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                             permissions.includes("company_profile_update"))) && (
                                             <Button
                                                 variant="default"
@@ -434,7 +434,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                         {([UserType.COMPANY, UserType.ADMIN, UserType.SITES].includes(adminData.userType) ||
                             ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                 permissions.includes("admin_profile_update")) ||
-                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                            ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                 permissions.includes("company_profile_update"))) && (
                                 <CardFooter className="p-0 xl:p-0 flex items-center justify-end">
                                     <Button disabled={btnLoading} type="submit" className="min-w-28">

@@ -302,7 +302,7 @@ const SocketContextProvider = ({ children }: any) => {
          });
 
          chatClient.on("roleUpdated", function () {
-            if (isAuthenticated && [UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(adminData.userType)) {
+            if (isAuthenticated && [UserType.SUB_ADMIN, UserType.COMPANY_ROLE].includes(adminData.userType)) {
                (async () => {
                   const response = await assignPermissionList();
                   if (response?.data && response?.data?.length != 0) {

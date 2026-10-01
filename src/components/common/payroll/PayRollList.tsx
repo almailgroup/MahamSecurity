@@ -295,7 +295,7 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
     const isSite = [UserType.SITES].includes(adminData.userType);
     const isSupervisorWithPermissions =
-        [UserType.SUPERVISOR].includes(adminData.userType) &&
+        [UserType.COMPANY_ROLE].includes(adminData.userType) &&
         (permissions.includes("payroll_setting_update") ||
             permissions.includes("payroll_summary") ||
             permissions.includes("payroll_setting_list") ||
@@ -313,7 +313,7 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
                                     row.original?.guardDetails?.isDeleted !== 1) &&
                                     row.original?.hasValidWorkPeriod &&
                                     ([UserType.COMPANY].includes(adminData.userType) ||
-                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                             permissions.includes("payroll_setting_update"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
@@ -332,7 +332,7 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
                                     )}
 
                                 {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                         permissions.includes("payroll_setting_history_list"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
@@ -351,7 +351,7 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
                                     )}
 
                                 {([UserType.COMPANY].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                         permissions.includes("payroll_summary"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
@@ -414,14 +414,14 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
                 headerActions={
                     <div className="flex items-center gap-3">
                         {([UserType.COMPANY].includes(adminData.userType) ||
-                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                            ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                 permissions.includes("payroll_release"))) && (
                                 <Button type="button" onClick={() => router.push("run")}>
                                     {t("payroll.run_payroll")}
                                 </Button>
                             )}
                         {/* {([UserType.COMPANY].includes(adminData.userType) ||
-                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                            ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                 permissions.includes("payroll_setting_add"))) && (
                                 <Button type="button" onClick={() => router.push("add")}>
                                     <Plus className="mr-2 h-4 w-4" />

@@ -277,7 +277,7 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string; lng: string }
 
     const isCompany = [UserType.COMPANY, UserType.SITES].includes(adminData.userType);
     const isSupervisorWithPermissions =
-        [UserType.SUPERVISOR].includes(adminData.userType) &&
+        [UserType.COMPANY_ROLE].includes(adminData.userType) &&
         (permissions.includes("instruction_update") ||
             permissions.includes("instruction_delete") ||
             permissions.includes("instruction_list"));
@@ -333,7 +333,7 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string; lng: string }
 
                                 {siteStatus == 1 &&
                                     ([UserType.COMPANY].includes(adminData.userType) ||
-                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                             permissions.includes("instruction_update"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
@@ -352,7 +352,7 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string; lng: string }
                                     )}
 
                                 {([UserType.COMPANY].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                         permissions.includes("instruction_delete"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
@@ -425,7 +425,7 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string; lng: string }
                 headerActions={
                     adminData?.userType !== UserType.SITES &&
                         ([UserType.COMPANY].includes(adminData.userType) ||
-                            (adminData.userType === UserType.SUPERVISOR && permissions.includes("instruction_add"))) ? (
+                            (adminData.userType === UserType.COMPANY_ROLE && permissions.includes("instruction_add"))) ? (
                         <Button type="button" onClick={() => setInstructionModal(true)}>
                             <Plus className="mr-2 h-4 w-4" />
                             {t("instruction.add_instruction")}

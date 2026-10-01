@@ -265,7 +265,7 @@ const SitesList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
 
                 const canUpdateStatus =
                     [UserType.COMPANY].includes(adminData.userType) ||
-                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("site_update"));
+                    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("site_update"));
 
                 const badgeElement = (
                     <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
@@ -297,7 +297,7 @@ const SitesList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
 
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
     const isSupervisorWithPermissions =
-        [UserType.SUPERVISOR].includes(adminData.userType) &&
+        [UserType.COMPANY_ROLE].includes(adminData.userType) &&
         (permissions.includes("site_view") || permissions.includes("site_update") || permissions.includes("site_delete"));
     {
         (isAdmin || isSubAdmin || isSubAdminWithPermissions || isCompany || isSupervisorWithPermissions) &&
@@ -312,7 +312,7 @@ const SitesList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                                     ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                         permissions.includes("company_site_view")) ||
                                     [UserType.COMPANY].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                         permissions.includes("site_view"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
@@ -332,7 +332,7 @@ const SitesList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                                 
                                 {/* Change Password button - show for COMPANY and SUPERVISOR with permission */}
                                 {([UserType.COMPANY].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                         permissions.includes("supervisor_site_changes_password"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
@@ -353,7 +353,7 @@ const SitesList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                                 {!companyId && (
                                     <>
                                         {([UserType.COMPANY].includes(adminData.userType) ||
-                                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                            ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                                 permissions.includes("site_update"))) && (
                                                 <Tooltip>
                                                     <TooltipTrigger asChild>
@@ -372,7 +372,7 @@ const SitesList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                                             )}
 
                                         {([UserType.COMPANY].includes(adminData.userType) ||
-                                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                            ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                                 permissions.includes("site_delete"))) && (
                                                 <Tooltip>
                                                     <TooltipTrigger asChild>
@@ -445,7 +445,7 @@ const SitesList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                         </Button>
                     ) : (
                         ([UserType.COMPANY].includes(adminData.userType) ||
-                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("site_add"))) && (
+                            ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("site_add"))) && (
                             <Button type="button" onClick={() => router.push("add")}>
                                 <Plus className="mr-2 h-4 w-4" />
                                 {t("site.add_site")}

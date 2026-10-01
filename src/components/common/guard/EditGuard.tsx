@@ -162,7 +162,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const updateGuardSchema = updateGuardValidationSchema(t);
     const [isDataLoaded, setIsDataLoaded] = useState(false);
     const userType = Number(adminData?.userType);
-    const showSiteSelect = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType);
+    const showSiteSelect = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType);
     // Holds backend API errors independently from Formik's validation state.
     // These persist through blur/change re-validation and are only cleared on next submit.
     const backendErrorsRef = useRef<Record<string, string>>({});

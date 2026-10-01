@@ -184,7 +184,7 @@ const EmployeeActivationRequestList = ({
     const canApproveReject =
         adminData?.userType === UserType.COMPANY ||
         adminData?.userType === UserType.SITES ||
-        (adminData?.userType === UserType.SUPERVISOR && permissions.includes("account_delete_req_approve_reject"));
+        (adminData?.userType === UserType.COMPANY_ROLE && permissions.includes("account_delete_req_approve_reject"));
 
     const getAccountDeleteReason = (record: EmployeeActivationRequestPayload) => {
         const value = record.accountDeleteReason  || "";

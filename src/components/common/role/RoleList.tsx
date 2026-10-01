@@ -172,7 +172,7 @@ const RoleList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                 const canUpdateStatus =
                     [UserType.COMPANY].includes(adminData.userType) ||
                     ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_role_update")) ||
-                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("supervisor_role_update"));
+                    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("supervisor_role_update"));
                 return (
                     <button onClick={() => handleChangeStatus(data)} className="btn btn-link" disabled={!canUpdateStatus}>
                         <Badge variant={data?.status === 1 ? "lightSuccess" : "lightDanger"}>
@@ -186,7 +186,7 @@ const RoleList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
 
     const isCompany = [UserType.COMPANY, UserType.ADMIN].includes(adminData.userType);
     const isSupervisorWithPermissions =
-        [UserType.SUPERVISOR].includes(adminData.userType) &&
+        [UserType.COMPANY_ROLE].includes(adminData.userType) &&
         (permissions.includes("supervisor_role_delete") || permissions.includes("supervisor_role_update"));
     const isSubAdminWithPermissions =
         [UserType.SUB_ADMIN].includes(adminData.userType) &&
@@ -206,7 +206,7 @@ const RoleList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                                     ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                         permissions.includes("admin_role_update") &&
                                         row.original._id !== adminData.roleId) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                         permissions.includes("supervisor_role_update") &&
                                         row.original._id !== adminData.roleId)) && (
                                         <Tooltip>
@@ -229,7 +229,7 @@ const RoleList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                                     ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                         permissions.includes("admin_role_delete") &&
                                         row.original._id !== adminData.roleId) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                         permissions.includes("supervisor_role_delete") &&
                                         row.original._id !== adminData.roleId)) && (
                                         <Tooltip>
@@ -296,7 +296,7 @@ const RoleList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                     <>
                         {([/* UserType.COMPANY, */ UserType.ADMIN].includes(adminData.userType) ||
                             ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_role_add")) /* ||
-                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                            ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                 permissions.includes("supervisor_role_add")) */) && (
                                 <Button type="button" onClick={() => router.push("add")}>
                                     <Plus className="mr-2 h-4 w-4" />

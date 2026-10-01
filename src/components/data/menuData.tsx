@@ -61,7 +61,7 @@ export function useMenuList(pathname: string): Group[] {
 
   const canFetchPendingApprovals = [
     UserType.COMPANY,
-    UserType.SUPERVISOR,
+    UserType.COMPANY_ROLE,
     UserType.SITES,
     UserType.ADMIN,
     UserType.SUB_ADMIN,
@@ -181,12 +181,12 @@ export function useMenuList(pathname: string): Group[] {
 
   const cmpGuardTypeList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_type_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("employee_type_list"));
   const cmpGuardList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("employee_list"));
   const cmpNotesList =
-    [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType);
+    [UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData.userType);
   const adminNotesList =
     [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData.userType);
 
@@ -195,49 +195,49 @@ export function useMenuList(pathname: string): Group[] {
     ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("feedback_list"));
   const cmpEmployeeAvailabilityList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_availability_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("employee_availability_list"));
   const cmpSiteList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("site_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("site_list"));
   const cmpShiftingList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("shifting_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("shifting_list"));
   const cmpInstructionList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("instruction_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("instruction_list"));
   const cmpSchedulingList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("scheduling_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("scheduling_list"));
   const cmpLeavePolicyList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_policy_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("leave_policy_list"));
   const cmpCMSList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("company_cms_page_view"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("company_cms_page_view"));
   const cmpSendNotificationList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
       permissions.includes("company_send_notification_list"));
   const cmpSendEmailList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
       permissions.includes("company_send_email_list"));
   // News Assign is always visible for Company and all Supervisor roles
   const cmpNewsList =
-    [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType);
+    [UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData.userType);
   // News Create List is only visible when news_create_list permission is granted
   // Company owner always has Create News; Supervisor only if news_create_list is granted
   const cmpNewsManagementList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("news_create_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("news_create_list"));
 
   // Announcement: Assign is always visible for Company and all Supervisor roles
   const cmpAnnouncementList =
-    [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType);
+    [UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData.userType);
   // Announcement Create List is only visible when announcement_create_list permission is granted
   const cmpAnnouncementManagementList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("announcement_create_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("announcement_create_list"));
   const adminAnnouncementList =
     [UserType.ADMIN].includes(adminData.userType) ||
     ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_announcement_create_list"));
@@ -250,27 +250,27 @@ export function useMenuList(pathname: string): Group[] {
 
   // Policy: Assign is always visible for Company and all Supervisor roles
   const cmpPolicyList =
-    [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType);
+    [UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData.userType);
   // Policy Create List is only visible when policy_create_list permission is granted
   const cmpPolicyManagementList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
       (permissions.includes("policy_create_list") ||
        permissions.includes("policy_list") ||
        permissions.includes("policy_List")));
 
   const cmpLeaveList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("leave_list"));
   const cmpPayrollList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("payroll_setting_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("payroll_setting_list"));
   const cmpTaskList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("task_main_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("task_main_list"));
   const cmpSettingList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
       (
         // permissions.includes("availability_setting_view") || // temporarily disabled
         permissions.includes("holiday_setting_view") ||
@@ -280,31 +280,31 @@ export function useMenuList(pathname: string): Group[] {
       ));
   const cmpVisitorList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("visitor_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("visitor_list"));
   const cmpAttendanceList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("attendance_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("attendance_list"));
   const cmpAttendanceApprovalList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
       permissions.includes("attendance_approval_list"));
   const cmpManualEntryList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("manual_entry_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("manual_entry_list"));
   const cmpAttendanceMenu =
     cmpAttendanceList || cmpAttendanceApprovalList || cmpManualEntryList;
   const cmpComplainList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("complaint_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("complaint_list"));
   const cmpRolePermissionList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
       (permissions.includes("supervisor_role_list") || permissions.includes("supervisor_list")));
   const cmpSupportTicketAdmin =
-    [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType);
+    [UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData.userType);
   const cmpSupportTicketManaged =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
       permissions.includes("supervisor_support_ticket_list"));
   const cmpSupportTicketList = cmpSupportTicketAdmin || cmpSupportTicketManaged;
   const adminSosList =
@@ -317,32 +317,32 @@ export function useMenuList(pathname: string): Group[] {
   const adminMastersMenu = adminIncidentTypeList;
   const cmpSosList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("sos_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("sos_list"));
   const cmpProfileRequestList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("view_request_profile_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("view_request_profile_list"));
   const cmpEmployeeActivationRequestList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("account_delete_req_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("account_delete_req_list"));
   const cmpIncidentReportList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("incident_report_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("incident_report_list"));
   const cmpPenaltyList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("penalty_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("penalty_list"));
   const cmpPenaltyOptionList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
       permissions.includes("penalty_option_list"));
   const cmpAssetList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("asset_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("asset_list"));
   const cmpAssetCategoryList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("asset_category_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("asset_category_list"));
   const cmpMissedSelfieList =
     [UserType.COMPANY /*, UserType.SITES */].includes(adminData.userType) || // TODO: Uncomment SITES when site side is enabled
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("missed_selfie_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("missed_selfie_list"));
 
   return [
     {
@@ -1090,7 +1090,7 @@ export function useMenuList(pathname: string): Group[] {
       : []),
 
     ...(cmpMissedSelfieList &&
-      [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType)
+      [UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData.userType)
       ? [
         {
           groupLabel: "",
@@ -1211,7 +1211,7 @@ export function useMenuList(pathname: string): Group[] {
                   active: pathname.includes("notes/company"),
                 },
                 ...([UserType.COMPANY].includes(adminData.userType) ||
-                  ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_list_notes"))
+                  ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("employee_list_notes"))
                   ?[
                     {
                       href: `/${lng}/${webUser}/notes/site`,
@@ -1291,7 +1291,7 @@ export function useMenuList(pathname: string): Group[] {
               icon: <RolePermissionIcon className="size-5" />,
               submenus: [
                 ...([UserType.COMPANY].includes(adminData.userType) ||
-                  ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                  ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                     permissions.includes("supervisor_list"))
                   ? [
                     {
@@ -1302,7 +1302,7 @@ export function useMenuList(pathname: string): Group[] {
                   ]
                   : []),
                 ...([UserType.COMPANY].includes(adminData.userType) ||
-                  ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                  ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                     permissions.includes("supervisor_role_list"))
                   ? [
                     {
@@ -1536,7 +1536,7 @@ export function useMenuList(pathname: string): Group[] {
               icon: <SettingsIcon className="size-5" />,
               submenus: [
                 ...([UserType.COMPANY].includes(adminData.userType) ||
-                  ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                  ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                     permissions.includes("holiday_setting_view"))
                   ? [
                     {
@@ -1547,7 +1547,7 @@ export function useMenuList(pathname: string): Group[] {
                   ]
                   : []),
                 ...([UserType.COMPANY].includes(adminData.userType) ||
-                  ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                  ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                     permissions.includes("common_setting_view"))
                   ? [
                     {
@@ -1558,7 +1558,7 @@ export function useMenuList(pathname: string): Group[] {
                   ]
                   : []),
                 ...([UserType.COMPANY].includes(adminData.userType) ||
-                  ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                  ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                     permissions.includes("selfie_reminder_setting_view"))
                   ? [
                     {

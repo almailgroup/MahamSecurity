@@ -82,7 +82,7 @@ const AttendanceApprovalList = ({
     const { permissions } = permissionProvider();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
     const companyId = resolveCompanyIdForDetailLink(adminData);
-    const isCompanyView = [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData?.userType);
+    const isCompanyView = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData?.userType);
 
     const resolveSiteStatusFilter = () => {
         if (isCompanyView && siteFilterOption !== "all") return siteFilterOption;
@@ -436,7 +436,7 @@ const AttendanceApprovalList = ({
         },
     ];
 
-    const canViewList = [UserType.COMPANY, UserType.SITES, UserType.SUPERVISOR].includes(adminData?.userType);
+    const canViewList = [UserType.COMPANY, UserType.SITES, UserType.COMPANY_ROLE].includes(adminData?.userType);
 
     if (canViewList) {
         columns.push({

@@ -251,7 +251,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     {
       enabled:
         adminData?.userType !== UserType.SITES &&
-        (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")),
+        (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")),
       refetchOnWindowFocus: false,
     }
   );
@@ -263,7 +263,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
       return response?.data;
     },
     {
-      enabled: true && (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("employee_list")),
+      enabled: true && (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("employee_list")),
       refetchOnWindowFocus: false,
     }
   );
@@ -567,7 +567,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             <div className="overflow-x-auto overflow-y-visible p-px -m-px">
             <div className="flex w-full min-w-max items-center justify-between gap-4">
               <div className="flex items-center gap-2 shrink-0">
-              {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("employee_list")) && (
+              {(adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("employee_list")) && (
                 <Select
                   value={guardId}
                   onValueChange={(value) => {
@@ -595,7 +595,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
               )}
 
               {adminData?.userType !== UserType.SITES &&
-                (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
+                (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")) && (
                   <Select
                     value={siteId}
                     onValueChange={(value) => {

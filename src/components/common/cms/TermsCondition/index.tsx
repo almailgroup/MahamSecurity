@@ -148,7 +148,7 @@ const TermsAndConditionContainer = ({ t, title, lng }: Props) => {
                                     {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
                                         ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                             permissions.includes("admin_cms_update")) ||
-                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                             permissions.includes("company_cms_update"))) && (
                                             <Button
                                                 type="submit"
@@ -195,7 +195,7 @@ const TermsAndConditionContainer = ({ t, title, lng }: Props) => {
                                     {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
                                         ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                             permissions.includes("admin_cms_update")) ||
-                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                             permissions.includes("company_cms_update"))) && (
                                             <Button
                                                 type="submit"
@@ -241,7 +241,7 @@ const TermsAndConditionContainer = ({ t, title, lng }: Props) => {
                                     {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
                                         ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                             permissions.includes("admin_cms_update")) ||
-                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                             permissions.includes("company_cms_update"))) && (
                                             <Button
                                                 type="submit"
@@ -287,7 +287,7 @@ const TermsAndConditionContainer = ({ t, title, lng }: Props) => {
                                     {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
                                         ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                             permissions.includes("admin_cms_update")) ||
-                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                             permissions.includes("company_cms_update"))) && (
                                             <Button
                                                 type="submit"

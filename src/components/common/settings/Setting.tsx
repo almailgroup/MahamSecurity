@@ -44,7 +44,7 @@ const Setting = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 setActiveTab(firstAllowedTab.key);
             }
         }
-        if ([UserType.SUPERVISOR].includes(adminData.userType)) {
+        if ([UserType.COMPANY_ROLE].includes(adminData.userType)) {
             const profileAllowed = permissions.includes("company_profile_view");
             const passwordAllowed = permissions.includes("company_changes_password");
             const cmpAllowed = permissions.includes("company_setting_view");
@@ -78,7 +78,7 @@ const Setting = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                             {([UserType.COMPANY, UserType.ADMIN, UserType.SITES].includes(adminData.userType) ||
                                 ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                     permissions.includes("admin_profile_view")) ||
-                                ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                     permissions.includes("company_profile_view"))) && (
                                     <TabsTrigger className="w-full justify-center lg:justify-start px-0 sm:px-2" value="account">
                                         <span className="me-2">{t("general_module.user_profile")}</span>
@@ -87,7 +87,7 @@ const Setting = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                             {([UserType.COMPANY, UserType.ADMIN, UserType.SITES].includes(adminData.userType) ||
                                 ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                     permissions.includes("admin_changes_password")) ||
-                                ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                     permissions.includes("company_changes_password"))) && (
                                     <TabsTrigger className="w-full justify-center lg:justify-start px-0 sm:px-2" value="password">
                                         <span className="me-2">{t("general_module.change_password")}</span>
@@ -103,7 +103,7 @@ const Setting = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                     </TabsTrigger>
                                 )} */}
                             {([UserType.COMPANY].includes(adminData.userType) ||
-                                ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                     permissions.includes("company_setting_view"))) && (
                                     <TabsTrigger
                                         className="w-full justify-center lg:justify-start px-0 sm:px-2"

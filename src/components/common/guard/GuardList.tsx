@@ -120,7 +120,7 @@ const GuardList = ({
         {
             enabled:
                 isAuthReady &&
-                [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(
+                [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES].includes(
                     userType
                 ),
             staleTime: 0,
@@ -154,7 +154,7 @@ const GuardList = ({
             enabled:
                 isAuthReady &&
                 showSiteFilter &&
-                [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR].includes(userType),
+                [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType),
             staleTime: 60_000,
             refetchOnWindowFocus: false,
         }
@@ -171,7 +171,7 @@ const GuardList = ({
             } | null;
         },
         {
-            enabled: isAuthReady && [UserType.COMPANY, UserType.SUPERVISOR].includes(userType),
+            enabled: isAuthReady && [UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType),
             staleTime: 60_000,
             refetchOnWindowFocus: false,
         }
@@ -256,7 +256,7 @@ const GuardList = ({
     const showAddEmployeeButton =
         [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType) ||
         [UserType.COMPANY].includes(userType) ||
-        ([UserType.SUPERVISOR].includes(userType) && permissions.includes("employee_add"));
+        ([UserType.COMPANY_ROLE].includes(userType) && permissions.includes("employee_add"));
 
     // Handle search input
     const handleSearch = (value: string) => {
@@ -651,7 +651,7 @@ const GuardList = ({
 
                 const canUpdateStatus =
                     [UserType.COMPANY].includes(userType) ||
-                    ([UserType.SUPERVISOR].includes(userType) && permissions.includes("employee_update"));
+                    ([UserType.COMPANY_ROLE].includes(userType) && permissions.includes("employee_update"));
 
                 // Create the badge element that's used in both cases
                 const badgeElement = (
@@ -690,7 +690,7 @@ const GuardList = ({
 
     const isCompany = [UserType.COMPANY].includes(userType);
     const isSupervisorWithPermissions =
-        [UserType.SUPERVISOR].includes(userType) &&
+        [UserType.COMPANY_ROLE].includes(userType) &&
         (permissions.includes("employee_view") ||
             permissions.includes("employee_update") ||
             permissions.includes("employee_delete"));
@@ -707,7 +707,7 @@ const GuardList = ({
                                     ([UserType.SUB_ADMIN].includes(userType) &&
                                         permissions.includes("company_guard_view")) ||
                                     [UserType.COMPANY].includes(userType) ||
-                                    ([UserType.SUPERVISOR].includes(userType) && permissions.includes("employee_view")) ||
+                                    ([UserType.COMPANY_ROLE].includes(userType) && permissions.includes("employee_view")) ||
                                     userType === UserType.SITES) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
@@ -727,7 +727,7 @@ const GuardList = ({
 
                                 {isSelfieReminderEnabledForGuard(row.original) &&
                                     ([UserType.COMPANY].includes(userType) ||
-                                        ([UserType.SUPERVISOR].includes(userType) &&
+                                        ([UserType.COMPANY_ROLE].includes(userType) &&
                                             (permissions.includes("employee_view") ||
                                                 permissions.includes("attendance_list")))) && (
                                         <Tooltip>
@@ -748,7 +748,7 @@ const GuardList = ({
 
                                 {/* Change Password button - available for COMPANY and SUPERVISOR with permission */}
                                 {([UserType.COMPANY].includes(userType) ||
-                                    ([UserType.SUPERVISOR].includes(userType) &&
+                                    ([UserType.COMPANY_ROLE].includes(userType) &&
                                         permissions.includes("supervisor_employee_changes_password"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
@@ -771,7 +771,7 @@ const GuardList = ({
                                         {!companyId && (
                                             <>
                                                 {([UserType.COMPANY].includes(userType) ||
-                                                    ([UserType.SUPERVISOR].includes(userType) &&
+                                                    ([UserType.COMPANY_ROLE].includes(userType) &&
                                                         permissions.includes("employee_update"))) && (
                                                         <Tooltip>
                                                             <TooltipTrigger asChild>
@@ -790,7 +790,7 @@ const GuardList = ({
                                                     )}
 
                                                 {([UserType.COMPANY].includes(userType) ||
-                                                    ([UserType.SUPERVISOR].includes(userType) &&
+                                                    ([UserType.COMPANY_ROLE].includes(userType) &&
                                                         permissions.includes("employee_delete"))) && (
                                                         <Tooltip>
                                                             <TooltipTrigger asChild>
@@ -811,7 +811,7 @@ const GuardList = ({
                                                 {/* Manual Notification button - when isExpire filter is active OR guard has expired documents, and user has permission */}
                                                 {(isExpire || row.original.isDocumentExpired) &&
                                                     ([UserType.COMPANY].includes(userType) ||
-                                                        ([UserType.SUPERVISOR].includes(userType) &&
+                                                        ([UserType.COMPANY_ROLE].includes(userType) &&
                                                             permissions.includes("expire_document_notification"))) && (
                                                     <Tooltip>
                                                         <TooltipTrigger asChild>

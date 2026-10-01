@@ -181,7 +181,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     const [limit, setLimit] = useState(10);
     const addGuardSchema = addGuardValidationSchema(t);
     const userType = Number(adminData?.userType);
-    const showSiteSelect = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType);
+    const showSiteSelect = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType);
 
     const { data: attendanceSetting } = useQuery(
         useMemo(() => ["getAttendanceSettingV2ForAddGuard"], []),

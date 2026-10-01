@@ -26,7 +26,7 @@ export default function AnnouncementPage() {
         [UserType.ADMIN].includes(adminData?.userType) ||
         ([UserType.SUB_ADMIN].includes(adminData?.userType) && permissions.includes("admin_announcement_create_list")) ||
         [UserType.COMPANY].includes(adminData?.userType) ||
-        ([UserType.SUPERVISOR].includes(adminData?.userType) && permissions.includes("announcement_create_list"));
+        ([UserType.COMPANY_ROLE].includes(adminData?.userType) && permissions.includes("announcement_create_list"));
 
     return (
         <ContentLayout title={t("announcement.announcement_list")}>

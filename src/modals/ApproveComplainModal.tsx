@@ -39,7 +39,7 @@ interface Props {
     mode?: "approve" | "reassign";
 }
 
-const ASSIGN_TYPE_ROLE = UserType.SUPERVISOR;
+const ASSIGN_TYPE_ROLE = UserType.COMPANY_ROLE;
 const ASSIGN_TYPE_SITE = UserType.SITES;
 
 const extractApiErrorMessage = (error: unknown): string => {
@@ -171,7 +171,7 @@ const ApproveComplainModal: FC<Props> = ({
     );
     const isCeoSelfReassign = !!(
         isReassign &&
-        adminData?.userType === UserType.SUPERVISOR &&
+        adminData?.userType === UserType.COMPANY_ROLE &&
         needsRole &&
         selectedRoleId &&
         adminData?.roleId &&

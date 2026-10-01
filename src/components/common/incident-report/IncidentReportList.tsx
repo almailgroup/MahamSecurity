@@ -633,7 +633,7 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
         {
             enabled:
                 !!contextId &&
-                (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("employee_list")),
+                (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("employee_list")),
             refetchOnWindowFocus: false,
         }
     );
@@ -975,7 +975,7 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                             </Tooltip>
                             {!isSiteUser &&
                                 ([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY].includes(adminData?.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData?.userType) && permissions.includes("incident_report_assign"))) && (
+                                    ([UserType.COMPANY_ROLE].includes(adminData?.userType) && permissions.includes("incident_report_assign"))) && (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button
@@ -993,7 +993,7 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                             )}
                             {!isSiteUser &&
                                 ([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY].includes(adminData?.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData?.userType) && permissions.includes("incident_report_history"))) && (
+                                    ([UserType.COMPANY_ROLE].includes(adminData?.userType) && permissions.includes("incident_report_history"))) && (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button
@@ -1069,7 +1069,7 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
     ];
 
     const showGuardFilter =
-        adminData?.userType !== UserType.SUPERVISOR || permissions.includes("employee_list");
+        adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("employee_list");
 
     if (!contextId) {
         return (

@@ -4,22 +4,22 @@ export const routeArray = [
    {
       routeName: "/",
       permissionName: [],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/dashboard",
       permissionName: [],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/google_authenticator",
       permissionName: [],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/notification",
       permissionName: [],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/settings",
@@ -27,7 +27,7 @@ export const routeArray = [
          { admin: ["admin_profile_view", "admin_changes_password", "smtp_view"] },
          { company: ["company_setting_view", "company_profile_view", "company_changes_password"] },
       ],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
       differentMatch: true,
    },
    {
@@ -38,7 +38,7 @@ export const routeArray = [
    {
       routeName: "/guard/list",
       permissionName: [{ admin: ["company_list", "company_guard_list"] }, { company: ["employee_list"] }],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/guard/view",
@@ -46,12 +46,12 @@ export const routeArray = [
          { admin: ["company_list", "company_guard_view", "company_guard_list"] },
          { company: ["employee_list", "employee_view"] },
       ],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/site/list",
       permissionName: [{ admin: ["company_list", "company_site_list"] }, { company: ["site_list"] }],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/site/view",
@@ -59,7 +59,7 @@ export const routeArray = [
          { admin: ["company_list", "company_site_view", "company_site_list"] },
          { company: ["site_list", "site_view"] },
       ],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/package",
@@ -74,7 +74,7 @@ export const routeArray = [
    {
       routeName: "/role/list",
       permissionName: [{ admin: ["admin_role_list"] }, { company: ["supervisor_role_list"] }],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/role/add",
@@ -82,7 +82,7 @@ export const routeArray = [
          { admin: ["admin_role_list", "admin_role_add"] },
          { company: ["supervisor_role_list", "supervisor_role_add"] },
       ],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/role/edit",
@@ -90,7 +90,7 @@ export const routeArray = [
          { admin: ["admin_role_list", "admin_role_update"] },
          { company: ["supervisor_role_list", "supervisor_role_update"] },
       ],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/support-ticket",
@@ -102,12 +102,12 @@ export const routeArray = [
       permissionName: [
          { admin: ["admin_support_ticket_list", "admin_support_ticket_view_chat"] },
       ],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.GUARD],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES, UserType.GUARD],
    },
    {
       routeName: "/cms",
       permissionName: [{ admin: ["admin_cms_page_view"] }, { company: ["company_cms_page_view"] }],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/send-notification",
@@ -115,7 +115,7 @@ export const routeArray = [
          { admin: ["admin_send_notification_list"] },
          { company: ["company_send_notification_list"] },
       ],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/send-email",
@@ -123,7 +123,7 @@ export const routeArray = [
          { admin: ["admin_send_email_list"] },
          { company: ["company_send_email_list"] },
       ],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/news",
@@ -132,7 +132,7 @@ export const routeArray = [
          UserType.ADMIN,
          UserType.SUB_ADMIN,
          UserType.COMPANY,
-         UserType.SUPERVISOR,
+         UserType.COMPANY_ROLE,
          UserType.SITES,
          UserType.GUARD,
       ],
@@ -140,13 +140,13 @@ export const routeArray = [
    {
       routeName: "/news/create",
       permissionName: [{ admin: ["admin_news_create_list"] }, { company: ["news_create_list"] }],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE],
       differentMatch: true,
    },
    {
       routeName: "/news/assign",
       permissionName: [],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/announcement",
@@ -155,7 +155,7 @@ export const routeArray = [
          UserType.ADMIN,
          UserType.SUB_ADMIN,
          UserType.COMPANY,
-         UserType.SUPERVISOR,
+         UserType.COMPANY_ROLE,
          UserType.SITES,
          UserType.GUARD,
       ],
@@ -163,13 +163,13 @@ export const routeArray = [
    {
       routeName: "/announcement/create",
       permissionName: [{ admin: ["admin_announcement_create_list"] }, { company: ["announcement_create_list"] }],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE],
       differentMatch: true,
    },
    {
       routeName: "/announcement/assign",
       permissionName: [],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/policy",
@@ -178,7 +178,7 @@ export const routeArray = [
          UserType.ADMIN,
          UserType.SUB_ADMIN,
          UserType.COMPANY,
-         UserType.SUPERVISOR,
+         UserType.COMPANY_ROLE,
          UserType.SITES,
          UserType.GUARD,
       ],
@@ -189,93 +189,93 @@ export const routeArray = [
           { admin: ["admin_policy_create_list", "admin_policy_list", "admin_policy_List"] },
           { company: ["policy_create_list", "policy_list", "policy_List"] }
        ],
-       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE],
        differentMatch: true,
     },
    {
       routeName: "/policy/assign",
       permissionName: [],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/guard-type",
       permissionName: [{ company: ["employee_type_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/guard/add",
       permissionName: [{ company: ["employee_list", "employee_add"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/guard/edit",
       permissionName: [{ company: ["employee_list", "employee_update"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/site/add",
       permissionName: [{ company: ["site_add", "site_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/site/edit",
       permissionName: [{ company: ["site_update", "site_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/shifting",
       permissionName: [{ company: ["shifting_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/instruction",
       permissionName: [{ company: ["instruction_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/scheduling",
       permissionName: [{ company: ["scheduling_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/scheduling/employee-availability",
       permissionName: [{ company: ["employee_availability_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/leave-policy",
       permissionName: [{ company: ["leave_policy_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/leave-policy/list",
       permissionName: [{ company: ["leave_policy_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD],
    },
    {
       routeName: "/leave-policy/add",
       permissionName: [{ company: ["leave_policy_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/leave-policy/view",
       permissionName: [{ company: ["leave_policy_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD],
    },
    {
       routeName: "/leave",
       permissionName: [{ company: ["leave_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/leave/details",
       permissionName: [{ company: ["leave_list", "leave_view"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/payroll/list",
       permissionName: [{ company: ["payroll_setting_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/payroll/salary-history",
@@ -287,124 +287,124 @@ export const routeArray = [
          UserType.ADMIN,
          UserType.SUB_ADMIN,
          UserType.COMPANY,
-         UserType.SUPERVISOR,
+         UserType.COMPANY_ROLE,
          UserType.SITES,
       ],
    },
    {
       routeName: "/payroll/add",
       permissionName: [{ company: ["payroll_setting_list", "payroll_setting_add"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/payroll/edit",
       permissionName: [{ company: ["payroll_setting_list", "payroll_setting_update"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/payroll/payslip",
       permissionName: [{ company: ["payroll_setting_list", "payroll_summary"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/payroll/run",
       permissionName: [{ company: ["payroll_setting_list", "payroll_release"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/task",
       permissionName: [{ company: ["task_main_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/task-details",
       permissionName: [{ company: ["task_main_list", "task_scheduled_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    // {
    //    routeName: "/settings/availability-setting",
    //    permissionName: [{ company: ["availability_setting_view"] }],
-   //    userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   //    userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    // },
    {
       routeName: "/settings/holiday-setting",
       permissionName: [{ company: ["holiday_setting_view"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    // {
    //    routeName: "/settings/leave-setting",
    //    permissionName: [{ company: ["leave_setting_view"] }],
-   //    userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   //    userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    // },
    {
       routeName: "/visitor",
       permissionName: [{ company: ["visitor_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/attendance",
       permissionName: [{ company: ["attendance_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/attendance-approval",
       permissionName: [{ company: ["attendance_approval_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/attendance-approval/details",
       permissionName: [{ company: ["attendance_approval_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/manual-entry",
       permissionName: [{ company: ["manual_entry_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/manual-entry/details",
       permissionName: [{ company: ["manual_entry_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/complain",
       permissionName: [{ company: ["complaint_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/complain/site",
       permissionName: [{ company: ["complaint_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/complain/guard",
       permissionName: [{ company: ["complaint_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/complain/details",
       permissionName: [{ company: ["complaint_list", "complaint_view_details"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/supervisor/list",
       permissionName: [{ company: ["supervisor_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/support-ticket/admin",
       permissionName: [],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/support-ticket/guard",
       permissionName: [{ company: ["supervisor_support_ticket_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/support-ticket/site",
       permissionName: [{ company: ["supervisor_support_ticket_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/support-ticket/guards",
@@ -424,7 +424,7 @@ export const routeArray = [
    {
       routeName: "/settings/common-setting",
       permissionName: [{ company: ["common_setting_view"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/admin-setting",
@@ -434,32 +434,32 @@ export const routeArray = [
    {
       routeName: "/settings/selfie-reminder-setting",
       permissionName: [{ company: ["selfie_reminder_setting_view"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/sos",
       permissionName: [{ admin: ["admin_sos_list"] }, { company: ["sos_list"] }],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/notes",
       permissionName: [],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/notes/guard",
       permissionName: [{ admin: ["admin_employee_list_notes"] }, { company: ["employee_list_notes"] }],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/notes/site",
       permissionName: [{ admin: ["admin_employee_list_notes"] }, { company: ["employee_list_notes"] }],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/notes/company",
       permissionName: [{ admin: ["admin_employee_list_notes"] }],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/notes/admin",
@@ -469,12 +469,12 @@ export const routeArray = [
    {
       routeName: "/profile-update-requests",
       permissionName: [{ company: ["view_request_profile_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/employee-activation-requests",
       permissionName: [{ company: ["account_delete_req_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/incident-reports",
@@ -494,17 +494,17 @@ export const routeArray = [
    {
       routeName: "/incident-reports",
       permissionName: [{ company: ["incident_report_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/incident-reports/site",
       permissionName: [{ company: ["incident_report_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/incident-reports/guard",
       permissionName: [{ company: ["incident_report_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/incident-reports/types",
@@ -514,7 +514,7 @@ export const routeArray = [
    {
       routeName: "/penalty-options",
       permissionName: [{ company: ["penalty_option_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/feedbacks",
@@ -544,31 +544,31 @@ export const routeArray = [
    {
       routeName: "/penalties/list",
       permissionName: [{ company: ["penalty_list"] }],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/selfie-reminders/missed",
       permissionName: [{ company: ["missed_selfie_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/penalties/details",
       permissionName: [{ company: ["penalty_list", "penalty_view"] }],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/assets/list",
       permissionName: [{ company: ["asset_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/assets/details",
       permissionName: [{ company: ["asset_list", "asset_view"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES],
    },
    {
       routeName: "/assets/categories",
       permissionName: [{ company: ["asset_category_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
 ];

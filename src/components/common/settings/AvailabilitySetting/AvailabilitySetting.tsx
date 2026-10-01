@@ -28,7 +28,7 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
     const [availability, setAvailability] = useState<number[]>([]);
     const updatePermission =
         [UserType.COMPANY].includes(adminData.userType) ||
-        ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("availability_setting_update"));
+        ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("availability_setting_update"));
     const days = moment.weekdaysShort();
 
     const DAY_COLORS = [

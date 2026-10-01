@@ -70,7 +70,7 @@ const SendNotificationList = ({ t, lng }: { t: (key: string) => string; lng: str
     [UserType.ADMIN, UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUB_ADMIN].includes(adminData.userType) &&
       permissions.includes("admin_send_notification_add")) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
       permissions.includes("company_send_notification_add"));
 
   const {

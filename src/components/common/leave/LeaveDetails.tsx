@@ -279,12 +279,12 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                                     </Button>
                                 )}
                             {canUserActOnLeave(leaveData, adminData.userType) &&
-                                (([UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType) &&
+                                (([UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                     canCompanyActOnLeave(leaveData)) ||
                                     ([UserType.SITES].includes(adminData.userType) &&
                                         canSiteActOnLeave(leaveData))) &&
                                 ([UserType.COMPANY].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                         permissions.includes("leave_status_update")) ||
                                     [UserType.SITES].includes(adminData.userType)) && (
                                     <>

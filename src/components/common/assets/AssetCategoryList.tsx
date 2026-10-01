@@ -40,10 +40,10 @@ const AssetCategoryList = ({ t, lng }: Props) => {
 
   const canAdd =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("asset_category_add"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("asset_category_add"));
   const canUpdate =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("asset_category_update"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("asset_category_update"));
 
   const { data: listData, isFetching, refetch } = useQuery(
     ["assetCategoryList", searchText, currentPage, limit, statusFilter],

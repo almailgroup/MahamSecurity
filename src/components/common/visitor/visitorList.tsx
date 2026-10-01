@@ -141,7 +141,7 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
     {
       enabled:
         adminData?.userType !== UserType.SITES &&
-        (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")),
+        (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")),
       refetchOnWindowFocus: false,
     }
   );
@@ -153,7 +153,7 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
       return response?.data;
     },
     {
-      enabled: true && (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("employee_list")),
+      enabled: true && (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("employee_list")),
       refetchOnWindowFocus: false,
     }
   );
@@ -351,7 +351,7 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
             </Tooltip>
             {adminData?.userType !== UserType.SITES &&
               ([UserType.COMPANY].includes(adminData?.userType) ||
-                ([UserType.SUPERVISOR].includes(adminData?.userType) &&
+                ([UserType.COMPANY_ROLE].includes(adminData?.userType) &&
                   permissions.includes("visitor_delete"))) && (
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -392,7 +392,7 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
         headerFilters={
           <>
             {adminData?.userType !== UserType.SITES &&
-              (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
+              (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")) && (
                 <Select
                   value={siteId}
                   onValueChange={(value) => {
@@ -415,7 +415,7 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
                   </SelectContent>
                 </Select>
               )}
-            {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("employee_list")) && (
+            {(adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("employee_list")) && (
               <Select
                 value={guardId}
                 onValueChange={(value) => {

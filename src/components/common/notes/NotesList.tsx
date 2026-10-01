@@ -91,7 +91,7 @@ const resolveNoteNameByType = (note: NoteItem, noteApiUserType: number): string 
     if (noteApiUserType === UserType.SITES) {
         return note.siteName || note.userId?.name || "-";
     }
-    if (noteApiUserType === UserType.COMPANY || noteApiUserType === UserType.SUPERVISOR) {
+    if (noteApiUserType === UserType.COMPANY || noteApiUserType === UserType.COMPANY_ROLE) {
         return note.companyName || note.userId?.name || "-";
     }
     return resolveNoteName(note);
@@ -108,7 +108,7 @@ const resolveNoteNameLabel = (noteApiUserType: number, t: (key: string) => strin
     if (noteApiUserType === UserType.SITES) {
         return t("notes.site_name");
     }
-    if (noteApiUserType === UserType.COMPANY || noteApiUserType === UserType.SUPERVISOR) {
+    if (noteApiUserType === UserType.COMPANY || noteApiUserType === UserType.COMPANY_ROLE) {
         return t("general_module.name");
     }
     return t("notes.employee_name");
@@ -275,7 +275,7 @@ const canAddNoteForList = (
         return userType === UserType.SITES;
     }
     if (noteApiUserType === UserType.COMPANY) {
-        if ((userType === UserType.COMPANY) || (userType === UserType.SUPERVISOR)) return true;
+        if ((userType === UserType.COMPANY) || (userType === UserType.COMPANY_ROLE)) return true;
         return false;
     }
     return false;
@@ -326,7 +326,7 @@ export default function NotesList({
             : undefined;
     const companyId =
         noteApiUserType === UserType.COMPANY &&
-            (adminData?.userType === UserType.COMPANY || adminData?.userType === UserType.SUPERVISOR)
+            (adminData?.userType === UserType.COMPANY || adminData?.userType === UserType.COMPANY_ROLE)
             ? adminData?.companyId || adminData?.company?._id || userId
             : undefined;
 

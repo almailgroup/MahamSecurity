@@ -216,7 +216,7 @@ const SupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 const data: any = row.original;
                 const canUpdateStatus =
                     [UserType.COMPANY].includes(adminData.userType) ||
-                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("supervisor_update"));
+                    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("supervisor_update"));
                 return (
                     <button onClick={() => handleChangeStatus(data)} className="btn btn-link" disabled={!canUpdateStatus}>
                         <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
@@ -231,7 +231,7 @@ const SupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     const isSubAdmin = [UserType.SUB_ADMIN].includes(adminData.userType);
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
     const isSupervisorWithPermissions =
-        [UserType.SUPERVISOR].includes(adminData.userType) &&
+        [UserType.COMPANY_ROLE].includes(adminData.userType) &&
         (permissions.includes("supervisor_update") || permissions.includes("supervisor_delete") || permissions.includes("supervisor_changes_password"));
 
     {
@@ -244,7 +244,7 @@ const SupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
                                 {([UserType.ADMIN, UserType.COMPANY].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                         permissions.includes("supervisor_update")) ||
                                     ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                         permissions.includes("supervisor_update"))) && (
@@ -265,7 +265,7 @@ const SupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                     )}
                                 {/* Change Password button - show for COMPANY and SUPERVISOR with permission, but not for own account */}
                                 {([UserType.COMPANY].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                         row.original._id !== adminData._id &&
                                         permissions.includes("supervisor_supervisor_changes_password"))) && (
                                         <Tooltip>
@@ -284,7 +284,7 @@ const SupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                         </Tooltip>
                                     )}
                                 {([UserType.ADMIN, UserType.COMPANY].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                         permissions.includes("supervisor_delete")) ||
                                     ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                         permissions.includes("supervisor_delete"))) && (
@@ -352,7 +352,7 @@ const SupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 headerActions={
                     <>
                         {([UserType.COMPANY].includes(adminData.userType) ||
-                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                            ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                 permissions.includes("supervisor_add"))) && (
                                 <Button type="button" onClick={() => setOpenModal(true)}>
                                     <Plus className="mr-2 h-4 w-4" />

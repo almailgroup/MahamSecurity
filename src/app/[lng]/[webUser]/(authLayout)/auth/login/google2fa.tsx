@@ -86,7 +86,7 @@ export default function Google2fa({ authPayload }: Google2faProps) {
           });
           setAdminData(data?.data);
           setBtnLoading(false);
-          if ([UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(data?.data?.user?.userType)) {
+          if ([UserType.SUB_ADMIN, UserType.COMPANY_ROLE].includes(data?.data?.user?.userType)) {
             const response = await assignPermissionList();
             if (response?.data && response?.data?.length != 0) {
               setPermissions(response?.data);

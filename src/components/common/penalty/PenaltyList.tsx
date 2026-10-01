@@ -94,11 +94,11 @@ const PenaltyList = ({ t, lng }: Props) => {
     const canViewAttendance =
         userType === UserType.COMPANY ||
         userType === UserType.SITES ||
-        (userType === UserType.SUPERVISOR && permissions.includes("attendance_list"));
+        (userType === UserType.COMPANY_ROLE && permissions.includes("attendance_list"));
 
     // Company/supervisor review pending penalties & manual entries; site only acts on attendance approvals.
     const showCompanyReviewPendingCounts =
-        userType === UserType.COMPANY || userType === UserType.SUPERVISOR;
+        userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE;
 
     const [activeTab, setActiveTab] = useState("standard");
     const queryClient = useQueryClient();
@@ -193,7 +193,7 @@ const PenaltyList = ({ t, lng }: Props) => {
 
     const canFilterBySite =
         userType !== UserType.SITES &&
-        (userType !== UserType.SUPERVISOR || permissions.includes("site_list"));
+        (userType !== UserType.COMPANY_ROLE || permissions.includes("site_list"));
 
     const { data: siteData } = useQuery(
         useMemo(() => ["siteList"], []),
@@ -541,8 +541,8 @@ const PenaltyList = ({ t, lng }: Props) => {
                 header: t("general_module.action") || "Action",
                 cell: ({ row }) => {
                     const isPending = row.original.status === PenaltyStatus.PENDING || row.original.status === "PENDING";
-                    const canView = userType !== UserType.SUPERVISOR || permissions.includes("penalty_view");
-                    const canReview = userType === UserType.COMPANY || (userType === UserType.SUPERVISOR && permissions.includes("penalty_review"));
+                    const canView = userType !== UserType.COMPANY_ROLE || permissions.includes("penalty_view");
+                    const canReview = userType === UserType.COMPANY || (userType === UserType.COMPANY_ROLE && permissions.includes("penalty_review"));
 
                     return (
                         <TooltipProvider>
@@ -696,7 +696,7 @@ const PenaltyList = ({ t, lng }: Props) => {
                                     </>
                                 )}
                                 {([UserType.SITES, UserType.COMPANY].includes(userType) ||
-                                    (userType === UserType.SUPERVISOR && permissions.includes("penalty_add"))) && (
+                                    (userType === UserType.COMPANY_ROLE && permissions.includes("penalty_add"))) && (
                                     <Button
                                         onClick={() => setIsIssueModalOpen(true)}
                                         className="flex items-center gap-1.5"

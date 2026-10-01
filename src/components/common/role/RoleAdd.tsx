@@ -290,7 +290,7 @@ const RoleAdd = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                         {Object.entries(permissionData || {}).map(
                                             ([moduleName, permissions]: [string, Permission[]]) => {
                                                 // Filter out "Change Company Password" for Company and Supervisor users
-                                                const isCompanyOrSupervisor = [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType);
+                                                const isCompanyOrSupervisor = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData.userType);
                                                 
                                                 const filteredPermissions = permissions.filter((permission) => {
                                                     // Check if this is the "Change Company Password" permission
@@ -313,7 +313,7 @@ const RoleAdd = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                                         permission.showName === "ایڈمن پاس ورڈ تبدیل کریں";
                                                     
                                                     // Hide "Change Admin Password" for Company and Supervisor users
-                                                    if (isChangeAdminPassword && [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType)) {
+                                                    if (isChangeAdminPassword && [UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData.userType)) {
                                                         return false;
                                                     }
                                                     

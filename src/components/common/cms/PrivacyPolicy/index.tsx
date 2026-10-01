@@ -103,7 +103,7 @@ const PrivacyPolicyContainer = ({ t, lng }: Props) => {
                     <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4 py-2 xl:py-4 rtl:justify-end">
                         {/* <CardTitle>{title}</CardTitle> */}
                         {/* {([UserType.COMPANY].includes(adminData.userType) ||
-                                ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("cms_list"))) && ( */}
+                                ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("cms_list"))) && ( */}
                         <TabsList className="h-[unset] flex w-max gap-3 p-2 rtl:flex-row-reverse">
                             <TabsTrigger value="privacy-policy" className="dark:data-[state=active]:bg-primary">
                                 <span className="me-2">{t("cms.privacy_policy")}</span>
@@ -172,7 +172,7 @@ const PrivacyPolicyContainer = ({ t, lng }: Props) => {
                                                     {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
                                                         ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                                             permissions.includes("admin_cms_update")) ||
-                                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                                        ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                                             permissions.includes("company_cms_update"))) && (
                                                             <Button
                                                                 type="submit"
@@ -218,7 +218,7 @@ const PrivacyPolicyContainer = ({ t, lng }: Props) => {
                                                     {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
                                                         ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                                             permissions.includes("admin_cms_update")) ||
-                                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                                        ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                                             permissions.includes("company_cms_update"))) && (
                                                             <Button
                                                                 type="submit"
@@ -263,7 +263,7 @@ const PrivacyPolicyContainer = ({ t, lng }: Props) => {
                                                     {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
                                                         ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                                             permissions.includes("admin_cms_update")) ||
-                                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                                        ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                                             permissions.includes("company_cms_update"))) && (
                                                             <Button
                                                                 type="submit"
@@ -308,7 +308,7 @@ const PrivacyPolicyContainer = ({ t, lng }: Props) => {
                                                     {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
                                                         ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                                             permissions.includes("admin_cms_update")) ||
-                                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                                        ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                                             permissions.includes("company_cms_update"))) && (
                                                             <Button
                                                                 type="submit"

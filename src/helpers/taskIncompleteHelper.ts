@@ -27,7 +27,7 @@ export function canViewIncompleteStatus(
   if (viewer === UserType.GUARD) return false;
   return (
     viewer === UserType.COMPANY ||
-    viewer === UserType.SUPERVISOR ||
+    viewer === UserType.COMPANY_ROLE ||
     viewer === UserType.SUB_ADMIN ||
     viewer === UserType.SITES
   );
@@ -112,7 +112,7 @@ export function canAddPenaltyOnIncomplete(
 
   return (
     viewerUserType === UserType.COMPANY ||
-    viewerUserType === UserType.SUPERVISOR ||
+    viewerUserType === UserType.COMPANY_ROLE ||
     viewerUserType === UserType.SUB_ADMIN ||
     viewerUserType === UserType.SITES
   );
@@ -132,13 +132,13 @@ export function canAddTaskOnIncomplete(
   if (taskUserType === UserType.SITES) {
     return (
       viewerUserType === UserType.COMPANY ||
-      viewerUserType === UserType.SUPERVISOR ||
+      viewerUserType === UserType.COMPANY_ROLE ||
       viewerUserType === UserType.SUB_ADMIN
     );
   }
   return (
     viewerUserType === UserType.COMPANY ||
-    viewerUserType === UserType.SUPERVISOR ||
+    viewerUserType === UserType.COMPANY_ROLE ||
     viewerUserType === UserType.SUB_ADMIN ||
     viewerUserType === UserType.SITES
   );

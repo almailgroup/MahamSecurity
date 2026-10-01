@@ -14,7 +14,7 @@ export const canShowSupportTicketChat = (
         return true;
     }
 
-    if (viewerUserType === UserType.COMPANY || viewerUserType === UserType.SUPERVISOR) {
+    if (viewerUserType === UserType.COMPANY || viewerUserType === UserType.COMPANY_ROLE) {
         const reviewStatus = ticket.reviewStatus;
         if (reviewStatus === undefined || reviewStatus === null) return true;
         return reviewStatus !== PENDING_REVIEW_STATUS;

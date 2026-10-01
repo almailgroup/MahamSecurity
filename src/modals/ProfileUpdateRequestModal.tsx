@@ -56,8 +56,8 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
       return editData.siteStatus === ProfileUpdateStatus.PENDING;
     }
 
-    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType)) {
-      if (adminData.userType === UserType.SUPERVISOR && !permissions.includes("request_profile_status_action")) {
+    if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData.userType)) {
+      if (adminData.userType === UserType.COMPANY_ROLE && !permissions.includes("request_profile_status_action")) {
         return false;
       }
       const isSiteApproved = editData.siteStatus === ProfileUpdateStatus.APPROVED || editData.siteStatus === ProfileUpdateStatus.ESCALATED;

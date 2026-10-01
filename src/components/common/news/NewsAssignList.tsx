@@ -176,7 +176,7 @@ const NewsAssignList = ({ t, lng }: { t: (key: string) => string; lng: string })
 
     const isSite = userType === UserType.SITES;
     const isCompany = userType === UserType.COMPANY;
-    const isSupervisor = userType === UserType.SUPERVISOR;
+    const isSupervisor = userType === UserType.COMPANY_ROLE;
 
 
 

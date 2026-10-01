@@ -72,7 +72,7 @@ const MissedSelfieList = ({
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const tz = adminData?.attendanceTimezone || moment.tz.guess();
 
-  const showSiteFilter = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType);
+  const showSiteFilter = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType);
 
   const formattedFromDate = startDate
     ? formatDateInTimezone(startDate, tz, "YYYY-MM-DD")

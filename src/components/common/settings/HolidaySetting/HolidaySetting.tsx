@@ -41,7 +41,7 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
     const { permissions } = permissionProvider();
     const updatePermission =
         [UserType.COMPANY].includes(adminData.userType) ||
-        ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("holiday_setting_update"));
+        ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("holiday_setting_update"));
     const months: string[] = moment.months();
     const days: string[] = moment.weekdaysShort();
     const getDaysInMonth = (month: number, year: number) => {

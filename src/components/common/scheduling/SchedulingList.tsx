@@ -74,7 +74,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
         {
             enabled:
                 adminData?.userType !== UserType.SITES &&
-                (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")),
+                (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")),
             refetchOnWindowFocus: false,
         }
     );
@@ -86,7 +86,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             return response?.data;
         },
         {
-            enabled: true && (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("employee_list")),
+            enabled: true && (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("employee_list")),
             refetchOnWindowFocus: false,
         }
     );
@@ -485,7 +485,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 const canChangeStatus = toDate && toDate > today;
 
                 const isCompany = adminData?.userType === UserType.COMPANY;
-                const isSupervisor = adminData?.userType === UserType.SUPERVISOR;
+                const isSupervisor = adminData?.userType === UserType.COMPANY_ROLE;
                 const canUpdate = isCompany || (isSupervisor && permissions.includes("scheduling_update"));
 
                 // SITE user: read-only badge
@@ -536,7 +536,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 const hasScheduleStarted = !fromDate || fromDate <= today;
 
                 const isCompany = adminData?.userType === UserType.COMPANY;
-                const isSupervisor = adminData?.userType === UserType.SUPERVISOR;
+                const isSupervisor = adminData?.userType === UserType.COMPANY_ROLE;
                 const canUpdate = isCompany || (isSupervisor && permissions.includes("scheduling_update"));
                 const canDelete =
                     !hasScheduleStarted &&
@@ -669,7 +669,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
 
                         {adminData?.userType !== UserType.SITES && (
                             <>
-                                {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
+                                {(adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")) && (
                                     <Select
                                         value={siteId}
                                         onValueChange={(value: string) => {
@@ -693,7 +693,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                     </Select>
                                 )}
 
-                                {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("employee_list")) && (
+                                {(adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("employee_list")) && (
                                     <Select
                                         value={guardId}
                                         onValueChange={(value: string) => {
@@ -723,7 +723,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 headerActions={
                     adminData?.userType !== UserType.SITES &&
                         ([UserType.COMPANY].includes(adminData.userType) ||
-                            (adminData.userType === UserType.SUPERVISOR && permissions.includes("scheduling_add"))) ? (
+                            (adminData.userType === UserType.COMPANY_ROLE && permissions.includes("scheduling_add"))) ? (
                         <Button type="button" onClick={() => setOpenModal(true)}>
                             <Plus className="mr-2 h-4 w-4" />
                             {t("scheduling.add_scheduling")}

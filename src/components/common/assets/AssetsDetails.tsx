@@ -50,21 +50,21 @@ const AssetsDetails = ({ t, lng }: Props) => {
   const [reassignOpen, setReassignOpen] = useState(false);
   const [returnOpen, setReturnOpen] = useState(false);
 
-  const canView = userType !== UserType.SUPERVISOR || permissions.includes("asset_view");
+  const canView = userType !== UserType.COMPANY_ROLE || permissions.includes("asset_view");
   const canUpdate =
     userType === UserType.COMPANY ||
-    (userType === UserType.SUPERVISOR && permissions.includes("asset_update"));
+    (userType === UserType.COMPANY_ROLE && permissions.includes("asset_update"));
   const canDelete =
     userType === UserType.COMPANY ||
-    (userType === UserType.SUPERVISOR && permissions.includes("asset_delete"));
+    (userType === UserType.COMPANY_ROLE && permissions.includes("asset_delete"));
   const canAssign =
     userType === UserType.COMPANY ||
     userType === UserType.SITES ||
-    (userType === UserType.SUPERVISOR && permissions.includes("asset_assign"));
+    (userType === UserType.COMPANY_ROLE && permissions.includes("asset_assign"));
   const canToggleStatus =
     userType === UserType.COMPANY ||
     userType === UserType.SITES ||
-    (userType === UserType.SUPERVISOR && permissions.includes("asset_update"));
+    (userType === UserType.COMPANY_ROLE && permissions.includes("asset_update"));
   const canReassign = userType === UserType.SITES;
 
   const { data: assetRes, isFetching } = useQuery(

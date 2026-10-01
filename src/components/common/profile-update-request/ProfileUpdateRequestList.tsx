@@ -61,7 +61,7 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
   const params = useParams() as { webUser?: string };
   const webUser = params?.webUser || "";
 
-  const showSiteFilter = userType === UserType.COMPANY || userType === UserType.SUPERVISOR;
+  const showSiteFilter = userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE;
   const hasActiveFilters = filterSiteStatus !== "" || filterCompanyStatus !== "" || filterSiteId !== "" || searchText !== "";
 
   // Load site options for site filter
@@ -297,11 +297,11 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
               <SelectContent showSearch={false}>
                 <SelectGroup>
                   <SelectItem value=" ">{t("common.all") || "All"}</SelectItem>
-                  {!(userType === UserType.COMPANY || userType === UserType.SUPERVISOR) && (
+                  {!(userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) && (
                     <SelectItem value="0">{t("profile_request.pending")}</SelectItem>
                   )}
                   <SelectItem value="1">{t("profile_request.approved")}</SelectItem>
-                  {!(userType === UserType.COMPANY || userType === UserType.SUPERVISOR) && (
+                  {!(userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) && (
                     <SelectItem value="2">{t("profile_request.rejected")}</SelectItem>
                   )}
                   <SelectItem value="3">{t("profile_request.escalated")}</SelectItem>

@@ -32,7 +32,7 @@ export default function DashboardClient() {
       setHideShow(true);
     } else if (
       (userType === UserType.SUB_ADMIN && permissions.includes("admin_dashboard")) ||
-      (userType === UserType.SUPERVISOR && permissions.includes("company_dashboard"))
+      (userType === UserType.COMPANY_ROLE && permissions.includes("company_dashboard"))
     ) {
       setHideShow(true);
     } else {

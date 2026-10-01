@@ -168,7 +168,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
    const { adminData } = useStore();
    const isGuardApplicant = Number(adminData?.userType) === UserType.GUARD;
    const companyTimezone = adminData?.attendanceTimezone ?? "";
-   const isAdminLeaveActor = [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(
+   const isAdminLeaveActor = [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES].includes(
       Number(adminData?.userType)
    );
    const isEditMode = Boolean(editData?._id);

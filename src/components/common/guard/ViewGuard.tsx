@@ -41,7 +41,7 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
 
     const canViewSalaryHistory =
         [UserType.ADMIN, UserType.COMPANY, UserType.SITES].includes(adminData?.userType) ||
-        ([UserType.SUPERVISOR].includes(adminData?.userType) &&
+        ([UserType.COMPANY_ROLE].includes(adminData?.userType) &&
             permissions.includes("payroll_setting_history_list")) ||
         ([UserType.SUB_ADMIN].includes(adminData?.userType) &&
             permissions.includes("employee_salary_history_view"));

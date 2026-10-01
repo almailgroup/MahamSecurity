@@ -29,7 +29,7 @@ export default function PolicyPage() {
              permissions.includes("admin_policy_list") ||
              permissions.includes("admin_policy_List"))) ||
         [UserType.COMPANY].includes(adminData?.userType) ||
-        ([UserType.SUPERVISOR].includes(adminData?.userType) &&
+        ([UserType.COMPANY_ROLE].includes(adminData?.userType) &&
             (permissions.includes("policy_create_list") ||
              permissions.includes("policy_list") ||
              permissions.includes("policy_List")));

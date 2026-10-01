@@ -48,7 +48,7 @@ export enum UserType {
     ADMIN = 1,
     SUB_ADMIN = 2,
     COMPANY = 3,
-    SUPERVISOR = 4,
+    COMPANY_ROLE = 4,
     GUARD = 5,
     SITES = 8,
 }
@@ -759,7 +759,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                 (
                                     (
                                         ((userData?.userId !== adminData?.id &&
-                                            userData?.userType !== UserType.SUPERVISOR &&
+                                            userData?.userType !== UserType.COMPANY_ROLE &&
                                             !(adminData?.userType === UserType.SITES && userData?.userType === UserType.GUARD)) ||
                                             ([1, 2].includes(adminData?.userType) && userData?.userType === 4)) &&
                                         (([UserType.ADMIN].includes(adminData?.userType) &&
@@ -772,7 +772,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                 )) ||
                                             (adminData?.userType === UserType.SUB_ADMIN &&
                                                 permissions.includes("admin_support_ticket_close")) ||
-                                            (adminData?.userType === UserType.SUPERVISOR &&
+                                            (adminData?.userType === UserType.COMPANY_ROLE &&
                                                 (![UserType.GUARD, UserType.SITES].includes(userData?.userType) ||
                                                     permissions.includes("supervisor_support_ticket_close"))))
                                     ) ||
@@ -842,8 +842,8 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                 (newMessage?.userData?.userType === UserType.ADMIN &&
                                                     adminData?.userType === UserType.SUB_ADMIN) ||
                                                 (newMessage?.userData?.userType === UserType.COMPANY &&
-                                                    adminData?.userType === UserType.SUPERVISOR) ||
-                                                (newMessage?.userData?.userType === UserType.SUPERVISOR &&
+                                                    adminData?.userType === UserType.COMPANY_ROLE) ||
+                                                (newMessage?.userData?.userType === UserType.COMPANY_ROLE &&
                                                     adminData?.userType === UserType.COMPANY);
 
                                             return (
@@ -1094,7 +1094,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                     {([UserType.COMPANY, UserType.ADMIN, UserType.SITES].includes(adminData.userType) ||
                                         ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                             permissions.includes("admin_support_ticket_send_message")) ||
-                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                             (![UserType.GUARD, UserType.SITES].includes(userData?.userType) ||
                                                 permissions.includes("supervisor_support_ticket_send_message")))) && (
                                             <CardFooter className="p-2 xl:p-4 gap-2 border-t relative">

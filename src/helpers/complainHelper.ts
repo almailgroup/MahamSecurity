@@ -41,7 +41,7 @@ export const canShowComplainReplyButton = (
         return canCompanyReplyToComplain(complain);
     }
 
-    if (userType === UserType.SUPERVISOR) {
+    if (userType === UserType.COMPANY_ROLE) {
         const reviewStatus = complain.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
         return (
             permissions.includes("complaint_reply") &&

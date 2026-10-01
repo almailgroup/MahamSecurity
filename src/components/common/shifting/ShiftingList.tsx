@@ -82,7 +82,7 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
         {
             enabled:
                 adminData?.userType !== UserType.SITES &&
-                (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")),
+                (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")),
             refetchOnWindowFocus: false,
         }
     );
@@ -307,7 +307,7 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
 
                 const canUpdateStatus =
                     (row?.original?.site?.isDeleted === 0 && [UserType.COMPANY].includes(adminData.userType)) ||
-                    (adminData.userType === UserType.SUPERVISOR && permissions.includes("shifting_update"));
+                    (adminData.userType === UserType.COMPANY_ROLE && permissions.includes("shifting_update"));
 
                 const statusBadge = (
                     <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
@@ -330,7 +330,7 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
     // Actions column
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
     const isSupervisorWithPermissions =
-        [UserType.SUPERVISOR].includes(adminData.userType) &&
+        [UserType.COMPANY_ROLE].includes(adminData.userType) &&
         (permissions.includes("shifting_update") || permissions.includes("shifting_delete"));
     {
         (isCompany || isSupervisorWithPermissions) &&
@@ -345,7 +345,7 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                             <div className="flex items-center gap-2">
                                 {siteStatus == 1 &&
                                     ((row?.original?.site?.isDeleted === 0 && [UserType.COMPANY].includes(adminData.userType)) ||
-                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                             permissions.includes("shifting_update"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
@@ -364,7 +364,7 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                                     )}
 
                                 {([UserType.COMPANY].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                         permissions.includes("shifting_delete"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
@@ -429,7 +429,7 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                         </Select>
 
                         {adminData?.userType !== UserType.SITES &&
-                            (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
+                            (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")) && (
                                 <Select
                                     value={siteId}
                                     onValueChange={(value: string) => {
@@ -458,7 +458,7 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                 headerActions={
                     adminData?.userType !== UserType.SITES &&
                         ([UserType.COMPANY].includes(adminData.userType) ||
-                            (adminData.userType === UserType.SUPERVISOR && permissions.includes("shifting_add"))) ? (
+                            (adminData.userType === UserType.COMPANY_ROLE && permissions.includes("shifting_add"))) ? (
                         <Button type="button" onClick={() => setOpenModal(true)}>
                             <Plus className="mr-2 h-4 w-4" />
                             {t("shifting.add_shift")}

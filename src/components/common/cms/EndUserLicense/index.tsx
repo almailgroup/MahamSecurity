@@ -142,7 +142,7 @@ const EndUserLicenseContainer = ({ t, title, lng }: Props) => {
                                 {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
                                     ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                         permissions.includes("admin_cms_update")) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                         permissions.includes("company_cms_update"))) && (
                                         <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
                                             <Button
@@ -188,7 +188,7 @@ const EndUserLicenseContainer = ({ t, title, lng }: Props) => {
                                 {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
                                     ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                         permissions.includes("admin_cms_update")) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                         permissions.includes("company_cms_update"))) && (
                                         <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
                                             <Button
@@ -234,7 +234,7 @@ const EndUserLicenseContainer = ({ t, title, lng }: Props) => {
                                 {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
                                     ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                         permissions.includes("admin_cms_update")) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                         permissions.includes("company_cms_update"))) && (
                                         <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
                                             <Button
@@ -280,7 +280,7 @@ const EndUserLicenseContainer = ({ t, title, lng }: Props) => {
                                 {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
                                     ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                         permissions.includes("admin_cms_update")) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                         permissions.includes("company_cms_update"))) && (
                                         <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
                                             <Button

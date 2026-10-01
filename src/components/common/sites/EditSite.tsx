@@ -56,7 +56,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
     const companyTimezone = adminData?.attendanceTimezone ?? "";
     const canManageQR =
         adminData?.userType === UserType.COMPANY ||
-        (adminData?.userType === UserType.SUPERVISOR && permissions.includes("site_qr"));
+        (adminData?.userType === UserType.COMPANY_ROLE && permissions.includes("site_qr"));
     const canViewQR =
         canManageQR ||
         adminData?.userType === UserType.ADMIN ||

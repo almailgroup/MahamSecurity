@@ -94,7 +94,7 @@ const AnnouncementCreateList = ({ t, lng }: { t: (key: string) => string; lng: s
     const isAdmin = [UserType.ADMIN].includes(userType);
     const isSubAdmin = [UserType.SUB_ADMIN].includes(userType);
     const isCompany = userType === UserType.COMPANY;
-    const isSupervisor = userType === UserType.SUPERVISOR;
+    const isSupervisor = userType === UserType.COMPANY_ROLE;
 
     const isManagementUser =
         isAdmin ||

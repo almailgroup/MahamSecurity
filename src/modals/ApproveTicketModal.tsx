@@ -34,7 +34,7 @@ interface Props {
     listQueryKey: string;
 }
 
-const ASSIGN_TYPE_ROLE = UserType.SUPERVISOR;
+const ASSIGN_TYPE_ROLE = UserType.COMPANY_ROLE;
 const ASSIGN_TYPE_SITE = UserType.SITES;
 
 type RoleOption = { _id: string; roleName: string; hasSupportPermission?: boolean };

@@ -34,7 +34,7 @@ const LeaveSettings = ({ t }: { t: (key: string) => string }) => {
 
     const canUpdateReminderSettings =
         [UserType.COMPANY].includes(adminData.userType) ||
-        ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("company_setting_update"));
+        ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("company_setting_update"));
 
     const { isFetching: reminderFetching } = useQuery(
         useMemo(() => ["getCompanySettingData"], []),
@@ -47,7 +47,7 @@ const LeaveSettings = ({ t }: { t: (key: string) => string }) => {
             return response?.data;
         },
         {
-            enabled: [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType),
+            enabled: [UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData.userType),
             refetchOnWindowFocus: false,
             onSuccess: (data) => {
                 if (data?.leavePendingReminderIntervalMinutes != null) {
@@ -79,7 +79,7 @@ const LeaveSettings = ({ t }: { t: (key: string) => string }) => {
 
     return (
         <div className="flex flex-col gap-6 justify-start max-w-md w-full">
-            {[UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType) && (
+            {[UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData.userType) && (
                 <Card className="w-full">
                     <CardContent className="pt-6">
                         {reminderFetching ? (

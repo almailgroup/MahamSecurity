@@ -96,7 +96,7 @@ const SendNotificationModal: FC<Props> = ({ open, close, t, onSuccess }) => {
   const { adminData } = useStore();
   const userType = Number(adminData?.userType);
   const isAdmin = [UserType.ADMIN, UserType.SUB_ADMIN].includes(userType as any);
-  const isCompanyActor = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType as any);
+  const isCompanyActor = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType as any);
 
   useEffect(() => {
     if (!open) {

@@ -661,7 +661,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                             </div>
                                         </div>
                                         {([UserType.COMPANY].includes(adminData.userType) ||
-                                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                            ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                                 permissions.includes("common_setting_update"))) && (
                                                 <div className="md:col-span-2 xl:col-span-3">
                                                     <Button type="submit" disabled={btnLoading || !formik.dirty} className="w-full">

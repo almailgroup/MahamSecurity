@@ -31,7 +31,7 @@ const ViewSite = ({ t, webUser }: { t: (key: string) => string; webUser: string 
     // Company always manages QR; Supervisor needs site_qr; Admin panel can view/download only
     const canManageQR =
         adminData?.userType === UserType.COMPANY ||
-        (adminData?.userType === UserType.SUPERVISOR && permissions.includes("site_qr"));
+        (adminData?.userType === UserType.COMPANY_ROLE && permissions.includes("site_qr"));
     const canViewQR =
         canManageQR ||
         adminData?.userType === UserType.ADMIN ||

@@ -121,7 +121,7 @@ const LoginForm = () => {
                 }
               );
               setAdminData(data?.data);
-              if ([UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(data?.data?.user?.userType)) {
+              if ([UserType.SUB_ADMIN, UserType.COMPANY_ROLE].includes(data?.data?.user?.userType)) {
                 const response = await assignPermissionList();
                 if (response?.data && response?.data?.length != 0) {
                   setPermissions(response?.data);

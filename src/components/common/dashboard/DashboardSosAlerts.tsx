@@ -18,7 +18,7 @@ const getRoleString = (type: number) => {
         case UserType.ADMIN: return "Admin";
         case UserType.SUB_ADMIN: return "Sub Admin";
         case UserType.COMPANY: return "Company";
-        case UserType.SUPERVISOR: return "Supervisor";
+        case UserType.COMPANY_ROLE: return "Supervisor";
         case UserType.GUARD: return "Employee";
         case UserType.SITES: return "Site";
         default: return "";

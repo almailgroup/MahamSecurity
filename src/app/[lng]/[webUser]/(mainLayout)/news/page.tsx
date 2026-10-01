@@ -25,7 +25,7 @@ export default function NewsPage() {
         [UserType.ADMIN].includes(adminData?.userType) ||
         ([UserType.SUB_ADMIN].includes(adminData?.userType) && permissions.includes("admin_news_create_list")) ||
         [UserType.COMPANY].includes(adminData?.userType) ||
-        ([UserType.SUPERVISOR].includes(adminData?.userType) && permissions.includes("news_create_list"));
+        ([UserType.COMPANY_ROLE].includes(adminData?.userType) && permissions.includes("news_create_list"));
 
     return (
         <ContentLayout title={t("news.news_list")}>

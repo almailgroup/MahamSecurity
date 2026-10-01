@@ -283,7 +283,7 @@ const SelfieReminderSettings = ({
 
     const canUpdate =
         [UserType.COMPANY].includes(adminData.userType) ||
-        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+        ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
             permissions.includes("selfie_reminder_setting_update"));
 
     return (

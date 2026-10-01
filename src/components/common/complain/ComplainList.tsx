@@ -108,7 +108,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
             enabled:
                 complainType !== ComplainType.GUARD &&
                 adminData?.userType !== UserType.SITES &&
-                (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")),
+                (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")),
             refetchOnWindowFocus: false,
         }
     );
@@ -536,7 +536,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
     ];
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
     const isSupervisorWithPermissions =
-        [UserType.SUPERVISOR].includes(adminData.userType) &&
+        [UserType.COMPANY_ROLE].includes(adminData.userType) &&
         (permissions.includes("complaint_view_details") ||
             permissions.includes("complaint_reply"));
     {
@@ -590,7 +590,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                                         </Tooltip>
                                     )}
                                 {([UserType.COMPANY].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                         permissions.includes("complaint_view_details"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
@@ -608,7 +608,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                                         </Tooltip>
                                     )}
                                 {([UserType.COMPANY].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                         (permissions.includes("complaint_view_details") ||
                                             permissions.includes("complaint_reply")))) && (
                                         <Tooltip>
@@ -907,7 +907,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
 
                         {adminData?.userType !== UserType.SITES && complainType !== ComplainType.GUARD && (
                             <>
-                                {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
+                                {(adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")) && (
                                     <Select
                                         value={siteId}
                                         onValueChange={(value: string) => {

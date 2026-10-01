@@ -59,26 +59,26 @@ const AssetsList = ({ t, lng }: Props) => {
 
   const canFilterBySite =
     userType !== UserType.SITES &&
-    (userType !== UserType.SUPERVISOR || permissions.includes("site_list"));
+    (userType !== UserType.COMPANY_ROLE || permissions.includes("site_list"));
   const canAdd =
     userType === UserType.COMPANY ||
-    (userType === UserType.SUPERVISOR && permissions.includes("asset_add"));
+    (userType === UserType.COMPANY_ROLE && permissions.includes("asset_add"));
   const canUpdate =
     userType === UserType.COMPANY ||
-    (userType === UserType.SUPERVISOR && permissions.includes("asset_update"));
+    (userType === UserType.COMPANY_ROLE && permissions.includes("asset_update"));
   const canDelete =
     userType === UserType.COMPANY ||
-    (userType === UserType.SUPERVISOR && permissions.includes("asset_delete"));
+    (userType === UserType.COMPANY_ROLE && permissions.includes("asset_delete"));
   const canAssign =
     userType === UserType.COMPANY ||
     userType === UserType.SITES ||
-    (userType === UserType.SUPERVISOR && permissions.includes("asset_assign"));
+    (userType === UserType.COMPANY_ROLE && permissions.includes("asset_assign"));
   const canToggleStatus =
     userType === UserType.COMPANY ||
     userType === UserType.SITES ||
-    (userType === UserType.SUPERVISOR && permissions.includes("asset_update"));
+    (userType === UserType.COMPANY_ROLE && permissions.includes("asset_update"));
   const canReassign = userType === UserType.SITES;
-  const canView = userType !== UserType.SUPERVISOR || permissions.includes("asset_view");
+  const canView = userType !== UserType.COMPANY_ROLE || permissions.includes("asset_view");
 
   const { data: listData, isFetching } = useQuery(
     ["assetsList", currentPage, limit, searchText, statusFilter, categoryFilter, conditionFilter, siteId],

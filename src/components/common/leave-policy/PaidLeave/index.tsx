@@ -107,7 +107,7 @@ const PaidLeaveContainer = ({ t, lng }: Props) => {
                     <Tabs defaultValue="paid-leave" className="">
                         <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4 py-2 xl:py-4 rtl:justify-end">
                             {([UserType.COMPANY].includes(adminData.userType) ||
-                                ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                     permissions.includes("leave_policy_list"))) && (
                                     <TabsList className="h-[unset] flex w-max gap-3 p-2 rtl:flex-row-reverse">
                                         <TabsTrigger value="paid-leave" className="dark:data-[state=active]:bg-primary">
@@ -177,7 +177,7 @@ const PaidLeaveContainer = ({ t, lng }: Props) => {
                                                 </CardContent>
                                                 <div className="flex justify-end gap-2 mt-4">
                                                     {([UserType.COMPANY].includes(adminData.userType) ||
-                                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                                        ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                                             permissions.includes("leave_policy_upsert"))) && (
                                                             <Button
                                                                 type="submit"
@@ -222,7 +222,7 @@ const PaidLeaveContainer = ({ t, lng }: Props) => {
                                                 {
                                                     <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
                                                         {([UserType.COMPANY].includes(adminData.userType) ||
-                                                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                                            ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                                                 permissions.includes("leave_policy_upsert"))) && (
                                                                 <Button
                                                                     type="submit"
@@ -266,7 +266,7 @@ const PaidLeaveContainer = ({ t, lng }: Props) => {
                                                 </CardContent>
                                                 <div className="flex justify-end gap-2 mt-4">
                                                     {([UserType.COMPANY].includes(adminData.userType) ||
-                                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                                        ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                                             permissions.includes("leave_policy_upsert"))) && (
                                                             <Button
                                                                 type="submit"
@@ -310,7 +310,7 @@ const PaidLeaveContainer = ({ t, lng }: Props) => {
                                                 {
                                                     <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
                                                         {([UserType.COMPANY].includes(adminData.userType) ||
-                                                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                                            ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                                                 permissions.includes("leave_policy_upsert"))) && (
                                                                 <Button
                                                                     type="submit"

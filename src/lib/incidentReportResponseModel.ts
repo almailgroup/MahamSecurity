@@ -48,7 +48,7 @@ export const resolveIncidentReportListContext = (adminData: any): IncidentReport
         };
     }
 
-    if (userType === UserType.SUPERVISOR) {
+    if (userType === UserType.COMPANY_ROLE) {
         return {
             responseOwner: "company",
             contextId:

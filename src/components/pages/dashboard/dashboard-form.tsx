@@ -350,7 +350,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
   const routeParams = useParams() as { lng: string; webUser: string };
   const router = useRouter();
   const isCompany = userType === UserType.COMPANY;
-  const isSupervisor = userType === UserType.SUPERVISOR;
+  const isSupervisor = userType === UserType.COMPANY_ROLE;
   const isSite = userType === UserType.SITES;
 
   // Mirror sidebar menu permission gates so dashboard only shows allowed modules
@@ -430,7 +430,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
   const canViewSosAlerts =
     [UserType.ADMIN, UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
     ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_sos_list")) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("sos_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("sos_list"));
 
   const { data: cardData } = useQuery(
     useMemo(() => ["dashboardCard"], []),
@@ -471,7 +471,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     },
     {
       enabled:
-        [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType) &&
+        [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITES].includes(userType) &&
         needsAttendanceSummary,
       refetchOnWindowFocus: false,
     }
@@ -675,7 +675,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
               {/* Guard Table - Right */}
               <GuardTable t={t} tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto" lng={lng} />
             </div>
-          ) : [UserType.SUPERVISOR].includes(userType) ? (
+          ) : [UserType.COMPANY_ROLE].includes(userType) ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Show Site Table if permission */}
               {permissions.includes("site_list") && (
@@ -700,7 +700,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
           tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto"
         />
       )}
-      {[UserType.SUPERVISOR].includes(userType) && permissions.includes("employee_availability_list") && (
+      {[UserType.COMPANY_ROLE].includes(userType) && permissions.includes("employee_availability_list") && (
         <GuardAvailabilityTable
           t={t}
           lng={lng}

@@ -96,7 +96,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
     const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
     const companyTimezone = adminData?.attendanceTimezone ?? "";
-    const isCompanyView = [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData?.userType);
+    const isCompanyView = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData?.userType);
     const queryClient = useQueryClient();
 
     const invalidateLeaveSidebarCounts = () => {
@@ -114,7 +114,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         {
             enabled:
                 adminData?.userType !== UserType.SITES &&
-                (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")),
+                (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")),
             refetchOnWindowFocus: false,
         }
     );
@@ -714,7 +714,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     const isSite = [UserType.SITES].includes(adminData.userType);
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
     const isSupervisorWithPermissions =
-        [UserType.SUPERVISOR].includes(adminData.userType) &&
+        [UserType.COMPANY_ROLE].includes(adminData.userType) &&
         (permissions.includes("leave_view") ||
             permissions.includes("leave_update") ||
             permissions.includes("leave_status_update"));
@@ -737,7 +737,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                     return (
                         <div className="flex items-center gap-2">
                             {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
-                                ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                     permissions.includes("leave_view")) ||
                                 isGuard) && (
                                     <Tooltip>
@@ -772,12 +772,12 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                                 </Tooltip>
                             )}
                             {canAct &&
-                                (([UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType) &&
+                                (([UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                     canCompanyActOnLeave(row.original)) ||
                                     ([UserType.SITES].includes(adminData.userType) &&
                                         canSiteActOnLeave(row.original))) &&
                                 ([UserType.COMPANY].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                         permissions.includes("leave_status_update")) ||
                                     isSite) && (
                                     <>
@@ -888,7 +888,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
 
                                 {/* Site filter — Company/Supervisor only */}
                                 {adminData?.userType !== UserType.SITES &&
-                                    (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
+                                    (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")) && (
                                         <Select
                                             value={siteFilterId}
                                             onValueChange={(value: string) => {
@@ -1006,7 +1006,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                             </>
                         )}
                         {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
-                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_add"))) && (
+                            ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("leave_add"))) && (
                                 <Button onClick={() => setOpenLeaveModal(true)}>{t("leave.apply_leave")}</Button>
                             )}
                     </div>

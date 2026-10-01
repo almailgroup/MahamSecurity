@@ -470,7 +470,7 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                                 </Tooltip>
                             )}
                             {([UserType.COMPANY].includes(adminData.userType) ||
-                                ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                     permissions.includes("task_scheduled_delete"))) &&
                                 row.original.status === TaskActiveStatus.ACTIVE && (
                                     <Tooltip>

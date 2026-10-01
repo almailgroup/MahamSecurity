@@ -533,7 +533,7 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
                             {row.original.status === TaskActiveStatus.ACTIVE && guardStatus === TaskActiveStatus.ACTIVE &&
                                 (!row.original.createdBy?._id || row.original.createdBy._id === adminData._id) &&
                                 ([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                         permissions.includes("task_main_update"))) && (
                                     <>
                                         {moment(row.original.endDate).tz(companyTimezone || moment.tz.guess()).isSameOrAfter(moment.tz(companyTimezone || moment.tz.guess()).startOf("day")) &&
@@ -557,7 +557,7 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
                                 )}
                             {(!row.original.createdBy?._id || row.original.createdBy._id === adminData._id) &&
                                 ([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                         permissions.includes("task_main_delete"))) && (
                                     <>
                                         {!row.original.hasStartedScheduledTasks && (
@@ -579,7 +579,7 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
                                     </>
                                 )}
                             {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
-                                ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                     permissions.includes("task_scheduled_list"))) && (
                                     <Tooltip>
                                         <TooltipTrigger asChild>
@@ -771,7 +771,7 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
                             </>
                         )}
                         {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
-                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("task_main_add"))) && (
+                            ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("task_main_add"))) && (
                                 <Button type="button" onClick={() => setTaskModal(true)}>
                                     <Plus className="mr-2 h-4 w-4" />
                                     {t("task.add_task")}

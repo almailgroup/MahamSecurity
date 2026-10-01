@@ -155,8 +155,8 @@ const PenaltyDetails = ({ t, lng }: Props) => {
 
     const penalty = penaltyRes?.data;
 
-    const canView = userType !== UserType.SUPERVISOR || permissions.includes("penalty_view");
-    const canReview = userType === UserType.COMPANY || (userType === UserType.SUPERVISOR && permissions.includes("penalty_review"));
+    const canView = userType !== UserType.COMPANY_ROLE || permissions.includes("penalty_view");
+    const canReview = userType === UserType.COMPANY || (userType === UserType.COMPANY_ROLE && permissions.includes("penalty_review"));
 
     if (!canView) {
         return (

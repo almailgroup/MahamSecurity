@@ -208,7 +208,7 @@ export const canEditSiteIncidentReport = ({
     permissions: string[];
 }): boolean => {
     if (!isSiteCreatedIncidentReport(report)) {
-        if (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) {
+        if (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) {
             return permissions.includes("incident_report_edit") && !isIncidentReportClosedByCompany(report);
         }
 
@@ -219,7 +219,7 @@ export const canEditSiteIncidentReport = ({
         return canSiteUserMutateIncidentReport(report);
     }
 
-    if (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) {
+    if (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) {
         return permissions.includes("incident_report_edit") && !isIncidentReportClosedByCompany(report);
     }
 
@@ -236,7 +236,7 @@ export const canDeleteSiteIncidentReport = ({
     permissions: string[];
 }): boolean => {
     if (!isSiteCreatedIncidentReport(report)) {
-        if (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) {
+        if (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) {
             return permissions.includes("incident_report_delete") && !isIncidentReportClosedByCompany(report);
         }
 
@@ -247,7 +247,7 @@ export const canDeleteSiteIncidentReport = ({
         return canSiteUserMutateIncidentReport(report);
     }
 
-    if (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) {
+    if (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) {
         return permissions.includes("incident_report_delete") && !isIncidentReportClosedByCompany(report);
     }
 
@@ -269,7 +269,7 @@ export const canViewIncidentReportList = ({
     if (userType === UserType.COMPANY || userType === UserType.SITES) {
         return true;
     }
-    if (userType === UserType.SUPERVISOR) {
+    if (userType === UserType.COMPANY_ROLE) {
         return permissions.includes("incident_report_list");
     }
     return false;
@@ -290,7 +290,7 @@ export const canAddEditIncidentReportResponse = ({
     if (userType === UserType.COMPANY || userType === UserType.SITES) {
         return true;
     }
-    if (userType === UserType.SUPERVISOR) {
+    if (userType === UserType.COMPANY_ROLE) {
         return permissions.includes("incident_report_add_edit_responce");
     }
     return false;

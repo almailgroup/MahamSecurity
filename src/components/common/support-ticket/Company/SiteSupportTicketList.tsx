@@ -210,7 +210,7 @@ const SiteSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string
 
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
     const isSupervisorWithPermissions =
-        [UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("supervisor_support_ticket_view_chat");
+        [UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("supervisor_support_ticket_view_chat");
     {
         (isCompany || isSupervisorWithPermissions) &&
             columns.push({

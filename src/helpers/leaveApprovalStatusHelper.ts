@@ -96,7 +96,7 @@ export function canCancelLeave(
         return isLeaveFinalApproved(row);
     }
 
-    if (userType === UserType.SUPERVISOR) {
+    if (userType === UserType.COMPANY_ROLE) {
         return (
             permissions.includes("leave_list") &&
             permissions.includes("leave_update") &&
@@ -126,7 +126,7 @@ export function canUserActOnLeave(row: LeavePayload, userType?: number) {
     if (userType === UserType.SITES) {
         return canSiteActOnLeave(row);
     }
-    if (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) {
+    if (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) {
         return canCompanyActOnLeave(row);
     }
     return false;
@@ -171,7 +171,7 @@ export function canEditLeave(
     if (userType === UserType.COMPANY) {
         return canAdminEditLeave(row);
     }
-    if (userType === UserType.SUPERVISOR) {
+    if (userType === UserType.COMPANY_ROLE) {
         return (
             permissions.includes("leave_list") &&
             permissions.includes("leave_update") &&
@@ -207,7 +207,7 @@ export function getAppliedByTypeLabel(
     if (!appliedByType) return "-";
     const labels: Record<number, string> = {
         [UserType.COMPANY]: t("leave.applied_by_types.company"),
-        [UserType.SUPERVISOR]: t("leave.applied_by_types.supervisor"),
+        [UserType.COMPANY_ROLE]: t("leave.applied_by_types.COMPANY_ROLE"),
         [UserType.GUARD]: t("leave.applied_by_types.guard"),
         [UserType.SITES]: t("leave.applied_by_types.site"),
     };
@@ -251,7 +251,7 @@ export function getLeaveSiteActionTooltip(
 }
 
 const isCompanySideUserType = (userType?: number) =>
-    userType === UserType.COMPANY || userType === UserType.SUPERVISOR;
+    userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE;
 
 export function getLeaveCompanyApproverName(
     row: Pick<LeavePayload, "companyStatus" | "companyActionBy">
