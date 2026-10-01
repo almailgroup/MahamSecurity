@@ -80,7 +80,7 @@ async function createSite(req: Request, res: Response) {
             name,
             email,
             mobile,
-            userType: UserType.SITE_SUPERVISOR,
+            userType: UserType.SITE_MANAGEMENT,
             password: hashedPassword,
             companyId: companyIdFromUser,
             countryId,
@@ -156,7 +156,7 @@ async function getAllSites(req: Request, res: Response) {
             companyIdFromUser = new mongoose.Types.ObjectId(companyqueryId);
         }
         const matchStage: any = {
-            userType: UserType.SITE_SUPERVISOR,
+            userType: UserType.SITE_MANAGEMENT,
             companyId: companyIdFromUser,
             isDeleted: 0,
         };
@@ -241,7 +241,7 @@ async function getSiteById(req: Request, res: Response) {
 
         const matchStage: any = {
             _id: siteId,
-            userType: UserType.SITE_SUPERVISOR,
+            userType: UserType.SITE_MANAGEMENT,
             isDeleted: 0,
         };
 
@@ -316,7 +316,7 @@ async function updateSite(req: Request, res: Response) {
             displayAddress,
         } = req.body;
 
-        const site = await findActiveUserByCompany(siteId, companyIdFromUser, UserType.SITE_SUPERVISOR);
+        const site = await findActiveUserByCompany(siteId, companyIdFromUser, UserType.SITE_MANAGEMENT);
         if (!site) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
 
         // Store original email and mobile before update
@@ -428,7 +428,7 @@ async function deleteSite(req: Request, res: Response) {
         const site = await User.findOne({
             _id: siteId,
             companyId: companyIdFromUser,
-            userType: UserType.SITE_SUPERVISOR,
+            userType: UserType.SITE_MANAGEMENT,
             // isActive: 1
         });
 
@@ -492,7 +492,7 @@ async function updateSiteStatus(req: Request, res: Response) {
         const site = await User.findOne({
             _id: siteId,
             companyId: companyIdFromUser,
-            userType: UserType.SITE_SUPERVISOR,
+            userType: UserType.SITE_MANAGEMENT,
             isDeleted: 0,
         });
 
