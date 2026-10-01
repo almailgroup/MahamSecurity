@@ -19,6 +19,7 @@ import { UserType } from "@/actions/clientCommon";
 type Permission = {
     _id: string;
     showName: string;
+    permissionName?: string;
 };
 
 type PermissionModule = {
@@ -340,7 +341,11 @@ const RoleAdd = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                                                         handleModuleSelectChange(filteredPermissions, e.target.checked)
                                                                     }
                                                                 />
-                                                                <h3 className="block text-sm font-bold ms-2">{moduleName}</h3>
+                                                                <h3 className="block text-sm font-bold ms-2">
+                                                                    {filteredPermissions.some((perm) => perm.permissionName === "site_list")
+                                                                        ? t("site.site_management")
+                                                                        : moduleName}
+                                                                </h3>
                                                             </div>
                                                         </div>
 
