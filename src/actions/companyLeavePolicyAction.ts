@@ -2,7 +2,10 @@
 
 import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
-import { CompanyLeaveYearType } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
+import {
+    CompanyLeaveYearType,
+    LeavePolicyApplicableFor,
+} from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
 import { LeaveTypePayload } from "@/utils/leavePolicyUtils";
 
 export interface DataResponse {
@@ -16,6 +19,7 @@ export interface DataResponse {
 export interface CreateLeavePolicyPayload {
     policyName: string;
     leaveYearType: CompanyLeaveYearType;
+    applicableFor: LeavePolicyApplicableFor;
     financialYearStart?: string;
     leaveTypes: LeaveTypePayload[];
 }
@@ -25,6 +29,8 @@ export interface LeavePolicyListParams {
     limit?: number;
     search?: string;
     leaveYearType?: CompanyLeaveYearType;
+    applicableFor?: LeavePolicyApplicableFor;
+    usableFor?: LeavePolicyApplicableFor;
     isPermission?: boolean;
 }
 
@@ -118,6 +124,7 @@ export async function normalizePolicyDetailsResponse(data: any) {
         _id: policy._id ?? data._id,
         policyName: data.policyName ?? policy.policyName,
         leaveYearType: data.leaveYearType ?? policy.leaveYearType,
+        applicableFor: data.applicableFor ?? policy.applicableFor,
         financialYearStart: data.financialYearStart ?? policy.financialYearStart,
         financialYearEnd: data.financialYearEnd ?? policy.financialYearEnd,
         createdAt: data.createdAt ?? policy.createdAt,
@@ -161,11 +168,14 @@ export async function updateLeaveTypeStatusApi(leaveTypeId: string) {
     }
 }
 
-export async function checkLeaveYearTypeApi(leaveYearType: CompanyLeaveYearType) {
+export async function checkLeaveYearTypeApi(
+    leaveYearType: CompanyLeaveYearType,
+    applicableFor: LeavePolicyApplicableFor
+) {
     try {
-        const response = await createAxiosPrivate().get(
-            `${ADMIN_API_URL.checkCompanyLeaveYearType}?leaveYearType=${leaveYearType}`
-        );
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.checkCompanyLeaveYearType, {
+            params: { leaveYearType, applicableFor },
+        });
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {

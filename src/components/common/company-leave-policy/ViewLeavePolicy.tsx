@@ -5,7 +5,7 @@ import { SearchInput } from "@/components/ui/search-input";
 import { Input } from "@/components/ui/input";
 import { useMemo, useState, useEffect, useRef, type ComponentType, type ReactNode } from "react";
 import { useQuery, useQueryClient, useMutation } from "react-query";
-import { ArrowLeft, Calendar, FileText, List, Edit, Plus, X, Loader } from "lucide-react";
+import { ArrowLeft, Calendar, FileText, List, Edit, Plus, X, Loader, Users } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
@@ -58,8 +58,10 @@ import {
     CompanyLeavePaidType,
     CompanyLeaveTypeStatus,
     CompanyLeaveYearType,
+    getLeavePolicyApplicableForLabel,
     isCompanyLeaveTypeActive,
     isCompanyLeavePaid,
+    LeavePolicyApplicableFor,
     parseCompanyLeavePaidTypeFilter,
     parseCompanyLeaveTypeStatusFilter,
 } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
@@ -111,6 +113,7 @@ type PolicyDetails = {
     _id: string;
     policyName: string;
     leaveYearType: CompanyLeaveYearType;
+    applicableFor?: LeavePolicyApplicableFor;
     financialYearStart?: string;
     financialYearEnd?: string;
     createdAt?: string;
@@ -1094,6 +1097,15 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                                     value={
                                         policyData?.leaveYearType
                                             ? getLeaveYearTypeLabel(policyData.leaveYearType, t)
+                                            : undefined
+                                    }
+                                />
+                                <FormField
+                                    icon={Users}
+                                    label={t("leavePolicy1.applicable_for")}
+                                    value={
+                                        policyData
+                                            ? getLeavePolicyApplicableForLabel(policyData.applicableFor, t)
                                             : undefined
                                     }
                                 />

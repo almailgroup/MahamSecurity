@@ -26,12 +26,17 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
-import { CompanyLeaveYearType } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
+import {
+    CompanyLeaveYearType,
+    getLeavePolicyApplicableForLabel,
+    LeavePolicyApplicableFor,
+} from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
 
 type LeavePolicyRecord = {
     _id: string;
     policyName: string;
     leaveYearType: CompanyLeaveYearType;
+    applicableFor?: LeavePolicyApplicableFor;
     totalLeaves?: number;
     totalDaysPerYear?: number;
 };
@@ -57,6 +62,7 @@ const LeaveList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
     const [searchInputValue, setSearchInputValue] = useState("");
     const [leaveYearTypeFilter, setLeaveYearTypeFilter] = useState("");
+    const [applicableForFilter, setApplicableForFilter] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
@@ -66,8 +72,15 @@ const LeaveList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
 
     const { data: policyData, isLoading } = useQuery(
         useMemo(
-            () => ["companyLeavePoliciesList", currentPage, limit, searchText, leaveYearTypeFilter],
-            [currentPage, limit, searchText, leaveYearTypeFilter]
+            () => [
+                "companyLeavePoliciesList",
+                currentPage,
+                limit,
+                searchText,
+                leaveYearTypeFilter,
+                applicableForFilter,
+            ],
+            [currentPage, limit, searchText, leaveYearTypeFilter, applicableForFilter]
         ),
         async () => {
             const params: Record<string, string | number> = {
@@ -78,6 +91,10 @@ const LeaveList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             const trimmedFilter = leaveYearTypeFilter.trim();
             if (trimmedFilter) {
                 params.leaveYearType = trimmedFilter;
+            }
+            const trimmedApplicableFor = applicableForFilter.trim();
+            if (trimmedApplicableFor) {
+                params.applicableFor = trimmedApplicableFor;
             }
             const response = await getLeavePoliciesApi(params);
             if (response?.status === 2) {
@@ -141,6 +158,11 @@ const LeaveList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             cell: ({ row }) => <div>{getLeaveYearTypeLabel(row.original.leaveYearType, t)}</div>,
         },
         {
+            accessorKey: "applicableFor",
+            header: t("leavePolicy1.applicable_for"),
+            cell: ({ row }) => <div>{getLeavePolicyApplicableForLabel(row.original.applicableFor, t)}</div>,
+        },
+        {
             accessorKey: "totalLeaves",
             header: t("leavePolicy1.total_leaves"),
             cell: ({ row }) => {
@@ -202,7 +224,7 @@ const LeaveList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                         onClear={handleClearSearch}
                         className="w-[260px]"
                     />
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                         <Select
                             value={leaveYearTypeFilter}
                             onValueChange={(value) => {
@@ -219,6 +241,25 @@ const LeaveList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                     <SelectItem value={String(CompanyLeaveYearType.CALENDAR)}>{t("leavePolicy1.calendar_year")}</SelectItem>
                                     <SelectItem value={String(CompanyLeaveYearType.FINANCIAL)}>{t("leavePolicy1.financial_year")}</SelectItem>
                                     <SelectItem value={String(CompanyLeaveYearType.ANNIVERSARY)}>{t("leavePolicy1.anniversary")}</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+                        <Select
+                            value={applicableForFilter}
+                            onValueChange={(value) => {
+                                setApplicableForFilter(value.trim());
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted h-10 w-[200px]">
+                                <SelectValue placeholder={t("leavePolicy1.applicable_for")} />
+                            </SelectTrigger>
+                            <SelectContent className="z-50">
+                                <SelectGroup>
+                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                    <SelectItem value={String(LeavePolicyApplicableFor.GUARD)}>{t("leavePolicy1.applicable_for_guard")}</SelectItem>
+                                    <SelectItem value={String(LeavePolicyApplicableFor.SITE)}>{t("leavePolicy1.applicable_for_site")}</SelectItem>
+                                    <SelectItem value={String(LeavePolicyApplicableFor.BOTH)}>{t("leavePolicy1.applicable_for_both")}</SelectItem>
                                 </SelectGroup>
                             </SelectContent>
                         </Select>

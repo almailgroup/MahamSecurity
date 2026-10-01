@@ -35,6 +35,38 @@ export const normalizeCompanyLeaveYearType = (value: unknown): CompanyLeaveYearT
     return isCompanyLeaveYearType(asNumber) ? (asNumber as CompanyLeaveYearType) : undefined;
 };
 
+export enum LeavePolicyApplicableFor {
+    GUARD = 1,
+    SITE = 2,
+    BOTH = 3,
+}
+
+export const normalizeLeavePolicyApplicableFor = (value: unknown): LeavePolicyApplicableFor | undefined => {
+    if (value === undefined || value === null || value === "") {
+        return undefined;
+    }
+    const asNumber = typeof value === "number" ? value : Number(value);
+    return asNumber === LeavePolicyApplicableFor.GUARD ||
+        asNumber === LeavePolicyApplicableFor.SITE ||
+        asNumber === LeavePolicyApplicableFor.BOTH
+        ? (asNumber as LeavePolicyApplicableFor)
+        : undefined;
+};
+
+export const getLeavePolicyApplicableForLabel = (
+    value: unknown,
+    t: (key: string) => string
+): string => {
+    switch (normalizeLeavePolicyApplicableFor(value) ?? LeavePolicyApplicableFor.GUARD) {
+        case LeavePolicyApplicableFor.SITE:
+            return t("leavePolicy1.applicable_for_site");
+        case LeavePolicyApplicableFor.BOTH:
+            return t("leavePolicy1.applicable_for_both");
+        default:
+            return t("leavePolicy1.applicable_for_guard");
+    }
+};
+
 export const parseCompanyLeaveYearTypeFilter = (value: string): CompanyLeaveYearType | null =>
     normalizeCompanyLeaveYearType(value) ?? null;
 

@@ -52,6 +52,7 @@ import {
     CompanyLeaveTypeStatus,
     CompanyLeaveYearType,
     isCompanyLeavePaid,
+    LeavePolicyApplicableFor,
 } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
 
 type AdvanceNoticeDay = {
@@ -80,6 +81,7 @@ type LeaveTypeItem = {
 
 type PolicyFormValues = {
     policyName: string;
+    applicableFor: "" | LeavePolicyApplicableFor;
     leaveYearType: "" | CompanyLeaveYearType;
     financialYearStart: Date | undefined;
 };
@@ -215,6 +217,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
     const [yearTypeCheckLoading, setYearTypeCheckLoading] = useState(false);
     const [yearTypeChecked, setYearTypeChecked] = useState(false);
     const [yearTypeExists, setYearTypeExists] = useState(false);
+    const [yearTypeConflictMessage, setYearTypeConflictMessage] = useState("");
 
     const policySchema = useMemo(() => leavePolicyValidationSchema(t), [t]);
     const leaveTypeSchema = useMemo(() => leaveTypeValidationSchema(t), [t]);
@@ -223,6 +226,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
     const policyFormik = useFormik<PolicyFormValues>({
         initialValues: {
             policyName: "",
+            applicableFor: "",
             leaveYearType: "",
             financialYearStart: undefined,
         },
@@ -257,29 +261,40 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         if (!leaveYearType || ![CompanyLeaveYearType.CALENDAR, CompanyLeaveYearType.FINANCIAL, CompanyLeaveYearType.ANNIVERSARY].includes(leaveYearType as CompanyLeaveYearType)) {
             return false;
         }
+        if (!policyFormik.values.applicableFor) return false;
         if (yearTypeCheckLoading) return false;
         if (!yearTypeChecked) return false;
         if (yearTypeExists) return false;
         return true;
     }, [
         policyFormik.values.leaveYearType,
+        policyFormik.values.applicableFor,
         yearTypeCheckLoading,
         yearTypeChecked,
         yearTypeExists,
     ]);
 
-    const checkLeaveYearType = useCallback(async (leaveYearType: CompanyLeaveYearType) => {
-        setYearTypeCheckLoading(true);
+    const resetYearTypeCheck = useCallback(() => {
         setYearTypeChecked(false);
         setYearTypeExists(false);
+        setYearTypeConflictMessage("");
+    }, []);
+
+    const checkLeaveYearType = useCallback(async (
+        leaveYearType: CompanyLeaveYearType,
+        applicableFor: LeavePolicyApplicableFor
+    ) => {
+        setYearTypeCheckLoading(true);
+        resetYearTypeCheck();
         try {
-            const response = await checkLeaveYearTypeApi(leaveYearType);
+            const response = await checkLeaveYearTypeApi(leaveYearType, applicableFor);
             if (response?.status === 2) {
                 handleApiError(response);
                 return;
             }
             const exists = response?.data?.exists === true;
             setYearTypeExists(exists);
+            setYearTypeConflictMessage(exists ? response?.data?.message || "" : "");
             if (exists) {
                 policyFormik.setFieldValue("financialYearStart", undefined);
             }
@@ -287,7 +302,9 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
             setYearTypeCheckLoading(false);
             setYearTypeChecked(true);
         }
-    }, [policyFormik]);
+    }, [policyFormik, resetYearTypeCheck]);
+
+    const yearTypeExistsMessage = yearTypeConflictMessage || t("leavePolicy1.year_type_already_exists");
 
     const resetLeaveTypeForm = useCallback(() => {
         const empty = emptyLeaveTypeForm();
@@ -788,7 +805,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
 
     const handleSavePolicy = async () => {
         if (yearTypeExists) {
-            toast.error(t("leavePolicy1.year_type_already_exists"));
+            toast.error(yearTypeExistsMessage);
             return;
         }
 
@@ -822,6 +839,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
             setBtnLoading(true);
             const policyPayload = {
                 policyName: policyFormik.values.policyName.trim(),
+                applicableFor: policyFormik.values.applicableFor as LeavePolicyApplicableFor,
                 leaveYearType: policyFormik.values.leaveYearType as CompanyLeaveYearType,
                 ...(policyFormik.values.leaveYearType === CompanyLeaveYearType.FINANCIAL && policyFormik.values.financialYearStart
                     ? { financialYearStart: formatDateAsYmd(policyFormik.values.financialYearStart) }
@@ -870,7 +888,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                         {t("leavePolicy1.cannot_edit_delete_warning")}
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
                             <RequiredLabel>{t("leavePolicy1.policy_name")}</RequiredLabel>
                             <Input
@@ -903,6 +921,36 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                         </div>
 
                         <div>
+                            <RequiredLabel>{t("leavePolicy1.applicable_for")}</RequiredLabel>
+                            <Select
+                                value={policyFormik.values.applicableFor === "" ? "" : String(policyFormik.values.applicableFor)}
+                                disabled={yearTypeCheckLoading}
+                                onValueChange={async (value) => {
+                                    const applicableFor = Number(value) as LeavePolicyApplicableFor;
+                                    await policyFormik.setFieldValue("applicableFor", applicableFor, true);
+                                    policyFormik.setFieldTouched("applicableFor", true, false);
+                                    resetYearTypeCheck();
+                                    const leaveYearType = policyFormik.values.leaveYearType;
+                                    if (leaveYearType) {
+                                        await checkLeaveYearType(leaveYearType, applicableFor);
+                                    }
+                                }}
+                            >
+                                <SelectTrigger className="input-class text-md">
+                                    <SelectValue placeholder={t("leavePolicy1.select_applicable_for")} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectItem value={String(LeavePolicyApplicableFor.GUARD)}>{t("leavePolicy1.applicable_for_guard")}</SelectItem>
+                                        <SelectItem value={String(LeavePolicyApplicableFor.SITE)}>{t("leavePolicy1.applicable_for_site")}</SelectItem>
+                                        <SelectItem value={String(LeavePolicyApplicableFor.BOTH)}>{t("leavePolicy1.applicable_for_both")}</SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                            <ErrorMessage name="applicableFor" component="div" className="text-red-500 text-sm mt-1" />
+                        </div>
+
+                        <div>
                             <RequiredLabel>{t("leavePolicy1.leave_year_type")}</RequiredLabel>
                             <Select
                                 value={policyFormik.values.leaveYearType === "" ? "" : String(policyFormik.values.leaveYearType)}
@@ -912,9 +960,11 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                     await policyFormik.setFieldValue("leaveYearType", leaveYearType, true);
                                     policyFormik.setFieldValue("financialYearStart", undefined);
                                     policyFormik.setFieldTouched("leaveYearType", true, false);
-                                    setYearTypeChecked(false);
-                                    setYearTypeExists(false);
-                                    await checkLeaveYearType(leaveYearType);
+                                    resetYearTypeCheck();
+                                    const applicableFor = policyFormik.values.applicableFor;
+                                    if (applicableFor) {
+                                        await checkLeaveYearType(leaveYearType, applicableFor);
+                                    }
                                 }}
                             >
                                 <SelectTrigger className="input-class text-md">
@@ -937,7 +987,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                             <ErrorMessage name="leaveYearType" component="div" className="text-red-500 text-sm mt-1" />
                             {yearTypeChecked && yearTypeExists && (
                                 <p className="text-red-500 text-sm mt-1">
-                                    {t("leavePolicy1.year_type_already_exists")}
+                                    {yearTypeExistsMessage}
                                 </p>
                             )}
                         </div>

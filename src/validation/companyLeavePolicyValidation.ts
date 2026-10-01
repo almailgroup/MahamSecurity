@@ -1,5 +1,11 @@
 import { z, ZodSchema } from "zod";
-import { CompanyLeavePaidType, CompanyLeaveYearType, normalizeCompanyLeaveYearType } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
+import {
+    CompanyLeavePaidType,
+    CompanyLeaveYearType,
+    LeavePolicyApplicableFor,
+    normalizeCompanyLeaveYearType,
+    normalizeLeavePolicyApplicableFor,
+} from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
 import {
     LEAVE_ALPHABETIC_NAME_MAX_LENGTH,
     LEAVE_ALPHANUMERIC_NAME_REGEX as LEAVE_ALPHABETIC_NAME_REGEX,
@@ -53,6 +59,13 @@ export const leavePolicyValidationSchema = (t: (key: string) => string) =>
                 z.nativeEnum(CompanyLeaveYearType, {
                     required_error: t("leavePolicy1.leave_year_type_required"),
                     invalid_type_error: t("leavePolicy1.leave_year_type_required"),
+                })
+            ),
+            applicableFor: z.preprocess(
+                (val) => normalizeLeavePolicyApplicableFor(val),
+                z.nativeEnum(LeavePolicyApplicableFor, {
+                    required_error: t("leavePolicy1.applicable_for_required"),
+                    invalid_type_error: t("leavePolicy1.applicable_for_required"),
                 })
             ),
             financialYearStart: z.date().optional(),
