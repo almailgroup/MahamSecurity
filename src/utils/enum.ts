@@ -360,6 +360,24 @@ export function normalizeCompanyLeaveYearType(value: unknown): CompanyLeaveYearT
   return isCompanyLeaveYearType(asNumber) ? (asNumber as CompanyLeaveYearType) : undefined;
 }
 
+export enum LeavePolicyApplicableFor {
+  GUARD = 1,
+  SITE = 2,
+  BOTH = 3,
+}
+
+export function normalizeLeavePolicyApplicableFor(value: unknown): LeavePolicyApplicableFor | undefined {
+  if (value === undefined || value === null || value === "") {
+    return undefined;
+  }
+  const asNumber = typeof value === "number" ? value : Number(value);
+  return asNumber === LeavePolicyApplicableFor.GUARD ||
+    asNumber === LeavePolicyApplicableFor.SITE ||
+    asNumber === LeavePolicyApplicableFor.BOTH
+    ? (asNumber as LeavePolicyApplicableFor)
+    : undefined;
+}
+
 export enum LeaveApprovalStatus {
   PENDING = 1,
   APPROVED = 2,

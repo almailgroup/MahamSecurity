@@ -14,9 +14,21 @@ import { getCompanyId } from "../../utils/helper/userHelper";
 import {
     buildCompanyLeaveTypeCreatePayload,
     createCompanyLeaveType,
+    exactApplicableForMatch,
+    findOverlappingLeavePolicy,
+    leavePolicyOverlapMessageKey,
+    resolveLeavePolicyApplicableFor,
+    usableApplicableForMatch,
 } from "../../utils/helper/companyLeavePolicyHelper";
 import AppStatic from "../../utils/common/AppStatic";
-import { CompanyLeavePaidType, CompanyLeaveTypeStatus, CompanyLeaveYearType, normalizeCompanyLeaveYearType } from "../../utils/enum";
+import {
+    CompanyLeavePaidType,
+    CompanyLeaveTypeStatus,
+    CompanyLeaveYearType,
+    LeavePolicyApplicableFor,
+    normalizeCompanyLeaveYearType,
+    normalizeLeavePolicyApplicableFor,
+} from "../../utils/enum";
 
 const calculateFinancialYearEnd = (startDate: Date): Date =>
     moment(startDate).add(1, "year").subtract(1, "day").endOf("day").toDate();
@@ -46,6 +58,7 @@ async function createPolicy(req: Request, res: Response) {
             financialYearStart?: string;
             leaveTypes: Record<string, unknown>[];
         };
+        const applicableFor = resolveLeavePolicyApplicableFor(req.body.applicableFor);
 
         let financialYearStartDate: Date | undefined;
         let financialYearEndDate: Date | undefined;
@@ -80,15 +93,17 @@ async function createPolicy(req: Request, res: Response) {
             );
         }
 
-        const existingYearTypePolicy = await CompanyLeavePolicy.findOne({
-            companyId: companyObjectId,
+        const overlappingPolicy = await findOverlappingLeavePolicy(
+            companyObjectId,
             leaveYearType,
-        }).session(session);
+            applicableFor,
+            session
+        );
 
-        if (existingYearTypePolicy) {
+        if (overlappingPolicy) {
             if (session.inTransaction()) await session.abortTransaction();
             return throwError(
-                "leavePolicy1.year_type_already_exists",
+                leavePolicyOverlapMessageKey(overlappingPolicy.applicableFor),
                 StatusCodes.CONFLICT
             );
         }
@@ -123,6 +138,7 @@ async function createPolicy(req: Request, res: Response) {
                     companyId: companyObjectId,
                     policyName,
                     leaveYearType,
+                    applicableFor,
                     ...(leaveYearType === CompanyLeaveYearType.FINANCIAL
                         ? {
                               financialYearStart: financialYearStartDate,
@@ -185,9 +201,18 @@ async function getPolicies(req: Request, res: Response) {
         const search = (req.query.search as string)?.trim();
         const leaveYearTypeRaw = (req.query.leaveYearType as string)?.trim();
         const leaveYearType = leaveYearTypeRaw ? normalizeCompanyLeaveYearType(leaveYearTypeRaw) : undefined;
+        const applicableFor = normalizeLeavePolicyApplicableFor((req.query.applicableFor as string)?.trim());
+        const usableFor = normalizeLeavePolicyApplicableFor((req.query.usableFor as string)?.trim());
+        const applicableForFilter =
+            applicableFor !== undefined
+                ? exactApplicableForMatch(applicableFor)
+                : usableFor !== undefined
+                  ? usableApplicableForMatch(usableFor)
+                  : {};
 
         const matchQuery: Record<string, unknown> = {
             companyId: new Types.ObjectId(String(companyId)),
+            ...applicableForFilter,
         };
 
         if (search) {
@@ -198,7 +223,7 @@ async function getPolicies(req: Request, res: Response) {
             matchQuery.leaveYearType = leaveYearType;
         }
 
-        const countQuery: Record<string, unknown> = { companyId: companyId };
+        const countQuery: Record<string, unknown> = { companyId: companyId, ...applicableForFilter };
         if (search) {
             countQuery.policyName = { $regex: search, $options: "i" };
         }
@@ -242,6 +267,7 @@ async function getPolicies(req: Request, res: Response) {
                 {
                     $addFields: {
                         totalDaysPerYear: "$totalLeaves",
+                        applicableFor: { $ifNull: ["$applicableFor", LeavePolicyApplicableFor.GUARD] },
                     },
                 },
                 {
@@ -294,7 +320,10 @@ async function getPolicyById(req: Request, res: Response) {
             .sort({ createdAt: -1 })
             .lean();
 
-        const policyRecord = policy as typeof policy & {
+        const policyRecord = {
+            ...policy,
+            applicableFor: resolveLeavePolicyApplicableFor(policy.applicableFor),
+        } as typeof policy & {
             createdAt?: Date;
             updatedAt?: Date;
         };
@@ -309,6 +338,7 @@ async function getPolicyById(req: Request, res: Response) {
                 leaveTypes,
                 policyName: policyRecord.policyName,
                 leaveYearType: policyRecord.leaveYearType,
+                applicableFor: policyRecord.applicableFor,
                 createdAt: policyRecord.createdAt ?? null,
                 financialYearStart: policyRecord.financialYearStart ?? null,
                 financialYearEnd: policyRecord.financialYearEnd ?? null,
@@ -412,13 +442,19 @@ async function checkLeaveYearType(req: Request, res: Response) {
             );
         }
 
-        const existingPolicy = await CompanyLeavePolicy.findOne({
-            companyId: companyId,
+        const applicableFor = resolveLeavePolicyApplicableFor((req.query.applicableFor as string)?.trim());
+        const existingPolicy = await findOverlappingLeavePolicy(
+            new Types.ObjectId(String(companyId)),
             leaveYearType,
-        });
+            applicableFor
+        );
 
         return await prepareSuccessResponse(StatusCodes.OK, req, res, undefined, {
             exists: Boolean(existingPolicy),
+            existingApplicableFor: existingPolicy
+                ? resolveLeavePolicyApplicableFor(existingPolicy.applicableFor)
+                : null,
+            message: existingPolicy ? req.t(leavePolicyOverlapMessageKey(existingPolicy.applicableFor)) : null,
         });
     } catch (error: any) {
         return await prepareErrorResponse(

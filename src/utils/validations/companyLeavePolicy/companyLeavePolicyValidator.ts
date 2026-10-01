@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { Request } from "express";
-import { CompanyLeavePaidType, CompanyLeaveYearType, normalizeCompanyLeaveYearType } from "../../enum";
+import {
+    CompanyLeavePaidType,
+    CompanyLeaveYearType,
+    LeavePolicyApplicableFor,
+    normalizeCompanyLeaveYearType,
+    normalizeLeavePolicyApplicableFor,
+} from "../../enum";
 
 const preprocessTrimmedString = (val: unknown) =>
     typeof val === "string" ? val.trim() : val;
@@ -223,6 +229,13 @@ export const companyLeavePolicyValidator = (req: Request) =>
                 z.nativeEnum(CompanyLeaveYearType, {
                     required_error: req.t("leavePolicy1.leave_year_type_required"),
                     invalid_type_error: req.t("leavePolicy1.leave_year_type_required"),
+                })
+            ),
+            applicableFor: z.preprocess(
+                (val) => normalizeLeavePolicyApplicableFor(val),
+                z.nativeEnum(LeavePolicyApplicableFor, {
+                    required_error: req.t("leavePolicy1.applicable_for_required"),
+                    invalid_type_error: req.t("leavePolicy1.applicable_for_required"),
                 })
             ),
             financialYearStart: z
