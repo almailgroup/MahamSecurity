@@ -11,7 +11,7 @@ const uploadRoutesArray: RouteProps[] = [
         path: "/get-upload-signed-url",
         handler: uploadController.getUploadSignedUrl,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.SITES])
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.SITES])
         ],
     },
     {
@@ -19,7 +19,7 @@ const uploadRoutesArray: RouteProps[] = [
         path: "/delete-s3-file",
         handler: uploadController.deleteS3File,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.SITES])
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.SITES])
         ],
     },
     {
@@ -27,7 +27,7 @@ const uploadRoutesArray: RouteProps[] = [
         path: "/generate-s3-thumbnail",
         handler: uploadController.generateS3Thumbnail,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.SITES])
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.SITES])
         ],
     },
 ];

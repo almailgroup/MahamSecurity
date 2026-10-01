@@ -1229,13 +1229,10 @@ async function getAnnouncementRecipientIds({
                     }).select("_id").lean();
                     addIds(owners.map((u) => u._id as mongoose.Types.ObjectId));
                 }
-                // Always include all company roles (supervisors, maintenance)
+                // Always include all company supervisors
                 const users = await User.find({
                     userType: {
-                        $in: [
-                            UserType.SUPERVISOR,
-                            UserType.MAINTENANCE,
-                        ],
+                        $in: [UserType.SUPERVISOR],
                     },
                     isDeleted: 0,
                 }).select("_id").lean();

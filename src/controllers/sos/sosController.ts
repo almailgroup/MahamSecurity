@@ -897,7 +897,6 @@ export const exportSosHistory = async (req: Request, res: Response) => {
         case UserType.COMPANY: return t("roles.company") || "Company";
         case UserType.SUPERVISOR: return t("roles.supervisor") || "Supervisor";
         case UserType.GUARD: return t("roles.guard") || "Guard";
-        case UserType.MAINTENANCE: return t("roles.maintenance") || "Maintenance";
         case UserType.SITES: return t("roles.site") || "Site";
         default: return "-";
       }
