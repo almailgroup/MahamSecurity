@@ -3272,7 +3272,6 @@
     "company": "Company",
     "supervisor": "Supervisor",
     "guard": "Employee",
-    "patrolling": "Patrolling",
     "maintenance": "Maintenance",
     "site": "Site"
   },
