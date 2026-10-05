@@ -380,8 +380,8 @@ export const guardTypeValidationSchema = (t: any, isEdit = false) =>
             .string({
                required_error: t("guard_type_module.name_required"),
             })
-            .min(2, { message: t("guard_type_module.name_min") })
-            .max(100, { message: t("guard_type_module.name_max") })
+            .min(5, { message: t("guard_type_module.name_min") })
+            .max(50, { message: t("guard_type_module.name_max") })
             .regex(/^[A-Za-z\s]+$/, {
                message: t("guard_type_module.name_alpha_only"),
             })
@@ -1696,7 +1696,7 @@ export const instructionAddValidationSchema = (t: any) =>
          .string()
          .trim()
          .min(2, { message: t("instruction.instruction_name_min") })
-         .max(100, { message: t("instruction.instruction_name_max") })
+         .max(255, { message: t("instruction.instruction_name_max") })
          .refine((val) => val !== "", {
             message: t("instruction.instruction_name_required"),
          }),
@@ -1730,7 +1730,7 @@ export const instructionEditValidationSchema = (t: any) =>
          .string()
          .trim()
          .min(2, { message: t("instruction.instruction_name_min") })
-         .max(100, { message: t("instruction.instruction_name_max") })
+         .max(255, { message: t("instruction.instruction_name_max") })
          .refine((val) => val !== "", {
             message: t("instruction.instruction_name_required"),
          }),
