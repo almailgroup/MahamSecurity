@@ -44,6 +44,10 @@ import sendNotificationValidator from "./sendNotification/sendNotificationValida
 import sendEmailValidator from "./sendEmail/sendEmailValidator";
 import policyTemplateValidator from "./policyTemplate/policyTemplateValidator";
 import policyValidator from "./policy/policyValidator";
+import assetValidator from "./asset/assetValidator";
+import assetCategoryValidator from "./asset/assetCategoryValidator";
+import incidentTypeValidator from "./incidentType/incidentTypeValidator";
+import penaltyOptionValidator from "./penalty/penaltyOptionValidator";
 
 export default {
   // Policy template validator
@@ -238,4 +242,17 @@ export default {
 
   // selfie reminder setting validator
   selfieReminderSettingValidator: selfieReminderSettingValidator.selfieReminderSettingValidator,
+
+  createAssetValidator: assetValidator.createAssetValidator,
+  updateAssetValidator: assetValidator.updateAssetValidator,
+  assetStatusValidator: assetValidator.assetStatusValidator,
+  createAssignmentValidator: assetValidator.createAssignmentValidator,
+  assignmentActionValidator: assetValidator.assignmentActionValidator,
+  reassignGuardValidator: assetValidator.reassignGuardValidator,
+  createAssetCategoryValidator: assetCategoryValidator.createAssetCategoryValidator,
+  updateAssetCategoryValidator: assetCategoryValidator.updateAssetCategoryValidator,
+  createIncidentTypeValidator: incidentTypeValidator.createIncidentTypeValidator,
+  updateIncidentTypeValidator: incidentTypeValidator.updateIncidentTypeValidator,
+  createPenaltyOptionValidator: penaltyOptionValidator.createPenaltyOptionValidator,
+  updatePenaltyOptionValidator: penaltyOptionValidator.updatePenaltyOptionValidator,
 };

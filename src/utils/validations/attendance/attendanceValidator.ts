@@ -2,7 +2,6 @@ import { z } from "zod";
 import { Request } from "express";
 import { ManualEntryActionType } from "../../enum";
 import { objectIdValidator, uploadRelativePathValidator } from "../common/commonValidator";
-import { PENALTY_AMOUNT_MAX } from "../../constants/penaltyAmountConstants";
 
 const attendanceCoordinatesField = (req: Request) => ({
   coordinates: z
@@ -211,12 +210,6 @@ export const manualAttendanceCreateValidator = (req: Request) =>
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             message: req.t("attendance.penaltyAmount_required"),
-            path: ["penaltyAmount"],
-          });
-        } else if (penaltyAmount > PENALTY_AMOUNT_MAX) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: req.t("attendance.penaltyAmount_max"),
             path: ["penaltyAmount"],
           });
         }

@@ -163,15 +163,15 @@
   </div>
 
   <%
-    let colsCount = 5;
+    let colsCount = 6;
     if (showGuardNameCol) colsCount++;
     if (showSiteNameCol) colsCount++;
     if (showSiteStatusCol) colsCount++;
 
-    let guardNameWidth = showGuardNameCol ? 13 : 0;
-    let siteNameWidth = showSiteNameCol ? 13 : 0;
+    let guardNameWidth = showGuardNameCol ? 12 : 0;
+    let siteNameWidth = showSiteNameCol ? 12 : 0;
     let siteStatusWidth = showSiteStatusCol ? 5 : 0;
-    let fixedWidth = 4 + 10 + 5 + guardNameWidth + siteNameWidth + siteStatusWidth;
+    let fixedWidth = 4 + 10 + 10 + 5 + guardNameWidth + siteNameWidth + siteStatusWidth;
     let remainingWidth = 100 - fixedWidth;
     let subjectWidth = Math.round(remainingWidth * 0.4);
     let descriptionWidth = remainingWidth - subjectWidth;
@@ -182,12 +182,13 @@
       <tr>
         <th style="width: 4%; text-align: center;">#</th>
         <th width="<%= subjectWidth %>%"><%= labels.subject %></th>
+        <th style="width: 10%;"><%= labels.incidentType %></th>
         <th width="<%= descriptionWidth %>%"><%= labels.description %></th>
         <% if (showGuardNameCol) { %>
-          <th style="width: 13%;"><%= labels.guardName %></th>
+          <th style="width: 12%;"><%= labels.guardName %></th>
         <% } %>
         <% if (showSiteNameCol) { %>
-          <th style="width: 13%;"><%= labels.siteName %></th>
+          <th style="width: 12%;"><%= labels.siteName %></th>
         <% } %>
         <th style="width: 10%;"><%= labels.createdAt %></th>
         <% if (showSiteStatusCol) { %>
@@ -202,6 +203,7 @@
           <tr>
             <td style="text-align: center;"><%= r.rowNumber %></td>
             <td><strong><%= r.subject %></strong></td>
+            <td><%= r.incidentType %></td>
             <td><%= r.description %></td>
             <% if (showGuardNameCol) { %>
               <td><%= r.guardName %></td>

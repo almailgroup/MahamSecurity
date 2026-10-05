@@ -7,8 +7,9 @@ export interface IPenalty extends Document {
   companyId: mongoose.Types.ObjectId;
   siteId: mongoose.Types.ObjectId;
   inspectionId?: mongoose.Types.ObjectId | null;
-  comments: string;
+  comments?: string | null;
   sitePenaltyAmount: number;
+  penaltyOptionId?: mongoose.Types.ObjectId | null;
   companyPenaltyAmount?: number | null;
   status: PenaltyStatus;
   rejectReason?: string | null;
@@ -16,6 +17,16 @@ export interface IPenalty extends Document {
   actionAt?: Date | null;
   createdBy?: mongoose.Types.ObjectId | null;
   date: Date;
+  attachments?: {
+    name: string;
+    path: string;
+    size?: number | null;
+    type?: string | null;
+  }[];
+  location?: {
+    type: "Point";
+    coordinates: [number, number];
+  } | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -45,7 +56,14 @@ const penaltySchema = new Schema<IPenalty>(
     },
     comments: {
       type: String,
-      required: true,
+      required: false,
+      default: "",
+    },
+    penaltyOptionId: {
+      type: Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.PenaltyOptionModel,
+      required: false,
+      default: null,
     },
     sitePenaltyAmount: {
       type: Number,
@@ -89,6 +107,29 @@ const penaltySchema = new Schema<IPenalty>(
       type: Date,
       required: true,
       default: Date.now,
+    },
+    attachments: {
+      type: [
+        {
+          name: { type: String, required: true },
+          path: { type: String, required: true },
+          size: { type: Number, required: false, default: null },
+          type: { type: String, required: false, default: null },
+        },
+      ],
+      required: false,
+      default: [],
+    },
+    location: {
+      type: new Schema(
+        {
+          type: { type: String, enum: ["Point"], default: "Point" },
+          coordinates: { type: [Number], default: undefined },
+        },
+        { _id: false }
+      ),
+      required: false,
+      default: null,
     },
   },
   {

@@ -35,6 +35,7 @@ import {
 import {
   applyIncompleteTaskPenaltyOnTask,
 } from "../../utils/helper/incompleteTaskPenaltyHelper";
+import { PenaltyOption } from "../../models/penaltyOptionModel";
 
 const resolvePenaltySalaryMonthYear = (penaltyDate: Date, timezone: string) => {
   const zone = resolveAttendanceZone(timezone);
@@ -45,12 +46,83 @@ const resolvePenaltySalaryMonthYear = (penaltyDate: Date, timezone: string) => {
   };
 };
 
+const isOtherPenaltyOptionTitle = (title: any): boolean => {
+  const en = typeof title === "object" && title ? String(title.en || "") : String(title || "");
+  return /^others?$/i.test(en.trim());
+};
+
+const parseGeoPoint = (
+  latitude: unknown,
+  longitude: unknown
+): { type: "Point"; coordinates: [number, number] } | null => {
+  if (latitude == null || longitude == null) return null;
+  if (typeof latitude === "string" && latitude.trim() === "") return null;
+  if (typeof longitude === "string" && longitude.trim() === "") return null;
+  const lat = Number(latitude);
+  const lng = Number(longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+  return { type: "Point", coordinates: [lng, lat] };
+};
+
 // POST /penalties
 export const createPenalty = async (req: Request, res: Response) => {
   try {
-    const { guardId, comments, penaltyAmount, inspectionId, date, scheduledTaskId } = req.body;
-    const sitePenaltyAmount = penaltyAmount;
+    const {
+      guardId,
+      comments,
+      penaltyAmount,
+      penaltyOptionId,
+      inspectionId,
+      date,
+      scheduledTaskId,
+      attachments,
+      latitude,
+      longitude,
+    } = req.body;
     const loggedInUser = req.user;
+
+    const penaltyOption = await PenaltyOption.findOne({
+      _id: penaltyOptionId,
+      isActive: 1,
+    });
+    if (!penaltyOption) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "penalty.penalty_option_not_found",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    const hasPresetAmount =
+      penaltyOption.amount != null && Number(penaltyOption.amount) > 0;
+    const sitePenaltyAmount =
+      penaltyAmount != null && !Number.isNaN(Number(penaltyAmount)) && Number(penaltyAmount) > 0
+        ? Number(penaltyAmount)
+        : hasPresetAmount
+          ? Number(penaltyOption.amount)
+          : 0;
+
+    if (!sitePenaltyAmount || sitePenaltyAmount <= 0) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "penalty.amount_must_be_positive",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    const isOtherOption = isOtherPenaltyOptionTitle(penaltyOption.title);
+    const trimmedComments = String(comments || "").trim();
+    if (isOtherOption && trimmedComments.length < 5) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "penalty.comments_min_length",
+        StatusCodes.BAD_REQUEST
+      );
+    }
 
     const guardUser = await User.findOne({ _id: guardId, userType: UserType.GUARD, isDeleted: 0 });
     if (!guardUser) {
@@ -99,7 +171,7 @@ export const createPenalty = async (req: Request, res: Response) => {
           companyId: String(resolvedCompanyId),
           decidedBy: String(loggedInUser._id),
           amount: Number(sitePenaltyAmount),
-          comments: String(comments || "").trim(),
+          comments: trimmedComments,
           timezone: companyTimezone,
         });
         return await prepareSuccessResponse(
@@ -111,7 +183,7 @@ export const createPenalty = async (req: Request, res: Response) => {
             scheduledTaskId: result.scheduledTaskId,
             incompletePenaltyDecision: 1,
             incompletePenaltyAmount: result.amount,
-            incompletePenaltyComments: String(comments || "").trim(),
+            incompletePenaltyComments: trimmedComments,
             storedOnTask: true,
           }
         );
@@ -198,12 +270,25 @@ export const createPenalty = async (req: Request, res: Response) => {
       }
     }
 
+    const normalizedAttachments = Array.isArray(attachments)
+      ? attachments
+          .filter((item: any) => item?.path && item?.name)
+          .slice(0, 5)
+          .map((item: any) => ({
+            name: String(item.name),
+            path: String(item.path),
+            size: item.size != null ? Number(item.size) : null,
+            type: item.type != null ? String(item.type) : null,
+          }))
+      : [];
+
     const penalty = new Penalty({
       guardId,
       companyId: resolvedCompanyId,
       siteId,
       inspectionId: inspectionId || undefined,
-      comments,
+      comments: trimmedComments,
+      penaltyOptionId: penaltyOption._id,
       sitePenaltyAmount,
       companyPenaltyAmount,
       status,
@@ -211,6 +296,8 @@ export const createPenalty = async (req: Request, res: Response) => {
       actionAt,
       createdBy: loggedInUser._id,
       date: penaltyDate,
+      attachments: normalizedAttachments,
+      location: parseGeoPoint(latitude, longitude),
     });
 
     await penalty.save();
@@ -366,6 +453,7 @@ export const getPenalties = async (req: Request, res: Response) => {
         .populate({ path: "companyId", select: "name companyName" })
         .populate({ path: "actionBy", select: "name" })
         .populate({ path: "createdBy", select: "name" })
+        .populate({ path: "penaltyOptionId", select: "title amount" })
         .sort({ createdAt: -1 });
     if (hasPagination) {
       penaltyQuery = penaltyQuery.skip(skip).limit(limit);
@@ -680,6 +768,7 @@ export const getPenaltyById = async (req: Request, res: Response) => {
       .populate({ path: "companyId", select: "name companyName" })
       .populate({ path: "actionBy", select: "name" })
       .populate({ path: "createdBy", select: "name" })
+      .populate({ path: "penaltyOptionId", select: "title amount" })
       .lean()) as any;
 
     if (!penalty) {

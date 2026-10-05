@@ -240,6 +240,13 @@ export enum ComplainType {
   SITE = 2,
 }
 
+export enum ComplainPriority {
+  LOW = 1,
+  MEDIUM = 2,
+  HIGH = 3,
+  URGENT = 4,
+}
+
 export enum ComplainHistoryAction {
   COMPLAINT_CREATED = "COMPLAINT_CREATED",
   COMPLAINT_UPDATED = "COMPLAINT_UPDATED",
@@ -428,4 +435,58 @@ export enum SelfieReminderActionStatus {
 export enum AnnouncementListType {
   CREATED = "created",
   ASSIGNED = "assigned",
+}
+
+export enum AssetCategory {
+  UNIFORM = 1,
+  EQUIPMENT = 2,
+  DEVICE = 3,
+  VEHICLE = 4,
+  OTHER = 5,
+}
+
+export enum AssetCondition {
+  GOOD = 1,
+  FAIR = 2,
+  DAMAGED = 3,
+  LOST = 4,
+}
+
+export enum AssetStatus {
+  AVAILABLE = 1,
+  WITH_SITE = 3,
+  WITH_GUARD = 4,
+}
+
+export enum AssetAssignmentLevel {
+  COMPANY_TO_SITE = 1,
+  SITE_TO_GUARD = 2,
+}
+
+export enum AssetAssignmentBatchStatus {
+  PENDING_HANDOVER = 1,
+  ACTIVE = 2,
+  PARTIALLY_RETURNED = 3,
+  RETURNED = 4,
+  CANCELLED = 5,
+}
+
+export enum AssetAssignmentLineStatus {
+  PENDING_HANDOVER = 1,
+  ACTIVE = 2,
+  RETURNED = 3,
+  CANCELLED = 4,
+}
+
+export enum AssetAssignmentAction {
+  CREATED = "CREATED",
+  UPDATED = "UPDATED",
+  DEACTIVATED = "DEACTIVATED",
+  ACTIVATED = "ACTIVATED",
+  DELETED = "DELETED",
+  ASSIGN = "ASSIGN",
+  HANDOVER = "HANDOVER",
+  RETURN = "RETURN",
+  CANCEL = "CANCEL",
+  REASSIGN = "REASSIGN",
 }

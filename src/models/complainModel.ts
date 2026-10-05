@@ -1,6 +1,6 @@
 import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-import { ComplainReviewStatus, ComplainStatus, ComplainType, UserType } from "../utils/enum";
+import { ComplainReviewStatus, ComplainStatus, ComplainType, ComplainPriority, UserType } from "../utils/enum";
 
 export interface complainModelDoc {
     userId: mongoose.Schema.Types.ObjectId;
@@ -13,6 +13,7 @@ export interface complainModelDoc {
     assignToUserIds?: mongoose.Schema.Types.ObjectId[];
     subject: string;
     description: string;
+    priority?: number;
     status?: number;
     reviewStatus?: number;
     isDeleted: number;
@@ -82,6 +83,12 @@ const complainModelSchema = new Schema<complainModelDoc>(
         lastReminderAt: { type: Date, default: null },
         subject: { type: String, required: true, trim: true },
         description: { type: String, required: true, trim: true },
+        priority: {
+            type: Number,
+            enum: [ComplainPriority.LOW, ComplainPriority.MEDIUM, ComplainPriority.HIGH, ComplainPriority.URGENT],
+            default: ComplainPriority.MEDIUM,
+            index: true,
+        },
         status: { type: Number, enum: ComplainStatus, default: ComplainStatus.PENDING },
         reviewStatus: {
             type: Number,

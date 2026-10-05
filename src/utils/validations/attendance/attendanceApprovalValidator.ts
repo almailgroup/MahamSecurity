@@ -2,7 +2,6 @@ import { z } from "zod";
 import { Request } from "express";
 import { objectIdValidator } from "../common/commonValidator";
 import { AttendanceRejectionActionType } from "../../enum";
-import { PENALTY_AMOUNT_MAX } from "../../constants/penaltyAmountConstants";
 
 const approveAttendanceApprovalValidator = (req: Request) =>
   z.object({
@@ -50,14 +49,6 @@ const rejectAttendanceApprovalValidator = (req: Request) =>
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             message: req.t("validation.penaltyAmount_must_be_positive"),
-            path: ["penaltyAmount"],
-          });
-          return;
-        }
-        if (data.penaltyAmount > PENALTY_AMOUNT_MAX) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: req.t("validation.penaltyAmount_max"),
             path: ["penaltyAmount"],
           });
         }

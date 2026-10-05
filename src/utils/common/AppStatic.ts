@@ -59,6 +59,8 @@ const modelConstants = {
   RoleTemplateModel: "RoleTemplate",
   PolicyTemplateModel: "PolicyTemplate",
   IncidentReportModel: "IncidentReport",
+  IncidentTypeModel: "IncidentType",
+  PenaltyOptionModel: "PenaltyOption",
   ManualEntryRequestModel: "ManualEntryRequest",
   PayrollHistoryModel: "PayrollHistory",
   AccountDeleteRequestModel: "AccountDeleteRequest",
@@ -69,6 +71,11 @@ const modelConstants = {
   SelfieReminderRequestModel: "SelfieReminderRequest",
   SendEmailModel: "SendEmail",
   IncidentAssignmentHistoryModel: "IncidentAssignmentHistory",
+  AssetModel: "Asset",
+  AssetCategoryModel: "AssetCategory",
+  AssetAssignmentBatchModel: "AssetAssignmentBatch",
+  AssetAssignmentLineModel: "AssetAssignmentLine",
+  AssetAssignmentHistoryModel: "AssetAssignmentHistory",
 };
 
 export default { modelConstants };

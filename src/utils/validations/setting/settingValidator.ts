@@ -49,6 +49,26 @@ export const settingValidator = (req: Request) =>
         siteWeeklyTaskReminderMinutes: z.preprocess(toOptionalNumber, z.number().min(30, { message: req.t("setting.task_reminder_interval_min") }).max(1440, { message: req.t("setting.task_reminder_interval_max") }).optional()),
         incidentReminderMinutes: z.preprocess(toOptionalNumber, z.number().min(15, { message: req.t("setting.incidentReportReminderMinutes_min") }).max(10080, { message: req.t("setting.incidentReportReminderMinutes_max") }).optional()),
         incidentAutoUnassignMinutes: z.preprocess(toOptionalNumber, z.number().min(60, { message: req.t("setting.incidentReportEscalationMinutes_min") }).max(10080, { message: req.t("setting.incidentReportEscalationMinutes_max") }).optional()),
+        guardAssetReturnEnabled: z
+            .preprocess(
+                (val) => {
+                    if (val === "" || val === null || val === undefined) return undefined;
+                    if (val === true || val === "true" || val === 1 || val === "1") return true;
+                    if (val === false || val === "false" || val === 0 || val === "0") return false;
+                    return val;
+                },
+                z.boolean().optional()
+            ),
+        guardLeavePolicyVisible: z
+            .preprocess(
+                (val) => {
+                    if (val === "" || val === null || val === undefined) return undefined;
+                    if (val === true || val === "true" || val === 1 || val === "1") return true;
+                    if (val === false || val === "false" || val === 0 || val === "0") return false;
+                    return val;
+                },
+                z.boolean().optional()
+            ),
         applyTo: z.union([z.literal(0), z.literal(1)]).optional(),
     }).refine(
         (data) => {

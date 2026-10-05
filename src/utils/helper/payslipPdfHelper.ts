@@ -31,6 +31,7 @@ export type PayslipPdfLabels = {
   presentDaysWage: string;
   overtimeAmount: string;
   bonus: string;
+  penalty: string;
   unpaidLeaveCut: string;
   payableSalary: string;
   salaryInWords: string;
@@ -93,6 +94,7 @@ export const preparePayslipPdfI18n = (
     presentDaysWage: t("salary.pdf.present_days_wage"),
     overtimeAmount: t("salary.pdf.overtime_amount"),
     bonus: t("salary.pdf.bonus"),
+    penalty: t("salary.pdf.penalty"),
     unpaidLeaveCut: t("salary.pdf.unpaid_leave_cut"),
     payableSalary: t("salary.pdf.payable_salary"),
     salaryInWords: t("salary.pdf.salary_in_words"),
@@ -119,8 +121,16 @@ export const preparePayslipPdfI18n = (
       dig(result.payrollSummary?.overTimeAmount ?? 0, lng)
     ),
     bonus: formatAppCurrency(dig(result.bonus ?? 0, lng)),
+    penaltyDeductions: formatAppCurrency(
+      dig(result.payrollSummary?.penaltyDeductions ?? 0, lng)
+    ),
     unpaidLeaveCut: formatAppCurrency(
-      dig(result.payrollSummary?.unpaidLeaveCut ?? 0, lng)
+      dig(
+        result.payrollSummary?.unpaidLeaveCut ??
+          result.payrollSummary?.leaveDeductions ??
+          0,
+        lng
+      )
     ),
     netSalary: formatAppCurrency(dig(result.payrollSummary?.netSalary ?? 0, lng)),
   };

@@ -1,13 +1,62 @@
 import { z } from "zod";
 import { Request } from "express";
+import { Types } from "mongoose";
 import { IncidentActionStatus } from "../../enum";
+import { IncidentType } from "../../../models/incidentTypeModel";
+
+const toOptionalString = (val: unknown) => {
+  if (val == null) return "";
+  return String(val);
+};
 
 const incidentDocumentValidator = z.object({
-  name: z.string().optional().default(""),
-  description: z.string().optional().default(""),
-  type: z.string().optional().default(""),
-  url: z.string().optional().default(""),
+  name: z.preprocess(toOptionalString, z.string().optional().default("")),
+  description: z.preprocess(toOptionalString, z.string().optional().default("")),
+  type: z.preprocess(toOptionalString, z.string().optional().default("")),
+  url: z.preprocess(toOptionalString, z.string().optional().default("")),
+  fileUrl: z.preprocess(
+    (val) => (val == null || val === "" ? undefined : String(val)),
+    z.string().optional()
+  ),
+  size: z.union([z.string(), z.number()]).optional().nullable(),
+  _id: z.any().optional(),
+  fileType: z.any().optional(),
+  path: z.any().optional(),
+  thumbnail: z.any().optional(),
 });
+
+const incidentTypeIdSchema = (req: Request, required: boolean) => {
+  const base = z
+    .string({
+      required_error: req.t("incident.type_required") || "Incident type is required",
+      invalid_type_error: req.t("incident.type_invalid") || "Invalid incident type",
+    })
+    .trim()
+    .refine((value) => Types.ObjectId.isValid(value), {
+      message: req.t("incident.type_invalid") || "Invalid incident type",
+    })
+    .superRefine(async (value, ctx) => {
+      const exists = await IncidentType.exists({
+        _id: value,
+        isActive: 1,
+      });
+      if (!exists) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("incident.type_not_found") || "Incident type not found or inactive",
+        });
+      }
+    });
+
+  if (required) {
+    return base;
+  }
+
+  return z.preprocess(
+    (val) => (val === "" || val === null || val === undefined ? undefined : val),
+    base.optional()
+  );
+};
 
 const addIncidentReportValidator = (req: Request) =>
   z.object({
@@ -24,6 +73,7 @@ const addIncidentReportValidator = (req: Request) =>
       })
       .trim()
       .min(5, { message: req.t("validation.description_min_length") || "Description is too short" }),
+    incidentTypeId: incidentTypeIdSchema(req, true),
     document: z.array(incidentDocumentValidator).optional().nullable(),
     address: z.object({
       fullAddress: z.string({
@@ -54,6 +104,7 @@ const updateIncidentReportValidator = (req: Request) =>
       .trim()
       .min(5, { message: req.t("validation.description_min_length") || "Description is too short" })
       .optional(),
+    incidentTypeId: incidentTypeIdSchema(req, false),
     document: z.array(incidentDocumentValidator).optional().nullable(),
     address: z.object({
       fullAddress: z.string({

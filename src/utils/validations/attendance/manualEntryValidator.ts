@@ -2,7 +2,6 @@ import { Request } from "express";
 import { z } from "zod";
 import { objectIdValidator } from "../common/commonValidator";
 import { ManualEntryActionType } from "../../enum";
-import { PENALTY_AMOUNT_MAX } from "../../constants/penaltyAmountConstants";
 
 const rejectManualEntryRequestValidator = (req: Request) =>
   z.object({
@@ -48,7 +47,6 @@ const optionalPenaltySchema = (req: Request) =>
       invalid_type_error: req.t("validation.penaltyAmount_invalid"),
     })
     .positive(req.t("validation.penaltyAmount_must_be_positive"))
-    .max(PENALTY_AMOUNT_MAX, req.t("validation.penaltyAmount_max"))
     .optional()
     .nullable();
 

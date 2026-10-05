@@ -472,6 +472,7 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
             perDayWage: "$perDayWage",
             presentDaysWage: "$presentDaysWage",
             overTimeAmount: "$overtimeAmount",
+            unpaidLeaveCut: "$leaveDeductions",
             leaveDeductions: "$leaveDeductions",
             absentDeductions: "$absentDeductions",
             penaltyDeductions: "$penaltyDeductions",

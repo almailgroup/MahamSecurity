@@ -40,6 +40,8 @@ export interface guardModelDoc {
     activeLeaveAssignmentId?: mongoose.ObjectId | null;
     /** Recurring week-off days: 0=Sunday … 6=Saturday */
     weekOffDays?: number[];
+    /** Whether this guard may self-return assigned assets (company default seeded on create). */
+    assetReturnEnabled?: boolean;
     companyId?: mongoose.ObjectId;
 }
 
@@ -160,6 +162,10 @@ const guardModelSchema = new Schema<guardModelDoc>(
                 message:
                     "weekOffDays must contain unique integers between 0 and 6 only",
             },
+        },
+        assetReturnEnabled: {
+            type: Boolean,
+            default: false,
         },
     },
     

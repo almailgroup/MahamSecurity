@@ -10,6 +10,7 @@ import { complain, type complainModelDoc } from "../../models/complainModel";
 import { UserPayload } from "../../utils/interface/user";
 import {
     ComplainHistoryAction,
+    ComplainPriority,
     ComplainReviewStatus,
     ComplainStatus,
     ComplainType,
@@ -77,6 +78,7 @@ const buildComplainListMatch = async (req: Request) => {
     const { _id: userId, userType, roleId } = req.user as UserPayload;
     const status = req.query.status as string;
     const reviewStatus = req.query.reviewStatus as string;
+    const priority = req.query.priority as string;
     const complainTypeParam = req.query.complainType as string;
     const siteId = req.query.siteId as string;
     const search = (req.query.search as string)?.trim();
@@ -142,6 +144,20 @@ const buildComplainListMatch = async (req: Request) => {
         matchStage.reviewStatus = Number(reviewStatus);
     }
 
+    if (priority !== undefined && priority !== "" && !isNaN(Number(priority))) {
+        const parsedPriority = Number(priority);
+        if (
+            [
+                ComplainPriority.LOW,
+                ComplainPriority.MEDIUM,
+                ComplainPriority.HIGH,
+                ComplainPriority.URGENT,
+            ].includes(parsedPriority)
+        ) {
+            matchStage.priority = parsedPriority;
+        }
+    }
+
     if (
         complainTypeParam !== undefined &&
         complainTypeParam !== null &&
@@ -191,10 +207,18 @@ const buildComplainListMatch = async (req: Request) => {
 
 export const createComplain = async (req: Request, res: Response) => {
     try {
-        const { subject, description, complainDocument, assignToRoleId } = req.body;
+        const { subject, description, complainDocument, assignToRoleId, priority } = req.body;
         const trimmedSubject = subject?.trim?.();
         const trimmedDescription = description?.trim?.();
         const { _id: userId, userType } = req.user as UserPayload;
+        const resolvedPriority = [
+            ComplainPriority.LOW,
+            ComplainPriority.MEDIUM,
+            ComplainPriority.HIGH,
+            ComplainPriority.URGENT,
+        ].includes(Number(priority))
+            ? Number(priority)
+            : ComplainPriority.MEDIUM;
 
         if (!assignToRoleId || !mongoose.Types.ObjectId.isValid(assignToRoleId)) {
             return await prepareErrorResponse(
@@ -231,6 +255,7 @@ export const createComplain = async (req: Request, res: Response) => {
                     assignToRoleId,
                     subject: trimmedSubject,
                     description: trimmedDescription,
+                    priority: resolvedPriority,
                     status: ComplainStatus.PENDING,
                     reviewStatus: ComplainReviewStatus.PENDING_REVIEW,
                 });
@@ -374,6 +399,7 @@ export const getComplain = async (req: Request, res: Response) => {
                                 complainType: 1,
                                 subject: 1,
                                 description: 1,
+                                priority: 1,
                                 status: 1,
                                 reviewStatus: 1,
                                 reply: 1,
@@ -445,7 +471,7 @@ export const getComplain = async (req: Request, res: Response) => {
 
 export const updateComplain = async (req: Request, res: Response) => {
     try {
-        const { complainId, subject, description, complainDocument, removecomplainDocument, assignToRoleId } = req.body;
+        const { complainId, subject, description, complainDocument, removecomplainDocument, assignToRoleId, priority } = req.body;
         const { _id: userId, userType } = req.user as UserPayload;
 
         const existingComplain = await complain.findOne({ _id: complainId, isDeleted: 0 });
@@ -473,6 +499,20 @@ export const updateComplain = async (req: Request, res: Response) => {
         const updateData: Record<string, any> = {};
         if (subject) updateData.subject = subject.trim();
         if (description) updateData.description = description.trim();
+        if (priority !== undefined && priority !== null && priority !== "") {
+            const resolvedPriority = Number(priority);
+            if (
+                ![
+                    ComplainPriority.LOW,
+                    ComplainPriority.MEDIUM,
+                    ComplainPriority.HIGH,
+                    ComplainPriority.URGENT,
+                ].includes(resolvedPriority)
+            ) {
+                return await prepareErrorResponse(req, res, "complain.priority_invalid", StatusCodes.BAD_REQUEST);
+            }
+            updateData.priority = resolvedPriority;
+        }
         if (assignToRoleId) {
             if (!mongoose.Types.ObjectId.isValid(assignToRoleId)) {
                 return await prepareErrorResponse(
@@ -967,6 +1007,20 @@ const getComplainReviewStatusLabel = (reviewStatus: number, t: (key: string) => 
     }
 };
 
+const getComplainPriorityLabel = (priority: number | undefined | null, t: (key: string) => string) => {
+    switch (Number(priority)) {
+        case ComplainPriority.LOW:
+            return t("complain.priority_low") || "Low";
+        case ComplainPriority.HIGH:
+            return t("complain.priority_high") || "High";
+        case ComplainPriority.URGENT:
+            return t("complain.priority_urgent") || "Urgent";
+        case ComplainPriority.MEDIUM:
+        default:
+            return t("complain.priority_medium") || "Medium";
+    }
+};
+
 const getComplainAssignedToExportLabel = (
     item: any,
     t: (key: string) => string
@@ -1020,6 +1074,7 @@ const fetchComplaintsForExport = async (req: Request) => {
                 _id: 1,
                 subject: 1,
                 description: 1,
+                priority: 1,
                 status: 1,
                 reviewStatus: 1,
                 createdAt: 1,
@@ -1075,6 +1130,7 @@ export const exportComplain = async (req: Request, res: Response) => {
             "complain.export.id": "ID",
             "complain.export.employee": "Employee / Site",
             "complain.export.subject": "Subject",
+            "complain.export.priority": "Priority",
             "complain.export.description": "Description",
             "complain.export.assigned_to": "Assigned To",
             "complain.export.review_status": "Review Status",
@@ -1088,6 +1144,10 @@ export const exportComplain = async (req: Request, res: Response) => {
             "complain.approved": "Approved",
             "complain.escalated": "Escalated",
             "complain.company": "Company",
+            "complain.priority_low": "Low",
+            "complain.priority_medium": "Medium",
+            "complain.priority_high": "High",
+            "complain.priority_urgent": "Urgent",
         };
 
         const t = (key: string, options?: Record<string, unknown>): string => {
@@ -1120,6 +1180,7 @@ export const exportComplain = async (req: Request, res: Response) => {
             id: localizeExportDigits(index + 1, lng),
             employee: item?.user?.name || "-",
             subject: item?.subject || "-",
+            priority: getComplainPriorityLabel(item?.priority, t),
             description: item?.description || "-",
             assignedTo: getComplainAssignedToExportLabel(item, t),
             reviewStatus: getComplainReviewStatusLabel(item?.reviewStatus, t),
@@ -1157,6 +1218,7 @@ export const exportComplain = async (req: Request, res: Response) => {
             id: t("complain.export.id"),
             employee: t("complain.export.employee"),
             subject: t("complain.export.subject"),
+            priority: t("complain.export.priority"),
             description: t("complain.export.description"),
             assignedTo: t("complain.export.assigned_to"),
             reviewStatus: t("complain.export.review_status"),
@@ -1169,6 +1231,7 @@ export const exportComplain = async (req: Request, res: Response) => {
             labels.id,
             labels.employee,
             labels.subject,
+            labels.priority,
             labels.description,
             labels.assignedTo,
             labels.reviewStatus,
@@ -1179,23 +1242,23 @@ export const exportComplain = async (req: Request, res: Response) => {
         if (exportType === ExportFormat.EXCEL) {
             const workbook = new ExcelJS.Workbook();
             const sheet = workbook.addWorksheet(labels.reportTitle.slice(0, 31));
-            [6, 22, 22, 30, 22, 14, 14, 18].forEach((width, index) => {
+            [6, 20, 20, 12, 28, 20, 14, 12, 18].forEach((width, index) => {
                 sheet.getColumn(index + 1).width = width;
             });
             sheet.addRow([]);
             const companyRow = sheet.addRow([companyName]);
-            sheet.mergeCells(companyRow.number, 1, companyRow.number, 8);
+            sheet.mergeCells(companyRow.number, 1, companyRow.number, 9);
             companyRow.getCell(1).font = { bold: true, size: 12 };
 
             const titleRow = sheet.addRow([`${labels.reportTitle} ${dateFilter}`]);
-            sheet.mergeCells(titleRow.number, 1, titleRow.number, 7);
+            sheet.mergeCells(titleRow.number, 1, titleRow.number, 8);
             titleRow.getCell(1).font = { bold: true, size: 10 };
-            titleRow.getCell(8).value = labels.totalRecords;
-            titleRow.getCell(8).font = { bold: true, size: 10 };
-            titleRow.getCell(8).alignment = { horizontal: "right" };
+            titleRow.getCell(9).value = labels.totalRecords;
+            titleRow.getCell(9).font = { bold: true, size: 10 };
+            titleRow.getCell(9).alignment = { horizontal: "right" };
 
             const generatedRow = sheet.addRow([labels.generatedOn]);
-            sheet.mergeCells(generatedRow.number, 1, generatedRow.number, 8);
+            sheet.mergeCells(generatedRow.number, 1, generatedRow.number, 9);
             generatedRow.getCell(1).font = { size: 9, color: { argb: "FF9CA3AF" } };
             sheet.addRow([]);
 
@@ -1212,13 +1275,14 @@ export const exportComplain = async (req: Request, res: Response) => {
 
             if (!rows.length) {
                 const emptyRow = sheet.addRow([labels.noRecords]);
-                sheet.mergeCells(emptyRow.number, 1, emptyRow.number, 8);
+                sheet.mergeCells(emptyRow.number, 1, emptyRow.number, 9);
             } else {
                 rows.forEach((row) => {
                     sheet.addRow([
                         row.id,
                         row.employee,
                         row.subject,
+                        row.priority,
                         row.description,
                         row.assignedTo,
                         row.reviewStatus,

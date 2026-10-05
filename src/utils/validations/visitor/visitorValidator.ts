@@ -226,6 +226,15 @@ export const visitorValidator = (req: Request) =>
           invalid_type_error: req.t("validation.purpose_invalid"),
         })
       ),
+      reason: z.preprocess(
+        preprocessEmptyToUndefined,
+        z
+          .string()
+          .trim()
+          .min(2, req.t("visitor.reason_min") || req.t("validation.reason_too_short"))
+          .max(255, req.t("visitor.reason_max") || req.t("validation.reason_too_long"))
+          .optional()
+      ),
       hasVehicle: z.preprocess(
         preprocessBooleanOptional,
         z.boolean({ required_error: req.t("validation.hasVehicle_required") })
@@ -261,6 +270,16 @@ export const visitorValidator = (req: Request) =>
     })
     .superRefine((data, ctx) => {
       validateVehiclesWhenRequired(req, data, ctx, true);
+
+      if (Number(data.purpose) === Purpose.Other) {
+        if (!data.reason || !String(data.reason).trim()) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["reason"],
+            message: req.t("visitor.reason_required") || req.t("validation.reason_required"),
+          });
+        }
+      }
 
       if (!data.mobile && !data.email) {
         ctx.addIssue({
@@ -371,6 +390,15 @@ export const visitorUpdateValidator = (req: Request) =>
           invalid_type_error: req.t("validation.purpose_invalid"),
         }).optional()
       ),
+      reason: z.preprocess(
+        preprocessEmptyToUndefined,
+        z
+          .string()
+          .trim()
+          .min(2, req.t("visitor.reason_min") || req.t("validation.reason_too_short"))
+          .max(255, req.t("visitor.reason_max") || req.t("validation.reason_too_long"))
+          .optional()
+      ),
       hasVehicle: z.preprocess(
         preprocessBooleanOptional,
         z.boolean({ required_error: req.t("validation.hasVehicle_required") }).optional()
@@ -407,6 +435,16 @@ export const visitorUpdateValidator = (req: Request) =>
     })
     .superRefine((data, ctx) => {
       validateVehiclesWhenRequired(req, data, ctx, false);
+
+      if (data.purpose !== undefined && Number(data.purpose) === Purpose.Other) {
+        if (!data.reason || !String(data.reason).trim()) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["reason"],
+            message: req.t("visitor.reason_required") || req.t("validation.reason_required"),
+          });
+        }
+      }
 
       // At least one of civilId or passportNumber must always be provided in update
       const civilIdBeingCleared = data.civilId !== undefined && (!data.civilId || data.civilId.trim() === "");

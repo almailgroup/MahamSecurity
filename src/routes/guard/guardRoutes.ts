@@ -10,6 +10,7 @@ import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
 import { checkPackageLimitMiddleware } from "../../middlewares/packageLimit";
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
+import { getGuardAssignedAssets } from "../../controllers/asset/assetController";
 
 const guardRoutesArray: RouteProps[] = [
     {
@@ -137,6 +138,12 @@ const guardRoutesArray: RouteProps[] = [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
             checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["employee_list", "employee_delete"] }),
         ],
+    },
+    {
+        method: "get",
+        path: "/assets",
+        handler: getGuardAssignedAssets,
+        middleware: [JwtAuth([UserType.GUARD])],
     },
     {
         method: "get",

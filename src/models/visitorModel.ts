@@ -34,6 +34,7 @@ export interface visitorModelDoc {
     civilId?: string;
     passportNumber?: string;
     purpose: number;
+    reason?: string | null;
     notes?: string;
     isDeleted: number;
     visitorPassId?: string;
@@ -89,6 +90,7 @@ const VisitorSchema = new Schema<visitorModelDoc>(
             enum: Purpose,
             required: true,
         },
+        reason: { type: String, default: null, trim: true },
         notes: { type: String },
         isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
         visitorPassId: { type: String, unique: true, sparse: true },

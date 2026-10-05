@@ -192,7 +192,7 @@ const IncompleteTaskPenaltyDecisionsValidator = (req: Request) =>
         z.object({
           scheduledTaskId: objectIdValidator(req, "scheduledTaskId"),
           applyPenalty: z.boolean(),
-          penaltyAmount: z.number().gt(0).max(99999.99).optional().nullable(),
+          penaltyAmount: z.number().gt(0).optional().nullable(),
           comments: z.string().trim().min(5).max(500).optional().nullable(),
         })
       )

@@ -10,7 +10,7 @@ import {
 } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
-import { UserType, NotificationType } from "../../utils/enum";
+import { UserType, NotificationType, SettingType } from "../../utils/enum";
 import { createAssignmentFromPolicy, hasPendingLeaves } from "../../services/guardLeavePolicyService";
 import { assertGuardHasNoPendingRequests } from "../../services/guardDeleteValidationService";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
@@ -46,6 +46,7 @@ import { emitForceLogout } from "../../utils/helper/socketHelper";
 import { sendEmailAndPwdUser } from "../../email";
 import { PayrollSetting } from "../../models/payrollSettingModel";
 import { Company } from "../../models/companyModel";
+import { CompnaySetting } from "../../models/SettingModel";
 import { normalizeWeekOffDays, areWeekOffDaysEqual } from "../../utils/helper/weekOffDaysHelper";
 import faceRecognitionService from "../../services/faceRecognitionService";
 import { acquireLock, releaseLock } from "../../utils/redisLock";
@@ -136,6 +137,7 @@ async function createGuard(req: Request, res: Response) {
       siteId,
       leavePolicyId,
       weekOffDays,
+      assetReturnEnabled,
       // Present address location IDs
       presentAddressCountryId,
       presentAddressStateId,
@@ -237,6 +239,33 @@ async function createGuard(req: Request, res: Response) {
 
     const resolvedPresentAddress = resolvePresentAddress(req.body);
 
+    let resolvedAssetReturnEnabled = false;
+    const needsCompanyDefaults =
+      assetReturnEnabled === undefined ||
+      assetReturnEnabled === null ||
+      assetReturnEnabled === "";
+
+    const companySetting = needsCompanyDefaults
+      ? await CompnaySetting.findOne({
+          companyId: companyIdFromUser,
+          type: SettingType.ADTTENDANCEDAY,
+          isDeleted: 0,
+        })
+          .select("guardAssetReturnEnabled")
+          .lean()
+      : null;
+
+    if (assetReturnEnabled !== undefined && assetReturnEnabled !== null && assetReturnEnabled !== "") {
+      resolvedAssetReturnEnabled = Boolean(
+        assetReturnEnabled === true ||
+          assetReturnEnabled === "true" ||
+          assetReturnEnabled === 1 ||
+          assetReturnEnabled === "1"
+      );
+    } else {
+      resolvedAssetReturnEnabled = Boolean(companySetting?.guardAssetReturnEnabled);
+    }
+
     // Guard creation payload
     const guardPayload = {
       user: user._id,
@@ -269,6 +298,7 @@ async function createGuard(req: Request, res: Response) {
       siteId: siteId || null,
       leavePolicyId: leavePolicyId || null,
       weekOffDays: normalizeWeekOffDays(weekOffDays),
+      assetReturnEnabled: resolvedAssetReturnEnabled,
     };
 
     const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
@@ -959,6 +989,7 @@ async function getGuardById(req: Request, res: Response) {
             siteId: "$guard.siteId",
             leavePolicyId: "$guard.leavePolicyId",
             weekOffDays: "$guard.weekOffDays",
+            assetReturnEnabled: "$guard.assetReturnEnabled",
           },
           guardType: {
             _id: "$guardType._id",
@@ -1065,6 +1096,7 @@ async function updateGuard(req: Request, res: Response) {
       siteId,
       leavePolicyId,
       weekOffDays,
+      assetReturnEnabled,
       presentAddressCountryId,
       presentAddressStateId,
       presentAddressCityId,
@@ -1280,6 +1312,15 @@ async function updateGuard(req: Request, res: Response) {
       }
 
       guardUpdateData.weekOffDays = normalizedWeekOffDays;
+    }
+
+    if (assetReturnEnabled !== undefined && assetReturnEnabled !== null && assetReturnEnabled !== "") {
+      guardUpdateData.assetReturnEnabled = Boolean(
+        assetReturnEnabled === true ||
+          assetReturnEnabled === "true" ||
+          assetReturnEnabled === 1 ||
+          assetReturnEnabled === "1"
+      );
     }
 
     await User.findByIdAndUpdate(guardId, { $set: userUpdateData }, { session });

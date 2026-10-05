@@ -1,6 +1,25 @@
 import { z } from "zod";
 import { Request } from "express";
-import { ComplainStatus } from "../../enum";
+import { ComplainPriority, ComplainStatus } from "../../enum";
+
+const prioritySchema = (req: Request) =>
+  z.preprocess(
+    (val) => (val === "" || val === undefined || val === null ? ComplainPriority.MEDIUM : Number(val)),
+    z
+      .number({
+        invalid_type_error: req.t("complain.priority_invalid"),
+      })
+      .refine(
+        (val) =>
+          [
+            ComplainPriority.LOW,
+            ComplainPriority.MEDIUM,
+            ComplainPriority.HIGH,
+            ComplainPriority.URGENT,
+          ].includes(val),
+        { message: req.t("complain.priority_invalid") }
+      )
+  );
 
 const complainValidator = (req: Request) =>
   z.object({
@@ -27,6 +46,7 @@ const complainValidator = (req: Request) =>
         invalid_type_error: req.t("complain.assign_role_string"),
       })
       .min(1, req.t("complain.assign_role_required")),
+    priority: prioritySchema(req),
   });
 
 const updateComplainValidator = (req: Request) =>
@@ -60,6 +80,7 @@ const updateComplainValidator = (req: Request) =>
       })
       .min(1, req.t("complain.assign_role_required"))
       .optional(),
+    priority: prioritySchema(req).optional(),
   });
 
 const statusUpdateComplainValidator = (req: Request) =>

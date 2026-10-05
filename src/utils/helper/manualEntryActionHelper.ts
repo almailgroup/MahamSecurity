@@ -22,7 +22,6 @@ import {
   removePenaltyFromSalary,
 } from "./attendanceApprovalRejectionHelper";
 import { isAttendanceSessionCountable, hydrateApprovalActorStatuses } from "./attendanceApprovalStatusHelper";
-import { PENALTY_AMOUNT_MAX } from "../constants/penaltyAmountConstants";
 import { formatAppCurrency } from "../constants/currencyConstants";
 import { assertPenaltyAmountWithinSalaryLimit } from "./penaltySalaryLimitHelper";
 import {
@@ -186,11 +185,6 @@ export async function resolveAppliedManualEntryFields(params: {
     );
     if (!penalty || penalty <= 0) {
       const err = new Error("attendance.penaltyAmount_required");
-      (err as any).statusCode = StatusCodes.BAD_REQUEST;
-      throw err;
-    }
-    if (penalty > PENALTY_AMOUNT_MAX) {
-      const err = new Error("attendance.penaltyAmount_max");
       (err as any).statusCode = StatusCodes.BAD_REQUEST;
       throw err;
     }
@@ -1219,11 +1213,6 @@ export async function applyManualEntryAction(
       (err as any).statusCode = StatusCodes.BAD_REQUEST;
       throw err;
     }
-    if (penaltyAmount > PENALTY_AMOUNT_MAX) {
-      const err = new Error("attendance.penaltyAmount_max");
-      (err as any).statusCode = StatusCodes.BAD_REQUEST;
-      throw err;
-    }
 
     await assertPenaltyAmountWithinSalaryLimit(
       input.guardId,
@@ -1581,11 +1570,6 @@ export async function createManualEntryRequestRecord(params: {
     const penaltyAmount = Number(params.penaltyAmount ?? 0);
     if (!penaltyAmount || penaltyAmount <= 0) {
       const err = new Error("attendance.penaltyAmount_required");
-      (err as any).statusCode = StatusCodes.BAD_REQUEST;
-      throw err;
-    }
-    if (penaltyAmount > PENALTY_AMOUNT_MAX) {
-      const err = new Error("attendance.penaltyAmount_max");
       (err as any).statusCode = StatusCodes.BAD_REQUEST;
       throw err;
     }
