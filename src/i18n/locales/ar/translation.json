@@ -831,7 +831,9 @@
     "Instruction_id_required": "معرّف التعليمات مطلوب",
     "Instruction_already_exists": "العنوان موجود مسبقاً",
     "Invalid_instructions": "تعليمات غير صالحة",
-    "Instruction_belongs_to_deleted_site": "هذه التعليمات تتبع موقع محذوف"
+    "Instruction_belongs_to_deleted_site": "هذه التعليمات تتبع موقع محذوف",
+    "title_min": "يجب ألا يقل العنوان عن حرفين",
+    "title_max": "يجب ألا يتجاوز العنوان 255 حرفًا"
   },
   "send_notification": {
     "Notification_sent": "تم إرسال الإشعار بنجاح.",

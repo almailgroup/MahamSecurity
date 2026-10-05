@@ -831,7 +831,9 @@
     "Instruction_id_required": "அறிவுறுத்தல் ஐடி தேவை.",
     "Instruction_already_exists": "தலைப்பு ஏற்கனவே உள்ளது.",
     "Invalid_instructions": "தவறான அறிவுறுத்தல்கள்.",
-    "Instruction_belongs_to_deleted_site": "இந்த அறிவுறுத்தல் நீக்கப்பட்ட தளத்திற்கு உரியது"
+    "Instruction_belongs_to_deleted_site": "இந்த அறிவுறுத்தல் நீக்கப்பட்ட தளத்திற்கு உரியது",
+    "title_min": "தலைப்பு குறைந்தபட்சம் 2 எழுத்துக்கள் இருக்க வேண்டும்",
+    "title_max": "தலைப்பு 255 எழுத்துக்களுக்கு மேல் இருக்கக்கூடாது"
   },
   "send_notification": {
     "Notification_sent": "அறிவிப்பு வெற்றிகரமாக அனுப்பப்பட்டது.",

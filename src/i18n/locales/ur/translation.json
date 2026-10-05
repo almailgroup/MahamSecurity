@@ -831,7 +831,9 @@
     "Instruction_id_required": "انسٹرکشن آئی ڈی درکار ہے۔",
     "Instruction_already_exists": "عنوان پہلے سے موجود ہے۔",
     "Invalid_instructions": "غلط ہدایات۔",
-    "Instruction_belongs_to_deleted_site": "یہ ہدایت حذف شدہ سائٹ سے تعلق رکھتی ہے۔"
+    "Instruction_belongs_to_deleted_site": "یہ ہدایت حذف شدہ سائٹ سے تعلق رکھتی ہے۔",
+    "title_min": "عنوان کم از کم 2 حروف کا ہونا چاہیے",
+    "title_max": "عنوان 255 حروف سے زیادہ نہیں ہو سکتا"
   },
   "send_notification": {
     "Notification_sent": "اطلاع کامیابی سے بھیج دی گئی۔",

@@ -831,7 +831,9 @@
     "Instruction_id_required": "Instruction id is required.",
     "Instruction_already_exists": "Title already exists.",
     "Invalid_instructions": "Invalid instructions.",
-    "Instruction_belongs_to_deleted_site": "This instruction belongs to a deleted site"
+    "Instruction_belongs_to_deleted_site": "This instruction belongs to a deleted site",
+    "title_min": "Title must be at least 2 characters long",
+    "title_max": "Title cannot exceed 255 characters"
   },
   "send_notification": {
     "Notification_sent": "Notification sent successfully.",
