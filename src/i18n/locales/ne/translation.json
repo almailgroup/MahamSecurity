@@ -565,6 +565,12 @@
   "site": {
     "sites": "साइटहरू",
     "site_management": "साइट व्यवस्थापन",
+    "site_supervisor": "साइट सुपरभाइजर",
+    "add_site_supervisor": "साइट सुपरभाइजर थप्नुहोस्",
+    "site_supervisor_id": "साइट सुपरभाइजर आईडी",
+    "enter_site_supervisor_id": "साइट सुपरभाइजर आईडी प्रविष्ट गर्नुहोस्",
+    "site_supervisor_document": "साइट सुपरभाइजर कागजात",
+    "site_supervisor_coming_soon": "साइट सुपरभाइजर व्यवस्थापन चाँडै उपलब्ध हुनेछ।",
     "add_site": "साइट थप्नुहोस्",
     "edit_site": "साइट सम्पादन गर्नुहोस्",
     "site_list": "साइट सूची",
@@ -640,7 +646,16 @@
     "allowed_radius_hint": "साइट केन्द्रबाट दूरी (०.००१ देखि १०० कि.मी.)।",
     "allowed_radius_required": "त्रिज्या आवश्यक छ",
     "allowed_radius_invalid": "०.००१ र १०० कि.मी. बीचको मान्य त्रिज्या राख्नुहोस्",
-    "qr_code": "QR कोड"
+    "qr_code": "QR कोड",
+    "select_sites": "साइटहरू छान्नुहोस्",
+    "select_at_least_one_site": "कृपया कम्तिमा एउटा साइट छान्नुहोस्",
+    "assigned_sites": "तोकिएका साइटहरू",
+    "edit_site_supervisor": "साइट सुपरभाइजर सम्पादन गर्नुहोस्",
+    "site_supervisor_details": "साइट सुपरभाइजर विवरण",
+    "supervisor_status_confirm_text": "के तपाईं यो साइट सुपरभाइजरलाई {{action}} गर्न चाहनुहुन्छ?",
+    "supervisor_status_success": "यो साइट सुपरभाइजर सफलतापूर्वक {{status}} गरियो",
+    "supervisor_delete_confirm_text": "के तपाईं यो साइट सुपरभाइजर मेटाउन चाहनुहुन्छ?",
+    "supervisor_delete_success": "यो साइट सुपरभाइजर सफलतापूर्वक मेटाइयो"
   },
   "shifting": {
     "shift_list": "शिफ्ट सूची",

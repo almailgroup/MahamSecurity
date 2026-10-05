@@ -565,6 +565,12 @@
   "site": {
     "sites": "தளங்கள்",
     "site_management": "தள மேலாண்மை",
+    "site_supervisor": "தள மேற்பார்வையாளர்",
+    "add_site_supervisor": "தள மேற்பார்வையாளரைச் சேர்க்கவும்",
+    "site_supervisor_id": "தள மேற்பார்வையாளர் ஐடி",
+    "enter_site_supervisor_id": "தள மேற்பார்வையாளர் ஐடியை உள்ளிடவும்",
+    "site_supervisor_document": "தள மேற்பார்வையாளர் ஆவணம்",
+    "site_supervisor_coming_soon": "தள மேற்பார்வையாளர் மேலாண்மை விரைவில் கிடைக்கும்.",
     "add_site": "தளத்தைச் சேர்",
     "edit_site": "தளத்தைத் திருத்து",
     "site_list": "தளப் பட்டியல்",
@@ -640,7 +646,16 @@
     "allowed_radius_hint": "தள மையத்திலிருந்து கிலோமீட்டரில் தொலைவு (0.001 கி.மீ முதல் 100 கி.மீ வரை).",
     "allowed_radius_required": "அனுமதிக்கப்பட்ட ஆரம் தேவை",
     "allowed_radius_invalid": "0.001 கி.மீ மற்றும் 100 கி.மீ இடையே செல்லுபடியாகும் ஆரத்தை உள்ளிடவும்",
-    "qr_code": "QR குறியீடு"
+    "qr_code": "QR குறியீடு",
+    "select_sites": "தளங்களைத் தேர்ந்தெடுக்கவும்",
+    "select_at_least_one_site": "குறைந்தது ஒரு தளத்தைத் தேர்ந்தெடுக்கவும்",
+    "assigned_sites": "ஒதுக்கப்பட்ட தளங்கள்",
+    "edit_site_supervisor": "தள மேற்பார்வையாளரைத் திருத்து",
+    "site_supervisor_details": "தள மேற்பார்வையாளர் விவரங்கள்",
+    "supervisor_status_confirm_text": "இந்த தள மேற்பார்வையாளரை {{action}} செய்ய விரும்புகிறீர்களா?",
+    "supervisor_status_success": "இந்த தள மேற்பார்வையாளர் வெற்றிகரமாக {{status}} செய்யப்பட்டார்",
+    "supervisor_delete_confirm_text": "இந்த தள மேற்பார்வையாளரை நீக்க விரும்புகிறீர்களா?",
+    "supervisor_delete_success": "இந்த தள மேற்பார்வையாளர் வெற்றிகரமாக நீக்கப்பட்டார்"
   },
   "shifting": {
     "shift_list": "முறைப் பட்டியல்",

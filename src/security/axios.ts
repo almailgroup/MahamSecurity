@@ -75,6 +75,14 @@ const ADMIN_API_URL = {
    regenerateSiteQR: path(BASE_URL, "/site/regenerate-qr"),
    generateMySiteQR: path(BASE_URL, "/site/my-qr"),
 
+   // Site Supervisor Module
+   siteSupervisorList: path(BASE_URL, "/site-supervisor/list"),
+   addSiteSupervisor: path(BASE_URL, "/site-supervisor/add"),
+   editSiteSupervisor: path(BASE_URL, "/site-supervisor/update"),
+   getSiteSupervisorDetails: path(BASE_URL, "/site-supervisor/get"),
+   deleteSiteSupervisor: path(BASE_URL, "/site-supervisor/delete"),
+   updateSiteSupervisorStatus: path(BASE_URL, "/site-supervisor/status"),
+
    // Scheduled Task
    getScheduledTask: path(BASE_URL, "/task/get-scheduled-task"),
 

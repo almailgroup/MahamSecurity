@@ -1,0 +1,344 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { Edit, EyeIcon, KeyRound, Plus, Trash2 } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "react-query";
+import Swal from "sweetalert2";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "../tables/DataTable";
+import Loading from "../loader";
+import ChangePasswordModal from "../guard/ChangePasswordModal";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
+import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { UserType } from "@/actions/clientCommon";
+import {
+    deleteSiteSupervisor,
+    siteSupervisorList,
+    updateSiteSupervisorStatus,
+} from "@/actions/siteSupervisorAction";
+import { handleApiError } from "@/lib/validation";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+import { formatTableRowIndex } from "@/utils/numeralUtils";
+import { useAppNavigation } from "@/hooks/useAppNavigation";
+
+type SiteSupervisor = {
+    _id: string;
+    name: string;
+    email?: string;
+    mobile?: string;
+    supervisorNumber?: string;
+    isActive: number;
+    sites?: { _id: string; name: string }[];
+};
+
+const SiteSupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
+    const { navigateTo } = useAppNavigation();
+    const queryClient = useQueryClient();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const { permissions } = permissionProvider();
+    const [searchText, setSearchText] = useState("");
+    const [statusFilter, setStatusFilter] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
+    const [limit, setLimit] = useState(10);
+    const [total, setTotal] = useState(0);
+    const [selectedSupervisor, setSelectedSupervisor] = useState<{ id: string; name: string } | null>(null);
+
+    const isCompany = adminData?.userType === UserType.COMPANY;
+    const isCompanyRole = adminData?.userType === UserType.COMPANY_ROLE;
+    const can = (permission: string) => isCompany || (isCompanyRole && permissions.includes(permission));
+    const canView = can("site_supervisor_view");
+    const canAdd = can("site_supervisor_add");
+    const canUpdate = can("site_supervisor_update");
+    const canDelete = can("site_supervisor_delete");
+    const canChangePassword = can("site_supervisor_changes_password");
+
+    const { data: supervisors, isFetching, refetch } = useQuery(
+        useMemo(
+            () => ["SiteSupervisorList", currentPage, limit, searchText, statusFilter],
+            [currentPage, limit, searchText, statusFilter]
+        ),
+        async () => {
+            const response = await siteSupervisorList({
+                search: searchText,
+                page: currentPage,
+                limit,
+                isActive: statusFilter,
+            });
+            if (response?.status == 2) {
+                handleApiError(response);
+                return [];
+            }
+            setTotal(response?.meta?.total ?? 0);
+            return (response?.data ?? []) as SiteSupervisor[];
+        },
+        { refetchOnWindowFocus: false }
+    );
+
+    const handleSearch = (value: string) => {
+        setSearchText(value);
+        setCurrentPage(1);
+    };
+
+    const handleLimitChange = (newLimit: number) => {
+        setLimit(newLimit);
+        setCurrentPage(1);
+    };
+
+    const handleRefreshUserData = useCallback(() => {
+        queryClient.invalidateQueries(["adminProfile"]);
+    }, [queryClient]);
+
+    const handleChangeStatus = async (supervisor: SiteSupervisor) => {
+        const action = supervisor.isActive === 1 ? t("common.inactive") : t("common.active");
+        const status = supervisor.isActive === 1 ? t("common.inactivated") : t("common.activated");
+        const confirmed = await Swal.fire({
+            title: t("site.statusConfirmTitle"),
+            text: t("site.supervisor_status_confirm_text", { action }),
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                const response = await updateSiteSupervisorStatus(supervisor._id);
+                if (response.status == 2) {
+                    Swal.fire(t("common.error"), response.error?.error || t("common.failedToUpdate"), "error");
+                    return false;
+                }
+                Swal.fire(t("common.success"), t("site.supervisor_status_success", { status } as any), "success");
+                return true;
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
+        });
+        if (confirmed.isConfirmed) refetch();
+    };
+
+    const handleDelete = async (supervisor: SiteSupervisor) => {
+        const confirmed = await Swal.fire({
+            title: t("site.deleteConfirmTitle"),
+            text: t("site.supervisor_delete_confirm_text"),
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                const response = await deleteSiteSupervisor(supervisor._id);
+                if (response.status == 2) {
+                    Swal.fire(t("common.error"), response.error?.error || t("common.failedToDelete"), "error");
+                    return false;
+                }
+                Swal.fire(t("common.success"), t("site.supervisor_delete_success"), "success");
+                return true;
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
+        });
+        if (confirmed.isConfirmed) refetch();
+    };
+
+    const columns: ColumnDef<SiteSupervisor>[] = [
+        {
+            accessorKey: "id",
+            header: t("general_module.id"),
+            cell: ({ row }) => <div>{formatTableRowIndex(row.index, limit, currentPage, lng)}</div>,
+        },
+        {
+            accessorKey: "name",
+            header: t("general_module.name"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.name} />,
+        },
+        {
+            accessorKey: "supervisorNumber",
+            header: t("site.site_supervisor_id"),
+            cell: ({ row }) => row.original.supervisorNumber || "-",
+        },
+        {
+            accessorKey: "email",
+            header: t("guard_module.email"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.email || "-"} />,
+        },
+        {
+            accessorKey: "mobile",
+            header: t("site.mobile_no"),
+            cell: ({ row }) => row.original.mobile || "-",
+        },
+        {
+            accessorKey: "sites",
+            header: t("site.assigned_sites"),
+            cell: ({ row }) => (
+                <TableTruncatedCell value={(row.original.sites ?? []).map((site) => site.name).join(", ") || "-"} />
+            ),
+        },
+        {
+            accessorKey: "isActive",
+            header: t("general_module.status"),
+            cell: ({ row }) => {
+                const badge = (
+                    <Badge variant={row.original.isActive === 1 ? "lightSuccess" : "lightDanger"}>
+                        {row.original.isActive === 1 ? t("common.actived") : t("common.inactived")}
+                    </Badge>
+                );
+                return canUpdate ? (
+                    <button onClick={() => handleChangeStatus(row.original)} className="btn btn-link">
+                        {badge}
+                    </button>
+                ) : (
+                    badge
+                );
+            },
+        },
+    ];
+
+    if (canView || canUpdate || canDelete || canChangePassword) {
+        columns.push({
+            id: "actions",
+            header: t("company_module.actions"),
+            cell: ({ row }) => (
+                <TooltipProvider>
+                    <div className="flex items-center gap-2">
+                        {canView && (
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        size="icon-sm"
+                                        variant="lightSecondary"
+                                        onClick={() => navigateTo(`site-supervisor/view?id=${row.original._id}`)}
+                                    >
+                                        <EyeIcon size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("guard_module.view")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        )}
+                        {canChangePassword && (
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        size="icon-sm"
+                                        variant="lightWarning"
+                                        onClick={() =>
+                                            setSelectedSupervisor({ id: row.original._id, name: row.original.name })
+                                        }
+                                    >
+                                        <KeyRound size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("site.change_password")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        )}
+                        {canUpdate && (
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        size="icon-sm"
+                                        variant="lightPrimary"
+                                        onClick={() => navigateTo(`site-supervisor/edit?id=${row.original._id}`)}
+                                    >
+                                        <Edit size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("general_module.edit")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        )}
+                        {canDelete && (
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
+                                        <Trash2 size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("general_module.delete")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        )}
+                    </div>
+                </TooltipProvider>
+            ),
+        });
+    }
+
+    return (
+        <>
+            <DataTable
+                tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
+                columns={columns}
+                data={supervisors || []}
+                searchKey="name, email, mobile"
+                searchPlaceholder={t("common.search")}
+                onSearch={handleSearch}
+                totalCount={total}
+                currentPage={currentPage}
+                limit={limit}
+                totalPages={Math.ceil(total / limit)}
+                onPageChange={setCurrentPage}
+                handleLimitChange={handleLimitChange}
+                showCheckbox={false}
+                showPagination={true}
+                isLoading={isFetching}
+                loadingComponent={<Loading />}
+                headerFilters={
+                    <Select
+                        value={statusFilter}
+                        onValueChange={(value) => {
+                            setStatusFilter(value.trim());
+                            setCurrentPage(1);
+                        }}
+                    >
+                        <SelectTrigger className="input-class text-muted w-[150px] border border-border bg-white dark:bg-card">
+                            <SelectValue placeholder={t("common.select_status")} />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectGroup>
+                                <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                <SelectItem value="1">{t("common.actived")}</SelectItem>
+                                <SelectItem value="2">{t("common.inactived")}</SelectItem>
+                            </SelectGroup>
+                        </SelectContent>
+                    </Select>
+                }
+                headerActions={
+                    canAdd && (
+                        <Button type="button" onClick={() => navigateTo("site-supervisor/add")}>
+                            <Plus className="mr-2 h-4 w-4" />
+                            {t("site.add_site_supervisor")}
+                        </Button>
+                    )
+                }
+            />
+
+            {selectedSupervisor && (
+                <ChangePasswordModal
+                    isOpen={!!selectedSupervisor}
+                    onClose={() => setSelectedSupervisor(null)}
+                    userId={selectedSupervisor.id}
+                    userName={selectedSupervisor.name}
+                    userType="site"
+                    userGoogle2faStatus={adminData?.google2faStatus || 2}
+                    onRefreshUserData={handleRefreshUserData}
+                    t={t}
+                />
+            )}
+        </>
+    );
+};
+
+export default SiteSupervisorList;

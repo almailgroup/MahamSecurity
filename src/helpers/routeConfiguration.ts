@@ -218,6 +218,26 @@ export const routeArray = [
       userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
+      routeName: "/site-supervisor/list",
+      permissionName: [{ company: ["site_supervisor_list"] }],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
+   },
+   {
+      routeName: "/site-supervisor/add",
+      permissionName: [{ company: ["site_supervisor_add", "site_supervisor_list"] }],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
+   },
+   {
+      routeName: "/site-supervisor/edit",
+      permissionName: [{ company: ["site_supervisor_update", "site_supervisor_list"] }],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
+   },
+   {
+      routeName: "/site-supervisor/view",
+      permissionName: [{ company: ["site_supervisor_view", "site_supervisor_list"] }],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
+   },
+   {
       routeName: "/site/edit",
       permissionName: [{ company: ["site_update", "site_list"] }],
       userType: [UserType.COMPANY, UserType.COMPANY_ROLE],

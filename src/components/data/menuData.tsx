@@ -196,9 +196,13 @@ export function useMenuList(pathname: string): Group[] {
   const cmpEmployeeAvailabilityList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("employee_availability_list"));
-  const cmpSiteList =
+  const cmpSiteManagementList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("site_list"));
+  const cmpSiteSupervisorList =
+    [UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("site_supervisor_list"));
+  const cmpSiteList = cmpSiteManagementList || cmpSiteSupervisorList;
   const cmpShiftingList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("shifting_list"));
@@ -737,24 +741,38 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/site/list`,
+              href: cmpSiteManagementList ? `${webUser}/site/list` : `${webUser}/site-supervisor/list`,
               label: t("site.sites"),
               active:
                 pathname.includes("site/list") ||
                 pathname.includes("site/add") ||
                 pathname.includes("site/edit") ||
-                pathname.includes("site/view"),
+                pathname.includes("site/view") ||
+                pathname.includes("site-supervisor"),
               icon: <SitesIcon className="size-5" />,
               submenus: [
-                {
-                  href: `/${lng}/${webUser}/site/list`,
-                  label: t("site.site_management"),
-                  active:
-                    pathname.includes("site/list") ||
-                    pathname.includes("site/add") ||
-                    pathname.includes("site/edit") ||
-                    pathname.includes("site/view"),
-                },
+                ...(cmpSiteManagementList
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/site/list`,
+                      label: t("site.site_management"),
+                      active:
+                        pathname.includes("site/list") ||
+                        pathname.includes("site/add") ||
+                        pathname.includes("site/edit") ||
+                        pathname.includes("site/view"),
+                    },
+                  ]
+                  : []),
+                ...(cmpSiteSupervisorList
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/site-supervisor/list`,
+                      label: t("site.site_supervisor"),
+                      active: pathname.includes("site-supervisor"),
+                    },
+                  ]
+                  : []),
               ],
             },
           ],

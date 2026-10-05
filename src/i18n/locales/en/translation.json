@@ -565,6 +565,12 @@
   "site": {
     "sites": "Sites",
     "site_management": "Site Management",
+    "site_supervisor": "Site Supervisor",
+    "add_site_supervisor": "Add Site Supervisor",
+    "site_supervisor_id": "Site Supervisor Id",
+    "enter_site_supervisor_id": "Enter Site Supervisor Id",
+    "site_supervisor_document": "Site Supervisor Document",
+    "site_supervisor_coming_soon": "Site Supervisor management is coming soon.",
     "add_site": "Add Site",
     "edit_site": "Edit Site",
     "site_list": "Site List",
@@ -640,7 +646,16 @@
     "allowed_radius_hint": "Distance from the site center in kilometers (required). Valid range: 0.001 km to 100 km.",
     "allowed_radius_required": "Allowed radius is required",
     "allowed_radius_invalid": "Enter a valid radius between 0.001 km and 100 km",
-    "qr_code": "QR Code"
+    "qr_code": "QR Code",
+    "select_sites": "Select Sites",
+    "select_at_least_one_site": "Please select at least one site",
+    "assigned_sites": "Assigned Sites",
+    "edit_site_supervisor": "Edit Site Supervisor",
+    "site_supervisor_details": "Site Supervisor Details",
+    "supervisor_status_confirm_text": "You want to {{action}} this site supervisor?",
+    "supervisor_status_success": "This site supervisor has been {{status}} successfully",
+    "supervisor_delete_confirm_text": "You want to delete this site supervisor?",
+    "supervisor_delete_success": "This site supervisor has been deleted successfully"
   },
   "shifting": {
     "shift_list": "Shifting List",
@@ -2157,8 +2172,8 @@
     "admin_multi_user_assignment_hint": "Optional. If no user is selected, every active Sub Admin in this role can access the ticket.",
     "assigned_to_admin": "Admin",
     "admin_assigned_view_only": "This ticket is assigned to other users. You can view the chat history.",
-    "assigned_by":"Assigned By",
-    "action":"Action",
+    "assigned_by": "Assigned By",
+    "action": "Action",
     "export": {
       "report_title": "Support Ticket List Report",
       "guard_report_title": "Employee Support Ticket List Report",
@@ -3497,7 +3512,7 @@
     "previous_responses": "previous responses",
     "assignment_history": "Assignment History",
     "no_assignment_history": "No assignment history found",
-    "assign_incident":"Assign Incident Report",
+    "assign_incident": "Assign Incident Report",
     "incident_type": "Incident Type",
     "select_incident_type": "Select incident type",
     "type_required": "Incident type is required"

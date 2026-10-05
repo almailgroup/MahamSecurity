@@ -565,6 +565,12 @@
   "site": {
     "sites": "साइटों",
     "site_management": "साइट प्रबंधन",
+    "site_supervisor": "साइट पर्यवेक्षक",
+    "add_site_supervisor": "साइट पर्यवेक्षक जोड़ें",
+    "site_supervisor_id": "साइट पर्यवेक्षक आईडी",
+    "enter_site_supervisor_id": "साइट पर्यवेक्षक आईडी दर्ज करें",
+    "site_supervisor_document": "साइट पर्यवेक्षक दस्तावेज़",
+    "site_supervisor_coming_soon": "साइट पर्यवेक्षक प्रबंधन जल्द ही उपलब्ध होगा।",
     "add_site": "साइट जोड़ें",
     "edit_site": "साइट संपादित करें",
     "site_list": "साइट सूची",
@@ -640,7 +646,16 @@
     "allowed_radius_hint": "साइट केंद्र से दूरी किलोमीटर में (आवश्यक)। वैध सीमा: 0.001 किमी से 100 किमी तक।",
     "allowed_radius_required": "अनुमत त्रिज्या आवश्यक है",
     "allowed_radius_invalid": "0.001 किमी से 100 किमी के बीच एक मान्य त्रिज्या दर्ज करें",
-    "qr_code": "क्यूआर कोड"
+    "qr_code": "क्यूआर कोड",
+    "select_sites": "साइट चुनें",
+    "select_at_least_one_site": "कृपया कम से कम एक साइट चुनें",
+    "assigned_sites": "असाइन की गई साइटें",
+    "edit_site_supervisor": "साइट सुपरवाइज़र संपादित करें",
+    "site_supervisor_details": "साइट सुपरवाइज़र विवरण",
+    "supervisor_status_confirm_text": "क्या आप इस साइट सुपरवाइज़र को {{action}} करना चाहते हैं?",
+    "supervisor_status_success": "यह साइट सुपरवाइज़र सफलतापूर्वक {{status}} कर दिया गया है",
+    "supervisor_delete_confirm_text": "क्या आप इस साइट सुपरवाइज़र को हटाना चाहते हैं?",
+    "supervisor_delete_success": "यह साइट सुपरवाइज़र सफलतापूर्वक हटा दिया गया है"
   },
   "shifting": {
     "shift_list": "स्थानांतरण सूची",
@@ -3497,7 +3512,7 @@
     "previous_responses": "पिछले जवाब",
     "assignment_history": "असाइनमेंट इतिहास",
     "no_assignment_history": "कोई असाइनमेंट इतिहास नहीं मिला",
-    "assign_incident":"घटना रिपोर्ट असाइन करें",
+    "assign_incident": "घटना रिपोर्ट असाइन करें",
     "incident_type": "घटना प्रकार",
     "select_incident_type": "घटना प्रकार चुनें",
     "type_required": "घटना प्रकार आवश्यक है"

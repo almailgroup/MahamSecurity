@@ -565,6 +565,12 @@
   "site": {
     "sites": "سائٹس",
     "site_management": "سائٹ مینجمنٹ",
+    "site_supervisor": "سائٹ سپروائزر",
+    "add_site_supervisor": "سائٹ سپروائزر شامل کریں",
+    "site_supervisor_id": "سائٹ سپروائزر آئی ڈی",
+    "enter_site_supervisor_id": "سائٹ سپروائزر آئی ڈی درج کریں",
+    "site_supervisor_document": "سائٹ سپروائزر دستاویز",
+    "site_supervisor_coming_soon": "سائٹ سپروائزر مینجمنٹ جلد دستیاب ہوگی۔",
     "add_site": "سائٹ شامل کریں۔",
     "edit_site": "سائٹ میں ترمیم کریں۔",
     "site_list": "سائٹ کی فہرست",
@@ -640,7 +646,16 @@
     "allowed_radius_hint": "سائٹ مرکز سے فاصلہ کلومیٹر میں (ضروری)۔ درست حد: 0.001 کلومیٹر سے 100 کلومیٹر تک۔",
     "allowed_radius_required": "اجازت شدہ رداس ضروری ہے",
     "allowed_radius_invalid": "0.001 سے 100 کلومیٹر کے درمیان درست رداس درج کریں",
-    "qr_code": "کیو آر کوڈ"
+    "qr_code": "کیو آر کوڈ",
+    "select_sites": "سائٹس منتخب کریں",
+    "select_at_least_one_site": "براہ کرم کم از کم ایک سائٹ منتخب کریں",
+    "assigned_sites": "تفویض کردہ سائٹس",
+    "edit_site_supervisor": "سائٹ سپروائزر میں ترمیم کریں",
+    "site_supervisor_details": "سائٹ سپروائزر کی تفصیلات",
+    "supervisor_status_confirm_text": "کیا آپ اس سائٹ سپروائزر کو {{action}} کرنا چاہتے ہیں؟",
+    "supervisor_status_success": "یہ سائٹ سپروائزر کامیابی سے {{status}} ہو گیا ہے",
+    "supervisor_delete_confirm_text": "کیا آپ اس سائٹ سپروائزر کو حذف کرنا چاہتے ہیں؟",
+    "supervisor_delete_success": "یہ سائٹ سپروائزر کامیابی سے حذف ہو گیا ہے"
   },
   "shifting": {
     "shift_list": "فہرست کو تبدیل کرنا",
@@ -2007,7 +2022,7 @@
     "msg_too_long": "آپ کا پیغام بہت طویل ہے! براہ کرم اسے 2000 حروف سے کم رکھیں۔",
     "type_msg_here": "یہاں پیغام ٹائپ کریں...",
     "assign_to": "تفویض کریں",
-    "select_role": "رول منتخب کریں",  
+    "select_role": "رول منتخب کریں",
     "assign_role_required": "براہ کرم ٹکٹ تفویض کرنے کے لیے ایک رول منتخب کریں۔",
     "no_roles_found": "کوئی رول نہیں ملا۔ براہ کرم پہلے رول سیٹنگز میں ایک رول بنائیں۔",
     "role_missing_support_permission": "سپورٹ ٹکٹ تفویض نہیں کیا جا سکتا۔ اس کمپنی میں {{roleName}} کے رول والا کوئی صارف موجود نہیں ہے۔ براہ کرم ایک {{roleName}} شامل کریں اور دوبارہ کوشش کریں۔",
@@ -3428,7 +3443,7 @@
     "previous_responses": "پچھلے جوابات",
     "assignment_history": "تفویض کی تاریخ",
     "no_assignment_history": "کوئی تفویض کی تاریخ نہیں ملی",
-    "assign_incident":"واقعہ کی رپورٹ تفویض کریں",
+    "assign_incident": "واقعہ کی رپورٹ تفویض کریں",
     "incident_type": "واقعہ کی قسم",
     "select_incident_type": "واقعہ کی قسم منتخب کریں",
     "type_required": "واقعہ کی قسم ضروری ہے"

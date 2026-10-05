@@ -565,6 +565,12 @@
   "site": {
     "sites": "المواقع",
     "site_management": "إدارة المواقع",
+    "site_supervisor": "مشرف الموقع",
+    "add_site_supervisor": "إضافة مشرف موقع",
+    "site_supervisor_id": "معرف مشرف الموقع",
+    "enter_site_supervisor_id": "أدخل معرف مشرف الموقع",
+    "site_supervisor_document": "مستندات مشرف الموقع",
+    "site_supervisor_coming_soon": "إدارة مشرفي المواقع ستتوفر قريبًا.",
     "add_site": "إضافة موقع",
     "edit_site": "تحرير الموقع",
     "site_list": "قائمة المواقع",
@@ -640,7 +646,16 @@
     "allowed_radius_hint": "المسافة من مركز الموقع بالكيلومترات (مطلوب). النطاق الصالح: من 0.001 كم إلى 100 كم.",
     "allowed_radius_required": "نصف القطر المسموح مطلوب",
     "allowed_radius_invalid": "أدخل نصف قطرًا صالحًا بين 0.001 كم و 100 كم",
-    "qr_code": "رمز الاستجابة السريعة"
+    "qr_code": "رمز الاستجابة السريعة",
+    "select_sites": "اختر المواقع",
+    "select_at_least_one_site": "يرجى اختيار موقع واحد على الأقل",
+    "assigned_sites": "المواقع المعينة",
+    "edit_site_supervisor": "تعديل مشرف الموقع",
+    "site_supervisor_details": "تفاصيل مشرف الموقع",
+    "supervisor_status_confirm_text": "هل تريد {{action}} مشرف الموقع هذا؟",
+    "supervisor_status_success": "تم {{status}} مشرف الموقع بنجاح",
+    "supervisor_delete_confirm_text": "هل تريد حذف مشرف الموقع هذا؟",
+    "supervisor_delete_success": "تم حذف مشرف الموقع بنجاح"
   },
   "shifting": {
     "shift_list": "قائمة الورديات",
@@ -3428,7 +3443,7 @@
     "previous_responses": "الردود السابقة",
     "assignment_history": "سجل التعيين",
     "no_assignment_history": "لم يتم العثور على سجل تعيين",
-    "assign_incident":"تعيين تقرير الحادث",
+    "assign_incident": "تعيين تقرير الحادث",
     "incident_type": "نوع الحادث",
     "select_incident_type": "اختر نوع الحادث",
     "type_required": "نوع الحادث مطلوب"
