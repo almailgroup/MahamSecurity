@@ -9,6 +9,7 @@ const modelConstants = {
   CityModel: "Cities",
   GuardTypeModel: "GuardType",
   GuardModel: "Guard",
+  SiteSupervisorModel: "SiteSupervisor",
   Note: "Note",
   Feedback: "Feedback",
   ContactDiaryModel: "ContactDiary",

@@ -62,7 +62,8 @@
     "access_token_missing": "पहुँच टोकन हराइरहेको छ।",
     "invalid_token_payload": "अमान्य टोकन पेलोड।",
     "admin_cannot_reset_guard_site_password": "प्रशासकहरूले साइट वा कर्मचारी प्रयोगकर्ताहरूको पासवर्ड रिसेट गर्न सक्दैनन्।",
-    "subadmin_cannot_reset_guard_site_password": "सहायक-प्रशासकहरूले साइट वा कर्मचारी प्रयोगकर्ताहरूको पासवर्ड रिसेट गर्न सक्दैनन्।"
+    "subadmin_cannot_reset_guard_site_password": "सहायक-प्रशासकहरूले साइट वा कर्मचारी प्रयोगकर्ताहरूको पासवर्ड रिसेट गर्न सक्दैनन्।",
+    "site_supervisor_password_reset_success": "साइट सुपरभाइजरको पासवर्ड सफलतापूर्वक रिसेट गरियो।"
   },
   "user": {
     "created_successfully": "प्रयोगकर्ता सफलतापूर्वक सिर्जना गरियो।",
@@ -649,7 +650,10 @@
     "penaltyAmount_max": "जरिवाना रकम ९९९९९.९९ भन्दा बढी हुन सक्दैन।",
     "location_required": "स्थान आवश्यक छ।",
     "location_min": "स्थान कम्तिमा २ अक्षरको हुनुपर्छ।",
-    "location_max": "स्थान १०० अक्षरभन्दा बढी हुन सक्दैन।"
+    "location_max": "स्थान १०० अक्षरभन्दा बढी हुन सक्दैन।",
+    "siteSupervisorId_required": "साइट सुपरभाइजर आईडी आवश्यक छ।",
+    "siteSupervisorId_string": "साइट सुपरभाइजर आईडी स्ट्रिङ हुनुपर्छ।",
+    "siteSupervisorId_invalid": "अमान्य साइट सुपरभाइजर आईडी।"
   },
   "guardType": {
     "GuardType_created": "कर्मचारी प्रकार सफलतापूर्वक सिर्जना गरियो।",
@@ -871,6 +875,20 @@
     "Cannot_deactivate_site_with_active_shifts": "सक्रिय शिफ्ट तोकिएका कारण साइट निष्क्रिय गर्न सकिँदैन",
     "Cannot_delete_site_assigned_to_guard": "हाल एक वा बढी कर्मचारीहरूलाई तोकिएका कारण साइट हटाउन सकिँदैन।",
     "Cannot_deactivate_site_assigned_to_guard": "हाल एक वा बढी कर्मचारीहरूलाई तोकिएका कारण साइट निष्क्रिय गर्न सकिँदैन।"
+  },
+  "siteSupervisor": {
+    "Site_supervisor_created": "साइट सुपरभाइजर सफलतापूर्वक सिर्जना गरियो।",
+    "Site_supervisor_fetched": "साइट सुपरभाइजर सफलतापूर्वक प्राप्त गरियो।",
+    "Site_supervisor_updated": "साइट सुपरभाइजर सफलतापूर्वक अद्यावधिक गरियो।",
+    "Site_supervisor_deleted": "साइट सुपरभाइजर सफलतापूर्वक मेटाइयो।",
+    "Site_supervisor_not_found": "साइट सुपरभाइजर फेला परेन।",
+    "Invalid_site_supervisor_id": "अमान्य साइट सुपरभाइजर आईडी।",
+    "Site_supervisor_activated_successfully": "साइट सुपरभाइजर सफलतापूर्वक सक्रिय गरियो।",
+    "Site_supervisor_deactivated_successfully": "साइट सुपरभाइजर सफलतापूर्वक निष्क्रिय गरियो।",
+    "Supervisor_number_already_exists": "साइट सुपरभाइजर आईडी पहिले नै अवस्थित छ।",
+    "Site_required": "कृपया कम्तीमा एउटा साइट छान्नुहोस्।",
+    "Site_not_found": "एक वा बढी छानिएका साइटहरू फेला परेनन् वा निष्क्रिय छन्।",
+    "Leave_policy_not_found": "बिदा नीति फेला परेन वा साइटहरूको लागि उपलब्ध छैन।"
   },
   "package": {
     "Package_title_already_exists": "प्याकेज शीर्षक पहिले नै अवस्थित छ।",

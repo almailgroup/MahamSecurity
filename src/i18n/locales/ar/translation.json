@@ -62,7 +62,8 @@
     "access_token_missing": "رمز الوصول غير موجود.",
     "invalid_token_payload": "بيانات الرمز غير صالحة.",
     "admin_cannot_reset_guard_site_password": "لا يمكن للمسؤولين إعادة تعيين كلمات المرور لمستخدمي الموقع أو الموظفين.",
-    "subadmin_cannot_reset_guard_site_password": "لا يمكن للمسؤولين الفرعيين إعادة تعيين كلمات المرور لمستخدمي الموقع أو الموظفين."
+    "subadmin_cannot_reset_guard_site_password": "لا يمكن للمسؤولين الفرعيين إعادة تعيين كلمات المرور لمستخدمي الموقع أو الموظفين.",
+    "site_supervisor_password_reset_success": "تمت إعادة تعيين كلمة مرور مشرف الموقع بنجاح."
   },
   "user": {
     "created_successfully": "تم إنشاء المستخدم بنجاح.",
@@ -649,7 +650,10 @@
     "penaltyAmount_max": "لا يمكن أن يتجاوز مبلغ الغرامة 99999.99.",
     "location_required": "الموقع مطلوب.",
     "location_min": "يجب ألا يقل الموقع عن حرفين.",
-    "location_max": "لا يمكن أن يتجاوز الموقع 100 حرف."
+    "location_max": "لا يمكن أن يتجاوز الموقع 100 حرف.",
+    "siteSupervisorId_required": "معرف مشرف الموقع مطلوب.",
+    "siteSupervisorId_string": "يجب أن يكون معرف مشرف الموقع نصًا.",
+    "siteSupervisorId_invalid": "معرف مشرف الموقع غير صالح."
   },
   "guardType": {
     "GuardType_created": "تم إنشاء نوع الموظف بنجاح",
@@ -871,6 +875,20 @@
     "Cannot_deactivate_site_with_active_shifts": "ما تقدر توقف الموقع عنده ورديات نشطة",
     "Cannot_delete_site_assigned_to_guard": "لا يمكن حذف الموقع لأنه معين حالياً لواحد أو أكثر من الموظفين.",
     "Cannot_deactivate_site_assigned_to_guard": "لا يمكن إلغاء تفعيل الموقع لأنه معين حالياً لواحد أو أكثر من الموظفين."
+  },
+  "siteSupervisor": {
+    "Site_supervisor_created": "تم إنشاء مشرف الموقع بنجاح.",
+    "Site_supervisor_fetched": "تم جلب مشرف الموقع بنجاح.",
+    "Site_supervisor_updated": "تم تحديث مشرف الموقع بنجاح.",
+    "Site_supervisor_deleted": "تم حذف مشرف الموقع بنجاح.",
+    "Site_supervisor_not_found": "مشرف الموقع غير موجود.",
+    "Invalid_site_supervisor_id": "معرف مشرف الموقع غير صالح.",
+    "Site_supervisor_activated_successfully": "تم تفعيل مشرف الموقع بنجاح.",
+    "Site_supervisor_deactivated_successfully": "تم إلغاء تفعيل مشرف الموقع بنجاح.",
+    "Supervisor_number_already_exists": "معرف مشرف الموقع موجود بالفعل.",
+    "Site_required": "يرجى اختيار موقع واحد على الأقل.",
+    "Site_not_found": "موقع واحد أو أكثر من المواقع المحددة غير موجود أو غير نشط.",
+    "Leave_policy_not_found": "سياسة الإجازة غير موجودة أو غير متاحة للمواقع."
   },
   "package": {
     "Package_title_already_exists": "عنوان الباقة موجود مسبقاً",

@@ -1,0 +1,508 @@
+import { Request, Response } from "express";
+import mongoose, { Types } from "mongoose";
+import { StatusCodes } from "http-status-codes";
+import { User } from "../../models/userModel";
+import { SiteSupervisor } from "../../models/siteSupervisorModel";
+import { Document, UserDocumentType } from "../../models/documentModel";
+import { CompanyLeavePolicy } from "../../models/companyLeavePolicyModel";
+import { Country } from "../../models/countriesModel";
+import { State } from "../../models/statesModel";
+import { City } from "../../models/citiesModel";
+import {
+    prepareErrorResponse,
+    preparePaginationResponse,
+    prepareSuccessResponse,
+} from "../../utils/handler/responseHandler";
+import { throwError } from "../../utils/handler/errorHandler";
+import { UserType } from "../../utils/enum";
+import { UserPayload } from "../../utils/interface/user";
+import { bcryptPassword } from "../../utils/helper/passwordHelper";
+import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
+import { normalizeJoinDateToStoredInstant } from "../../utils/helper/attendanceDateHelper";
+import { normalizeWeekOffDays } from "../../utils/helper/weekOffDaysHelper";
+import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
+import { emitForceLogout } from "../../utils/helper/socketHelper";
+import uploadHelper from "../../utils/helper/uploadHelper";
+import countriesController from "../common/countriesController";
+import { extractAddressFields, resolvePresentAddress } from "../guard/guardController";
+
+const optionalTrimmed = (value: unknown): string | null => {
+    if (typeof value !== "string") return null;
+    const trimmed = value.trim();
+    return trimmed.length > 0 ? trimmed : null;
+};
+
+const optionalDate = (value: unknown): Date | null => {
+    if (value === undefined || value === null || value === "") return null;
+    const parsed = value instanceof Date ? value : new Date(String(value));
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
+const resolveMobile = (mobile: unknown): string | null =>
+    typeof mobile === "string" && mobile.trim().replace(/^\+\d+\s*/, "").replace(/\D/g, "").length > 0
+        ? mobile.trim()
+        : null;
+
+const toSiteObjectIds = (siteIds: unknown): Types.ObjectId[] =>
+    [...new Set((Array.isArray(siteIds) ? siteIds : []).map(String))]
+        .filter((id) => Types.ObjectId.isValid(id))
+        .map((id) => new Types.ObjectId(id));
+
+async function validateLocationIds(body: Record<string, any>, fallback?: { countryId?: any; stateId?: any }) {
+    const { countryId, stateId, cityId, nationality, presentAddressCountryId, presentAddressStateId, presentAddressCityId } =
+        body;
+    if (countryId) await countriesController.getCountryById(countryId);
+    if (stateId) await countriesController.getStateById(countryId || fallback?.countryId, stateId);
+    if (cityId) await countriesController.getCityById(countryId || fallback?.countryId, stateId || fallback?.stateId, cityId);
+    if (nationality) await countriesController.getCountryById(nationality);
+    if (presentAddressCountryId) await countriesController.getCountryById(presentAddressCountryId);
+    if (presentAddressStateId) await countriesController.getStateById(presentAddressCountryId, presentAddressStateId);
+    if (presentAddressCityId)
+        await countriesController.getCityById(presentAddressCountryId, presentAddressStateId, presentAddressCityId);
+}
+
+/** Supervisor profile fields shared by create and update. */
+function buildProfileFields(body: Record<string, any>) {
+    const civilId = optionalTrimmed(body.civilId);
+    const passportNumber = optionalTrimmed(body.passportNumber);
+    const drivingLicence = optionalTrimmed(body.drivingLicence);
+    const presentAddress = resolvePresentAddress(body);
+
+    return {
+        siteIds: toSiteObjectIds(body.siteIds),
+        supervisorNumber: optionalTrimmed(body.supervisorNumber),
+        gender: body.gender,
+        dateOfBirth: body.dateOfBirth,
+        height: optionalTrimmed(body.height) ?? undefined,
+        weight: optionalTrimmed(body.weight) ?? undefined,
+        notes: optionalTrimmed(body.notes) ?? undefined,
+        nationality: body.nationality,
+        civilId,
+        civilIdExpiryDate: civilId ? optionalDate(body.civilIdExpiryDate) : null,
+        passportNumber,
+        passportExpiryDate: passportNumber ? optionalDate(body.passportExpiryDate) : null,
+        drivingLicence,
+        drivingLicenceExpiryDate: drivingLicence ? optionalDate(body.drivingLicenceExpiryDate) : null,
+        ...(presentAddress !== undefined ? { presentAddress } : {}),
+        presentAddressCountryId: body.presentAddressCountryId || null,
+        presentAddressStateId: body.presentAddressStateId || null,
+        presentAddressCityId: body.presentAddressCityId || null,
+        isPresentSameAsPermanent: Boolean(body.isPresentSameAsPermanent),
+        qualification: optionalTrimmed(body.qualification),
+        experience:
+            body.experience !== undefined && body.experience !== null && body.experience !== ""
+                ? Number(body.experience)
+                : null,
+        leavePolicyId: body.leavePolicyId || null,
+        weekOffDays: normalizeWeekOffDays(body.weekOffDays),
+    };
+}
+
+async function findCompanySiteSupervisor(siteSupervisorId: unknown, companyId: Types.ObjectId | string) {
+    if (!siteSupervisorId || !Types.ObjectId.isValid(String(siteSupervisorId))) {
+        return throwError("siteSupervisor.Invalid_site_supervisor_id", StatusCodes.BAD_REQUEST);
+    }
+    const user = await User.findOne({
+        _id: siteSupervisorId,
+        companyId,
+        userType: UserType.SITE_SUPERVISOR,
+        isDeleted: 0,
+    });
+    if (!user) return throwError("siteSupervisor.Site_supervisor_not_found", StatusCodes.NOT_FOUND);
+    return user;
+}
+
+async function createSiteSupervisor(req: Request, res: Response) {
+    const session = await mongoose.startSession();
+    session.startTransaction();
+    try {
+        const { _id: addedBy } = req.user as UserPayload;
+        const companyId = new Types.ObjectId(String(await getCompanyId(req)));
+        const body = req.body;
+
+        await validateLocationIds(body);
+
+        const [user] = await User.create(
+            [
+                {
+                    name: body.name?.trim(),
+                    email: optionalTrimmed(body.email),
+                    mobile: resolveMobile(body.mobile),
+                    profileImage: body.profileImage || null,
+                    userType: UserType.SITE_SUPERVISOR,
+                    password: bcryptPassword(body.password),
+                    companyId,
+                    countryId: body.countryId,
+                    stateId: body.stateId || null,
+                    cityId: body.cityId || null,
+                    address: {
+                        fullAddress: body.address,
+                        city: body.city,
+                        state: body.state,
+                        country: body.country,
+                    },
+                },
+            ],
+            { session }
+        );
+
+        if (Array.isArray(body.siteSupervisorDocument) && body.siteSupervisorDocument.length > 0) {
+            await uploadHelper.createDocumentsWithSession(
+                body.siteSupervisorDocument,
+                user._id,
+                UserDocumentType.SITE_SUPERVISOR,
+                session
+            );
+        }
+
+        const attendanceTz = await getCompanyAttendanceTimezone(companyId.toString());
+        await SiteSupervisor.create(
+            [
+                {
+                    ...buildProfileFields(body),
+                    user: user._id,
+                    addedBy,
+                    companyId,
+                    joinDate: normalizeJoinDateToStoredInstant(body.joinDate, attendanceTz),
+                },
+            ],
+            { session }
+        );
+
+        await session.commitTransaction();
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "siteSupervisor.Site_supervisor_created");
+    } catch (error: any) {
+        if (session.inTransaction()) await session.abortTransaction();
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    } finally {
+        session.endSession();
+    }
+}
+
+async function getAllSiteSupervisors(req: Request, res: Response) {
+    try {
+        const companyId = new Types.ObjectId(String(await getCompanyId(req)));
+        const page = parseInt(req.query.page as string);
+        const limit = parseInt(req.query.limit as string);
+        const skip = page && limit ? (page - 1) * limit : 0;
+        const search = (req.query.search as string)?.trim();
+        const isActive = req.query.isActive as string;
+
+        const matchStage: Record<string, any> = {
+            userType: UserType.SITE_SUPERVISOR,
+            companyId,
+            isDeleted: 0,
+        };
+        if (isActive === "1" || isActive === "2") matchStage.isActive = +isActive;
+
+        const pipeline: any[] = [
+            { $match: matchStage },
+            {
+                $lookup: {
+                    from: SiteSupervisor.collection.name,
+                    localField: "_id",
+                    foreignField: "user",
+                    as: "profile",
+                },
+            },
+            { $unwind: { path: "$profile", preserveNullAndEmptyArrays: true } },
+        ];
+
+        if (search) {
+            const searchRegex = { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
+            pipeline.push({
+                $match: {
+                    $or: [
+                        { name: searchRegex },
+                        { email: searchRegex },
+                        { mobile: searchRegex },
+                        { "profile.supervisorNumber": searchRegex },
+                    ],
+                },
+            });
+        }
+
+        pipeline.push({
+            $facet: {
+                data: [
+                    { $sort: { createdAt: -1 } },
+                    ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
+                    {
+                        $lookup: {
+                            from: User.collection.name,
+                            let: { siteIds: { $ifNull: ["$profile.siteIds", []] } },
+                            pipeline: [
+                                { $match: { $expr: { $in: ["$_id", "$$siteIds"] }, isDeleted: 0 } },
+                                { $project: { _id: 1, name: 1 } },
+                            ],
+                            as: "sites",
+                        },
+                    },
+                    {
+                        $project: {
+                            name: 1,
+                            email: 1,
+                            mobile: 1,
+                            profileImage: 1,
+                            isActive: 1,
+                            createdAt: 1,
+                            supervisorNumber: "$profile.supervisorNumber",
+                            sites: 1,
+                        },
+                    },
+                ],
+                total: [{ $count: "count" }],
+            },
+        });
+
+        const result = await User.aggregate(pipeline);
+        const data = result[0]?.data || [];
+        const total = result[0]?.total[0]?.count || 0;
+        return await preparePaginationResponse(StatusCodes.OK, req, res, data, {
+            total,
+            page: page || 1,
+            limit: limit || total,
+        });
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
+async function getSiteSupervisorById(req: Request, res: Response) {
+    try {
+        const companyId = new Types.ObjectId(String(await getCompanyId(req)));
+        const user = await findCompanySiteSupervisor(req.query.siteSupervisorId, companyId);
+        const profile = await SiteSupervisor.findOne({ user: user._id }).lean();
+
+        const [sites, leavePolicy, nationality, country, state, city, presentCountry, presentState, presentCity, documents] =
+            await Promise.all([
+                User.find({ _id: { $in: profile?.siteIds ?? [] }, isDeleted: 0 }).select("_id name isActive").lean(),
+                profile?.leavePolicyId
+                    ? CompanyLeavePolicy.findById(profile.leavePolicyId).select("_id policyName").lean()
+                    : null,
+                profile?.nationality ? Country.findById(profile.nationality).select("name nationality").lean() : null,
+                user.countryId ? Country.findById(user.countryId).select("name").lean() : null,
+                user.stateId ? State.findById(user.stateId).select("name").lean() : null,
+                user.cityId ? City.findById(user.cityId).select("name").lean() : null,
+                profile?.presentAddressCountryId ? Country.findById(profile.presentAddressCountryId).select("name").lean() : null,
+                profile?.presentAddressStateId ? State.findById(profile.presentAddressStateId).select("name").lean() : null,
+                profile?.presentAddressCityId ? City.findById(profile.presentAddressCityId).select("name").lean() : null,
+                Document.find({ user: user._id, type: UserDocumentType.SITE_SUPERVISOR, isDeleted: 0 }).lean(),
+            ]);
+
+        const data = {
+            _id: user._id,
+            name: user.name,
+            email: user.email,
+            mobile: user.mobile,
+            profileImage: user.profileImage,
+            address: user.address,
+            isActive: user.isActive,
+            createdAt: (user as any).createdAt,
+            countryId: user.countryId,
+            stateId: user.stateId,
+            cityId: user.cityId,
+            permanentAddressLocation: { country: country?.name, state: state?.name, city: city?.name },
+            presentAddressLocation: { country: presentCountry?.name, state: presentState?.name, city: presentCity?.name },
+            nationalityDisplay: (nationality as any)?.nationality || nationality?.name,
+            supervisor: profile
+                ? {
+                      supervisorNumber: profile.supervisorNumber,
+                      gender: profile.gender,
+                      dateOfBirth: profile.dateOfBirth,
+                      height: profile.height,
+                      weight: profile.weight,
+                      joinDate: profile.joinDate,
+                      notes: profile.notes,
+                      nationality: profile.nationality,
+                      civilId: profile.civilId,
+                      civilIdExpiryDate: profile.civilIdExpiryDate,
+                      passportNumber: profile.passportNumber,
+                      passportExpiryDate: profile.passportExpiryDate,
+                      drivingLicence: profile.drivingLicence,
+                      drivingLicenceExpiryDate: profile.drivingLicenceExpiryDate,
+                      presentAddress: profile.presentAddress,
+                      presentAddressCountryId: profile.presentAddressCountryId,
+                      presentAddressStateId: profile.presentAddressStateId,
+                      presentAddressCityId: profile.presentAddressCityId,
+                      isPresentSameAsPermanent: profile.isPresentSameAsPermanent,
+                      qualification: profile.qualification,
+                      experience: profile.experience,
+                      leavePolicyId: profile.leavePolicyId,
+                      weekOffDays: profile.weekOffDays,
+                      siteIds: sites.map((site) => site._id),
+                  }
+                : null,
+            sites,
+            leavePolicy,
+            documents,
+        };
+
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "siteSupervisor.Site_supervisor_fetched", data);
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
+async function updateSiteSupervisor(req: Request, res: Response) {
+    const session = await mongoose.startSession();
+    session.startTransaction();
+    try {
+        const companyId = new Types.ObjectId(String(await getCompanyId(req)));
+        const body = req.body;
+        const user = await findCompanySiteSupervisor(body.siteSupervisorId, companyId);
+        const userId = user._id as Types.ObjectId;
+
+        await validateLocationIds(body, { countryId: user.countryId, stateId: user.stateId });
+
+        const originalEmail = user.email;
+        const originalMobile = user.mobile;
+        const email = optionalTrimmed(body.email);
+        const mobile = resolveMobile(body.mobile);
+
+        const addressFields = extractAddressFields(body);
+        const userUpdate: Record<string, unknown> = {
+            name: body.name?.trim(),
+            email,
+            mobile,
+            countryId: body.countryId,
+            stateId: body.stateId || null,
+            cityId: body.cityId || null,
+            ...(Object.keys(addressFields).length
+                ? { address: { ...((user.address as any)?.toObject?.() ?? user.address ?? {}), ...addressFields } }
+                : {}),
+        };
+        if (body.profileImage !== undefined) userUpdate.profileImage = body.profileImage || null;
+
+        await User.updateOne({ _id: userId }, { $set: userUpdate }, { session });
+
+        if (Array.isArray(body.siteSupervisorDocument) && body.siteSupervisorDocument.length > 0) {
+            await uploadHelper.createDocumentsWithSession(
+                body.siteSupervisorDocument,
+                userId,
+                UserDocumentType.SITE_SUPERVISOR,
+                session
+            );
+        }
+        if (Array.isArray(body.removeDocument) && body.removeDocument.length > 0) {
+            await uploadHelper.removeDocumentsWithSession(
+                body.removeDocument,
+                userId.toString(),
+                UserDocumentType.SITE_SUPERVISOR,
+                session
+            );
+        }
+
+        const attendanceTz = await getCompanyAttendanceTimezone(companyId.toString());
+        await SiteSupervisor.updateOne(
+            { user: userId },
+            {
+                $set: {
+                    ...buildProfileFields(body),
+                    companyId,
+                    joinDate: normalizeJoinDateToStoredInstant(body.joinDate, attendanceTz),
+                },
+            },
+            { session, upsert: true }
+        );
+
+        await session.commitTransaction();
+
+        if ((email ?? null) !== (originalEmail ?? null) || (mobile ?? null) !== (originalMobile ?? null)) {
+            await invalidateAllUserTokens(userId.toString());
+            await emitForceLogout(userId.toString(), "Your credentials were updated. Please log in again.");
+        }
+
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "siteSupervisor.Site_supervisor_updated");
+    } catch (error: any) {
+        if (session.inTransaction()) await session.abortTransaction();
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    } finally {
+        session.endSession();
+    }
+}
+
+async function deleteSiteSupervisor(req: Request, res: Response) {
+    try {
+        const companyId = new Types.ObjectId(String(await getCompanyId(req)));
+        const user = await findCompanySiteSupervisor(req.query.siteSupervisorId, companyId);
+        const userId = String(user._id);
+
+        user.isDeleted = 1;
+        await user.save();
+
+        await emitForceLogout(userId, "Your account has been deactivated");
+        await invalidateAllUserTokens(userId);
+
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "siteSupervisor.Site_supervisor_deleted");
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
+async function updateSiteSupervisorStatus(req: Request, res: Response) {
+    try {
+        const companyId = new Types.ObjectId(String(await getCompanyId(req)));
+        const user = await findCompanySiteSupervisor(req.query.siteSupervisorId, companyId);
+        const userId = String(user._id);
+
+        const newStatus = user.isActive === 1 ? 2 : 1;
+        user.isActive = newStatus;
+        await user.save();
+
+        if (newStatus === 2) {
+            await emitForceLogout(userId, "Your account has been deactivated");
+            await invalidateAllUserTokens(userId);
+        }
+
+        return await prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            newStatus === 1
+                ? "siteSupervisor.Site_supervisor_activated_successfully"
+                : "siteSupervisor.Site_supervisor_deactivated_successfully"
+        );
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
+export default {
+    createSiteSupervisor,
+    getAllSiteSupervisors,
+    getSiteSupervisorById,
+    updateSiteSupervisor,
+    deleteSiteSupervisor,
+    updateSiteSupervisorStatus,
+};

@@ -105,6 +105,7 @@ const authRoutesArray: RouteProps[] = [
         [UserType.COMPANY_ROLE]: [
           "supervisor_employee_changes_password",
           "supervisor_site_changes_password",
+          "site_supervisor_changes_password",
           "supervisor_supervisor_changes_password"
         ]
       }, true), // true = OR logic (at least one permission required)

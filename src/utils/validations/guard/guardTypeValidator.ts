@@ -37,7 +37,7 @@ const validateSiteIdForCompany = async (
   }
 };
 
-const validateLeavePolicyIdForCompany = async (
+export const validateLeavePolicyIdForCompany = async (
   req: Request,
   leavePolicyId: string | null | undefined,
   ctx: z.RefinementCtx
@@ -58,13 +58,13 @@ const validateLeavePolicyIdForCompany = async (
 };
 
 const ymdDateRegex = /^\d{4}-\d{2}-\d{2}$/;
-const isStrictYmdDate = (value: string): boolean => {
+export const isStrictYmdDate = (value: string): boolean => {
   if (!ymdDateRegex.test(value)) return false;
   const parsed = new Date(`${value}T00:00:00.000Z`);
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 };
 
-const isIsoDateTime = (value: string): boolean =>
+export const isIsoDateTime = (value: string): boolean =>
   moment(value, moment.ISO_8601, true).isValid();
 
 const toJoinYmdInZone = (value: string, zone: string): string | null => {
@@ -76,7 +76,7 @@ const toJoinYmdInZone = (value: string, zone: string): string | null => {
 const HEIGHT_MAX_CM = 300;
 const WEIGHT_MAX_KG = 500;
 
-const heightStringValidator = (req: Request) =>
+export const heightStringValidator = (req: Request) =>
   z.preprocess(
     preprocessEmptyToUndefined,
     z
@@ -86,7 +86,7 @@ const heightStringValidator = (req: Request) =>
       .optional()
   );
 
-const weightStringValidator = (req: Request) =>
+export const weightStringValidator = (req: Request) =>
   z.preprocess(
     preprocessEmptyToUndefined,
     z
@@ -112,7 +112,7 @@ const preprocessEmptyMobile = (val: unknown) => {
   return typeof val === "string" ? val.trim() : val;
 };
 
-const notesValidator = (req: Request) =>
+export const notesValidator = (req: Request) =>
   z.preprocess(
     preprocessEmptyToUndefined,
     z
@@ -122,7 +122,7 @@ const notesValidator = (req: Request) =>
       .optional()
   );
 
-const civilIdValidator = (req: Request) =>
+export const civilIdValidator = (req: Request) =>
   z.preprocess(
     preprocessEmptyToUndefined,
     z
@@ -131,7 +131,7 @@ const civilIdValidator = (req: Request) =>
       .optional()
   );
 
-const civilIdExpiryDateValidator = (req: Request) =>
+export const civilIdExpiryDateValidator = (req: Request) =>
   z.preprocess(
     preprocessEmptyToUndefined,
     z
@@ -146,7 +146,7 @@ const civilIdExpiryDateValidator = (req: Request) =>
 const hasNonEmptyString = (value?: string | null): boolean =>
   Boolean(typeof value === "string" && value.trim());
 
-const hasMobileSubscriberDigits = (value: unknown): boolean => {
+export const hasMobileSubscriberDigits = (value: unknown): boolean => {
   if (value == null || String(value).trim() === "") return false;
   const subscriberDigits = String(value).trim().replace(/^\+\d+\s*/, "").replace(/\D/g, "");
   return subscriberDigits.length > 0;
@@ -166,7 +166,7 @@ const addEitherOrRequiredIssues = (
   }
 };
 
-const validateEmailOrMobileRequired = (
+export const validateEmailOrMobileRequired = (
   req: Request,
   data: { email?: string; mobile?: string },
   ctx: z.RefinementCtx
@@ -176,7 +176,7 @@ const validateEmailOrMobileRequired = (
   }
 };
 
-const validateCivilIdOrPassportRequired = (
+export const validateCivilIdOrPassportRequired = (
   req: Request,
   data: { civilId?: string; passportNumber?: string },
   ctx: z.RefinementCtx
@@ -190,7 +190,7 @@ const validateCivilIdOrPassportRequired = (
   }
 };
 
-const validateCivilIdExpiryWhenPresent = (
+export const validateCivilIdExpiryWhenPresent = (
   req: Request,
   data: { civilId?: string; civilIdExpiryDate?: Date },
   ctx: z.RefinementCtx
@@ -209,7 +209,7 @@ const validateCivilIdExpiryWhenPresent = (
   }
 };
 
-const validatePassportExpiryWhenPresent = (
+export const validatePassportExpiryWhenPresent = (
   req: Request,
   data: { passportNumber?: string; passportExpiryDate?: Date },
   ctx: z.RefinementCtx
@@ -228,7 +228,7 @@ const validatePassportExpiryWhenPresent = (
   }
 };
 
-const optionalEmailValidator = (req: Request) =>
+export const optionalEmailValidator = (req: Request) =>
   z.preprocess(
     preprocessEmptyToUndefined,
     z
@@ -239,7 +239,7 @@ const optionalEmailValidator = (req: Request) =>
       .optional()
   );
 
-const optionalMobileValidator = (req: Request) =>
+export const optionalMobileValidator = (req: Request) =>
   z.preprocess(
     preprocessEmptyMobile,
     z
@@ -249,7 +249,7 @@ const optionalMobileValidator = (req: Request) =>
       .optional()
   );
 
-const passportNumberValidator = (req: Request) =>
+export const passportNumberValidator = (req: Request) =>
   z.preprocess(
     preprocessEmptyToUndefined,
     z
@@ -260,7 +260,7 @@ const passportNumberValidator = (req: Request) =>
       .optional()
   );
 
-const passportExpiryDateValidator = (req: Request) =>
+export const passportExpiryDateValidator = (req: Request) =>
   z.preprocess(
     preprocessEmptyToUndefined,
     z
@@ -342,7 +342,7 @@ const yearWiseWeekoffDatesValidator = (req: Request) =>
   });
 */
 
-const weekOffDaysValidator = (req: Request) =>
+export const weekOffDaysValidator = (req: Request) =>
   z
     .array(z.number().int().min(0).max(6))
     .max(5, { message: req.t("validation.weekoff_days_max") })

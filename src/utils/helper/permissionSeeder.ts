@@ -1,0 +1,86 @@
+import { Permission } from "../../models/permissionModel";
+import { RolePermissionType } from "../enum";
+
+type LocalizedName = { showName: string; moduleName: string };
+
+type PermissionSeed = {
+  permissionName: string;
+  type: RolePermissionType;
+  en: LocalizedName;
+  ar: LocalizedName;
+  hi: LocalizedName;
+  ur: LocalizedName;
+};
+
+const SITE_SUPERVISOR_MODULE = {
+  en: "Site Supervisor",
+  ar: "مشرف الموقع",
+  hi: "साइट सुपरवाइज़र",
+  ur: "سائٹ سپروائزر",
+};
+
+const siteSupervisorPermission = (
+  permissionName: string,
+  showName: { en: string; ar: string; hi: string; ur: string }
+): PermissionSeed => ({
+  permissionName,
+  type: RolePermissionType.COMPANY,
+  en: { showName: showName.en, moduleName: SITE_SUPERVISOR_MODULE.en },
+  ar: { showName: showName.ar, moduleName: SITE_SUPERVISOR_MODULE.ar },
+  hi: { showName: showName.hi, moduleName: SITE_SUPERVISOR_MODULE.hi },
+  ur: { showName: showName.ur, moduleName: SITE_SUPERVISOR_MODULE.ur },
+});
+
+const PERMISSION_SEEDS: PermissionSeed[] = [
+  siteSupervisorPermission("site_supervisor_list", {
+    en: "Site Supervisor List",
+    ar: "قائمة مشرفي المواقع",
+    hi: "साइट सुपरवाइज़र सूची",
+    ur: "سائٹ سپروائزر فہرست",
+  }),
+  siteSupervisorPermission("site_supervisor_view", {
+    en: "Site Supervisor View Details",
+    ar: "عرض تفاصيل مشرف الموقع",
+    hi: "साइट सुपरवाइज़र विवरण देखें",
+    ur: "سائٹ سپروائزر کی تفصیلات دیکھیں",
+  }),
+  siteSupervisorPermission("site_supervisor_add", {
+    en: "Site Supervisor Add",
+    ar: "إضافة مشرف موقع",
+    hi: "साइट सुपरवाइज़र जोड़ें",
+    ur: "سائٹ سپروائزر شامل کریں",
+  }),
+  siteSupervisorPermission("site_supervisor_update", {
+    en: "Site Supervisor Update",
+    ar: "تحديث مشرف الموقع",
+    hi: "साइट सुपरवाइज़र अपडेट",
+    ur: "سائٹ سپروائزر اپڈیٹ",
+  }),
+  siteSupervisorPermission("site_supervisor_delete", {
+    en: "Site Supervisor Delete",
+    ar: "حذف مشرف الموقع",
+    hi: "साइट सुपरवाइज़र हटाएँ",
+    ur: "سائٹ سپروائزر حذف کریں",
+  }),
+  siteSupervisorPermission("site_supervisor_changes_password", {
+    en: "Change Site Supervisor Password",
+    ar: "تغيير كلمة مرور مشرف الموقع",
+    hi: "साइट सुपरवाइज़र पासवर्ड बदलें",
+    ur: "سائٹ سپروائزر پاس ورڈ تبدیل کریں",
+  }),
+];
+
+/**
+ * Inserts missing permissions only; existing rows (including admin-edited names) are left untouched.
+ */
+export async function ensureSystemPermissions() {
+  await Permission.bulkWrite(
+    PERMISSION_SEEDS.map((seed) => ({
+      updateOne: {
+        filter: { permissionName: seed.permissionName, type: seed.type, isDeleted: 0 },
+        update: { $setOnInsert: { ...seed, status: 1, isDeleted: 0 } },
+        upsert: true,
+      },
+    }))
+  );
+}

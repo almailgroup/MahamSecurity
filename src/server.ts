@@ -11,6 +11,7 @@ import { User } from "./models/userModel";
 import { bcryptPassword } from "./utils/helper/passwordHelper";
 import { UserType } from "./utils/enum";
 import { initializeCronJobs } from "./cronjobs";
+import { ensureSystemPermissions } from "./utils/helper/permissionSeeder";
 import { t } from "i18next"
 
 config()
@@ -40,6 +41,7 @@ server.listen(ENV.PORT, () => {
     import('./db/mongoDbClient')
     console.log(t("server.connection_established"));
     initializeSuperAdmin()
+    ensureSystemPermissions().catch((error) => console.error("Permission seeding failed:", error?.message))
     let env = ENV.NODE_ENV ?? '';
     // Summon Env variables
     if (env == "production" || env == "staging") {

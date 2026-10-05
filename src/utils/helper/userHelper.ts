@@ -369,7 +369,7 @@ export async function checkPackageLimits(companyId: string, type: UserType): Pro
     // Get current count
     const count = await User.countDocuments({
       companyId: new Types.ObjectId(companyId),
-      userType: type === UserType.GUARD ? UserType.GUARD : UserType.SITE_SUPERVISOR,
+      userType: type === UserType.GUARD ? UserType.GUARD : UserType.SITE_MANAGEMENT,
       isActive: 1,
       isDeleted: 0,
     });
@@ -601,11 +601,17 @@ export function getUserTypeInfo(userType: UserType): {
       successKey: "auth.guard_password_reset_success",
       nameKey: "guardName",
     },
-    [UserType.SITE_SUPERVISOR]: {
+    [UserType.SITE_MANAGEMENT]: {
       label: "Site",
       activityLabel: "Site",
       successKey: "auth.site_password_reset_success",
       nameKey: "siteName",
+    },
+    [UserType.SITE_SUPERVISOR]: {
+      label: "Site Supervisor",
+      activityLabel: "Site Supervisor",
+      successKey: "auth.site_supervisor_password_reset_success",
+      nameKey: "siteSupervisorName",
     },
     [UserType.COMPANY_ROLE]: {
       label: "Supervisor",
@@ -677,7 +683,8 @@ export function getPasswordResetPermissionMap(loggedInUserType: UserType): Parti
 
   const supervisorPermissionMap: Partial<Record<UserType, string>> = {
     [UserType.GUARD]: "supervisor_employee_changes_password",
-    [UserType.SITE_SUPERVISOR]: "supervisor_site_changes_password",
+    [UserType.SITE_MANAGEMENT]: "supervisor_site_changes_password",
+    [UserType.SITE_SUPERVISOR]: "site_supervisor_changes_password",
     [UserType.COMPANY_ROLE]: "supervisor_supervisor_changes_password",
   };
 

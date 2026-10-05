@@ -1531,7 +1531,7 @@ function normalizePresentAddressFields(
   return fields;
 }
 
-function resolvePresentAddress(
+export function resolvePresentAddress(
   body: Record<string, unknown>
 ): GuardPresentAddressPayload | null | undefined {
 
@@ -1552,7 +1552,7 @@ function resolvePresentAddress(
   return null;
 }
 
-function extractAddressFields(body: any) {
+export function extractAddressFields(body: any) {
   const { address, city, state, country /* , street, zipcode */ } = body;
 
   const fields: any = {};

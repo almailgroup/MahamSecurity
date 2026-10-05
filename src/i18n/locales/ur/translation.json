@@ -62,7 +62,8 @@
     "access_token_missing": "رسائی ٹوکن غائب ہے۔",
     "invalid_token_payload": "غلط ٹوکن پے لوڈ۔",
     "admin_cannot_reset_guard_site_password": "منتظمین سائٹ یا ملازم صارفین کے لیے پاس ورڈ ری سیٹ نہیں کر سکتے۔",
-    "subadmin_cannot_reset_guard_site_password": "ذیلی منتظمین سائٹ یا ملازم صارفین کے لیے پاس ورڈ ری سیٹ نہیں کر سکتے۔"
+    "subadmin_cannot_reset_guard_site_password": "ذیلی منتظمین سائٹ یا ملازم صارفین کے لیے پاس ورڈ ری سیٹ نہیں کر سکتے۔",
+    "site_supervisor_password_reset_success": "سائٹ سپروائزر کا پاس ورڈ کامیابی سے ری سیٹ ہو گیا۔"
   },
   "user": {
     "created_successfully": "صارف کامیابی کے ساتھ بنایا گیا۔",
@@ -649,7 +650,10 @@
     "penaltyAmount_max": "جرمانے کی رقم 99999.99 سے زیادہ نہیں ہو سکتی۔",
     "location_required": "مقام ضروری ہے۔",
     "location_min": "مقام کم از کم 2 حروف کا ہونا چاہیے۔",
-    "location_max": "مقام 100 حروف سے زیادہ نہیں ہو سکتا۔"
+    "location_max": "مقام 100 حروف سے زیادہ نہیں ہو سکتا۔",
+    "siteSupervisorId_required": "سائٹ سپروائزر آئی ڈی درکار ہے۔",
+    "siteSupervisorId_string": "سائٹ سپروائزر آئی ڈی ایک سٹرنگ ہونی چاہیے۔",
+    "siteSupervisorId_invalid": "غلط سائٹ سپروائزر آئی ڈی۔"
   },
   "guardType": {
     "GuardType_created": "ملازم کی قسم کامیابی کے ساتھ بنائی گئی۔",
@@ -871,6 +875,20 @@
     "Cannot_deactivate_site_with_active_shifts": "تفویض کردہ فعال شفٹوں کے ساتھ سائٹ کو غیر فعال نہیں کیا جا سکتا",
     "Cannot_delete_site_assigned_to_guard": "سائٹ کو حذف نہیں کیا جا سکتا کیونکہ یہ فی الحال ایک یا زیادہ ملازمین کو تفویض کی گئی ہے۔",
     "Cannot_deactivate_site_assigned_to_guard": "سائٹ کو غیر فعال نہیں کیا جا سکتا کیونکہ یہ فی الحال ایک یا زیادہ ملازمین کو تفویض کی گئی ہے۔"
+  },
+  "siteSupervisor": {
+    "Site_supervisor_created": "سائٹ سپروائزر کامیابی سے بنایا گیا۔",
+    "Site_supervisor_fetched": "سائٹ سپروائزر کامیابی سے حاصل کیا گیا۔",
+    "Site_supervisor_updated": "سائٹ سپروائزر کامیابی سے اپ ڈیٹ کیا گیا۔",
+    "Site_supervisor_deleted": "سائٹ سپروائزر کامیابی سے حذف کیا گیا۔",
+    "Site_supervisor_not_found": "سائٹ سپروائزر نہیں ملا۔",
+    "Invalid_site_supervisor_id": "غلط سائٹ سپروائزر آئی ڈی۔",
+    "Site_supervisor_activated_successfully": "سائٹ سپروائزر کامیابی سے فعال کیا گیا۔",
+    "Site_supervisor_deactivated_successfully": "سائٹ سپروائزر کامیابی سے غیر فعال کیا گیا۔",
+    "Supervisor_number_already_exists": "سائٹ سپروائزر آئی ڈی پہلے سے موجود ہے۔",
+    "Site_required": "براہ کرم کم از کم ایک سائٹ منتخب کریں۔",
+    "Site_not_found": "ایک یا زیادہ منتخب سائٹس نہیں ملیں یا غیر فعال ہیں۔",
+    "Leave_policy_not_found": "چھٹی کی پالیسی نہیں ملی یا سائٹس کے لیے دستیاب نہیں ہے۔"
   },
   "package": {
     "Package_title_already_exists": "پیکیج کا عنوان پہلے سے موجود ہے۔",

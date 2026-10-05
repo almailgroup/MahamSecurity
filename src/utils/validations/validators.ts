@@ -5,6 +5,7 @@ import companyValidator from "./company/companyValidator";
 import emailSmtpValidator from "./company/emailSmtpValidator";
 import userValidator from "./user/userValidator";
 import siteValidator from "./site/siteValidator";
+import siteSupervisorValidator from "./siteSupervisor/siteSupervisorValidator";
 import instructionValidator from "./instruction/instructionValidator";
 import visitorValidator from "./visitor/visitorValidator";
 import packageValidator from "./package/packageValidator";
@@ -94,6 +95,8 @@ export default {
   // Site validator
   siteValidator: siteValidator.siteValidator,
   siteUpdateValidator: siteValidator.siteUpdateValidator,
+  siteSupervisorValidator: siteSupervisorValidator.siteSupervisorValidator,
+  siteSupervisorUpdateValidator: siteSupervisorValidator.siteSupervisorUpdateValidator,
 
   //instructor validator
   instructionValidator: instructionValidator.instructionValidator,

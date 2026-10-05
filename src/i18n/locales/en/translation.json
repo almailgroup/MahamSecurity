@@ -62,7 +62,8 @@
     "access_token_missing": "Access token missing.",
     "invalid_token_payload": "Invalid token payload.",
     "admin_cannot_reset_guard_site_password": "Administrators cannot reset passwords for site or employee users.",
-    "subadmin_cannot_reset_guard_site_password": "Sub-administrators cannot reset passwords for site or employee users."
+    "subadmin_cannot_reset_guard_site_password": "Sub-administrators cannot reset passwords for site or employee users.",
+    "site_supervisor_password_reset_success": "Site supervisor password has been reset successfully."
   },
   "user": {
     "created_successfully": "User created successfully.",
@@ -649,7 +650,10 @@
     "penaltyAmount_max": "Penalty amount cannot exceed 99999.99.",
     "location_required": "Location is required.",
     "location_min": "Location must be at least 2 characters.",
-    "location_max": "Location cannot exceed 100 characters."
+    "location_max": "Location cannot exceed 100 characters.",
+    "siteSupervisorId_required": "Site supervisor id is required.",
+    "siteSupervisorId_string": "Site supervisor id must be a string.",
+    "siteSupervisorId_invalid": "Invalid site supervisor id."
   },
   "guardType": {
     "GuardType_created": "Employee type created successfully.",
@@ -871,6 +875,20 @@
     "Cannot_deactivate_site_with_active_shifts": "Cannot deactivate site with active shifts assigned",
     "Cannot_delete_site_assigned_to_guard": "Cannot delete site as it is currently assigned to one or more employees.",
     "Cannot_deactivate_site_assigned_to_guard": "Cannot deactivate site as it is currently assigned to one or more employees."
+  },
+  "siteSupervisor": {
+    "Site_supervisor_created": "Site supervisor created successfully.",
+    "Site_supervisor_fetched": "Site supervisor fetched successfully.",
+    "Site_supervisor_updated": "Site supervisor updated successfully.",
+    "Site_supervisor_deleted": "Site supervisor deleted successfully.",
+    "Site_supervisor_not_found": "Site supervisor not found.",
+    "Invalid_site_supervisor_id": "Invalid site supervisor id.",
+    "Site_supervisor_activated_successfully": "Site supervisor activated successfully.",
+    "Site_supervisor_deactivated_successfully": "Site supervisor deactivated successfully.",
+    "Supervisor_number_already_exists": "Site supervisor id already exists.",
+    "Site_required": "Please select at least one site.",
+    "Site_not_found": "One or more selected sites were not found or are inactive.",
+    "Leave_policy_not_found": "Leave policy not found or not available for sites."
   },
   "package": {
     "Package_title_already_exists": "Package title already exists.",

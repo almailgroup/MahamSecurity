@@ -62,7 +62,8 @@
     "access_token_missing": "एक्सेस टोकन गायब है.",
     "invalid_token_payload": "अमान्य टोकन पेलोड.",
     "admin_cannot_reset_guard_site_password": "प्रशासक साइट या कर्मचारी उपयोगकर्ताओं के लिए पासवर्ड रीसेट नहीं कर सकते।",
-    "subadmin_cannot_reset_guard_site_password": "उप-प्रशासक साइट या कर्मचारी उपयोगकर्ताओं के लिए पासवर्ड रीसेट नहीं कर सकते।"
+    "subadmin_cannot_reset_guard_site_password": "उप-प्रशासक साइट या कर्मचारी उपयोगकर्ताओं के लिए पासवर्ड रीसेट नहीं कर सकते।",
+    "site_supervisor_password_reset_success": "साइट पर्यवेक्षक का पासवर्ड सफलतापूर्वक रीसेट किया गया।"
   },
   "user": {
     "created_successfully": "उपयोगकर्ता सफलतापूर्वक बनाया गया.",
@@ -649,7 +650,10 @@
     "penaltyAmount_max": "जुर्माना राशि 99999.99 से अधिक नहीं हो सकती।",
     "location_required": "स्थान आवश्यक है।",
     "location_min": "स्थान कम से कम 2 अक्षर का होना चाहिए।",
-    "location_max": "स्थान 100 वर्णों से अधिक नहीं हो सकता।"
+    "location_max": "स्थान 100 वर्णों से अधिक नहीं हो सकता।",
+    "siteSupervisorId_required": "साइट पर्यवेक्षक आईडी आवश्यक है।",
+    "siteSupervisorId_string": "साइट पर्यवेक्षक आईडी एक स्ट्रिंग होनी चाहिए।",
+    "siteSupervisorId_invalid": "अमान्य साइट पर्यवेक्षक आईडी।"
   },
   "guardType": {
     "GuardType_created": "कर्मचारी प्रकार सफलतापूर्वक बनाया गया.",
@@ -871,6 +875,20 @@
     "Cannot_deactivate_site_with_active_shifts": "निर्दिष्ट सक्रिय शिफ्टों के साथ साइट को निष्क्रिय नहीं किया जा सकता",
     "Cannot_delete_site_assigned_to_guard": "साइट को हटाया नहीं जा सकता क्योंकि यह वर्तमान में एक या अधिक कर्मचारियों को आवंटित है।",
     "Cannot_deactivate_site_assigned_to_guard": "साइट को निष्क्रिय नहीं किया जा सकता क्योंकि यह वर्तमान में एक या अधिक कर्मचारियों को आवंटित है।"
+  },
+  "siteSupervisor": {
+    "Site_supervisor_created": "साइट पर्यवेक्षक सफलतापूर्वक बनाया गया।",
+    "Site_supervisor_fetched": "साइट पर्यवेक्षक सफलतापूर्वक प्राप्त किया गया।",
+    "Site_supervisor_updated": "साइट पर्यवेक्षक सफलतापूर्वक अपडेट किया गया।",
+    "Site_supervisor_deleted": "साइट पर्यवेक्षक सफलतापूर्वक हटाया गया।",
+    "Site_supervisor_not_found": "साइट पर्यवेक्षक नहीं मिला।",
+    "Invalid_site_supervisor_id": "अमान्य साइट पर्यवेक्षक आईडी।",
+    "Site_supervisor_activated_successfully": "साइट पर्यवेक्षक सफलतापूर्वक सक्रिय किया गया।",
+    "Site_supervisor_deactivated_successfully": "साइट पर्यवेक्षक सफलतापूर्वक निष्क्रिय किया गया।",
+    "Supervisor_number_already_exists": "साइट पर्यवेक्षक आईडी पहले से मौजूद है।",
+    "Site_required": "कृपया कम से कम एक साइट चुनें।",
+    "Site_not_found": "एक या अधिक चयनित साइटें नहीं मिलीं या निष्क्रिय हैं।",
+    "Leave_policy_not_found": "अवकाश नीति नहीं मिली या साइटों के लिए उपलब्ध नहीं है।"
   },
   "package": {
     "Package_title_already_exists": "पैकेज का शीर्षक पहले से मौजूद है.",
