@@ -835,7 +835,9 @@
     "Instruction_id_required": "निर्देशन आईडी आवश्यक छ।",
     "Instruction_already_exists": "शीर्षक पहिले नै अवस्थित छ।",
     "Invalid_instructions": "अमान्य निर्देशनहरू।",
-    "Instruction_belongs_to_deleted_site": "यो निर्देशन हटाइएको साइटको हो"
+    "Instruction_belongs_to_deleted_site": "यो निर्देशन हटाइएको साइटको हो",
+    "title_min": "शीर्षक कम्तिमा २ अक्षरको हुनुपर्छ",
+    "title_max": "शीर्षक २५५ अक्षरभन्दा बढी हुन सक्दैन"
   },
   "send_notification": {
     "Notification_sent": "सूचना सफलतापूर्वक पठाइयो।",
