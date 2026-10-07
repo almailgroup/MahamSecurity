@@ -77,6 +77,25 @@ import {
 
 const IMAGE_BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
+const API_FIELD_TO_FORM: Record<string, string> = {
+    supervisorNumber: "guardNumber",
+};
+
+/** Field errors from a 422 body: `{ error: { supervisorNumber: "..." } }`. */
+const readApiFieldErrors = (response: { error?: unknown }): Record<string, string> => {
+    const body = response?.error;
+    if (!body || typeof body !== "object") return {};
+    const nested = (body as { error?: unknown }).error;
+    const source = nested && typeof nested === "object" ? nested : body;
+    const errors: Record<string, string> = {};
+    for (const [key, value] of Object.entries(source as Record<string, unknown>)) {
+        if (typeof value === "string" && value.trim()) {
+            errors[API_FIELD_TO_FORM[key] ?? key] = value;
+        }
+    }
+    return errors;
+};
+
 const JOIN_DATE_MIN = new Date(1950, 0, 1);
 const getJoinDateMax = () => {
     const y = new Date().getFullYear() + 5;
@@ -354,7 +373,7 @@ const AddSiteSupervisor = ({ t, siteSupervisorId }: { t: (key: string) => string
             if (values.siteIds.length === 0) errors.siteIds = t("site.select_at_least_one_site");
             return normalizeGuardPairFieldErrors(errors, t);
         },
-        onSubmit: async (values) => {
+        onSubmit: async (values, helpers) => {
             let uploadedDocuments: SiteSupervisorPayload["siteSupervisorDocument"] = [];
             if (values.guardDocument.length > 0) {
                 try {
@@ -420,6 +439,22 @@ const AddSiteSupervisor = ({ t, siteSupervisorId }: { t: (key: string) => string
 
             const response = isEdit ? await editSiteSupervisor(payload) : await addSiteSupervisor(payload);
             if (response?.status == 2) {
+                const fieldErrors = readApiFieldErrors(response);
+                const messages = Object.values(fieldErrors);
+                if (messages.length > 0) {
+                    setSubmitAttempted(true);
+                    await helpers.setErrors(fieldErrors);
+                    await Promise.all(
+                        Object.keys(fieldErrors).map((field) => helpers.setFieldTouched(field, true, false))
+                    );
+                    const firstField = Object.keys(fieldErrors)[0];
+                    requestAnimationFrame(() => {
+                        document
+                            .querySelector<HTMLElement>(`[data-guard-field="${firstField}"]`)
+                            ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    });
+                    return;
+                }
                 handleApiError(response);
                 return;
             }
