@@ -36,7 +36,7 @@ const AssetsList = ({ t, lng }: Props) => {
   const useStore = useAuthStore();
   const { adminData } = useStore();
   const userType = Number(adminData?.userType);
-  const isSiteActor = userType === UserType.SITE_SUPERVISOR;
+  const isSiteActor = userType === UserType.SITE_MANAGEMENT;
   const { permissions } = permissionProvider();
   const { navigateTo } = useAppNavigation();
   const queryClient = useQueryClient();
@@ -58,7 +58,7 @@ const AssetsList = ({ t, lng }: Props) => {
   const [returnAsset, setReturnAsset] = useState<any | null>(null);
 
   const canFilterBySite =
-    userType !== UserType.SITE_SUPERVISOR &&
+    userType !== UserType.SITE_MANAGEMENT &&
     (userType !== UserType.COMPANY_ROLE || permissions.includes("site_list"));
   const canAdd =
     userType === UserType.COMPANY ||
@@ -69,15 +69,14 @@ const AssetsList = ({ t, lng }: Props) => {
   const canDelete =
     userType === UserType.COMPANY ||
     (userType === UserType.COMPANY_ROLE && permissions.includes("asset_delete"));
+  // Site management: list + detail only (no assign / reassign / status update)
   const canAssign =
     userType === UserType.COMPANY ||
-    userType === UserType.SITE_SUPERVISOR ||
     (userType === UserType.COMPANY_ROLE && permissions.includes("asset_assign"));
   const canToggleStatus =
     userType === UserType.COMPANY ||
-    userType === UserType.SITE_SUPERVISOR ||
     (userType === UserType.COMPANY_ROLE && permissions.includes("asset_update"));
-  const canReassign = userType === UserType.SITE_SUPERVISOR;
+  const canReassign = false;
   const canView = userType !== UserType.COMPANY_ROLE || permissions.includes("asset_view");
 
   const { data: listData, isFetching } = useQuery(
@@ -272,7 +271,7 @@ const AssetsList = ({ t, lng }: Props) => {
         },
       },
     ];
-    if (userType === UserType.SITE_SUPERVISOR) {
+    if (userType === UserType.SITE_MANAGEMENT) {
       return cols.filter((col) => (col as any).accessorKey !== "currentSiteName");
     }
     return cols;

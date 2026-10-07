@@ -10,7 +10,7 @@ export const canShowSupportTicketChat = (
 ) => {
     if (!ticket) return false;
 
-    if (viewerUserType === UserType.SITE_SUPERVISOR && ticket.userType === UserType.SITE_SUPERVISOR) {
+    if (viewerUserType === UserType.SITE_MANAGEMENT && ticket.userType === UserType.SITE_MANAGEMENT) {
         return true;
     }
 

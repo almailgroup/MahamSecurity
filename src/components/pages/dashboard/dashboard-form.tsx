@@ -1,13 +1,12 @@
 "use client";
 import ProjectInfoCard from "@/components/common/dashboard/ProjectInfoCard";
 import { ContentLayout } from "@/components/layout/contentLayout";
-import { Building2, Users, MapPin, ClipboardList, UserRound, Clock, UserX, Timer, CalendarOff, ClipboardCheck, CalendarClock, PenLine, AlertTriangle, UserPen, MessageSquareWarning, Headset, UserCheck, Banknote, Camera } from "lucide-react";
+import { Building2, Users, MapPin, UserRound, Clock, UserX, Timer, CalendarOff, ClipboardCheck, CalendarClock, PenLine, AlertTriangle, UserPen, MessageSquareWarning, Headset, UserCheck, Banknote, Camera } from "lucide-react";
 import { useQuery } from "react-query";
 import { useMemo, useState } from "react";
 import { dashboardCards, packageRevenue, todayAttendanceSummary } from "@/actions/authAction";
 import CompanyTable from "@/components/common/dashboard/companyTable";
 import SiteTable from "@/components/common/dashboard/siteTable";
-import TaskTable from "@/components/common/dashboard/taskTable";
 import { AreaChartCompo } from "@/components/common/chat/AreaChartCompo";
 import moment from "moment";
 import { AttendanceApprovalStatus, DailyAttendanceStatus, LeaveStatus, ManualEntryRequestStatus, ProfileUpdateStatus, UserType } from "@/actions/clientCommon";
@@ -351,24 +350,29 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
   const router = useRouter();
   const isCompany = userType === UserType.COMPANY;
   const isSupervisor = userType === UserType.COMPANY_ROLE;
-  const isSite = userType === UserType.SITE_SUPERVISOR;
+  const isSite =
+    userType === UserType.SITE_MANAGEMENT;
 
   // Mirror sidebar menu permission gates so dashboard only shows allowed modules
+  const canViewSiteManagement =
+    isCompany || (isSupervisor && permissions.includes("site_list"));
+  const canViewSiteSupervisor =
+    isCompany || (isSupervisor && permissions.includes("site_supervisor_list"));
+
   const moduleVisibility: DashboardModuleVisibility = {
-    sites: isCompany || isSite || (isSupervisor && permissions.includes("site_list")),
+    sites: isCompany || isSite || canViewSiteManagement,
     employees: isCompany || isSite || (isSupervisor && permissions.includes("employee_list")),
     attendance: isCompany || isSite || (isSupervisor && permissions.includes("attendance_list")),
+    // Site dashboard: hide pending-request cards (attendance / leave / profile / complain / tickets)
     attendanceApproval:
-      isCompany || isSite || (isSupervisor && permissions.includes("attendance_approval_list")),
-    leave: isCompany || isSite || (isSupervisor && permissions.includes("leave_list")),
+      isCompany || (isSupervisor && permissions.includes("attendance_approval_list")),
+    leave: isCompany || (isSupervisor && permissions.includes("leave_list")),
     manualEntry: isCompany || (isSupervisor && permissions.includes("manual_entry_list")),
     profileRequest:
-      isCompany || isSite || (isSupervisor && permissions.includes("view_request_profile_list")),
-    complain: isCompany || isSite || (isSupervisor && permissions.includes("complaint_list")),
+      isCompany || (isSupervisor && permissions.includes("view_request_profile_list")),
+    complain: isCompany || (isSupervisor && permissions.includes("complaint_list")),
     supportTicketManaged:
-      isCompany ||
-      isSite ||
-      (isSupervisor && permissions.includes("supervisor_support_ticket_list")),
+      isCompany || (isSupervisor && permissions.includes("supervisor_support_ticket_list")),
     penalty: isCompany || (isSupervisor && permissions.includes("penalty_list")),
     missedSelfie: isCompany || (isSupervisor && permissions.includes("missed_selfie_list")),
   };
@@ -428,7 +432,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
   );
 
   const canViewSosAlerts =
-    [UserType.ADMIN, UserType.COMPANY, UserType.SITE_SUPERVISOR].includes(adminData.userType) ||
+    [UserType.ADMIN, UserType.COMPANY, UserType.SITE_MANAGEMENT].includes(adminData.userType) ||
     ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_sos_list")) ||
     ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("sos_list"));
 
@@ -471,7 +475,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     },
     {
       enabled:
-        [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR].includes(userType) &&
+        [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT].includes(userType) &&
         needsAttendanceSummary,
       refetchOnWindowFocus: false,
     }
@@ -517,13 +521,26 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
               countClassName={"text-primary"}
               iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
               icon={<MapPin size={28} />}
-              title={t("dashboard.total_sites")}
-              count={formatLocalizedNumber(cardData?.sites?.totalSites ?? 0, lng)}
-              badgeCount={`${formatLocalizedNumber(cardData?.sites?.todaySites ?? 0, lng)} ${t(
+              title={t("dashboard.total_site_management")}
+              count={formatLocalizedNumber(cardData?.sites?.totalSiteManagement ?? cardData?.sites?.totalSites ?? 0, lng)}
+              badgeCount={`${formatLocalizedNumber(cardData?.sites?.todaySiteManagement ?? cardData?.sites?.todaySites ?? 0, lng)} ${t(
                 "dashboard.today"
               )}`}
               badgeVariant={"lightPrimary"}
-              text={t("dashboard.new_sites_today")}
+              text={t("dashboard.new_site_management_today")}
+            />
+            <ProjectInfoCard
+              className={"!border-s-primary"}
+              countClassName={"text-primary"}
+              iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
+              icon={<UserRound size={28} />}
+              title={t("dashboard.total_site_supervisors")}
+              count={formatLocalizedNumber(cardData?.sites?.totalSiteSupervisors ?? 0, lng)}
+              badgeCount={`${formatLocalizedNumber(cardData?.sites?.todaySiteSupervisors ?? 0, lng)} ${t(
+                "dashboard.today"
+              )}`}
+              badgeVariant={"lightPrimary"}
+              text={t("dashboard.new_site_supervisors_today")}
             />
             {renderAdminTotalEmployeeCard()}
             <div className="col-span-full">
@@ -547,19 +564,36 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
       case 4: // Company / Supervisor
         return (
           <>
-            {moduleVisibility.sites ? (
+            {canViewSiteManagement ? (
               <ProjectInfoCard
                 className={"!border-s-primary"}
                 countClassName={"text-primary"}
                 iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
                 icon={<MapPin size={28} />}
-                title={t("dashboard.total_sites")}
-                count={formatLocalizedNumber(cardData?.sites?.totalSites ?? 0, lng)}
-                badgeCount={`${formatLocalizedNumber(cardData?.sites?.todaySites ?? 0, lng)} ${t(
+                title={t("dashboard.total_site_management")}
+                count={formatLocalizedNumber(cardData?.sites?.totalSiteManagement ?? cardData?.sites?.totalSites ?? 0, lng)}
+                badgeCount={`${formatLocalizedNumber(cardData?.sites?.todaySiteManagement ?? cardData?.sites?.todaySites ?? 0, lng)} ${t(
                   "dashboard.today"
                 )}`}
                 badgeVariant={"lightPrimary"}
-                text={t("dashboard.new_sites_today")}
+                text={t("dashboard.new_site_management_today")}
+                onClick={() => router.push(`/${routeParams.lng}/${routeParams.webUser}/site/list`)}
+              />
+            ) : null}
+            {canViewSiteSupervisor ? (
+              <ProjectInfoCard
+                className={"!border-s-primary"}
+                countClassName={"text-primary"}
+                iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
+                icon={<UserRound size={28} />}
+                title={t("dashboard.total_site_supervisors")}
+                count={formatLocalizedNumber(cardData?.sites?.totalSiteSupervisors ?? 0, lng)}
+                badgeCount={`${formatLocalizedNumber(cardData?.sites?.todaySiteSupervisors ?? 0, lng)} ${t(
+                  "dashboard.today"
+                )}`}
+                badgeVariant={"lightPrimary"}
+                text={t("dashboard.new_site_supervisors_today")}
+                onClick={() => router.push(`/${routeParams.lng}/${routeParams.webUser}/site-supervisor/list`)}
               />
             ) : null}
             {moduleVisibility.employees ? renderTotalEmployeeCard() : null}
@@ -573,7 +607,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             />
           </>
         );
-      case 8: // Site
+      case UserType.SITE_MANAGEMENT: // Site
         return (
           <>
             {moduleVisibility.employees ? renderTotalEmployeeCard() : null}
@@ -589,19 +623,6 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
               )}`}
               badgeVariant={"lightPrimary"}
               text={t("dashboard.new_visitors_today")}
-            />
-            <ProjectInfoCard
-              className={"!border-s-primary"}
-              countClassName={"text-primary"}
-              iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
-              icon={<ClipboardList size={28} />}
-              title={t("dashboard.total_tasks")}
-              count={formatLocalizedNumber(cardData?.task?.totalTasks ?? 0, lng)}
-              badgeCount={`${formatLocalizedNumber(cardData?.task?.todayTasks ?? 0, lng)} ${t(
-                "dashboard.today"
-              )}`}
-              badgeVariant={"lightPrimary"}
-              text={t("dashboard.new_tasks_today")}
             />
             {moduleVisibility.employees ? renderActiveEmployeeCard() : null}
             <TodayAttendanceCards
@@ -687,8 +708,6 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 <GuardTable t={t} tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto" lng={lng} />
               )}
             </div>
-          ) : [UserType.SITE_SUPERVISOR].includes(userType) ? (
-            <TaskTable t={t} lng={lng} />
           ) : null}
         </div>
       </div>

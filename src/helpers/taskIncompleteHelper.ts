@@ -29,7 +29,7 @@ export function canViewIncompleteStatus(
     viewer === UserType.COMPANY ||
     viewer === UserType.COMPANY_ROLE ||
     viewer === UserType.SUB_ADMIN ||
-    viewer === UserType.SITE_SUPERVISOR
+    viewer === UserType.SITE_MANAGEMENT
   );
 }
 
@@ -114,7 +114,7 @@ export function canAddPenaltyOnIncomplete(
     viewerUserType === UserType.COMPANY ||
     viewerUserType === UserType.COMPANY_ROLE ||
     viewerUserType === UserType.SUB_ADMIN ||
-    viewerUserType === UserType.SITE_SUPERVISOR
+    viewerUserType === UserType.SITE_MANAGEMENT
   );
 }
 
@@ -129,7 +129,7 @@ export function canAddTaskOnIncomplete(
 ): boolean {
   if (!isTaskIncompleteDisplay(task, viewerUserType)) return false;
   const taskUserType = Number(task?.userType ?? task?.task?.userType);
-  if (taskUserType === UserType.SITE_SUPERVISOR) {
+  if (taskUserType === UserType.SITE_MANAGEMENT) {
     return (
       viewerUserType === UserType.COMPANY ||
       viewerUserType === UserType.COMPANY_ROLE ||
@@ -140,7 +140,7 @@ export function canAddTaskOnIncomplete(
     viewerUserType === UserType.COMPANY ||
     viewerUserType === UserType.COMPANY_ROLE ||
     viewerUserType === UserType.SUB_ADMIN ||
-    viewerUserType === UserType.SITE_SUPERVISOR
+    viewerUserType === UserType.SITE_MANAGEMENT
   );
 }
 

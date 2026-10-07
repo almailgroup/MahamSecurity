@@ -82,7 +82,7 @@ const AssetActionButtons = ({
   const assignment = asset?.activeAssignment;
   const yes = t("common.yes");
   const cancel = t("common.cancel");
-  const isSiteActor = Number(userType) === UserType.SITE_SUPERVISOR;
+  const isSiteActor = Number(userType) === UserType.SITE_MANAGEMENT;
   const isGuardActor = Number(userType) === UserType.GUARD;
   const assetStatus = Number(asset?.status);
   const assignmentLevel = Number(assignment?.level);

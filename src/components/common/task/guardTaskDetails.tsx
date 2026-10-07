@@ -227,7 +227,7 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
     const handleBack = () => {
         if (typeof window !== "undefined" && window.history.length > 1) {
             router.back();
-        } else if (adminData?.userType === UserType.SITE_SUPERVISOR) {
+        } else if (adminData?.userType === UserType.SITE_MANAGEMENT) {
             navigateTo("task?userType=5");
         } else {
             navigateTo("task");
@@ -682,7 +682,7 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                         const taskUserType = Number(task?.userType ?? task?.task?.userType);
                         setAddTaskPrefill({
                             userType: taskUserType,
-                            guard: taskUserType === UserType.SITE_SUPERVISOR ? (task?.site || task?.guard) : task?.guard,
+                            guard: taskUserType === UserType.SITE_MANAGEMENT ? (task?.site || task?.guard) : task?.guard,
                             title: "",
                         });
                         setAddTaskModal(true);

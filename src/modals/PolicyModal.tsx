@@ -41,7 +41,8 @@ const LANG_TABS: { key: LangKey; label: string; fullLabel: string }[] = [
 
 const SOURCE_TYPES = [
     { label: "Company", value: "company" },
-    { label: "Site", value: "site" },
+    { label: "Site Management", value: "site_management" },
+    { label: "Site Supervisor", value: "site_supervisor" },
     { label: "Guard", value: "guard" },
 ];
 
@@ -238,12 +239,16 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
 
     const reverseTargetTypeMap: Record<number, string> = {
         [UserType.COMPANY]: "company",
-        [UserType.SITE_SUPERVISOR]: "site",
+        [UserType.SITE_MANAGEMENT]: "site_management",
+        [UserType.SITE_SUPERVISOR]: "site_supervisor",
         [UserType.GUARD]: "guard",
     };
 
     const resolveTargetType = (val: any): string => {
-        if (typeof val === "string" && ["company", "site", "guard"].includes(val)) return val;
+        if (typeof val === "string") {
+            if (val === "site") return "site_management";
+            if (["company", "site_management", "site_supervisor", "guard"].includes(val)) return val;
+        }
         if (typeof val === "number") return reverseTargetTypeMap[val] || "";
         return "";
     };
@@ -347,7 +352,9 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
 
                 const targetTypeMap: Record<string, number> = {
                     company: UserType.COMPANY,
-                    site: UserType.SITE_SUPERVISOR,
+                    site_management: UserType.SITE_MANAGEMENT,
+                    site_supervisor: UserType.SITE_SUPERVISOR,
+                    site: UserType.SITE_MANAGEMENT,
                     guard: UserType.GUARD,
                 };
 

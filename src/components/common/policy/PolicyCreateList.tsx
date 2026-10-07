@@ -243,8 +243,14 @@ const PolicyCreateList = ({ t, lng }: { t: (key: string) => string; lng: string 
 
     const typeMap: Record<number | string, string> = {
         [UserType.COMPANY]: t("policy.target_company"),
-        [UserType.SITE_SUPERVISOR]: t("policy.target_site"),
+        [UserType.SITE_MANAGEMENT]: t("policy.target_site_management") || t("policy.target_site"),
+        [UserType.SITE_SUPERVISOR]: t("policy.target_site_supervisor"),
         [UserType.GUARD]: t("policy.target_guard"),
+        company: t("policy.target_company"),
+        site: t("policy.target_site_management") || t("policy.target_site"),
+        site_management: t("policy.target_site_management") || t("policy.target_site"),
+        site_supervisor: t("policy.target_site_supervisor"),
+        guard: t("policy.target_guard"),
     };
 
     const getTargetAudience = (item: PolicyItem): string => {
@@ -392,7 +398,8 @@ const PolicyCreateList = ({ t, lng }: { t: (key: string) => string; lng: string 
                                     <SelectGroup>
                                         <SelectItem value="all">{t("policy.all")}</SelectItem>
                                         <SelectItem value={String(UserType.COMPANY)}>{t("policy.target_company")}</SelectItem>
-                                        <SelectItem value={String(UserType.SITE_SUPERVISOR)}>{t("policy.target_site")}</SelectItem>
+                                        <SelectItem value={String(UserType.SITE_MANAGEMENT)}>{t("policy.target_site_management") || t("policy.target_site")}</SelectItem>
+                                        <SelectItem value={String(UserType.SITE_SUPERVISOR)}>{t("policy.target_site_supervisor")}</SelectItem>
                                         <SelectItem value={String(UserType.GUARD)}>{t("policy.target_guard")}</SelectItem>
                                     </SelectGroup>
                                 </SelectContent>

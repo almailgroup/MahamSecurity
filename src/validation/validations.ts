@@ -3271,9 +3271,12 @@ export const newsValidationSchema = (t: any, options?: { isAdmin?: boolean }) =>
          ar: requiredLangSchema(15, 1000, t("news.description_required_ar") || "Description (Arabic) is required", t("news.description_min_ar") || "Description (Arabic) must be at least 15 characters", t("news.description_max_ar") || "Description (Arabic) must be at most 1000 characters long"),
          ur: requiredLangSchema(15, 1000, t("news.description_required_ur") || "Description (Urdu) is required", t("news.description_min_ur") || "Description (Urdu) must be at least 15 characters", t("news.description_max_ur") || "Description (Urdu) must be at most 1000 characters long"),
       }),
-      targetType: z.string().refine((val) => ["company", "site", "guard"].includes(val), {
-         message: t("news.source_type_required") || "Visible To is required",
-      }),
+      targetType: z.string().refine(
+         (val) => ["company", "site", "site_management", "site_supervisor", "guard"].includes(val),
+         {
+            message: t("news.source_type_required") || "Visible To is required",
+         }
+      ),
       siteId: z.string().optional(),
       guardId: z.string().optional(),
       roleIds: z.array(z.string()).optional(),
@@ -3345,9 +3348,12 @@ export const announcementValidationSchema = (t: any, options?: { isAdmin?: boole
          ar: requiredLangSchema(15, 1000, t("announcement.description_required_ar") || "Description (Arabic) is required", t("announcement.description_min_ar") || "Description (Arabic) must be at least 15 characters", t("announcement.description_max_ar") || "Description (Arabic) must be at most 1000 characters long"),
          ur: requiredLangSchema(15, 1000, t("announcement.description_required_ur") || "Description (Urdu) is required", t("announcement.description_min_ur") || "Description (Urdu) must be at least 15 characters", t("announcement.description_max_ur") || "Description (Urdu) must be at most 1000 characters long"),
       }),
-      targetType: z.string().refine((val) => ["company", "site", "guard"].includes(val), {
-         message: t("announcement.source_type_required") || "Visible To is required",
-      }),
+      targetType: z.string().refine(
+         (val) => ["company", "site", "site_management", "site_supervisor", "guard"].includes(val),
+         {
+            message: t("announcement.source_type_required") || "Visible To is required",
+         }
+      ),
       siteId: z.string().optional(),
       guardId: z.string().optional(),
       roleIds: z.array(z.string()).optional(),
@@ -3409,9 +3415,12 @@ export const policyValidationSchema = (t: any, options?: { isAdmin?: boolean }) 
          ar: requiredLangSchema(15, 1000, t("policy.description_required_ar") || "Description (Arabic) is required", t("policy.description_min_ar") || "Description (Arabic) must be at least 15 characters", t("policy.description_max_ar") || "Description (Arabic) must be at most 1000 characters long"),
          ur: requiredLangSchema(15, 1000, t("policy.description_required_ur") || "Description (Urdu) is required", t("policy.description_min_ur") || "Description (Urdu) must be at least 15 characters", t("policy.description_max_ur") || "Description (Urdu) must be at most 1000 characters long"),
       }),
-      targetType: z.string().refine((val) => ["company", "site", "guard"].includes(val), {
-         message: t("policy.source_type_required") || "Visible To is required",
-      }),
+      targetType: z.string().refine(
+         (val) => ["company", "site", "site_management", "site_supervisor", "guard"].includes(val),
+         {
+            message: t("policy.source_type_required") || "Visible To is required",
+         }
+      ),
       policyTemplate: z.string().optional(),
       siteId: z.string().optional(),
       guardId: z.string().optional(),

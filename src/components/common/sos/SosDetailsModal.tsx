@@ -23,7 +23,7 @@ const getRoleString = (type: number, t: (key: string) => string) => {
         case UserType.COMPANY: return t("roles.company");
         case UserType.COMPANY_ROLE: return t("roles.supervisor");
         case UserType.GUARD: return t("roles.guard");
-        case UserType.SITE_SUPERVISOR: return t("roles.site");
+        case UserType.SITE_MANAGEMENT: return t("roles.site");
         default: return "";
     }
 };

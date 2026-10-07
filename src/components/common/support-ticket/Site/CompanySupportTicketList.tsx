@@ -53,7 +53,7 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                 page: currentPage,
                 limit: limit,
                 status: filterOption,
-                userType: "8", // for site tickets
+                userType: "6", // for site tickets
                 fromDate: startDate
                     ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
                     : undefined,

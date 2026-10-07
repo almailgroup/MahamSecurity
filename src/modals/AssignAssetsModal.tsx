@@ -40,7 +40,7 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
   const isSiteActor = 
     typeof isSiteActorProp === "boolean"
       ? isSiteActorProp
-      : userType === UserType.SITE_SUPERVISOR || params?.webUser === "site";
+      : userType === UserType.SITE_MANAGEMENT || params?.webUser === "site";
   const [companyTarget, setCompanyTarget] = useState<CompanyAssignTarget>("site");
   const assignToEmployee = isSiteActor || companyTarget === "employee";
   const assignToEmployeeRef = useRef(assignToEmployee);

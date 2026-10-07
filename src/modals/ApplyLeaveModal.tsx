@@ -168,7 +168,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
    const { adminData } = useStore();
    const isGuardApplicant = Number(adminData?.userType) === UserType.GUARD;
    const companyTimezone = adminData?.attendanceTimezone ?? "";
-   const isAdminLeaveActor = [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR].includes(
+   const isAdminLeaveActor = [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT].includes(
       Number(adminData?.userType)
    );
    const isEditMode = Boolean(editData?._id);
@@ -178,7 +178,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
    const isImage = (filename: string) =>
       [".jpeg", ".jpg", ".png", ".gif", ".webp"].some((ext) => filename?.toLowerCase().endsWith(ext));
 
-   const isSiteLeaveActor = Number(adminData?.userType) === UserType.SITE_SUPERVISOR;
+   const isSiteLeaveActor = Number(adminData?.userType) === UserType.SITE_MANAGEMENT;
 
    const { data: guardData, isFetching: guardFetching } = useQuery(
       useMemo(

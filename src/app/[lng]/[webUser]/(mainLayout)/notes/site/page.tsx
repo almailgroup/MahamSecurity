@@ -12,8 +12,8 @@ export default function SiteNotesPage() {
     const { t } = useTranslation(lng);
 
     return (
-        <ContentLayout title={t("notes.site_notes")}>
-            <NotesList t={t} lng={lng} noteApiUserType={UserType.SITE_SUPERVISOR} />
+        <ContentLayout title={t("notes.site_management_notes")}>
+            <NotesList t={t} lng={lng} noteApiUserType={UserType.SITE_MANAGEMENT} />
         </ContentLayout>
     );
 }

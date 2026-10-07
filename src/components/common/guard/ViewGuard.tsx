@@ -39,8 +39,10 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
     const [leaveBalanceModalOpen, setLeaveBalanceModalOpen] = useState(false);
     const [scheduleHistoryOpen, setScheduleHistoryOpen] = useState(false);
 
+    const isSiteManagement = adminData?.userType === UserType.SITE_MANAGEMENT;
+
     const canViewSalaryHistory =
-        [UserType.ADMIN, UserType.COMPANY, UserType.SITE_SUPERVISOR].includes(adminData?.userType) ||
+        [UserType.ADMIN, UserType.COMPANY, UserType.SITE_MANAGEMENT].includes(adminData?.userType) ||
         ([UserType.COMPANY_ROLE].includes(adminData?.userType) &&
             permissions.includes("payroll_setting_history_list")) ||
         ([UserType.SUB_ADMIN].includes(adminData?.userType) &&
@@ -478,15 +480,17 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                             }
                                                             truncate
                                                             actionButton={
-                                                                <Button
-                                                                    variant="outline"
-                                                                    size="sm"
-                                                                    onClick={() => setScheduleHistoryOpen(true)}
-                                                                    className="gap-1.5"
-                                                                >
-                                                                    <History className="w-4 h-4" />
-                                                                    {t("guard_module.site_history") || "History"}
-                                                                </Button>
+                                                                !isSiteManagement ? (
+                                                                    <Button
+                                                                        variant="outline"
+                                                                        size="sm"
+                                                                        onClick={() => setScheduleHistoryOpen(true)}
+                                                                        className="gap-1.5"
+                                                                    >
+                                                                        <History className="w-4 h-4" />
+                                                                        {t("guard_module.site_history") || "History"}
+                                                                    </Button>
+                                                                ) : undefined
                                                             }
                                                         />
                                                     </div>

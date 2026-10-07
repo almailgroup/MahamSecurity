@@ -43,14 +43,14 @@ interface NoteFormModalProps {
 const FIELD_ERROR_CLASS = "text-red-600 text-md mt-1";
 
 const getAddButtonLabelKey = (noteApiUserType: number): string => {
-    if (noteApiUserType === UserType.SITE_SUPERVISOR) return "notes.add_site_note";
+    if (noteApiUserType === UserType.SITE_MANAGEMENT) return "notes.add_site_note";
     if (noteApiUserType === UserType.COMPANY) return "notes.add_company_note";
     if (noteApiUserType === UserType.ADMIN) return "notes.add_admin_note";
     return "notes.add_note";
 };
 
 const getEditButtonLabelKey = (noteApiUserType: number): string => {
-    if (noteApiUserType === UserType.SITE_SUPERVISOR) return "notes.edit_site_note";
+    if (noteApiUserType === UserType.SITE_MANAGEMENT) return "notes.edit_site_note";
     if (noteApiUserType === UserType.COMPANY) return "notes.edit_company_note";
     if (noteApiUserType === UserType.ADMIN) return "notes.edit_admin_note";
     return "notes.edit_note";

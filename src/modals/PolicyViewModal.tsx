@@ -145,10 +145,13 @@ export const PolicyViewModal = ({
 
     const sourceMap: Record<number | string, string> = {
         [UserType.COMPANY]: t("policy.target_company") || "Company",
-        [UserType.SITE_SUPERVISOR]: t("policy.target_site") || "Site",
+        [UserType.SITE_MANAGEMENT]: t("policy.target_site_management") || t("policy.target_site") || "Site Management",
+        [UserType.SITE_SUPERVISOR]: t("policy.target_site_supervisor") || "Site Supervisor",
         [UserType.GUARD]: t("policy.target_guard") || "Guard",
         company: t("policy.target_company") || "Company",
-        site: t("policy.target_site") || "Site",
+        site: t("policy.target_site_management") || t("policy.target_site") || "Site Management",
+        site_management: t("policy.target_site_management") || t("policy.target_site") || "Site Management",
+        site_supervisor: t("policy.target_site_supervisor") || "Site Supervisor",
         guard: t("policy.target_guard") || "Guard",
     };
 

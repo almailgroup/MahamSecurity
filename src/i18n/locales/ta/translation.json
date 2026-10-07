@@ -2162,7 +2162,11 @@
     "guard_availability_empty": "பணியாளர்கள் எவரும் பொருந்தவில்லை.",
     "guard_availability_error": "கிடைக்கும் தன்மையை ஏற்ற முடியவில்லை.",
     "expiring_soon_section": "அட்டவணை விரைவில் முடிகிறது",
-    "free_guards_section": "இருப்பில் உள்ள பணியாளர்கள்"
+    "free_guards_section": "இருப்பில் உள்ள பணியாளர்கள்",
+    "total_site_management": "மொத்த தள மேலாண்மை",
+    "new_site_management_today": "இன்று புதிய தள மேலாண்மை",
+    "total_site_supervisors": "மொத்த தள மேற்பார்வையாளர்கள்",
+    "new_site_supervisors_today": "இன்று புதிய தள மேற்பார்வையாளர்கள்"
   },
   "common": {
     "something_went_wrong": "ஏதோ தவறு நடந்துவிட்டது! மீண்டும் முயற்சிக்கவும்.",

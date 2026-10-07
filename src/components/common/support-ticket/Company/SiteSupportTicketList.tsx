@@ -75,7 +75,7 @@ const SiteSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string
                 page: currentPage,
                 limit: limit,
                 status: filterOption,
-                userType: "8", // for site tickets
+                userType: "6", // for site tickets
                 reviewStatus: reviewStatusFilter,
                 fromDate: startDate
                     ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
@@ -373,7 +373,7 @@ const SiteSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string
                             params={{
                                 search: searchText,
                                 status: filterOption,
-                                userType: "8",
+                                userType: "6",
                                 reviewStatus: reviewStatusFilter,
                                 fromDate: startDate
                                     ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")

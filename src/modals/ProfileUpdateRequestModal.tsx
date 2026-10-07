@@ -52,8 +52,9 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
   const canAction = useMemo(() => {
     if (!editData || editData.status !== ProfileUpdateStatus.PENDING) return false;
 
-    if (adminData.userType === UserType.SITE_SUPERVISOR) {
-      return editData.siteStatus === ProfileUpdateStatus.PENDING;
+    // Site management: list + detail only (no approve / reject)
+    if (adminData.userType === UserType.SITE_MANAGEMENT) {
+      return false;
     }
 
     if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData.userType)) {

@@ -55,7 +55,7 @@ const DetailRow = ({
 const InstructionViewModal: React.FC<Props> = ({ open, close, editData, t }) => {
    const useStore = useAuthStore();
    const { adminData } = useStore();
-   const isSiteLogin = adminData?.userType === UserType.SITE_SUPERVISOR;
+   const isSiteLogin = adminData?.userType === UserType.SITE_MANAGEMENT;
    useHeadlessDialogEscapeClose(open && !!editData, close);
 
    if (!editData) return null;

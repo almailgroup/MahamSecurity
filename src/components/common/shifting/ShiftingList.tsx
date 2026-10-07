@@ -81,7 +81,7 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
         },
         {
             enabled:
-                adminData?.userType !== UserType.SITE_SUPERVISOR &&
+                adminData?.userType !== UserType.SITE_MANAGEMENT &&
                 (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")),
             refetchOnWindowFocus: false,
         }
@@ -215,7 +215,7 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
         }
     };
 
-    const isSiteLogin = adminData?.userType === UserType.SITE_SUPERVISOR;
+    const isSiteLogin = adminData?.userType === UserType.SITE_MANAGEMENT;
 
     // Define base columns
     const columns: ColumnDef<Shift>[] = [
@@ -303,7 +303,7 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
             cell: ({ row }) => {
                 const data: any = row.original;
 
-                const isSiteUser = adminData?.userType === UserType.SITE_SUPERVISOR;
+                const isSiteUser = adminData?.userType === UserType.SITE_MANAGEMENT;
 
                 const canUpdateStatus =
                     (row?.original?.site?.isDeleted === 0 && [UserType.COMPANY].includes(adminData.userType)) ||
@@ -428,7 +428,7 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                             </SelectContent>
                         </Select>
 
-                        {adminData?.userType !== UserType.SITE_SUPERVISOR &&
+                        {adminData?.userType !== UserType.SITE_MANAGEMENT &&
                             (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")) && (
                                 <Select
                                     value={siteId}
@@ -456,7 +456,7 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                     </div>
                 }
                 headerActions={
-                    adminData?.userType !== UserType.SITE_SUPERVISOR &&
+                    adminData?.userType !== UserType.SITE_MANAGEMENT &&
                         ([UserType.COMPANY].includes(adminData.userType) ||
                             (adminData.userType === UserType.COMPANY_ROLE && permissions.includes("shifting_add"))) ? (
                         <Button type="button" onClick={() => setOpenModal(true)}>

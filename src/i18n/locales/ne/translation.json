@@ -2162,7 +2162,11 @@
     "guard_availability_empty": "कुनै पनि कर्मचारी मापदण्ड अनुसार भेटिएनन्।",
     "guard_availability_error": "कर्मचारी उपलब्धता लोड गर्न सकिएन।",
     "expiring_soon_section": "तालिका छिटै सकिँदैछ",
-    "free_guards_section": "खाली कर्मचारीहरू"
+    "free_guards_section": "खाली कर्मचारीहरू",
+    "total_site_management": "कुल साइट व्यवस्थापन",
+    "new_site_management_today": "आज नयाँ साइट व्यवस्थापन",
+    "total_site_supervisors": "कुल साइट सुपरभाइजरहरू",
+    "new_site_supervisors_today": "आज नयाँ साइट सुपरभाइजरहरू"
   },
   "common": {
     "something_went_wrong": "केही गलत भयो! कृपया पुन: प्रयास गर्नुहोस्।",

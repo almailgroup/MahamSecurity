@@ -93,7 +93,7 @@ const PenaltyList = ({ t, lng }: Props) => {
 
     const canViewAttendance =
         userType === UserType.COMPANY ||
-        userType === UserType.SITE_SUPERVISOR ||
+        userType === UserType.SITE_MANAGEMENT ||
         (userType === UserType.COMPANY_ROLE && permissions.includes("attendance_list"));
 
     // Company/supervisor review pending penalties & manual entries; site only acts on attendance approvals.
@@ -192,7 +192,7 @@ const PenaltyList = ({ t, lng }: Props) => {
     // ==========================================
 
     const canFilterBySite =
-        userType !== UserType.SITE_SUPERVISOR &&
+        userType !== UserType.SITE_MANAGEMENT &&
         (userType !== UserType.COMPANY_ROLE || permissions.includes("site_list"));
 
     const { data: siteData } = useQuery(
@@ -612,7 +612,7 @@ const PenaltyList = ({ t, lng }: Props) => {
             },
         ];
 
-        if (userType === UserType.SITE_SUPERVISOR) {
+        if (userType === UserType.SITE_MANAGEMENT) {
             return cols.filter((col: any) => col.accessorKey !== "siteName");
         }
         return cols;
@@ -695,7 +695,7 @@ const PenaltyList = ({ t, lng }: Props) => {
                                         </Button>
                                     </>
                                 )}
-                                {([UserType.SITE_SUPERVISOR, UserType.COMPANY].includes(userType) ||
+                                {(userType === UserType.COMPANY ||
                                     (userType === UserType.COMPANY_ROLE && permissions.includes("penalty_add"))) && (
                                     <Button
                                         onClick={() => setIsIssueModalOpen(true)}

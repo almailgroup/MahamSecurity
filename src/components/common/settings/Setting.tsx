@@ -75,7 +75,7 @@ const Setting = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 <Card className="col-span-1">
                     <CardContent>
                         <TabsList className="h-[unset] flex flex-col gap-1 p-2">
-                            {([UserType.COMPANY, UserType.ADMIN, UserType.SITE_SUPERVISOR].includes(adminData.userType) ||
+                            {([UserType.COMPANY, UserType.ADMIN, UserType.SITE_MANAGEMENT].includes(adminData.userType) ||
                                 ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                     permissions.includes("admin_profile_view")) ||
                                 ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
@@ -84,7 +84,7 @@ const Setting = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                         <span className="me-2">{t("general_module.user_profile")}</span>
                                     </TabsTrigger>
                                 )}
-                            {([UserType.COMPANY, UserType.ADMIN, UserType.SITE_SUPERVISOR].includes(adminData.userType) ||
+                            {([UserType.COMPANY, UserType.ADMIN, UserType.SITE_MANAGEMENT].includes(adminData.userType) ||
                                 ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                     permissions.includes("admin_changes_password")) ||
                                 ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
@@ -113,7 +113,7 @@ const Setting = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                     </TabsTrigger>
                                 )}
                             {/* QR Code tab — only visible to site users */}
-                            {[UserType.SITE_SUPERVISOR].includes(adminData.userType) && (
+                            {[UserType.SITE_MANAGEMENT].includes(adminData.userType) && (
                                 <TabsTrigger
                                     className="w-full justify-center lg:justify-start px-0 sm:px-2"
                                     value="qrCode"
@@ -138,7 +138,7 @@ const Setting = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                         <CompanySetting t={t} />
                     </TabsContent>
                     {/* QR Code tab content — only for site users */}
-                    {[UserType.SITE_SUPERVISOR].includes(adminData.userType) && (
+                    {[UserType.SITE_MANAGEMENT].includes(adminData.userType) && (
                         <TabsContent value="qrCode">
                             <Card>
                                 <CardContent className="pt-6">

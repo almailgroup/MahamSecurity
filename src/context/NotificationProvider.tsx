@@ -19,7 +19,7 @@ const isPayloadForCurrentUser = (payload: any, currentUserId?: string, currentUs
    const broadcastTopic = String(payload?.data?.broadcastTopic || "").trim();
    if (broadcastTopic) {
       if (broadcastTopic === "company") return currentUserType === UserType.COMPANY;
-      if (broadcastTopic === "site") return currentUserType === UserType.SITE_SUPERVISOR;
+      if (broadcastTopic === "site") return currentUserType === UserType.SITE_MANAGEMENT;
       if (broadcastTopic === "guard") return currentUserType === UserType.GUARD;
       return false;
    }

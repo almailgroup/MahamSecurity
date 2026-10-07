@@ -267,7 +267,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
          taskId: editData?._id ?? "",
          userType: editData?.userType ? editData.userType.toString() : String(UserType.GUARD),
          guardId: editData?.userType === UserType.GUARD ? (editData?.guard?._id ?? "") : "",
-         siteId: editData?.userType === UserType.SITE_SUPERVISOR ? (editData?.guard?._id ?? "") : "",
+         siteId: editData?.userType === UserType.SITE_MANAGEMENT ? (editData?.guard?._id ?? "") : "",
          scheduleId: editData?.scheduleId ?? "",
          startDate: editData?.startDate ? formatDateInTimezone(editData.startDate, companyTimezone, "YYYY-MM-DD") : "",
          title: editData?.title ?? "",
@@ -322,7 +322,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
          if (values.userType === String(UserType.GUARD)) {
             if (values.guardId) payload.guardId = values.guardId;
             delete payload.siteId;
-         } else if (values.userType === String(UserType.SITE_SUPERVISOR)) {
+         } else if (values.userType === String(UserType.SITE_MANAGEMENT)) {
             if (values.siteId) payload.siteId = values.siteId;
             delete payload.guardId;
             delete payload.scheduleId;
@@ -837,17 +837,17 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
                                  {t("task.assignee_type")}
                               </span>
                               <span className="text-[14px] font-medium text-foreground break-words">
-                                 {values.userType === String(UserType.SITE_SUPERVISOR) ? t("task.site") : t("task.employee")}
+                                 {values.userType === String(UserType.SITE_MANAGEMENT) ? t("task.site") : t("task.employee")}
                               </span>
                            </div>
 
                            {/* Assignee */}
                            <div>
                               <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
-                                 {values.userType === String(UserType.SITE_SUPERVISOR) ? t("task.site") : t("task.guard")}
+                                 {values.userType === String(UserType.SITE_MANAGEMENT) ? t("task.site") : t("task.guard")}
                               </span>
                               <span className="text-[14px] font-medium text-foreground break-words">
-                                 {values.userType === String(UserType.SITE_SUPERVISOR)
+                                 {values.userType === String(UserType.SITE_MANAGEMENT)
                                     ? (editData?.guard?.name || "N/A")
                                     : getGuardName()}
                               </span>
@@ -1072,7 +1072,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
 
                               {/* Assignee Type and Assignee */}
                               <div className="grid md:grid-cols-2 grid-cols-1 gap-4">
-                                 {adminData?.userType !== UserType.SITE_SUPERVISOR && (
+                                 {adminData?.userType !== UserType.SITE_MANAGEMENT && (
                                     <div>
                                        <label htmlFor="userType" className="block text-sm font-medium mb-2">
                                           {t("task.assignee_type")}
@@ -1100,18 +1100,18 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
                                           </SelectTrigger>
                                           <SelectContent>
                                              <SelectItem value={String(UserType.GUARD)}>{t("task.employee")}</SelectItem>
-                                             <SelectItem value={String(UserType.SITE_SUPERVISOR)}>{t("task.site")}</SelectItem>
+                                             <SelectItem value={String(UserType.SITE_MANAGEMENT)}>{t("task.site")}</SelectItem>
                                           </SelectContent>
                                        </Select>
                                     </div>
                                  )}
 
-                                 <div className={adminData?.userType === UserType.SITE_SUPERVISOR ? "md:col-span-2" : ""}>
-                                    <label htmlFor={values.userType?.toString() === String(UserType.SITE_SUPERVISOR) ? "siteId" : "guardId"} className="block text-sm font-medium mb-2">
-                                       {values.userType?.toString() === String(UserType.SITE_SUPERVISOR) ? t("task.site") : t("task.guard")}
+                                 <div className={adminData?.userType === UserType.SITE_MANAGEMENT ? "md:col-span-2" : ""}>
+                                    <label htmlFor={values.userType?.toString() === String(UserType.SITE_MANAGEMENT) ? "siteId" : "guardId"} className="block text-sm font-medium mb-2">
+                                       {values.userType?.toString() === String(UserType.SITE_MANAGEMENT) ? t("task.site") : t("task.guard")}
                                        <span className="text-red-600">*</span>
                                     </label>
-                                    {values.userType?.toString() === String(UserType.SITE_SUPERVISOR) ? (
+                                    {values.userType?.toString() === String(UserType.SITE_MANAGEMENT) ? (
                                        <>
                                           <Select
                                              value={values.siteId || ""}

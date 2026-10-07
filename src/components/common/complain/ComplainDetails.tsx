@@ -125,12 +125,12 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
     const showApprove = canShowComplainApproveButton(complainData, adminData.userType);
     const approveModalMode = getComplainApproveModalMode(complainData);
     const showHistory =
-        [UserType.COMPANY, UserType.SITE_SUPERVISOR].includes(adminData.userType) ||
+        [UserType.COMPANY, UserType.SITE_MANAGEMENT].includes(adminData.userType) ||
         ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
             permissions.includes("complaint_view_details"));
 
     const complainListPath =
-        adminData.userType === UserType.SITE_SUPERVISOR
+        adminData.userType === UserType.SITE_MANAGEMENT
             ? complainData?.complainType === ComplainType.SITE
                 ? "complain/site"
                 : "complain/guard"

@@ -20,7 +20,7 @@ const statusVariant = (s: number): "lightWarning" | "lightSuccess" | "lightDange
 const EmployeeActivationViewModal: FC<Props> = ({ open, close, viewData, t }) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
-    const isSite = adminData?.userType === UserType.SITE_SUPERVISOR;
+    const isSite = adminData?.userType === UserType.SITE_MANAGEMENT;
 
     const statusLabel = (s: number) => {
         if (s === 2) return t("employee_activation_request.approved");

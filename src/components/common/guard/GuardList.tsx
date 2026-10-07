@@ -92,8 +92,9 @@ const GuardList = ({
     const isAuthReady = Boolean(adminData && typeof adminData === "object");
 
     const showSiteFilter =
-        userType !== UserType.SITE_SUPERVISOR &&
+        userType !== UserType.SITE_MANAGEMENT &&
         (![UserType.ADMIN, UserType.SUB_ADMIN].includes(userType) || !!companyId);
+    const showGuardTypeFilter = userType !== UserType.SITE_MANAGEMENT;
 
     const { data: guardTypeOptions = [] } = useQuery(
         useMemo(
@@ -120,9 +121,8 @@ const GuardList = ({
         {
             enabled:
                 isAuthReady &&
-                [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR].includes(
-                    userType
-                ),
+                showGuardTypeFilter &&
+                [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType),
             staleTime: 0,
             refetchOnMount: "always",
             refetchOnWindowFocus: true,
@@ -661,7 +661,7 @@ const GuardList = ({
                 );
 
                 // If user type is SITES, return just the badge
-                if (adminData?.userType === UserType.SITE_SUPERVISOR) {
+                if (adminData?.userType === UserType.SITE_MANAGEMENT) {
                     return badgeElement;
                 }
 
@@ -683,7 +683,7 @@ const GuardList = ({
         },
     ];
 
-    const isSite = [UserType.SITE_SUPERVISOR].includes(userType);
+    const isSite = [UserType.SITE_MANAGEMENT].includes(userType);
     const isAdmin = [UserType.ADMIN].includes(userType);
     const isSubAdminWithPermissions =
         [UserType.SUB_ADMIN].includes(userType) && permissions.includes("company_guard_view");
@@ -708,7 +708,7 @@ const GuardList = ({
                                         permissions.includes("company_guard_view")) ||
                                     [UserType.COMPANY].includes(userType) ||
                                     ([UserType.COMPANY_ROLE].includes(userType) && permissions.includes("employee_view")) ||
-                                    userType === UserType.SITE_SUPERVISOR) && (
+                                    userType === UserType.SITE_MANAGEMENT) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Button
@@ -766,7 +766,7 @@ const GuardList = ({
                                         </Tooltip>
                                     )}
 
-                                {adminData?.userType !== UserType.SITE_SUPERVISOR && (
+                                {adminData?.userType !== UserType.SITE_MANAGEMENT && (
                                     <>
                                         {!companyId && (
                                             <>
@@ -892,27 +892,29 @@ const GuardList = ({
                             </SelectContent>
                         </Select>
 
-                        <Select
-                            value={guardTypeFilter}
-                            onValueChange={(value) => {
-                                setGuardTypeFilter(value.trim());
-                                setCurrentPage(1);
-                            }}
-                        >
-                            <SelectTrigger className="input-class text-muted h-10 w-[200px]">
-                                <SelectValue placeholder={t("guard_module.select_guard_type")} />
-                            </SelectTrigger>
-                            <SelectContent className="z-50" showSearch={true} searchPlaceholder={t("guard_module.search_guard_type") || "Search employee type..."}>
-                                <SelectGroup>
-                                    <SelectItem value=" ">{t("attendance.all_guards") || "All"}</SelectItem>
-                                    {guardTypeOptions.map((gt) => (
-                                        <SelectItem key={gt._id} value={gt._id}>
-                                            {gt.title}
-                                        </SelectItem>
-                                    ))}
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
+                        {showGuardTypeFilter && (
+                            <Select
+                                value={guardTypeFilter}
+                                onValueChange={(value) => {
+                                    setGuardTypeFilter(value.trim());
+                                    setCurrentPage(1);
+                                }}
+                            >
+                                <SelectTrigger className="input-class text-muted h-10 w-[200px]">
+                                    <SelectValue placeholder={t("guard_module.select_guard_type")} />
+                                </SelectTrigger>
+                                <SelectContent className="z-50" showSearch={true} searchPlaceholder={t("guard_module.search_guard_type") || "Search employee type..."}>
+                                    <SelectGroup>
+                                        <SelectItem value=" ">{t("attendance.all_guards") || "All"}</SelectItem>
+                                        {guardTypeOptions.map((gt) => (
+                                            <SelectItem key={gt._id} value={gt._id}>
+                                                {gt.title}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        )}
 
                         {showSiteFilter && (
                             <Select

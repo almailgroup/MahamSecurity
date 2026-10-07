@@ -49,7 +49,7 @@ export const canShowComplainReplyButton = (
         );
     }
 
-    if (userType === UserType.SITE_SUPERVISOR) {
+    if (userType === UserType.SITE_MANAGEMENT) {
         const reviewStatus = complain.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
         return (
             complain.assignToSiteId != null &&
@@ -149,7 +149,7 @@ export const canShowComplainDeleteButton = (
     userId: string | undefined
 ) => {
     if (!complain || !userId) return false;
-    if (![UserType.GUARD, UserType.SITE_SUPERVISOR].includes(userType)) return false;
+    if (![UserType.GUARD, UserType.SITE_MANAGEMENT].includes(userType)) return false;
     if ((complain.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW) !== ComplainReviewStatus.PENDING_REVIEW) {
         return false;
     }

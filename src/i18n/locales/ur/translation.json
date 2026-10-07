@@ -2300,7 +2300,11 @@
     "guard_availability_empty": "کوئی ملازم دستیابی کے معیار سے مطابقت نہیں رکھتا۔",
     "guard_availability_error": "ملازم کی دستیابی لوڈ نہیں ہو سکی۔",
     "expiring_soon_section": "شیڈول جلد ختم ہو رہا ہے",
-    "free_guards_section": "دستیاب ملازم"
+    "free_guards_section": "دستیاب ملازم",
+    "total_site_management": "کل سائٹ مینجمنٹ",
+    "new_site_management_today": "آج نئی سائٹ مینجمنٹ",
+    "total_site_supervisors": "کل سائٹ سپروائزرز",
+    "new_site_supervisors_today": "آج نئے سائٹ سپروائزرز"
   },
   "common": {
     "something_went_wrong": "کچھ غلط ہو گیا! براہ کرم دوبارہ کوشش کریں۔",

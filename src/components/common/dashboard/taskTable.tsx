@@ -50,7 +50,7 @@ type Sites = {
 const TaskTable = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
-    const isSiteLogin = adminData?.userType === UserType.SITE_SUPERVISOR;
+    const isSiteLogin = adminData?.userType === UserType.SITE_MANAGEMENT;
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
 

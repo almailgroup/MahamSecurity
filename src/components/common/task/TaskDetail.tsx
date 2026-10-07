@@ -287,7 +287,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
             }
         },
         // Site login: this list is site tasks — "Employee Name" would show the site name, so hide it.
-        ...(adminData?.userType !== UserType.SITE_SUPERVISOR
+        ...(adminData?.userType !== UserType.SITE_MANAGEMENT
             ? [
                   {
                       accessorKey: "guard.name",
@@ -354,7 +354,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
             header: t("task.actions"),
             cell: ({ row }) => {
                 const data: any = row.original;
-                const isAssignee = Number(adminData?.userType) === UserType.SITE_SUPERVISOR && Number(data.userType) === UserType.SITE_SUPERVISOR;
+                const isAssignee = Number(adminData?.userType) === UserType.SITE_MANAGEMENT && Number(data.userType) === UserType.SITE_MANAGEMENT;
                 const isIncomplete = isTaskIncompleteDisplay(data, adminData?.userType);
                 const showPenalty = canAddPenaltyOnIncomplete(data, adminData?.userType);
                 const showAddTask = canAddTaskOnIncomplete(data, adminData?.userType);
@@ -551,7 +551,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                 }
                 headerActions={
                     <>
-                        {adminData?.userType !== UserType.SITE_SUPERVISOR && total > 0 && (
+                        {adminData?.userType !== UserType.SITE_MANAGEMENT && total > 0 && (
                             <>
                                 <Button
                                     type="button"

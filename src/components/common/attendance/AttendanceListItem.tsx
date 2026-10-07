@@ -1005,12 +1005,16 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
     userType: adminData.userType,
     hasPendingManualEntry,
   });
+  // Site management: view-only (no cancel / add / edit / delete / approve)
+  const canCancelPendingManualEntry = false;
   const pendingManualEntryRequests = getPendingManualEntryRequests(attendanceData);
-  const canCancelPendingManualEntry = adminData.userType === UserType.SITE_SUPERVISOR;
-  const actionablePendingApprovalRequests = collectUserActionablePendingApprovalRequests(
-    attendanceData.attendances,
-    adminData.userType
-  );
+  const actionablePendingApprovalRequests =
+    adminData.userType === UserType.SITE_MANAGEMENT
+      ? []
+      : collectUserActionablePendingApprovalRequests(
+          attendanceData.attendances,
+          adminData.userType
+        );
   const approvalScopeCounts = collectPendingApprovalScopeCounts(attendanceData.attendances);
   const visibleAttendances = filterAttendancesForPendingManualEntry(
     attendanceData.attendances,
@@ -1336,7 +1340,10 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
   const statusInfo = badgeStatus != null ? getStatusInfo(badgeStatus) : null;
   const effectiveHours = formatMinutesAsHoursAndMinutes(attendanceData.effectiveMinutes, lng);
   const grossHours = formatMinutesAsHoursAndMinutes(attendanceData.grossMinutes, lng);
-  const pendingApprovalCount = collectDayPendingReviewCount(attendanceData, adminData?.userType);
+  const pendingApprovalCount =
+    adminData?.userType === UserType.SITE_MANAGEMENT
+      ? 0
+      : collectDayPendingReviewCount(attendanceData, adminData?.userType);
   const handleCreateAttendanceData = (data: AttendanceData) => {
     setEditAttendanceData(data);
     setOpenAttendanceModal(true);
@@ -1449,7 +1456,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
 
   const handleDelete = async (data: any) => {
     setIsPopoverOpen(false);
-    const isSiteUser = adminData?.userType === UserType.SITE_SUPERVISOR;
+    const isSiteUser = adminData?.userType === UserType.SITE_MANAGEMENT;
     const confirmed = await Swal.fire({
       title: t("attendance.delete_confirm_title"),
       text: isSiteUser

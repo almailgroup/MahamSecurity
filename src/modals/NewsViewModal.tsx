@@ -144,10 +144,13 @@ export const NewsViewModal = ({
 
     const sourceMap: Record<number | string, string> = {
         [UserType.COMPANY]: t("news.target_company") || "Company",
-        [UserType.SITE_SUPERVISOR]: t("news.target_site") || "Site",
+        [UserType.SITE_MANAGEMENT]: t("news.target_site_management") || t("news.target_site") || "Site Management",
+        [UserType.SITE_SUPERVISOR]: t("news.target_site_supervisor") || "Site Supervisor",
         [UserType.GUARD]: t("news.target_guard") || "Guard",
         company: t("news.target_company") || "Company",
-        site: t("news.target_site") || "Site",
+        site: t("news.target_site_management") || t("news.target_site") || "Site Management",
+        site_management: t("news.target_site_management") || "Site Management",
+        site_supervisor: t("news.target_site_supervisor") || "Site Supervisor",
         guard: t("news.target_guard") || "Guard",
     };
 

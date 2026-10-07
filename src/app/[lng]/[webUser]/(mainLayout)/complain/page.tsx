@@ -18,7 +18,7 @@ export default function ComplainIndexPage() {
 
    useEffect(() => {
       if (adminData == null) return;
-      if (adminData.userType === UserType.SITE_SUPERVISOR) {
+      if (adminData.userType === UserType.SITE_MANAGEMENT) {
          router.replace(`/${lng}/${webUser}/complain/guard`);
       } else {
          router.replace(`/${lng}/${webUser}/complain/site`);

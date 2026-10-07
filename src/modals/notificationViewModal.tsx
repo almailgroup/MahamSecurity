@@ -289,7 +289,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
          {renderNotificationMessageRow()}
 
          {notificationType === NotificationType.LEAVE_APPLIED_ON_BEHALF &&
-            [UserType.SITE_SUPERVISOR].includes(notificationData?.userType) && (
+            [UserType.SITE_MANAGEMENT].includes(notificationData?.userType) && (
                <div className="flex">
                   <div className="text-sm font-medium w-1/2 text-muted">{t("notification.createdAt")}</div>
                   <div className="w-1/2">

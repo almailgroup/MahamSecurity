@@ -107,7 +107,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
         {
             enabled:
                 complainType !== ComplainType.GUARD &&
-                adminData?.userType !== UserType.SITE_SUPERVISOR &&
+                adminData?.userType !== UserType.SITE_MANAGEMENT &&
                 (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")),
             refetchOnWindowFocus: false,
         }
@@ -411,7 +411,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                 <div>{formatTableRowIndex(row.index, limit, currentPage, lng)}</div>
             ),
         },
-        ...(adminData?.userType !== UserType.SITE_SUPERVISOR || complainType === ComplainType.GUARD
+        ...(adminData?.userType !== UserType.SITE_MANAGEMENT || complainType === ComplainType.GUARD
             ? [
                 {
                     accessorKey: "user.name",
@@ -421,7 +421,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                             : t("site.site_name"),
                     cell: ({ row }: { row: { original: ComplainPayload } }) => (
                         <EntityDetailLink
-                            kind={row.original.user?.userType === UserType.SITE_SUPERVISOR ? "site" : "guard"}
+                            kind={row.original.user?.userType === UserType.SITE_MANAGEMENT ? "site" : "guard"}
                             name={row.original.user?.name}
                             entityId={resolveEntityId(row.original.user)}
                             lng={lng}
@@ -478,7 +478,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                 },
               ]
             : []),
-        ...(adminData?.userType !== UserType.SITE_SUPERVISOR
+        ...(adminData?.userType !== UserType.SITE_MANAGEMENT
             ? [
                 {
                     accessorKey: "reviewStatus",
@@ -698,7 +698,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
             });
     }
     {
-        [UserType.SITE_SUPERVISOR].includes(adminData.userType) &&
+        [UserType.SITE_MANAGEMENT].includes(adminData.userType) &&
             columns.push({
                 id: "actions",
                 header: t("general_module.action"),
@@ -905,7 +905,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                             </Select>
                         )}
 
-                        {adminData?.userType !== UserType.SITE_SUPERVISOR && complainType !== ComplainType.GUARD && (
+                        {adminData?.userType !== UserType.SITE_MANAGEMENT && complainType !== ComplainType.GUARD && (
                             <>
                                 {(adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")) && (
                                     <Select
@@ -936,7 +936,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                 }
                 headerActions={
                     <div className="flex flex-wrap items-center gap-2">
-                        {!(adminData?.userType === UserType.SITE_SUPERVISOR && complainType === ComplainType.SITE) &&
+                        {!(adminData?.userType === UserType.SITE_MANAGEMENT && complainType === ComplainType.SITE) &&
                             total > 0 && (
                             <>
                                 <Button
@@ -965,7 +965,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                                 </Button>
                             </>
                         )}
-                        {adminData?.userType === UserType.SITE_SUPERVISOR && complainType === ComplainType.SITE && (
+                        {adminData?.userType === UserType.SITE_MANAGEMENT && complainType === ComplainType.SITE && (
                             <Button type="button" onClick={() => setOpenModal(true)}>
                                 <Plus className="mr-2 h-4 w-4" />
                                 {t("complain.add_complain")}

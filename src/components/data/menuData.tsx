@@ -24,6 +24,11 @@ import { useMemo } from "react";
 import { useQuery } from "react-query";
 import { todayAttendanceSummary } from "@/actions/authAction";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
+import {
+  canAddAttendanceApprovals,
+  canAddManualEntries,
+  canReviewManualEntries,
+} from "@/helpers/attendanceManualApprovalHelper";
 
 type Submenu = {
   href: string;
@@ -62,7 +67,7 @@ export function useMenuList(pathname: string): Group[] {
   const canFetchPendingApprovals = [
     UserType.COMPANY,
     UserType.COMPANY_ROLE,
-    UserType.SITE_SUPERVISOR,
+    UserType.SITE_MANAGEMENT,
     UserType.ADMIN,
     UserType.SUB_ADMIN,
   ].includes(Number(adminData?.userType));
@@ -99,7 +104,14 @@ export function useMenuList(pathname: string): Group[] {
     }
   );
 
-  const pendingAttendanceApprovals = Number(pendingSummary?.pendingApprovals ?? 0);
+  // Hide approval badges when the user cannot approve/reject (e.g. site management view-only).
+  const canActOnAttendanceApprovals = canAddAttendanceApprovals(
+    adminData?.userType,
+    permissions
+  );
+  const pendingAttendanceApprovals = canActOnAttendanceApprovals
+    ? Number(pendingSummary?.pendingApprovals ?? 0)
+    : 0;
   const pendingPenalties = Number(pendingSummary?.pendingPenalties ?? 0);
   const pendingPenaltyAttendanceApprovals = Number(
     pendingSummary?.pendingPenaltyAttendanceApprovals ?? 0
@@ -107,11 +119,23 @@ export function useMenuList(pathname: string): Group[] {
   const pendingPenaltyManualEntries = Number(
     pendingSummary?.pendingPenaltyManualEntries ?? 0
   );
-  const pendingManualEntries = Number(pendingSummary?.pendingManualEntries ?? 0);
+  // Hide Manual Entry pending badges when the user cannot create/cancel/review them.
+  const canActOnManualEntries =
+    canAddManualEntries(adminData?.userType, permissions) ||
+    canReviewManualEntries(adminData?.userType, permissions);
+  const pendingManualEntries = canActOnManualEntries
+    ? Number(pendingSummary?.pendingManualEntries ?? 0)
+    : 0;
   const pendingMissedSelfieActions = Number(pendingSummary?.pendingMissedSelfieActions ?? 0);
   const pendingLeaveRequests = Number(pendingSummary?.pendingLeaveRequests ?? 0);
-  const pendingProfileRequests = Number(pendingSummary?.pendingProfileRequests ?? 0);
-  const pendingAccountDeleteRequests = Number(pendingSummary?.pendingAccountDeleteRequests ?? 0);
+  // Site management: Employee Requests are view-only — hide actionable pending badges
+  const isSiteManagementUser = adminData?.userType === UserType.SITE_MANAGEMENT;
+  const pendingProfileRequests = isSiteManagementUser
+    ? 0
+    : Number(pendingSummary?.pendingProfileRequests ?? 0);
+  const pendingAccountDeleteRequests = isSiteManagementUser
+    ? 0
+    : Number(pendingSummary?.pendingAccountDeleteRequests ?? 0);
   const pendingSiteIncidentReports = Number(pendingSummary?.pendingSiteIncidentReports ?? 0);
   const pendingGuardIncidentReports = Number(pendingSummary?.pendingGuardIncidentReports ?? 0);
   const pendingSiteComplaints = Number(pendingSummary?.pendingSiteComplaints ?? 0);
@@ -345,7 +369,7 @@ export function useMenuList(pathname: string): Group[] {
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("asset_category_list"));
   const cmpMissedSelfieList =
-    [UserType.COMPANY /*, UserType.SITE_SUPERVISOR */].includes(adminData.userType) || // TODO: Uncomment SITES when site side is enabled
+    [UserType.COMPANY /*, UserType.SITE_MANAGEMENT */].includes(adminData.userType) || // TODO: Uncomment SITES when site side is enabled
     ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("missed_selfie_list"));
 
   return [
@@ -563,8 +587,15 @@ export function useMenuList(pathname: string): Group[] {
                     },
                     {
                       href: `/${lng}/${webUser}/notes/site`,
-                      label: t("notes.site_notes"),
-                      active: pathname.includes("notes/site"),
+                      label: t("notes.site_management_notes"),
+                      active:
+                        pathname.includes("notes/site") &&
+                        !pathname.includes("notes/site-supervisor"),
+                    },
+                    {
+                      href: `/${lng}/${webUser}/notes/site-supervisor`,
+                      label: t("notes.site_supervisor_notes"),
+                      active: pathname.includes("notes/site-supervisor"),
                     },
                     {
                       href: `/${lng}/${webUser}/notes/guard`,
@@ -1243,8 +1274,15 @@ export function useMenuList(pathname: string): Group[] {
                   ?[
                     {
                       href: `/${lng}/${webUser}/notes/site`,
-                      label: t("notes.site_notes"),
-                      active: pathname.includes("notes/site"),
+                      label: t("notes.site_management_notes"),
+                      active:
+                        pathname.includes("notes/site") &&
+                        !pathname.includes("notes/site-supervisor"),
+                    },
+                    {
+                      href: `/${lng}/${webUser}/notes/site-supervisor`,
+                      label: t("notes.site_supervisor_notes"),
+                      active: pathname.includes("notes/site-supervisor"),
                     },
                     {
                       href: `/${lng}/${webUser}/notes/guard`,
@@ -1604,7 +1642,7 @@ export function useMenuList(pathname: string): Group[] {
       : []),
 
     // For sites
-    ...(adminData?.userType === UserType.SITE_SUPERVISOR
+    ...(adminData?.userType === UserType.SITE_MANAGEMENT
       ? [
         {
           groupLabel: "",
@@ -1614,6 +1652,19 @@ export function useMenuList(pathname: string): Group[] {
               label: t("guard_module.guard"),
               active: pathname.includes("guard/list") || pathname.includes("guard/view"),
               icon: <GuardIcon className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/site-supervisor/list`,
+              label: t("site.site_supervisor"),
+              active:
+                pathname.includes("site-supervisor/list") || pathname.includes("site-supervisor/view"),
+              icon: <SitesIcon className="size-5" />,
               submenus: [],
             },
           ],
@@ -1880,12 +1931,19 @@ export function useMenuList(pathname: string): Group[] {
               submenus: [
                 {
                   href: `/${lng}/${webUser}/notes/site`,
-                  label: t("notes.site_notes"),
-                  active: pathname.includes("notes/site"),
+                  label: t("notes.site_management_notes"),
+                  active:
+                    pathname.includes("notes/site") &&
+                    !pathname.includes("notes/site-supervisor"),
+                },
+                {
+                  href: `/${lng}/${webUser}/notes/site-supervisor`,
+                  label: t("notes.site_supervisor_notes"),
+                  active: pathname.includes("notes/site-supervisor"),
                 },
                 {
                   href: `/${lng}/${webUser}/notes/guard`,
-                  label: t("notes.guard_notes"),
+                  label: t("notes.employee_notes"),
                   active: pathname.includes("notes/guard"),
                 },
               ],

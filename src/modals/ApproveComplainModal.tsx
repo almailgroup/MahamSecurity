@@ -40,7 +40,7 @@ interface Props {
 }
 
 const ASSIGN_TYPE_ROLE = UserType.COMPANY_ROLE;
-const ASSIGN_TYPE_SITE = UserType.SITE_SUPERVISOR;
+const ASSIGN_TYPE_SITE = UserType.SITE_MANAGEMENT;
 
 const extractApiErrorMessage = (error: unknown): string => {
     if (typeof error === "string") return error;

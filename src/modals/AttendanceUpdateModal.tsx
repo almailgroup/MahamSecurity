@@ -116,7 +116,7 @@ const AttendanceUpdateModal: FC<Props> = ({ open, close, editData, companyTimezo
    const [scheduleName, setScheduleName] = useState("");
    const [errors, setErrors] = useState<FormErrors>({});
 
-   const isSiteUser = adminData?.userType === UserType.SITE_SUPERVISOR;
+   const isSiteUser = adminData?.userType === UserType.SITE_MANAGEMENT;
    const isCheckIn = editData?.type === 1;
    const isAbsent = actionType === ManualEntryActionType.ABSENT;
    const hasActionSelected = actionType != null;

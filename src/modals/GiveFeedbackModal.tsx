@@ -38,7 +38,6 @@ export enum FeedbackCreatedByType {
     COMPANY = 3,
     COMPANY_ROLE = 4,
     SITE_MANAGEMENT = 6,
-    SITE_SUPERVISOR = 8,
 }
 
 // ─── Types ────────────────────────────────────────────────────────────────────

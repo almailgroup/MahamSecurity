@@ -51,7 +51,6 @@ export enum UserType {
     COMPANY_ROLE = 4,
     GUARD = 5,
     SITE_MANAGEMENT = 6,
-    SITE_SUPERVISOR = 8,
 }
 
 interface Message {
@@ -761,7 +760,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                     (
                                         ((userData?.userId !== adminData?.id &&
                                             userData?.userType !== UserType.COMPANY_ROLE &&
-                                            !(adminData?.userType === UserType.SITE_SUPERVISOR && userData?.userType === UserType.GUARD)) ||
+                                            !(adminData?.userType === UserType.SITE_MANAGEMENT && userData?.userType === UserType.GUARD)) ||
                                             ([1, 2].includes(adminData?.userType) && userData?.userType === 4)) &&
                                         (([UserType.ADMIN].includes(adminData?.userType) &&
                                             userData?.reviewStatus !== 1) ||
@@ -774,10 +773,10 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                             (adminData?.userType === UserType.SUB_ADMIN &&
                                                 permissions.includes("admin_support_ticket_close")) ||
                                             (adminData?.userType === UserType.COMPANY_ROLE &&
-                                                (![UserType.GUARD, UserType.SITE_SUPERVISOR].includes(userData?.userType) ||
+                                                (![UserType.GUARD, UserType.SITE_MANAGEMENT].includes(userData?.userType) ||
                                                     permissions.includes("supervisor_support_ticket_close"))))
                                     ) ||
-                                    (adminData?.userType === UserType.SITE_SUPERVISOR && userData?.assignToSiteId === adminData?.id)
+                                    (adminData?.userType === UserType.SITE_MANAGEMENT && userData?.assignToSiteId === adminData?.id)
                                 ) && (
                                     <Button
                                         size="sm"
@@ -1070,7 +1069,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                         </ScrollArea>
                     </CardContent>
 
-                    {!(adminData?.userType === UserType.SITE_SUPERVISOR && userData?.userType === UserType.GUARD && userData?.assignToSiteId !== adminData?.id) && (
+                    {!(adminData?.userType === UserType.SITE_MANAGEMENT && userData?.userType === UserType.GUARD && userData?.assignToSiteId !== adminData?.id) && (
                         <>
                             {userData?.status === 0 ? (
                                 <div className="p-4 text-center border-t bg-muted/10">
@@ -1092,11 +1091,11 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                 </div>
                             ) : (
                                 <>
-                                    {([UserType.COMPANY, UserType.ADMIN, UserType.SITE_SUPERVISOR].includes(adminData.userType) ||
+                                    {([UserType.COMPANY, UserType.ADMIN, UserType.SITE_MANAGEMENT].includes(adminData.userType) ||
                                         ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                             permissions.includes("admin_support_ticket_send_message")) ||
                                         ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
-                                            (![UserType.GUARD, UserType.SITE_SUPERVISOR].includes(userData?.userType) ||
+                                            (![UserType.GUARD, UserType.SITE_MANAGEMENT].includes(userData?.userType) ||
                                                 permissions.includes("supervisor_support_ticket_send_message")))) && (
                                             <CardFooter className="p-2 xl:p-4 gap-2 border-t relative">
                                                 {selectedFiles.length > 0 && (

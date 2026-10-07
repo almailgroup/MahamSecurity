@@ -41,7 +41,7 @@ const AssetsDetails = ({ t, lng }: Props) => {
   const useStore = useAuthStore();
   const { adminData } = useStore();
   const userType = Number(adminData?.userType);
-  const isSiteActor = userType === UserType.SITE_SUPERVISOR;
+  const isSiteActor = userType === UserType.SITE_MANAGEMENT;
   const companyTimezone = adminData?.attendanceTimezone || "UTC";
   const { permissions } = permissionProvider();
 
@@ -57,15 +57,14 @@ const AssetsDetails = ({ t, lng }: Props) => {
   const canDelete =
     userType === UserType.COMPANY ||
     (userType === UserType.COMPANY_ROLE && permissions.includes("asset_delete"));
+  // Site management: list + detail only (no assign / reassign / status update)
   const canAssign =
     userType === UserType.COMPANY ||
-    userType === UserType.SITE_SUPERVISOR ||
     (userType === UserType.COMPANY_ROLE && permissions.includes("asset_assign"));
   const canToggleStatus =
     userType === UserType.COMPANY ||
-    userType === UserType.SITE_SUPERVISOR ||
     (userType === UserType.COMPANY_ROLE && permissions.includes("asset_update"));
-  const canReassign = userType === UserType.SITE_SUPERVISOR;
+  const canReassign = false;
 
   const { data: assetRes, isFetching } = useQuery(
     ["assetDetails", assetId],

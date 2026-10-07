@@ -238,10 +238,13 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
 
     const typeMap: Record<number | string, string> = {
         [UserType.COMPANY]: t("news.target_company"),
-        [UserType.SITE_SUPERVISOR]: t("news.target_site"),
+        [UserType.SITE_MANAGEMENT]: t("news.target_site_management") || t("news.target_site"),
+        [UserType.SITE_SUPERVISOR]: t("news.target_site_supervisor"),
         [UserType.GUARD]: t("news.target_guard"),
         company: t("news.target_company"),
-        site: t("news.target_site"),
+        site: t("news.target_site_management") || t("news.target_site"),
+        site_management: t("news.target_site_management") || t("news.target_site"),
+        site_supervisor: t("news.target_site_supervisor"),
         guard: t("news.target_guard"),
     };
 
@@ -378,7 +381,8 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
                                     <SelectGroup>
                                         <SelectItem value="all">{t("news.all")}</SelectItem>
                                         <SelectItem value={String(UserType.COMPANY)}>{t("news.target_company")}</SelectItem>
-                                        <SelectItem value={String(UserType.SITE_SUPERVISOR)}>{t("news.target_site")}</SelectItem>
+                                        <SelectItem value={String(UserType.SITE_MANAGEMENT)}>{t("news.target_site_management") || t("news.target_site")}</SelectItem>
+                                        <SelectItem value={String(UserType.SITE_SUPERVISOR)}>{t("news.target_site_supervisor")}</SelectItem>
                                         <SelectItem value={String(UserType.GUARD)}>{t("news.target_guard")}</SelectItem>
                                     </SelectGroup>
                                 </SelectContent>

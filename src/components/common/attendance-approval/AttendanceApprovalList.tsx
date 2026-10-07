@@ -113,7 +113,7 @@ const AttendanceApprovalList = ({
         setFilterOption(siteStatusFromUrl || statusFromUrl || "all");
         if (companyStatusFromUrl) {
             setCompanyFilterOption(companyStatusFromUrl);
-        } else if (statusFromUrl && adminData.userType === UserType.SITE_SUPERVISOR) {
+        } else if (statusFromUrl && adminData.userType === UserType.SITE_MANAGEMENT) {
             setCompanyFilterOption(statusFromUrl);
         }
     }, [
@@ -232,7 +232,7 @@ const AttendanceApprovalList = ({
 
     const canApprove = (row: AttendanceApprovalPayload) => {
         if (!canUserActOnApproval(row, adminData?.userType)) return false;
-        if (adminData?.userType === UserType.SITE_SUPERVISOR) return true;
+        if (adminData?.userType === UserType.SITE_MANAGEMENT) return true;
         return canAddAttendanceApprovals(adminData?.userType, permissions);
     };
 
@@ -436,7 +436,7 @@ const AttendanceApprovalList = ({
         },
     ];
 
-    const canViewList = [UserType.COMPANY, UserType.SITE_SUPERVISOR, UserType.COMPANY_ROLE].includes(adminData?.userType);
+    const canViewList = [UserType.COMPANY, UserType.SITE_MANAGEMENT, UserType.COMPANY_ROLE].includes(adminData?.userType);
 
     if (canViewList) {
         columns.push({

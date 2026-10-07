@@ -35,7 +35,7 @@ interface Props {
 const ReturnAssetModal: FC<Props> = ({ open, close, t, asset, userType, onSuccess }) => {
   const [btnLoading, setBtnLoading] = useState(false);
   const isGuardActor = Number(userType) === UserType.GUARD;
-  const isSiteActor = Number(userType) === UserType.SITE_SUPERVISOR;
+  const isSiteActor = Number(userType) === UserType.SITE_MANAGEMENT;
   const isWithSite = Number(asset?.status) === AssetStatus.WITH_SITE;
   useHeadlessDialogEscapeClose(open, close);
 

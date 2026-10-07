@@ -53,12 +53,14 @@ const SiteSupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string })
 
     const isCompany = adminData?.userType === UserType.COMPANY;
     const isCompanyRole = adminData?.userType === UserType.COMPANY_ROLE;
+    const isSiteManagement = adminData?.userType === UserType.SITE_MANAGEMENT;
     const can = (permission: string) => isCompany || (isCompanyRole && permissions.includes(permission));
-    const canView = can("site_supervisor_view");
-    const canAdd = can("site_supervisor_add");
-    const canUpdate = can("site_supervisor_update");
-    const canDelete = can("site_supervisor_delete");
-    const canChangePassword = can("site_supervisor_changes_password");
+    // Site management: list + view only (no add/edit/delete/status/password)
+    const canView = can("site_supervisor_view") || isSiteManagement;
+    const canAdd = !isSiteManagement && can("site_supervisor_add");
+    const canUpdate = !isSiteManagement && can("site_supervisor_update");
+    const canDelete = !isSiteManagement && can("site_supervisor_delete");
+    const canChangePassword = !isSiteManagement && can("site_supervisor_changes_password");
 
     const { data: supervisors, isFetching, refetch } = useQuery(
         useMemo(

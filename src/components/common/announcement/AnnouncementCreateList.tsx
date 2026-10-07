@@ -255,10 +255,13 @@ const AnnouncementCreateList = ({ t, lng }: { t: (key: string) => string; lng: s
 
     const typeMap: Record<number | string, string> = {
         [UserType.COMPANY]: t("announcement.target_company"),
-        [UserType.SITE_SUPERVISOR]: t("announcement.target_site"),
+        [UserType.SITE_MANAGEMENT]: t("announcement.target_site_management") || t("announcement.target_site"),
+        [UserType.SITE_SUPERVISOR]: t("announcement.target_site_supervisor"),
         [UserType.GUARD]: t("announcement.target_guard"),
         company: t("announcement.target_company"),
-        site: t("announcement.target_site"),
+        site: t("announcement.target_site_management") || t("announcement.target_site"),
+        site_management: t("announcement.target_site_management") || t("announcement.target_site"),
+        site_supervisor: t("announcement.target_site_supervisor"),
         guard: t("announcement.target_guard"),
     };
 
@@ -407,7 +410,8 @@ const AnnouncementCreateList = ({ t, lng }: { t: (key: string) => string; lng: s
                                     <SelectGroup>
                                         <SelectItem value="all">{t("announcement.all")}</SelectItem>
                                         <SelectItem value={String(UserType.COMPANY)}>{t("announcement.target_company")}</SelectItem>
-                                        <SelectItem value={String(UserType.SITE_SUPERVISOR)}>{t("announcement.target_site")}</SelectItem>
+                                        <SelectItem value={String(UserType.SITE_MANAGEMENT)}>{t("announcement.target_site_management") || t("announcement.target_site")}</SelectItem>
+                                        <SelectItem value={String(UserType.SITE_SUPERVISOR)}>{t("announcement.target_site_supervisor")}</SelectItem>
                                         <SelectItem value={String(UserType.GUARD)}>{t("announcement.target_guard")}</SelectItem>
                                     </SelectGroup>
                                 </SelectContent>

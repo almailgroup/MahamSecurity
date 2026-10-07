@@ -88,7 +88,7 @@ const ManualEntryCreateModal: FC<Props> = ({ open, close, editData, companyTimez
     const [reason, setReason] = useState("");
     const [scheduleName, setScheduleName] = useState("");
     const [errors, setErrors] = useState<FormErrors>({});
-    const isSiteUser = adminData?.userType === UserType.SITE_SUPERVISOR;
+    const isSiteUser = adminData?.userType === UserType.SITE_MANAGEMENT;
     const isAbsent = actionType === ManualEntryActionType.ABSENT;
     const hasActionSelected = actionType != null;
     const showTimes = !isAbsent;

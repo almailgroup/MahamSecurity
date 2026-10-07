@@ -2300,7 +2300,11 @@
     "guard_availability_empty": "لا يوجد موظفون يطابقون معايير التوفر.",
     "guard_availability_error": "تعذر تحميل توفر الموظفين.",
     "expiring_soon_section": "انتهاء الجدول قريبًا",
-    "free_guards_section": "موظفين متاحون"
+    "free_guards_section": "موظفين متاحون",
+    "total_site_management": "إجمالي إدارة المواقع",
+    "new_site_management_today": "إدارة مواقع جديدة اليوم",
+    "total_site_supervisors": "إجمالي مشرفي المواقع",
+    "new_site_supervisors_today": "مشرفو مواقع جدد اليوم"
   },
   "common": {
     "something_went_wrong": "حدث خطأ! يرجى المحاولة مرة أخرى.",

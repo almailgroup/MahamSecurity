@@ -13,7 +13,7 @@ export default function AdminSiteFeedbacksPage() {
 
     return (
         <ContentLayout title={t("feedback.site_feedback")}>
-            <AdminFeedbackList t={t} lng={lng} feedbackApiUserType={UserType.SITE_SUPERVISOR} />
+            <AdminFeedbackList t={t} lng={lng} feedbackApiUserType={UserType.SITE_MANAGEMENT} />
         </ContentLayout>
     );
 }
