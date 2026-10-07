@@ -888,6 +888,7 @@
     "Site_supervisor_activated_successfully": "سائٹ سپروائزر کامیابی سے فعال کیا گیا۔",
     "Site_supervisor_deactivated_successfully": "سائٹ سپروائزر کامیابی سے غیر فعال کیا گیا۔",
     "Supervisor_number_already_exists": "سائٹ سپروائزر آئی ڈی پہلے سے موجود ہے۔",
+    "Unable_to_generate_supervisor_number": "منفرد سائٹ سپروائزر آئی ڈی نہیں بن سکی۔ براہ کرم دوبارہ کوشش کریں۔",
     "Site_required": "براہ کرم کم از کم ایک سائٹ منتخب کریں۔",
     "Site_not_found": "ایک یا زیادہ منتخب سائٹس نہیں ملیں یا غیر فعال ہیں۔",
     "Leave_policy_not_found": "چھٹی کی پالیسی نہیں ملی یا سائٹس کے لیے دستیاب نہیں ہے۔"

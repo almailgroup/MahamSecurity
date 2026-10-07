@@ -888,6 +888,7 @@
     "Site_supervisor_activated_successfully": "साइट सुपरभाइजर सफलतापूर्वक सक्रिय गरियो।",
     "Site_supervisor_deactivated_successfully": "साइट सुपरभाइजर सफलतापूर्वक निष्क्रिय गरियो।",
     "Supervisor_number_already_exists": "साइट सुपरभाइजर आईडी पहिले नै अवस्थित छ।",
+    "Unable_to_generate_supervisor_number": "अद्वितीय साइट सुपरभाइजर आईडी उत्पन्न गर्न सकिएन। कृपया पुन: प्रयास गर्नुहोस्।",
     "Site_required": "कृपया कम्तीमा एउटा साइट छान्नुहोस्।",
     "Site_not_found": "एक वा बढी छानिएका साइटहरू फेला परेनन् वा निष्क्रिय छन्।",
     "Leave_policy_not_found": "बिदा नीति फेला परेन वा साइटहरूको लागि उपलब्ध छैन।"

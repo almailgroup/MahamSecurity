@@ -1,9 +1,17 @@
+import crypto from "crypto";
+import { StatusCodes } from "http-status-codes";
 import { Types } from "mongoose";
 import { User } from "../../models/userModel";
 import { SiteSupervisor } from "../../models/siteSupervisorModel";
 import { CompanyLeavePolicy } from "../../models/companyLeavePolicyModel";
 import { LeavePolicyApplicableFor, UserType } from "../enum";
 import { usableApplicableForMatch } from "./companyLeavePolicyHelper";
+import { throwError } from "../handler/errorHandler";
+
+const SUPERVISOR_NUMBER_PREFIX = "SS";
+const SUPERVISOR_NUMBER_DIGIT_LENGTH = 6;
+const SUPERVISOR_NUMBER_MAX_VALUE = 10 ** SUPERVISOR_NUMBER_DIGIT_LENGTH;
+const SUPERVISOR_NUMBER_GENERATION_MAX_ATTEMPTS = 25;
 
 const toObjectId = (value: string | Types.ObjectId) =>
     value instanceof Types.ObjectId ? value : new Types.ObjectId(String(value));
@@ -30,9 +38,29 @@ export async function supervisorNumberExistsInCompany(
 
     const activeUser = await User.exists({
         _id: { $in: candidates.map((c) => c.user) },
+        companyId: toObjectId(companyId),
+        userType: UserType.SITE_SUPERVISOR,
         isDeleted: 0,
     });
     return Boolean(activeUser);
+}
+
+/** Company-scoped site supervisor id: SS + 6 digits, unique among that company's site supervisors. */
+export async function generateUniqueSupervisorNumber(
+    companyId: string | Types.ObjectId,
+    excludeUserId?: string
+): Promise<string> {
+    for (let attempt = 0; attempt < SUPERVISOR_NUMBER_GENERATION_MAX_ATTEMPTS; attempt += 1) {
+        const randomDigits = crypto.randomInt(0, SUPERVISOR_NUMBER_MAX_VALUE);
+        const candidate = `${SUPERVISOR_NUMBER_PREFIX}${String(randomDigits).padStart(SUPERVISOR_NUMBER_DIGIT_LENGTH, "0")}`;
+        const exists = await supervisorNumberExistsInCompany(companyId, candidate, excludeUserId);
+        if (!exists) return candidate;
+    }
+
+    return throwError(
+        "siteSupervisor.Unable_to_generate_supervisor_number",
+        StatusCodes.INTERNAL_SERVER_ERROR
+    );
 }
 
 /** True when every id is an active, non-deleted Site Management user of the company. */

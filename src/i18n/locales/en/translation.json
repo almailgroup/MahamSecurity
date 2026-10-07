@@ -888,6 +888,7 @@
     "Site_supervisor_activated_successfully": "Site supervisor activated successfully.",
     "Site_supervisor_deactivated_successfully": "Site supervisor deactivated successfully.",
     "Supervisor_number_already_exists": "Site supervisor id already exists.",
+    "Unable_to_generate_supervisor_number": "Unable to generate a unique site supervisor id. Please try again.",
     "Site_required": "Please select at least one site.",
     "Site_not_found": "One or more selected sites were not found or are inactive.",
     "Leave_policy_not_found": "Leave policy not found or not available for sites."

@@ -888,6 +888,7 @@
     "Site_supervisor_activated_successfully": "साइट पर्यवेक्षक सफलतापूर्वक सक्रिय किया गया।",
     "Site_supervisor_deactivated_successfully": "साइट पर्यवेक्षक सफलतापूर्वक निष्क्रिय किया गया।",
     "Supervisor_number_already_exists": "साइट पर्यवेक्षक आईडी पहले से मौजूद है।",
+    "Unable_to_generate_supervisor_number": "विशिष्ट साइट पर्यवेक्षक आईडी जनरेट नहीं हो सकी। कृपया पुनः प्रयास करें।",
     "Site_required": "कृपया कम से कम एक साइट चुनें।",
     "Site_not_found": "एक या अधिक चयनित साइटें नहीं मिलीं या निष्क्रिय हैं।",
     "Leave_policy_not_found": "अवकाश नीति नहीं मिली या साइटों के लिए उपलब्ध नहीं है।"

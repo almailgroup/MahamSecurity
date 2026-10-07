@@ -25,6 +25,10 @@ import { emitForceLogout } from "../../utils/helper/socketHelper";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import countriesController from "../common/countriesController";
 import { extractAddressFields, resolvePresentAddress } from "../guard/guardController";
+import {
+    generateUniqueSupervisorNumber,
+    supervisorNumberExistsInCompany,
+} from "../../utils/helper/siteSupervisorHelper";
 
 const optionalTrimmed = (value: unknown): string | null => {
     if (typeof value !== "string") return null;
@@ -61,8 +65,32 @@ async function validateLocationIds(body: Record<string, any>, fallback?: { count
         await countriesController.getCityById(presentAddressCountryId, presentAddressStateId, presentAddressCityId);
 }
 
+/**
+ * Uses the entered Site Supervisor Id when present.
+ * On create (or when the record has none), generates SS + 6 digits unique per company.
+ * On update, an empty value keeps the existing id.
+ */
+async function resolveSupervisorNumber(
+    companyId: Types.ObjectId,
+    input: unknown,
+    options?: { excludeUserId?: string; existingNumber?: string | null }
+): Promise<string> {
+    const provided = optionalTrimmed(input);
+    if (provided) {
+        if (await supervisorNumberExistsInCompany(companyId, provided, options?.excludeUserId)) {
+            return throwError("siteSupervisor.Supervisor_number_already_exists", StatusCodes.BAD_REQUEST);
+        }
+        return provided;
+    }
+
+    const existing = options?.existingNumber?.trim();
+    if (existing) return existing;
+
+    return generateUniqueSupervisorNumber(companyId, options?.excludeUserId);
+}
+
 /** Supervisor profile fields shared by create and update. */
-function buildProfileFields(body: Record<string, any>) {
+function buildProfileFields(body: Record<string, any>, supervisorNumber: string) {
     const civilId = optionalTrimmed(body.civilId);
     const passportNumber = optionalTrimmed(body.passportNumber);
     const drivingLicence = optionalTrimmed(body.drivingLicence);
@@ -70,7 +98,7 @@ function buildProfileFields(body: Record<string, any>) {
 
     return {
         siteIds: toSiteObjectIds(body.siteIds),
-        supervisorNumber: optionalTrimmed(body.supervisorNumber),
+        supervisorNumber,
         gender: body.gender,
         dateOfBirth: body.dateOfBirth,
         height: optionalTrimmed(body.height) ?? undefined,
@@ -121,6 +149,7 @@ async function createSiteSupervisor(req: Request, res: Response) {
         const body = req.body;
 
         await validateLocationIds(body);
+        const supervisorNumber = await resolveSupervisorNumber(companyId, body.supervisorNumber);
 
         const [user] = await User.create(
             [
@@ -159,7 +188,7 @@ async function createSiteSupervisor(req: Request, res: Response) {
         await SiteSupervisor.create(
             [
                 {
-                    ...buildProfileFields(body),
+                    ...buildProfileFields(body, supervisorNumber),
                     user: user._id,
                     addedBy,
                     companyId,
@@ -409,11 +438,19 @@ async function updateSiteSupervisor(req: Request, res: Response) {
         }
 
         const attendanceTz = await getCompanyAttendanceTimezone(companyId.toString());
+        const existingProfile = await SiteSupervisor.findOne({ user: userId })
+            .select("supervisorNumber")
+            .session(session)
+            .lean();
+        const supervisorNumber = await resolveSupervisorNumber(companyId, body.supervisorNumber, {
+            excludeUserId: userId.toString(),
+            existingNumber: existingProfile?.supervisorNumber,
+        });
         await SiteSupervisor.updateOne(
             { user: userId },
             {
                 $set: {
-                    ...buildProfileFields(body),
+                    ...buildProfileFields(body, supervisorNumber),
                     companyId,
                     joinDate: normalizeJoinDateToStoredInstant(body.joinDate, attendanceTz),
                 },

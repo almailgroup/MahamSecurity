@@ -888,6 +888,7 @@
     "Site_supervisor_activated_successfully": "تم تفعيل مشرف الموقع بنجاح.",
     "Site_supervisor_deactivated_successfully": "تم إلغاء تفعيل مشرف الموقع بنجاح.",
     "Supervisor_number_already_exists": "معرف مشرف الموقع موجود بالفعل.",
+    "Unable_to_generate_supervisor_number": "تعذر إنشاء معرف مشرف موقع فريد. يرجى المحاولة مرة أخرى.",
     "Site_required": "يرجى اختيار موقع واحد على الأقل.",
     "Site_not_found": "موقع واحد أو أكثر من المواقع المحددة غير موجود أو غير نشط.",
     "Leave_policy_not_found": "سياسة الإجازة غير موجودة أو غير متاحة للمواقع."
