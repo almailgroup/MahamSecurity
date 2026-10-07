@@ -27,6 +27,7 @@ const profileUpdateRequestRoutesArray: RouteProps[] = [
         middleware: [
             JwtAuth([
                 UserType.GUARD,
+                UserType.SITE_MANAGEMENT,
                 UserType.SITE_SUPERVISOR,
                 UserType.COMPANY_ROLE,
                 UserType.COMPANY,
@@ -43,6 +44,7 @@ const profileUpdateRequestRoutesArray: RouteProps[] = [
         middleware: [
             JwtAuth([
                 UserType.GUARD,
+                UserType.SITE_MANAGEMENT,
                 UserType.SITE_SUPERVISOR,
                 UserType.COMPANY_ROLE,
                 UserType.COMPANY,
@@ -58,6 +60,7 @@ const profileUpdateRequestRoutesArray: RouteProps[] = [
         handler: actionProfileUpdateRequest,
         validation: validation("actionProfileUpdateRequestValidator"),
         middleware: [
+            // Site management: view-only (no approve / reject)
             JwtAuth([
                 UserType.SITE_SUPERVISOR,
                 UserType.COMPANY_ROLE,

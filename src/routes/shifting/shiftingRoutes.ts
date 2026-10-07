@@ -23,7 +23,7 @@ const shiftingRoutesArray: RouteProps[] = [
         path: "/shift-list",
         handler: shiftController.getAllShifts,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR]),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR]),
             checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["shifting_list"] }),
         ],
     },

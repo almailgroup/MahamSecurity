@@ -16,6 +16,7 @@ import { normalizeJoinDateToStoredInstant } from "../../utils/helper/attendanceD
 import { Guard } from "../../models/guardModel";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { UserDocumentType, Document as NoteDocumentModel } from "../../models/documentModel";
+import { getSiteSupervisorUserIdsForSite } from "../../utils/helper/siteSupervisorHelper";
 
 // ─── CREATE / UPDATE NOTE ─────────────────────────────────────────────────────
 export const createAndUpdateNote = async (req: Request, res: Response) => {
@@ -53,7 +54,10 @@ export const createAndUpdateNote = async (req: Request, res: Response) => {
             guardId = guardData.user;
             siteId = guardData.siteId;
             companyId = guardData.companyId;
-        } else if (userType === UserType.SITE_SUPERVISOR) {
+        } else if (
+            userType === UserType.SITE_MANAGEMENT ||
+            userType === UserType.SITE_SUPERVISOR
+        ) {
             const siteUser: any = await User.findById(loginUserId).select("_id companyId");
             if (!siteUser) {
                 return await prepareErrorResponse(req, res, "user.User_not_found", StatusCodes.NOT_FOUND);
@@ -253,6 +257,9 @@ export const getNotes = async (req: Request, res: Response) => {
                 $in: [UserType.COMPANY, UserType.COMPANY_ROLE],
             };
             scopeFilter.companyId = new mongoose.Types.ObjectId(companyId.toString());
+        } else if (loginUserType === UserType.SITE_MANAGEMENT) {
+            scopeFilter.companyId = new mongoose.Types.ObjectId(companyId.toString());
+            scopeFilter.siteId = new mongoose.Types.ObjectId(userId.toString());
         } else if (loginUserType === UserType.SITE_SUPERVISOR) {
             scopeFilter.siteId = new mongoose.Types.ObjectId(userId.toString());
         } else if (loginUserType === UserType.GUARD) {
@@ -268,6 +275,21 @@ export const getNotes = async (req: Request, res: Response) => {
             }
             else {
                 scopeFilter.createdByType = type;
+            }
+
+            // Supervisor notes store siteId as the supervisor user id — match assigned supervisors instead.
+            if (
+                loginUserType === UserType.SITE_MANAGEMENT &&
+                type === UserType.SITE_SUPERVISOR
+            ) {
+                const supervisorIds = await getSiteSupervisorUserIdsForSite(userId, companyId);
+                delete scopeFilter.siteId;
+                scopeFilter.createdBy = {
+                    $in:
+                        supervisorIds.length > 0
+                            ? supervisorIds
+                            : [new mongoose.Types.ObjectId()],
+                };
             }
         }
 
@@ -321,8 +343,9 @@ export const getNotes = async (req: Request, res: Response) => {
             ...note,
             document: docsByNoteId[note._id.toString()] || [],
             siteName: (note.siteId as any)?.name || (note.siteId as any)?.companyName || null,
-           companyName: (note.createdBy as any)?.name || (note.companyId as any)?.name || (note.companyId as any)?.companyName || null,
-            guardName: (note.guardId as any)?.name || null,
+            companyName: (note.createdBy as any)?.name || (note.companyId as any)?.name || (note.companyId as any)?.companyName || null,
+            createdByName: (note.createdBy as any)?.name || null,
+            guardName: (note.guardId as any)?.name || (note.createdBy as any)?.name || null,
             adminName: (note.adminId as any)?.name || null,
         }));
 

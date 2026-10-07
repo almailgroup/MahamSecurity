@@ -117,7 +117,9 @@ export type FcmBroadcastTopic =
 
 export function getBroadcastTopicForUserType(userType: number): FcmBroadcastTopic | null {
     if (userType === UserType.COMPANY) return FCM_BROADCAST_TOPICS.company;
-    if (userType === UserType.SITE_SUPERVISOR) return FCM_BROADCAST_TOPICS.site;
+    if (userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR) {
+        return FCM_BROADCAST_TOPICS.site;
+    } 
     if (userType === UserType.GUARD) return FCM_BROADCAST_TOPICS.guard;
     return null;
 }

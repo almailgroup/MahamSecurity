@@ -40,6 +40,7 @@ const announcementRoutesArray: RouteProps[] = [
         UserType.SUB_ADMIN,
         UserType.COMPANY,
         UserType.COMPANY_ROLE,
+        UserType.SITE_MANAGEMENT,
         UserType.SITE_SUPERVISOR,
         UserType.GUARD,
       ]),

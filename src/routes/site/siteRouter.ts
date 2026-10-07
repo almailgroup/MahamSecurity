@@ -16,7 +16,6 @@ const siteRoutesArray: RouteProps[] = [
         validation: validation("siteValidator"),
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
-            checkPackageLimitMiddleware(UserType.SITE_SUPERVISOR),
             checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["site_list", "site_add"] }),
         ],
     },
@@ -87,7 +86,7 @@ const siteRoutesArray: RouteProps[] = [
         path: "/my-qr",
         handler: siteController.generateMySiteQRCode,
         middleware: [
-            JwtAuth([UserType.SITE_SUPERVISOR]),
+            JwtAuth([UserType.SITE_MANAGEMENT]),
         ],
     },
 ];

@@ -1,6 +1,10 @@
 import { Request, response, Response } from "express";
 import { StatusCodes } from "http-status-codes";
-import { ProfileUpdateRequest, FieldChange } from "../../models/profileUpdateRequestModel";
+import {
+    ProfileUpdateRequest,
+    ProfileUpdateRequestDoc,
+    FieldChange,
+} from "../../models/profileUpdateRequestModel";
 import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
 import { Scheduling } from "../../models/schedulingModel";
@@ -438,7 +442,10 @@ export const getProfileUpdateRequests = async (req: Request, res: Response) => {
 
         if (userType === UserType.GUARD) {
             match.guardId = new Types.ObjectId(userId);
-        } else if (userType === UserType.SITE_SUPERVISOR) {
+        } else if (
+            userType === UserType.SITE_MANAGEMENT ||
+            userType === UserType.SITE_SUPERVISOR
+        ) {
             match.siteId = new Types.ObjectId(userId);
         } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
             const companyId = await getCompanyId(req);
@@ -503,7 +510,13 @@ export const getProfileUpdateRequests = async (req: Request, res: Response) => {
             }
         }
 
-        const list = await ProfileUpdateRequest.find(match)
+        // Explicit type breaks TS circular inference on mongoose find().populate().lean()
+        const list: Array<
+            ProfileUpdateRequestDoc & {
+                guardId?: { _id?: Types.ObjectId; name?: string } | Types.ObjectId;
+                siteId?: { _id?: Types.ObjectId; name?: string } | Types.ObjectId;
+            }
+        > = await ProfileUpdateRequest.find(match)
             .select(
                 "-presentAddressCountryId -presentAddressStateId -presentAddressCityId " +
                 "-permanentAddressCountryId -permanentAddressStateId -permanentAddressCityId"
@@ -568,7 +581,10 @@ export const getProfileUpdateRequestById = async (req: Request, res: Response) =
             if (String(reqGuardId) !== String(userId)) {
                 return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
             }
-        } else if (userType === UserType.SITE_SUPERVISOR) {
+        } else if (
+            userType === UserType.SITE_MANAGEMENT ||
+            userType === UserType.SITE_SUPERVISOR
+        ) {
             const reqSiteId = (request.siteId as any)?._id || request.siteId;
             if (String(reqSiteId) !== String(userId)) {
                 return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);

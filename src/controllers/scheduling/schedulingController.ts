@@ -39,6 +39,7 @@ import {
   filterEmployeeAvailabilityRows,
   sortEmployeeAvailabilityRowsByDaysLeft,
 } from "../../utils/helper/employeeAvailabilityHelper";
+import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 
 const toUtcStartOfLocalDay = (dateValue: string | Date, timezone: string) =>
   moment.tz(dateValue, timezone).startOf("day").utc().toDate();
@@ -106,8 +107,12 @@ async function createScheduling(req: Request, res: Response) {
       instructions: instructions || [],
     });
 
-    if (today.isSame(scheduling.fromDate)) {
-      await Guard.findOneAndUpdate({ user: scheduling.guardId }, { $set: { siteId: scheduling.siteId } })
+    // Keep primary site in sync when schedule starts today (compare in company TZ)
+    if (schedulingDate.isSame(today, "day")) {
+      await Guard.findOneAndUpdate(
+        { user: scheduling.guardId },
+        { $set: { siteId: scheduling.siteId } }
+      );
     }
     // Update daily attendance records
     await updateDailyAttendanceForSchedule(
@@ -130,7 +135,7 @@ async function createScheduling(req: Request, res: Response) {
         senderId: assignedBy.toString(),
         recipientId: siteId,
         senderType: userType,
-        recipientType: UserType.SITE_SUPERVISOR,
+        recipientType: UserType.SITE_MANAGEMENT,
         scheduling: scheduling,
       }),
     ]);
@@ -150,7 +155,6 @@ async function createScheduling(req: Request, res: Response) {
 async function getAllScheduling(req: Request, res: Response) {
   try {
     const companyId: any = await getCompanyId(req);
-    const { userType, _id: loginUserId } = req.user as UserPayload;
     const companyTimezone = await getCompanyAttendanceTimezone(companyId);
     const page = parseInt(req.query.page as string);
     const limit = parseInt(req.query.limit as string);
@@ -170,9 +174,7 @@ async function getAllScheduling(req: Request, res: Response) {
     };
 
     if (guardId && Types.ObjectId.isValid(guardId)) match.guardId = new Types.ObjectId(guardId);
-    if (userType === UserType.SITE_SUPERVISOR) {
-      match.siteId = new Types.ObjectId(String(loginUserId));
-    } else if (siteId && Types.ObjectId.isValid(siteId)) {
+    if (siteId && Types.ObjectId.isValid(siteId)) {
       match.siteId = new Types.ObjectId(siteId);
     }
     if (shiftId && Types.ObjectId.isValid(shiftId)) match.shiftId = new Types.ObjectId(shiftId);
@@ -377,8 +379,12 @@ async function getSchedules(req: Request, res: Response) {
     // Set filter based on user type
     if (userType === UserType.GUARD) {
       match.guardId = new Types.ObjectId(userId);
-    } else if (userType === UserType.SITE_SUPERVISOR) {
+    } else if (userType === UserType.SITE_MANAGEMENT) {
       match.siteId = new Types.ObjectId(userId);
+    } else if (userType === UserType.SITE_SUPERVISOR) {
+      match.siteId = {
+        $in: await getSiteSupervisorAssignedSiteIds(userId, companyId),
+      };
     }
 
     if (guardId && Types.ObjectId.isValid(guardId)) {
@@ -1092,7 +1098,7 @@ async function validateSchedulingData(
   const { shiftId, guardId, siteId, fromDate } = data;
 
   if (siteId) {
-    const site = await findActiveUserByCompany(siteId, companyId, UserType.SITE_SUPERVISOR);
+    const site = await findActiveUserByCompany(siteId, companyId, UserType.SITE_MANAGEMENT);
     if (!site) throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
   }
 

@@ -222,7 +222,7 @@ export const getVisitor = async (req: Request, res: Response) => {
         { guard: new Types.ObjectId(_id) },
         { _id: { $in: scannedVisitorIds } },
       ];
-    } else if ([UserType.SITE_SUPERVISOR].includes(userType)) {
+    } else if ([UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR].includes(userType)) {
       match.site = new Types.ObjectId(_id);
     } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       const companyId = await getCompanyId(req);
@@ -255,7 +255,7 @@ export const getVisitor = async (req: Request, res: Response) => {
         const siteExists = await User.exists({
           _id: siteId,
           companyId,
-          userType: UserType.SITE_SUPERVISOR,
+          userType: { $in: [UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR] },
           isDeleted: 0,
         });
         if (siteExists) {
@@ -738,7 +738,7 @@ export const getVisitorDetails = async (req: Request, res: Response) => {
       if (String(userId) != String((visitor.guard as any)._id)) {
         return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
       }
-    } else if ([UserType.SITE_SUPERVISOR].includes(userType)) {
+    } else if ([UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR].includes(userType)) {
       if (String(userId) != String((visitor.site as any)._id)) {
         return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
       }
@@ -1020,7 +1020,7 @@ export const exportVisitors = async (req: Request, res: Response) => {
         { guard: new Types.ObjectId(_id) },
         { _id: { $in: scannedVisitorIds } },
       ];
-    } else if ([UserType.SITE_SUPERVISOR].includes(userType)) {
+    } else if ([UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR].includes(userType)) {
       match.site = new Types.ObjectId(_id);
     } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       if (guardId && Types.ObjectId.isValid(guardId)) {
@@ -1031,7 +1031,12 @@ export const exportVisitors = async (req: Request, res: Response) => {
         match.guard = { $in: guardIds };
       }
       if (siteId && Types.ObjectId.isValid(siteId)) {
-        const siteExists = await User.exists({ _id: siteId, companyId, userType: UserType.SITE_SUPERVISOR, isDeleted: 0 });
+        const siteExists = await User.exists({
+          _id: siteId,
+          companyId,
+          userType: { $in: [UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR] },
+          isDeleted: 0,
+        });
         match.site = siteExists ? new Types.ObjectId(siteId) : "";
       }
     } else {

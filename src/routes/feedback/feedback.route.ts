@@ -16,7 +16,7 @@ const feedbackRoutesArray: RouteProps[] = [
         middleware: [
             JwtAuth([
                 UserType.GUARD,
-                UserType.SITE_SUPERVISOR,
+                UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR,
                 UserType.COMPANY,
                 UserType.SUB_ADMIN,
                 UserType.COMPANY_ROLE,

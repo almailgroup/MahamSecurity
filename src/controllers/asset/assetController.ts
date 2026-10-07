@@ -84,6 +84,10 @@ const assertSiteBatchAccess = (req: Request, res: Response, batch: { toSiteId?: 
   return null;
 };
 
+/** Site portal (SITE_MANAGEMENT) or legacy site actor — read-scoped to their site. */
+const isSiteAssetReader = (userType: UserType) =>
+  userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR;
+
 const loadScopedAsset = async (
   req: Request,
   assetId: string,
@@ -92,7 +96,7 @@ const loadScopedAsset = async (
   if (!mongoose.Types.ObjectId.isValid(assetId)) return null;
   const query: any = { _id: assetId, ...companyQuery(companyId) };
 
-  if (req.user.userType === UserType.SITE_SUPERVISOR) {
+  if (isSiteAssetReader(req.user.userType)) {
     const guardIds = await getSiteGuardUserIds(companyId, req.user._id);
     query.$or = [
       { currentSiteId: req.user._id },
@@ -342,7 +346,7 @@ export const getAssets = async (req: Request, res: Response) => {
     const skip = (page - 1) * limit;
 
     const query: any = { ...companyQuery(companyId) };
-    if (req.user.userType === UserType.SITE_SUPERVISOR) {
+    if (isSiteAssetReader(req.user.userType)) {
       Object.assign(query, await siteListScope(req, companyId));
     }
 

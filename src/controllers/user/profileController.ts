@@ -114,6 +114,7 @@ async function getProfile(req: Request, res: Response) {
                     userData.guardLeavePolicyVisible = false;
                 }
                 break;
+            case UserType.SITE_MANAGEMENT:
             case UserType.SITE_SUPERVISOR:
                 const siteCompanyId = await getCompanyId(req);
                 userData.attendanceTimezone = await getCompanyAttendanceTimezone(siteCompanyId);
@@ -401,6 +402,7 @@ async function deleteAccount(req: Request, res: Response) {
                 break;
             }
 
+            case UserType.SITE_MANAGEMENT:
             case UserType.SITE_SUPERVISOR:
             case UserType.GUARD:
             case UserType.COMPANY_ROLE:
@@ -526,6 +528,7 @@ async function getAccountDeleteRequestList(req: Request, res: Response) {
                 matchFilter.companyId = companyId;
                 break;
 
+            case UserType.SITE_MANAGEMENT:
             case UserType.SITE_SUPERVISOR:
                 matchFilter.siteId = userId;
                 break;

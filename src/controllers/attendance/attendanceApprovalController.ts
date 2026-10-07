@@ -18,7 +18,10 @@ import {
 } from "../../utils/enum";
 import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
 import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
-import { isCompanySideAttendanceActor } from "../../utils/helper/attendancePermissionHelper";
+import {
+  isCompanySideAttendanceActor,
+  isSiteSideAttendanceActor,
+} from "../../utils/helper/attendancePermissionHelper";
 import { isCheckInApprovalType } from "../../utils/helper/attendanceApprovalTypeHelper";
 import { applyApprovalRequestAction } from "../../utils/helper/attendanceApprovalActionHelper";
 import { buildAttendanceApprovalActionLockKey } from "../../utils/helper/attendanceRedisLockHelper";
@@ -121,7 +124,7 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
       match.rejectionActionType = AttendanceRejectionActionType.PENALTY_DEDUCTION;
     }
 
-    if (userType === UserType.SITE_SUPERVISOR) {
+    if (isSiteSideAttendanceActor(userType)) {
       match.siteId = new mongoose.Types.ObjectId(String(userId));
     }
 
@@ -137,7 +140,7 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
       match.createdAt = createdAtFilter;
     }
 
-    const statusFilterBy = userType === UserType.SITE_SUPERVISOR ? "site" : "company";
+    const statusFilterBy = isSiteSideAttendanceActor(userType) ? "site" : "company";
 
     const extraFilters: { siteStatus?: number; companyStatus?: number } = {};
 
@@ -148,14 +151,14 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
       extraFilters.siteStatus = siteStatusFilter;
     }
 
-    if (userType === UserType.SITE_SUPERVISOR && companyStatusFilter != null) {
+    if (isSiteSideAttendanceActor(userType) && companyStatusFilter != null) {
       extraFilters.companyStatus = companyStatusFilter;
     }
 
     // Site "pending" = actionable for site: site pending AND company still pending.
     // If company already approved/rejected, do not count/list as site pending.
     if (
-      userType === UserType.SITE_SUPERVISOR &&
+      isSiteSideAttendanceActor(userType) &&
       status === AttendanceApprovalStatus.PENDING &&
       extraFilters.companyStatus == null
     ) {
@@ -301,7 +304,7 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
       companyId: new mongoose.Types.ObjectId(String(companyId)),
       isDeleted: 0,
     };
-    if (userType === UserType.SITE_SUPERVISOR) {
+    if (isSiteSideAttendanceActor(userType)) {
       match.siteId = new mongoose.Types.ObjectId(String(userId));
     }
 

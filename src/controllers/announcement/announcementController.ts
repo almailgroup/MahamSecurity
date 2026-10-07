@@ -369,8 +369,12 @@ export const getAnnouncementList = async (req: Request, res: Response) => {
           { createdByType: UserType.COMPANY, companyId: new Types.ObjectId(userId.toString()) },
         ];
 
-      } else if (userType === UserType.GUARD || userType === UserType.SITE_SUPERVISOR) {
-        // Guards and Sites
+      } else if (
+        userType === UserType.GUARD ||
+        userType === UserType.SITE_SUPERVISOR ||
+        userType === UserType.SITE_MANAGEMENT
+      ) {
+        // Employee / site supervisor / site management
         query.targetType = userType;
         query.$or = [
           { createdByType: { $in: [UserType.ADMIN, UserType.SUB_ADMIN] }, companyId: null },
@@ -452,7 +456,8 @@ export const getAnnouncementList = async (req: Request, res: Response) => {
       document: docsByAnnouncementId[item._id.toString()] || [],
       roleCodes:
         item.targetType === UserType.GUARD ||
-        item.targetType === UserType.SITE_SUPERVISOR
+        item.targetType === UserType.SITE_SUPERVISOR ||
+        item.targetType === UserType.SITE_MANAGEMENT
           ? []
           : (item.roleCodes || []).map(
             (code: string) => roleCodeMap[code] || code

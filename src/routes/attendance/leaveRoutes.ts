@@ -29,7 +29,13 @@ const leaveRoutesArray: RouteProps[] = [
         path: "/export",
         handler: leaveController.exportLeaveList,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.GUARD, UserType.SITE_SUPERVISOR, UserType.COMPANY_ROLE]),
+            JwtAuth([
+                UserType.COMPANY,
+                UserType.GUARD,
+                UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
+                UserType.COMPANY_ROLE,
+            ]),
             checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["leave_list", "payroll_release"] }),
         ],
     },
@@ -55,7 +61,13 @@ const leaveRoutesArray: RouteProps[] = [
         path: "/leave-details/:leaveId",
         handler: leaveController.getLeaveDetails,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD, UserType.SITE_SUPERVISOR]),
+            JwtAuth([
+                UserType.COMPANY,
+                UserType.COMPANY_ROLE,
+                UserType.GUARD,
+                UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
+            ]),
             checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["leave_view"] }),
         ],
     },
@@ -73,7 +85,7 @@ const leaveRoutesArray: RouteProps[] = [
         method: "get",
         path: "/get-site-leave-list",
         handler: leaveController.getSiteLeaveList,
-        middleware: [JwtAuth([UserType.SITE_SUPERVISOR])],
+        middleware: [JwtAuth([UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR])],
     },
 ];
 

@@ -13,7 +13,7 @@ const SUPERVISOR_NUMBER_DIGIT_LENGTH = 6;
 const SUPERVISOR_NUMBER_MAX_VALUE = 10 ** SUPERVISOR_NUMBER_DIGIT_LENGTH;
 const SUPERVISOR_NUMBER_GENERATION_MAX_ATTEMPTS = 25;
 
-const toObjectId = (value: string | Types.ObjectId) =>
+const toObjectId = (value: string | Types.ObjectId | { toString(): string }) =>
     value instanceof Types.ObjectId ? value : new Types.ObjectId(String(value));
 
 export async function supervisorNumberExistsInCompany(
@@ -92,4 +92,35 @@ export async function isSiteLeavePolicyForCompany(
         ...usableApplicableForMatch(LeavePolicyApplicableFor.SITE),
     });
     return Boolean(policy);
+}
+
+/** Assigned site ObjectIds for a site supervisor. Empty when none / not found. */
+export async function getSiteSupervisorAssignedSiteIds(
+    userId: string | Types.ObjectId | { toString(): string },
+    companyId?: string | Types.ObjectId | { toString(): string } | null
+): Promise<Types.ObjectId[]> {
+    const query: Record<string, Types.ObjectId> = { user: toObjectId(userId) };
+    if (companyId != null && String(companyId) !== "") {
+        query.companyId = toObjectId(companyId);
+    }
+
+    const profile = await SiteSupervisor.findOne(query).select("siteIds").lean();
+    return (profile?.siteIds ?? []).map((id) => new Types.ObjectId(String(id)));
+}
+
+/** User ids of site supervisors assigned to this site (Site Management user id). */
+export async function getSiteSupervisorUserIdsForSite(
+    siteId: string | Types.ObjectId | { toString(): string },
+    companyId?: string | Types.ObjectId | { toString(): string } | null
+): Promise<Types.ObjectId[]> {
+    const query: Record<string, unknown> = { siteIds: toObjectId(siteId) };
+    if (companyId != null && String(companyId) !== "") {
+        query.companyId = toObjectId(companyId);
+    }
+
+    const profiles = await SiteSupervisor.find(query).select("user").lean();
+    return profiles
+        .map((profile) => profile.user)
+        .filter(Boolean)
+        .map((id) => new Types.ObjectId(String(id)));
 }

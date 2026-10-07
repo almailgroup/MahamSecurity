@@ -50,6 +50,7 @@ import { isEmpty } from "lodash";
 import { Salary } from "../../models/salaryModel";
 import { removeDocuments as removeDocumentsUploadHelper } from "../../utils/helper/uploadHelper";
 import { getActiveAssignment, incrementTakenDays } from "../../services/guardLeavePolicyService";
+import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 import {
   applyCompanyAction,
   applyCompanyApprovedLeaveSideEffects,
@@ -1431,7 +1432,7 @@ const getLeaveDetails = async (req: Request, res: Response) => {
       if (String(companyId) != String((leave.userId as any).companyId)) {
         return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
       }
-    } else if ([UserType.SITE_SUPERVISOR].includes(userType)) {
+    } else if ([UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR].includes(userType)) {
       const guardObjectId =
         leave.userId?._id != null
           ? new mongoose.Types.ObjectId(String(leave.userId._id))
@@ -1443,8 +1444,13 @@ const getLeaveDetails = async (req: Request, res: Response) => {
         return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
       }
 
+      const siteScopeIds =
+        userType === UserType.SITE_MANAGEMENT
+          ? [new mongoose.Types.ObjectId(String(userId))]
+          : await getSiteSupervisorAssignedSiteIds(userId, companyId);
+
       const schedulingData = await Scheduling.find({
-        siteId: userId,
+        siteId: { $in: siteScopeIds },
         guardId: guardObjectId,
         isDeleted: 0,
         isCancel: 1,
@@ -1549,6 +1555,7 @@ const cancelLeaveHandler = async (req: Request, res: Response) => {
 
 const getSiteLeaveList = async (req: Request, res: Response) => {
   try {
+    const { userType, _id: loginUserId } = req.user as UserPayload;
     const requestedPage = parseInt(req.query.page as string);
     const requestedLimit = parseInt(req.query.limit as string);
     const hasPagination = requestedPage > 0 && requestedLimit > 0;
@@ -1557,10 +1564,19 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
     const skip = (page - 1) * limit;
     const search = (req.query.search as string)?.trim();
     const { status, startDate, endDate, leaveType, siteStatus, companyStatus } = req.query;
-    const siteId = req.user._id;
     const companyId: any = await getCompanyId(req);
 
-    const guardIds = await getGuardUserIdsAssignedToSite(siteId, companyId);
+    const siteScopeIds =
+      userType === UserType.SITE_MANAGEMENT
+        ? [new Types.ObjectId(String(loginUserId))]
+        : await getSiteSupervisorAssignedSiteIds(loginUserId, companyId);
+
+    const guardIdSets = await Promise.all(
+      siteScopeIds.map((siteId) => getGuardUserIdsAssignedToSite(siteId, companyId))
+    );
+    const guardIds = [
+      ...new Set(guardIdSets.flat().map((id) => String(id))),
+    ].map((id) => new Types.ObjectId(id));
 
     if (!guardIds.length) {
       return prepareSuccessResponse(StatusCodes.OK, req, res, "leave.No_scheduling_found", []);
@@ -1734,7 +1750,7 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "schedulings",
-          let: { guardId: "$userId" },
+          let: { guardId: "$userId", siteIds: siteScopeIds },
           pipeline: [
             {
               $match: {
@@ -1742,7 +1758,7 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
                   $and: [
                     { $eq: ["$isDeleted", 0] },
                     { $eq: ["$isCancel", 1] },
-                    { $eq: ["$siteId", siteId] },
+                    { $in: ["$siteId", "$$siteIds"] },
                     { $eq: ["$guardId", "$$guardId"] },
                   ],
                 },
@@ -1897,7 +1913,11 @@ const fetchLeaveRowsForExport = async (req: Request): Promise<any[]> => {
     }
   ) as Request;
 
-  if ((req.user as UserPayload).userType === UserType.SITE_SUPERVISOR) {
+  if (
+    [UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR].includes(
+      (req.user as UserPayload).userType
+    )
+  ) {
     await getSiteLeaveList(exportReq, captureRes);
   } else {
     await getLeaveList(exportReq, captureRes);
@@ -1934,14 +1954,17 @@ const exportLeaveList = async (req: Request, res: Response) => {
     const t = (key: string, options?: Record<string, unknown>): string =>
       String(fixedT(key, options as any));
     const owner = await User.findById(
-      user.userType === UserType.SITE_SUPERVISOR ? user._id : companyId
+      [UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR].includes(user.userType)
+        ? user._id
+        : companyId
     )
       .select("name")
       .lean();
     const companyName = owner?.name || "Company System";
     const rows = leaves.map((leave, index) =>
       buildLeaveExportRow(
-        user.userType === UserType.SITE_SUPERVISOR && !leave.siteName
+        [UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR].includes(user.userType) &&
+          !leave.siteName
           ? { ...leave, siteName: companyName }
           : leave,
         index,

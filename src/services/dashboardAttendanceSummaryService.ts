@@ -56,6 +56,10 @@ import { resolveAttendanceZone } from "../utils/helper/attendanceDateHelper";
 import { isLateCheckInAfterShiftStart } from "../utils/helper/attendanceGraceHelper";
 import { getCompanyAttendanceTimezone, getCompanyId } from "../utils/helper/userHelper";
 
+/** Site login portal user (userType 6). Keep 8 for older site accounts if any remain. */
+const isSiteDashboardUser = (userType: number) =>
+  userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR;
+
 export type DashboardAttendanceCounts = {
   onTime: number;
   notIn: number;
@@ -94,7 +98,7 @@ const countPendingIncidentReports = async (
     isDeleted: 0,
   };
 
-  if (userType === UserType.SITE_SUPERVISOR) {
+  if (isSiteDashboardUser(userType)) {
     // Sites act on guard-created reports awaiting site response.
     const guard = await IncidentReport.countDocuments({
       ...baseMatch,
@@ -137,7 +141,7 @@ const countPendingAccountDeleteRequests = async (
     isDeleted: 0,
   };
 
-  if (userType === UserType.SITE_SUPERVISOR) {
+  if (isSiteDashboardUser(userType)) {
     // Site can act while siteStatus is pending and company has not approved.
     return AccountDeleteRequest.countDocuments({
       ...baseMatch,
@@ -170,7 +174,7 @@ const countPendingMissedSelfieActions = async (
     actionStatus: SelfieReminderActionStatus.PENDING,
   };
 
-  if (userType === UserType.SITE_SUPERVISOR) {
+  if (isSiteDashboardUser(userType)) {
     match.siteId = new mongoose.Types.ObjectId(String(userId));
   }
 
@@ -183,7 +187,7 @@ const countPendingPenalties = async (
   _userId: unknown
 ): Promise<number> => {
   // Sites issue penalties; only company/supervisor need a pending review count.
-  if (userType === UserType.SITE_SUPERVISOR) return 0;
+  if (isSiteDashboardUser(userType)) return 0;
 
   return Penalty.countDocuments({
     status: PenaltyStatus.PENDING,
@@ -204,13 +208,13 @@ const countPendingAttendanceApprovals = async (
   if (options?.penaltyLinkedOnly) {
     match.rejectionActionType = AttendanceRejectionActionType.PENALTY_DEDUCTION;
   }
-  if (userType === UserType.SITE_SUPERVISOR) {
+  if (isSiteDashboardUser(userType)) {
     match.siteId = new mongoose.Types.ObjectId(String(userId));
   }
 
-  const filterBy = userType === UserType.SITE_SUPERVISOR ? "site" : "company";
+  const filterBy = isSiteDashboardUser(userType) ? "site" : "company";
   const extraFilters =
-    userType === UserType.SITE_SUPERVISOR
+    isSiteDashboardUser(userType)
       ? { companyStatus: AttendanceApprovalStatus.PENDING }
       : undefined;
   const result = await AttendanceApproval.aggregate([
@@ -266,7 +270,7 @@ const countPendingLeaveRequests = async (
     isCancelled: { $ne: true },
   };
 
-  if (userType === UserType.SITE_SUPERVISOR) {
+  if (isSiteDashboardUser(userType)) {
     const schedules = await Scheduling.find({
       siteId: userId,
       companyId,
@@ -315,7 +319,7 @@ const countPendingManualEntries = async (
   options?: { penaltyLinkedOnly?: boolean }
 ): Promise<number> => {
   // Sites create manual entries; only company/supervisor need a pending review count.
-  if (userType === UserType.SITE_SUPERVISOR) return 0;
+  if (isSiteDashboardUser(userType)) return 0;
 
   const match: Record<string, unknown> = {
     companyId: new mongoose.Types.ObjectId(String(companyId)),
@@ -335,7 +339,7 @@ const countPendingProfileRequests = async (
 ): Promise<number> => {
   const match: Record<string, unknown> = {};
 
-  if (userType === UserType.SITE_SUPERVISOR) {
+  if (isSiteDashboardUser(userType)) {
     match.siteId = new mongoose.Types.ObjectId(String(userId));
     match.siteStatus = ProfileUpdateStatus.PENDING;
   } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
@@ -371,7 +375,7 @@ const countPendingComplaints = async (
     return count;
   };
 
-  if (userType === UserType.SITE_SUPERVISOR) {
+  if (isSiteDashboardUser(userType)) {
     const assignedMatch = {
       assignToSiteId: new mongoose.Types.ObjectId(String(userId)),
       assignType: UserType.SITE_SUPERVISOR,
@@ -448,7 +452,7 @@ const countPendingTasks = async (
 ): Promise<{ site: number; employee: number }> => {
   const empty = { site: 0, employee: 0 };
 
-  if (userType === UserType.SITE_SUPERVISOR) {
+  if (isSiteDashboardUser(userType)) {
     const siteObjectId = new mongoose.Types.ObjectId(String(userId));
     const companyObjectId = new mongoose.Types.ObjectId(String(companyId));
 
@@ -617,7 +621,7 @@ const countPendingSupportTickets = async (
       ...extraMatch,
     });
 
-  if (userType === UserType.SITE_SUPERVISOR) {
+  if (isSiteDashboardUser(userType)) {
     const assignedMatch = {
       assignToSiteId: new mongoose.Types.ObjectId(String(userId)),
       assignType: SupportTicketAssignType.SITE,
@@ -773,7 +777,7 @@ export const buildDashboardAttendanceSummary = async (
     fromDate: { $lte: endOfDay },
     toDate: { $gte: startOfDay },
   };
-  if (userType === UserType.SITE_SUPERVISOR) schedulingQuery.siteId = _id;
+  if (isSiteDashboardUser(userType)) schedulingQuery.siteId = _id;
 
   const schedules = await Scheduling.find(schedulingQuery).select("guardId shiftId").lean();
 
@@ -798,7 +802,7 @@ export const buildDashboardAttendanceSummary = async (
     isActive: 1,
     isDeleted: 0,
   };
-  if (userType === UserType.SITE_SUPERVISOR) {
+  if (isSiteDashboardUser(userType)) {
     dailyAttendanceQuery.guardId = {
       $in: scheduledGuardIds.map((id) => new mongoose.Types.ObjectId(id)),
     };

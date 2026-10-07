@@ -23,7 +23,7 @@ const siteSupervisorRoutesArray: RouteProps[] = [
         path: "/list",
         handler: siteSupervisorController.getAllSiteSupervisors,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT]),
             checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["site_supervisor_list"] }),
         ],
     },
@@ -32,7 +32,7 @@ const siteSupervisorRoutesArray: RouteProps[] = [
         path: "/get",
         handler: siteSupervisorController.getSiteSupervisorById,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT]),
             checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["site_supervisor_list"] }),
             // The edit form loads the same record, so update access is enough without view.
             checkUserPermissionMiddleware(

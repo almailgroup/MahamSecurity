@@ -40,6 +40,7 @@ import { cancelAndDeactivateTasksForUser } from "../../utils/helper/taskHelper";
 import { Scheduling } from "../../models/schedulingModel";
 import { GuardType } from "../../models/guardTypeModel";
 import { UserPayload } from "../../utils/interface/user";
+import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 import countriesController from "../common/countriesController";
 import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
 import { emitForceLogout } from "../../utils/helper/socketHelper";
@@ -420,11 +421,12 @@ async function getAllGuards(req: Request, res: Response) {
       siteIdParam &&
       !CLEARED_SITE_FILTER_VALUES.has(normalizedSiteIdParam) &&
       Types.ObjectId.isValid(siteIdParam) &&
+      userType !== UserType.SITE_MANAGEMENT &&
       userType !== UserType.SITE_SUPERVISOR
     ) {
       const siteUser = await User.findOne({
         _id: new Types.ObjectId(siteIdParam),
-        userType: UserType.SITE_SUPERVISOR,
+        userType: UserType.SITE_MANAGEMENT,
         companyId,
         isDeleted: 0,
       })
@@ -445,18 +447,36 @@ async function getAllGuards(req: Request, res: Response) {
       matchStage.isActive = +isActive;
     }
 
-    if (userType === UserType.SITE_SUPERVISOR) {
-      const assignedGuards = await Guard.find({
-        siteId: userId,
-        companyId,
-      })
-        .select("user")
-        .lean();
+    if (userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR) {
+      let siteScopeIds: Types.ObjectId[] = [];
+      if (userType === UserType.SITE_MANAGEMENT) {
+        siteScopeIds = [new Types.ObjectId(String(userId))];
+      } else {
+        siteScopeIds = await getSiteSupervisorAssignedSiteIds(userId, companyId);
+      }
 
-      const guardUserIds = assignedGuards
-        .map((guard) => guard.user)
-        .filter(Boolean)
-        .map((id) => new mongoose.Types.ObjectId(String(id)));
+      // Include primary site assignment AND employees scheduled to these sites
+      // (scheduling only writes Guard.siteId when the schedule starts "today").
+      const [assignedGuards, siteSchedules] = siteScopeIds.length
+        ? await Promise.all([
+            Guard.find({ siteId: { $in: siteScopeIds } }).select("user").lean(),
+            Scheduling.find({
+              siteId: { $in: siteScopeIds },
+              isDeleted: 0,
+            })
+              .select("guardId")
+              .lean(),
+          ])
+        : [[], []];
+
+      const guardUserIds = [
+        ...new Set(
+          [
+            ...assignedGuards.map((guard) => guard.user).filter(Boolean),
+            ...siteSchedules.map((schedule) => schedule.guardId).filter(Boolean),
+          ].map((id) => String(id))
+        ),
+      ].map((id) => new mongoose.Types.ObjectId(id));
 
       matchStage._id = { $in: guardUserIds };
     } else if (siteFilterObjectId) {
@@ -701,7 +721,11 @@ async function getGuardById(req: Request, res: Response) {
       // isDeleted: 0,
     };
 
-    if ([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR].includes(userType)) {
+    if (
+      [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR].includes(
+        userType
+      )
+    ) {
       matchStage.companyId = companyIdFromUser;
     }
 

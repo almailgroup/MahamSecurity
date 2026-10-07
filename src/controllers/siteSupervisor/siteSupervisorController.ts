@@ -215,6 +215,7 @@ async function createSiteSupervisor(req: Request, res: Response) {
 
 async function getAllSiteSupervisors(req: Request, res: Response) {
     try {
+        const { userType, _id: loggedInUserId } = req.user as UserPayload;
         const companyId = new Types.ObjectId(String(await getCompanyId(req)));
         const page = parseInt(req.query.page as string);
         const limit = parseInt(req.query.limit as string);
@@ -241,6 +242,15 @@ async function getAllSiteSupervisors(req: Request, res: Response) {
             },
             { $unwind: { path: "$profile", preserveNullAndEmptyArrays: true } },
         ];
+
+        // Site management: only supervisors assigned to this site
+        if (userType === UserType.SITE_MANAGEMENT) {
+            pipeline.push({
+                $match: {
+                    "profile.siteIds": new Types.ObjectId(String(loggedInUserId)),
+                },
+            });
+        }
 
         if (search) {
             const searchRegex = { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
@@ -309,9 +319,19 @@ async function getAllSiteSupervisors(req: Request, res: Response) {
 
 async function getSiteSupervisorById(req: Request, res: Response) {
     try {
+        const { userType, _id: loggedInUserId } = req.user as UserPayload;
         const companyId = new Types.ObjectId(String(await getCompanyId(req)));
         const user = await findCompanySiteSupervisor(req.query.siteSupervisorId, companyId);
         const profile = await SiteSupervisor.findOne({ user: user._id }).lean();
+
+        if (userType === UserType.SITE_MANAGEMENT) {
+            const isAssignedToSite = (profile?.siteIds ?? []).some(
+                (siteId) => String(siteId) === String(loggedInUserId)
+            );
+            if (!isAssignedToSite) {
+                return throwError("auth.unauthorized_access", StatusCodes.FORBIDDEN);
+            }
+        }
 
         const [sites, leavePolicy, nationality, country, state, city, presentCountry, presentState, presentCity, documents] =
             await Promise.all([

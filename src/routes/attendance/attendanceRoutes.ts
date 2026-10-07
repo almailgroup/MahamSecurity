@@ -17,7 +17,12 @@ const supervisorAttendancePermissionMiddleware = checkUserPermissionMiddleware(
 );
 
 const manualEntryListMiddleware = [
-  JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR]),
+  JwtAuth([
+    UserType.COMPANY,
+    UserType.COMPANY_ROLE,
+    UserType.SITE_MANAGEMENT,
+    UserType.SITE_SUPERVISOR,
+  ]),
   checkUserPermissionMiddleware(
     {
       [UserType.COMPANY_ROLE]: ["manual_entry_list"],

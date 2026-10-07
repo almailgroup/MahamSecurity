@@ -36,6 +36,7 @@ const penaltyRoutesArray: RouteProps[] = [
       JwtAuth([
         UserType.COMPANY,
         UserType.COMPANY_ROLE,
+        UserType.SITE_MANAGEMENT,
         UserType.SITE_SUPERVISOR,
         UserType.GUARD,
       ]),
@@ -52,6 +53,7 @@ const penaltyRoutesArray: RouteProps[] = [
       JwtAuth([
         UserType.COMPANY,
         UserType.COMPANY_ROLE,
+        UserType.SITE_MANAGEMENT,
         UserType.SITE_SUPERVISOR,
         UserType.GUARD,
       ]),
@@ -91,6 +93,7 @@ const penaltyRoutesArray: RouteProps[] = [
       JwtAuth([
         UserType.COMPANY,
         UserType.COMPANY_ROLE,
+        UserType.SITE_MANAGEMENT,
         UserType.SITE_SUPERVISOR,
         UserType.GUARD,
       ]),

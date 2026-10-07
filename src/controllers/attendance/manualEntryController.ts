@@ -154,7 +154,10 @@ const listManualEntryRequests = async (req: Request, res: Response) => {
       ];
     }
 
-    if (userType === UserType.SITE_SUPERVISOR) {
+    if (
+      userType === UserType.SITE_MANAGEMENT ||
+      userType === UserType.SITE_SUPERVISOR
+    ) {
       match.siteId = new mongoose.Types.ObjectId(String(userId));
     }
 
@@ -348,7 +351,10 @@ const getManualEntryRequestDetail = async (req: Request, res: Response) => {
       isDeleted: 0,
     };
 
-    if (userType === UserType.SITE_SUPERVISOR) {
+    if (
+      userType === UserType.SITE_MANAGEMENT ||
+      userType === UserType.SITE_SUPERVISOR
+    ) {
       match.siteId = new mongoose.Types.ObjectId(String(userId));
     }
 
@@ -418,7 +424,10 @@ const getManualEntryShiftContext = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "attendance.No_active_scheduling", StatusCodes.BAD_REQUEST);
     }
 
-    if (userType === UserType.SITE_SUPERVISOR) {
+    if (
+      userType === UserType.SITE_MANAGEMENT ||
+      userType === UserType.SITE_SUPERVISOR
+    ) {
       const siteId = resolveSchedulingSiteId(scheduling.siteId);
       if (siteId !== String(userId)) {
         return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);

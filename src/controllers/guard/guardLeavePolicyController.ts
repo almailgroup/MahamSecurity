@@ -15,6 +15,7 @@ import {
     prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
 import { getCompanyId } from "../../utils/helper/userHelper";
+import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 import { UserType } from "../../utils/enum";
 import { UserPayload } from "../../utils/interface/user";
 import { acquireLock, releaseLock } from "../../utils/redisLock";
@@ -44,23 +45,34 @@ async function getLeaveBalances(req: Request, res: Response) {
         }
 
         const { userType, _id: loggedInUserId } = req.user as UserPayload;
-        if (userType === UserType.SITE_SUPERVISOR) {
+        if (userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR) {
+            let siteScopeIds: string[] = [];
+            if (userType === UserType.SITE_MANAGEMENT) {
+                siteScopeIds = [String(loggedInUserId)];
+            } else {
+                siteScopeIds = (await getSiteSupervisorAssignedSiteIds(loggedInUserId, companyId)).map(
+                    String
+                );
+            }
+
             const guardProfile = await Guard.findOne({ user: guardId, isDeleted: 0 })
                 .select("siteId")
                 .lean();
 
             const isPrimarySiteGuard =
-                guardProfile && String(guardProfile.siteId) === String(loggedInUserId);
+                guardProfile?.siteId && siteScopeIds.includes(String(guardProfile.siteId));
 
             if (!isPrimarySiteGuard) {
-                const hasSiteSchedule = await Scheduling.findOne({
-                    siteId: loggedInUserId,
-                    guardId,
-                    isDeleted: 0,
-                    isCancel: 1,
-                })
-                    .select("_id")
-                    .lean();
+                const hasSiteSchedule = siteScopeIds.length
+                    ? await Scheduling.findOne({
+                        siteId: { $in: siteScopeIds },
+                        guardId,
+                        isDeleted: 0,
+                        isCancel: 1,
+                    })
+                        .select("_id")
+                        .lean()
+                    : null;
 
                 if (!hasSiteSchedule) {
                     return prepareErrorResponse(

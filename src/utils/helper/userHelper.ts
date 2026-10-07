@@ -151,7 +151,11 @@ export async function getCompanyAttendanceTimezone(
 export async function getCompanyId(req: Request) {
   const { _id: companyId, userType } = req.user;
 
-  if ([UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR, UserType.GUARD].includes(userType)) {
+  if (
+    [UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR, UserType.GUARD].includes(
+      userType
+    )
+  ) {
     const companyIdFromUser = await getCompanyIdFromUserType(req);
     if (!companyIdFromUser) {
       throwError("company.Company_not_found", StatusCodes.UNPROCESSABLE_ENTITY);

@@ -24,8 +24,10 @@ import {
   buildShiftingLookupStage,
 } from "../../utils/helper/attendanceListLookupHelper";
 import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
+import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 import { alignDailyAttendanceListRow } from "../../utils/helper/dailyAttendanceHelper";
 import { buildIsWeekOffDateFromGuardStage } from "../../utils/helper/weekoffPlanHelper";
+import { UserPayload } from "../../utils/interface/user";
 import {
   buildAttendanceExportRow,
   getAttendanceExportBadgeClass,
@@ -57,8 +59,14 @@ const fetchDailyAttendanceListRows = async (
   const status = req.query.status as string;
   const checkInTiming = req.query.checkInTiming as string;
   let siteId = req.query.siteId as string;
-  if (req.user.userType === UserType.SITE_SUPERVISOR) {
-    siteId = req.user._id.toString();
+  let siteScopeIds: Types.ObjectId[] = [];
+  const { userType, _id: loginUserId } = req.user as UserPayload;
+
+  if (userType === UserType.SITE_MANAGEMENT) {
+    siteScopeIds = [new Types.ObjectId(String(loginUserId))];
+    siteId = String(loginUserId);
+  } else if (userType === UserType.SITE_SUPERVISOR) {
+    siteScopeIds = await getSiteSupervisorAssignedSiteIds(loginUserId, companyId);
   }
 
   const endDate = toDate
@@ -189,7 +197,7 @@ const fetchDailyAttendanceListRows = async (
         pipeline: [
           {
             $match: {
-              $expr: { $eq: ["$userType", UserType.SITE_SUPERVISOR] },
+              $expr: { $eq: ["$userType", UserType.SITE_MANAGEMENT] },
             },
           },
           {
@@ -203,15 +211,23 @@ const fetchDailyAttendanceListRows = async (
         as: "site",
       },
     },
-    ...(siteId && Types.ObjectId.isValid(siteId)
+    ...(siteScopeIds.length
       ? [
           {
             $match: {
-              "schedule.siteId": new Types.ObjectId(siteId),
+              "schedule.siteId": { $in: siteScopeIds },
             },
           },
         ]
-      : []),
+      : siteId && Types.ObjectId.isValid(siteId)
+        ? [
+            {
+              $match: {
+                "schedule.siteId": new Types.ObjectId(siteId),
+              },
+            },
+          ]
+        : []),
     {
       $lookup: {
         from: "attendances",
@@ -396,8 +412,11 @@ const exportDailyAttendanceList = async (req: Request, res: Response) => {
     if (siteId) {
       const site = await User.findById(siteId).lean();
       if (site) companyName = site.name;
-    } else if (currentUser?.userType === UserType.SITE_SUPERVISOR) {
-      const site = await User.findById(currentUser.id).lean();
+    } else if (
+      currentUser?.userType === UserType.SITE_MANAGEMENT ||
+      currentUser?.userType === UserType.SITE_SUPERVISOR
+    ) {
+      const site = await User.findById(currentUser._id).lean();
       if (site) companyName = site.name;
     }
 
@@ -766,7 +785,7 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
           pipeline: [
             {
               $match: {
-                $expr: { $eq: ["$userType", UserType.SITE_SUPERVISOR] },
+                $expr: { $eq: ["$userType", UserType.SITE_MANAGEMENT] },
               },
             },
             {
@@ -973,7 +992,7 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
           pipeline: [
             {
               $match: {
-                $expr: { $eq: ["$userType", UserType.SITE_SUPERVISOR] },
+                $expr: { $eq: ["$userType", UserType.SITE_MANAGEMENT] },
               },
             },
             {

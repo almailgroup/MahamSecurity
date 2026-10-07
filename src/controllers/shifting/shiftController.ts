@@ -19,6 +19,7 @@ import { UserType } from "../../utils/enum";
 import { UserPayload } from "../../utils/interface/user";
 import { Scheduling } from "../../models/schedulingModel";
 import { recalculateGrossMinutesIfShiftNotStarted } from "../../utils/helper/dailyAttendanceHelper";
+import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 
 // Create Shifting
 async function createShifting(req: Request, res: Response) {
@@ -31,7 +32,7 @@ async function createShifting(req: Request, res: Response) {
     const shiftName = rawShiftName?.trim();
 
     // DB Existence Checks for site
-    const site = await findActiveUserByCompany(siteId, companyId, UserType.SITE_SUPERVISOR);
+    const site = await findActiveUserByCompany(siteId, companyId, UserType.SITE_MANAGEMENT);
     if (!site) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
 
     // Conflict check: same site, overlapping shift time
@@ -80,8 +81,12 @@ async function getAllShifts(req: Request, res: Response) {
       isDeleted: 0,
     };
 
-    if (userType === UserType.SITE_SUPERVISOR) {
+    if (userType === UserType.SITE_MANAGEMENT) {
       matchStage.siteId = new Types.ObjectId(String(loginUserId));
+    } else if (userType === UserType.SITE_SUPERVISOR) {
+      matchStage.siteId = {
+        $in: await getSiteSupervisorAssignedSiteIds(loginUserId, companyId),
+      };
     } else if (siteId && Types.ObjectId.isValid(siteId)) {
       matchStage.siteId = new Types.ObjectId(siteId);
     }

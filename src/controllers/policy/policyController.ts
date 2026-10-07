@@ -489,8 +489,12 @@ export const getPolicyList = async (req: Request, res: Response) => {
           { companyId: new Types.ObjectId(userId.toString()) },
         ];
 
-      } else if (userType === UserType.GUARD || userType === UserType.SITE_SUPERVISOR) {
-        // Guard / Sites — match their targetType, admin-created (null) or same company
+      } else if (
+        userType === UserType.GUARD ||
+        userType === UserType.SITE_SUPERVISOR ||
+        userType === UserType.SITE_MANAGEMENT
+      ) {
+        // Employee / site supervisor / site management — match their targetType
         query.targetType = userType;
         query.$or = [
           { createdByType: { $in: [UserType.ADMIN, UserType.SUB_ADMIN] }, companyId: null },
@@ -567,7 +571,9 @@ export const getPolicyList = async (req: Request, res: Response) => {
       ...item,
       document: docsByPolicyId[item._id.toString()] || [],
       roleCodes:
-        item.targetType === UserType.GUARD || item.targetType === UserType.SITE_SUPERVISOR
+        item.targetType === UserType.GUARD ||
+        item.targetType === UserType.SITE_SUPERVISOR ||
+        item.targetType === UserType.SITE_MANAGEMENT
           ? []
           : (item.roleCodes || []).map((code: string) => roleCodeMap[code] || code),
     }));

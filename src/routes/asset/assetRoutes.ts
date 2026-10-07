@@ -25,6 +25,11 @@ import {
 
 const companySupervisor = [UserType.COMPANY, UserType.COMPANY_ROLE];
 const companySupervisorSite = [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR];
+/** List / detail / category read — site management is view-only */
+const companySupervisorSiteRead = [
+  ...companySupervisorSite,
+  UserType.SITE_MANAGEMENT,
+];
 
 const assetRoutesArray: RouteProps[] = [
   {
@@ -42,7 +47,7 @@ const assetRoutesArray: RouteProps[] = [
     path: "/categories",
     handler: getAssetCategories,
     middleware: [
-      JwtAuth(companySupervisorSite),
+      JwtAuth(companySupervisorSiteRead),
       checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["asset_category_list", "asset_list", "asset_add"] }, true),
     ],
   },
@@ -80,7 +85,7 @@ const assetRoutesArray: RouteProps[] = [
     path: "/",
     handler: getAssets,
     middleware: [
-      JwtAuth(companySupervisorSite),
+      JwtAuth(companySupervisorSiteRead),
       checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["asset_list"] }),
     ],
   },
@@ -119,7 +124,7 @@ const assetRoutesArray: RouteProps[] = [
     path: "/:id",
     handler: getAssetById,
     middleware: [
-      JwtAuth(companySupervisorSite),
+      JwtAuth(companySupervisorSiteRead),
       checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["asset_view"] }),
     ],
   },

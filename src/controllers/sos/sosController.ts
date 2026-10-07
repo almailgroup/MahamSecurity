@@ -105,10 +105,10 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
           },
         },
       ]),
-      // Find sites
+      // Find sites (site management portal logins)
       User.find({
         companyId: senderGuard.companyId,
-        userType: UserType.SITE_SUPERVISOR,
+        userType: UserType.SITE_MANAGEMENT,
         isDeleted: 0,
       }).select("_id name email userType"),
       // Find supervisors
@@ -238,7 +238,10 @@ export const sosHistoryList = async (req: Request, res: Response) => {
     let matchCondition: any = {};
     if (userType === UserType.COMPANY) {
       matchCondition.companyId = userId;
-    } else if (userType === UserType.SITE_SUPERVISOR) {
+    } else if (
+      userType === UserType.SITE_MANAGEMENT ||
+      userType === UserType.SITE_SUPERVISOR
+    ) {
       matchCondition.siteId = userId;
     } else if (userType === UserType.COMPANY_ROLE) {
       matchCondition.companyId = companyId;
@@ -473,6 +476,12 @@ export const addSosResponse = async (req: Request, res: Response) => {
     if (sosEntry.companyId?.toString() !== userCompanyId?.toString()) {
       return throwError("error.unauthorized", StatusCodes.FORBIDDEN);
     }
+    if (
+      (userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR) &&
+      sosEntry.siteId?.toString() !== senderId?.toString()
+    ) {
+      return throwError("error.unauthorized", StatusCodes.FORBIDDEN);
+    }
     sosEntry.responses.push({
       userId: senderId as any,
       message,
@@ -539,7 +548,10 @@ export const getSosDetails = async (req: Request, res: Response) => {
     let matchCondition: any = { _id: new mongoose.Types.ObjectId(sosId) };
     if (userType === UserType.COMPANY) {
       matchCondition.companyId = userId;
-    } else if (userType === UserType.SITE_SUPERVISOR) {
+    } else if (
+      userType === UserType.SITE_MANAGEMENT ||
+      userType === UserType.SITE_SUPERVISOR
+    ) {
       matchCondition.siteId = userId;
     } else if (userType === UserType.COMPANY_ROLE) {
       matchCondition.companyId = companyId;
@@ -765,7 +777,10 @@ export const exportSosHistory = async (req: Request, res: Response) => {
     let matchCondition: any = { isDeleted: 0 };
     if (userType === UserType.COMPANY) {
       matchCondition.companyId = userId;
-    } else if (userType === UserType.SITE_SUPERVISOR) {
+    } else if (
+      userType === UserType.SITE_MANAGEMENT ||
+      userType === UserType.SITE_SUPERVISOR
+    ) {
       matchCondition.siteId = userId;
     } else if (userType === UserType.COMPANY_ROLE) {
       matchCondition.companyId = companyId;
@@ -897,6 +912,7 @@ export const exportSosHistory = async (req: Request, res: Response) => {
         case UserType.COMPANY: return t("roles.company") || "Company";
         case UserType.COMPANY_ROLE: return t("roles.COMPANY_ROLE") || "Supervisor";
         case UserType.GUARD: return t("roles.guard") || "Guard";
+        case UserType.SITE_MANAGEMENT:
         case UserType.SITE_SUPERVISOR: return t("roles.site") || "Site";
         default: return "-";
       }

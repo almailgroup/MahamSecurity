@@ -14,8 +14,13 @@ const documentSchema = z.object({
   thumbnail:   z.string().optional().default(""),
 });
 
-// targetType accepts UserType numbers: 3 (Company), 5 (Guard), 8 (Site)
-const validTargetTypes = [UserType.COMPANY, UserType.GUARD, UserType.SITE_SUPERVISOR] as const;
+// targetType: 3 Company, 5 Employee, 6 Site Management, 8 Site Supervisor
+const validTargetTypes = [
+  UserType.COMPANY,
+  UserType.GUARD,
+  UserType.SITE_MANAGEMENT,
+  UserType.SITE_SUPERVISOR,
+] as const;
 
 const parseBoolean = (val: unknown): boolean => {
   if (val === true || val === 1 || val === "1" || val === "true") return true;
