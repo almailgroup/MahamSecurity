@@ -32,7 +32,7 @@ export function resolveCompanyIdForDetailLink(
 type EntityDetailLinkProps = {
     name?: string | null;
     entityId?: string | null;
-    kind: "guard" | "site";
+    kind: "guard" | "site" | "siteSupervisor";
     lng: string;
     webUser: string;
     companyId?: string;
@@ -40,8 +40,14 @@ type EntityDetailLinkProps = {
     fallback?: string;
 };
 
+const ENTITY_VIEW_PATH: Record<EntityDetailLinkProps["kind"], string> = {
+    guard: "guard",
+    site: "site",
+    siteSupervisor: "site-supervisor",
+};
+
 /**
- * Truncated name that opens guard/site detail in the same page when an id is available.
+ * Truncated name that opens guard/site/site-supervisor detail when an id is available.
  */
 export function EntityDetailLink({
     name,
@@ -57,7 +63,7 @@ export function EntityDetailLink({
     const id = resolveEntityId(entityId);
     const href =
         id && webUser && label && label !== "-" && label !== "—"
-            ? `/${lng}/${webUser}/${kind === "guard" ? "guard" : "site"}/view?id=${id}${
+            ? `/${lng}/${webUser}/${ENTITY_VIEW_PATH[kind]}/view?id=${id}${
                   companyId ? `&companyId=${companyId}` : ""
               }`
             : null;

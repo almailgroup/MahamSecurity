@@ -354,7 +354,9 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
             header: t("task.actions"),
             cell: ({ row }) => {
                 const data: any = row.original;
-                const isAssignee = Number(adminData?.userType) === UserType.SITE_MANAGEMENT && Number(data.userType) === UserType.SITE_MANAGEMENT;
+                const isAssignee =
+                    Number(adminData?.userType) === UserType.SITE_SUPERVISOR &&
+                    Number(data.userType) === UserType.SITE_SUPERVISOR;
                 const isIncomplete = isTaskIncompleteDisplay(data, adminData?.userType);
                 const showPenalty = canAddPenaltyOnIncomplete(data, adminData?.userType);
                 const showAddTask = canAddTaskOnIncomplete(data, adminData?.userType);

@@ -682,7 +682,7 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                         const taskUserType = Number(task?.userType ?? task?.task?.userType);
                         setAddTaskPrefill({
                             userType: taskUserType,
-                            guard: taskUserType === UserType.SITE_MANAGEMENT ? (task?.site || task?.guard) : task?.guard,
+                            guard: taskUserType === UserType.SITE_SUPERVISOR ? (task?.site || task?.guard) : task?.guard,
                             title: "",
                         });
                         setAddTaskModal(true);

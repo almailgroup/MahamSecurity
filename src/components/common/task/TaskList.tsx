@@ -361,16 +361,18 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
         // },
         {
             accessorKey: "guard.name",
-            header: (adminData?.userType === UserType.COMPANY || adminData?.userType === UserType.SUB_ADMIN) ? (t("task.employee_or_site") || "Employee / Site") : t("task.guard_name"),
+            header: [UserType.COMPANY, UserType.SUB_ADMIN, UserType.SITE_MANAGEMENT].includes(adminData?.userType)
+                ? (t("task.employee_or_site") || "Employee / Site Supervisor")
+                : t("task.guard_name"),
             cell: ({ row }) => {
                 const data: any = row.original;
                 const guardStatus = data.guard?.isActive; // Get site status from nested site object
-                const isSiteAssignee = Number(data.userType) === UserType.SITE_MANAGEMENT;
+                const isSiteSupervisorAssignee = Number(data.userType) === UserType.SITE_SUPERVISOR;
 
                 return (
                     <div className="flex min-w-0 flex-col items-start gap-1">
                         <EntityDetailLink
-                            kind={isSiteAssignee ? "site" : "guard"}
+                            kind={isSiteSupervisorAssignee ? "siteSupervisor" : "guard"}
                             name={data.guard?.name || data.name}
                             entityId={
                                 resolveEntityId(data.guardId) ||
@@ -397,7 +399,13 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
             header: t("task.assignee_type") || "Assignee Type",
             cell: ({ row }) => {
                 const userType = Number(row.original.userType);
-                return <div>{userType === UserType.SITE_MANAGEMENT ? t("task.site") : t("task.guard")}</div>;
+                return (
+                    <div>
+                        {userType === UserType.SITE_SUPERVISOR
+                            ? t("site.site_supervisor")
+                            : t("task.guard")}
+                    </div>
+                );
             }
         },
         {
@@ -631,26 +639,26 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
                 loadingComponent={<Loading />}
                 headerFilters={
                     <>
-                        {adminData?.userType !== UserType.SITE_MANAGEMENT && (
-                            <Select
-                                value={filterUserType}
-                                onValueChange={(value) => {
-                                    setFilterUserType(value === "all" ? "" : value.trim());
-                                    setCurrentPage(1);
-                                }}
-                            >
-                                <SelectTrigger className="input-class text-muted w-[160px]">
-                                    <SelectValue placeholder={t("task.select_task_for")} />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectGroup>
-                                        <SelectItem value="all">{t("common.all")}</SelectItem>
-                                        <SelectItem value={String(UserType.SITE_MANAGEMENT)}>{t("task.site_task")}</SelectItem>
-                                        <SelectItem value={String(UserType.GUARD)}>{t("task.employee_task")}</SelectItem>
-                                    </SelectGroup>
-                                </SelectContent>
-                            </Select>
-                        )}
+                        <Select
+                            value={filterUserType}
+                            onValueChange={(value) => {
+                                setFilterUserType(value === "all" ? "" : value.trim());
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted w-[160px]">
+                                <SelectValue placeholder={t("task.select_task_for")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectItem value="all">{t("common.all")}</SelectItem>
+                                    <SelectItem value={String(UserType.SITE_SUPERVISOR)}>
+                                        {t("site.site_supervisor")}
+                                    </SelectItem>
+                                    <SelectItem value={String(UserType.GUARD)}>{t("task.employee_task")}</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
 
                         {adminData?.userType !== UserType.SITE_MANAGEMENT && (
                             <Select

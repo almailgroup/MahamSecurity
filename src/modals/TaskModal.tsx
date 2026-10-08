@@ -27,7 +27,7 @@ import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCount
 import { taskAddValidationSchema } from "@/validation/validations";
 import "react-quill/dist/quill.snow.css";
 import { getGuardList } from "@/actions/authAction";
-import { sitesList } from "@/actions/siteAction";
+import { siteSupervisorList } from "@/actions/siteSupervisorAction";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import moment from "moment-timezone";
 import Image from "next/image";
@@ -174,7 +174,6 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
    const [currentPage, setCurrentPage] = useState(1);
    const [limit, setLimit] = useState(10);
    const [hasMoreData, setHasMoreData] = useState(true);
-   const [listSiteData, setListSiteData] = useState<any>([]);
    const [imagePreviewModal, setImagePreviewModal] = useState(false);
    const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
    const [isDescExpanded, setIsDescExpanded] = useState(false);
@@ -267,7 +266,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
          taskId: editData?._id ?? "",
          userType: editData?.userType ? editData.userType.toString() : String(UserType.GUARD),
          guardId: editData?.userType === UserType.GUARD ? (editData?.guard?._id ?? "") : "",
-         siteId: editData?.userType === UserType.SITE_MANAGEMENT ? (editData?.guard?._id ?? "") : "",
+         siteId: editData?.userType === UserType.SITE_SUPERVISOR ? (editData?.guard?._id ?? editData?.siteId ?? "") : "",
          scheduleId: editData?.scheduleId ?? "",
          startDate: editData?.startDate ? formatDateInTimezone(editData.startDate, companyTimezone, "YYYY-MM-DD") : "",
          title: editData?.title ?? "",
@@ -322,7 +321,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
          if (values.userType === String(UserType.GUARD)) {
             if (values.guardId) payload.guardId = values.guardId;
             delete payload.siteId;
-         } else if (values.userType === String(UserType.SITE_MANAGEMENT)) {
+         } else if (values.userType === String(UserType.SITE_SUPERVISOR)) {
             if (values.siteId) payload.siteId = values.siteId;
             delete payload.guardId;
             delete payload.scheduleId;
@@ -363,11 +362,11 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
       submitCount,
    } = formik;
 
-   const { data: siteData, isFetching: siteFetching } = useQuery(
-      ["sites-list"],
+   const { data: siteSupervisorData, isFetching: siteSupervisorFetching } = useQuery(
+      ["site-supervisor-list-task"],
       async () => {
-         const response = await sitesList({ isActive: "1", isPermission: true });
-         return response?.data;
+         const response = await siteSupervisorList({ isActive: "1", page: 1, limit: 500 });
+         return response?.data || [];
       },
       {
          enabled: true,
@@ -578,7 +577,6 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
       resetForm();
       setBtnLoading(false);
       setCurrentPage(1);
-      setListSiteData([]);
       setSearchText("");
       setHasMoreData(true);
    };
@@ -837,17 +835,21 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
                                  {t("task.assignee_type")}
                               </span>
                               <span className="text-[14px] font-medium text-foreground break-words">
-                                 {values.userType === String(UserType.SITE_MANAGEMENT) ? t("task.site") : t("task.employee")}
+                                 {values.userType === String(UserType.SITE_SUPERVISOR)
+                                    ? t("site.site_supervisor")
+                                    : t("task.employee")}
                               </span>
                            </div>
 
                            {/* Assignee */}
                            <div>
                               <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
-                                 {values.userType === String(UserType.SITE_MANAGEMENT) ? t("task.site") : t("task.guard")}
+                                 {values.userType === String(UserType.SITE_SUPERVISOR)
+                                    ? t("site.site_supervisor")
+                                    : t("task.guard")}
                               </span>
                               <span className="text-[14px] font-medium text-foreground break-words">
-                                 {values.userType === String(UserType.SITE_MANAGEMENT)
+                                 {values.userType === String(UserType.SITE_SUPERVISOR)
                                     ? (editData?.guard?.name || "N/A")
                                     : getGuardName()}
                               </span>
@@ -1072,46 +1074,48 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
 
                               {/* Assignee Type and Assignee */}
                               <div className="grid md:grid-cols-2 grid-cols-1 gap-4">
-                                 {adminData?.userType !== UserType.SITE_MANAGEMENT && (
-                                    <div>
-                                       <label htmlFor="userType" className="block text-sm font-medium mb-2">
-                                          {t("task.assignee_type")}
-                                          <span className="text-red-600">*</span>
-                                       </label>
-                                       <Select
-                                          value={values.userType}
-                                          onValueChange={(value) => {
-                                             setValues({
-                                                ...values,
-                                                userType: value,
-                                                guardId: "",
-                                                siteId: "",
-                                                scheduleId: "",
-                                             });
-                                             const shouldTouch = submitCount > 0;
-                                             setFieldTouched("guardId", shouldTouch);
-                                             setFieldTouched("siteId", shouldTouch);
-                                             setFieldTouched("scheduleId", shouldTouch);
-                                          }}
-                                          disabled={isAssigneeLocked}
-                                       >
-                                          <SelectTrigger className="input-class h-10 text-sm">
-                                             <SelectValue placeholder={t("task.assignee_type")} />
-                                          </SelectTrigger>
-                                          <SelectContent>
-                                             <SelectItem value={String(UserType.GUARD)}>{t("task.employee")}</SelectItem>
-                                             <SelectItem value={String(UserType.SITE_MANAGEMENT)}>{t("task.site")}</SelectItem>
-                                          </SelectContent>
-                                       </Select>
-                                    </div>
-                                 )}
-
-                                 <div className={adminData?.userType === UserType.SITE_MANAGEMENT ? "md:col-span-2" : ""}>
-                                    <label htmlFor={values.userType?.toString() === String(UserType.SITE_MANAGEMENT) ? "siteId" : "guardId"} className="block text-sm font-medium mb-2">
-                                       {values.userType?.toString() === String(UserType.SITE_MANAGEMENT) ? t("task.site") : t("task.guard")}
+                                 <div>
+                                    <label htmlFor="userType" className="block text-sm font-medium mb-2">
+                                       {t("task.assignee_type")}
                                        <span className="text-red-600">*</span>
                                     </label>
-                                    {values.userType?.toString() === String(UserType.SITE_MANAGEMENT) ? (
+                                    <Select
+                                       value={values.userType}
+                                       onValueChange={(value) => {
+                                          setValues({
+                                             ...values,
+                                             userType: value,
+                                             guardId: "",
+                                             siteId: "",
+                                             scheduleId: "",
+                                          });
+                                          const shouldTouch = submitCount > 0;
+                                          setFieldTouched("guardId", shouldTouch);
+                                          setFieldTouched("siteId", shouldTouch);
+                                          setFieldTouched("scheduleId", shouldTouch);
+                                       }}
+                                       disabled={isAssigneeLocked}
+                                    >
+                                       <SelectTrigger className="input-class h-10 text-sm">
+                                          <SelectValue placeholder={t("task.assignee_type")} />
+                                       </SelectTrigger>
+                                       <SelectContent>
+                                          <SelectItem value={String(UserType.GUARD)}>{t("task.employee")}</SelectItem>
+                                          <SelectItem value={String(UserType.SITE_SUPERVISOR)}>
+                                             {t("site.site_supervisor")}
+                                          </SelectItem>
+                                       </SelectContent>
+                                    </Select>
+                                 </div>
+
+                                 <div>
+                                    <label htmlFor={values.userType?.toString() === String(UserType.SITE_SUPERVISOR) ? "siteId" : "guardId"} className="block text-sm font-medium mb-2">
+                                       {values.userType?.toString() === String(UserType.SITE_SUPERVISOR)
+                                          ? t("site.site_supervisor")
+                                          : t("task.guard")}
+                                       <span className="text-red-600">*</span>
+                                    </label>
+                                    {values.userType?.toString() === String(UserType.SITE_SUPERVISOR) ? (
                                        <>
                                           <Select
                                              value={values.siteId || ""}
@@ -1122,16 +1126,16 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
                                                 });
                                                 setTimeout(() => setFieldTouched("siteId", true), 0);
                                              }}
-                                             disabled={isAssigneeLocked || siteFetching}
+                                             disabled={isAssigneeLocked || siteSupervisorFetching}
                                           >
                                              <SelectTrigger className="input-class h-10 text-sm">
-                                                <SelectValue placeholder={t("task.select_site")} />
+                                                <SelectValue placeholder={t("task.select_site_supervisor") || t("site.select_supervisor")} />
                                              </SelectTrigger>
-                                             <SelectContent showSearch={true} searchPlaceholder={t("task.select_site")}>
+                                             <SelectContent showSearch={true} searchPlaceholder={t("task.select_site_supervisor") || t("site.select_supervisor")}>
                                                 <SelectGroup>
-                                                   {(siteData || []).map((site: any) => (
-                                                      <SelectItem key={site._id} value={site._id}>
-                                                         {site.name}
+                                                   {(siteSupervisorData || []).map((supervisor: any) => (
+                                                      <SelectItem key={supervisor._id} value={supervisor._id}>
+                                                         <EmployeeSelectOption name={supervisor.name} email={supervisor.email} />
                                                       </SelectItem>
                                                    ))}
                                                 </SelectGroup>

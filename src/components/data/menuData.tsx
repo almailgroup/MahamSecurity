@@ -1849,25 +1849,15 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "",
+              href: `${webUser}/task`,
               label: t("task.task"),
-              active: pathname.includes("/task-detail") || pathname.includes("/guard-task") || pathname.includes("/task"),
+              active:
+                pathname.includes("/task-detail") ||
+                pathname.includes("/guard-task") ||
+                pathname.includes("/task"),
               icon: <TaskIcon className="size-5" />,
               badgeCount: pendingTasksMenuCount,
-              submenus: [
-                {
-                  href: `/${lng}/${webUser}/guard-task`,
-                  label: t("task.site_task") || "Site Task",
-                  active: pathname.includes("/guard-task"),
-                  badgeCount: pendingSiteTasks,
-                },
-                {
-                  href: `/${lng}/${webUser}/task?userType=5`,
-                  label: t("task.employee_task") || "Employee Task",
-                  active: (pathname.includes("/task") && searchParams?.get("userType") === "5") || pathname.includes("/task-details"),
-                  badgeCount: pendingEmployeeTasks,
-                },
-              ],
+              submenus: [],
             },
           ],
         },

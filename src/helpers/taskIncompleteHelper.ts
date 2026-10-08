@@ -128,14 +128,6 @@ export function canAddTaskOnIncomplete(
   viewerUserType?: number | null
 ): boolean {
   if (!isTaskIncompleteDisplay(task, viewerUserType)) return false;
-  const taskUserType = Number(task?.userType ?? task?.task?.userType);
-  if (taskUserType === UserType.SITE_MANAGEMENT) {
-    return (
-      viewerUserType === UserType.COMPANY ||
-      viewerUserType === UserType.COMPANY_ROLE ||
-      viewerUserType === UserType.SUB_ADMIN
-    );
-  }
   return (
     viewerUserType === UserType.COMPANY ||
     viewerUserType === UserType.COMPANY_ROLE ||
