@@ -16,7 +16,11 @@ import {
 import { Scheduling } from "../../models/schedulingModel";
 import moment from "moment";
 
-export const GUARD_SITE_USER_TYPES = [UserType.GUARD, UserType.SITE_SUPERVISOR];
+export const GUARD_SITE_USER_TYPES = [
+    UserType.GUARD,
+    UserType.SITE_MANAGEMENT,
+    UserType.SITE_SUPERVISOR,
+];
 export const COMPANY_ADMIN_TICKET_USER_TYPES = [UserType.COMPANY, UserType.COMPANY_ROLE];
 
 export const isGuardOrSiteTicket = (userType: number) =>

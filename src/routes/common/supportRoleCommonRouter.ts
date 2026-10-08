@@ -16,6 +16,7 @@ const supportRoleCommonRoutesArray: RouteProps[] = [
                 UserType.COMPANY,
                 UserType.COMPANY_ROLE,
                 UserType.GUARD,
+                UserType.SITE_MANAGEMENT,
                 UserType.SITE_SUPERVISOR,
             ]),
         ],

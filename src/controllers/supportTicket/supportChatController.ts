@@ -185,7 +185,18 @@ async function buildTicketSearchQuery(req: Request, userType: UserType, userId: 
 
         searchQuery.userId = { $in: [...companyUserIds, new mongoose.Types.ObjectId(companyId)] };
         searchQuery.userType = {
-            $in: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR, UserType.GUARD],
+            $in: [
+                UserType.COMPANY,
+                UserType.COMPANY_ROLE,
+                UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
+                UserType.GUARD,
+            ],
+        };
+    } else if ([UserType.SITE_MANAGEMENT].includes(userType)) {
+        searchQuery = {
+            userId: new mongoose.Types.ObjectId(userId),
+            userType: UserType.SITE_MANAGEMENT,
         };
     } else if ([UserType.SITE_SUPERVISOR].includes(userType)) {
         const baseConditions = {
@@ -615,7 +626,11 @@ async function sendMessage(req: Request, res: Response) {
         const isAdminResponse = [UserType.ADMIN, UserType.SUB_ADMIN].includes(userType);
         const isCompanyResponse = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType);
         const isCompanyTicket = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(findTicket.userType);
-        const isLowerLevelTicket = [UserType.GUARD, UserType.SITE_SUPERVISOR].includes(findTicket.userType);
+        const isLowerLevelTicket = [
+            UserType.GUARD,
+            UserType.SITE_MANAGEMENT,
+            UserType.SITE_SUPERVISOR,
+        ].includes(findTicket.userType);
 
         if (userType === UserType.ADMIN && isCompanyAdminTicket(findTicket.userType)) {
             if (!canAdminInteractWithCompanyTicket(findTicket)) {
@@ -964,7 +979,11 @@ export async function getSupportNotificationRecipients(
         recipients.push(...admins.map((a) => ({ id: a._id.toString(), type: UserType.ADMIN })));
     }
 
-    if (userType === UserType.GUARD || userType === UserType.SITE_SUPERVISOR) {
+    if (
+        userType === UserType.GUARD ||
+        userType === UserType.SITE_MANAGEMENT ||
+        userType === UserType.SITE_SUPERVISOR
+    ) {
         const [companies, supervisors] = await Promise.all([
             User.find({ _id: companyId, isActive: 1, isDeleted: 0 }, "_id"),
             User.find(
@@ -1048,15 +1067,12 @@ export async function getSupportMessageRecipients(
 
     if (
         [UserType.COMPANY, UserType.COMPANY_ROLE].includes(senderType) &&
-        [UserType.GUARD, UserType.SITE_SUPERVISOR].includes(ticketUserType)
+        isGuardOrSiteTicket(ticketUserType)
     ) {
         recipients.push({ id: ticketUserId, type: ticketUserType });
     }
 
-    if (
-        [UserType.GUARD, UserType.SITE_SUPERVISOR].includes(senderType) &&
-        [UserType.GUARD, UserType.SITE_SUPERVISOR].includes(ticketUserType)
-    ) {
+    if (isGuardOrSiteTicket(senderType) && isGuardOrSiteTicket(ticketUserType)) {
         const ticketUser = await User.findOne({ _id: ticketUserId }, "companyId");
         const companyId = ticketUser?.companyId.toString();
 
@@ -1108,7 +1124,10 @@ async function approveTicket(req: Request, res: Response) {
         let assignmentRecipients: { id: string; type: number }[] = [];
         const defaultRoleId = findTicket.assignToRoleId?.toString();
 
-        if (findTicket.userType === UserType.SITE_SUPERVISOR) {
+        if (
+            findTicket.userType === UserType.SITE_SUPERVISOR ||
+            findTicket.userType === UserType.SITE_MANAGEMENT
+        ) {
             const resolvedRoleId = assignToRoleId || defaultRoleId;
             if (!resolvedRoleId || !mongoose.Types.ObjectId.isValid(resolvedRoleId)) {
                 return throwError("support.assign_role_required", StatusCodes.BAD_REQUEST);

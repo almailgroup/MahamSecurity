@@ -78,6 +78,8 @@ export type DashboardAttendanceCounts = {
   pendingSiteComplaints: number;
   pendingEmployeeSupportTickets: number;
   pendingSiteSupportTickets: number;
+  pendingSiteManagementSupportTickets: number;
+  pendingSiteSupervisorSupportTickets: number;
   pendingAdminSupportTickets: number;
   pendingPenalties: number;
   pendingMissedSelfieActions: number;
@@ -604,8 +606,14 @@ const countPendingSupportTickets = async (
   userType: number,
   userId: unknown,
   roleId?: unknown
-): Promise<{ admin: number; employee: number; site: number }> => {
-  const empty = { admin: 0, employee: 0, site: 0 };
+): Promise<{
+  admin: number;
+  employee: number;
+  site: number;
+  siteManagement: number;
+  siteSupervisor: number;
+}> => {
+  const empty = { admin: 0, employee: 0, site: 0, siteManagement: 0, siteSupervisor: 0 };
   const openTicketMatch: Record<string, unknown> = {
     isDeleted: 0,
     status: { $ne: SupportTicketStatus.CLOSE },
@@ -621,17 +629,31 @@ const countPendingSupportTickets = async (
       ...extraMatch,
     });
 
-  if (isSiteDashboardUser(userType)) {
+  if (userType === UserType.SITE_MANAGEMENT) {
+    const siteManagement = await SupportTicket.countDocuments({
+      ...openTicketMatch,
+      userId: new mongoose.Types.ObjectId(String(userId)),
+      userType: UserType.SITE_MANAGEMENT,
+    });
+    return { ...empty, site: siteManagement, siteManagement };
+  }
+
+  if (userType === UserType.SITE_SUPERVISOR) {
     const assignedMatch = {
       assignToSiteId: new mongoose.Types.ObjectId(String(userId)),
       assignType: SupportTicketAssignType.SITE,
       reviewStatus: { $in: POST_APPROVAL_REVIEW_STATUSES },
     };
-    const [employee, site] = await Promise.all([
+    const [employee, siteSupervisor] = await Promise.all([
       countByTicketUserType(UserType.GUARD, assignedMatch),
       countByTicketUserType(UserType.SITE_SUPERVISOR, assignedMatch),
     ]);
-    return { ...empty, employee, site };
+    return {
+      ...empty,
+      employee,
+      site: siteSupervisor,
+      siteSupervisor,
+    };
   }
 
   // Platform admin sees company-created tickets awaiting action.
@@ -658,11 +680,18 @@ const countPendingSupportTickets = async (
       },
       reviewStatus: SupportTicketReviewStatus.PENDING_REVIEW,
     };
-    const [employee, site] = await Promise.all([
+    const [employee, siteManagement, siteSupervisor] = await Promise.all([
       countByTicketUserType(UserType.GUARD, companyReviewMatch),
+      countByTicketUserType(UserType.SITE_MANAGEMENT, companyReviewMatch),
       countByTicketUserType(UserType.SITE_SUPERVISOR, companyReviewMatch),
     ]);
-    return { ...empty, employee, site };
+    return {
+      ...empty,
+      employee,
+      siteManagement,
+      siteSupervisor,
+      site: siteManagement + siteSupervisor,
+    };
   }
 
   if (userType === UserType.COMPANY_ROLE) {
@@ -683,11 +712,18 @@ const countPendingSupportTickets = async (
       new mongoose.Types.ObjectId(String(userId)),
       isCeo
     );
-    const [employee, site] = await Promise.all([
+    const [employee, siteManagement, siteSupervisor] = await Promise.all([
       countByTicketUserType(UserType.GUARD, accessFilter),
+      countByTicketUserType(UserType.SITE_MANAGEMENT, accessFilter),
       countByTicketUserType(UserType.SITE_SUPERVISOR, accessFilter),
     ]);
-    return { ...empty, employee, site };
+    return {
+      ...empty,
+      employee,
+      siteManagement,
+      siteSupervisor,
+      site: siteManagement + siteSupervisor,
+    };
   }
 
   return empty;
@@ -748,6 +784,8 @@ export const buildDashboardAttendanceSummary = async (
     pendingSiteComplaints: pendingComplaintCounts.site,
     pendingEmployeeSupportTickets: pendingSupportTicketCounts.employee,
     pendingSiteSupportTickets: pendingSupportTicketCounts.site,
+    pendingSiteManagementSupportTickets: pendingSupportTicketCounts.siteManagement,
+    pendingSiteSupervisorSupportTickets: pendingSupportTicketCounts.siteSupervisor,
     pendingAdminSupportTickets: pendingSupportTicketCounts.admin,
     pendingPenalties,
     pendingMissedSelfieActions,
@@ -988,6 +1026,8 @@ export const buildDashboardAttendanceSummary = async (
     pendingSiteComplaints: pendingComplaintCounts.site,
     pendingEmployeeSupportTickets: pendingSupportTicketCounts.employee,
     pendingSiteSupportTickets: pendingSupportTicketCounts.site,
+    pendingSiteManagementSupportTickets: pendingSupportTicketCounts.siteManagement,
+    pendingSiteSupervisorSupportTickets: pendingSupportTicketCounts.siteSupervisor,
     pendingAdminSupportTickets: pendingSupportTicketCounts.admin,
     pendingPenalties,
     pendingMissedSelfieActions,

@@ -17,7 +17,13 @@ const supportTicketRoutesArray: RouteProps[] = [
         handler: supportChatController.createTicket,
         validation: validation("createTicketValidator"),
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD, UserType.SITE_SUPERVISOR]),
+            JwtAuth([
+                UserType.COMPANY,
+                UserType.COMPANY_ROLE,
+                UserType.GUARD,
+                UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
+            ]),
         ],
     },
     {
@@ -25,7 +31,15 @@ const supportTicketRoutesArray: RouteProps[] = [
         path: "/list-ticket",
         handler: supportChatController.listOfTicket,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD, UserType.SITE_SUPERVISOR]),
+            JwtAuth([
+                UserType.ADMIN,
+                UserType.SUB_ADMIN,
+                UserType.COMPANY,
+                UserType.COMPANY_ROLE,
+                UserType.GUARD,
+                UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
+            ]),
             checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_support_ticket_list"] }),
             checkSupervisorManagedSupportTicketPermission(["supervisor_support_ticket_list"]),
         ],
@@ -35,7 +49,15 @@ const supportTicketRoutesArray: RouteProps[] = [
         path: "/ticket-details",
         handler: supportChatController.getTicketData,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD, UserType.SITE_SUPERVISOR]),
+            JwtAuth([
+                UserType.ADMIN,
+                UserType.SUB_ADMIN,
+                UserType.COMPANY,
+                UserType.COMPANY_ROLE,
+                UserType.GUARD,
+                UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
+            ]),
             checkSupervisorManagedSupportTicketPermission([
                 "supervisor_support_ticket_list",
                 "supervisor_support_ticket_view_chat",
@@ -48,7 +70,15 @@ const supportTicketRoutesArray: RouteProps[] = [
         handler: supportChatController.sendMessage,
         validation: validation("sendMessageValidator"),
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD, UserType.SITE_SUPERVISOR]),
+            JwtAuth([
+                UserType.ADMIN,
+                UserType.SUB_ADMIN,
+                UserType.COMPANY,
+                UserType.COMPANY_ROLE,
+                UserType.GUARD,
+                UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
+            ]),
             checkUserPermissionMiddleware({
                 [UserType.SUB_ADMIN]: ["admin_support_ticket_list", "admin_support_ticket_view_chat", "admin_support_ticket_send_message"],
             }),
@@ -64,7 +94,15 @@ const supportTicketRoutesArray: RouteProps[] = [
         path: "/chat-list",
         handler: supportChatController.chatListMessages,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD, UserType.SITE_SUPERVISOR]),
+            JwtAuth([
+                UserType.ADMIN,
+                UserType.SUB_ADMIN,
+                UserType.COMPANY,
+                UserType.COMPANY_ROLE,
+                UserType.GUARD,
+                UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
+            ]),
             checkUserPermissionMiddleware({
                 [UserType.SUB_ADMIN]: ["admin_support_ticket_list", "admin_support_ticket_view_chat"],
             }),
@@ -79,7 +117,12 @@ const supportTicketRoutesArray: RouteProps[] = [
         path: "/close-ticket",
         handler: supportChatController.closeTicket,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD, UserType.SITE_SUPERVISOR]),
+            JwtAuth([
+                UserType.ADMIN,
+                UserType.SUB_ADMIN,
+                UserType.COMPANY,
+                UserType.COMPANY_ROLE
+            ]),
             checkUserPermissionMiddleware({
                 [UserType.SUB_ADMIN]: ["admin_support_ticket_list", "admin_support_ticket_view_chat", "admin_support_ticket_close"],
             }),
@@ -118,6 +161,7 @@ const supportTicketRoutesArray: RouteProps[] = [
                 UserType.COMPANY,
                 UserType.COMPANY_ROLE,
                 UserType.GUARD,
+                UserType.SITE_MANAGEMENT,
                 UserType.SITE_SUPERVISOR,
             ]),
             checkUserPermissionMiddleware({
