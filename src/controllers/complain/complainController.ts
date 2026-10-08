@@ -90,6 +90,9 @@ const buildComplainListMatch = async (req: Request) => {
 
     if (userType === UserType.GUARD) {
         matchStage.userId = new mongoose.Types.ObjectId(userId);
+    } else if (userType === UserType.SITE_MANAGEMENT) {
+        matchStage.userId = new mongoose.Types.ObjectId(userId);
+        matchStage.complainType = ComplainType.SITE;
     } else if (userType === UserType.SITE_SUPERVISOR) {
         andConditions.push({
             $or: [
@@ -166,6 +169,31 @@ const buildComplainListMatch = async (req: Request) => {
         const parsedComplainType = Number(complainTypeParam);
         if ([ComplainType.GUARD, ComplainType.SITE].includes(parsedComplainType)) {
             matchStage.complainType = parsedComplainType;
+        }
+    }
+
+    const creatorUserTypeParam = req.query.creatorUserType as string;
+    if (
+        creatorUserTypeParam !== undefined &&
+        creatorUserTypeParam !== null &&
+        creatorUserTypeParam !== "" &&
+        !isNaN(Number(creatorUserTypeParam)) &&
+        [UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)
+    ) {
+        const creatorUserType = Number(creatorUserTypeParam);
+        if ([UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR].includes(creatorUserType)) {
+            const companyId = await getCompanyId(req);
+            const creators = await User.find({
+                companyId: new mongoose.Types.ObjectId(String(companyId)),
+                userType: creatorUserType,
+                isDeleted: 0,
+            })
+                .select("_id")
+                .lean();
+            matchStage.userId = {
+                $in: creators.map((u) => u._id),
+            };
+            matchStage.complainType = ComplainType.SITE;
         }
     }
 
@@ -479,7 +507,7 @@ export const updateComplain = async (req: Request, res: Response) => {
             return await prepareErrorResponse(req, res, "complain.Complaint_not_found", StatusCodes.NOT_FOUND);
         }
 
-        if ([UserType.SITE_SUPERVISOR, UserType.GUARD].includes(userType)) {
+        if ([UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR, UserType.GUARD].includes(userType)) {
             if (existingComplain.userId.toString() !== userId.toString()) {
                 return await prepareErrorResponse(req, res, "complain.Unauthorized_to_update_complaint", StatusCodes.FORBIDDEN);
             }
@@ -591,7 +619,7 @@ export const deleteComplain = async (req: Request, res: Response) => {
             return await prepareErrorResponse(req, res, "complain.Complaint_not_found", StatusCodes.NOT_FOUND);
         }
 
-        if (![UserType.SITE_SUPERVISOR, UserType.GUARD].includes(userType)) {
+        if (![UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR, UserType.GUARD].includes(userType)) {
             return await prepareErrorResponse(req, res, "complain.Unauthorized_to_delete_complaint", StatusCodes.FORBIDDEN);
         }
         if (existingComplain.userId.toString() !== userId.toString()) {
@@ -729,7 +757,7 @@ export const getComplainOneDetails = async (req: Request, res: Response) => {
             return await prepareErrorResponse(req, res, "complain.Complaint_not_found", StatusCodes.NOT_FOUND);
         }
 
-        if (userType === UserType.GUARD) {
+        if (userType === UserType.GUARD || userType === UserType.SITE_MANAGEMENT) {
             if (existingComplain.userId.toString() !== userId.toString()) {
                 return await prepareErrorResponse(req, res, "complain.Unauthorized_to_view_complaint", StatusCodes.FORBIDDEN);
             }

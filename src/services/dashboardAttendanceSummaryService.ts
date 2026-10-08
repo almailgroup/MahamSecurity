@@ -76,6 +76,8 @@ export type DashboardAttendanceCounts = {
   pendingProfileRequests: number;
   pendingEmployeeComplaints: number;
   pendingSiteComplaints: number;
+  pendingSiteManagementComplaints: number;
+  pendingSiteSupervisorComplaints: number;
   pendingEmployeeSupportTickets: number;
   pendingSiteSupportTickets: number;
   pendingSiteManagementSupportTickets: number;
@@ -360,8 +362,13 @@ const countPendingComplaints = async (
   userType: number,
   userId: unknown,
   roleId?: unknown
-): Promise<{ employee: number; site: number }> => {
-  const empty = { employee: 0, site: 0 };
+): Promise<{
+  employee: number;
+  site: number;
+  siteManagement: number;
+  siteSupervisor: number;
+}> => {
+  const empty = { employee: 0, site: 0, siteManagement: 0, siteSupervisor: 0 };
   const baseMatch: Record<string, unknown> = {
     isDeleted: 0,
   };
@@ -377,7 +384,30 @@ const countPendingComplaints = async (
     return count;
   };
 
-  if (isSiteDashboardUser(userType)) {
+  const countSiteComplaintsByCreatorType = async (
+    creatorType: number,
+    extraMatch: Record<string, unknown>
+  ) => {
+    const creators = await User.find({
+      companyId: new mongoose.Types.ObjectId(String(companyId)),
+      userType: creatorType,
+      isDeleted: 0,
+    })
+      .select("_id")
+      .lean();
+    if (!creators.length) return 0;
+    return countByComplainType(ComplainType.SITE, {
+      ...extraMatch,
+      userId: { $in: creators.map((u) => u._id) },
+    });
+  };
+
+  if (userType === UserType.SITE_MANAGEMENT) {
+    // Own tickets — no actionable pending badge for site management portal.
+    return empty;
+  }
+
+  if (userType === UserType.SITE_SUPERVISOR) {
     const assignedMatch = {
       assignToSiteId: new mongoose.Types.ObjectId(String(userId)),
       assignType: UserType.SITE_SUPERVISOR,
@@ -388,7 +418,7 @@ const countPendingComplaints = async (
       countByComplainType(ComplainType.GUARD, assignedMatch),
       countByComplainType(ComplainType.SITE, assignedMatch),
     ]);
-    return { employee, site };
+    return { ...empty, employee, site, siteSupervisor: site };
   }
 
   if (userType === UserType.COMPANY) {
@@ -397,11 +427,18 @@ const countPendingComplaints = async (
       reviewStatus: ComplainReviewStatus.PENDING_REVIEW,
       status: { $ne: ComplainStatus.CLOSED },
     };
-    const [employee, site] = await Promise.all([
+    const [employee, siteManagement, siteSupervisor] = await Promise.all([
       countByComplainType(ComplainType.GUARD, companyMatch),
-      countByComplainType(ComplainType.SITE, companyMatch),
+      countSiteComplaintsByCreatorType(UserType.SITE_MANAGEMENT, companyMatch),
+      countSiteComplaintsByCreatorType(UserType.SITE_SUPERVISOR, companyMatch),
     ]);
-    return { employee, site };
+    return {
+      ...empty,
+      employee,
+      siteManagement,
+      siteSupervisor,
+      site: siteManagement + siteSupervisor,
+    };
   }
 
   if (userType === UserType.COMPANY_ROLE) {
@@ -432,11 +469,18 @@ const countPendingComplaints = async (
         },
       ],
     };
-    const [employee, site] = await Promise.all([
+    const [employee, siteManagement, siteSupervisor] = await Promise.all([
       countByComplainType(ComplainType.GUARD, supervisorMatch),
-      countByComplainType(ComplainType.SITE, supervisorMatch),
+      countSiteComplaintsByCreatorType(UserType.SITE_MANAGEMENT, supervisorMatch),
+      countSiteComplaintsByCreatorType(UserType.SITE_SUPERVISOR, supervisorMatch),
     ]);
-    return { employee, site };
+    return {
+      ...empty,
+      employee,
+      siteManagement,
+      siteSupervisor,
+      site: siteManagement + siteSupervisor,
+    };
   }
 
   return empty;
@@ -782,6 +826,8 @@ export const buildDashboardAttendanceSummary = async (
     pendingProfileRequests,
     pendingEmployeeComplaints: pendingComplaintCounts.employee,
     pendingSiteComplaints: pendingComplaintCounts.site,
+    pendingSiteManagementComplaints: pendingComplaintCounts.siteManagement,
+    pendingSiteSupervisorComplaints: pendingComplaintCounts.siteSupervisor,
     pendingEmployeeSupportTickets: pendingSupportTicketCounts.employee,
     pendingSiteSupportTickets: pendingSupportTicketCounts.site,
     pendingSiteManagementSupportTickets: pendingSupportTicketCounts.siteManagement,
@@ -1024,6 +1070,8 @@ export const buildDashboardAttendanceSummary = async (
     pendingProfileRequests,
     pendingEmployeeComplaints: pendingComplaintCounts.employee,
     pendingSiteComplaints: pendingComplaintCounts.site,
+    pendingSiteManagementComplaints: pendingComplaintCounts.siteManagement,
+    pendingSiteSupervisorComplaints: pendingComplaintCounts.siteSupervisor,
     pendingEmployeeSupportTickets: pendingSupportTicketCounts.employee,
     pendingSiteSupportTickets: pendingSupportTicketCounts.site,
     pendingSiteManagementSupportTickets: pendingSupportTicketCounts.siteManagement,
