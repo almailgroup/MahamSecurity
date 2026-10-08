@@ -7,26 +7,33 @@ import { UserType } from "../../utils/enum";
 import taskController from "../../controllers/task/taskController";
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
+const companyTaskActors = [
+    UserType.COMPANY,
+    UserType.COMPANY_ROLE,
+    UserType.SITE_MANAGEMENT,
+    UserType.SITE_SUPERVISOR,
+] as const;
+
 const taskRoutesArray: RouteProps[] = [
     {
         method: "get",
         path: "/active-schedules",
         handler: taskController.getActiveSchedulesForGuard,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR])],
+        middleware: [JwtAuth([...companyTaskActors])],
     },
     {
         method: "post",
         path: "/task-add-update",
         handler: taskController.createAndUpdateTask,
         validation: validation("taskCreteAndUpdateValidator"),
-        middleware: [JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR])],
+        middleware: [JwtAuth([...companyTaskActors])],
     },
     {
         method: "get",
         path: "/get-task",
         handler: taskController.getTask,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR]),
+            JwtAuth([...companyTaskActors]),
             checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["task_main_list"] }),
         ],
     },
@@ -35,7 +42,7 @@ const taskRoutesArray: RouteProps[] = [
         path: "/get-task-details",
         handler: taskController.getTaskDetails,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR]),
+            JwtAuth([...companyTaskActors]),
             checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["task_main_list", "task_scheduled_list"] }),
         ],
     },
@@ -65,7 +72,7 @@ const taskRoutesArray: RouteProps[] = [
         path: "/delete-task",
         handler: taskController.deletetask,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR]),
+            JwtAuth([...companyTaskActors]),
             checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["task_main_list", "task_main_delete"] }),
         ],
     },
@@ -74,7 +81,7 @@ const taskRoutesArray: RouteProps[] = [
         path: "/delete-scheduled-task",
         handler: taskController.deleteScheduledTask,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR]),
+            JwtAuth([...companyTaskActors]),
             checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["task_main_list", "task_scheduled_list", "task_scheduled_delete"] }),
         ],
     },
@@ -83,33 +90,33 @@ const taskRoutesArray: RouteProps[] = [
         path: "/approve-scheduled-task",
         handler: taskController.approveScheduledTask,
         validation: validation("approveScheduledTaskValidator"),
-        middleware: [JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR])],
+        middleware: [JwtAuth([...companyTaskActors])],
     },
     {
         method: "put",
         path: "/update-task-status",
         handler: taskController.updateTaskActiveStatus,
         validation: validation("updateTaskActiveStatusValidator"),
-        middleware: [JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR])],
+        middleware: [JwtAuth([...companyTaskActors])],
     },
     {
         method: "get",
         path: "/export-task-summary",
         handler: taskController.exportTaskSummary,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR])],
+        middleware: [JwtAuth([...companyTaskActors])],
     },
     {
         method: "get",
         path: "/export-scheduled-task-detail",
         handler: taskController.exportScheduledTaskDetail,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR])],
+        middleware: [JwtAuth([...companyTaskActors])],
     },
     {
         method: "get",
         path: "/incomplete-task-penalties",
         handler: taskController.getIncompleteTaskPenaltyList,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR]),
+            JwtAuth([...companyTaskActors]),
             checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["penalty_list"] }),
         ],
     },

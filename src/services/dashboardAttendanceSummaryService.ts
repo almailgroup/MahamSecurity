@@ -487,9 +487,8 @@ const countPendingComplaints = async (
 };
 
 /** Pending task badges:
- * - Site portal Site tab → open site-assigned work still within deadline (excludes Incomplete)
- * - Site portal Employee tab → completed employee work awaiting this site's approval
- * - Company/supervisor → completed work awaiting approval on tasks they created
+ * - Site management / company → completed work awaiting approval on tasks they created
+ * - Site supervisor → open supervisor-assigned work still within deadline + employee approvals they created
  */
 const countPendingTasks = async (
   companyId: unknown,
@@ -498,11 +497,11 @@ const countPendingTasks = async (
 ): Promise<{ site: number; employee: number }> => {
   const empty = { site: 0, employee: 0 };
 
-  if (isSiteDashboardUser(userType)) {
+  if (userType === UserType.SITE_SUPERVISOR) {
     const siteObjectId = new mongoose.Types.ObjectId(String(userId));
     const companyObjectId = new mongoose.Types.ObjectId(String(companyId));
 
-    // Site tasks assigned to this site that still need to be done (not past deadline / Incomplete).
+    // Supervisor-assigned open work still within deadline (excludes Incomplete).
     const openSiteTasks = await ScheduledTask.find({
       isDeleted: 0,
       userType: UserType.SITE_SUPERVISOR,
@@ -521,7 +520,7 @@ const countPendingTasks = async (
     const now = new Date();
     const site = withDeadline.filter((row) => !isPastDeadline(row.deadlineAt, now)).length;
 
-    // Employee tasks created by this site, completed, waiting for approval.
+    // Employee tasks created by this supervisor, completed, waiting for approval.
     const employeeRows = await ScheduledTask.aggregate<{ count: number }>([
       {
         $match: {
@@ -572,7 +571,7 @@ const countPendingTasks = async (
     };
   }
 
-  if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
+  if ([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT].includes(userType)) {
     const companyObjectId = new mongoose.Types.ObjectId(String(companyId));
     const rows = await ScheduledTask.aggregate<{ _id: number; count: number }>([
       {

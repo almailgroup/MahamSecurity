@@ -23,6 +23,10 @@ import {
   getShiftEndTimeForDay,
 } from "../../utils/helper/userHelper";
 import {
+  getSiteSupervisorAssignedSiteIds,
+  getSiteSupervisorUserIdsForSite,
+} from "../../utils/helper/siteSupervisorHelper";
+import {
   calendarDateKeyInZone,
   companyLocalDayEndContainingInstant,
   normalizeCompanyLocalDayEndToStoredInstant,
@@ -418,8 +422,11 @@ export const getActiveSchedulesForGuard = async (req: Request, res: Response) =>
       toDate: { $gte: todayUtc },
     };
 
-    if (userType === UserType.SITE_SUPERVISOR) {
+    if (userType === UserType.SITE_MANAGEMENT) {
       queryFilter.siteId = new mongoose.Types.ObjectId(userId);
+    } else if (userType === UserType.SITE_SUPERVISOR) {
+      const supervisorSiteIds = await getSiteSupervisorAssignedSiteIds(userId, companyId);
+      queryFilter.siteId = { $in: supervisorSiteIds };
     }
 
     const activeSchedules = await Scheduling.find(queryFilter)
@@ -500,7 +507,10 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
 
     const assignedUserType = bodyUserType !== undefined ? Number(bodyUserType) : UserType.GUARD;
 
-    if (userType === UserType.SITE_SUPERVISOR && assignedUserType === UserType.SITE_SUPERVISOR) {
+    if (
+      (userType === UserType.SITE_SUPERVISOR || userType === UserType.SITE_MANAGEMENT) &&
+      assignedUserType === userType
+    ) {
       return prepareErrorResponse(
         req,
         res,
@@ -556,7 +566,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
     }
 
     if (assignedUserType === UserType.SITE_SUPERVISOR) {
-      const site = await User.findOne({
+      const siteSupervisor = await User.findOne({
         _id: siteId,
         companyId,
         userType: UserType.SITE_SUPERVISOR,
@@ -564,9 +574,28 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         isDeleted: 0,
       });
 
-      if (!site) {
+      if (!siteSupervisor) {
         return prepareErrorResponse(req, res, "user.site_not_found", StatusCodes.NOT_FOUND);
       }
+
+      if (userType === UserType.SITE_MANAGEMENT) {
+        const assignedSupervisorIds = await getSiteSupervisorUserIdsForSite(
+          loginUserID,
+          companyId
+        );
+        const canAssign = assignedSupervisorIds.some(
+          (id) => id.toString() === String(siteId)
+        );
+        if (!canAssign) {
+          return prepareErrorResponse(
+            req,
+            res,
+            "auth.unauthorized_access",
+            StatusCodes.FORBIDDEN
+          );
+        }
+      }
+
       finalScheduleId = null;
     } else {
       const guard = await User.findOne({
@@ -895,8 +924,25 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
           }
         }
 
-        if (userType === UserType.SITE_SUPERVISOR && selectedSchedule.siteId?.toString() !== loginUserID.toString()) {
+        if (
+          userType === UserType.SITE_MANAGEMENT &&
+          selectedSchedule.siteId?.toString() !== loginUserID.toString()
+        ) {
           return prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
+        }
+
+        if (userType === UserType.SITE_SUPERVISOR) {
+          const supervisorSiteIds = await getSiteSupervisorAssignedSiteIds(
+            loginUserID,
+            companyId
+          );
+          const scheduleSiteId = selectedSchedule.siteId?.toString();
+          const canUseSchedule = supervisorSiteIds.some(
+            (id) => id.toString() === scheduleSiteId
+          );
+          if (!canUseSchedule) {
+            return prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
+          }
         }
 
         // Check if daily task is being assigned, priority is not URGENT, and shift has already started today
@@ -1046,7 +1092,10 @@ export const getTask = async (req: Request, res: Response) => {
     };
 
     const reqUser = (req as any).user;
-    if (reqUser?.userType === UserType.SITE_SUPERVISOR) {
+    if (reqUser?.userType === UserType.SITE_MANAGEMENT) {
+      // Site management manages tasks they create (company-style list for their site).
+      matchStage.createdBy = new mongoose.Types.ObjectId(reqUser.id);
+    } else if (reqUser?.userType === UserType.SITE_SUPERVISOR) {
       const siteIdObj = new mongoose.Types.ObjectId(reqUser.id);
       matchStage.$or = [
         { siteId: siteIdObj },
@@ -2590,14 +2639,20 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
     const canIncompleteSiteAction =
       isIncompleteOpen &&
       scheduledTask.userType === UserType.SITE_SUPERVISOR &&
-      [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SUB_ADMIN].includes(actorUserType);
+      [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SUB_ADMIN, UserType.SITE_MANAGEMENT].includes(
+        actorUserType
+      );
 
     const canIncompleteGuardAction =
       isIncompleteOpen &&
       scheduledTask.userType === UserType.GUARD &&
-      [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SUB_ADMIN, UserType.SITE_SUPERVISOR].includes(
-        actorUserType
-      );
+      [
+        UserType.COMPANY,
+        UserType.COMPANY_ROLE,
+        UserType.SUB_ADMIN,
+        UserType.SITE_MANAGEMENT,
+        UserType.SITE_SUPERVISOR,
+      ].includes(actorUserType);
 
     if (!isCreator && !(canIncompleteGuardAction || canIncompleteSiteAction)) {
       return prepareErrorResponse(req, res, "task.only_creator_can_approve", StatusCodes.FORBIDDEN);
@@ -2788,7 +2843,9 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
     let matchCondition: any = { isDeleted: 0 };
 
     const reqUser = (req as any).user;
-    if (reqUser?.userType === UserType.SITE_SUPERVISOR) {
+    if (reqUser?.userType === UserType.SITE_MANAGEMENT) {
+      matchCondition.createdBy = new mongoose.Types.ObjectId(reqUser.id);
+    } else if (reqUser?.userType === UserType.SITE_SUPERVISOR) {
       matchCondition.userType = UserType.GUARD;
       const siteIdObj = new mongoose.Types.ObjectId(reqUser.id);
       matchCondition.$or = [
