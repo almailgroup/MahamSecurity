@@ -87,6 +87,8 @@ export type DashboardAttendanceCounts = {
   pendingMissedSelfieActions: number;
   pendingAccountDeleteRequests: number;
   pendingSiteIncidentReports: number;
+  pendingSiteManagementIncidentReports: number;
+  pendingSiteSupervisorIncidentReports: number;
   pendingGuardIncidentReports: number;
   pendingSiteTasks: number;
   pendingEmployeeTasks: number;
@@ -96,22 +98,37 @@ const countPendingIncidentReports = async (
   companyId: unknown,
   userType: number,
   userId: unknown
-): Promise<{ site: number; guard: number }> => {
-  const empty = { site: 0, guard: 0 };
+): Promise<{
+  site: number;
+  siteManagement: number;
+  siteSupervisor: number;
+  guard: number;
+}> => {
+  const empty = { site: 0, siteManagement: 0, siteSupervisor: 0, guard: 0 };
   const baseMatch: Record<string, unknown> = {
     isDeleted: 0,
   };
 
-  if (isSiteDashboardUser(userType)) {
-    // Sites act on guard-created reports awaiting site response.
-    const guard = await IncidentReport.countDocuments({
+  if (userType === UserType.SITE_MANAGEMENT) {
+    // Site management portal: own reports awaiting company action (single list, no employee tab).
+    const siteManagement = await IncidentReport.countDocuments({
       ...baseMatch,
       siteId: new mongoose.Types.ObjectId(String(userId)),
-      createdByType: UserType.GUARD,
-      siteStatus: IncidentActionStatus.PENDING,
-      status: { $ne: IncidentActionStatus.CLOSE },
+      createdByType: UserType.SITE_MANAGEMENT,
+      createdById: new mongoose.Types.ObjectId(String(userId)),
+      status: IncidentActionStatus.PENDING,
     });
-    return { site: 0, guard };
+    return { ...empty, site: siteManagement, siteManagement };
+  }
+
+  if (userType === UserType.SITE_SUPERVISOR) {
+    const siteSupervisor = await IncidentReport.countDocuments({
+      ...baseMatch,
+      siteId: new mongoose.Types.ObjectId(String(userId)),
+      createdByType: UserType.SITE_SUPERVISOR,
+      status: IncidentActionStatus.PENDING,
+    });
+    return { ...empty, site: siteSupervisor, siteSupervisor };
   }
 
   if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
@@ -120,7 +137,11 @@ const countPendingIncidentReports = async (
       companyId: new mongoose.Types.ObjectId(String(companyId)),
       status: IncidentActionStatus.PENDING,
     };
-    const [site, guard] = await Promise.all([
+    const [siteManagement, siteSupervisor, guard] = await Promise.all([
+      IncidentReport.countDocuments({
+        ...companyMatch,
+        createdByType: UserType.SITE_MANAGEMENT,
+      }),
       IncidentReport.countDocuments({
         ...companyMatch,
         createdByType: UserType.SITE_SUPERVISOR,
@@ -130,7 +151,12 @@ const countPendingIncidentReports = async (
         createdByType: UserType.GUARD,
       }),
     ]);
-    return { site, guard };
+    return {
+      site: siteManagement + siteSupervisor,
+      siteManagement,
+      siteSupervisor,
+      guard,
+    };
   }
 
   return empty;
@@ -836,6 +862,8 @@ export const buildDashboardAttendanceSummary = async (
     pendingMissedSelfieActions,
     pendingAccountDeleteRequests,
     pendingSiteIncidentReports: pendingIncidentCounts.site,
+    pendingSiteManagementIncidentReports: pendingIncidentCounts.siteManagement,
+    pendingSiteSupervisorIncidentReports: pendingIncidentCounts.siteSupervisor,
     pendingGuardIncidentReports: pendingIncidentCounts.guard,
     pendingSiteTasks: pendingTaskCounts.site,
     pendingEmployeeTasks: pendingTaskCounts.employee,
@@ -1080,6 +1108,8 @@ export const buildDashboardAttendanceSummary = async (
     pendingMissedSelfieActions,
     pendingAccountDeleteRequests,
     pendingSiteIncidentReports: pendingIncidentCounts.site,
+    pendingSiteManagementIncidentReports: pendingIncidentCounts.siteManagement,
+    pendingSiteSupervisorIncidentReports: pendingIncidentCounts.siteSupervisor,
     pendingGuardIncidentReports: pendingIncidentCounts.guard,
     pendingSiteTasks: pendingTaskCounts.site,
     pendingEmployeeTasks: pendingTaskCounts.employee,

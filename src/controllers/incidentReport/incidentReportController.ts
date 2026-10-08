@@ -88,6 +88,11 @@ function hasCompanyResponse(incident: any): boolean {
     );
 }
 
+const SITE_SIDE_CREATED_BY_TYPES = [UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR];
+
+const isSiteSideCreatedByType = (value?: number) =>
+    value !== undefined && SITE_SIDE_CREATED_BY_TYPES.includes(value);
+
 async function findSiteIncidentReport(req: Request, incidentReportId: string) {
     const { _id: userId, userType } = req.user as UserPayload;
 
@@ -96,7 +101,7 @@ async function findSiteIncidentReport(req: Request, incidentReportId: string) {
         isDeleted: 0,
     };
 
-    if (userType === UserType.SITE_SUPERVISOR) {
+    if (userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR) {
         matchCondition.siteId = new mongoose.Types.ObjectId(userId.toString());
     } else {
         const companyId = await getCompanyId(req);
@@ -521,7 +526,10 @@ export const createIncidentReport = async (req: Request, res: Response) => {
             siteId = guardData.siteId;
             companyId = guardData.companyId;
             guardId = guardData.user;
-        } else if (userType === UserType.SITE_SUPERVISOR) {
+        } else if (
+            userType === UserType.SITE_MANAGEMENT ||
+            userType === UserType.SITE_SUPERVISOR
+        ) {
             const siteUser: any = await User.findById(userId)
                 .select("_id companyId");
 
@@ -551,7 +559,7 @@ export const createIncidentReport = async (req: Request, res: Response) => {
             siteId,
             companyId,
             guardId: guardId || null,
-            createdByType: userType === UserType.SITE_SUPERVISOR ? UserType.SITE_SUPERVISOR : UserType.GUARD,
+            createdByType: isSiteSideCreatedByType(userType) ? userType : UserType.GUARD,
             createdById: userId,
             subject: subject?.trim(),
             description: description?.trim(),
@@ -597,7 +605,7 @@ export const createIncidentReport = async (req: Request, res: Response) => {
                     siteId,
                 });
             }
-        } else if (userType === UserType.SITE_SUPERVISOR) {
+        } else if (isSiteSideCreatedByType(userType)) {
             if (guardId) {
                 await sendNotification({
                     senderId: userId,
@@ -935,7 +943,7 @@ export const listIncidentReports = async (req: Request, res: Response) => {
         //   1. The logged-in user created the incident (createdById)
         //   2. The logged-in user is in the assignedTo array
         //   3. COMPANY / SUB_ADMIN only: incident belongs to their company (companyId)
-        //   4. SITES only: incident's siteId matches the logged-in site user's id
+        //   4. Site management / supervisor: incident's siteId matches the logged-in site user's id
         const visibilityOr: any[] = [
             { createdById: loggedInUserId },
             { assignedTo: loggedInUserId },
@@ -950,8 +958,8 @@ export const listIncidentReports = async (req: Request, res: Response) => {
             }
         }
 
-        // Site access: a Site user sees every incident that belongs to their site.
-        if (userType === UserType.SITE_SUPERVISOR) {
+        // Site access: site management / supervisor sees every incident that belongs to their site.
+        if (userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR) {
             visibilityOr.push({ siteId: loggedInUserId });
         }
 
@@ -1118,7 +1126,7 @@ export const getIncidentReportDetails = async (req: Request, res: Response) => {
             }
         }
 
-        if (userType === UserType.SITE_SUPERVISOR) {
+        if (userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR) {
             visibilityOr.push({ siteId: loggedInUserId });
         }
 
@@ -1217,7 +1225,7 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
             matchCondition.createdByType = reportType;
         }
 
-        if (userType === UserType.SITE_SUPERVISOR) {
+        if (userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR) {
             matchCondition.siteId = userId;
         }
 
@@ -1320,12 +1328,15 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
         if (siteIdParam) {
             const site = await User.findById(siteIdParam).lean();
             if (site) companyName = site.name;
-        } else if (userType === UserType.SITE_SUPERVISOR) {
+        } else if (
+            userType === UserType.SITE_MANAGEMENT ||
+            userType === UserType.SITE_SUPERVISOR
+        ) {
             const site = await User.findById(userId).lean();
             if (site) companyName = site.name;
         }
 
-        const reportTitle = reportType === UserType.SITE_SUPERVISOR
+        const reportTitle = isSiteSideCreatedByType(reportType)
             ? t("incident.export.site_report_title")
             : t("incident.export.guard_report_title");
 
@@ -1348,8 +1359,9 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
 
         const totalText = t("incident.export.total_reports", { count: localizeDigitString(String(reports.length), lng) });
 
-        const isSiteReport = reportType === UserType.SITE_SUPERVISOR;
-        const isSiteDownloader = userType === UserType.SITE_SUPERVISOR;
+        const isSiteReport = isSiteSideCreatedByType(reportType);
+        const isSiteDownloader =
+            userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR;
 
         const showGuardNameCol = !isSiteReport;
         const showSiteNameCol = !isSiteDownloader;

@@ -14,7 +14,13 @@ import {
 } from "../../controllers/incidentType/incidentTypeController";
 
 const adminUsers = [UserType.ADMIN, UserType.SUB_ADMIN];
-const reportCreators = [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR, UserType.GUARD];
+const reportCreators = [
+  UserType.COMPANY,
+  UserType.COMPANY_ROLE,
+  UserType.SITE_MANAGEMENT,
+  UserType.SITE_SUPERVISOR,
+  UserType.GUARD,
+];
 
 const incidentTypeRoutesArray: RouteProps[] = [
   {
