@@ -36,7 +36,10 @@ const AssetsList = ({ t, lng }: Props) => {
   const useStore = useAuthStore();
   const { adminData } = useStore();
   const userType = Number(adminData?.userType);
-  const isSiteActor = userType === UserType.SITE_MANAGEMENT;
+  /** Site Management: view list/detail of assets assigned to site or employees only. */
+  const isSiteViewer = userType === UserType.SITE_MANAGEMENT;
+  /** Site Supervisor: assign WITH_SITE assets to employees (API / future portal). */
+  const isSiteActor = userType === UserType.SITE_SUPERVISOR;
   const { permissions } = permissionProvider();
   const { navigateTo } = useAppNavigation();
   const queryClient = useQueryClient();
@@ -58,7 +61,7 @@ const AssetsList = ({ t, lng }: Props) => {
   const [returnAsset, setReturnAsset] = useState<any | null>(null);
 
   const canFilterBySite =
-    userType !== UserType.SITE_MANAGEMENT &&
+    !isSiteViewer &&
     (userType !== UserType.COMPANY_ROLE || permissions.includes("site_list"));
   const canAdd =
     userType === UserType.COMPANY ||
@@ -69,14 +72,15 @@ const AssetsList = ({ t, lng }: Props) => {
   const canDelete =
     userType === UserType.COMPANY ||
     (userType === UserType.COMPANY_ROLE && permissions.includes("asset_delete"));
-  // Site management: list + detail only (no assign / reassign / status update)
+  // Site management: list + detail only. Site supervisor / company can assign.
   const canAssign =
+    isSiteActor ||
     userType === UserType.COMPANY ||
     (userType === UserType.COMPANY_ROLE && permissions.includes("asset_assign"));
   const canToggleStatus =
     userType === UserType.COMPANY ||
     (userType === UserType.COMPANY_ROLE && permissions.includes("asset_update"));
-  const canReassign = false;
+  const canReassign = isSiteActor;
   const canView = userType !== UserType.COMPANY_ROLE || permissions.includes("asset_view");
 
   const { data: listData, isFetching } = useQuery(
@@ -188,6 +192,7 @@ const AssetsList = ({ t, lng }: Props) => {
           <TableTruncatedCell
             value={
               row.original.currentGuardName ||
+              row.original.currentSupervisorName ||
               row.original.currentSiteName ||
               t("asset.company_pool")
             }
@@ -336,7 +341,7 @@ const AssetsList = ({ t, lng }: Props) => {
               <SelectContent>
                 <SelectGroup>
                   <SelectItem value="ALL">{t("asset.all_statuses")}</SelectItem>
-                  {!isSiteActor && (
+                  {!isSiteViewer && !isSiteActor && (
                     <SelectItem value={String(AssetStatus.AVAILABLE)}>
                       {t("asset.status_available")}
                     </SelectItem>

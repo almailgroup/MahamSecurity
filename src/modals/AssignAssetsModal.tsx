@@ -5,7 +5,6 @@ import { useFormik, FormikProvider } from "formik";
 import { useMutation, useQuery } from "react-query";
 import { toast } from "react-toastify";
 import { Loader } from "lucide-react";
-import { useParams } from "next/navigation";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -16,7 +15,7 @@ import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClo
 import { assignAssetsValidationSchema } from "@/validation/validations";
 import { createAssetAssignmentApi, getAssetsApi } from "@/actions/assetAction";
 import { getGuardList } from "@/actions/authAction";
-import { sitesList } from "@/actions/siteAction";
+import { siteSupervisorList } from "@/actions/siteSupervisorAction";
 import { AssetAssignmentLevel, AssetStatus, UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 
@@ -35,12 +34,12 @@ interface Props {
 const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess, isSiteActor: isSiteActorProp }) => {
   const useStore = useAuthStore();
   const { adminData } = useStore();
-  const params = useParams() as { webUser?: string };
   const userType = Number(adminData?.userType);
-  const isSiteActor = 
+  // Site Supervisor assigns WITH_SITE assets to employees; Site Management is view-only.
+  const isSiteActor =
     typeof isSiteActorProp === "boolean"
       ? isSiteActorProp
-      : userType === UserType.SITE_MANAGEMENT || params?.webUser === "site";
+      : userType === UserType.SITE_SUPERVISOR;
   const [companyTarget, setCompanyTarget] = useState<CompanyAssignTarget>("site");
   const assignToEmployee = isSiteActor || companyTarget === "employee";
   const assignToEmployeeRef = useRef(assignToEmployee);
@@ -77,12 +76,12 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
   );
 
   const { data: optionsRes, isFetching: loadingHolders } = useQuery(
-    ["asset-assign-options", assignToEmployee ? "guard" : "site", open],
+    ["asset-assign-options", assignToEmployee ? "guard" : "site-supervisor", open],
     async () => {
       if (assignToEmployee) {
         return getGuardList({ isActive: "1", isPermission: true });
       }
-      return sitesList({ isActive: "1", isPermission: true, page: 1, limit: 500 });
+      return siteSupervisorList({ isActive: "1", page: 1, limit: 500 });
     },
     { enabled: open, refetchOnWindowFocus: false }
   );
@@ -102,10 +101,15 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
 
   const holders = useMemo(
     () =>
-      ((optionsRes?.data || []) as { _id: string; name?: string }[]).map((row) => ({
-        _id: row._id,
-        name: row.name || "-",
-      })),
+      ((optionsRes?.data || []) as { _id: string; name?: string; sites?: { name?: string }[] }[]).map(
+        (row) => {
+          const siteLabel = row.sites?.map((s) => s.name).filter(Boolean).join(", ");
+          return {
+            _id: row._id,
+            name: siteLabel ? `${row.name || "-"} (${siteLabel})` : row.name || "-",
+          };
+        }
+      ),
     [optionsRes]
   );
 
@@ -258,7 +262,7 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
                     searchPlaceholder={
                       assignToEmployee
                         ? t("guard_module.search_employee") || t("common.search")
-                        : t("guard_module.search_site") || t("common.search")
+                        : t("site.select_site_supervisor") || t("common.search")
                     }
                   >
                     <SelectGroup>

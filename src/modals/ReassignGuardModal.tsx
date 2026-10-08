@@ -23,7 +23,7 @@ interface Props {
     _id: string;
     currentGuardId?: string | null;
     currentGuardName?: string | null;
-    currentSiteId?: string | null;
+    currentSiteIds?: string[] | null;
   } | null;
   onSuccess?: () => void;
 }
@@ -31,6 +31,7 @@ interface Props {
 const ReassignGuardModal: FC<Props> = ({ open, close, t, asset, onSuccess }) => {
   const [btnLoading, setBtnLoading] = useState(false);
   useHeadlessDialogEscapeClose(open, close);
+  const primarySiteId = asset?.currentSiteIds?.[0] || undefined;
 
   const formik = useFormik({
     enableReinitialize: true,
@@ -40,12 +41,12 @@ const ReassignGuardModal: FC<Props> = ({ open, close, t, asset, onSuccess }) => 
   });
 
   const { data: guardsRes, isFetching } = useQuery(
-    ["reassign-guards", asset?.currentSiteId, open],
+    ["reassign-guards", primarySiteId, open],
     async () =>
       getGuardList({
         isActive: "1",
         isPermission: true,
-        siteId: asset?.currentSiteId || undefined,
+        siteId: primarySiteId,
       }),
     { enabled: open && !!asset?._id, refetchOnWindowFocus: false }
   );

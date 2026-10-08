@@ -82,7 +82,7 @@ const AssetActionButtons = ({
   const assignment = asset?.activeAssignment;
   const yes = t("common.yes");
   const cancel = t("common.cancel");
-  const isSiteActor = Number(userType) === UserType.SITE_MANAGEMENT;
+  const isSiteActor = Number(userType) === UserType.SITE_SUPERVISOR;
   const isGuardActor = Number(userType) === UserType.GUARD;
   const assetStatus = Number(asset?.status);
   const assignmentLevel = Number(assignment?.level);
@@ -109,12 +109,12 @@ const AssetActionButtons = ({
             (assetStatus === AssetStatus.WITH_SITE &&
               (hasReturnableBatch
                 ? assignmentLevel === AssetAssignmentLevel.COMPANY_TO_SITE
-                : !!asset?.currentSiteId))
+                : (asset?.currentSiteIds?.length ?? 0) > 0))
           : // Company/supervisor: return from site pool or from employee
             (assetStatus === AssetStatus.WITH_SITE &&
               (hasReturnableBatch
                 ? assignmentLevel === AssetAssignmentLevel.COMPANY_TO_SITE
-                : !!asset?.currentSiteId)) ||
+                : (asset?.currentSiteIds?.length ?? 0) > 0)) ||
             (hasReturnableBatch &&
               assetStatus === AssetStatus.WITH_GUARD &&
               assignmentLevel === AssetAssignmentLevel.SITE_TO_GUARD));

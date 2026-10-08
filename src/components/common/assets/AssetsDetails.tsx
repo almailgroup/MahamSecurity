@@ -41,7 +41,7 @@ const AssetsDetails = ({ t, lng }: Props) => {
   const useStore = useAuthStore();
   const { adminData } = useStore();
   const userType = Number(adminData?.userType);
-  const isSiteActor = userType === UserType.SITE_MANAGEMENT;
+  const isSiteActor = userType === UserType.SITE_SUPERVISOR;
   const companyTimezone = adminData?.attendanceTimezone || "UTC";
   const { permissions } = permissionProvider();
 
@@ -57,14 +57,15 @@ const AssetsDetails = ({ t, lng }: Props) => {
   const canDelete =
     userType === UserType.COMPANY ||
     (userType === UserType.COMPANY_ROLE && permissions.includes("asset_delete"));
-  // Site management: list + detail only (no assign / reassign / status update)
+  // Site management: list + detail only. Site supervisor / company can assign.
   const canAssign =
+    isSiteActor ||
     userType === UserType.COMPANY ||
     (userType === UserType.COMPANY_ROLE && permissions.includes("asset_assign"));
   const canToggleStatus =
     userType === UserType.COMPANY ||
     (userType === UserType.COMPANY_ROLE && permissions.includes("asset_update"));
-  const canReassign = false;
+  const canReassign = isSiteActor;
 
   const { data: assetRes, isFetching } = useQuery(
     ["assetDetails", assetId],
@@ -159,7 +160,10 @@ const AssetsDetails = ({ t, lng }: Props) => {
             <div>
               <p className="text-sm text-muted-foreground">{t("asset.current_holder")}</p>
               <p className="font-medium">
-                {asset.currentGuardName || asset.currentSiteName || t("asset.company_pool")}
+                {asset.currentGuardName ||
+                  asset.currentSupervisorName ||
+                  asset.currentSiteName ||
+                  t("asset.company_pool")}
               </p>
             </div>
             <div>
