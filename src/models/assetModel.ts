@@ -21,7 +21,8 @@ export interface IAsset extends Document {
   status: AssetStatus;
   currentSupervisorId?: mongoose.Types.ObjectId | null;
   currentGuardId?: mongoose.Types.ObjectId | null;
-  currentSiteId?: mongoose.Types.ObjectId | null;
+  /** Site Management site id(s) — one or many when assigned to a multi-site supervisor. */
+  currentSiteIds?: mongoose.Types.ObjectId[];
   isActive: number;
   isDeleted: number;
   addedBy: mongoose.Types.ObjectId;
@@ -79,10 +80,14 @@ const assetSchema = new Schema<IAsset>(
       ref: AppStatic.modelConstants.UserModel,
       default: null,
     },
-    currentSiteId: {
-      type: Schema.Types.ObjectId,
-      ref: AppStatic.modelConstants.UserModel,
-      default: null,
+    currentSiteIds: {
+      type: [
+        {
+          type: Schema.Types.ObjectId,
+          ref: AppStatic.modelConstants.UserModel,
+        },
+      ],
+      default: [],
     },
     isActive: { type: Number, default: 1, comment: "1 -> Active | 2 -> Inactive" },
     isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
@@ -105,7 +110,7 @@ assetSchema.index(
     },
   }
 );
-assetSchema.index({ companyId: 1, currentSiteId: 1, status: 1 });
+assetSchema.index({ companyId: 1, currentSiteIds: 1, status: 1 });
 assetSchema.index({ companyId: 1, currentGuardId: 1 });
 assetSchema.index({ companyId: 1, currentSupervisorId: 1 });
 

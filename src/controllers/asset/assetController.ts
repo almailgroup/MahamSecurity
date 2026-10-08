@@ -40,6 +40,7 @@ import {
   resolveReturnHolders,
   writeAssetHistory,
 } from "../../utils/helper/assetHelper";
+import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 import {
   prepareErrorResponse,
   preparePaginationResponse,
@@ -77,14 +78,54 @@ const assertStatusAccess = (req: Request, res: Response) => {
   return null;
 };
 
-const assertSiteBatchAccess = (req: Request, res: Response, batch: { toSiteId?: any }) => {
-  if (req.user.userType === UserType.SITE_SUPERVISOR && String(batch.toSiteId || "") !== String(req.user._id)) {
+const getActorSiteIds = async (req: Request, companyId: ObjectIdLike) => {
+  if (req.user.userType === UserType.SITE_MANAGEMENT) {
+    return [new mongoose.Types.ObjectId(String(req.user._id))];
+  }
+  if (req.user.userType === UserType.SITE_SUPERVISOR) {
+    return getSiteSupervisorAssignedSiteIds(req.user._id, companyId);
+  }
+  return [] as mongoose.Types.ObjectId[];
+};
+
+const actorControlsSite = async (
+  req: Request,
+  companyId: ObjectIdLike,
+  siteId: ObjectIdLike | null | undefined
+) => {
+  if (!siteId) return false;
+  const siteIds = await getActorSiteIds(req, companyId);
+  const target = String(siteId);
+  return siteIds.some((id) => String(id) === target);
+};
+
+const actorControlsAssetSites = async (
+  req: Request,
+  companyId: ObjectIdLike,
+  asset: { currentSiteIds?: any[] }
+) => {
+  const targets = Array.isArray(asset.currentSiteIds) ? asset.currentSiteIds : [];
+  if (!targets.length) return false;
+  const allowed = await getActorSiteIds(req, companyId);
+  const allowedSet = new Set(allowed.map((id) => String(id)));
+  return targets.some((id) => allowedSet.has(String(id)));
+};
+
+const assertSiteBatchAccess = async (
+  req: Request,
+  res: Response,
+  companyId: ObjectIdLike,
+  batch: { toSiteId?: any }
+) => {
+  if (req.user.userType !== UserType.SITE_SUPERVISOR) return null;
+  const allowed = await actorControlsSite(req, companyId, batch.toSiteId);
+  if (!allowed) {
     return prepareErrorResponse(req, res, "asset.unauthorized", StatusCodes.FORBIDDEN);
   }
   return null;
 };
 
-/** Site portal (SITE_MANAGEMENT) or legacy site actor — read-scoped to their site. */
+/** Site Management (view) or Site Supervisor (assign) — scoped to site(s). */
 const isSiteAssetReader = (userType: UserType) =>
   userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR;
 
@@ -97,22 +138,24 @@ const loadScopedAsset = async (
   const query: any = { _id: assetId, ...companyQuery(companyId) };
 
   if (isSiteAssetReader(req.user.userType)) {
-    const guardIds = await getSiteGuardUserIds(companyId, req.user._id);
-    query.$or = [
-      { currentSiteId: req.user._id },
-      { currentGuardId: { $in: guardIds } },
-    ];
+    Object.assign(query, await siteListScope(req, companyId));
   }
 
   return Asset.findOne(query);
 };
 
 const siteListScope = async (req: Request, companyId: ObjectIdLike) => {
-  const guardIds = await getSiteGuardUserIds(companyId, req.user._id);
+  const siteIds = await getActorSiteIds(req, companyId);
+  const guardIdLists = await Promise.all(
+    siteIds.map((siteId) => getSiteGuardUserIds(companyId, siteId))
+  );
+  const guardIds = guardIdLists.flat();
   return {
     status: { $in: [AssetStatus.WITH_SITE, AssetStatus.WITH_GUARD] },
     $or: [
-      { currentSiteId: req.user._id },
+      { currentSiteIds: { $in: siteIds } },
+      // Legacy single-site documents (pre currentSiteIds-only).
+      { currentSiteId: { $in: siteIds } },
       { currentGuardId: { $in: guardIds } },
     ],
   };
@@ -371,7 +414,7 @@ export const getAssets = async (req: Request, res: Response) => {
       mongoose.Types.ObjectId.isValid(siteId) &&
       [UserType.COMPANY, UserType.COMPANY_ROLE].includes(req.user.userType)
     ) {
-      query.currentSiteId = new mongoose.Types.ObjectId(siteId);
+      query.currentSiteIds = new mongoose.Types.ObjectId(siteId);
     }
     if (supervisorId && mongoose.Types.ObjectId.isValid(supervisorId)) {
       query.currentSupervisorId = new mongoose.Types.ObjectId(supervisorId);
@@ -519,23 +562,32 @@ export const createAssignment = async (req: Request, res: Response) => {
 
     let batchToUserId: ObjectIdLike;
     let batchToSiteId: ObjectIdLike;
+    let nextSiteIds: ObjectIdLike[] = [];
     let expectedStatus: AssetStatus;
     let nextStatus: AssetStatus;
     let nextGuardId: ObjectIdLike | null = null;
+    let nextSupervisorId: ObjectIdLike | null = null;
 
     if (level === AssetAssignmentLevel.COMPANY_TO_SITE) {
       if (!toSiteId) {
         return prepareErrorResponse(req, res, "asset.to_site_required", StatusCodes.BAD_REQUEST);
       }
-      const siteUser = await getSiteUser(toSiteId, companyId);
-      if (!siteUser) {
+      // Company assigns to a Site Supervisor; store all of their assigned Site Management sites.
+      const supervisorUser = await getSiteUser(toSiteId, companyId);
+      if (!supervisorUser) {
         return prepareErrorResponse(req, res, "asset.site_not_found", StatusCodes.NOT_FOUND);
+      }
+      const supervisorSiteIds = await getSiteSupervisorAssignedSiteIds(toSiteId, companyId);
+      if (!supervisorSiteIds.length) {
+        return prepareErrorResponse(req, res, "asset.guard_no_site", StatusCodes.BAD_REQUEST);
       }
       if (assets.some((asset) => asset.status !== AssetStatus.AVAILABLE)) {
         return prepareErrorResponse(req, res, "asset.assets_not_available", StatusCodes.BAD_REQUEST);
       }
       batchToUserId = toSiteId;
-      batchToSiteId = toSiteId;
+      batchToSiteId = supervisorSiteIds[0];
+      nextSiteIds = supervisorSiteIds;
+      nextSupervisorId = toSiteId;
       expectedStatus = AssetStatus.AVAILABLE;
       nextStatus = AssetStatus.WITH_SITE;
     } else {
@@ -550,18 +602,27 @@ export const createAssignment = async (req: Request, res: Response) => {
         return prepareErrorResponse(req, res, "asset.guard_no_site", StatusCodes.BAD_REQUEST);
       }
       const guardSiteId = String(guardData.profile.siteId);
-      if (isSiteActor && guardSiteId !== String(req.user._id)) {
-        return prepareErrorResponse(req, res, "asset.unauthorized", StatusCodes.FORBIDDEN);
-      }
-
       if (isSiteActor) {
+        const controlsGuardSite = await actorControlsSite(req, companyId, guardSiteId);
+        if (!controlsGuardSite) {
+          return prepareErrorResponse(req, res, "asset.unauthorized", StatusCodes.FORBIDDEN);
+        }
         if (assets.some((asset) => asset.status !== AssetStatus.WITH_SITE)) {
           return prepareErrorResponse(req, res, "asset.assets_not_with_site", StatusCodes.BAD_REQUEST);
         }
-        if (assets.some((asset) => String(asset.currentSiteId) !== guardSiteId)) {
+        const assetAtGuardSite = (asset: any) => {
+          const ids = (Array.isArray(asset.currentSiteIds) ? asset.currentSiteIds : []).map((id: any) =>
+            String(id)
+          );
+          return ids.includes(guardSiteId);
+        };
+        if (assets.some((asset) => !assetAtGuardSite(asset))) {
           return prepareErrorResponse(req, res, "asset.assets_not_at_site", StatusCodes.BAD_REQUEST);
         }
-        if (assets.some((asset) => String(asset.currentSiteId) !== String(req.user._id))) {
+        const assetsAtAssignedSites = await Promise.all(
+          assets.map((asset) => actorControlsAssetSites(req, companyId, asset))
+        );
+        if (assetsAtAssignedSites.some((ok) => !ok)) {
           return prepareErrorResponse(req, res, "asset.unauthorized", StatusCodes.FORBIDDEN);
         }
         expectedStatus = AssetStatus.WITH_SITE;
@@ -575,6 +636,7 @@ export const createAssignment = async (req: Request, res: Response) => {
 
       batchToUserId = toUserId;
       batchToSiteId = guardData.profile.siteId;
+      nextSiteIds = [guardData.profile.siteId];
       nextStatus = AssetStatus.WITH_GUARD;
       nextGuardId = toUserId;
     }
@@ -603,15 +665,15 @@ export const createAssignment = async (req: Request, res: Response) => {
         previousStatus: asset.status,
         previousSupervisorId: asset.currentSupervisorId,
         previousGuardId: asset.currentGuardId,
-        previousSiteId: asset.currentSiteId,
+        previousSiteId: Array.isArray(asset.currentSiteIds) ? asset.currentSiteIds[0] : null,
         handoverAt: new Date(),
       });
 
       const nextHolders = {
         status: nextStatus,
-        currentSupervisorId: null as ObjectIdLike | null,
+        currentSupervisorId: nextSupervisorId,
         currentGuardId: nextGuardId,
-        currentSiteId: batchToSiteId,
+        currentSiteIds: nextSiteIds,
       };
       await applyAssetHolders(asset._id, nextHolders);
       await writeAssetHistory({
@@ -701,7 +763,7 @@ export const returnAssetById = async (req: Request, res: Response) => {
       if (![AssetStatus.WITH_SITE, AssetStatus.WITH_GUARD].includes(asset.status)) {
         return prepareErrorResponse(req, res, "asset.assets_not_with_site", StatusCodes.BAD_REQUEST);
       }
-      if (String(asset.currentSiteId || "") !== String(req.user._id)) {
+      if (!(await actorControlsAssetSites(req, companyId, asset))) {
         return prepareErrorResponse(req, res, "asset.unauthorized", StatusCodes.FORBIDDEN);
       }
     } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(req.user.userType)) {
@@ -724,7 +786,7 @@ export const returnAssetById = async (req: Request, res: Response) => {
     if (activeAssignment?.batchId && activeAssignment?.lineId) {
       batch = await loadCompanyBatch(String(activeAssignment.batchId), companyId);
       if (batch) {
-        const siteDenied = assertSiteBatchAccess(req, res, batch);
+        const siteDenied = await assertSiteBatchAccess(req, res, companyId, batch);
         if (siteDenied) return siteDenied;
         line = await AssetAssignmentLine.findOne({
           _id: activeAssignment.lineId,
@@ -744,7 +806,7 @@ export const returnAssetById = async (req: Request, res: Response) => {
       }
       if (
         req.user.userType === UserType.SITE_SUPERVISOR &&
-        String(asset.currentSiteId || "") !== String(req.user._id)
+        !(await actorControlsAssetSites(req, companyId, asset))
       ) {
         return prepareErrorResponse(req, res, "asset.unauthorized", StatusCodes.FORBIDDEN);
       }
@@ -753,7 +815,7 @@ export const returnAssetById = async (req: Request, res: Response) => {
         status: AssetStatus.AVAILABLE,
         currentSupervisorId: null as ObjectIdLike | null,
         currentGuardId: null as ObjectIdLike | null,
-        currentSiteId: null as ObjectIdLike | null,
+        currentSiteIds: [] as ObjectIdLike[],
         condition: asset.condition,
       };
       await applyAssetHolders(asset._id, nextHolders);
@@ -809,10 +871,14 @@ export const returnAssetById = async (req: Request, res: Response) => {
       actorUserType: req.user.userType,
       batchLevel: batch.level,
       returnTo,
-      siteId: (batch.toSiteId || asset.currentSiteId) as ObjectIdLike,
+      siteId: (batch.toSiteId ||
+        (Array.isArray(asset.currentSiteIds) ? asset.currentSiteIds[0] : null)) as ObjectIdLike,
       condition: asset.condition,
     });
     const returnToSitePool = nextHolders.status === AssetStatus.WITH_SITE;
+    const returnSiteId = Array.isArray(nextHolders.currentSiteIds)
+      ? nextHolders.currentSiteIds[0]
+      : null;
 
     await applyAssetHolders(asset._id, nextHolders);
     await writeAssetHistory({
@@ -826,11 +892,11 @@ export const returnAssetById = async (req: Request, res: Response) => {
       notes: req.body.notes,
     });
 
-    if (returnToSitePool && nextHolders.currentSiteId) {
+    if (returnToSitePool && returnSiteId) {
       await ensureCompanyToSiteHolding({
         companyId: companyId as ObjectIdLike,
         assetId: asset._id as ObjectIdLike,
-        siteId: nextHolders.currentSiteId as ObjectIdLike,
+        siteId: returnSiteId as ObjectIdLike,
         actorId: req.user._id as ObjectIdLike,
         condition: nextHolders.condition,
         notes: req.body.notes,
@@ -887,7 +953,7 @@ export const reassignGuard = async (req: Request, res: Response) => {
     }
 
     if (req.user.userType === UserType.SITE_SUPERVISOR) {
-      if (String(fromGuard.profile.siteId) !== String(req.user._id)) {
+      if (!(await actorControlsSite(req, companyId, fromGuard.profile.siteId))) {
         return prepareErrorResponse(req, res, "asset.unauthorized", StatusCodes.FORBIDDEN);
       }
     }
@@ -897,7 +963,7 @@ export const reassignGuard = async (req: Request, res: Response) => {
       status: AssetStatus.WITH_GUARD,
       currentSupervisorId: null as ObjectIdLike | null,
       currentGuardId: toGuardId,
-      currentSiteId: toGuard.profile.siteId,
+      currentSiteIds: [toGuard.profile.siteId],
     };
     await applyAssetHolders(asset._id, nextHolders);
     await writeAssetHistory({
