@@ -22,7 +22,9 @@ const incidentReportRoutesArray: RouteProps[] = [
         handler: incidentReportController.createIncidentReport,
         validation: validation("addIncidentReportValidator"),
         middleware: [
-            JwtAuth([...incidentReportActors])
+            JwtAuth([UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
+                UserType.GUARD])
         ],
     },
     {
@@ -31,7 +33,9 @@ const incidentReportRoutesArray: RouteProps[] = [
         handler: incidentReportController.updateIncidentReport,
         validation: validation("updateIncidentReportValidator"),
         middleware: [
-            JwtAuth([...incidentReportActors])
+            JwtAuth([UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
+                UserType.GUARD])
         ],
     },
     {
@@ -39,7 +43,9 @@ const incidentReportRoutesArray: RouteProps[] = [
         path: "/delete-incident-report",
         handler: incidentReportController.deleteIncidentReport,
         middleware: [
-            JwtAuth([...incidentReportActors])
+            JwtAuth([UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
+                UserType.GUARD])
         ],
     },
     {
