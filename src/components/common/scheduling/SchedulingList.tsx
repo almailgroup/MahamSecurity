@@ -374,7 +374,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             ? [
                   {
                       accessorKey: "site.name",
-                      header: t("site.site_name"),
+                      header: t("site.site_management") || t("site.site_name"),
                       cell: ({ row }) => {
                           const data: any = row.original;
                           const siteStatus = data.site?.isActive;
@@ -677,12 +677,23 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                             setCurrentPage(1);
                                         }}
                                     >
-                                        <SelectTrigger className="input-class text-muted w-[160px] h-10">
-                                            <SelectValue placeholder={t("shifting.select_site")} />
+                                        <SelectTrigger
+                                            className="input-class text-muted w-[210px] h-10 shrink-0"
+                                            title={t("shifting.select_site") || t("site.site_management")}
+                                        >
+                                            <SelectValue
+                                                placeholder={
+                                                    t("shifting.select_site") ||
+                                                    t("site.site_management")
+                                                }
+                                            />
                                         </SelectTrigger>
-                                        <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>
+                                        <SelectContent
+                                            showSearch={true}
+                                            searchPlaceholder={t("shifting.search_site")}
+                                        >
                                             <SelectGroup>
-                                                <SelectItem value="all">{t("attendance.all_sites") || "All"}</SelectItem>
+                                                <SelectItem value="all">{t("common.all") || "All"}</SelectItem>
                                                 {siteData?.map((site: any) => (
                                                     <SelectItem key={site._id} value={site._id} className="text-sm">
                                                         {site.name}

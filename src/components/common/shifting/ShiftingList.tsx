@@ -230,7 +230,7 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
             ? [
                   {
                       accessorKey: "name",
-                      header: t("site.site_name"),
+                      header: t("site.site_management") || t("site.site_name"),
                       cell: ({ row }) => {
                           const data: any = row.original;
                           const siteStatus = data.site?.isActive;
@@ -437,10 +437,13 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                                         setCurrentPage(1);
                                     }}
                                 >
-                                    <SelectTrigger className="input-class text-muted w-[160px]">
+                                    <SelectTrigger
+                                        className="input-class text-muted w-[210px] shrink-0"
+                                        title={t("shifting.select_site")}
+                                    >
                                         <SelectValue placeholder={t("shifting.select_site")} />
                                     </SelectTrigger>
-                                    <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}
+                                    <SelectContent showSearch={true} searchPlaceholder={t("shifting.search_site")}
                                     >
                                         <SelectGroup>
                                             <SelectItem value="all">{t("attendance.all_sites") || "All"}</SelectItem>

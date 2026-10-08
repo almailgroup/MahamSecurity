@@ -446,7 +446,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 setCurrentPage(1);
             }}
         >
-            <SelectTrigger className="input-class text-muted h-10 w-[160px] shrink-0">
+            <SelectTrigger className="input-class text-muted h-10 w-[210px] shrink-0" title={t(placeholderKey)}>
                 <SelectValue placeholder={t(placeholderKey)} />
             </SelectTrigger>
             <SelectContent>
@@ -685,7 +685,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         columns.splice(2, 0, {
             id: "siteName",
             accessorKey: "siteName",
-            header: t("site.site_name"),
+            header: t("site.site_management") || t("site.site_name"),
             cell: ({ row }) => {
                 const siteName = row.original.siteName || "-";
                 const siteDetailId = resolveLeaveRowSiteId(row.original);
@@ -896,10 +896,10 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                                                 setCurrentPage(1);
                                             }}
                                         >
-                                            <SelectTrigger className="input-class text-muted h-10 w-[160px] shrink-0">
-                                                <SelectValue placeholder={t("guard_module.select_site") || "Select Site"} />
+                                            <SelectTrigger className="input-class text-muted h-10 w-[210px] shrink-0" title={t("shifting.select_site")}>
+                                                <SelectValue placeholder={t("shifting.select_site")} />
                                             </SelectTrigger>
-                                            <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}
+                                            <SelectContent showSearch={true} searchPlaceholder={t("shifting.search_site")}
                                             >
                                                 <SelectGroup>
                                                     <SelectItem value="all">{t("common.all") || "All"}</SelectItem>

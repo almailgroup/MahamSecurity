@@ -50,7 +50,9 @@ const SchedulingViewModal: FC<Props> = ({ open, close, editData, t }) => {
                   </div>
 
                   <div className="flex min-w-0">
-                     <div className="text-sm font-medium w-1/2 shrink-0 pe-2 text-muted">{t("site.site_name")}</div>
+                     <div className="text-sm font-medium w-1/2 shrink-0 pe-2 text-muted">
+                        {t("site.site_management") || t("site.site_name")}
+                     </div>
                      <div className="w-1/2 min-w-0">
                         <TableTruncatedCell value={editData?.site?.name} />
                      </div>

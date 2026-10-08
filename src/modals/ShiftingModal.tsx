@@ -251,7 +251,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t, lng }) => {
                                     <SelectTrigger className="input-class h-10 text-sm">
                                        <SelectValue placeholder={t("shifting.select_site")} />
                                     </SelectTrigger>
-                                    <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>
+                                    <SelectContent showSearch={true} searchPlaceholder={t("shifting.search_site")}>
                                        <SelectGroup>
                                           {(siteData || []).map((site: any) => (
                                              <SelectItem key={site._id} value={site._id}>

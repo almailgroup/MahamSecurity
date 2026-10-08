@@ -107,7 +107,7 @@ export const buildGuardAvailabilityColumns = ({
     },
     {
         accessorKey: "siteName",
-        header: t("site.site_name"),
+        header: t("site.site_management") || t("site.site_name"),
         cell: ({ row }) => {
             const { siteName, siteId } = row.original;
             const hasSite = Boolean(siteId) && siteName && siteName !== "—";
