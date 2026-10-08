@@ -35,6 +35,7 @@ import {
 import {
   applyIncompleteTaskPenaltyOnTask,
 } from "../../utils/helper/incompleteTaskPenaltyHelper";
+import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 import { PenaltyOption } from "../../models/penaltyOptionModel";
 
 /** Site portal login or legacy site actor — scoped to their own siteId. */
@@ -143,10 +144,22 @@ export const createPenalty = async (req: Request, res: Response) => {
     const attendanceZone = resolveAttendanceZone(companyTimezone);
     let siteId: any = null;
 
-    // Create is site-supervisor / company only (SITE_MANAGEMENT is view-only).
-    if (loggedInUser.userType === UserType.SITE_SUPERVISOR) {
+    // Site Management is the site account; supervisor must own the guard's site.
+    if (loggedInUser.userType === UserType.SITE_MANAGEMENT) {
       siteId = loggedInUser._id;
       if (String(guardProfile.siteId) !== String(loggedInUser._id)) {
+        return await prepareErrorResponse(req, res, "auth.guard_not_assigned_to_site", StatusCodes.FORBIDDEN);
+      }
+    } else if (loggedInUser.userType === UserType.SITE_SUPERVISOR) {
+      siteId = guardProfile.siteId;
+      if (!siteId) {
+        return await prepareErrorResponse(req, res, "guard.guard_not_assigned_to_any_site", StatusCodes.BAD_REQUEST);
+      }
+      const allowedSiteIds = await getSiteSupervisorAssignedSiteIds(
+        loggedInUser._id,
+        resolvedCompanyId
+      );
+      if (!allowedSiteIds.some((id) => String(id) === String(siteId))) {
         return await prepareErrorResponse(req, res, "auth.guard_not_assigned_to_site", StatusCodes.FORBIDDEN);
       }
     } else {
