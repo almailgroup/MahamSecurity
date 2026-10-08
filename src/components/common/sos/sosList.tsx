@@ -10,9 +10,10 @@ import moment from "moment";
 import NotificationListSkeleton from "../notification/NotificationListSkeleton";
 import { sosHistoryList, addSosResponse, exportSosHistory } from "@/actions/sosAction";
 import { toast } from "react-toastify";
-import { MessageCircle, Send } from "lucide-react";
+import { MessageCircle, Send, Siren } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import SosDetailsModal from "./SosDetailsModal";
+import SosSendModal from "@/modals/SosSendModal";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType, ExportFormat } from "@/actions/clientCommon";
 import DatePickerRange from "@/components/ui/DatePicker";
@@ -59,8 +60,10 @@ const SosList = ({ t }: { t: (key: string) => string }) => {
     const [endDate, setEndDate] = useState<Date | null>(null);
     const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
     const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+    const [openSendSosModal, setOpenSendSosModal] = useState(false);
     const queryClient = useQueryClient();
 
+    const canSendSos = adminData?.userType === UserType.SITE_MANAGEMENT;
     const companyTimezone = adminData?.attendanceTimezone ?? "";
 
     const handleSetStartDate = (date: Date | null) => {
@@ -235,6 +238,17 @@ const SosList = ({ t }: { t: (key: string) => string }) => {
                         <h2 className="text-lg font-bold text-secondary dark:text-white">{t("sos.sos_list")}</h2>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
+                        {canSendSos && (
+                            <Button
+                                variant="danger"
+                                size="sm"
+                                onClick={() => setOpenSendSosModal(true)}
+                                className="h-10 px-4"
+                            >
+                                <Siren className="mr-2 h-4 w-4" />
+                                {t("sos.send_sos")}
+                            </Button>
+                        )}
                         <div className="w-[220px]">
                             <DatePickerRange
                                 noMaxDate={false}
@@ -366,6 +380,14 @@ const SosList = ({ t }: { t: (key: string) => string }) => {
                 isOpen={!!selectedSosId}
                 onClose={() => setSelectedSosId(null)}
             />
+
+            {canSendSos && (
+                <SosSendModal
+                    open={openSendSosModal}
+                    close={() => setOpenSendSosModal(false)}
+                    t={t}
+                />
+            )}
         </>
     );
 };

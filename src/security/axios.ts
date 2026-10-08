@@ -278,6 +278,7 @@ const ADMIN_API_URL = {
    exportComplain: path(BASE_URL, "/complain/export-complain"),
 
    // sos
+   sosSendAlert: path(BASE_URL, "/sos/send-alert"),
    sosHistoryList: path(BASE_URL, "/sos/history"),
    sosResponse: path(BASE_URL, "/sos/response"),
    sosDetails: path(BASE_URL, "/sos/details"),

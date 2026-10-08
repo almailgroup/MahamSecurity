@@ -11,6 +11,35 @@ export interface SosListPayload {
   endDate?: string;
 }
 
+export interface SendSosAlertPayload {
+  address: string;
+  country: string;
+  city?: string;
+  state?: string;
+  street?: string;
+  zipcode?: string;
+  coordinates?: number[];
+  message?: string;
+}
+
+export async function sendSosAlert(payload: SendSosAlertPayload) {
+  try {
+    const response = await createAxiosPrivate().post(ADMIN_API_URL.sosSendAlert, {
+      ...payload,
+    });
+    const responseDataObject: DataResponse = response.data;
+    return responseDataObject;
+  } catch (error: any) {
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
+  }
+}
+
 export async function sosHistoryList(payload: SosListPayload) {
   try {
     const params = {

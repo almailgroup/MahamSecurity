@@ -10,11 +10,12 @@ import moment from "moment";
 import { UserType } from "@/actions/clientCommon";
 import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import { toast } from "react-toastify";
+import { useAuthStore } from "@/hooks/useAuthStore";
 
 const getRoleString = (type: number, t: (key: string) => string) => {
     switch (type) {
@@ -49,6 +50,8 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
     const { lng } = params;
     const { t } = useTranslation(lng, "validations");
     const queryClient = useQueryClient();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
 
     const [isReplying, setIsReplying] = useState(false);
     const [replyText, setReplyText] = useState("");
@@ -76,9 +79,23 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
         }
     }, [isOpen]);
 
+    const isSosCreator = useMemo(() => {
+        const currentUserId = adminData?._id || adminData?.id;
+        if (!sos || !currentUserId) return false;
+        const creatorId = sos.sender?._id || sos.userId?._id || sos.userId;
+        return String(creatorId) === String(currentUserId);
+    }, [sos, adminData?._id, adminData?.id]);
+
+    useEffect(() => {
+        if (isSosCreator) {
+            setIsReplying(false);
+            setReplyText("");
+        }
+    }, [isSosCreator]);
+
     const handleReplySubmit = async () => {
         const text = replyText.trim();
-        if (!text || !sosId) return;
+        if (!text || !sosId || isSosCreator) return;
 
         setIsSubmitting(true);
         try {
@@ -111,15 +128,19 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
                         <ChevronLeft size={24} />
                     </button>
                     <span className="font-bold text-lg">{t("sos.alert_details")}</span>
-                    <button
-                        onClick={() => {
-                            setIsReplying(true);
-                            setTimeout(() => replyInputRef.current?.focus(), 100);
-                        }}
-                        className="text-primary dark:text-white font-semibold p-1 hover:opacity-80 transition-opacity"
-                    >
-                        {t("sos.reply")}
-                    </button>
+                    {isSosCreator ? (
+                        <span className="w-12" />
+                    ) : (
+                        <button
+                            onClick={() => {
+                                setIsReplying(true);
+                                setTimeout(() => replyInputRef.current?.focus(), 100);
+                            }}
+                            className="text-primary dark:text-white font-semibold p-1 hover:opacity-80 transition-opacity"
+                        >
+                            {t("sos.reply")}
+                        </button>
+                    )}
                 </div>
 
                 <div className="overflow-y-auto flex-1 p-4 custom-scrollbar pb-4">
@@ -149,7 +170,11 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
                                     )}
                                 </div>
 
-                                {sos.location?.coordinates && sos.location.coordinates.length === 2 && (
+                                {sos.location?.coordinates && sos.location.coordinates.length === 2 && (() => {
+                                    // GeoJSON Point is [lng, lat]; Google Maps q= expects lat,lng
+                                    const [lng, lat] = sos.location.coordinates;
+                                    const mapsQuery = `${lat},${lng}`;
+                                    return (
                                     <div className="mt-4 overflow-hidden rounded-xl border border-border">
                                         <iframe
                                             width="100%"
@@ -158,12 +183,12 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
                                             loading="lazy"
                                             allowFullScreen
                                             referrerPolicy="no-referrer-when-downgrade"
-                                            src={`https://maps.google.com/maps?q=${sos.location.coordinates[0]},${sos.location.coordinates[1]}&z=15&output=embed`}
+                                            src={`https://maps.google.com/maps?q=${mapsQuery}&z=15&output=embed`}
                                         ></iframe>
                                         <div className="bg-white dark:bg-background p-3 flex items-center gap-2 cursor-pointer border-t">
                                             <MapIcon size={18} className="text-primary" />
                                             <a
-                                                href={`https://www.google.com/maps?q=${sos.location.coordinates[0]},${sos.location.coordinates[1]}`}
+                                                href={`https://www.google.com/maps?q=${mapsQuery}`}
                                                 target="_blank"
                                                 rel="noreferrer"
                                                 className="text-primary font-semibold text-sm hover:underline"
@@ -172,7 +197,8 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
                                             </a>
                                         </div>
                                     </div>
-                                )}
+                                    );
+                                })()}
                             </div>
 
                             {/* Alert Initiator */}
@@ -249,7 +275,7 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
                 </div>
 
                 {/* Reply Input Sticky Footer */}
-                {isReplying && !isLoading && sos && (
+                {isReplying && !isLoading && sos && !isSosCreator && (
                     <div className="bg-white dark:bg-background border-t p-4 shrink-0 animate-in slide-in-from-bottom-2 shadow-[0_-4px_10px_-4px_rgba(0,0,0,0.1)]">
                         <div className="flex items-stretch gap-2">
                             <Textarea
