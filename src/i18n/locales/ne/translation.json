@@ -3246,6 +3246,8 @@
   "incident_report": {
     "incident_reports": "घटना प्रतिवेदनहरू",
     "site_incident_reports": "साइट घटना प्रतिवेदनहरू",
+    "site_management_incident_reports": "साइट व्यवस्थापन घटना प्रतिवेदनहरू",
+    "site_supervisor_incident_reports": "साइट सुपरभाइजर घटना प्रतिवेदनहरू",
     "guard_incident_reports": "कर्मचारी घटना प्रतिवेदनहरू",
     "incident_report_list": "घटना प्रतिवेदनहरू",
     "title": "शीर्षक",

@@ -3388,6 +3388,8 @@
   "incident_report": {
     "incident_reports": "واقعات کی رپورٹس",
     "site_incident_reports": "سائٹ واقعات کی رپورٹس",
+    "site_management_incident_reports": "سائٹ مینجمنٹ واقعات کی رپورٹس",
+    "site_supervisor_incident_reports": "سائٹ سپروائزر واقعات کی رپورٹس",
     "guard_incident_reports": "ملازم واقعات کی رپورٹس",
     "incident_report_list": "واقعات کی رپورٹس",
     "title": "عنوان",

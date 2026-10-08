@@ -3388,6 +3388,8 @@
   "incident_report": {
     "incident_reports": "تقارير الحوادث",
     "site_incident_reports": "تقارير حوادث المواقع",
+    "site_management_incident_reports": "تقارير حوادث إدارة الموقع",
+    "site_supervisor_incident_reports": "تقارير حوادث مشرف الموقع",
     "guard_incident_reports": "تقارير حوادث الموظفين",
     "incident_report_list": "تقارير الحوادث",
     "title": "العنوان",

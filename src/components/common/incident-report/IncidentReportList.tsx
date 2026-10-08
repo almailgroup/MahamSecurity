@@ -53,6 +53,7 @@ import {
     matchesIncidentReportType,
     canViewIncidentReportList,
     canAddEditIncidentReportResponse,
+    resolveIncidentReportCreatedByType,
 } from "./incidentReportStatus";
 import { resolveSiteCompanyId, resolveSiteCompanyName } from "./incidentReportAddress";
 import { resolveIncidentReportMutationErrorMessage } from "./incidentReportMutationErrors";
@@ -72,6 +73,8 @@ interface IncidentReportListProps {
     t: (key: string) => string;
     lng: string;
     reportType?: IncidentReportType;
+    /** Exact createdByType filter (6 / 8 / 5) — company site-management / site-supervisor / employee lists */
+    creatorUserType?: number;
 }
 
 const IncidentReportViewDetails = ({
@@ -448,7 +451,12 @@ const handleIncidentReportListApiError = (response: any, t: (key: string) => str
     handleApiError(response);
 };
 
-const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: IncidentReportListProps) => {
+const IncidentReportList = ({
+    t,
+    lng,
+    reportType = IncidentReportType.SITE,
+    creatorUserType,
+}: IncidentReportListProps) => {
     const params = useParams() as { webUser?: string };
     const webUser = params?.webUser || "";
     const [searchText, setSearchText] = useState("");
@@ -476,7 +484,7 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
             const params = {
                 search: searchText,
                 guardId: guardId,
-                reportType: reportType,
+                reportType: creatorUserType ?? resolveIncidentReportCreatedByType(reportType),
                 fromDate: startDate ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD") : undefined,
                 toDate: endDate ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD") : undefined,
             };
@@ -510,7 +518,7 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
             const params = {
                 search: searchText,
                 guardId: guardId,
-                reportType: reportType,
+                reportType: creatorUserType ?? resolveIncidentReportCreatedByType(reportType),
                 fromDate: startDate ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD") : undefined,
                 toDate: endDate ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD") : undefined,
             };
@@ -648,9 +656,20 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                 searchText,
                 guardId,
                 reportType,
+                creatorUserType,
                 status: statusFilter || undefined,
             }),
-        [responseOwner, contextId, currentPage, limit, searchText, guardId, reportType, statusFilter]
+        [
+            responseOwner,
+            contextId,
+            currentPage,
+            limit,
+            searchText,
+            guardId,
+            reportType,
+            creatorUserType,
+            statusFilter,
+        ]
     );
 
     const {
@@ -669,11 +688,24 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                 searchText,
                 guardId,
                 reportType,
+                creatorUserType,
                 startDate,
                 endDate,
                 statusFilter,
             ],
-            [responseOwner, contextId, currentPage, limit, searchText, guardId, reportType, startDate, endDate, statusFilter]
+            [
+                responseOwner,
+                contextId,
+                currentPage,
+                limit,
+                searchText,
+                guardId,
+                reportType,
+                creatorUserType,
+                startDate,
+                endDate,
+                statusFilter,
+            ]
         ),
         async () => {
             const response = await listIncidentReportsApi({
@@ -1068,8 +1100,14 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
         },
     ];
 
+    const isSiteSideCreatorList =
+        creatorUserType === UserType.SITE_MANAGEMENT ||
+        creatorUserType === UserType.SITE_SUPERVISOR ||
+        (isSiteUser && reportType === IncidentReportType.SITE);
+
     const showGuardFilter =
-        adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("employee_list");
+        !isSiteSideCreatorList &&
+        (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("employee_list"));
 
     if (!contextId) {
         return (

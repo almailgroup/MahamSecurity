@@ -3459,6 +3459,8 @@
   "incident_report": {
     "incident_reports": "Incident Reports",
     "site_incident_reports": "Site Incident Reports",
+    "site_management_incident_reports": "Site Management Incident Reports",
+    "site_supervisor_incident_reports": "Site Supervisor Incident Reports",
     "guard_incident_reports": "Employee Incident Reports",
     "incident_report_list": "Incident Reports",
     "title": "Title",

@@ -527,17 +527,22 @@ export const routeArray = [
       userType: [UserType.SITE_MANAGEMENT],
    },
    {
-      routeName: "/incident-reports/guard",
-      permissionName: [],
-      userType: [UserType.SITE_MANAGEMENT],
-   },
-   {
       routeName: "/incident-reports",
       permissionName: [{ company: ["incident_report_list"] }],
       userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/incident-reports/site",
+      permissionName: [{ company: ["incident_report_list"] }],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
+   },
+   {
+      routeName: "/incident-reports/site-management",
+      permissionName: [{ company: ["incident_report_list"] }],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
+   },
+   {
+      routeName: "/incident-reports/site-supervisor",
       permissionName: [{ company: ["incident_report_list"] }],
       userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },

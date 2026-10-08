@@ -10,6 +10,7 @@ import { ContentLayout } from "@/components/layout/contentLayout";
 import Loading from "@/components/common/loader";
 import { IncidentReportType } from "@/actions/incidentReportTypes";
 
+/** Site management: single list (add + own reports). Company → site-management. */
 export default function IncidentReportsPage() {
     const router = useRouter();
     const params = useParams() as { lng: string; webUser: string };
@@ -21,7 +22,7 @@ export default function IncidentReportsPage() {
     useEffect(() => {
         if (adminData == null) return;
         if (adminData.userType !== UserType.SITE_MANAGEMENT) {
-            router.replace(`/${lng}/${webUser}/incident-reports/site`);
+            router.replace(`/${lng}/${webUser}/incident-reports/site-management`);
         }
     }, [adminData, router, lng, webUser]);
 
@@ -38,8 +39,13 @@ export default function IncidentReportsPage() {
     }
 
     return (
-        <ContentLayout title={t("incident_report.site_incident_reports")}>
-            <IncidentReportList t={t} lng={lng} reportType={IncidentReportType.SITE} />
+        <ContentLayout title={t("incident_report.incident_reports")}>
+            <IncidentReportList
+                t={t}
+                lng={lng}
+                reportType={IncidentReportType.SITE}
+                creatorUserType={UserType.SITE_MANAGEMENT}
+            />
         </ContentLayout>
     );
 }

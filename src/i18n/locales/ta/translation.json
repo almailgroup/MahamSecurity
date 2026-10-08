@@ -3246,6 +3246,8 @@
   "incident_report": {
     "incident_reports": "நிகழ்வு அறிக்கைகள்",
     "site_incident_reports": "தள நிகழ்வு அறிக்கைகள்",
+    "site_management_incident_reports": "தள மேலாண்மை நிகழ்வு அறிக்கைகள்",
+    "site_supervisor_incident_reports": "தள மேற்பார்வையாளர் நிகழ்வு அறிக்கைகள்",
     "guard_incident_reports": "பணியாளர் நிகழ்வு அறிக்கைகள்",
     "incident_report_list": "நிகழ்வு அறிக்கைகள்",
     "title": "தலைப்பு",

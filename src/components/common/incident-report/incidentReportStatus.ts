@@ -178,15 +178,20 @@ export const resolveIncidentReportCreatedByType = (reportType: IncidentReportTyp
 
 export const matchesIncidentReportType = (
     report: IncidentReportPayload,
-    reportType: IncidentReportType
+    reportType: IncidentReportType,
+    creatorUserType?: number
 ): boolean => {
     const createdByType = Number(report.createdByType);
+
+    if (creatorUserType != null) {
+        return createdByType === Number(creatorUserType);
+    }
 
     if (reportType === IncidentReportType.GUARD) {
         return createdByType === UserType.GUARD;
     }
 
-    return createdByType === UserType.SITE_MANAGEMENT;
+    return [UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR].includes(createdByType);
 };
 
 export {

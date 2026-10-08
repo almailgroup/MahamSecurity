@@ -88,6 +88,8 @@ export function useMenuList(pathname: string): Group[] {
         pendingProfileRequests?: number;
         pendingAccountDeleteRequests?: number;
         pendingSiteIncidentReports?: number;
+        pendingSiteManagementIncidentReports?: number;
+        pendingSiteSupervisorIncidentReports?: number;
         pendingGuardIncidentReports?: number;
         pendingSiteComplaints?: number;
         pendingSiteManagementComplaints?: number;
@@ -140,7 +142,16 @@ export function useMenuList(pathname: string): Group[] {
   const pendingAccountDeleteRequests = isSiteManagementUser
     ? 0
     : Number(pendingSummary?.pendingAccountDeleteRequests ?? 0);
-  const pendingSiteIncidentReports = Number(pendingSummary?.pendingSiteIncidentReports ?? 0);
+  const pendingSiteManagementIncidentReports = Number(
+    pendingSummary?.pendingSiteManagementIncidentReports ??
+      pendingSummary?.pendingSiteIncidentReports ??
+      0
+  );
+  const pendingSiteSupervisorIncidentReports = Number(
+    pendingSummary?.pendingSiteSupervisorIncidentReports ?? 0
+  );
+  const pendingSiteIncidentReports =
+    pendingSiteManagementIncidentReports + pendingSiteSupervisorIncidentReports;
   const pendingGuardIncidentReports = Number(pendingSummary?.pendingGuardIncidentReports ?? 0);
   const pendingSiteManagementComplaints = Number(
     pendingSummary?.pendingSiteManagementComplaints ??
@@ -1074,22 +1085,34 @@ export function useMenuList(pathname: string): Group[] {
               href: "",
               label: t("incident_report.incident_reports"),
               active:
+                pathname.includes("incident-reports/site-management") ||
+                pathname.includes("incident-reports/site-supervisor") ||
                 pathname.includes("incident-reports/site") ||
                 pathname.includes("incident-reports/guard"),
               icon: <FileWarning className="size-5" />,
               badgeCount: pendingIncidentReportsMenuCount,
               submenus: [
                 {
-                  href: `/${lng}/${webUser}/incident-reports/site`,
-                  label: t("incident_report.site_incident_reports"),
-                  active: pathname.includes("incident-reports/site"),
-                  badgeCount: pendingSiteIncidentReports,
-                },
-                {
                   href: `/${lng}/${webUser}/incident-reports/guard`,
                   label: t("incident_report.guard_incident_reports"),
                   active: pathname.includes("incident-reports/guard"),
                   badgeCount: pendingGuardIncidentReports,
+                },
+                {
+                  href: `/${lng}/${webUser}/incident-reports/site-management`,
+                  label:
+                    t("incident_report.site_management_incident_reports") ||
+                    t("site.site_management"),
+                  active: pathname.includes("incident-reports/site-management"),
+                  badgeCount: pendingSiteManagementIncidentReports,
+                },
+                {
+                  href: `/${lng}/${webUser}/incident-reports/site-supervisor`,
+                  label:
+                    t("incident_report.site_supervisor_incident_reports") ||
+                    t("site.site_supervisor"),
+                  active: pathname.includes("incident-reports/site-supervisor"),
+                  badgeCount: pendingSiteSupervisorIncidentReports,
                 },
               ],
             },
@@ -1877,34 +1900,14 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "",
+              href: `${webUser}/incident-reports`,
               label: t("incident_report.incident_reports"),
               active:
-                pathname.includes("incident-reports/site") ||
-                pathname.includes("incident-reports/guard") ||
-                (pathname.includes("incident-reports") &&
-                  !pathname.includes("incident-reports/site") &&
-                  !pathname.includes("incident-reports/guard")),
+                pathname.includes("incident-reports") &&
+                !pathname.includes("incident-reports/types"),
               icon: <FileWarning className="size-5" />,
-              badgeCount: pendingIncidentReportsMenuCount,
-              submenus: [
-                {
-                  href: `/${lng}/${webUser}/incident-reports/site`,
-                  label: t("incident_report.site_incident_reports"),
-                  active:
-                    pathname.includes("incident-reports/site") ||
-                    (pathname.includes("incident-reports") &&
-                      !pathname.includes("incident-reports/site") &&
-                      !pathname.includes("incident-reports/guard")),
-                  badgeCount: pendingSiteIncidentReports,
-                },
-                {
-                  href: `/${lng}/${webUser}/incident-reports/guard`,
-                  label: t("incident_report.guard_incident_reports"),
-                  active: pathname.includes("incident-reports/guard"),
-                  badgeCount: pendingGuardIncidentReports,
-                },
-              ],
+              badgeCount: pendingSiteManagementIncidentReports,
+              submenus: [],
             },
           ],
         },
