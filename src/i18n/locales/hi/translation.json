@@ -2381,7 +2381,9 @@
     "total_site_supervisors": "कुल साइट सुपरवाइज़र",
     "new_site_supervisors_today": "आज नए साइट सुपरवाइज़र",
     "pending_site_management_support_tickets": "लंबित साइट प्रबंधन सपोर्ट टिकट",
-    "pending_site_supervisor_support_tickets": "लंबित साइट सुपरवाइज़र सपोर्ट टिकट"
+    "pending_site_supervisor_support_tickets": "लंबित साइट सुपरवाइज़र सपोर्ट टिकट",
+    "pending_site_management_complaints": "लंबित साइट प्रबंधन शिकायतें",
+    "pending_site_supervisor_complaints": "लंबित साइट सुपरवाइज़र शिकायतें"
   },
   "common": {
     "something_went_wrong": "कुछ गलत हो गया! कृपया पुनः प्रयास करें।",
@@ -2841,7 +2843,9 @@
     "Unauthorized_to_reassign_complaint": "आप इस शिकायत को पुनः असाइन करने के लिए अधिकृत नहीं हैं।",
     "Complaint_reassigned_successfully": "शिकायत सफलतापूर्वक पुनः असाइन की गई।",
     "Cannot_delete_approved_complaint": "स्वीकृत शिकायत को हटाया नहीं जा सकता।",
-    "Cannot_update_approved_complaint": "स्वीकृत शिकायत को अपडेट नहीं किया जा सकता।"
+    "Cannot_update_approved_complaint": "स्वीकृत शिकायत को अपडेट नहीं किया जा सकता।",
+    "site_management_complain_list": "साइट प्रबंधन शिकायत सूची",
+    "site_supervisor_complain_list": "साइट सुपरवाइज़र शिकायत सूची"
   },
   "package": {
     "package": "पैकेट",

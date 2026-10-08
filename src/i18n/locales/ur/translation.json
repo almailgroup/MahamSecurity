@@ -2310,7 +2310,9 @@
     "total_site_supervisors": "کل سائٹ سپروائزرز",
     "new_site_supervisors_today": "آج نئے سائٹ سپروائزرز",
     "pending_site_management_support_tickets": "زیر التوا سائٹ مینجمنٹ سپورٹ ٹکٹس",
-    "pending_site_supervisor_support_tickets": "زیر التوا سائٹ سپروائزر سپورٹ ٹکٹس"
+    "pending_site_supervisor_support_tickets": "زیر التوا سائٹ سپروائزر سپورٹ ٹکٹس",
+    "pending_site_management_complaints": "زیر التوا سائٹ مینجمنٹ شکایات",
+    "pending_site_supervisor_complaints": "زیر التوا سائٹ سپروائزر شکایات"
   },
   "common": {
     "something_went_wrong": "کچھ غلط ہو گیا! براہ کرم دوبارہ کوشش کریں۔",
@@ -2770,7 +2772,9 @@
     "Unauthorized_to_reassign_complaint": "آپ اس شکایت کو دوبارہ تفویض کرنے کے مجاز نہیں ہیں۔",
     "Complaint_reassigned_successfully": "شکایت کامیابی سے دوبارہ تفویض ہو گئی۔",
     "Cannot_delete_approved_complaint": "منظور شدہ شکایت کو حذف نہیں کیا جا سکتا۔",
-    "Cannot_update_approved_complaint": "منظور شدہ شکایت کو اپ ڈیٹ نہیں کیا جا سکتا۔"
+    "Cannot_update_approved_complaint": "منظور شدہ شکایت کو اپ ڈیٹ نہیں کیا جا سکتا۔",
+    "site_management_complain_list": "سائٹ مینجمنٹ شکایت فہرست",
+    "site_supervisor_complain_list": "سائٹ سپروائزر شکایت فہرست"
   },
   "package": {
     "package": "پیکج",

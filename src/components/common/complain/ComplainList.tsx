@@ -56,9 +56,11 @@ type ComplainListProps = {
     t: TranslationFunction;
     lng: string;
     complainType: ComplainType;
+    /** Filter SITE complains by creator user type (company Site Management / Site Supervisor lists) */
+    creatorUserType?: number;
 };
 
-const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
+const ComplainList = ({ t, lng, complainType, creatorUserType }: ComplainListProps) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
@@ -119,8 +121,33 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
         refetch,
     } = useQuery(
         useMemo(
-            () => ["complain-list", currentPage, limit, searchText, filterOption, reviewStatusFilter, priorityFilter, siteId, complainType, startDate, endDate],
-            [currentPage, limit, searchText, filterOption, reviewStatusFilter, priorityFilter, siteId, complainType, startDate, endDate]
+            () => [
+                "complain-list",
+                currentPage,
+                limit,
+                searchText,
+                filterOption,
+                reviewStatusFilter,
+                priorityFilter,
+                siteId,
+                complainType,
+                creatorUserType,
+                startDate,
+                endDate,
+            ],
+            [
+                currentPage,
+                limit,
+                searchText,
+                filterOption,
+                reviewStatusFilter,
+                priorityFilter,
+                siteId,
+                complainType,
+                creatorUserType,
+                startDate,
+                endDate,
+            ]
         ),
         async () => {
             const response = await complainListApi({
@@ -132,6 +159,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                 priority: priorityFilter,
                 ...(complainType === ComplainType.GUARD ? {} : { siteId }),
                 complainType,
+                ...(creatorUserType ? { creatorUserType } : {}),
                 fromDate: startDate
                     ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
                     : undefined,
@@ -164,6 +192,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
         priority: priorityFilter || undefined,
         ...(complainType === ComplainType.GUARD ? {} : { siteId: siteId || undefined }),
         complainType,
+        ...(creatorUserType ? { creatorUserType } : {}),
         fromDate: startDate
             ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
             : undefined,

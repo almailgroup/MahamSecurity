@@ -90,6 +90,8 @@ export interface ComplainListPayload {
     priority?: string;
     siteId?: string;
     complainType?: number;
+    /** SITE_MANAGEMENT (6) or SITE_SUPERVISOR (8) — company site complain split */
+    creatorUserType?: number;
     fromDate?: string;
     toDate?: string;
 }

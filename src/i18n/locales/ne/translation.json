@@ -2168,7 +2168,9 @@
     "total_site_supervisors": "कुल साइट सुपरभाइजरहरू",
     "new_site_supervisors_today": "आज नयाँ साइट सुपरभाइजरहरू",
     "pending_site_management_support_tickets": "पेन्डिङ साइट व्यवस्थापन सपोर्ट टिकटहरू",
-    "pending_site_supervisor_support_tickets": "पेन्डिङ साइट सुपरभाइजर सपोर्ट टिकटहरू"
+    "pending_site_supervisor_support_tickets": "पेन्डिङ साइट सुपरभाइजर सपोर्ट टिकटहरू",
+    "pending_site_management_complaints": "पेन्डिङ साइट व्यवस्थापन गुनासोहरू",
+    "pending_site_supervisor_complaints": "पेन्डिङ साइट सुपरभाइजर गुनासोहरू"
   },
   "common": {
     "something_went_wrong": "केही गलत भयो! कृपया पुन: प्रयास गर्नुहोस्।",
@@ -2628,7 +2630,9 @@
     "priority_low": "कम",
     "priority_medium": "मध्यम",
     "priority_high": "उच्च",
-    "priority_urgent": "जरुरी"
+    "priority_urgent": "जरुरी",
+    "site_management_complain_list": "साइट व्यवस्थापन गुनासो सूची",
+    "site_supervisor_complain_list": "साइट सुपरभाइजर गुनासो सूची"
   },
   "package": {
     "package": "प्याकेज",

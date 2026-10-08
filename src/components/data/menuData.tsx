@@ -90,6 +90,8 @@ export function useMenuList(pathname: string): Group[] {
         pendingSiteIncidentReports?: number;
         pendingGuardIncidentReports?: number;
         pendingSiteComplaints?: number;
+        pendingSiteManagementComplaints?: number;
+        pendingSiteSupervisorComplaints?: number;
         pendingEmployeeComplaints?: number;
         pendingSiteTasks?: number;
         pendingEmployeeTasks?: number;
@@ -140,7 +142,16 @@ export function useMenuList(pathname: string): Group[] {
     : Number(pendingSummary?.pendingAccountDeleteRequests ?? 0);
   const pendingSiteIncidentReports = Number(pendingSummary?.pendingSiteIncidentReports ?? 0);
   const pendingGuardIncidentReports = Number(pendingSummary?.pendingGuardIncidentReports ?? 0);
-  const pendingSiteComplaints = Number(pendingSummary?.pendingSiteComplaints ?? 0);
+  const pendingSiteManagementComplaints = Number(
+    pendingSummary?.pendingSiteManagementComplaints ??
+      pendingSummary?.pendingSiteComplaints ??
+      0
+  );
+  const pendingSiteSupervisorComplaints = Number(
+    pendingSummary?.pendingSiteSupervisorComplaints ?? 0
+  );
+  const pendingSiteComplaints =
+    pendingSiteManagementComplaints + pendingSiteSupervisorComplaints;
   const pendingEmployeeComplaints = Number(pendingSummary?.pendingEmployeeComplaints ?? 0);
   const pendingSiteTasks = Number(pendingSummary?.pendingSiteTasks ?? 0);
   const pendingEmployeeTasks = Number(pendingSummary?.pendingEmployeeTasks ?? 0);
@@ -1212,16 +1223,22 @@ export function useMenuList(pathname: string): Group[] {
               badgeCount: pendingComplaintsMenuCount,
               submenus: [
                 {
-                  href: `/${lng}/${webUser}/complain/site`,
-                  label: t("complain.site_complain"),
-                  active: pathname.includes("complain/site"),
-                  badgeCount: pendingSiteComplaints,
-                },
-                {
                   href: `/${lng}/${webUser}/complain/guard`,
                   label: t("complain.guard_complain"),
                   active: pathname.includes("complain/guard"),
                   badgeCount: pendingEmployeeComplaints,
+                },
+                {
+                  href: `/${lng}/${webUser}/complain/site-management`,
+                  label: t("site.site_management") || t("complain.site_complain"),
+                  active: pathname.includes("complain/site-management"),
+                  badgeCount: pendingSiteManagementComplaints,
+                },
+                {
+                  href: `/${lng}/${webUser}/complain/site-supervisor`,
+                  label: t("site.site_supervisor") || "Site Supervisor",
+                  active: pathname.includes("complain/site-supervisor"),
+                  badgeCount: pendingSiteSupervisorComplaints,
                 },
               ],
             },
@@ -1905,27 +1922,13 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "",
+              href: `${webUser}/complain/site`,
               label: t("complain.complain"),
               active:
                 pathname.includes("/complain") &&
                 !pathname.includes("/complain/details"),
               icon: <SchedulingIcon className="size-5" />,
-              badgeCount: pendingComplaintsMenuCount,
-              submenus: [
-                {
-                  href: `/${lng}/${webUser}/complain/guard`,
-                  label: t("complain.guard_complain"),
-                  active: pathname.includes("complain/guard"),
-                  badgeCount: pendingEmployeeComplaints,
-                },
-                {
-                  href: `/${lng}/${webUser}/complain/site`,
-                  label: t("complain.site_complain"),
-                  active: pathname.includes("complain/site"),
-                  badgeCount: pendingSiteComplaints,
-                },
-              ],
+              submenus: [],
             },
           ],
         },

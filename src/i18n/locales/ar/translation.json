@@ -2310,7 +2310,9 @@
     "total_site_supervisors": "إجمالي مشرفي المواقع",
     "new_site_supervisors_today": "مشرفو مواقع جدد اليوم",
     "pending_site_management_support_tickets": "تذاكر دعم إدارة الموقع المعلقة",
-    "pending_site_supervisor_support_tickets": "تذاكر دعم مشرف الموقع المعلقة"
+    "pending_site_supervisor_support_tickets": "تذاكر دعم مشرف الموقع المعلقة",
+    "pending_site_management_complaints": "شكاوى إدارة الموقع المعلقة",
+    "pending_site_supervisor_complaints": "شكاوى مشرف الموقع المعلقة"
   },
   "common": {
     "something_went_wrong": "حدث خطأ! يرجى المحاولة مرة أخرى.",
@@ -2770,7 +2772,9 @@
     "Unauthorized_to_reassign_complaint": "غير مصرح لك بإعادة تعيين هذه الشكوى.",
     "Complaint_reassigned_successfully": "تمت إعادة تعيين الشكوى بنجاح.",
     "Cannot_delete_approved_complaint": "لا يمكن حذف الشكوى المعتمدة.",
-    "Cannot_update_approved_complaint": "لا يمكن تحديث الشكوى المعتمدة."
+    "Cannot_update_approved_complaint": "لا يمكن تحديث الشكوى المعتمدة.",
+    "site_management_complain_list": "قائمة شكاوى إدارة الموقع",
+    "site_supervisor_complain_list": "قائمة شكاوى مشرف الموقع"
   },
   "package": {
     "package": "الباقة",

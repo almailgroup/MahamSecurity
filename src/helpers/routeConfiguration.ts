@@ -397,9 +397,19 @@ export const routeArray = [
       userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT],
    },
    {
+      routeName: "/complain/site-management",
+      permissionName: [{ company: ["complaint_list"] }],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
+   },
+   {
+      routeName: "/complain/site-supervisor",
+      permissionName: [{ company: ["complaint_list"] }],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
+   },
+   {
       routeName: "/complain/guard",
       permissionName: [{ company: ["complaint_list"] }],
-      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/complain/details",

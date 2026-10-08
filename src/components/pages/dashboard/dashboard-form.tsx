@@ -53,6 +53,8 @@ type TodayAttendanceCardsProps = {
     pendingProfileRequests?: number;
     pendingEmployeeComplaints?: number;
     pendingSiteComplaints?: number;
+    pendingSiteManagementComplaints?: number;
+    pendingSiteSupervisorComplaints?: number;
     pendingEmployeeSupportTickets?: number;
     pendingSiteSupportTickets?: number;
     pendingSiteManagementSupportTickets?: number;
@@ -258,19 +260,49 @@ const TodayAttendanceCards = ({
               />
             ) : null}
             {showPendingSiteComplaints ? (
-              <ProjectInfoCard
-                className={"!border-s-violet-500"}
-                countClassName={"text-violet-600"}
-                iconClassName={"bg-violet-100 text-violet-600"}
-                icon={<MapPin size={28} />}
-                title={t("dashboard.pending_site_complaints")}
-                count={formatLocalizedNumber(attendanceCountData?.pendingSiteComplaints ?? 0, lng)}
-                badgeVariant={"lightPrimary"}
-                onClick={redirectIfCount(
-                  attendanceCountData?.pendingSiteComplaints,
-                  `/complain/site?reviewStatus=${ComplainReviewStatus.PENDING_REVIEW}`
-                )}
-              />
+              <>
+                <ProjectInfoCard
+                  className={"!border-s-violet-500"}
+                  countClassName={"text-violet-600"}
+                  iconClassName={"bg-violet-100 text-violet-600"}
+                  icon={<MapPin size={28} />}
+                  title={
+                    t("dashboard.pending_site_management_complaints") ||
+                    t("dashboard.pending_site_complaints")
+                  }
+                  count={formatLocalizedNumber(
+                    attendanceCountData?.pendingSiteManagementComplaints ??
+                      attendanceCountData?.pendingSiteComplaints ??
+                      0,
+                    lng
+                  )}
+                  badgeVariant={"lightPrimary"}
+                  onClick={redirectIfCount(
+                    attendanceCountData?.pendingSiteManagementComplaints ??
+                      attendanceCountData?.pendingSiteComplaints,
+                    `/complain/site-management?reviewStatus=${ComplainReviewStatus.PENDING_REVIEW}`
+                  )}
+                />
+                <ProjectInfoCard
+                  className={"!border-s-violet-500"}
+                  countClassName={"text-violet-600"}
+                  iconClassName={"bg-violet-100 text-violet-600"}
+                  icon={<MapPin size={28} />}
+                  title={
+                    t("dashboard.pending_site_supervisor_complaints") ||
+                    "Pending site supervisor complaints"
+                  }
+                  count={formatLocalizedNumber(
+                    attendanceCountData?.pendingSiteSupervisorComplaints ?? 0,
+                    lng
+                  )}
+                  badgeVariant={"lightPrimary"}
+                  onClick={redirectIfCount(
+                    attendanceCountData?.pendingSiteSupervisorComplaints,
+                    `/complain/site-supervisor?reviewStatus=${ComplainReviewStatus.PENDING_REVIEW}`
+                  )}
+                />
+              </>
             ) : null}
             {showPendingEmployeeTickets ? (
               <ProjectInfoCard

@@ -2168,7 +2168,9 @@
     "total_site_supervisors": "மொத்த தள மேற்பார்வையாளர்கள்",
     "new_site_supervisors_today": "இன்று புதிய தள மேற்பார்வையாளர்கள்",
     "pending_site_management_support_tickets": "நிலுவையில் உள்ள தள மேலாண்மை ஆதரவு டிக்கெட்டுகள்",
-    "pending_site_supervisor_support_tickets": "நிலுவையில் உள்ள தள மேற்பார்வையாளர் ஆதரவு டிக்கெட்டுகள்"
+    "pending_site_supervisor_support_tickets": "நிலுவையில் உள்ள தள மேற்பார்வையாளர் ஆதரவு டிக்கெட்டுகள்",
+    "pending_site_management_complaints": "நிலுவையில் உள்ள தள மேலாண்மை புகார்கள்",
+    "pending_site_supervisor_complaints": "நிலுவையில் உள்ள தள மேற்பார்வையாளர் புகார்கள்"
   },
   "common": {
     "something_went_wrong": "ஏதோ தவறு நடந்துவிட்டது! மீண்டும் முயற்சிக்கவும்.",
@@ -2628,7 +2630,9 @@
     "priority_low": "குறைவு",
     "priority_medium": "நடுத்தரம்",
     "priority_high": "உயர்",
-    "priority_urgent": "அவசரம்"
+    "priority_urgent": "அவசரம்",
+    "site_management_complain_list": "தள மேலாண்மை புகார் பட்டியல்",
+    "site_supervisor_complain_list": "தள மேற்பார்வையாளர் புகார் பட்டியல்"
   },
   "package": {
     "package": "தொகுப்பு",
