@@ -1501,6 +1501,7 @@
     "coordinates": "ஆயத்தொலைவுகள்",
     "triggered_at": "அனுப்பப்பட்ட நேரம்",
     "total_alerts": "மொத்த SOS எச்சரிக்கைகள்",
+    "creator_cannot_reply": "நீங்கள் உருவாக்கிய SOS எச்சரிக்கைக்கு பதிலளிக்க முடியாது.",
     "group": {
       "today": "இன்று",
       "tomorrow": "நாளை",

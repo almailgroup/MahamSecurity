@@ -1501,6 +1501,7 @@
     "coordinates": "Coordinates",
     "triggered_at": "Triggered At",
     "total_alerts": "Total SOS Alerts",
+    "creator_cannot_reply": "You cannot reply to an SOS alert that you created.",
     "group": {
       "today": "Today",
       "tomorrow": "Tomorrow",

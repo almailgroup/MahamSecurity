@@ -1501,6 +1501,7 @@
     "coordinates": "निर्देशाङ्कहरू",
     "triggered_at": "पठाइएको समय",
     "total_alerts": "जम्मा SOS सतर्कताहरू",
+    "creator_cannot_reply": "तपाईंले सिर्जना गर्नुभएको SOS अलर्टमा जवाफ दिन सक्नुहुन्न।",
     "group": {
       "today": "आज",
       "tomorrow": "भोलि",

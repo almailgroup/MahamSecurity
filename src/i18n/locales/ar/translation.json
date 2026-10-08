@@ -1501,6 +1501,7 @@
     "coordinates": "الإحداثيات",
     "triggered_at": "تاريخ ووقت الإطلاق",
     "total_alerts": "إجمالي تنبيهات SOS",
+    "creator_cannot_reply": "لا يمكنك الرد على تنبيه SOS الذي أنشأته.",
     "group": {
       "today": "اليوم",
       "tomorrow": "غداً",

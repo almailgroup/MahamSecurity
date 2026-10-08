@@ -13,7 +13,13 @@ const sosRoutesArray: RouteProps[] = [
         path: "/send-alert",
         handler: sosController.sosAlertNotification,
         validation: validation("sosAlertValidator"),
-        middleware: [JwtAuth([UserType.GUARD])],
+        middleware: [
+            JwtAuth([
+                UserType.GUARD,
+                UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
+            ]),
+        ],
     },
     {
         method: "get",

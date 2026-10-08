@@ -1501,6 +1501,7 @@
     "coordinates": "निर्देशांक",
     "triggered_at": "सक्रिय होने का समय",
     "total_alerts": "कुल एसओएस अलर्ट",
+    "creator_cannot_reply": "आप अपने द्वारा बनाए गए SOS अलर्ट का जवाब नहीं दे सकते।",
     "group": {
       "today": "आज",
       "tomorrow": "कल",

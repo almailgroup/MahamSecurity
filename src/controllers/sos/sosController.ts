@@ -26,18 +26,23 @@ import {
 } from "../../utils/helper/exportLanguageHelper";
 
 
+const SOS_SENDER_USER_TYPES = [
+  UserType.GUARD,
+  UserType.SITE_MANAGEMENT,
+  UserType.SITE_SUPERVISOR,
+];
+
 export const sosAlertNotification = async (req: Request, res: Response) => {
   try {
     const senderId = (req.user as any)?._id;
     const { address, country, city, state, street, zipcode, coordinates, message } = req.body;
-    // Find sender guard and their company ID
-    const senderGuard = await User.findOne({
+    const senderUser = await User.findOne({
       _id: senderId,
-      userType: UserType.GUARD,
+      userType: { $in: SOS_SENDER_USER_TYPES },
       isDeleted: 0,
-    }).select("companyId name");
+    }).select("companyId name userType");
 
-    if (!senderGuard?.companyId) {
+    if (!senderUser?.companyId) {
       return throwError("notification.Sender_guard_not_found", StatusCodes.NOT_FOUND);
     }
 
@@ -60,12 +65,12 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
     tomorrow.setDate(tomorrow.getDate() + 1);
 
     // Find all recipients in parallel
-    const [guards, sites, supervisors, admins, subAdmins] = await Promise.all([
+    const [guards, sites, siteSupervisors, supervisors, admins, subAdmins] = await Promise.all([
       // Find checked-in guards
       User.aggregate([
         {
           $match: {
-            companyId: senderGuard.companyId,
+            companyId: senderUser.companyId,
             userType: UserType.GUARD,
             isDeleted: 0,
           },
@@ -107,13 +112,19 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
       ]),
       // Find sites (site management portal logins)
       User.find({
-        companyId: senderGuard.companyId,
+        companyId: senderUser.companyId,
         userType: UserType.SITE_MANAGEMENT,
         isDeleted: 0,
       }).select("_id name email userType"),
-      // Find supervisors
+      // Find site supervisors
       User.find({
-        companyId: senderGuard.companyId,
+        companyId: senderUser.companyId,
+        userType: UserType.SITE_SUPERVISOR,
+        isDeleted: 0,
+      }).select("_id name email userType"),
+      // Find company roles
+      User.find({
+        companyId: senderUser.companyId,
         userType: UserType.COMPANY_ROLE,
         isDeleted: 0,
       }).select("_id name email userType"),
@@ -128,7 +139,14 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
         isDeleted: 0,
       }).select("_id name email userType"),
     ]);
-    const allRecipients = [...guards, ...sites, ...supervisors, ...admins, ...subAdmins];
+    const allRecipients = [
+      ...guards,
+      ...sites,
+      ...siteSupervisors,
+      ...supervisors,
+      ...admins,
+      ...subAdmins,
+    ];
     const recipientUsers =
       allRecipients
         ?.filter((recipient) => recipient?._id.toString() !== senderId.toString())
@@ -138,26 +156,33 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
         })) || [];
 
     recipientUsers.push({
-      recipientId: senderGuard?.companyId.toString(),
+      recipientId: senderUser.companyId.toString(),
       userType: UserType.COMPANY,
     });
 
     if (recipientUsers && recipientUsers.length !== 0) {
       let siteId = null;
-      const currentAttendance = await Attendance.findOne({
-        userId: senderId,
-        checkIn: { $gte: today, $lt: tomorrow },
-        checkOut: null,
-        isDeleted: 0,
-      }).populate("schedulingId", "siteId");
+      if (
+        senderUser.userType === UserType.SITE_MANAGEMENT ||
+        senderUser.userType === UserType.SITE_SUPERVISOR
+      ) {
+        siteId = senderId;
+      } else {
+        const currentAttendance = await Attendance.findOne({
+          userId: senderId,
+          checkIn: { $gte: today, $lt: tomorrow },
+          checkOut: null,
+          isDeleted: 0,
+        }).populate("schedulingId", "siteId");
 
-      if (currentAttendance && currentAttendance.schedulingId) {
-        siteId = (currentAttendance.schedulingId as any).siteId;
+        if (currentAttendance && currentAttendance.schedulingId) {
+          siteId = (currentAttendance.schedulingId as any).siteId;
+        }
       }
 
       const sosEntry = await sos.create({
         userId: senderId,
-        companyId: senderGuard.companyId,
+        companyId: senderUser.companyId,
         siteId,
         alertType: "emergency",
         alertTime: today,
@@ -471,6 +496,9 @@ export const addSosResponse = async (req: Request, res: Response) => {
     const sosEntry = await sos.findById(sosId);
     if (!sosEntry) {
       return throwError("sos.sos_not_found", StatusCodes.NOT_FOUND);
+    }
+    if (sosEntry.userId?.toString() === senderId?.toString()) {
+      return throwError("sos.creator_cannot_reply", StatusCodes.FORBIDDEN);
     }
     const userCompanyId = userType === UserType.COMPANY ? senderId : companyId;
     if (sosEntry.companyId?.toString() !== userCompanyId?.toString()) {

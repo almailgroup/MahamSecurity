@@ -1501,6 +1501,7 @@
     "coordinates": "نقشہ کے نقاط",
     "triggered_at": "شروع ہونے کا وقت",
     "total_alerts": "کل ایس او ایس الرٹس",
+    "creator_cannot_reply": "آپ اپنے بنائے ہوئے SOS الرٹ کا جواب نہیں دے سکتے۔",
     "group": {
       "today": "آج",
       "tomorrow": "کل",
