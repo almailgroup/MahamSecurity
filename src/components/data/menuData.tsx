@@ -96,6 +96,8 @@ export function useMenuList(pathname: string): Group[] {
         pendingAdminSupportTickets?: number;
         pendingEmployeeSupportTickets?: number;
         pendingSiteSupportTickets?: number;
+        pendingSiteManagementSupportTickets?: number;
+        pendingSiteSupervisorSupportTickets?: number;
       } | null;
     },
     {
@@ -144,7 +146,16 @@ export function useMenuList(pathname: string): Group[] {
   const pendingEmployeeTasks = Number(pendingSummary?.pendingEmployeeTasks ?? 0);
   const pendingAdminSupportTickets = Number(pendingSummary?.pendingAdminSupportTickets ?? 0);
   const pendingEmployeeSupportTickets = Number(pendingSummary?.pendingEmployeeSupportTickets ?? 0);
-  const pendingSiteSupportTickets = Number(pendingSummary?.pendingSiteSupportTickets ?? 0);
+  const pendingSiteManagementSupportTickets = Number(
+    pendingSummary?.pendingSiteManagementSupportTickets ??
+      pendingSummary?.pendingSiteSupportTickets ??
+      0
+  );
+  const pendingSiteSupervisorSupportTickets = Number(
+    pendingSummary?.pendingSiteSupervisorSupportTickets ?? 0
+  );
+  const pendingSiteSupportTickets =
+    pendingSiteManagementSupportTickets + pendingSiteSupervisorSupportTickets;
   const pendingAttendanceMenuCount = pendingAttendanceApprovals + pendingManualEntries;
   /** Sidebar Penalties = sum of all 3 Penalties-page tab pending counts */
   const pendingPenaltiesMenuCount =
@@ -1426,12 +1437,22 @@ export function useMenuList(pathname: string): Group[] {
                         badgeCount: pendingEmployeeSupportTickets,
                       },
                       {
-                        href: `/${lng}/${webUser}/support-ticket/site`,
-                        label: t("general_module.site"),
+                        href: `/${lng}/${webUser}/support-ticket/site-management`,
+                        label: t("site.site_management") || "Site Management",
                         active:
-                          pathname.includes("/support-ticket/site") ||
-                          (pathname.includes("support-ticket/chat") && ticketType === "site"),
-                        badgeCount: pendingSiteSupportTickets,
+                          pathname.includes("/support-ticket/site-management") ||
+                          (pathname.includes("support-ticket/chat") &&
+                            (ticketType === "site-management" || ticketType === "site")),
+                        badgeCount: pendingSiteManagementSupportTickets,
+                      },
+                      {
+                        href: `/${lng}/${webUser}/support-ticket/site-supervisor`,
+                        label: t("site.site_supervisor") || "Site Supervisor",
+                        active:
+                          pathname.includes("/support-ticket/site-supervisor") ||
+                          (pathname.includes("support-ticket/chat") &&
+                            ticketType === "site-supervisor"),
+                        badgeCount: pendingSiteSupervisorSupportTickets,
                       },
                     ]
                   : []),
@@ -1982,28 +2003,13 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "",
+              href: `${webUser}/support-ticket/company`,
               label: t("general_module.support_ticket"),
               active:
                 pathname.includes("support-ticket/company") ||
-                pathname.includes("support-ticket/guards") ||
-                pathname.includes("support-ticket/chat"),
+                (pathname.includes("support-ticket/chat") && ticketType === "company"),
               icon: <SupportTicketIcon className="size-5" />,
-              badgeCount: pendingEmployeeSupportTickets + pendingSiteSupportTickets,
-              submenus: [
-                {
-                  href: `/${lng}/${webUser}/support-ticket/company`,
-                  label: t("general_module.company"),
-                  active: pathname.includes("company") || (pathname.includes("support-ticket/chat") && ticketType === "company"),
-                  badgeCount: pendingSiteSupportTickets,
-                },
-                {
-                  href: `/${lng}/${webUser}/support-ticket/guards`,
-                  label: t("general_module.guard"),
-                  active: pathname.includes("guards") || (pathname.includes("support-ticket/chat") && ticketType === "guards"),
-                  badgeCount: pendingEmployeeSupportTickets,
-                },
-              ],
+              submenus: [],
             },
           ],
         },

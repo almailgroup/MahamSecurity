@@ -2166,7 +2166,9 @@
     "total_site_management": "कुल साइट व्यवस्थापन",
     "new_site_management_today": "आज नयाँ साइट व्यवस्थापन",
     "total_site_supervisors": "कुल साइट सुपरभाइजरहरू",
-    "new_site_supervisors_today": "आज नयाँ साइट सुपरभाइजरहरू"
+    "new_site_supervisors_today": "आज नयाँ साइट सुपरभाइजरहरू",
+    "pending_site_management_support_tickets": "पेन्डिङ साइट व्यवस्थापन सपोर्ट टिकटहरू",
+    "pending_site_supervisor_support_tickets": "पेन्डिङ साइट सुपरभाइजर सपोर्ट टिकटहरू"
   },
   "common": {
     "something_went_wrong": "केही गलत भयो! कृपया पुन: प्रयास गर्नुहोस्।",
@@ -3140,7 +3142,10 @@
     "site_name": "साइटको नाम",
     "company_name": "कम्पनीको नाम",
     "delete_confirm_title": "टिप्पणी हटाउने?",
-    "delete_confirm_text": "यो कारबाही फिर्ता गर्न सकिँदैन।"
+    "delete_confirm_text": "यो कारबाही फिर्ता गर्न सकिँदैन।",
+    "site_management_notes": "साइट व्यवस्थापन नोटहरू",
+    "site_supervisor_notes": "साइट सुपरभाइजर नोटहरू",
+    "supervisor_name": "सुपरभाइजरको नाम"
   },
   "feedback": {
     "employee_feedback": "कर्मचारी प्रतिक्रिया",
@@ -3597,7 +3602,9 @@
     "company_target_required": "कृपया \"कम्पनी मालिकलाई पठाउनुहोस्\" र/वा कम्तीमा एउटा कम्पनी भूमिका छान्नुहोस्",
     "target_audience": "लक्षित दर्शक",
     "source_type_required": "देखिने आवश्यक छ",
-    "role_required": "कम्पनीका लागि भूमिका आवश्यक छ"
+    "role_required": "कम्पनीका लागि भूमिका आवश्यक छ",
+    "target_site_management": "साइट व्यवस्थापन",
+    "target_site_supervisor": "साइट सुपरभाइजर"
   },
   "announcement": {
     "announcement": "घोषणा",
@@ -3679,7 +3686,9 @@
     "select_company_roles": "कम्पनीका भूमिकाहरू छान्नुहोस्",
     "company_owner": "कम्पनी मालिक",
     "company_target_required": "कम्पनी मालिक र/वा कम्तीमा एउटा कम्पनी भूमिका छान्नुहोस्",
-    "target_audience": "लक्षित दर्शक"
+    "target_audience": "लक्षित दर्शक",
+    "target_site_management": "साइट व्यवस्थापन",
+    "target_site_supervisor": "साइट सुपरभाइजर"
   },
   "policy": {
     "policy": "नीति",
@@ -3748,7 +3757,9 @@
     "company_owner": "कम्पनी मालिक",
     "select_company_roles": "कम्पनीका भूमिकाहरू छान्नुहोस्",
     "company_target_required": "कृपया \"कम्पनी मालिकलाई पठाउनुहोस्\" र/वा कम्तीमा एउटा कम्पनी भूमिका छान्नुहोस्",
-    "target_audience": "लक्षित दर्शक"
+    "target_audience": "लक्षित दर्शक",
+    "target_site_management": "साइट व्यवस्थापन",
+    "target_site_supervisor": "साइट सुपरभाइजर"
   },
   "asset": {
     "assets": "सम्पत्तिहरू",

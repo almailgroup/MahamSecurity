@@ -797,7 +797,9 @@
     "company_target_required": "कृपया \"कंपनी मालिक को भेजें\" और/या कम से कम एक कंपनी भूमिका चुनें",
     "target_audience": "लक्षित दर्शक",
     "source_type_required": "दृश्यमान आवश्यक है",
-    "role_required": "कंपनी के लिए भूमिका आवश्यक है"
+    "role_required": "कंपनी के लिए भूमिका आवश्यक है",
+    "target_site_management": "साइट प्रबंधन",
+    "target_site_supervisor": "साइट पर्यवेक्षक"
   },
   "announcement": {
     "announcement": "घोषणा",
@@ -879,7 +881,9 @@
     "select_company_roles": "कंपनी की भूमिकाएँ चुनें",
     "company_owner": "कंपनी मालिक",
     "company_target_required": "कंपनी मालिक और/या कम से कम एक कंपनी भूमिका चुनें",
-    "target_audience": "लक्षित दर्शक"
+    "target_audience": "लक्षित दर्शक",
+    "target_site_management": "साइट प्रबंधन",
+    "target_site_supervisor": "साइट पर्यवेक्षक"
   },
   "policy": {
     "policy": "नीति",
@@ -948,7 +952,9 @@
     "company_owner": "कंपनी मालिक",
     "select_company_roles": "कंपनी की भूमिकाएँ चुनें",
     "company_target_required": "कृपया \"कंपनी मालिक को भेजें\" और/या कम से कम एक कंपनी भूमिका चुनें",
-    "target_audience": "लक्षित दर्शक"
+    "target_audience": "लक्षित दर्शक",
+    "target_site_management": "साइट प्रबंधन",
+    "target_site_supervisor": "साइट पर्यवेक्षक"
   },
   "leavePolicy": {
     "leave_policy": "छुट्टी-नीति",
@@ -2373,7 +2379,9 @@
     "total_site_management": "कुल साइट प्रबंधन",
     "new_site_management_today": "आज नई साइट प्रबंधन",
     "total_site_supervisors": "कुल साइट सुपरवाइज़र",
-    "new_site_supervisors_today": "आज नए साइट सुपरवाइज़र"
+    "new_site_supervisors_today": "आज नए साइट सुपरवाइज़र",
+    "pending_site_management_support_tickets": "लंबित साइट प्रबंधन सपोर्ट टिकट",
+    "pending_site_supervisor_support_tickets": "लंबित साइट सुपरवाइज़र सपोर्ट टिकट"
   },
   "common": {
     "something_went_wrong": "कुछ गलत हो गया! कृपया पुनः प्रयास करें।",
@@ -3347,7 +3355,10 @@
     "guard_name": "कर्मचारी का नाम",
     "site_name": "साइट का नाम",
     "company_name": "कंपनी का नाम",
-    "select_note_type": "नोट प्रकार चुनें"
+    "select_note_type": "नोट प्रकार चुनें",
+    "site_management_notes": "साइट प्रबंधन नोट्स",
+    "site_supervisor_notes": "साइट सुपरवाइज़र नोट्स",
+    "supervisor_name": "सुपरवाइज़र का नाम"
   },
   "feedback": {
     "employee_feedback": "كر्मचारी फीडबैक",

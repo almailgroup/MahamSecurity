@@ -55,6 +55,8 @@ type TodayAttendanceCardsProps = {
     pendingSiteComplaints?: number;
     pendingEmployeeSupportTickets?: number;
     pendingSiteSupportTickets?: number;
+    pendingSiteManagementSupportTickets?: number;
+    pendingSiteSupervisorSupportTickets?: number;
     pendingPenalties?: number;
     pendingMissedSelfieActions?: number;
   };
@@ -288,19 +290,49 @@ const TodayAttendanceCards = ({
               />
             ) : null}
             {showPendingSiteTickets ? (
-              <ProjectInfoCard
-                className={"!border-s-blue-500"}
-                countClassName={"text-blue-600"}
-                iconClassName={"bg-blue-100 text-blue-600"}
-                icon={<Building2 size={28} />}
-                title={t("dashboard.pending_site_support_tickets")}
-                count={formatLocalizedNumber(attendanceCountData?.pendingSiteSupportTickets ?? 0, lng)}
-                badgeVariant={"lightPrimary"}
-                onClick={redirectIfCount(
-                  attendanceCountData?.pendingSiteSupportTickets,
-                  `/support-ticket/site?reviewStatus=${ComplainReviewStatus.PENDING_REVIEW}`
-                )}
-              />
+              <>
+                <ProjectInfoCard
+                  className={"!border-s-blue-500"}
+                  countClassName={"text-blue-600"}
+                  iconClassName={"bg-blue-100 text-blue-600"}
+                  icon={<Building2 size={28} />}
+                  title={
+                    t("dashboard.pending_site_management_support_tickets") ||
+                    t("dashboard.pending_site_support_tickets")
+                  }
+                  count={formatLocalizedNumber(
+                    attendanceCountData?.pendingSiteManagementSupportTickets ??
+                      attendanceCountData?.pendingSiteSupportTickets ??
+                      0,
+                    lng
+                  )}
+                  badgeVariant={"lightPrimary"}
+                  onClick={redirectIfCount(
+                    attendanceCountData?.pendingSiteManagementSupportTickets ??
+                      attendanceCountData?.pendingSiteSupportTickets,
+                    `/support-ticket/site-management?reviewStatus=${ComplainReviewStatus.PENDING_REVIEW}`
+                  )}
+                />
+                <ProjectInfoCard
+                  className={"!border-s-blue-500"}
+                  countClassName={"text-blue-600"}
+                  iconClassName={"bg-blue-100 text-blue-600"}
+                  icon={<Building2 size={28} />}
+                  title={
+                    t("dashboard.pending_site_supervisor_support_tickets") ||
+                    "Pending site supervisor support tickets"
+                  }
+                  count={formatLocalizedNumber(
+                    attendanceCountData?.pendingSiteSupervisorSupportTickets ?? 0,
+                    lng
+                  )}
+                  badgeVariant={"lightPrimary"}
+                  onClick={redirectIfCount(
+                    attendanceCountData?.pendingSiteSupervisorSupportTickets,
+                    `/support-ticket/site-supervisor?reviewStatus=${ComplainReviewStatus.PENDING_REVIEW}`
+                  )}
+                />
+              </>
             ) : null}
             {showPendingPenalties ? (
               <ProjectInfoCard

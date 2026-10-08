@@ -2166,7 +2166,9 @@
     "total_site_management": "மொத்த தள மேலாண்மை",
     "new_site_management_today": "இன்று புதிய தள மேலாண்மை",
     "total_site_supervisors": "மொத்த தள மேற்பார்வையாளர்கள்",
-    "new_site_supervisors_today": "இன்று புதிய தள மேற்பார்வையாளர்கள்"
+    "new_site_supervisors_today": "இன்று புதிய தள மேற்பார்வையாளர்கள்",
+    "pending_site_management_support_tickets": "நிலுவையில் உள்ள தள மேலாண்மை ஆதரவு டிக்கெட்டுகள்",
+    "pending_site_supervisor_support_tickets": "நிலுவையில் உள்ள தள மேற்பார்வையாளர் ஆதரவு டிக்கெட்டுகள்"
   },
   "common": {
     "something_went_wrong": "ஏதோ தவறு நடந்துவிட்டது! மீண்டும் முயற்சிக்கவும்.",
@@ -3140,7 +3142,10 @@
     "site_name": "தளத்தின் பெயர்",
     "company_name": "நிறுவனத்தின் பெயர்",
     "delete_confirm_title": "குறிப்பை நீக்கவா?",
-    "delete_confirm_text": "இந்த நடவடிக்கையை மாற்ற முடியாது."
+    "delete_confirm_text": "இந்த நடவடிக்கையை மாற்ற முடியாது.",
+    "site_management_notes": "தள மேலாண்மை குறிப்புகள்",
+    "site_supervisor_notes": "தள மேற்பார்வையாளர் குறிப்புகள்",
+    "supervisor_name": "மேற்பார்வையாளர் பெயர்"
   },
   "feedback": {
     "employee_feedback": "பணியாளர் கருத்துக்கூறு",
@@ -3607,7 +3612,9 @@
     "company_owner": "நிறுவன உரிமையாளர்",
     "select_company_roles": "நிறுவன பங்குகளை தேர்ந்தெடுக்கவும்",
     "company_target_required": "\"நிறுவன உரிமையாளருக்கு அனுப்பு\" மற்றும்/அல்லது குறைந்தது ஒரு நிறுவன பங்கை தேர்ந்தெடுக்கவும்",
-    "target_audience": "இலக்கு பார்வையாளர்கள்"
+    "target_audience": "இலக்கு பார்வையாளர்கள்",
+    "target_site_management": "தள மேலாண்மை",
+    "target_site_supervisor": "தள மேற்பார்வையாளர்"
   },
   "communications": {
     "communications": "தகவல் தொடர்பு"
@@ -3666,7 +3673,9 @@
     "company_target_required": "\"நிறுவன உரிமையாளருக்கு அனுப்பு\" மற்றும்/அல்லது குறைந்தது ஒரு நிறுவன பங்கை தேர்ந்தெடுக்கவும்",
     "target_audience": "இலக்கு பார்வையாளர்கள்",
     "source_type_required": "காணும் நபர் தேவை",
-    "role_required": "நிறுவனத்திற்கு பங்கு தேவை"
+    "role_required": "நிறுவனத்திற்கு பங்கு தேவை",
+    "target_site_management": "தள மேலாண்மை",
+    "target_site_supervisor": "தள மேற்பார்வையாளர்"
   },
   "announcement": {
     "announcement": "அறிவிப்பு",
@@ -3748,7 +3757,9 @@
     "select_company_roles": "நிறுவன பங்குகளைத் தேர்ந்தெடுக்கவும்",
     "company_owner": "நிறுவன உரிமையாளர்",
     "company_target_required": "நிறுவன உரிமையாளர் மற்றும்/அல்லது குறைந்தது ஒரு நிறுவன பங்கைத் தேர்ந்தெடுக்கவும்",
-    "target_audience": "இலக்கு பார்வையாளர்கள்"
+    "target_audience": "இலக்கு பார்வையாளர்கள்",
+    "target_site_management": "தள மேலாண்மை",
+    "target_site_supervisor": "தள மேற்பார்வையாளர்"
   },
   "asset": {
     "assets": "சொத்துகள்",

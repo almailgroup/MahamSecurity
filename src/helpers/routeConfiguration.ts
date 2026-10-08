@@ -427,9 +427,14 @@ export const routeArray = [
       userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
-      routeName: "/support-ticket/guards",
-      permissionName: [],
-      userType: [UserType.SITE_MANAGEMENT],
+      routeName: "/support-ticket/site-management",
+      permissionName: [{ company: ["supervisor_support_ticket_list"] }],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
+   },
+   {
+      routeName: "/support-ticket/site-supervisor",
+      permissionName: [{ company: ["supervisor_support_ticket_list"] }],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/support-ticket/company",

@@ -35,7 +35,18 @@ import { formatTableRowIndex } from "@/utils/numeralUtils";
 import DatePickerRange from "@/components/ui/DatePicker";
 import SupportTicketExportButtons from "@/components/common/support-ticket/SupportTicketExportButtons";
 
-const SiteSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
+type SiteSupportTicketProps = {
+    t: (key: string) => string;
+    lng: string;
+    /** SITE_MANAGEMENT (6) or SITE_SUPERVISOR (8) */
+    ticketUserType?: number;
+};
+
+const SiteSupportTicket = ({
+    t,
+    lng,
+    ticketUserType = UserType.SITE_MANAGEMENT,
+}: SiteSupportTicketProps) => {
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
@@ -47,6 +58,11 @@ const SiteSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string
     const { adminData } = useStore();
     const companyTimezone = adminData?.attendanceTimezone;
     const isCompanyUser = adminData?.userType === UserType.COMPANY;
+    const isSiteManagementTickets = ticketUserType === UserType.SITE_MANAGEMENT;
+    const chatType = isSiteManagementTickets ? "site-management" : "site-supervisor";
+    const listQueryKey = isSiteManagementTickets
+        ? "site-management-ticket-list"
+        : "site-supervisor-ticket-list";
     const params = useParams() as { webUser?: string };
     const webUser = params?.webUser || "";
     const companyId = resolveCompanyIdForDetailLink(adminData);
@@ -66,8 +82,28 @@ const SiteSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string
         refetch,
     } = useQuery(
         useMemo(
-            () => ["site-ticket-list", currentPage, limit, searchText, filterOption, reviewStatusFilter, startDate, endDate],
-            [currentPage, limit, searchText, filterOption, reviewStatusFilter, startDate, endDate]
+            () => [
+                listQueryKey,
+                ticketUserType,
+                currentPage,
+                limit,
+                searchText,
+                filterOption,
+                reviewStatusFilter,
+                startDate,
+                endDate,
+            ],
+            [
+                listQueryKey,
+                ticketUserType,
+                currentPage,
+                limit,
+                searchText,
+                filterOption,
+                reviewStatusFilter,
+                startDate,
+                endDate,
+            ]
         ),
         async () => {
             const response = await supportTicketList({
@@ -75,7 +111,7 @@ const SiteSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string
                 page: currentPage,
                 limit: limit,
                 status: filterOption,
-                userType: "6", // for site tickets
+                userType: String(ticketUserType),
                 reviewStatus: reviewStatusFilter,
                 fromDate: startDate
                     ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
@@ -124,7 +160,7 @@ const SiteSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string
     };
 
     const handleMessageData = (data: TicketDetailsPayload) => {
-        router.push(`chat?id=${data?.ticketId}&type=site`);
+        router.push(`chat?id=${data?.ticketId}&type=${chatType}`);
     };
 
     // Define table columns
@@ -138,17 +174,22 @@ const SiteSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string
         },
         {
             accessorKey: "userData.name",
-            header: t("site.site_name"),
-            cell: ({ row }) => (
-                <EntityDetailLink
-                    kind="site"
-                    name={row.original.userData?.name}
-                    entityId={resolveEntityId(row.original.userId) || resolveEntityId(row.original.userData)}
-                    lng={lng}
-                    webUser={webUser}
-                    companyId={companyId}
-                />
-            ),
+            header: isSiteManagementTickets
+                ? t("site.site_name")
+                : t("site.site_supervisor") || t("general_module.name"),
+            cell: ({ row }) =>
+                isSiteManagementTickets ? (
+                    <EntityDetailLink
+                        kind="site"
+                        name={row.original.userData?.name}
+                        entityId={resolveEntityId(row.original.userId) || resolveEntityId(row.original.userData)}
+                        lng={lng}
+                        webUser={webUser}
+                        companyId={companyId}
+                    />
+                ) : (
+                    <span>{row.original.userData?.name || "-"}</span>
+                ),
         },
         {
             accessorKey: "subject",
@@ -284,7 +325,7 @@ const SiteSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string
                 close={() => setApproveTicket(null)}
                 ticket={approveTicket}
                 t={t}
-                listQueryKey="site-ticket-list"
+                listQueryKey={listQueryKey}
             />
             <SupportTicketHistoryModal
                 open={!!historyTicket}
@@ -373,7 +414,7 @@ const SiteSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string
                             params={{
                                 search: searchText,
                                 status: filterOption,
-                                userType: "6",
+                                userType: String(ticketUserType),
                                 reviewStatus: reviewStatusFilter,
                                 fromDate: startDate
                                     ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")

@@ -797,7 +797,9 @@
     "company_target_required": "براہ کرم \"کمپنی مالک کو بھیجیں\" اور/یا کم از کم ایک کمپنی کردار منتخب کریں",
     "target_audience": "ہدف سامعین",
     "source_type_required": "نظر آئے گا ضروری ہے",
-    "role_required": "کمپنی کے لیے کردار ضروری ہے"
+    "role_required": "کمپنی کے لیے کردار ضروری ہے",
+    "target_site_management": "سائٹ مینجمنٹ",
+    "target_site_supervisor": "سائٹ سپروائزر"
   },
   "announcement": {
     "announcement": "اعلان",
@@ -879,7 +881,9 @@
     "select_company_roles": "کمپنی کے کردار منتخب کریں",
     "company_owner": "کمپنی مالک",
     "company_target_required": "کمپنی مالک اور/یا کم از کم ایک کمپنی کردار منتخب کریں",
-    "target_audience": "ہدف سامعین"
+    "target_audience": "ہدف سامعین",
+    "target_site_management": "سائٹ مینجمنٹ",
+    "target_site_supervisor": "سائٹ سپروائزر"
   },
   "leavePolicy": {
     "leave_policy": "چھٹی کی پالیسی",
@@ -2304,7 +2308,9 @@
     "total_site_management": "کل سائٹ مینجمنٹ",
     "new_site_management_today": "آج نئی سائٹ مینجمنٹ",
     "total_site_supervisors": "کل سائٹ سپروائزرز",
-    "new_site_supervisors_today": "آج نئے سائٹ سپروائزرز"
+    "new_site_supervisors_today": "آج نئے سائٹ سپروائزرز",
+    "pending_site_management_support_tickets": "زیر التوا سائٹ مینجمنٹ سپورٹ ٹکٹس",
+    "pending_site_supervisor_support_tickets": "زیر التوا سائٹ سپروائزر سپورٹ ٹکٹس"
   },
   "common": {
     "something_went_wrong": "کچھ غلط ہو گیا! براہ کرم دوبارہ کوشش کریں۔",
@@ -3278,7 +3284,10 @@
     "admin_name": "ایڈمن کا نام",
     "guard_name": "ملازم کا نام",
     "site_name": "سائٹ کا نام",
-    "company_name": "کمپنی کا نام"
+    "company_name": "کمپنی کا نام",
+    "site_management_notes": "سائٹ مینجمنٹ نوٹس",
+    "site_supervisor_notes": "سائٹ سپروائزر نوٹس",
+    "supervisor_name": "سپروائزر کا نام"
   },
   "feedback": {
     "employee_feedback": "ملازم کا فیڈ بیک",
@@ -3909,7 +3918,9 @@
     "company_owner": "کمپنی مالک",
     "select_company_roles": "کمپنی کے کردار منتخب کریں",
     "company_target_required": "براہ کرم \"کمپنی مالک کو بھیجیں\" اور/یا کم از کم ایک کمپنی کردار منتخب کریں",
-    "target_audience": "ہدف سامعین"
+    "target_audience": "ہدف سامعین",
+    "target_site_management": "سائٹ مینجمنٹ",
+    "target_site_supervisor": "سائٹ سپروائزر"
   },
   "communications": {
     "communications": "مواصلات"
