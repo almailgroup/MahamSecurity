@@ -3458,9 +3458,10 @@ export const createPenaltyValidationSchema = (
    t: any,
    companyTimezone?: string,
    maxPenaltyAmount?: number | null,
-   options?: { requireComments?: boolean }
+   options?: { requireComments?: boolean; skipDateValidation?: boolean }
 ) => {
    const requireComments = options?.requireComments === true;
+   const skipDateValidation = options?.skipDateValidation === true;
 
    return z
       .object({
@@ -3501,7 +3502,8 @@ export const createPenaltyValidationSchema = (
             .optional()
             .nullable()
             .refine((val) => {
-               if (!val) return true;
+               // Incomplete-task penalties hide the date field and do not send it.
+               if (skipDateValidation || !val) return true;
                const tz =
                   companyTimezone && String(companyTimezone).trim()
                      ? String(companyTimezone).trim()

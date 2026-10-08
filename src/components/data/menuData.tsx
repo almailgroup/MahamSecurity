@@ -1906,7 +1906,6 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("incident-reports") &&
                 !pathname.includes("incident-reports/types"),
               icon: <FileWarning className="size-5" />,
-              badgeCount: pendingSiteManagementIncidentReports,
               submenus: [],
             },
           ],

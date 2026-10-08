@@ -191,7 +191,11 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
                 t,
                 companyTimezone,
                 limit?.hasSalary ? limit.maxPenaltyAmount : null,
-                { requireComments }
+                {
+                    requireComments,
+                    // Task-linked penalty: date picker is hidden and date is not sent.
+                    skipDateValidation: Boolean(scheduledTaskId),
+                }
             );
             return createZodValidator(dynamicSchema)(formValues);
         },
