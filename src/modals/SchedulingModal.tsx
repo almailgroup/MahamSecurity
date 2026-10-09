@@ -21,8 +21,8 @@ import {
    type SchedulingPayload,
 } from "@/actions/schedulingAction";
 import { getGuardByIdApi, getGuardList } from "@/actions/authAction";
-// import { getInstructionList } from "@/actions/instruction";
-// import { MultiSelect } from "@/components/ui/multi-select";
+import { getInstructionList } from "@/actions/instruction";
+import { MultiSelect } from "@/components/ui/multi-select";
 import moment from "moment";
 import { SingleDatePicker } from "@/components/ui/CustomDatePicker";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -137,22 +137,21 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
       }
    );
 
-   // Instructions field hidden on frontend — instruction list fetch commented out
-   // const { data: instructionsData, isFetching: instructionFetching } = useQuery(
-   //    useMemo(() => ["instruction-list", selectedSiteId], [selectedSiteId]),
-   //    async () => {
-   //       if (selectedSiteId) {
-   //          const isPermission = true;
-   //          const response = await getInstructionList({ siteId: selectedSiteId, isPermission: isPermission });
-   //          return response?.data;
-   //       }
-   //       return null;
-   //    },
-   //    {
-   //       enabled: !!selectedSiteId,
-   //       refetchOnWindowFocus: false,
-   //    }
-   // );
+   const { data: instructionsData } = useQuery(
+      useMemo(() => ["instruction-list", selectedSiteId], [selectedSiteId]),
+      async () => {
+         if (selectedSiteId) {
+            const isPermission = true;
+            const response = await getInstructionList({ siteId: selectedSiteId, isPermission: isPermission });
+            return response?.data;
+         }
+         return null;
+      },
+      {
+         enabled: !!selectedSiteId,
+         refetchOnWindowFocus: false,
+      }
+   );
 
    const { mutateAsync: addSchedulingApi } = useMutation(
       async (data: AddSchedulingPayload) => {
@@ -369,7 +368,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                <DialogHeader><DialogTitle>
                   {editData ? t("scheduling.edit_scheduling") : t("scheduling.add_scheduling")}
                </DialogTitle></DialogHeader>
-               <div className="dialog-body">
+               <div className="dialog-body max-h-[70vh] overflow-y-auto">
                   <FormikProvider value={formik}>
                      <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
                         <div className="space-y-4">
@@ -474,23 +473,21 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                               <ErrorMessage name="shiftId" component="p" className="text-red-600 text-sm mt-1" />
                            </div>
 
-                           {/* Instructions field hidden (frontend only) */}
-                           {/* <div>
-                                    <label htmlFor="instructions" className="block text-sm font-medium mb-1">
-                                       {t("scheduling.instructions")}
-                                       <span className="text-red-600">*</span>
-                                    </label>
+                           <div>
+                              <label htmlFor="instructions" className="block text-sm font-medium mb-1">
+                                 {t("scheduling.instructions")}
+                              </label>
 
-                                    <MultiSelect
-                                       options={instructionsData || []}
-                                       value={getFieldProps("instructions").value || []}
-                                       onChange={(value) => setFieldValue("instructions", value)}
-                                       placeholder={t("scheduling.select_instruction")}
-                                       className="input-class"
-                                       instructionText={t("common.select_site_first")}
-                                       showInstruction={!selectedSiteId}
-                                    />
-                                 </div> */}
+                              <MultiSelect
+                                 options={Array.isArray(instructionsData) ? instructionsData : []}
+                                 value={getFieldProps("instructions").value || []}
+                                 onChange={(value) => setFieldValue("instructions", value)}
+                                 placeholder={t("scheduling.select_instruction")}
+                                 className="input-class"
+                                 instructionText={t("common.select_site_first")}
+                                 showInstruction={!selectedSiteId}
+                              />
+                           </div>
 
                            <div>
                               <label htmlFor="fromDate" className="block text-sm font-medium mb-1">
