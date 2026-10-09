@@ -298,7 +298,7 @@ export default function ManualEntryDetails({ t, lng = "" }: { t: (key: string) =
                                 </div>
                                 {adminData?.userType !== UserType.SITE_MANAGEMENT && (
                                     <div className={`${detailFieldClass} min-w-0`}>
-                                        <p className="text-xs text-muted-foreground">{t("site.site_name")}</p>
+                                        <p className="text-xs text-muted-foreground">{t("site.site_supervisor") || t("site.site_name")}</p>
                                         <TableTruncatedCell value={entryData.site?.name} className="font-medium" />
                                     </div>
                                 )}

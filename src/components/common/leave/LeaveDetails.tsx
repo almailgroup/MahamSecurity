@@ -387,7 +387,7 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                                                     </Badge>
                                                     <div className="text-sm text-muted-foreground space-y-1">
                                                         <p>
-                                                            {t("attendance.approval_site_status")}:{" "}
+                                                            {t("leave.site_supervisor_approval") || t("attendance.approval_site_status")}:{" "}
                                                             {cancelled
                                                                 ? t("leave.cancelled")
                                                                 : getActorStatusLabel(siteStatus, t)}

@@ -18,7 +18,7 @@ import {
 import Loading from "../loader";
 import { handleApiError } from "@/lib/validation";
 import { getProfileUpdateRequestsApi, ProfileUpdateRequestPayload } from "@/actions/profileUpdateRequestAction";
-import { sitesList } from "@/actions/siteAction";
+import { siteSupervisorList } from "@/actions/siteSupervisorAction";
 import ProfileUpdateRequestModal from "@/modals/ProfileUpdateRequestModal";
 import moment from "moment";
 import { useParams } from "next/navigation";
@@ -32,6 +32,11 @@ interface Props {
 }
 
 const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
+  const tr = (key: string, fallback: string) => {
+    const val = t(key);
+    return val && val !== key ? val : fallback;
+  };
+
   const [currentPage, setCurrentPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [total, setTotal] = useState(0);
@@ -64,15 +69,14 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
   const showSiteFilter = userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE;
   const hasActiveFilters = filterSiteStatus !== "" || filterCompanyStatus !== "" || filterSiteId !== "" || searchText !== "";
 
-  // Load site options for site filter
-  const { data: siteOptions = [], isLoading: isSiteOptionsLoading } = useQuery(
+  // Load site supervisor options for filter
+  const { data: siteSupervisorOptions = [], isLoading: isSiteSupervisorOptionsLoading } = useQuery(
     useMemo(
-      () => ["sitesForProfileUpdateRequestFilter", companyId, userType],
+      () => ["siteSupervisorsForProfileUpdateRequestFilter", companyId, userType],
       [companyId, userType]
     ),
     async () => {
-      const params: any = { page: 1, limit: 500 };
-      const response = await sitesList(params);
+      const response = await siteSupervisorList({ isActive: "1", page: 1, limit: 500 });
       if (response?.status === 2) {
         handleApiError(response);
         return [];
@@ -161,7 +165,7 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
       },
       ...(showSiteFilter ? [{
         accessorKey: "siteId.name",
-        header: t("general_module.site"),
+        header: tr("profile_request.site_supervisor", tr("site.site_supervisor", "Site Supervisor")),
         cell: ({ row }: any) => (
           <EntityDetailLink
             kind="site"
@@ -176,7 +180,7 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
       }] : []),
       {
         accessorKey: "siteStatus",
-        header: t("profile_request.site_status"),
+        header: tr("profile_request.site_status", tr("leave.filter_site_supervisor_status", "Site Supervisor Status")),
         cell: ({ row }) => {
           const status = row.original.siteStatus;
           const variant =
@@ -291,8 +295,8 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
                 setCurrentPage(1);
               }}
             >
-              <SelectTrigger className="input-class text-muted w-[180px]">
-                <SelectValue placeholder={t("profile_request.select_site_status") || "Select Site Status"} />
+              <SelectTrigger className="input-class text-muted w-[230px]">
+                <SelectValue placeholder={tr("profile_request.select_site_status", tr("leave.filter_site_supervisor_status", "Select Site Supervisor Status"))} />
               </SelectTrigger>
               <SelectContent showSearch={false}>
                 <SelectGroup>
@@ -330,7 +334,7 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
               </SelectContent>
             </Select>
 
-            {/* Site filter (Company side only) */}
+            {/* Site Supervisor filter (Company side only) */}
             {showSiteFilter && (
               <Select
                 value={filterSiteId}
@@ -338,17 +342,17 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
                   setFilterSiteId(val === " " ? "" : val);
                   setCurrentPage(1);
                 }}
-                disabled={isSiteOptionsLoading}
+                disabled={isSiteSupervisorOptionsLoading}
               >
                 <SelectTrigger className="input-class text-muted w-[220px] min-w-[200px]">
-                  <SelectValue placeholder={t("guard_module.select_site") || "Select Site"} />
+                  <SelectValue placeholder={tr("profile_request.select_site_supervisor", tr("task.select_site_supervisor", "Select Site Supervisor"))} />
                 </SelectTrigger>
-                <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>
+                <SelectContent showSearch={true} searchPlaceholder={tr("profile_request.search_site_supervisor", tr("task.select_site_supervisor", "Search site supervisor..."))}>
                   <SelectGroup>
-                    <SelectItem value=" ">{t("attendance.all_sites") || "All"}</SelectItem>
-                    {(siteOptions || []).map((site: any) => (
-                      <SelectItem key={site._id} value={site._id}>
-                        {site.name}
+                    <SelectItem value=" ">{t("common.all") || "All"}</SelectItem>
+                    {(siteSupervisorOptions || []).map((supervisor: any) => (
+                      <SelectItem key={supervisor._id} value={supervisor._id}>
+                        {supervisor.name}
                       </SelectItem>
                     ))}
                   </SelectGroup>

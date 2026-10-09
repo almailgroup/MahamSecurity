@@ -668,10 +668,10 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
                                     setCurrentPage(1);
                                 }}
                             >
-                                <SelectTrigger className="input-class text-muted w-[160px]">
-                                    <SelectValue placeholder={t("task.select_site")} />
+                                <SelectTrigger className="input-class text-muted w-[220px]">
+                                    <SelectValue placeholder={t("task.select_site") || "Select Site Management"} />
                                 </SelectTrigger>
-                                <SelectContent showSearch={true} searchPlaceholder={t("task.select_site")}>
+                                <SelectContent showSearch={true} searchPlaceholder={t("task.select_site") || "Select Site Management"}>
                                     <SelectGroup>
                                         <SelectItem value="all">{t("common.all")}</SelectItem>
                                         {(siteData || []).map((site: any) => (

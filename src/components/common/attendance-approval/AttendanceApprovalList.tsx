@@ -270,7 +270,8 @@ const AttendanceApprovalList = ({
     const renderStatusFilterSelect = (
         value: string,
         onChange: (next: string) => void,
-        placeholderKey: string
+        placeholderKey: string,
+        triggerClassName = "input-class text-muted h-10 w-[160px] shrink-0"
     ) => (
         <Select
             value={value === "all" ? "" : value}
@@ -279,7 +280,7 @@ const AttendanceApprovalList = ({
                 setCurrentPage(1);
             }}
         >
-            <SelectTrigger className="input-class text-muted h-10 w-[160px] shrink-0">
+            <SelectTrigger className={triggerClassName}>
                 <SelectValue placeholder={t(placeholderKey)} />
             </SelectTrigger>
             <SelectContent>
@@ -534,7 +535,8 @@ const AttendanceApprovalList = ({
                             {renderStatusFilterSelect(
                                 siteFilterOption,
                                 setSiteFilterOption,
-                                "attendance.approval_filter_site_status"
+                                "attendance.approval_filter_site_status",
+                                "input-class text-muted h-10 w-[220px] shrink-0"
                             )}
                             {renderStatusFilterSelect(
                                 filterOption,
@@ -548,7 +550,8 @@ const AttendanceApprovalList = ({
                             {renderStatusFilterSelect(
                                 filterOption,
                                 setFilterOption,
-                                "attendance.approval_filter_site_status"
+                                "attendance.approval_filter_site_status",
+                                "input-class text-muted h-10 w-[220px] shrink-0"
                             )}
                             {renderStatusFilterSelect(
                                 companyFilterOption,

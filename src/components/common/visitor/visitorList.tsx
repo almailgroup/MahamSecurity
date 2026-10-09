@@ -284,7 +284,7 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
     },
     {
       accessorKey: "site.name",
-      header: t("site.site_name"),
+      header: t("site.site_management") || "Site Management",
       cell: ({ row }) => (
         <EntityDetailLink
           kind="site"
@@ -400,8 +400,8 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
                     setCurrentPage(1);
                   }}
                 >
-                  <SelectTrigger className="input-class text-muted w-[160px] h-10 text-sm">
-                    <SelectValue placeholder={t("shifting.select_site") || "Select Site"} />
+                  <SelectTrigger className="input-class text-muted w-[220px] h-10 text-sm">
+                    <SelectValue placeholder={t("shifting.select_site") || "Select Site Management"} />
                   </SelectTrigger>
                   <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>
                     <SelectGroup>
@@ -423,8 +423,8 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
                   setCurrentPage(1);
                 }}
               >
-                <SelectTrigger className="input-class text-muted w-[160px] h-10 text-sm">
-                  <SelectValue placeholder={t("scheduling.select_guard") || "Select Guard"} />
+                <SelectTrigger className="input-class text-muted w-[180px] h-10 text-sm">
+                  <SelectValue placeholder={t("scheduling.select_guard") || "Select Employee"} />
                 </SelectTrigger>
                 <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}>
                   <SelectGroup>

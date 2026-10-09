@@ -522,7 +522,9 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
   };
 
   const filterSelectTriggerClass =
-    "input-class text-muted h-9 w-[180px] text-sm shrink-0 rounded-lg border border-border bg-white dark:bg-card";
+    "input-class text-muted h-9 w-[170px] max-w-full text-sm shrink-0 rounded-lg border border-border bg-white dark:bg-card";
+  const siteFilterSelectTriggerClass =
+    "input-class text-muted h-9 w-[230px] max-w-full text-sm shrink-0 rounded-lg border border-border bg-white dark:bg-card";
 
   const periodButtonClass = (active: boolean) =>
     clsx(
@@ -562,59 +564,30 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     <Card className="border-solid shadow-sm">
       <div className="flex flex-col h-full">
         <CardContent className="p-0">
-          {/* Filter Section */}
-          <div className="bg-white p-4 border-b dark:border-border dark:bg-card overflow-visible">
-            <div className="overflow-x-auto overflow-y-visible p-px -m-px">
-            <div className="flex w-full min-w-max items-center justify-between gap-4">
-              <div className="flex items-center gap-2 shrink-0">
-              {(adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("employee_list")) && (
-                <Select
-                  value={guardId}
-                  onValueChange={(value) => {
-                    setGuardId(value === "all" || value === " " ? "" : value);
-                    setCurrentPage(1);
-                  }}
-                >
-                  <SelectTrigger className={filterSelectTriggerClass}>
-                    <SelectValue placeholder={t("scheduling.select_guard") || "Select Employee"} />
-                  </SelectTrigger>
-                  <SelectContent
-                    showSearch={true}
-                    searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}
-                  >
-                    <SelectGroup>
-                      <SelectItem value="all">{t("common.all") || "All"}</SelectItem>
-                      {(guardData || []).map((guard: any) => (
-                        <SelectItem key={guard._id} value={guard._id}>
-                          <EmployeeSelectOption name={guard.name} email={guard.email} />
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              )}
-
-              {adminData?.userType !== UserType.SITE_MANAGEMENT &&
-                (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")) && (
+          {/* Filter Section — row 1: filters/exports, row 2: period */}
+          <div className="bg-white p-4 border-b dark:border-border dark:bg-card">
+            <div className="flex w-full flex-col gap-3">
+              <div className="flex w-full flex-wrap items-center gap-2">
+                {(adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("employee_list")) && (
                   <Select
-                    value={siteId}
+                    value={guardId}
                     onValueChange={(value) => {
-                      setSiteId(value === "all" || value === " " ? "" : value);
+                      setGuardId(value === "all" || value === " " ? "" : value);
                       setCurrentPage(1);
                     }}
                   >
-                    <SelectTrigger className={filterSelectTriggerClass}>
-                      <SelectValue placeholder={t("guard_module.select_site") || "Select Site"} />
+                    <SelectTrigger className={filterSelectTriggerClass} title={t("scheduling.select_guard") || "Select Employee"}>
+                      <SelectValue placeholder={t("scheduling.select_guard") || "Select Employee"} />
                     </SelectTrigger>
                     <SelectContent
                       showSearch={true}
-                      searchPlaceholder={t("guard_module.search_site") || "Search site..."}
+                      searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}
                     >
                       <SelectGroup>
                         <SelectItem value="all">{t("common.all") || "All"}</SelectItem>
-                        {(siteData || []).map((site: any) => (
-                          <SelectItem key={site._id} value={site._id}>
-                            {site.name}
+                        {(guardData || []).map((guard: any) => (
+                          <SelectItem key={guard._id} value={guard._id}>
+                            <EmployeeSelectOption name={guard.name} email={guard.email} />
                           </SelectItem>
                         ))}
                       </SelectGroup>
@@ -622,99 +595,130 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                   </Select>
                 )}
 
-              <Select value={attendanceFilterValue} onValueChange={handleAttendanceFilterChange}>
-                <SelectTrigger className={filterSelectTriggerClass}>
-                  <SelectValue placeholder={t("common.select_status") || "Select Status"} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {statusFilterOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
+                {adminData?.userType !== UserType.SITE_MANAGEMENT &&
+                  (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")) && (
+                    <Select
+                      value={siteId}
+                      onValueChange={(value) => {
+                        setSiteId(value === "all" || value === " " ? "" : value);
+                        setCurrentPage(1);
+                      }}
+                    >
+                      <SelectTrigger
+                        className={siteFilterSelectTriggerClass}
+                        title={t("guard_module.select_site") || "Select Site Management"}
+                      >
+                        <SelectValue placeholder={t("guard_module.select_site") || "Select Site Management"} />
+                      </SelectTrigger>
+                      <SelectContent
+                        showSearch={true}
+                        searchPlaceholder={t("guard_module.search_site") || "Search Site Management..."}
+                      >
+                        <SelectGroup>
+                          <SelectItem value="all">{t("common.all") || "All"}</SelectItem>
+                          {(siteData || []).map((site: any) => (
+                            <SelectItem key={site._id} value={site._id}>
+                              {site.name}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  )}
 
-              <div className="w-[220px] shrink-0 [&_input]:h-9 [&_input]:rounded-lg [&_input]:border [&_input]:border-border">
-                <DatePickerRange
-                  className="!px-0"
-                  noMaxDate={true}
-                  startDate={rangeStartDate}
-                  endDate={rangeEndDate}
-                  setStartDate={handleRangeStartDate}
-                  setEndDate={handleRangeEndDate}
-                  timezone={companyTimezone}
-                />
+                <Select value={attendanceFilterValue} onValueChange={handleAttendanceFilterChange}>
+                  <SelectTrigger className={filterSelectTriggerClass} title={t("common.select_status") || "Select Status"}>
+                    <SelectValue placeholder={t("common.select_status") || "Select Status"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {statusFilterOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+
+                <div className="w-[200px] max-w-full shrink-0 [&_input]:h-9 [&_input]:rounded-lg [&_input]:border [&_input]:border-border">
+                  <DatePickerRange
+                    className="!px-0"
+                    noMaxDate={true}
+                    startDate={rangeStartDate}
+                    endDate={rangeEndDate}
+                    setStartDate={handleRangeStartDate}
+                    setEndDate={handleRangeEndDate}
+                    timezone={companyTimezone}
+                  />
+                </div>
+
+                {total > 0 && (
+                  <div className="ms-auto flex flex-wrap items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="shrink-0"
+                      onClick={handleExportExcel}
+                      disabled={isDownloadingExcel || !startDate || !endDate}
+                    >
+                      <Download className="mr-2 h-4 w-4" />
+                      {isDownloadingExcel ? t("common.downloading") || "Downloading..." : t("common.export_excel") || "Export Excel"}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="shrink-0"
+                      onClick={handleExportPdf}
+                      disabled={isDownloadingPdf || !startDate || !endDate}
+                    >
+                      <Download className="mr-2 h-4 w-4" />
+                      {isDownloadingPdf ? t("common.downloading") || "Downloading..." : t("common.export_pdf") || "Export PDF"}
+                    </Button>
+                  </div>
+                )}
               </div>
 
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0 ms-auto">
-              {total > 0 && (
-                <>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleExportExcel}
-                    disabled={isDownloadingExcel || !startDate || !endDate}
-                  >
-                    <Download className="mr-2 h-4 w-4" />
-                    {isDownloadingExcel ? t("common.downloading") || "Downloading..." : t("common.export_excel") || "Export Excel"}
-                  </Button>
+              <div className="flex w-full flex-wrap items-center justify-end gap-2">
+                {isCurrentYear && (
                   <Button
                     type="button"
-                    variant="outline"
                     size="sm"
-                    onClick={handleExportPdf}
-                    disabled={isDownloadingPdf || !startDate || !endDate}
+                    className={periodButtonClass(filterMode === "30days")}
+                    onClick={handle30DaysClick}
                   >
-                    <Download className="mr-2 h-4 w-4" />
-                    {isDownloadingPdf ? t("common.downloading") || "Downloading..." : t("common.export_pdf") || "Export PDF"}
+                    {t("attendance.30_days")}
                   </Button>
-                </>
-              )}
+                )}
 
-              {isCurrentYear && (
-                <Button
-                  type="button"
-                  size="sm"
-                  className={periodButtonClass(filterMode === "30days")}
-                  onClick={handle30DaysClick}
-                >
-                  {t("attendance.30_days")}
-                </Button>
-              )}
+                {monthList.map((month) => (
+                  <Button
+                    type="button"
+                    size="sm"
+                    key={month.id}
+                    className={periodButtonClass(selectedMonth === month.id && filterMode === "monthly")}
+                    onClick={() => handleMonthClick(month.id)}
+                  >
+                    {month.name}
+                  </Button>
+                ))}
 
-              {monthList.map((month) => (
-                <Button
-                  type="button"
-                  size="sm"
-                  key={month.id}
-                  className={periodButtonClass(selectedMonth === month.id && filterMode === "monthly")}
-                  onClick={() => handleMonthClick(month.id)}
-                >
-                  {month.name}
-                </Button>
-              ))}
-
-              <Select value={selectYear} onValueChange={setSelectYear}>
-                <SelectTrigger className="input-class text-muted h-9 w-[90px] text-sm shrink-0 rounded-lg border border-border">
-                  <SelectValue>{formatYear(+selectYear)}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {years.map((year) => (
-                      <SelectItem key={year} value={String(year)}>
-                        {formatYear(year)}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
+                <Select value={selectYear} onValueChange={setSelectYear}>
+                  <SelectTrigger className="input-class text-muted h-9 w-[90px] text-sm shrink-0 rounded-lg border border-border">
+                    <SelectValue>{formatYear(+selectYear)}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {years.map((year) => (
+                        <SelectItem key={year} value={String(year)}>
+                          {formatYear(year)}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
               </div>
-            </div>
             </div>
           </div>
 

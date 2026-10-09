@@ -243,12 +243,12 @@ const SitesList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
         // },
         {
             accessorKey: "name",
-            header: t("site.site_name"),
+            header: t("general_module.name") || "Name",
             cell: ({ row }) => <TableTruncatedCell value={row.original.name} />,
         },
         {
             accessorKey: "email",
-            header: t("site.site_email"),
+            header: t("company_module.email") || "Email",
             cell: ({ row }) => <TableTruncatedCell value={row.original.email} />,
         },
         {

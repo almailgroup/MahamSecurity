@@ -140,6 +140,13 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
 
     const companyTimezone = adminData?.attendanceTimezone;
 
+    const creatorLabel =
+        complainData?.user?.userType === UserType.GUARD || complainData?.complainType === ComplainType.GUARD
+            ? t("guard_module.guard_name")
+            : complainData?.user?.userType === UserType.SITE_SUPERVISOR
+                ? (t("site.site_supervisor") || "Site Supervisor")
+                : (t("site.site_management") || "Site Management");
+
     return complainFetching ? (
         <Loading2 />
     ) : (
@@ -152,7 +159,7 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                             {complainData?.subject || t("complain.complain_details")}
                         </h1>
                         <p className="text-sm text-muted-foreground mt-0.5 flex min-w-0 items-baseline gap-1.5 overflow-hidden">
-                            <span className="shrink-0 whitespace-nowrap">{t("site.site_name")}:</span>
+                            <span className="shrink-0 whitespace-nowrap">{creatorLabel}:</span>
                             <TableTruncatedCell
                                 value={complainData?.user?.name}
                                 className="font-medium text-foreground min-w-0 flex-1 w-auto max-w-full"
@@ -329,7 +336,7 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                 
                                 <div className="space-y-3.5 text-sm">
                                     <div className="flex justify-between items-center py-1 border-b border-border/30 gap-2 min-w-0">
-                                        <span className="text-muted-foreground shrink-0">{t("site.site_name")}</span>
+                                        <span className="text-muted-foreground shrink-0">{creatorLabel}</span>
                                         <TableTruncatedCell
                                             value={complainData?.user?.name}
                                             className="font-medium text-foreground text-end min-w-0 flex-1 w-auto max-w-[60%]"

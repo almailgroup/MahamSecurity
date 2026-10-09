@@ -447,7 +447,9 @@ const ComplainList = ({ t, lng, complainType, creatorUserType }: ComplainListPro
                     header:
                         complainType === ComplainType.GUARD
                             ? t("guard_module.guard_name")
-                            : t("site.site_name"),
+                            : creatorUserType === UserType.SITE_SUPERVISOR
+                                ? (t("site.site_supervisor") || "Site Supervisor")
+                                : (t("site.site_management") || "Site Management"),
                     cell: ({ row }: { row: { original: ComplainPayload } }) => (
                         <EntityDetailLink
                             kind={row.original.user?.userType === UserType.SITE_MANAGEMENT ? "site" : "guard"}
@@ -944,10 +946,10 @@ const ComplainList = ({ t, lng, complainType, creatorUserType }: ComplainListPro
                                             setCurrentPage(1);
                                         }}
                                     >
-                                        <SelectTrigger className="input-class text-muted w-[160px] h-10 text-sm">
-                                            <SelectValue placeholder={t("shifting.select_site")} />
+                                        <SelectTrigger className="input-class text-muted w-[220px] h-10 text-sm">
+                                            <SelectValue placeholder={t("shifting.select_site") || "Select Site Management"} />
                                         </SelectTrigger>
-                                        <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>
+                                        <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search Site Management..."}>
                                             <SelectGroup>
                                                 <SelectItem value="all">{t("attendance.all_sites") || "All"}</SelectItem>
                                                 {(siteData || []).map((site: any) => (

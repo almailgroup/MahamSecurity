@@ -81,7 +81,7 @@ const resolveFeedbackTopic = (topic: number | undefined, t: any): string => {
 
 const resolveFeedbackNameLabel = (feedbackApiUserType: number, t: (key: string) => string): string => {
     if (feedbackApiUserType === UserType.GUARD) return t("notes.guard_name") || "Guard Name";
-    if (feedbackApiUserType === UserType.SITE_MANAGEMENT) return t("notes.site_name") || "Site Name";
+    if (feedbackApiUserType === UserType.SITE_MANAGEMENT) return t("notes.site_management") || t("notes.site_name") || "Site Management";
     if (feedbackApiUserType === UserType.COMPANY) return t("notes.company_name") || "Company Name";
     return t("notes.employee_name");
 };

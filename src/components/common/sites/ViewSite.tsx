@@ -243,8 +243,8 @@ const ViewSite = ({ t, webUser }: { t: (key: string) => string; webUser: string 
                                         </div>
                                         <div className="p-6">
                                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                                                <FormField icon={Building2} label={t("site.site_name")} value={site?.name} truncate />
-                                                <FormField icon={Mail} label={t("site.email")} value={site?.email} truncate />
+                                                <FormField icon={Building2} label={t("general_module.name") || "Name"} value={site?.name} truncate />
+                                                <FormField icon={Mail} label={t("company_module.email") || "Email"} value={site?.email} truncate />
                                                 <FormField icon={Phone} label={t("site.mobile")} value={site?.mobile} />
                                                 <FormField icon={Calendar} label={t("common.created")} value={moment(site?.createdAt).format("DD/MM/YYYY")} />
                                             </div>

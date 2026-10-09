@@ -360,7 +360,11 @@ const IncidentReportViewDetails = ({
                                 <Building2 className="w-4 h-4 text-slate-500 dark:text-slate-400" />
                             </span>
                             <div className="min-w-0 flex-1">
-                                <p className="text-xs text-muted-foreground">{t("site.site_name")}</p>
+                                <p className="text-xs text-muted-foreground">
+                                    {report.createdByType === UserType.SITE_SUPERVISOR
+                                        ? t("site.site_supervisor") || t("site_supervisor") || "Site Supervisor"
+                                        : t("site.site_management") || t("site_management") || "Site Management"}
+                                </p>
                                 <EntityDetailLink
                                     kind="site"
                                     name={siteName}
@@ -851,7 +855,10 @@ const IncidentReportList = ({
             ? [
                 {
                     accessorKey: "site.name",
-                    header: t("site.site_name"),
+                    header:
+                        creatorUserType === UserType.SITE_SUPERVISOR
+                            ? t("site.site_supervisor") || t("site_supervisor") || "Site Supervisor"
+                            : t("site.site_management") || t("site_management") || "Site Management",
                     cell: ({ row }: { row: { original: IncidentReportPayload } }) => (
                         <EntityDetailLink
                             kind="site"

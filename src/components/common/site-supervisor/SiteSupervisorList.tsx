@@ -22,6 +22,7 @@ import {
     siteSupervisorList,
     updateSiteSupervisorStatus,
 } from "@/actions/siteSupervisorAction";
+import { sitesList } from "@/actions/siteAction";
 import { handleApiError } from "@/lib/validation";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
@@ -46,6 +47,7 @@ const SiteSupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string })
     const { permissions } = permissionProvider();
     const [searchText, setSearchText] = useState("");
     const [statusFilter, setStatusFilter] = useState("");
+    const [siteFilterId, setSiteFilterId] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
@@ -61,11 +63,27 @@ const SiteSupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string })
     const canUpdate = !isSiteManagement && can("site_supervisor_update");
     const canDelete = !isSiteManagement && can("site_supervisor_delete");
     const canChangePassword = !isSiteManagement && can("site_supervisor_changes_password");
+    const canFilterBySite =
+        !isSiteManagement &&
+        (isCompany || (isCompanyRole && permissions.includes("site_list")));
+
+    const { data: siteOptions } = useQuery(
+        useMemo(() => ["siteSupervisorSiteFilterList"], []),
+        async () => {
+            const response = await sitesList({ isActive: "1" });
+            if (response?.status == 2) {
+                handleApiError(response);
+                return [];
+            }
+            return (response?.data ?? []) as { _id: string; name: string }[];
+        },
+        { enabled: canFilterBySite, refetchOnWindowFocus: false }
+    );
 
     const { data: supervisors, isFetching, refetch } = useQuery(
         useMemo(
-            () => ["SiteSupervisorList", currentPage, limit, searchText, statusFilter],
-            [currentPage, limit, searchText, statusFilter]
+            () => ["SiteSupervisorList", currentPage, limit, searchText, statusFilter, siteFilterId],
+            [currentPage, limit, searchText, statusFilter, siteFilterId]
         ),
         async () => {
             const response = await siteSupervisorList({
@@ -73,6 +91,7 @@ const SiteSupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string })
                 page: currentPage,
                 limit,
                 isActive: statusFilter,
+                siteId: siteFilterId || undefined,
             });
             if (response?.status == 2) {
                 handleApiError(response);
@@ -298,24 +317,68 @@ const SiteSupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string })
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
                 headerFilters={
-                    <Select
-                        value={statusFilter}
-                        onValueChange={(value) => {
-                            setStatusFilter(value.trim());
-                            setCurrentPage(1);
-                        }}
-                    >
-                        <SelectTrigger className="input-class text-muted w-[150px] border border-border bg-white dark:bg-card">
-                            <SelectValue placeholder={t("common.select_status")} />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectGroup>
-                                <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                <SelectItem value="1">{t("common.actived")}</SelectItem>
-                                <SelectItem value="2">{t("common.inactived")}</SelectItem>
-                            </SelectGroup>
-                        </SelectContent>
-                    </Select>
+                    <>
+                        <Select
+                            value={statusFilter}
+                            onValueChange={(value) => {
+                                setStatusFilter(value.trim());
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted h-10 w-[150px] shrink-0 border border-border bg-white dark:bg-card">
+                                <SelectValue placeholder={t("common.select_status")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                    <SelectItem value="1">{t("common.actived")}</SelectItem>
+                                    <SelectItem value="2">{t("common.inactived")}</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+                        {canFilterBySite && (
+                            <Select
+                                value={siteFilterId}
+                                onValueChange={(value) => {
+                                    setSiteFilterId(value === "all" || value === " " ? "" : value);
+                                    setCurrentPage(1);
+                                }}
+                            >
+                                <SelectTrigger
+                                    className="input-class text-muted h-10 w-[220px] shrink-0 border border-border bg-white dark:bg-card"
+                                    title={
+                                        t("shifting.select_site") ||
+                                        t("site.site_management") ||
+                                        "Select Site Management"
+                                    }
+                                >
+                                    <SelectValue
+                                        placeholder={
+                                            t("shifting.select_site") ||
+                                            t("site.site_management") ||
+                                            "Select Site Management"
+                                        }
+                                    />
+                                </SelectTrigger>
+                                <SelectContent
+                                    showSearch={true}
+                                    searchPlaceholder={
+                                        t("shifting.search_site") ||
+                                        "Search Site Management"
+                                    }
+                                >
+                                    <SelectGroup>
+                                        <SelectItem value="all">{t("common.all") || "All"}</SelectItem>
+                                        {(siteOptions || []).map((site) => (
+                                            <SelectItem key={site._id} value={site._id} className="text-sm">
+                                                {site.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        )}
+                    </>
                 }
                 headerActions={
                     canAdd && (

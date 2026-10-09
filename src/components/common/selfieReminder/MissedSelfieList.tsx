@@ -334,8 +334,11 @@ const MissedSelfieList = ({
               }}
               disabled={isSiteOptionsLoading}
             >
-              <SelectTrigger className="input-class text-muted h-10 w-[180px] shrink-0">
-                <SelectValue placeholder={t("guard_module.select_site") || "Select Site"} />
+              <SelectTrigger
+                className="input-class text-muted h-10 w-[220px] shrink-0"
+                title={t("guard_module.select_site") || "Select Site Management"}
+              >
+                <SelectValue placeholder={t("guard_module.select_site") || "Select Site Management"} />
               </SelectTrigger>
               <SelectContent
                 className="z-50"

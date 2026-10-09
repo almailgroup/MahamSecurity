@@ -925,10 +925,19 @@ const GuardList = ({
                                 }}
                                 disabled={isSiteOptionsLoading}
                             >
-                                <SelectTrigger className="input-class text-muted h-10 w-[180px]">
+                                <SelectTrigger
+                                    className="input-class text-muted h-10 w-[220px] shrink-0"
+                                    title={t("guard_module.select_site")}
+                                >
                                     <SelectValue placeholder={t("guard_module.select_site")} />
                                 </SelectTrigger>
-                                <SelectContent className="z-50" showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>
+                                <SelectContent
+                                    className="z-50"
+                                    showSearch={true}
+                                    searchPlaceholder={
+                                        t("guard_module.search_site") || "Search Site Management..."
+                                    }
+                                >
                                     <SelectGroup>
                                         <SelectItem value=" ">{t("attendance.all_sites") || "All"}</SelectItem>
                                         {siteOptions.map((site) => (

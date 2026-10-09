@@ -26,7 +26,7 @@ import permissionProvider from "@/context/PermissionProvider";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY, formatSidebarBadgeCount } from "@/hooks/useSidebarPendingCounts";
 import { attendanceApprovalList } from "@/actions/attendanceApprovalAction";
 import { manualEntryList } from "@/actions/manualEntryAction";
-import { sitesList } from "@/actions/siteAction";
+import { siteSupervisorList } from "@/actions/siteSupervisorAction";
 import { handleApiError } from "@/lib/validation";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -191,21 +191,23 @@ const PenaltyList = ({ t, lng }: Props) => {
     // Queries & Mutations
     // ==========================================
 
-    const canFilterBySite =
+    const canFilterBySupervisor =
         userType !== UserType.SITE_MANAGEMENT &&
-        (userType !== UserType.COMPANY_ROLE || permissions.includes("site_list"));
+        (userType !== UserType.COMPANY_ROLE ||
+            permissions.includes("site_supervisor_list") ||
+            permissions.includes("site_list"));
 
-    const { data: siteData } = useQuery(
-        useMemo(() => ["siteList"], []),
+    const { data: siteSupervisorData } = useQuery(
+        useMemo(() => ["penaltySiteSupervisorList"], []),
         async () => {
-            const response = await sitesList({});
+            const response = await siteSupervisorList({ isActive: "1" });
             if (response?.status == 2) {
                 handleApiError(response);
             }
             return response?.data;
         },
         {
-            enabled: canFilterBySite,
+            enabled: canFilterBySupervisor,
             refetchOnWindowFocus: false,
         }
     );
@@ -465,7 +467,7 @@ const PenaltyList = ({ t, lng }: Props) => {
             },
             {
                 accessorKey: "siteName",
-                header: t("penalty.site_name") || "Site Name",
+                header: t("penalty.site_name") || "Site Supervisor Name",
                 cell: ({ row }) => {
                     const siteName = row.original.siteName;
                     const siteDetailId = resolveEntityId(row.original.siteId);
@@ -492,7 +494,7 @@ const PenaltyList = ({ t, lng }: Props) => {
             },
             {
                 accessorKey: "sitePenaltyAmount",
-                header: t("penalty.site_penalty_amount") || "Site Amount",
+                header: t("penalty.site_penalty_amount") || "Site Supervisor Penalty Amount",
                 cell: ({ row }) => (
                     <div className="font-medium text-foreground">
                         {formatAmount(row.original.sitePenaltyAmount)}
@@ -720,7 +722,7 @@ const PenaltyList = ({ t, lng }: Props) => {
                         }
                         headerFilters={
                             <>
-                                {canFilterBySite && (
+                                {canFilterBySupervisor && (
                                     <Select
                                         value={siteId}
                                         onValueChange={(value) => {
@@ -728,18 +730,35 @@ const PenaltyList = ({ t, lng }: Props) => {
                                             setCurrentPage(1);
                                         }}
                                     >
-                                        <SelectTrigger className="w-[180px] h-9">
-                                            <SelectValue placeholder={t("guard_module.select_site") || "Select Site"} />
+                                        <SelectTrigger
+                                            className="h-9 w-[220px] shrink-0"
+                                            title={
+                                                t("penalty.select_site") ||
+                                                t("task.select_site_supervisor") ||
+                                                "Select Site Supervisor"
+                                            }
+                                        >
+                                            <SelectValue
+                                                placeholder={
+                                                    t("penalty.select_site") ||
+                                                    t("task.select_site_supervisor") ||
+                                                    "Select Site Supervisor"
+                                                }
+                                            />
                                         </SelectTrigger>
                                         <SelectContent
                                             showSearch={true}
-                                            searchPlaceholder={t("guard_module.search_site") || "Search site..."}
+                                            searchPlaceholder={
+                                                t("penalty.search_site") ||
+                                                t("task.select_site_supervisor") ||
+                                                "Search Site Supervisor"
+                                            }
                                         >
                                             <SelectGroup>
                                                 <SelectItem value="all">{t("common.all") || "All"}</SelectItem>
-                                                {(siteData || []).map((site: any) => (
-                                                    <SelectItem key={site._id} value={site._id}>
-                                                        {site.name}
+                                                {(siteSupervisorData || []).map((supervisor: any) => (
+                                                    <SelectItem key={supervisor._id} value={supervisor._id}>
+                                                        {supervisor.name}
                                                     </SelectItem>
                                                 ))}
                                             </SelectGroup>
@@ -753,7 +772,7 @@ const PenaltyList = ({ t, lng }: Props) => {
                                         setCurrentPage(1);
                                     }}
                                 >
-                                    <SelectTrigger className="w-[180px] h-9">
+                                    <SelectTrigger className="w-[180px] h-9 shrink-0">
                                         <SelectValue placeholder={t("common.select_status") || "Select Status"} />
                                     </SelectTrigger>
                                     <SelectContent>

@@ -276,7 +276,7 @@ export default function ManualEntryList({
             ? [
                   {
                       accessorKey: "site.name",
-                      header: t("site.site_name"),
+                      header: t("site.site_supervisor") || "Site Supervisor",
                       cell: ({ row }) => (
                           <EntityDetailLink
                               kind="site"

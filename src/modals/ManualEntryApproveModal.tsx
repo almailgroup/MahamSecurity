@@ -225,7 +225,7 @@ const ManualEntryApproveModal: FC<Props> = ({
                             <TableTruncatedCell value={editData?.guard?.name} />
                         </div>
                         <div className="min-w-0">
-                            <p className="text-xs text-muted-foreground">{t("site.site_name")}</p>
+                            <p className="text-xs text-muted-foreground">{t("site.site_supervisor") || t("site.site_name")}</p>
                             <TableTruncatedCell value={editData?.site?.name} />
                         </div>
                         <p>

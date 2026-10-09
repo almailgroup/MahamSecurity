@@ -254,7 +254,7 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
             </div>
             <div className="min-w-0">
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
-                {t("general_module.site")}
+                {t("site.site_supervisor") || t("profile_request.site_supervisor") || "Site Supervisor"}
               </span>
               <TableTruncatedCell
                 value={editData?.siteId?.name}
@@ -264,7 +264,7 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
             </div>
             <div>
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
-                {t("profile_request.site_status")}
+                {t("leave.filter_site_supervisor_status") || t("profile_request.site_status") || "Site Supervisor Status"}
               </span>
               <div className="mt-1">
                 <Badge

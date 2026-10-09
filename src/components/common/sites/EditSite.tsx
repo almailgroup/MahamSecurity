@@ -562,13 +562,13 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                         {/* Name */}
                                         <div data-guard-field="name">
                                             <label htmlFor="name" className="block text-md font-medium mb-2">
-                                                {t("site.site_name")}
+                                                {t("general_module.name") || "Name"}
                                                 <span className="text-red-600">*</span>
                                             </label>
                                             <InputIcon
                                                 id="name"
                                                 type="text"
-                                                placeholder={t("site.enter_site_name")}
+                                                placeholder={t("site.enter_site_name") || "Enter name"}
                                                 {...getSiteTextFieldProps("name")}
                                                 onKeyDown={(e) => {
                                                     const allowedRegex = /^[a-zA-Z0-9 ]$/;
@@ -587,13 +587,13 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                         {/* Email */}
                                         <div data-guard-field="email">
                                             <label className="block text-md font-medium mb-2">
-                                                {t("site.email")}
+                                                {t("company_module.email") || "Email"}
                                                 <span className="text-red-600">*</span>
                                             </label>
                                             <InputIcon
                                                 type="email"
                                                 // prefixIcon={<Mail className="text-primary" />}
-                                                placeholder={t("site.enter_email")}
+                                                placeholder={t("site.enter_email") || "Enter email"}
                                                 {...getSiteTextFieldProps("email")}
                                                 onChange={handleEmailChange}
                                             />

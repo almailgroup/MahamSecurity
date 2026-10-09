@@ -607,7 +607,7 @@ export function useMenuList(pathname: string): Group[] {
               submenus: [
                 {
                   href: `/${lng}/${webUser}/notes/admin`,
-                  label: t("notes.admin_notes"),
+                  label: t("roles.admin") || "Admin",
                   active: pathname.includes("notes/admin"),
                 },
                 ...([UserType.ADMIN].includes(adminData.userType) ||
@@ -615,24 +615,24 @@ export function useMenuList(pathname: string): Group[] {
                   ? [
                     {
                       href: `/${lng}/${webUser}/notes/company`,
-                      label: t("notes.company_notes"),
+                      label: t("company_module.company") || "Company",
                       active: pathname.includes("notes/company"),
                     },
                     {
                       href: `/${lng}/${webUser}/notes/site`,
-                      label: t("notes.site_management_notes"),
+                      label: t("site.site_management") || "Site Management",
                       active:
                         pathname.includes("notes/site") &&
                         !pathname.includes("notes/site-supervisor"),
                     },
                     {
                       href: `/${lng}/${webUser}/notes/site-supervisor`,
-                      label: t("notes.site_supervisor_notes"),
+                      label: t("site.site_supervisor") || "Site Supervisor",
                       active: pathname.includes("notes/site-supervisor"),
                     },
                     {
                       href: `/${lng}/${webUser}/notes/guard`,
-                      label: t("notes.employee_notes"),
+                      label: t("guard_module.guard") || "Employee",
                       active: pathname.includes("notes/guard"),
                     },
                   ]
@@ -1094,23 +1094,19 @@ export function useMenuList(pathname: string): Group[] {
               submenus: [
                 {
                   href: `/${lng}/${webUser}/incident-reports/guard`,
-                  label: t("incident_report.guard_incident_reports"),
+                  label: t("guard_module.guard") || "Employee",
                   active: pathname.includes("incident-reports/guard"),
                   badgeCount: pendingGuardIncidentReports,
                 },
                 {
                   href: `/${lng}/${webUser}/incident-reports/site-management`,
-                  label:
-                    t("incident_report.site_management_incident_reports") ||
-                    t("site.site_management"),
+                  label: t("site.site_management") || "Site Management",
                   active: pathname.includes("incident-reports/site-management"),
                   badgeCount: pendingSiteManagementIncidentReports,
                 },
                 {
                   href: `/${lng}/${webUser}/incident-reports/site-supervisor`,
-                  label:
-                    t("incident_report.site_supervisor_incident_reports") ||
-                    t("site.site_supervisor"),
+                  label: t("site.site_supervisor") || "Site Supervisor",
                   active: pathname.includes("incident-reports/site-supervisor"),
                   badgeCount: pendingSiteSupervisorIncidentReports,
                 },
@@ -1317,7 +1313,7 @@ export function useMenuList(pathname: string): Group[] {
               submenus: [
                 {
                   href: `/${lng}/${webUser}/notes/company`,
-                  label: t("notes.company_notes"),
+                  label: t("company_module.company") || "Company",
                   active: pathname.includes("notes/company"),
                 },
                 ...([UserType.COMPANY].includes(adminData.userType) ||
@@ -1325,19 +1321,19 @@ export function useMenuList(pathname: string): Group[] {
                   ?[
                     {
                       href: `/${lng}/${webUser}/notes/site`,
-                      label: t("notes.site_management_notes"),
+                      label: t("site.site_management") || "Site Management",
                       active:
                         pathname.includes("notes/site") &&
                         !pathname.includes("notes/site-supervisor"),
                     },
                     {
                       href: `/${lng}/${webUser}/notes/site-supervisor`,
-                      label: t("notes.site_supervisor_notes"),
+                      label: t("site.site_supervisor") || "Site Supervisor",
                       active: pathname.includes("notes/site-supervisor"),
                     },
                     {
                       href: `/${lng}/${webUser}/notes/guard`,
-                      label: t("notes.employee_notes"),
+                      label: t("guard_module.guard") || "Employee",
                       active: pathname.includes("notes/guard"),
                     },
                   ]
@@ -1947,19 +1943,19 @@ export function useMenuList(pathname: string): Group[] {
               submenus: [
                 {
                   href: `/${lng}/${webUser}/notes/site`,
-                  label: t("notes.site_management_notes"),
+                  label: t("site.site_management") || "Site Management",
                   active:
                     pathname.includes("notes/site") &&
                     !pathname.includes("notes/site-supervisor"),
                 },
                 {
                   href: `/${lng}/${webUser}/notes/site-supervisor`,
-                  label: t("notes.site_supervisor_notes"),
+                  label: t("site.site_supervisor") || "Site Supervisor",
                   active: pathname.includes("notes/site-supervisor"),
                 },
                 {
                   href: `/${lng}/${webUser}/notes/guard`,
-                  label: t("notes.employee_notes"),
+                  label: t("guard_module.guard") || "Employee",
                   active: pathname.includes("notes/guard"),
                 },
               ],
