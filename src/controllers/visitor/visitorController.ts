@@ -1149,7 +1149,9 @@ export const exportVisitors = async (req: Request, res: Response) => {
         t("visitor.email") || "Email",
         t("visitor.purpose") || "Purpose",
         t("visitor.employee_guard") || "Employee (Guard)",
-        t("visitor.site") || "Site Name",
+        (t("visitor.site") && t("visitor.site") !== "Site Name" && t("visitor.site") !== "اسم الموقع" && t("visitor.site") !== "साइट का नाम" && t("visitor.site") !== "سائٹ کا نام"
+          ? t("visitor.site")
+          : (lng === "ar" ? "إدارة الموقع" : lng === "hi" ? "साइट प्रबंधन" : lng === "ur" ? "سائٹ مینجمنٹ" : "Site Management")),
         t("visitor.check_in") || "Check In",
         t("visitor.check_out") || "Check Out",
         t("visitor.civil_id") || "Civil ID",
@@ -1260,7 +1262,9 @@ export const exportVisitors = async (req: Request, res: Response) => {
             email: t("visitor.email") || "Email",
             purpose: t("visitor.purpose") || "Purpose",
             guard: t("visitor.employee_guard") || "Employee (Guard)",
-            site: t("visitor.site") || "Site",
+            site: (t("visitor.site") && t("visitor.site") !== "Site Name" && t("visitor.site") !== "Site" && t("visitor.site") !== "الموقع" && t("visitor.site") !== "اسم الموقع" && t("visitor.site") !== "साइट का नाम" && t("visitor.site") !== "سائٹ کا نام"
+              ? t("visitor.site")
+              : (lng === "ar" ? "إدارة الموقع" : lng === "hi" ? "साइट प्रबंधन" : lng === "ur" ? "سائٹ مینجمنٹ" : "Site Management")),
             checkIn: t("visitor.check_in") || "Check In",
             checkOut: t("visitor.check_out") || "Check Out",
             civilId: t("visitor.civil_id") || "Civil ID",

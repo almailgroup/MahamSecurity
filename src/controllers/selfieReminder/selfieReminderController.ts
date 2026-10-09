@@ -447,7 +447,7 @@ export const exportMissedSelfieReminders = async (req: Request, res: Response) =
       "selfie_reminder.export.total_records": "Total records: {{count}}",
       "selfie_reminder.export.id": "ID",
       "selfie_reminder.export.employee": "Employee",
-      "selfie_reminder.export.site": "Site",
+      "selfie_reminder.export.site": "Site Management",
       "selfie_reminder.export.shift": "Shift",
       "selfie_reminder.export.sent_at": "Reminder Sent",
       "selfie_reminder.export.deadline": "Deadline",

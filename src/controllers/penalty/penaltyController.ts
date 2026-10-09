@@ -386,8 +386,14 @@ export const getPenalties = async (req: Request, res: Response) => {
     // Apply role-based scoping
     if (loggedInUser.userType === UserType.GUARD) {
       query.guardId = loggedInUser._id;
-    } else if (isSitePenaltyActor(loggedInUser.userType)) {
+    } else if (loggedInUser.userType === UserType.SITE_MANAGEMENT) {
       query.siteId = loggedInUser._id;
+    } else if (loggedInUser.userType === UserType.SITE_SUPERVISOR) {
+      const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(
+        loggedInUser._id,
+        resolvedCompanyId
+      );
+      query.siteId = { $in: assignedSiteIds };
     } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(loggedInUser.userType)) {
       query.companyId = resolvedCompanyId;
     }
@@ -407,13 +413,30 @@ export const getPenalties = async (req: Request, res: Response) => {
       query.guardId = new mongoose.Types.ObjectId(guardId);
     }
 
-    // Company/supervisor can filter by site; site users are already scoped above.
+    // Company filter: `siteId` query param is a Site Supervisor user id → their sites.
     if (
       siteId &&
       mongoose.Types.ObjectId.isValid(siteId) &&
       [UserType.COMPANY, UserType.COMPANY_ROLE].includes(loggedInUser.userType)
     ) {
-      query.siteId = new mongoose.Types.ObjectId(siteId);
+      const supervisor = await User.findOne({
+        _id: new mongoose.Types.ObjectId(siteId),
+        userType: UserType.SITE_SUPERVISOR,
+        companyId: resolvedCompanyId,
+        isDeleted: 0,
+      })
+        .select("_id")
+        .lean();
+      if (supervisor) {
+        const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(
+          supervisor._id,
+          resolvedCompanyId
+        );
+        query.siteId = { $in: assignedSiteIds };
+      } else {
+        // No matching supervisor → empty result set
+        query.siteId = { $in: [] };
+      }
     }
 
     if (fromDate || toDate) {
@@ -446,7 +469,7 @@ export const getPenalties = async (req: Request, res: Response) => {
       }).select("_id").lean();
 
       const matchingSites = await User.find({
-        userType: UserType.SITE_SUPERVISOR,
+        userType: UserType.SITE_MANAGEMENT,
         isDeleted: 0,
         companyId: companyObjectId,
         name: { $regex: search, $options: "i" },
@@ -633,10 +656,18 @@ export const exportPenalties = async (req: Request, res: Response) => {
       }),
       id: t("penalty.export.id"),
       employee: t("penalty.export.employee"),
-      site: t("penalty.export.site"),
+      site: (() => {
+        const value = t("penalty.export.site");
+        return !value || value === "penalty.export.site" ? "Site Supervisor" : value;
+      })(),
       createdBy: t("penalty.export.created_by"),
       comments: t("penalty.export.comments"),
-      siteAmount: t("penalty.export.site_amount"),
+      siteAmount: (() => {
+        const value = t("penalty.export.site_amount");
+        return !value || value === "penalty.export.site_amount"
+          ? "Site Supervisor penalty amount"
+          : value;
+      })(),
       companyAmount: t("penalty.export.company_amount"),
       status: t("penalty.export.status"),
       date: t("penalty.export.date"),

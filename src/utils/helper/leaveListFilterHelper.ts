@@ -1,7 +1,8 @@
-import mongoose, { Types } from "mongoose";
+import { Types } from "mongoose";
 import { LeaveApprovalStatus, LeaveStatus, UserType } from "../enum";
 import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
+import { getSiteSupervisorAssignedSiteIds } from "./siteSupervisorHelper";
 
 export const CLEARED_SITE_FILTER_VALUES = new Set(["", "all", "null", "undefined", "none"]);
 
@@ -22,11 +23,28 @@ export const getGuardUserIdsAssignedToSite = async (
     .map((id) => new Types.ObjectId(String(id)));
 };
 
-export const resolveLeaveListSiteFilterObjectId = async (
+export const getGuardUserIdsAssignedToSites = async (
+  siteIds: Array<Types.ObjectId | string>,
+  companyId: Types.ObjectId | string
+): Promise<Types.ObjectId[]> => {
+  if (!siteIds.length) return [];
+  const guardIdSets = await Promise.all(
+    siteIds.map((siteId) => getGuardUserIdsAssignedToSite(siteId, companyId))
+  );
+  return [
+    ...new Set(guardIdSets.flat().map((id) => String(id))),
+  ].map((id) => new Types.ObjectId(id));
+};
+
+/**
+ * Company leave list filter `siteId` is a Site Supervisor user id.
+ * Resolve to that supervisor's assigned Site Management site ids.
+ */
+export const resolveLeaveListSupervisorSiteFilterIds = async (
   siteIdParam: string | undefined,
   companyId: Types.ObjectId | string,
   userType: number
-): Promise<Types.ObjectId | null> => {
+): Promise<Types.ObjectId[]> => {
   const trimmed = siteIdParam?.trim();
   const normalized = trimmed?.toLowerCase() ?? "";
   if (
@@ -34,12 +52,13 @@ export const resolveLeaveListSiteFilterObjectId = async (
     CLEARED_SITE_FILTER_VALUES.has(normalized) ||
     !Types.ObjectId.isValid(trimmed) ||
     userType === UserType.SITE_SUPERVISOR ||
+    userType === UserType.SITE_MANAGEMENT ||
     userType === UserType.GUARD
   ) {
-    return null;
+    return [];
   }
 
-  const siteUser = await User.findOne({
+  const supervisorUser = await User.findOne({
     _id: new Types.ObjectId(trimmed),
     userType: UserType.SITE_SUPERVISOR,
     companyId: new Types.ObjectId(String(companyId)),
@@ -48,21 +67,51 @@ export const resolveLeaveListSiteFilterObjectId = async (
     .select("_id")
     .lean();
 
-  return siteUser ? new Types.ObjectId(trimmed) : null;
+  if (!supervisorUser) return [];
+
+  return getSiteSupervisorAssignedSiteIds(supervisorUser._id, companyId);
+};
+
+/** @deprecated Use resolveLeaveListSupervisorSiteFilterIds */
+export const resolveLeaveListSiteFilterObjectId = async (
+  siteIdParam: string | undefined,
+  companyId: Types.ObjectId | string,
+  userType: number
+): Promise<Types.ObjectId | null> => {
+  const ids = await resolveLeaveListSupervisorSiteFilterIds(siteIdParam, companyId, userType);
+  return ids[0] ?? null;
 };
 
 export const buildLeaveListResolvedSiteIdMatchStage = (
-  siteFilterObjectId: Types.ObjectId
-): Record<string, unknown> => ({
-  $match: {
-    $expr: {
-      $eq: [
-        { $ifNull: ["$latestSchedule.siteId", "$guardProfile.siteId"] },
-        siteFilterObjectId,
-      ],
+  siteFilterIds: Types.ObjectId | Types.ObjectId[]
+): Record<string, unknown> => {
+  const ids = Array.isArray(siteFilterIds) ? siteFilterIds : [siteFilterIds];
+  if (ids.length === 0) {
+    return { $match: { _id: { $exists: false } } };
+  }
+  if (ids.length === 1) {
+    return {
+      $match: {
+        $expr: {
+          $eq: [
+            { $ifNull: ["$latestSchedule.siteId", "$guardProfile.siteId"] },
+            ids[0],
+          ],
+        },
+      },
+    };
+  }
+  return {
+    $match: {
+      $expr: {
+        $in: [
+          { $ifNull: ["$latestSchedule.siteId", "$guardProfile.siteId"] },
+          ids,
+        ],
+      },
     },
-  },
-});
+  };
+};
 
 const CANCELLED_FILTER = LeaveStatus.CANCELED;
 

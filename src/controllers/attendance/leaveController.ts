@@ -23,8 +23,9 @@ import {
   applyLeaveListStatusFilters,
   buildLeaveListResolvedSiteIdMatchStage,
   parseOptionalLeaveStatusQuery,
-  resolveLeaveListSiteFilterObjectId,
+  resolveLeaveListSupervisorSiteFilterIds,
   getGuardUserIdsAssignedToSite,
+  getGuardUserIdsAssignedToSites,
 } from "../../utils/helper/leaveListFilterHelper";
 // Legacy annual leave settings model — replaced by guard leave policy snapshot.
 // import { LeaveSetting } from "../../models/leaveSettingModel";
@@ -579,7 +580,7 @@ const getLeaveList = async (req: Request, res: Response) => {
     // Build match filter
     const matchFilter: any = { isDeleted: 0 };
 
-    const siteFilterObjectId = await resolveLeaveListSiteFilterObjectId(
+    const siteFilterIds = await resolveLeaveListSupervisorSiteFilterIds(
       req.query.siteId as string,
       companyId,
       user.userType
@@ -588,7 +589,8 @@ const getLeaveList = async (req: Request, res: Response) => {
     if (user.userType === UserType.GUARD) {
       matchFilter.userId = new mongoose.Types.ObjectId(user._id);
     } else if (user.userType === UserType.SITE_SUPERVISOR) {
-      const guardUserIds = await getGuardUserIdsAssignedToSite(user._id, companyId);
+      const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(user._id, companyId);
+      const guardUserIds = await getGuardUserIdsAssignedToSites(assignedSiteIds, companyId);
       matchFilter.userId = { $in: guardUserIds };
     } else if (user.userType === UserType.COMPANY) {
       const companyUsers = await User.find({
@@ -825,8 +827,8 @@ const getLeaveList = async (req: Request, res: Response) => {
       { $unwind: { path: "$defaultSiteDoc", preserveNullAndEmptyArrays: true } }
     );
 
-    if (siteFilterObjectId) {
-      aggregationPipeline.push(buildLeaveListResolvedSiteIdMatchStage(siteFilterObjectId));
+    if (siteFilterIds.length > 0) {
+      aggregationPipeline.push(buildLeaveListResolvedSiteIdMatchStage(siteFilterIds));
     }
 
     // If search is present, filter by user name/email inside aggregation
@@ -1992,24 +1994,34 @@ const exportLeaveList = async (req: Request, res: Response) => {
       moment().tz(timezone).locale(lng).format("DD-MM-YYYY HH:mm"),
       lng
     );
+    const exportLabel = (key: string, fallback: string) => {
+      const value = t(key);
+      return !value || value === key ? fallback : value;
+    };
     const labels = {
-      reportTitle: t("leave.export.report_title"),
+      reportTitle: exportLabel("leave.export.report_title", "Leave List Report"),
       generatedOn: t("leave.export.generated_on", { datetime: generatedAt }),
       totalRecords: t("leave.export.total_records", {
         count: localizeExportDigits(rows.length, lng),
       }),
-      id: t("leave.export.id"),
-      employee: t("leave.export.employee"),
-      site: t("leave.export.site"),
-      appliedBy: t("leave.export.applied_by"),
-      leaveType: t("leave.export.leave_type"),
-      duration: t("leave.export.duration"),
-      startDate: t("leave.export.start_date"),
-      endDate: t("leave.export.end_date"),
-      createdDate: t("leave.export.applied_on"),
-      siteApproval: t("leave.export.site_approval"),
-      companyApproval: t("leave.export.company_approval"),
-      noRecords: t("leave.export.no_records"),
+      id: exportLabel("leave.export.id", "ID"),
+      employee: exportLabel("leave.export.employee", "Employee"),
+      site: exportLabel(
+        "leave.export.site_supervisor",
+        exportLabel("leave.export.site", "Site Supervisor")
+      ),
+      appliedBy: exportLabel("leave.export.applied_by", "Applied by"),
+      leaveType: exportLabel("leave.export.leave_type", "Leave type"),
+      duration: exportLabel("leave.export.duration", "Duration"),
+      startDate: exportLabel("leave.export.start_date", "Start date"),
+      endDate: exportLabel("leave.export.end_date", "End date"),
+      createdDate: exportLabel("leave.export.applied_on", "Applied on"),
+      siteApproval: exportLabel(
+        "leave.export.site_supervisor_approval",
+        exportLabel("leave.export.site_approval", "Site Supervisor Approval")
+      ),
+      companyApproval: exportLabel("leave.export.company_approval", "Company approval"),
+      noRecords: exportLabel("leave.export.no_records", "No leave records found"),
     };
     const headers = [
       labels.id,

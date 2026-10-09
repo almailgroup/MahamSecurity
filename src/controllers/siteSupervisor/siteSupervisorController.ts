@@ -222,6 +222,7 @@ async function getAllSiteSupervisors(req: Request, res: Response) {
         const skip = page && limit ? (page - 1) * limit : 0;
         const search = (req.query.search as string)?.trim();
         const isActive = req.query.isActive as string;
+        const siteIdParam = (req.query.siteId as string)?.trim();
 
         const matchStage: Record<string, any> = {
             userType: UserType.SITE_SUPERVISOR,
@@ -248,6 +249,16 @@ async function getAllSiteSupervisors(req: Request, res: Response) {
             pipeline.push({
                 $match: {
                     "profile.siteIds": new Types.ObjectId(String(loggedInUserId)),
+                },
+            });
+        } else if (
+            siteIdParam &&
+            Types.ObjectId.isValid(siteIdParam) &&
+            [UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)
+        ) {
+            pipeline.push({
+                $match: {
+                    "profile.siteIds": new Types.ObjectId(siteIdParam),
                 },
             });
         }

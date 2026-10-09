@@ -17,6 +17,7 @@ import {
 } from "../../utils/handler/responseHandler";
 import { UserPayload } from "../../utils/interface/user";
 import { getCompanyId, getCompanyAttendanceTimezone, findSupervisorsByCompany } from "../../utils/helper/userHelper";
+import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 import { isPermission } from "../../middlewares/userPermission";
 import {
     normalizeCompanyLocalDayEndToStoredInstant,
@@ -473,10 +474,25 @@ export const getProfileUpdateRequests = async (req: Request, res: Response) => {
         if (req.query.companyStatus) {
             match.companyStatus = parseInt(req.query.companyStatus as string);
         }
-        if (req.query.siteId) {
-            match.siteId = new Types.ObjectId(req.query.siteId as string);
-        }
         const tzCompanyId = await getCompanyId(req);
+        if (req.query.siteId) {
+            const rawSiteId = req.query.siteId as string;
+            if (Types.ObjectId.isValid(rawSiteId)) {
+                const filterObjId = new Types.ObjectId(rawSiteId);
+                const supervisorUser = await User.findOne({
+                    _id: filterObjId,
+                    userType: UserType.SITE_SUPERVISOR,
+                    isDeleted: 0,
+                }).select("_id").lean();
+
+                if (supervisorUser) {
+                    const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(supervisorUser._id, tzCompanyId);
+                    match.siteId = { $in: [...assignedSiteIds, supervisorUser._id] };
+                } else {
+                    match.siteId = filterObjId;
+                }
+            }
+        }
         const companyAttendanceTz = await getCompanyAttendanceTimezone(String(tzCompanyId));
         if (req.query.startDate && req.query.endDate) {
             const filterStart = normalizeJoinDateToStoredInstant(req.query.startDate as string, companyAttendanceTz);

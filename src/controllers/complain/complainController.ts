@@ -1150,13 +1150,17 @@ export const exportComplain = async (req: Request, res: Response) => {
         const exportFallbacks: Record<string, string> = {
             "complain.export.report_title": "Complain List Report",
             "complain.export.guard_report_title": "Employee Complain List Report",
-            "complain.export.site_report_title": "Site Complain List Report",
+            "complain.export.site_report_title": "Site Management Complain List Report",
+            "complain.export.site_supervisor_report_title": "Site Supervisor Complain List Report",
             "complain.export.date_range_from_till": "from {{from}} to {{to}}",
             "complain.export.all_time": "(All Time)",
             "complain.export.generated_on": "Report generated on: {{datetime}}",
             "complain.export.total_records": "Total records: {{count}}",
             "complain.export.id": "ID",
-            "complain.export.employee": "Employee / Site",
+            "complain.export.employee": "Employee / Site Management",
+            "complain.export.employee_name": "Employee Name",
+            "complain.export.site_management": "Site Management",
+            "complain.export.site_supervisor": "Site Supervisor",
             "complain.export.subject": "Subject",
             "complain.export.priority": "Priority",
             "complain.export.description": "Description",
@@ -1197,12 +1201,22 @@ export const exportComplain = async (req: Request, res: Response) => {
         };
 
         const complainType = Number(req.query.complainType);
+        const creatorUserType = Number(req.query.creatorUserType);
         const reportTitleKey =
             complainType === ComplainType.SITE
-                ? "complain.export.site_report_title"
+                ? creatorUserType === UserType.SITE_SUPERVISOR
+                    ? "complain.export.site_supervisor_report_title"
+                    : "complain.export.site_report_title"
                 : complainType === ComplainType.GUARD
                   ? "complain.export.guard_report_title"
                   : "complain.export.report_title";
+
+        const employeeHeaderKey =
+            complainType === ComplainType.GUARD
+                ? "complain.export.employee_name"
+                : creatorUserType === UserType.SITE_SUPERVISOR
+                  ? "complain.export.site_supervisor"
+                  : "complain.export.site_management";
 
         const rows = complaints.map((item: any, index: number) => ({
             id: localizeExportDigits(index + 1, lng),
@@ -1217,7 +1231,9 @@ export const exportComplain = async (req: Request, res: Response) => {
         }));
 
         const owner = await User.findById(
-            req.user.userType === UserType.SITE_SUPERVISOR ? req.user._id : companyId
+            req.user.userType === UserType.SITE_SUPERVISOR || req.user.userType === UserType.SITE_MANAGEMENT
+                ? req.user._id
+                : companyId
         )
             .select("name")
             .lean();
@@ -1244,7 +1260,7 @@ export const exportComplain = async (req: Request, res: Response) => {
                 count: localizeExportDigits(rows.length, lng),
             }),
             id: t("complain.export.id"),
-            employee: t("complain.export.employee"),
+            employee: t(employeeHeaderKey),
             subject: t("complain.export.subject"),
             priority: t("complain.export.priority"),
             description: t("complain.export.description"),
@@ -1270,7 +1286,7 @@ export const exportComplain = async (req: Request, res: Response) => {
         if (exportType === ExportFormat.EXCEL) {
             const workbook = new ExcelJS.Workbook();
             const sheet = workbook.addWorksheet(labels.reportTitle.slice(0, 31));
-            [6, 20, 20, 12, 28, 20, 14, 12, 18].forEach((width, index) => {
+            [6, 22, 20, 12, 28, 20, 14, 12, 18].forEach((width, index) => {
                 sheet.getColumn(index + 1).width = width;
             });
             sheet.addRow([]);

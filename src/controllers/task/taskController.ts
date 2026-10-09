@@ -3131,7 +3131,7 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
     if (siteIdParam) {
       const site = await User.findById(siteIdParam).lean();
       if (site) companyName = site.name;
-    } else if (currentUser?.userType === UserType.SITE_SUPERVISOR) {
+    } else if (currentUser?.userType === UserType.SITE_SUPERVISOR || currentUser?.userType === UserType.SITE_MANAGEMENT) {
       const site = await User.findById(currentUser.id).lean();
       if (site) companyName = site.name;
     }
@@ -3197,8 +3197,8 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
       sheet.getColumn(2).width = 35; // Description
       sheet.getColumn(3).width = 10; // Priority
       sheet.getColumn(4).width = 10; // Type
-      sheet.getColumn(5).width = 12; // Assignee Type
-      sheet.getColumn(6).width = 15; // Employee / Site
+      sheet.getColumn(5).width = 16; // Assignee Type
+      sheet.getColumn(6).width = 26; // Employee / Site Supervisor
       sheet.getColumn(7).width = 12; // Start Date
       sheet.getColumn(8).width = 12; // End Date
       sheet.getColumn(9).width = 10; // Status
@@ -3409,7 +3409,7 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
     const generatedAtStr = formatTaskExportDateTime(new Date(), companyAttendanceTz, lng);
     const company = await User.findById(companyId).lean();
     let companyName = company?.name || "Company System";
-    if (currentUser?.userType === UserType.SITE_SUPERVISOR) {
+    if (currentUser?.userType === UserType.SITE_SUPERVISOR || currentUser?.userType === UserType.SITE_MANAGEMENT) {
       const site = await User.findById(currentUser.id).lean();
       if (site) companyName = site.name;
     }
@@ -3467,8 +3467,8 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
 
       sheet.getColumn(1).width = 25; // Title
       sheet.getColumn(2).width = 35; // Description
-      sheet.getColumn(3).width = 12; // Assignee Type
-      sheet.getColumn(4).width = 15; // Guard Name
+      sheet.getColumn(3).width = 16; // Assignee Type
+      sheet.getColumn(4).width = 25; // Guard / Site Supervisor Name
       sheet.getColumn(5).width = 12; // Start Date
       sheet.getColumn(6).width = 12; // End Date
       sheet.getColumn(7).width = 10; // Status

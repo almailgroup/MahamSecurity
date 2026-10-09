@@ -1337,9 +1337,40 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
         }
 
         const reportTitle = isSiteSideCreatedByType(reportType)
-            ? t("incident.export.site_report_title")
+            ? (reportType === UserType.SITE_SUPERVISOR
+                ? (() => {
+                    const val = t("incident.export.site_supervisor_report_title");
+                    return val && val !== "incident.export.site_supervisor_report_title"
+                        ? val
+                        : (lng === "ar" ? "تقرير حادث مشرف الموقع" : lng === "hi" ? "साइट सुपरवाइज़र घटना रिपोर्ट" : lng === "ur" ? "سائٹ سپروائزر واقعات کی رپورٹ" : "Site Supervisor Incident Report");
+                })()
+                : (() => {
+                    const val = t("incident.export.site_management_report_title");
+                    return val && val !== "incident.export.site_management_report_title"
+                        ? val
+                        : (lng === "ar" ? "تقرير حادث إدارة الموقع" : lng === "hi" ? "साइट प्रबंधन घटना रिपोर्ट" : lng === "ur" ? "سائٹ مینجمنٹ واقعات کی رپورٹ" : "Site Management Incident Report");
+                })())
             : t("incident.export.guard_report_title");
 
+        const siteColLabel =
+            reportType === UserType.SITE_SUPERVISOR
+                ? (() => {
+                    const val = t("incident.export.site_supervisor");
+                    return val && val !== "incident.export.site_supervisor"
+                        ? val
+                        : (lng === "ar" ? "مشرف الموقع" : lng === "hi" ? "साइट सुपरवाइज़र" : lng === "ur" ? "سائٹ سپروائزر" : "Site Supervisor");
+                })()
+                : (() => {
+                    const val = t("incident.export.site_management");
+                    if (val && val !== "incident.export.site_management" && val !== "Site Name" && val !== "اسم الموقع" && val !== "साइट का नाम" && val !== "سائٹ کا نام") {
+                        return val;
+                    }
+                    const siteNameVal = t("incident.export.site_name");
+                    if (siteNameVal && siteNameVal !== "incident.export.site_name" && siteNameVal !== "Site Name" && siteNameVal !== "اسم الموقع" && siteNameVal !== "साइट का नाम" && siteNameVal !== "سائٹ کا نام") {
+                        return siteNameVal;
+                    }
+                    return lng === "ar" ? "إدارة الموقع" : lng === "hi" ? "साइट प्रबंधन" : lng === "ur" ? "سائٹ مینجمنٹ" : "Site Management";
+                })();
 
         const labels = {
             reportTitle,
@@ -1350,7 +1381,7 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
             incidentType: t("incident.export.incident_type"),
             creatorType: t("incident.export.creator_type"),
             guardName: t("incident.export.guard_name"),
-            siteName: t("incident.export.site_name"),
+            siteName: siteColLabel,
             createdAt: t("incident.export.created_at"),
             siteStatus: t("incident.export.site_status"),
             companyStatus: t("incident.export.company_status"),
