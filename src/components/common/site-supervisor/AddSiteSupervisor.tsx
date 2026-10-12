@@ -156,7 +156,7 @@ type SiteSupervisorFormValues = typeof emptyGuardExtendedFormValues & {
     presentAddressCity: string;
     isPresentSameAsPermanent: boolean;
     weekOffDays: number[];
-    siteIds: string[];
+    siteManagementIds: string[];
     leavePolicyId: string;
 };
 
@@ -340,7 +340,7 @@ const AddSiteSupervisor = ({ t, siteSupervisorId }: { t: (key: string) => string
             presentAddressCity: supervisor.presentAddress?.city ?? "",
             isPresentSameAsPermanent: Boolean(supervisor.isPresentSameAsPermanent),
             weekOffDays: sanitizeWeekOffDays(supervisor.weekOffDays ?? []),
-            siteIds: (supervisor.siteIds ?? []).map(String),
+            siteManagementIds: (supervisor.siteManagementIds ?? []).map(String),
             leavePolicyId: supervisor.leavePolicyId ?? "",
             nationality: supervisor.nationality ?? "",
             civilId: supervisor.civilId ?? "",
@@ -370,7 +370,8 @@ const AddSiteSupervisor = ({ t, siteSupervisorId }: { t: (key: string) => string
             } = await createGuardFormValidator(validationSchema, t)(values as unknown as Record<string, unknown>);
             const errors: Record<string, string> = { ...schemaErrors };
             if (!isEdit && passwordError) errors.password = passwordError;
-            if (values.siteIds.length === 0) errors.siteIds = t("site.select_at_least_one_site");
+            if (values.siteManagementIds.length === 0)
+                errors.siteManagementIds = t("site.select_at_least_one_site");
             return normalizeGuardPairFieldErrors(errors, t);
         },
         onSubmit: async (values, helpers) => {
@@ -430,7 +431,7 @@ const AddSiteSupervisor = ({ t, siteSupervisorId }: { t: (key: string) => string
                 presentAddressStateId: values.presentAddressStateId || null,
                 presentAddressCityId: values.presentAddressCityId || null,
                 isPresentSameAsPermanent: values.isPresentSameAsPermanent,
-                siteIds: values.siteIds.filter((id) => activeSiteIds.has(id)),
+                siteManagementIds: values.siteManagementIds.filter((id) => activeSiteIds.has(id)),
                 leavePolicyId: values.leavePolicyId,
                 weekOffDays: sanitizeWeekOffDays(values.weekOffDays),
                 siteSupervisorDocument: uploadedDocuments,
@@ -999,23 +1000,29 @@ const AddSiteSupervisor = ({ t, siteSupervisorId }: { t: (key: string) => string
                                         maxDate={joinDateMax}
                                         today={todayInCompanyTz}
                                     />
-                                    <div className="w-full space-y-0" data-guard-field="siteIds">
-                                        <label htmlFor="siteIds" className={GUARD_PAIRED_FIELD_LABEL_CLASS}>
+                                    <div className="w-full space-y-0" data-guard-field="siteManagementIds">
+                                        <label htmlFor="siteManagementIds" className={GUARD_PAIRED_FIELD_LABEL_CLASS}>
                                             {t("site.select_sites")}
                                             <span className="text-red-600">*</span>
                                         </label>
                                         <MultiSelect
                                             options={siteOptions}
-                                            value={values.siteIds}
+                                            value={values.siteManagementIds}
                                             onChange={(next) => {
-                                                setFieldValue("siteIds", next, submitAttempted);
-                                                setFieldTouched("siteIds", true, false);
+                                                setFieldValue("siteManagementIds", next, submitAttempted);
+                                                setFieldTouched("siteManagementIds", true, false);
                                             }}
                                             placeholder={t("site.select_sites")}
-                                            className={cn("input-class", getFieldErrorClass("siteIds"))}
+                                            className={cn(
+                                                "input-class",
+                                                getFieldErrorClass("siteManagementIds")
+                                            )}
                                         />
-                                        {(submitAttempted || touched.siteIds) && errors.siteIds && (
-                                            <span className="text-red-600 text-sm">{errors.siteIds as string}</span>
+                                        {(submitAttempted || touched.siteManagementIds) &&
+                                            errors.siteManagementIds && (
+                                            <span className="text-red-600 text-sm">
+                                                {errors.siteManagementIds as string}
+                                            </span>
                                         )}
                                     </div>
                                 </div>

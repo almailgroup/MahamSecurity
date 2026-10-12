@@ -55,7 +55,7 @@ export interface SiteSupervisorPayload {
     isPresentSameAsPermanent?: boolean;
     qualification?: string | null;
     experience?: number | null;
-    siteIds: string[];
+    siteManagementIds: string[];
     leavePolicyId: string;
     weekOffDays: number[];
     siteSupervisorDocument: DocumentPayload[];
