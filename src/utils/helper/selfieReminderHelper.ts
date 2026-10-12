@@ -330,7 +330,7 @@ export const sendDueSelfieReminders = async (): Promise<void> => {
         notificationType: NotificationType.SELFIE_REMINDER,
         message: `Please upload your selfie within ${timeoutMinutes} minutes.`,
         attendanceId: row.attendanceId ? String(row.attendanceId) : undefined,
-        siteId: String(row.siteId),
+        siteManagementId: String(row.siteId),
         selfieReminderId: String(claimed._id),
       });
 
@@ -474,7 +474,7 @@ export const createManualSelfieReminder = async (params: {
       notificationType: NotificationType.SELFIE_REMINDER,
       message: `Please upload your selfie within ${timeoutMinutes} minutes.`,
       attendanceId: String(attendance._id),
-      siteId: String(scheduling.siteId),
+      siteManagementId: String(scheduling.siteId),
       selfieReminderId: String(row._id),
     });
     if (notification?._id) {

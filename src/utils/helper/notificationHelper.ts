@@ -562,6 +562,48 @@ export const getNotification = async (notificationId: any) => {
         {
             $lookup: {
                 from: "users",
+                localField: "siteManagementId",
+                foreignField: "_id",
+                pipeline: [
+                    {
+                        $project: {
+                            name: 1,
+                        },
+                    },
+                ],
+                as: "siteDetails",
+            },
+        },
+        {
+            $unwind: {
+                path: "$siteDetails",
+                preserveNullAndEmptyArrays: true,
+            },
+        },
+        {
+            $lookup: {
+                from: "users",
+                localField: "siteSupervisorId",
+                foreignField: "_id",
+                pipeline: [
+                    {
+                        $project: {
+                            name: 1,
+                        },
+                    },
+                ],
+                as: "siteSupervisorDetails",
+            },
+        },
+        {
+            $unwind: {
+                path: "$siteSupervisorDetails",
+                preserveNullAndEmptyArrays: true,
+            },
+        },
+        {
+            $lookup: {
+                from: "users",
                 localField: "guardId",
                 foreignField: "_id",
                 pipeline: [
@@ -942,6 +984,7 @@ export async function sendAttendanceApprovalRequestNotifications({
         attendanceId,
         schedulingId,
         approvalType,
+        siteManagementId: siteId,
     };
 
     await sendNotification({ ...base, recipientId: siteId });
@@ -1053,6 +1096,7 @@ export async function sendManualEntryRequestNotification({
             notificationType: NotificationType.MANUAL_ENTRY_REQUEST,
             manualEntryRequestId: request._id,
             schedulingId: request.schedulingId,
+            siteManagementId: request.siteId,
             message: `${resolvedGuardName}: ${actionSummary}. Please review and approve the manual entry request.`,
         },
         "attendance"
@@ -1081,6 +1125,7 @@ export async function sendManualEntryApprovedNotification({
         notificationType: NotificationType.MANUAL_ENTRY_APPROVED,
         manualEntryRequestId: request._id,
         schedulingId: request.schedulingId,
+        siteManagementId: request.siteId,
         message: `Manual entry request for ${resolvedGuardName} (${actionSummary}) has been approved by ${approver?.name || "Company"}.`,
     });
 }
@@ -1109,6 +1154,7 @@ export async function sendManualEntryRejectedNotification({
         notificationType: NotificationType.MANUAL_ENTRY_REJECTED,
         manualEntryRequestId: request._id,
         schedulingId: request.schedulingId,
+        siteManagementId: request.siteId,
         message: `Manual entry request for ${resolvedGuardName} (${actionSummary}) has been rejected by ${approver?.name || "Company"}.${reasonSuffix}`,
     });
 }

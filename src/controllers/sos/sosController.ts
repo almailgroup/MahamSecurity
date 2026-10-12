@@ -216,7 +216,7 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
                 zipCode: zipcode,
               },
               location: { coordinates: coordinates },
-              siteId,
+              siteManagementId: siteId,
               sosId: sosEntry._id,
             })
         )

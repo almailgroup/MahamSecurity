@@ -330,7 +330,11 @@ export const createPenalty = async (req: Request, res: Response) => {
             senderId: loggedInUser._id,
             notificationType: NotificationType.PENALTY_ISSUED,
             guardId: penalty.guardId,
-            siteId: penalty.siteId,
+            siteManagementId: penalty.siteId,
+            siteSupervisorId:
+              loggedInUser.userType === UserType.SITE_SUPERVISOR
+                ? loggedInUser._id
+                : undefined,
             penaltyId: penalty._id,
             guardName: guardUser.name,
             sitePenaltyAmount: penalty.sitePenaltyAmount,
@@ -959,7 +963,7 @@ export const reviewPenalty = async (req: Request, res: Response) => {
         recipientId: penalty.siteId,
         notificationType: penalty.status === PenaltyStatus.APPROVED ? NotificationType.PENALTY_APPROVED : NotificationType.PENALTY_REJECTED,
         guardId: penalty.guardId,
-        siteId: penalty.siteId,
+        siteManagementId: penalty.siteId,
         penaltyId: penalty._id,
         guardName: guardUser?.name || "guard",
         companyPenaltyAmount: penalty.companyPenaltyAmount,

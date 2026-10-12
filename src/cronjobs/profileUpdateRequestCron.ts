@@ -125,6 +125,7 @@ const processProfileUpdateRequestEscalation = async () => {
             notificationType: NotificationType.PROFILE_UPDATE_ESCALATED,
             profileRequestId: String(request._id),
             guardId: String(request.guardId),
+            siteManagementId: request.siteManagementId,
             message: `A profile update request for guard ${guardUser?.name || "Guard"} has been escalated to the company.`,
           });
         } catch (notificationError) {
@@ -312,6 +313,9 @@ const processPendingRequestScheduleTransfer = async () => {
           const uniqueTransferRecipients = [...new Set(transferRecipients)];
           const transferMessage = `Guard ${guardUser.name || "Guard"} has requested a profile update. Please review and approve.`;
 
+          const transferSupervisorIdSet = new Set(
+            transferSupervisorIds.map((id) => String(id))
+          );
           for (const recipientId of uniqueTransferRecipients) {
             try {
               await sendNotification({
@@ -320,6 +324,10 @@ const processPendingRequestScheduleTransfer = async () => {
                 notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
                 profileRequestId: pendingRequest._id.toString(),
                 message: transferMessage,
+                siteManagementId: schedule.siteId,
+                siteSupervisorId: transferSupervisorIdSet.has(String(recipientId))
+                  ? recipientId
+                  : undefined,
               });
             } catch (notificationError) {
               console.error(

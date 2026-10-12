@@ -51,7 +51,8 @@ export interface INotification {
   complainId?: string | mongoose.ObjectId;
   ticketId?: string | mongoose.ObjectId;
   attendanceId?: string | mongoose.ObjectId;
-  siteId?: string | mongoose.ObjectId;
+  siteManagementId?: string | mongoose.ObjectId;
+  siteSupervisorId?: string | mongoose.ObjectId;
   sosId?: string | mongoose.ObjectId;
   profileRequestId?: string | mongoose.ObjectId;
   incidentReportId?: string | mongoose.ObjectId;
@@ -151,7 +152,11 @@ const notificationSchema = new Schema<INotification>(
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.AttendanceModel,
     },
-    siteId: {
+    siteManagementId: {
+      type: mongoose.Types.ObjectId,
+      ref: AppStatic.modelConstants.UserModel,
+    },
+    siteSupervisorId: {
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.UserModel,
     },

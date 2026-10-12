@@ -427,6 +427,7 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
         ];
         const uniqueRecipients = [...new Set(notifyRecipients.map((id) => String(id)))];
 
+        const supervisorIdSet = new Set(siteSupervisorIds.map((id) => String(id)));
         for (const recipientId of uniqueRecipients) {
             await sendNotification({
                 senderId: userId,
@@ -434,6 +435,10 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
                 notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
                 profileRequestId: request._id,
                 message: notifyMessage,
+                siteManagementId,
+                siteSupervisorId: supervisorIdSet.has(String(recipientId))
+                    ? recipientId
+                    : undefined,
             });
         }
 
@@ -807,6 +812,9 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                     notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
                     profileRequestId: request._id,
                     guardId: request.guardId,
+                    siteManagementId: request.siteManagementId,
+                    siteSupervisorId:
+                      userType === UserType.SITE_SUPERVISOR ? userId : undefined,
                     message: `${guardUser?.name || "Guard"}'s profile update request has been approved by the site supervisor and is pending your approval.`,
                 });
 
@@ -827,6 +835,9 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                                 notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
                                 profileRequestId: request._id,
                                 guardId: request.guardId,
+                                siteManagementId: request.siteManagementId,
+                                siteSupervisorId:
+                                  userType === UserType.SITE_SUPERVISOR ? userId : undefined,
                                 message: `${guardUser?.name || "Guard"}'s profile update request has been approved by the site supervisor and is pending your approval.`,
                             });
                         }
@@ -843,6 +854,9 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                     recipientId: request.guardId,
                     notificationType: NotificationType.PROFILE_UPDATE_REJECTED,
                     profileRequestId: request._id,
+                    siteManagementId: request.siteManagementId,
+                    siteSupervisorId:
+                      userType === UserType.SITE_SUPERVISOR ? userId : undefined,
                     message: `Your profile update request has been rejected by the site supervisor. Reason: ${rejectionReason}`,
                     rejectionReason,
                 });
@@ -956,6 +970,7 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                     recipientId: request.guardId,
                     notificationType: NotificationType.PROFILE_UPDATE_APPROVED,
                     profileRequestId: request._id,
+                    siteManagementId: request.siteManagementId,
                     message: "Your profile update request has been approved and successfully updated.",
                 });
             } else {
@@ -969,6 +984,7 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                     recipientId: request.guardId,
                     notificationType: NotificationType.PROFILE_UPDATE_REJECTED,
                     profileRequestId: request._id,
+                    siteManagementId: request.siteManagementId,
                     message: `Your profile update request has been rejected by the company. Reason: ${rejectionReason}`,
                     rejectionReason,
                 });

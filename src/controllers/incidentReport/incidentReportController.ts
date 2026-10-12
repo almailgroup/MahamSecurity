@@ -188,7 +188,7 @@ export const addCompanyIncidentResponse = async (req: Request, res: Response) =>
                     notificationType: NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE,
                     message: response,
                     incidentReportId: incidentReportId.toString(),
-                    siteId: incident.siteId.toString(),
+                    siteManagementId: incident.siteId.toString(),
                     status: action,
                     siteStatus: incident.siteStatus ?? null,
                 })
@@ -276,7 +276,7 @@ export const updateCompanyIncidentResponse = async (req: Request, res: Response)
                     notificationType: NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE,
                     message: response,
                     incidentReportId: incidentReportId.toString(),
-                    siteId: incident.siteId.toString(),
+                    siteManagementId: incident.siteId.toString(),
                     status: action,
                     siteStatus: incident.siteStatus ?? null,
                 })
@@ -355,7 +355,7 @@ export const addSiteIncidentResponse = async (req: Request, res: Response) => {
                     notificationType: NotificationType.INCIDENT_REPORT_SITE_RESPONSE,
                     message: response,
                     incidentReportId: incidentReportId.toString(),
-                    siteId: incident.siteId.toString(),
+                    siteManagementId: incident.siteId.toString(),
                     status: incident.status ?? null,
                     siteStatus: action,
                 })
@@ -443,7 +443,7 @@ export const updateSiteIncidentResponse = async (req: Request, res: Response) =>
                     notificationType: NotificationType.INCIDENT_REPORT_SITE_RESPONSE,
                     message: response,
                     incidentReportId: incidentReportId.toString(),
-                    siteId: incident.siteId.toString(),
+                    siteManagementId: incident.siteId.toString(),
                     status: incident.status ?? null,
                     siteStatus: action,
                 })
@@ -592,7 +592,7 @@ export const createIncidentReport = async (req: Request, res: Response) => {
                 notificationType: NotificationType.INCIDENT_REPORT_CREATED,
                 message: subject,
                 incidentReportId: incidentData._id,
-                siteId,
+                siteManagementId: siteId,
             });
 
             if (userId !== undefined) {
@@ -602,7 +602,7 @@ export const createIncidentReport = async (req: Request, res: Response) => {
                     notificationType: NotificationType.INCIDENT_REPORT_CREATED,
                     message: subject,
                     incidentReportId: incidentData._id,
-                    siteId,
+                    siteManagementId: siteId,
                 });
             }
         } else if (isSiteSideCreatedByType(userType)) {
@@ -613,7 +613,9 @@ export const createIncidentReport = async (req: Request, res: Response) => {
                     notificationType: NotificationType.INCIDENT_REPORT_CREATED,
                     message: subject,
                     incidentReportId: incidentData._id,
-                    siteId,
+                    siteManagementId: siteId,
+                    siteSupervisorId:
+                      userType === UserType.SITE_SUPERVISOR ? userId : undefined,
                 });
             }
             await sendNotification({
@@ -622,7 +624,9 @@ export const createIncidentReport = async (req: Request, res: Response) => {
                 notificationType: NotificationType.INCIDENT_REPORT_CREATED,
                 message: subject,
                 incidentReportId: incidentData._id,
-                siteId,
+                siteManagementId: siteId,
+                siteSupervisorId:
+                  userType === UserType.SITE_SUPERVISOR ? userId : undefined,
             });
         }
 
@@ -1678,7 +1682,7 @@ export const assignIncidentReport = async (req: Request, res: Response) => {
                 notificationType: NotificationType.INCIDENT_REPORT_ASSIGNED,
                 message: incident.subject,
                 incidentReportId: incident._id.toString(),
-                siteId: incident.siteId ? incident.siteId.toString() : null,
+                siteManagementId: incident.siteId ? incident.siteId.toString() : null,
             });
         }
 

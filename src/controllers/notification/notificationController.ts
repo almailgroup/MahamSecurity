@@ -77,6 +77,8 @@ export const sendNotification = async (data: any) => {
     ticketId,
     attendanceId,
     siteId,
+    siteManagementId,
+    siteSupervisorId,
     sosId,
     profileRequestId,
     incidentReportId,
@@ -96,6 +98,11 @@ export const sendNotification = async (data: any) => {
   let android;
   const receiverData = await User.findOne({ _id: recipientId });
   const senderData = senderId ? await User.findOne({ _id: senderId }) : null;
+  // Legacy `siteId` maps to Site Management; siteSupervisorId is optional context.
+  const resolvedSiteManagementId = siteManagementId ?? siteId;
+  const resolvedSiteSupervisorId =
+    siteSupervisorId ??
+    (senderData?.userType === UserType.SITE_SUPERVISOR ? senderId : undefined);
   switch (Number(notificationType)) {
     case NotificationType.SOS_NOTIFICATION: {
       title = "SOS Alert Triggered!";
@@ -111,7 +118,8 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.SOS_NOTIFICATION,
         address,
         location,
-        siteId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
         sosId,
       });
       notification = {
@@ -642,7 +650,8 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.SELFIE_REMINDER,
         attendanceId,
-        siteId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
         selfieReminderId,
       });
       break;
@@ -669,6 +678,8 @@ export const sendNotification = async (data: any) => {
             notificationType: NotificationType.ATTENDANCE_APPROVAL_REQUEST,
             attendanceId,
             schedulingId,
+            siteManagementId: resolvedSiteManagementId,
+            siteSupervisorId: resolvedSiteSupervisorId,
           });
           break;
         }
@@ -684,6 +695,8 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
         profileRequestId,
         guardId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
       });
       break;
     }
@@ -752,6 +765,8 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.PROFILE_UPDATE_APPROVED,
         profileRequestId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
       });
       break;
     }
@@ -768,6 +783,8 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.PROFILE_UPDATE_REJECTED,
         profileRequestId,
         rejectionReason,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
       });
       break;
     }
@@ -784,6 +801,8 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.PROFILE_UPDATE_ESCALATED,
         profileRequestId,
         guardId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
       });
       break;
     }
@@ -802,6 +821,8 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.MANUAL_ENTRY_REQUEST,
         manualEntryRequestId,
         schedulingId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
       });
       break;
     }
@@ -820,6 +841,8 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.MANUAL_ENTRY_APPROVED,
         manualEntryRequestId,
         schedulingId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
       });
       break;
     }
@@ -838,6 +861,8 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.MANUAL_ENTRY_REJECTED,
         manualEntryRequestId,
         schedulingId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
       });
       break;
     }
@@ -854,7 +879,8 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.INCIDENT_REPORT_CREATED,
         incidentReportId,
-        siteId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
       });
       break;
     }
@@ -870,6 +896,8 @@ export const sendNotification = async (data: any) => {
         senderType: senderData?.userType,
         message: body,
         notificationType: NotificationType.ACCOUNT_DELETE_REQUEST,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
       });
       break;
     }
@@ -885,6 +913,8 @@ export const sendNotification = async (data: any) => {
         senderType: senderData?.userType,
         message: body,
         notificationType: NotificationType.ACCOUNT_DELETE_APPROVED,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
       });
       break;
     }
@@ -901,6 +931,8 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.ACCOUNT_DELETE_REJECTED,
         rejectionReason,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
       });
       break;
     }
@@ -917,7 +949,8 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE,
         incidentReportId,
-        siteId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
         status: data?.status ?? null,
         siteStatus: data?.siteStatus ?? null,
       });
@@ -936,7 +969,8 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.INCIDENT_REPORT_SITE_RESPONSE,
         incidentReportId,
-        siteId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
         status: data?.status ?? null,
         siteStatus: data?.siteStatus ?? null,
       });
@@ -955,7 +989,8 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.INCIDENT_REPORT_ASSIGNED,
         incidentReportId,
-        siteId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
       });
       break;
     }
@@ -1004,7 +1039,8 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.PENALTY_ISSUED,
         guardId,
-        siteId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
         penaltyId,
       });
       break;
@@ -1022,7 +1058,8 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.PENALTY_APPROVED,
         guardId,
-        siteId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
         penaltyId,
       });
       break;
@@ -1040,7 +1077,8 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.PENALTY_REJECTED,
         guardId,
-        siteId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
         penaltyId,
         rejectionReason,
       });
@@ -1460,7 +1498,7 @@ async function notificationList(req: Request, res: Response) {
       {
         $lookup: {
           from: "users",
-          localField: "siteId",
+          localField: "siteManagementId",
           foreignField: "_id",
           pipeline: [
             {
@@ -1475,6 +1513,27 @@ async function notificationList(req: Request, res: Response) {
       {
         $unwind: {
           path: "$siteDetails",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "siteSupervisorId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                name: 1,
+              },
+            },
+          ],
+          as: "siteSupervisorDetails",
+        },
+      },
+      {
+        $unwind: {
+          path: "$siteSupervisorDetails",
           preserveNullAndEmptyArrays: true,
         },
       },

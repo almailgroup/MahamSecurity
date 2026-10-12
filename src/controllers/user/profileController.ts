@@ -489,6 +489,9 @@ async function accountDeleteRequest(req: Request, res: Response) {
                         ...new Set(notifyRecipients.map((id) => String(id))),
                     ];
 
+                    const supervisorIdSet = new Set(
+                        siteSupervisorIds.map((id) => String(id))
+                    );
                     for (const recipientId of uniqueRecipients) {
                         await sendNotification({
                             title: "Account Deletion Request",
@@ -496,6 +499,10 @@ async function accountDeleteRequest(req: Request, res: Response) {
                             senderId: user._id,
                             recipientId,
                             notificationType: NotificationType.ACCOUNT_DELETE_REQUEST,
+                            siteManagementId,
+                            siteSupervisorId: supervisorIdSet.has(String(recipientId))
+                                ? recipientId
+                                : undefined,
                         });
                     }
                 }
