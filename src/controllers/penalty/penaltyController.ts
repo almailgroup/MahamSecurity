@@ -38,7 +38,7 @@ import {
 import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 import { PenaltyOption } from "../../models/penaltyOptionModel";
 
-/** Site portal login or legacy site actor — scoped to their own siteId. */
+/** Site portal login or site supervisor — scoped by siteManagementId. */
 const isSitePenaltyActor = (userType: UserType) =>
   userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR;
 
@@ -142,31 +142,31 @@ export const createPenalty = async (req: Request, res: Response) => {
     const resolvedCompanyId = await getCompanyId(req);
     const companyTimezone = await getCompanyAttendanceTimezone(String(resolvedCompanyId));
     const attendanceZone = resolveAttendanceZone(companyTimezone);
-    let siteId: any = null;
+    let siteManagementId: any = null;
 
     // Site Management is the site account; supervisor must own the guard's site.
     if (loggedInUser.userType === UserType.SITE_MANAGEMENT) {
-      siteId = loggedInUser._id;
+      siteManagementId = loggedInUser._id;
       if (String(guardProfile.siteManagementId) !== String(loggedInUser._id)) {
         return await prepareErrorResponse(req, res, "auth.guard_not_assigned_to_site", StatusCodes.FORBIDDEN);
       }
     } else if (loggedInUser.userType === UserType.SITE_SUPERVISOR) {
-      siteId = guardProfile.siteManagementId;
-      if (!siteId) {
+      siteManagementId = guardProfile.siteManagementId;
+      if (!siteManagementId) {
         return await prepareErrorResponse(req, res, "guard.guard_not_assigned_to_any_site", StatusCodes.BAD_REQUEST);
       }
       const allowedSiteIds = await getSiteSupervisorAssignedSiteIds(
         loggedInUser._id,
         resolvedCompanyId
       );
-      if (!allowedSiteIds.some((id) => String(id) === String(siteId))) {
+      if (!allowedSiteIds.some((id) => String(id) === String(siteManagementId))) {
         return await prepareErrorResponse(req, res, "auth.guard_not_assigned_to_site", StatusCodes.FORBIDDEN);
       }
     } else {
-      siteId = guardProfile.siteManagementId;
+      siteManagementId = guardProfile.siteManagementId;
     }
 
-    if (!siteId) {
+    if (!siteManagementId) {
       return await prepareErrorResponse(req, res, "guard.guard_not_assigned_to_any_site", StatusCodes.BAD_REQUEST);
     }
 
@@ -303,7 +303,7 @@ export const createPenalty = async (req: Request, res: Response) => {
     const penalty = new Penalty({
       guardId,
       companyId: resolvedCompanyId,
-      siteId,
+      siteManagementId,
       inspectionId: inspectionId || undefined,
       comments: trimmedComments,
       penaltyOptionId: penaltyOption._id,
@@ -330,7 +330,7 @@ export const createPenalty = async (req: Request, res: Response) => {
             senderId: loggedInUser._id,
             notificationType: NotificationType.PENALTY_ISSUED,
             guardId: penalty.guardId,
-            siteManagementId: penalty.siteId,
+            siteManagementId: penalty.siteManagementId,
             siteSupervisorId:
               loggedInUser.userType === UserType.SITE_SUPERVISOR
                 ? loggedInUser._id
@@ -391,13 +391,13 @@ export const getPenalties = async (req: Request, res: Response) => {
     if (loggedInUser.userType === UserType.GUARD) {
       query.guardId = loggedInUser._id;
     } else if (loggedInUser.userType === UserType.SITE_MANAGEMENT) {
-      query.siteId = loggedInUser._id;
+      query.siteManagementId = loggedInUser._id;
     } else if (loggedInUser.userType === UserType.SITE_SUPERVISOR) {
       const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(
         loggedInUser._id,
         resolvedCompanyId
       );
-      query.siteId = { $in: assignedSiteIds };
+      query.siteManagementId = { $in: assignedSiteIds };
     } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(loggedInUser.userType)) {
       query.companyId = resolvedCompanyId;
     }
@@ -436,10 +436,10 @@ export const getPenalties = async (req: Request, res: Response) => {
           supervisor._id,
           resolvedCompanyId
         );
-        query.siteId = { $in: assignedSiteIds };
+        query.siteManagementId = { $in: assignedSiteIds };
       } else {
         // No matching supervisor → empty result set
-        query.siteId = { $in: [] };
+        query.siteManagementId = { $in: [] };
       }
     }
 
@@ -486,7 +486,7 @@ export const getPenalties = async (req: Request, res: Response) => {
       query.$and.push({
         $or: [
           { guardId: { $in: guardIds } },
-          { siteId: { $in: siteIds } },
+          { siteManagementId: { $in: siteIds } },
           { comments: { $regex: search, $options: "i" } },
         ],
       });
@@ -494,7 +494,7 @@ export const getPenalties = async (req: Request, res: Response) => {
 
     let penaltyQuery = Penalty.find(query)
         .populate({ path: "guardId", select: "name email mobile profileImage" })
-        .populate({ path: "siteId", select: "name email" })
+        .populate({ path: "siteManagementId", select: "name email" })
         .populate({ path: "companyId", select: "name companyName" })
         .populate({ path: "actionBy", select: "name" })
         .populate({ path: "createdBy", select: "name" })
@@ -511,10 +511,10 @@ export const getPenalties = async (req: Request, res: Response) => {
     const formattedPenalties = penalties.map((item: any) => ({
       ...item,
       guardName: item.guardId?.name || null,
-      siteName: item.siteId?.name || null,
+      siteName: item.siteManagementId?.name || null,
       companyName: item.companyId?.companyName || item.companyId?.name || null,
       actionByName: item.actionBy?.name || null,
-      createdByName: item.createdBy?.name || item.siteId?.name || null,
+      createdByName: item.createdBy?.name || item.siteManagementId?.name || null,
     }));
 
     const meta = {
@@ -817,7 +817,7 @@ export const getPenaltyById = async (req: Request, res: Response) => {
 
     const penalty = (await Penalty.findById(id)
       .populate({ path: "guardId", select: "name email mobile profileImage" })
-      .populate({ path: "siteId", select: "name email" })
+      .populate({ path: "siteManagementId", select: "name email" })
       .populate({ path: "companyId", select: "name companyName" })
       .populate({ path: "actionBy", select: "name" })
       .populate({ path: "createdBy", select: "name" })
@@ -834,12 +834,18 @@ export const getPenaltyById = async (req: Request, res: Response) => {
     if (loggedInUser.userType === UserType.GUARD && String(penalty.guardId?._id) !== String(loggedInUser._id)) {
       return await prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
     }
-    if (isSitePenaltyActor(loggedInUser.userType)) {
-      const isGuardAtSite = await Guard.findOne({
-        user: penalty.guardId?._id,
-        siteManagementId: loggedInUser._id,
-      }).lean();
-      if (!isGuardAtSite && String(penalty.siteId?._id) !== String(loggedInUser._id)) {
+    if (loggedInUser.userType === UserType.SITE_MANAGEMENT) {
+      const penaltySiteId = String(penalty.siteManagementId?._id || penalty.siteManagementId);
+      if (penaltySiteId !== String(loggedInUser._id)) {
+        return await prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
+      }
+    } else if (loggedInUser.userType === UserType.SITE_SUPERVISOR) {
+      const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(
+        loggedInUser._id,
+        resolvedCompanyId
+      );
+      const penaltySiteId = String(penalty.siteManagementId?._id || penalty.siteManagementId);
+      if (!assignedSiteIds.some((id) => String(id) === penaltySiteId)) {
         return await prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
       }
     }
@@ -850,10 +856,10 @@ export const getPenaltyById = async (req: Request, res: Response) => {
     const formattedPenalty = {
       ...penalty,
       guardName: penalty.guardId?.name || null,
-      siteName: penalty.siteId?.name || null,
+      siteName: penalty.siteManagementId?.name || null,
       companyName: penalty.companyId?.companyName || penalty.companyId?.name || null,
       actionByName: penalty.actionBy?.name || null,
-      createdByName: penalty.createdBy?.name || penalty.siteId?.name || null,
+      createdByName: penalty.createdBy?.name || penalty.siteManagementId?.name || null,
     };
 
     return await prepareSuccessResponse(
@@ -960,10 +966,10 @@ export const reviewPenalty = async (req: Request, res: Response) => {
       const guardUser = await User.findById(penalty.guardId).select("name").lean();
       await sendNotification({
         senderId: loggedInUser._id,
-        recipientId: penalty.siteId,
+        recipientId: penalty.siteManagementId,
         notificationType: penalty.status === PenaltyStatus.APPROVED ? NotificationType.PENALTY_APPROVED : NotificationType.PENALTY_REJECTED,
         guardId: penalty.guardId,
-        siteManagementId: penalty.siteId,
+        siteManagementId: penalty.siteManagementId,
         penaltyId: penalty._id,
         guardName: guardUser?.name || "guard",
         companyPenaltyAmount: penalty.companyPenaltyAmount,

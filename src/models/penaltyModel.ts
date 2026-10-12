@@ -5,7 +5,7 @@ import { PenaltyStatus } from "../utils/enum";
 export interface IPenalty extends Document {
   guardId: mongoose.Types.ObjectId;
   companyId: mongoose.Types.ObjectId;
-  siteId: mongoose.Types.ObjectId;
+  siteManagementId: mongoose.Types.ObjectId;
   inspectionId?: mongoose.Types.ObjectId | null;
   comments?: string | null;
   sitePenaltyAmount: number;
@@ -43,7 +43,7 @@ const penaltySchema = new Schema<IPenalty>(
       ref: AppStatic.modelConstants.UserModel,
       required: true,
     },
-    siteId: {
+    siteManagementId: {
       type: Schema.Types.ObjectId,
       ref: AppStatic.modelConstants.UserModel,
       required: true,
@@ -139,7 +139,7 @@ const penaltySchema = new Schema<IPenalty>(
 
 // Indexes
 penaltySchema.index({ guardId: 1, companyId: 1, status: 1 });
-penaltySchema.index({ siteId: 1, companyId: 1 });
+penaltySchema.index({ siteManagementId: 1, companyId: 1 });
 penaltySchema.index({ createdBy: 1 });
 
 export const Penalty = mongoose.model<IPenalty>("Penalty", penaltySchema);
