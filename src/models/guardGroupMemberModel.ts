@@ -85,9 +85,12 @@ export function ensureGuardGroupMemberIndexes() {
         }
       }
       await GuardGroupMember.syncIndexes();
-    })().catch((error) => {
+    })().catch((error: any) => {
       memberIndexReady = null;
       console.error("Guard group member index setup failed", error);
+      const failure = new Error(error?.message || "Guard group member index setup failed");
+      (failure as any).memberIndexSetupFailed = true;
+      throw failure;
     });
   }
   return memberIndexReady;

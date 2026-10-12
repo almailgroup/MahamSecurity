@@ -27,6 +27,7 @@ import { sendEmailAndPwdUser } from "../../email";
 import { Company } from "../../models/companyModel";
 import QRCodeService from "../../services/qrCodeService";
 import { cancelAndDeactivateTasksForUser } from "../../utils/helper/taskHelper";
+import { softDeleteGraceConfigsForOwner } from "../../services/graceConfigService";
 import { isPermission } from "../../middlewares/userPermission";
 function parseGeoPoint(latitude: unknown, longitude: unknown): { type: "Point"; coordinates: [number, number] } | null {
     if (latitude === undefined || longitude === undefined || latitude === null || longitude === null) {
@@ -453,6 +454,12 @@ async function deleteSite(req: Request, res: Response) {
         if (guardAssigned && guardAssigned.user) {
             return throwError("site.Cannot_delete_site_assigned_to_guard", StatusCodes.BAD_REQUEST);
         }
+
+        await softDeleteGraceConfigsForOwner({
+            companyId: companyIdFromUser,
+            siteManagmentId: site._id,
+            updatedBy: req.user?._id,
+        });
 
         site.isDeleted = 1;
         await emitForceLogout(siteId.toString(), "Your account has been deactivated");

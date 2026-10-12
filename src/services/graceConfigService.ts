@@ -11,6 +11,7 @@ import { GraceScopeType } from "../utils/enum";
 import {
   EffectiveGracePolicy,
   getCachedGraceConfig,
+  invalidateCompanyGraceCache,
   setCachedGraceConfig,
 } from "./graceConfigCacheService";
 
@@ -224,4 +225,50 @@ export async function previewEffectiveGraceConfig(
   }
 
   return preview;
+}
+
+function toObjectId(value: unknown) {
+  if (!value) return null;
+  const id = String(value);
+  return Types.ObjectId.isValid(id) ? new Types.ObjectId(id) : null;
+}
+
+/** Soft-delete the grace row owned by a guard or site that is being deleted. */
+export async function softDeleteGraceConfigsForOwner(params: {
+  companyId: unknown;
+  guardId?: unknown;
+  siteManagmentId?: unknown;
+  updatedBy?: unknown;
+}) {
+  const companyId = toObjectId(params.companyId);
+  if (!companyId) return;
+
+  await ensureGraceConfigSiteManagmentField();
+
+  const filter: Record<string, unknown> = {
+    companyId,
+    isDeleted: false,
+  };
+
+  const guardId = toObjectId(params.guardId);
+  const siteManagmentId = toObjectId(params.siteManagmentId);
+  if (guardId) {
+    filter.scopeType = GraceScopeType.GUARD;
+    filter.guardId = guardId;
+  } else if (siteManagmentId) {
+    filter.scopeType = GraceScopeType.SITE;
+    filter.siteManagmentId = siteManagmentId;
+  } else {
+    return;
+  }
+
+  const updatedBy = toObjectId(params.updatedBy);
+
+  const result = await AttendanceGraceConfig.updateMany(filter, {
+    $set: { isDeleted: true, updatedBy },
+  });
+
+  if (result.modifiedCount > 0) {
+    await invalidateCompanyGraceCache(String(companyId));
+  }
 }

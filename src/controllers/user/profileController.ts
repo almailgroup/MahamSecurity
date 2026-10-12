@@ -25,6 +25,7 @@ import { AccountDeleteRequest } from "../../models/accountDeleteRequestModel";
 import { AccountDeleteRequestStatus, NotificationType } from "../../utils/enum";
 import { sendNotification } from "../notification/notificationController";
 import { assertGuardHasNoPendingRequests } from "../../services/guardDeleteValidationService";
+import { softDeleteGraceConfigsForOwner } from "../../services/graceConfigService";
 // Get user profile
 async function getProfile(req: Request, res: Response) {
     try {
@@ -692,6 +693,21 @@ async function accountDeleteRequestApprovalReject(req: Request, res: Response) {
 
             const targetUser = await User.findById(accountDeleteRequest.userId);
             if (targetUser && targetUser.isDeleted === 0) {
+                const ownerCompanyId = targetUser.companyId || accountDeleteRequest.companyId;
+                if (ownerCompanyId && targetUser.userType === UserType.GUARD) {
+                    await softDeleteGraceConfigsForOwner({
+                        companyId: ownerCompanyId,
+                        guardId: targetUser._id,
+                        updatedBy: userId,
+                    });
+                } else if (ownerCompanyId && targetUser.userType === UserType.SITE_MANAGEMENT) {
+                    await softDeleteGraceConfigsForOwner({
+                        companyId: ownerCompanyId,
+                        siteManagmentId: targetUser._id,
+                        updatedBy: userId,
+                    });
+                }
+
                 targetUser.isActive = 2;
                 targetUser.isDeleted = 1;
                 targetUser.deletedAt = new Date();

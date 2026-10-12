@@ -1,11 +1,9 @@
 import { Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
-import moment from "moment-timezone";
 import { Types } from "mongoose";
 import { AttendanceGraceConfig, ensureGraceConfigSiteManagmentField } from "../../models/attendanceGraceConfigModel";
 import { Guard } from "../../models/guardModel";
 import { GuardGroup } from "../../models/guardGroupModel";
-import { Scheduling } from "../../models/schedulingModel";
 import { User } from "../../models/userModel";
 import {
   prepareErrorResponse,
@@ -16,6 +14,38 @@ import { getCompanyId } from "../../utils/helper/userHelper";
 import { GraceScopeType, UserType } from "../../utils/enum";
 import { invalidateCompanyGraceCache } from "../../services/graceConfigCacheService";
 import { previewEffectiveGraceConfig, resolveGraceConfig } from "../../services/graceConfigService";
+import { findScheduleTheGuardOpens } from "../../utils/helper/attendanceGraceHelper";
+
+function graceTargetFilter(
+  companyId: Types.ObjectId,
+  scopeType: GraceScopeType,
+  target: { guardId?: unknown; guardGroupId?: unknown; siteManagmentId?: unknown }
+) {
+  const filter: any = {
+    companyId,
+    scopeType,
+    isDeleted: false,
+  };
+  if (scopeType === GraceScopeType.SITE && target.siteManagmentId) {
+    filter.siteManagmentId = new Types.ObjectId(String(target.siteManagmentId));
+  }
+  if (scopeType === GraceScopeType.GROUP && target.guardGroupId) {
+    filter.guardGroupId = new Types.ObjectId(String(target.guardGroupId));
+  }
+  if (scopeType === GraceScopeType.GUARD && target.guardId) {
+    filter.guardId = new Types.ObjectId(String(target.guardId));
+  }
+  return filter;
+}
+
+function sendExistingGraceRule(req: Request, res: Response, existing: { _id: unknown; lateCheckInTime: number; earlyCheckOutTime: number }) {
+  return res.status(StatusCodes.CONFLICT).send({
+    error: req.t("setting.grace_already_exists"),
+    existingId: String(existing._id),
+    lateCheckInTime: existing.lateCheckInTime,
+    earlyCheckOutTime: existing.earlyCheckOutTime,
+  });
+}
 
 function parseObjectIdList(value: unknown) {
   if (typeof value !== "string" || !value.trim()) return [];
@@ -138,30 +168,11 @@ async function createGraceConfig(req: Request, res: Response) {
       }
     }
 
-    // Check if an active configuration already exists for this scope target
-    const existingFilter: any = {
-      companyId: companyObjectId,
-      scopeType,
-      isDeleted: false,
-    };
-    if (scopeType === GraceScopeType.SITE) existingFilter.siteManagmentId = new Types.ObjectId(String(siteManagmentId));
-    if (scopeType === GraceScopeType.GROUP) existingFilter.guardGroupId = new Types.ObjectId(String(guardGroupId));
-    if (scopeType === GraceScopeType.GUARD) existingFilter.guardId = new Types.ObjectId(String(guardId));
-
-    const existing = await AttendanceGraceConfig.findOne(existingFilter);
+    const existing = await AttendanceGraceConfig.findOne(
+      graceTargetFilter(companyObjectId, scopeType, { guardId, guardGroupId, siteManagmentId })
+    );
     if (existing) {
-      existing.lateCheckInTime = lateCheckInTime;
-      existing.earlyCheckOutTime = earlyCheckOutTime;
-      if (userId) existing.updatedBy = new Types.ObjectId(String(userId));
-      await existing.save();
-      await invalidateCompanyGraceCache(String(companyId));
-      return prepareSuccessResponse(
-        StatusCodes.OK,
-        req,
-        res,
-        "setting.grace_config_updated",
-        existing
-      );
+      return sendExistingGraceRule(req, res, existing);
     }
 
     const newConfig = await AttendanceGraceConfig.create({
@@ -189,6 +200,17 @@ async function createGraceConfig(req: Request, res: Response) {
   } catch (error: any) {
     console.error("Error creating grace config:", error);
     if (error?.code === 11000) {
+      try {
+        const companyObjectId = new Types.ObjectId(String(await getCompanyId(req)));
+        const existing = await AttendanceGraceConfig.findOne(
+          graceTargetFilter(companyObjectId, req.body?.scopeType, req.body || {})
+        );
+        if (existing) {
+          return sendExistingGraceRule(req, res, existing);
+        }
+      } catch (lookupError) {
+        console.error("Error looking up existing grace config:", lookupError);
+      }
       return prepareErrorResponse(req, res, "setting.grace_already_exists", StatusCodes.CONFLICT);
     }
     return prepareErrorResponse(req, res, "error.internal_server_error", StatusCodes.INTERNAL_SERVER_ERROR);
@@ -314,21 +336,15 @@ async function resolvePreviewSite(
   companyId: string,
   guardUserId: string
 ): Promise<{ siteId: string | null; siteSource: "SCHEDULE" | "PROFILE" | "NONE" }> {
-  const nowUtc = moment.utc();
-  const scheduling = await Scheduling.findOne({
-    companyId: new Types.ObjectId(companyId),
-    guardId: new Types.ObjectId(guardUserId),
-    isDeleted: 0,
-    isCancel: 1,
-    fromDate: { $lte: nowUtc.clone().endOf("day").toDate() },
-    toDate: { $gte: nowUtc.clone().startOf("day").toDate() },
-  })
-    .sort({ fromDate: -1 })
-    .select("siteId")
-    .lean();
-
-  if (scheduling?.siteId) {
-    return { siteId: String(scheduling.siteId), siteSource: "SCHEDULE" as const };
+  const opened = await findScheduleTheGuardOpens({
+    companyId,
+    guardId: guardUserId,
+  });
+  if (opened) {
+    return {
+      siteId: opened.siteId,
+      siteSource: opened.siteId ? ("SCHEDULE" as const) : ("NONE" as const),
+    };
   }
 
   const profile = await Guard.findOne({ user: new Types.ObjectId(guardUserId) }).select("siteId").lean();

@@ -243,6 +243,11 @@ async function createGuardGroup(req: Request, res: Response) {
     if (duplicateName) {
       return prepareErrorResponse(req, res, "guard_group.name_exists", StatusCodes.CONFLICT);
     }
+    if (error?.memberIndexSetupFailed) {
+      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).send({
+        error: error.message || req.t("error.internal_server_error"),
+      });
+    }
     return prepareErrorResponse(req, res, "error.internal_server_error", StatusCodes.INTERNAL_SERVER_ERROR);
   }
 }

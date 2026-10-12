@@ -31,7 +31,38 @@ const siteSupervisorPermission = (
   ur: { showName: showName.ur, moduleName: SITE_SUPERVISOR_MODULE.ur },
 });
 
+const SETTINGS_MODULE = {
+  en: "Settings",
+  ar: "الإعدادات",
+  hi: "सेटिंग्स",
+  ur: "سیٹنگز",
+};
+
+const settingsPermission = (
+  permissionName: string,
+  showName: { en: string; ar: string; hi: string; ur: string }
+): PermissionSeed => ({
+  permissionName,
+  type: RolePermissionType.COMPANY,
+  en: { showName: showName.en, moduleName: SETTINGS_MODULE.en },
+  ar: { showName: showName.ar, moduleName: SETTINGS_MODULE.ar },
+  hi: { showName: showName.hi, moduleName: SETTINGS_MODULE.hi },
+  ur: { showName: showName.ur, moduleName: SETTINGS_MODULE.ur },
+});
+
 const PERMISSION_SEEDS: PermissionSeed[] = [
+  settingsPermission("grace_setting_view", {
+    en: "View Grace Settings",
+    ar: "عرض إعدادات سماح الحضور",
+    hi: "ग्रेस सेटिंग्स देखें",
+    ur: "گریس سیٹنگز دیکھیں",
+  }),
+  settingsPermission("grace_setting_update", {
+    en: "Update Grace Settings",
+    ar: "تحديث إعدادات سماح الحضور",
+    hi: "ग्रेस सेटिंग्स अपडेट करें",
+    ur: "گریس سیٹنگز اپڈیٹ کریں",
+  }),
   siteSupervisorPermission("site_supervisor_list", {
     en: "Site Supervisor List",
     ar: "قائمة مشرفي المواقع",

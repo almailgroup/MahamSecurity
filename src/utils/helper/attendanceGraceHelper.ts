@@ -1,9 +1,11 @@
 import moment from "moment-timezone";
 import mongoose from "mongoose";
+import { Attendance } from "../../models/attendanceModel";
 import { CompnaySetting } from "../../models/SettingModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { Shifting } from "../../models/shiftingModel";
 import { SettingType } from "../enum";
+import { getCompanyAttendanceTimezone } from "./userHelper";
 import { resolveAttendanceZone } from "./attendanceDateHelper";
 
 const DEFAULT_EARLY_CHECK_IN_MINUTES = 30;
@@ -398,7 +400,7 @@ export function isLateCheckIn(checkInUtc: Date, shiftStart: Date, graceMinutes: 
   return moment(checkInUtc).isAfter(graceEnd);
 }
 
-/** Late when check-in is after scheduled shift start (no grace). Used for dashboard/list on-time vs late. */
+/** True when check-in is after the scheduled shift start, before any grace is applied. */
 export function isLateCheckInAfterShiftStart(checkInUtc: Date, shiftStart: Date): boolean {
   return moment(checkInUtc).isAfter(moment(shiftStart));
 }
@@ -430,4 +432,102 @@ export function minutesLateFromShiftStart(checkInUtc: Date, shiftStart: Date): n
 export function minutesBeforeGrace(checkOutUtc: Date, shiftEnd: Date, graceMinutes: number): number {
   const graceStart = moment(shiftEnd).subtract(graceMinutes, "minutes");
   return Math.max(0, moment(graceStart).diff(checkOutUtc, "minutes"));
+}
+
+/** Minutes past the grace end. At least 1 when the check-in is late by less than a full minute. */
+export function lateMinutesBeyondGrace(checkInUtc: Date, shiftStart: Date, graceMinutes: number): number {
+  if (!isLateCheckIn(checkInUtc, shiftStart, graceMinutes)) return 0;
+  const minutes = minutesAfterGrace(checkInUtc, shiftStart, graceMinutes);
+  return minutes > 0 ? minutes : 1;
+}
+
+/** Minutes before the early-checkout grace start. At least 1 when early by less than a full minute. */
+export function earlyMinutesBeyondGrace(checkOutUtc: Date, shiftEnd: Date, graceMinutes: number): number {
+  if (!isEarlyCheckOut(checkOutUtc, shiftEnd, graceMinutes)) return 0;
+  const minutes = minutesBeforeGrace(checkOutUtc, shiftEnd, graceMinutes);
+  return minutes > 0 ? minutes : 1;
+}
+
+/**
+ * Schedule the guard opens for check-in.
+ * An open session wins. Otherwise the shift whose check-in window contains now.
+ */
+export async function findScheduleTheGuardOpens(params: {
+  companyId: string | mongoose.Types.ObjectId;
+  guardId: string | mongoose.Types.ObjectId;
+}): Promise<{ schedulingId: string; siteId: string | null } | null> {
+  const companyId = String(params.companyId);
+  const guardId = String(params.guardId);
+
+  const openAttendance = await Attendance.findOne({
+    userId: guardId,
+    checkOut: null,
+    autoCheckedOut: false,
+    isDeleted: 0,
+  })
+    .sort({ checkIn: -1 })
+    .select("schedulingId")
+    .lean();
+
+  if (openAttendance?.schedulingId) {
+    const openSchedule = await Scheduling.findOne({
+      _id: openAttendance.schedulingId,
+      guardId,
+      companyId,
+      isDeleted: 0,
+      isCancel: 1,
+    })
+      .select("siteId")
+      .lean();
+    if (openSchedule) {
+      return {
+        schedulingId: String(openSchedule._id),
+        siteId: openSchedule.siteId ? String(openSchedule.siteId) : null,
+      };
+    }
+  }
+
+  const companyTz = await getCompanyAttendanceTimezone(companyId);
+  const zone = resolveAttendanceZone(companyTz);
+  const startOfDay = moment.tz(zone).startOf("day").utc().toDate();
+  const endOfDay = moment.tz(zone).endOf("day").utc().toDate();
+  const schedules = await Scheduling.find({
+    guardId,
+    companyId,
+    isDeleted: 0,
+    isCancel: 1,
+    fromDate: { $lte: endOfDay },
+    toDate: { $gte: startOfDay },
+  })
+    .sort({ fromDate: 1, createdAt: 1 })
+    .select("siteId shiftId fromDate toDate")
+    .lean();
+
+  if (!schedules.length) return null;
+
+  const graceSettings = await getCompanyGraceSettings(companyId);
+  const now = moment.utc();
+  for (const schedule of schedules) {
+    if (!schedule.shiftId) continue;
+    const shiftWindow = await getScheduledShiftWindowForCheckIn(
+      String(schedule.shiftId),
+      companyTz,
+      now,
+      graceSettings.earlyCheckInTime,
+      { fromDate: schedule.fromDate, toDate: schedule.toDate }
+    );
+    if (!shiftWindow) continue;
+    if (!getCheckInWindowViolation(now.toDate(), shiftWindow, graceSettings.earlyCheckInTime)) {
+      return {
+        schedulingId: String(schedule._id),
+        siteId: schedule.siteId ? String(schedule.siteId) : null,
+      };
+    }
+  }
+
+  const fallback = schedules[0];
+  return {
+    schedulingId: String(fallback._id),
+    siteId: fallback.siteId ? String(fallback.siteId) : null,
+  };
 }
