@@ -239,7 +239,7 @@ async function buildTicketSearchQuery(req: Request, userType: UserType, userId: 
 
 export async function getRunningSchedules(userId: string | mongoose.Types.ObjectId, field: string) {
     const activeSchedules = await Scheduling.find({
-        siteId: userId,
+        siteManagementId: userId,
         isDeleted: 0,
         isCancel: 1,
     }).lean();

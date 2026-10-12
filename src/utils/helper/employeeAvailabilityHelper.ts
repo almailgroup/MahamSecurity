@@ -39,7 +39,7 @@ interface LeaveRecord {
 
 interface ScheduleRecord {
   guardId: ObjectIdLike;
-  siteId: ObjectIdLike;
+  siteManagementId: ObjectIdLike;
   fromDate: Date;
   toDate: Date;
 }
@@ -569,7 +569,7 @@ export const buildEmployeeAvailabilityRows = (
           : showBecauseBlockEndingSoon && !showBecauseFullyFreeSoon
             ? chainEnd
             : lastAssignment;
-        const siteId = displaySchedule.siteId.toString();
+        const siteId = displaySchedule.siteManagementId.toString();
         const daysLeft = showBecauseUpcomingGap
           ? Math.max(1, daysUntilBlockEnds)
           : showBecauseFullyFreeSoon
@@ -620,7 +620,7 @@ export const buildEmployeeAvailabilityRows = (
       );
 
       if (isListableGapFreeDays(remainingFreeDays)) {
-        const followingSiteId = scheduleGap.followingSchedule.siteId.toString();
+        const followingSiteId = scheduleGap.followingSchedule.siteManagementId.toString();
 
         results.push({
           guardId,
@@ -662,7 +662,7 @@ export const buildEmployeeAvailabilityRows = (
         continue;
       }
 
-      const siteId = upcomingSchedule.siteId.toString();
+      const siteId = upcomingSchedule.siteManagementId.toString();
 
       results.push({
         guardId,

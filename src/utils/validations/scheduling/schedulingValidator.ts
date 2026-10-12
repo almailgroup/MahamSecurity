@@ -8,7 +8,8 @@ import { Scheduling } from "../../../models/schedulingModel";
 // 🔹 Base Schema
 const baseSchedulingSchema = (req: Request) =>
   z.object({
-    siteId: objectIdValidator(req, "siteId"),
+    siteId: objectIdValidator(req, "siteId").optional(),
+    siteManagementId: objectIdValidator(req, "siteManagementId").optional(),
     shiftId: objectIdValidator(req, "shiftingId"),
     guardId: objectIdValidator(req, "guardId"),
     fromDate: z.string({
@@ -124,6 +125,14 @@ async function getUpdateDateRangeOptions(
 //  Create Validator
 const schedulingValidator = (req: Request) =>
   baseSchedulingSchema(req).superRefine(async (data, ctx) => {
+    const siteManagementId = data.siteManagementId || data.siteId;
+    if (!siteManagementId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: req.t("validation.siteId_required") || "Site is required",
+        path: ["siteManagementId"],
+      });
+    }
     await validateDateRange(req, data, ctx);
   });
 

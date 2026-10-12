@@ -307,7 +307,7 @@ export const assertSiteLeaveDatesWithinSchedule = async (
     zone: string
 ) => {
     const schedules = await Scheduling.find({
-        siteId: toObjectId(siteId),
+        siteManagementId: toObjectId(siteId),
         guardId: toObjectId(guardId),
         isDeleted: 0,
         isCancel: 1,

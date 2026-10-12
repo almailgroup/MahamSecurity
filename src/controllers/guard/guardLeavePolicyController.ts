@@ -66,7 +66,7 @@ async function getLeaveBalances(req: Request, res: Response) {
             if (!isPrimarySiteGuard) {
                 const hasSiteSchedule = siteScopeIds.length
                     ? await Scheduling.findOne({
-                        siteId: { $in: siteScopeIds },
+                        siteManagementId: { $in: siteScopeIds },
                         guardId,
                         isDeleted: 0,
                         isCancel: 1,

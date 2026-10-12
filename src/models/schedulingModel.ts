@@ -5,7 +5,7 @@ interface schedulingModelDoc {
   companyId: mongoose.ObjectId;
   shiftId: mongoose.ObjectId;
   guardId: mongoose.ObjectId;
-  siteId: mongoose.ObjectId;
+  siteManagementId: mongoose.ObjectId;
   assignedBy: mongoose.ObjectId;
   fromDate: Date;
   toDate: Date;
@@ -31,7 +31,7 @@ const schedulingModelSchema = new Schema<schedulingModelDoc>(
       ref: AppStatic.modelConstants.UserModel,
       required: true,
     },
-    siteId: {
+    siteManagementId: {
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.UserModel,
       required: true,
@@ -64,7 +64,7 @@ const schedulingModelSchema = new Schema<schedulingModelDoc>(
   { timestamps: true }
 );
 
-schedulingModelSchema.index({ siteId: 1, companyId: 1, isDeleted: 1, isCancel: 1 });
+schedulingModelSchema.index({ siteManagementId: 1, companyId: 1, isDeleted: 1, isCancel: 1 });
 schedulingModelSchema.index({ guardId: 1, companyId: 1, isDeleted: 1, isCancel: 1 });
 
 export const Scheduling = model<schedulingModelDoc>(

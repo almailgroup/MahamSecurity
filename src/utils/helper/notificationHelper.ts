@@ -434,7 +434,7 @@ export const getNotification = async (notificationId: any) => {
                     {
                         $lookup: {
                             from: "users",
-                            localField: "siteId",
+                            localField: "siteManagementId",
                             foreignField: "_id",
                             pipeline: [
                                 {
@@ -766,7 +766,7 @@ export const sendLeaveNotifications = async ({
             guardId: guard._id,
             isDeleted: 0,
             isCancel: 1,
-        }).select("siteId fromDate toDate");
+        }).select("siteManagementId fromDate toDate");
 
         const notifiedSiteIds = new Set<string>();
         const applyingSiteId =
@@ -780,14 +780,14 @@ export const sendLeaveNotifications = async ({
                 const leaveDay = moment(leaveDateStr, "YYYY-MM-DD").startOf("day").utc();
 
                 if (leaveDay.isBetween(scheduleFrom, scheduleTo, undefined, "[]")) {
-                    const siteIdStr = String(schedule.siteId);
+                    const siteIdStr = String(schedule.siteManagementId);
                     if (applyingSiteId && siteIdStr === applyingSiteId) {
                         continue;
                     }
                     if (!notifiedSiteIds.has(siteIdStr)) {
                         await sendNotification({
                             ...baseNotification,
-                            recipientId: schedule.siteId,
+                            recipientId: schedule.siteManagementId,
                         });
                         notifiedSiteIds.add(siteIdStr);
                     }
@@ -842,7 +842,7 @@ export const sendLeaveDecisionNotifications = async ({
             guardId: guard._id,
             isDeleted: 0,
             isCancel: 1,
-        }).select("siteId fromDate toDate");
+        }).select("siteManagementId fromDate toDate");
 
         const notifiedSiteIds = new Set<string>();
 
@@ -854,11 +854,11 @@ export const sendLeaveDecisionNotifications = async ({
                 const leaveDay = moment(leaveDateStr, "YYYY-MM-DD").startOf("day").utc();
 
                 if (leaveDay.isBetween(scheduleFrom, scheduleTo, undefined, "[]")) {
-                    const siteIdStr = String(schedule.siteId);
+                    const siteIdStr = String(schedule.siteManagementId);
                     if (!notifiedSiteIds.has(siteIdStr)) {
                         await sendNotification({
                             ...baseNotification,
-                            recipientId: schedule.siteId,
+                            recipientId: schedule.siteManagementId,
                         });
                         notifiedSiteIds.add(siteIdStr);
                     }

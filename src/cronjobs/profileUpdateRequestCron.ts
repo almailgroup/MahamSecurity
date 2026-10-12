@@ -203,14 +203,14 @@ const processPendingRequestScheduleTransfer = async () => {
         isCancel: 1,
         isDeleted: 0,
       })
-        .select("guardId siteId")
+        .select("guardId siteManagementId")
         .lean();
 
       for (const schedule of activeSchedules) {
         const guardId = String(schedule.guardId);
 
         // Schedule must have a site assigned
-        if (!schedule.siteId) {
+        if (!schedule.siteManagementId) {
           continue;
         }
 
@@ -231,7 +231,7 @@ const processPendingRequestScheduleTransfer = async () => {
         if (!guardProfile) {
           continue;
         }
-        const scheduleSiteId = String(schedule.siteId);
+        const scheduleSiteId = String(schedule.siteManagementId);
         const guardSiteId = guardProfile.siteManagementId
           ? String(guardProfile.siteManagementId)
           : null;
@@ -241,7 +241,7 @@ const processPendingRequestScheduleTransfer = async () => {
 
         // Active schedule site must be a valid, active user before any sync or transfer
         const siteUser = await User.findOne({
-          _id: schedule.siteId,
+          _id: schedule.siteManagementId,
           isActive: 1,
           isDeleted: 0,
         });
@@ -254,7 +254,7 @@ const processPendingRequestScheduleTransfer = async () => {
         if (!guardSiteMatchesSchedule) {
           await Guard.updateOne(
             { user: schedule.guardId },
-            { $set: { siteManagementId: schedule.siteId } }
+            { $set: { siteManagementId: schedule.siteManagementId } }
           );
           
           // Sync pending account delete request to the active schedule Site Management
@@ -266,7 +266,7 @@ const processPendingRequestScheduleTransfer = async () => {
             },
             {
               $set: {
-                siteManagementId: schedule.siteId,
+                siteManagementId: schedule.siteManagementId,
               },
             }
           );
@@ -287,22 +287,22 @@ const processPendingRequestScheduleTransfer = async () => {
           }
 
           console.log(
-            `Transferring request ${pendingRequest._id} from site ${pendingRequest.siteManagementId} to active schedule site ${schedule.siteId}`
+            `Transferring request ${pendingRequest._id} from site ${pendingRequest.siteManagementId} to active schedule site ${schedule.siteManagementId}`
           );
 
           // Resolve supervisors at notify time only — not stored on the request.
           const transferSupervisorIds = await getSiteSupervisorUserIdsForSite(
-            schedule.siteId,
+            schedule.siteManagementId,
             company.company
           );
           pendingRequest.previousSiteManagementId = pendingRequest.siteManagementId;
-          pendingRequest.siteManagementId = schedule.siteId as any;
+          pendingRequest.siteManagementId = schedule.siteManagementId as any;
           pendingRequest.isSiteTransfer = IsSiteTransfer.YES;
           pendingRequest.isSiteTransferAt = new Date();
           await pendingRequest.save();
 
           const transferRecipients = [
-            String(schedule.siteId),
+            String(schedule.siteManagementId),
             ...transferSupervisorIds.map(String),
           ];
           const uniqueTransferRecipients = [...new Set(transferRecipients)];
@@ -319,7 +319,7 @@ const processPendingRequestScheduleTransfer = async () => {
                 notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
                 profileRequestId: pendingRequest._id.toString(),
                 message: transferMessage,
-                siteManagementId: schedule.siteId,
+                siteManagementId: schedule.siteManagementId,
                 siteSupervisorId: transferSupervisorIdSet.has(String(recipientId))
                   ? recipientId
                   : undefined,

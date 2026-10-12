@@ -166,13 +166,13 @@ export const getDashboard = async (req: Request, res: Response) => {
         ? await Promise.all([
             Guard.find({ siteManagementId: { $in: siteScopeIds } }).select("user").lean(),
             Scheduling.find({
-              siteId: { $in: siteScopeIds },
+              siteManagementId: { $in: siteScopeIds },
               isDeleted: 0,
             })
               .select("guardId")
               .lean(),
             Scheduling.find({
-              siteId: { $in: siteScopeIds },
+              siteManagementId: { $in: siteScopeIds },
               isDeleted: 0,
               isCancel: 1,
             }).lean(),
@@ -305,7 +305,7 @@ export const getAttendanceCounts = async (req: Request, res: Response) => {
       fromDate: { $lte: endOfDay },
       toDate: { $gte: startOfDay },
     };
-    if (userType === UserType.SITE_SUPERVISOR) schedulingQuery.siteId = _id;
+    if (userType === UserType.SITE_SUPERVISOR) schedulingQuery.siteManagementId = _id;
 
     const schedules = await Scheduling.find(schedulingQuery)
       .select("guardId shiftId")

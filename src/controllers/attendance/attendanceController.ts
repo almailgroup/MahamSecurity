@@ -149,7 +149,7 @@ const checkIn = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "attendance.No_active_scheduling", StatusCodes.BAD_REQUEST);
     }
 
-    if (qrSiteId && scheduling.siteId?.toString() !== qrSiteId) {
+    if (qrSiteId && scheduling.siteManagementId?.toString() !== qrSiteId) {
       return prepareErrorResponse(
         req, res,
         "qr.Qr_site_does_not_match_schedule",
@@ -158,7 +158,7 @@ const checkIn = async (req: Request, res: Response) => {
     }
 
     const companyTz = await getCompanyAttendanceTimezone(scheduling.companyId.toString());
-    const siteId = scheduling.siteId ? String(scheduling.siteId) : undefined;
+    const siteId = scheduling.siteManagementId ? String(scheduling.siteManagementId) : undefined;
     const zone = resolveAttendanceZone(companyTz);
     const graceSettings = await getCompanyGraceSettings(scheduling.companyId.toString());
     const effectiveGrace = await resolveGraceConfig({
@@ -332,7 +332,7 @@ const checkIn = async (req: Request, res: Response) => {
         attendanceId: attendance._id,
         guardId: userId,
         companyId: scheduling.companyId,
-        siteId: scheduling.siteId,
+        siteId: scheduling.siteManagementId,
         schedulingId: scheduling._id,
         type: AttendanceApprovalType.LATE_CHECK_IN,
         scheduledTime: shiftWindow.shiftStart,
@@ -347,7 +347,7 @@ const checkIn = async (req: Request, res: Response) => {
 
       await sendAttendanceApprovalRequestNotifications({
         guardId: userId,
-        siteId: String(scheduling.siteId),
+        siteId: String(scheduling.siteManagementId),
         companyId: String(scheduling.companyId),
         senderId: userId,
         attendanceId: attendance._id,
@@ -476,7 +476,7 @@ const checkOut = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "attendance.No_active_scheduling", StatusCodes.BAD_REQUEST);
     }
 
-    if (qrSiteId && scheduling.siteId?.toString() !== qrSiteId) {
+    if (qrSiteId && scheduling.siteManagementId?.toString() !== qrSiteId) {
       return prepareErrorResponse(
         req, res,
         "qr.Qr_site_does_not_match_schedule",
@@ -485,7 +485,7 @@ const checkOut = async (req: Request, res: Response) => {
     }
 
     const companyTz = await getCompanyAttendanceTimezone(scheduling.companyId.toString());
-    const siteId = scheduling.siteId ? String(scheduling.siteId) : undefined;
+    const siteId = scheduling.siteManagementId ? String(scheduling.siteManagementId) : undefined;
     const nowUtc = moment.utc();
     const checkInMoment = moment.utc(attendance.checkIn);
     const graceSettings = await getCompanyGraceSettings(scheduling.companyId.toString());
@@ -609,7 +609,7 @@ const checkOut = async (req: Request, res: Response) => {
         attendanceId: attendance._id,
         guardId: userId,
         companyId: scheduling.companyId,
-        siteId: scheduling.siteId,
+        siteId: scheduling.siteManagementId,
         schedulingId: scheduling._id,
         type: AttendanceApprovalType.EARLY_CHECK_OUT,
         scheduledTime: shiftWindow.shiftEnd,
@@ -624,7 +624,7 @@ const checkOut = async (req: Request, res: Response) => {
 
       await sendAttendanceApprovalRequestNotifications({
         guardId: userId,
-        siteId: String(scheduling.siteId),
+        siteId: String(scheduling.siteManagementId),
         companyId: String(scheduling.companyId),
         senderId: userId,
         attendanceId: attendance._id,
@@ -689,9 +689,9 @@ const uploadSelfieVerification = async (req: Request, res: Response) => {
       );
     }
 
-    const scheduling = await Scheduling.findOne({ _id: attendance.schedulingId }).select("companyId siteId");
-    const site = scheduling?.siteId
-      ? await User.findOne({ _id: scheduling.siteId, isDeleted: 0 })
+    const scheduling = await Scheduling.findOne({ _id: attendance.schedulingId }).select("companyId siteManagementId");
+    const site = scheduling?.siteManagementId
+      ? await User.findOne({ _id: scheduling.siteManagementId, isDeleted: 0 })
           .select("location allowedRadius")
           .lean()
       : null;
@@ -1188,7 +1188,7 @@ const getRunningAttendance = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "users",
-          localField: "scheduling.siteId",
+          localField: "scheduling.siteManagementId",
           foreignField: "_id",
           as: "site",
         },
@@ -1209,7 +1209,7 @@ const getRunningAttendance = async (req: Request, res: Response) => {
             fromDate: "$scheduling.fromDate",
             toDate: "$scheduling.toDate",
             shiftId: "$scheduling.shiftId",
-            siteId: "$scheduling.siteId",
+            siteId: "$scheduling.siteManagementId",
           },
           shift: {
             _id: "$shift._id",
@@ -1350,7 +1350,7 @@ const getAttendanceList = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "users",
-          localField: "scheduling.siteId",
+          localField: "scheduling.siteManagementId",
           foreignField: "_id",
           as: "site",
         },
@@ -1360,7 +1360,7 @@ const getAttendanceList = async (req: Request, res: Response) => {
         ? [
             {
               $match: {
-                "scheduling.siteId": new mongoose.Types.ObjectId(siteId),
+                "scheduling.siteManagementId": new mongoose.Types.ObjectId(siteId),
               },
             },
           ]
@@ -1432,7 +1432,7 @@ const getAttendanceList = async (req: Request, res: Response) => {
             fromDate: "$scheduling.fromDate",
             toDate: "$scheduling.toDate",
             shiftId: "$scheduling.shiftId",
-            siteId: "$scheduling.siteId",
+            siteId: "$scheduling.siteManagementId",
           },
           shift: {
             _id: "$shift._id",
@@ -1571,7 +1571,7 @@ const getGuardAttendanceList = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "users",
-          localField: "scheduling.siteId",
+          localField: "scheduling.siteManagementId",
           foreignField: "_id",
           as: "site",
         },
@@ -1642,7 +1642,7 @@ const getGuardAttendanceList = async (req: Request, res: Response) => {
             fromDate: "$scheduling.fromDate",
             toDate: "$scheduling.toDate",
             shiftId: "$scheduling.shiftId",
-            siteId: "$scheduling.siteId",
+            siteId: "$scheduling.siteManagementId",
           },
           shift: {
             _id: "$shift._id",

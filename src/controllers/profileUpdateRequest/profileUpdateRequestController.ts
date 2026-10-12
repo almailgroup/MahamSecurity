@@ -279,7 +279,7 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
         });
 
         if (activeSchedule) {
-            siteManagementId = activeSchedule.siteId;
+            siteManagementId = activeSchedule.siteManagementId;
         } else {
             const lastSchedule = await Scheduling.findOne({
                 guardId: userId,
@@ -289,7 +289,7 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
             }).sort({ toDate: -1 });
 
             if (lastSchedule) {
-                siteManagementId = lastSchedule.siteId;
+                siteManagementId = lastSchedule.siteManagementId;
             } else {
                 siteManagementId = guardProfile.siteManagementId;
             }

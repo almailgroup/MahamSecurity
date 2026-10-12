@@ -1189,7 +1189,7 @@ export async function applyManualEntryAction(
     guardId: input.guardId,
     companyId: input.companyId,
     schedulingId: scheduling._id,
-    siteId: scheduling.siteId,
+    siteId: scheduling.siteManagementId,
     shiftWindow,
     checkIn: checkInDateTime,
     checkOut: checkOutDateTime,
@@ -1468,7 +1468,7 @@ export async function applyManualAttendanceTimesOnly(
     guardId: input.guardId,
     companyId: input.companyId,
     schedulingId: scheduling._id,
-    siteId: scheduling.siteId,
+    siteId: scheduling.siteManagementId,
     shiftWindow,
     checkIn: checkInDateTime,
     checkOut: checkOutDateTime,
@@ -1478,7 +1478,7 @@ export async function applyManualAttendanceTimesOnly(
     guardId: input.guardId,
     companyId: input.companyId,
     schedulingId: String(scheduling._id),
-    siteId: String(scheduling.siteId),
+    siteId: String(scheduling.siteManagementId),
     date: startOfDay,
     checkInTime: checkInTimeStr,
     checkOutTime: checkOutTimeStr,
@@ -1892,7 +1892,7 @@ export async function revertAttendanceSoftDelete(params: {
     isDeleted: 1,
   }).populate({
     path: "schedulingId",
-    select: "companyId siteId",
+    select: "companyId siteManagementId",
     match: { companyId: params.companyId },
   });
 
@@ -1970,7 +1970,7 @@ export async function submitSiteAttendanceDeleteRequest(params: {
     isDeleted: 0,
   }).populate({
     path: "schedulingId",
-    select: "companyId siteId guardId",
+    select: "companyId siteManagementId guardId",
     match: { companyId: params.companyId },
   });
 
@@ -1980,16 +1980,16 @@ export async function submitSiteAttendanceDeleteRequest(params: {
       isDeleted: 1,
     }).populate({
       path: "schedulingId",
-      select: "companyId siteId guardId",
+      select: "companyId siteManagementId guardId",
       match: { companyId: params.companyId },
     });
 
     if (deletedAttendance?.schedulingId) {
       const deletedScheduling = deletedAttendance.schedulingId as unknown as {
-        siteId: mongoose.Types.ObjectId;
+        siteManagementId: mongoose.Types.ObjectId;
       };
 
-      if (String(deletedScheduling.siteId) === String(params.siteId)) {
+      if (String(deletedScheduling.siteManagementId) === String(params.siteId)) {
         const err = new Error("attendance.attendance_entry_already_deleted_refresh");
         (err as any).statusCode = StatusCodes.CONFLICT;
         throw err;
@@ -2004,11 +2004,11 @@ export async function submitSiteAttendanceDeleteRequest(params: {
   const scheduling = attendance.schedulingId as unknown as {
     _id: mongoose.Types.ObjectId;
     companyId: mongoose.Types.ObjectId;
-    siteId: mongoose.Types.ObjectId;
+    siteManagementId: mongoose.Types.ObjectId;
     guardId: mongoose.Types.ObjectId;
   };
 
-  if (String(scheduling.siteId) !== String(params.siteId)) {
+  if (String(scheduling.siteManagementId) !== String(params.siteId)) {
     const err = new Error("error.unauthorized");
     (err as any).statusCode = StatusCodes.FORBIDDEN;
     throw err;
@@ -2114,7 +2114,7 @@ export async function submitSiteAttendanceEditRequest(params: {
     isDeleted: 0,
   }).populate({
     path: "schedulingId",
-    select: "companyId siteId guardId shiftId",
+    select: "companyId siteManagementId guardId shiftId",
     match: { companyId: params.companyId },
   });
 
@@ -2124,16 +2124,16 @@ export async function submitSiteAttendanceEditRequest(params: {
       isDeleted: 1,
     }).populate({
       path: "schedulingId",
-      select: "companyId siteId guardId",
+      select: "companyId siteManagementId guardId",
       match: { companyId: params.companyId },
     });
 
     if (deletedAttendance?.schedulingId) {
       const deletedScheduling = deletedAttendance.schedulingId as unknown as {
-        siteId: mongoose.Types.ObjectId;
+        siteManagementId: mongoose.Types.ObjectId;
       };
 
-      if (String(deletedScheduling.siteId) === String(params.siteId)) {
+      if (String(deletedScheduling.siteManagementId) === String(params.siteId)) {
         const err = new Error("attendance.attendance_entry_already_deleted_refresh");
         (err as any).statusCode = StatusCodes.CONFLICT;
         throw err;
@@ -2148,12 +2148,12 @@ export async function submitSiteAttendanceEditRequest(params: {
   const scheduling = attendance.schedulingId as unknown as {
     _id: mongoose.Types.ObjectId;
     companyId: mongoose.Types.ObjectId;
-    siteId: mongoose.Types.ObjectId;
+    siteManagementId: mongoose.Types.ObjectId;
     guardId: mongoose.Types.ObjectId;
     shiftId: mongoose.Types.ObjectId;
   };
 
-  if (String(scheduling.siteId) !== String(params.siteId)) {
+  if (String(scheduling.siteManagementId) !== String(params.siteId)) {
     const err = new Error("error.unauthorized");
     (err as any).statusCode = StatusCodes.FORBIDDEN;
     throw err;

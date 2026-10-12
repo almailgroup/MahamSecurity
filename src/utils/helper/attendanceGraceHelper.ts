@@ -477,12 +477,12 @@ export async function findScheduleTheGuardOpens(params: {
       isDeleted: 0,
       isCancel: 1,
     })
-      .select("siteId")
+      .select("siteManagementId")
       .lean();
     if (openSchedule) {
       return {
         schedulingId: String(openSchedule._id),
-        siteId: openSchedule.siteId ? String(openSchedule.siteId) : null,
+        siteId: openSchedule.siteManagementId ? String(openSchedule.siteManagementId) : null,
       };
     }
   }
@@ -500,7 +500,7 @@ export async function findScheduleTheGuardOpens(params: {
     toDate: { $gte: startOfDay },
   })
     .sort({ fromDate: 1, createdAt: 1 })
-    .select("siteId shiftId fromDate toDate")
+    .select("siteManagementId shiftId fromDate toDate")
     .lean();
 
   if (!schedules.length) return null;
@@ -520,7 +520,7 @@ export async function findScheduleTheGuardOpens(params: {
     if (!getCheckInWindowViolation(now.toDate(), shiftWindow, graceSettings.earlyCheckInTime)) {
       return {
         schedulingId: String(schedule._id),
-        siteId: schedule.siteId ? String(schedule.siteId) : null,
+        siteId: schedule.siteManagementId ? String(schedule.siteManagementId) : null,
       };
     }
   }
@@ -528,6 +528,6 @@ export async function findScheduleTheGuardOpens(params: {
   const fallback = schedules[0];
   return {
     schedulingId: String(fallback._id),
-    siteId: fallback.siteId ? String(fallback.siteId) : null,
+    siteId: fallback.siteManagementId ? String(fallback.siteManagementId) : null,
   };
 }

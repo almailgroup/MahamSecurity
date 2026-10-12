@@ -82,7 +82,7 @@ export const createVisitor = async (req: Request, res: Response) => {
     if (!currentSchedule) {
       return throwError("visitor.schedule_not_found", StatusCodes.NOT_FOUND);
     }
-    if (String(currentSchedule.siteId) != String(site)) {
+    if (String(currentSchedule.siteManagementId) != String(site)) {
       return throwError("visitor.schedule_not_found", StatusCodes.NOT_FOUND);
     }
 
@@ -427,7 +427,7 @@ export const updateVisitor = async (req: Request, res: Response) => {
 
     const currentSchedule = await Scheduling.findOne({
       guardId: userId,
-      siteId: visitor.site,
+      siteManagementId: visitor.site,
       isDeleted: 0,
       isCancel: 1,
       fromDate: { $lte: endOfDay },
@@ -802,7 +802,7 @@ export const scanVisitorQR = async (req: Request, res: Response) => {
       // 1) Guard must be scheduled at the same site as the visitor
       const activeSchedule = await Scheduling.findOne({
         guardId: userId,
-        siteId: visitor.site,
+        siteManagementId: visitor.site,
         fromDate: { $lte: currentDate },
         toDate: { $gte: currentDate },
         isDeleted: 0,

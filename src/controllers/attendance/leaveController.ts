@@ -801,14 +801,14 @@ const getLeaveList = async (req: Request, res: Response) => {
             {
               $lookup: {
                 from: "users",
-                localField: "siteId",
+                localField: "siteManagementId",
                 foreignField: "_id",
                 as: "siteDoc",
                 pipeline: [{ $project: { name: 1 } }],
               },
             },
             { $unwind: { path: "$siteDoc", preserveNullAndEmptyArrays: true } },
-            { $project: { siteId: 1, siteName: "$siteDoc.name" } },
+            { $project: { siteManagementId: 1, siteName: "$siteDoc.name" } },
           ],
           as: "latestSchedule",
         },
@@ -955,7 +955,7 @@ const getLeaveList = async (req: Request, res: Response) => {
               },
               siteId: {
                 $ifNull: [
-                  "$latestSchedule.siteId",
+                  "$latestSchedule.siteManagementId",
                   { $ifNull: ["$guardProfile.siteManagementId", null] },
                 ],
               },
@@ -1455,7 +1455,7 @@ const getLeaveDetails = async (req: Request, res: Response) => {
           : await getSiteSupervisorAssignedSiteIds(userId, companyId);
 
       const schedulingData = await Scheduling.find({
-        siteId: { $in: siteScopeIds },
+        siteManagementId: { $in: siteScopeIds },
         guardId: guardObjectId,
         isDeleted: 0,
         isCancel: 1,
@@ -1763,7 +1763,7 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
                   $and: [
                     { $eq: ["$isDeleted", 0] },
                     { $eq: ["$isCancel", 1] },
-                    { $in: ["$siteId", "$$siteIds"] },
+                    { $in: ["$siteManagementId", "$$siteIds"] },
                     { $eq: ["$guardId", "$$guardId"] },
                   ],
                 },

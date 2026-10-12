@@ -428,7 +428,7 @@ const getManualEntryShiftContext = async (req: Request, res: Response) => {
       userType === UserType.SITE_MANAGEMENT ||
       userType === UserType.SITE_SUPERVISOR
     ) {
-      const siteId = resolveSchedulingSiteId(scheduling.siteId);
+      const siteId = resolveSchedulingSiteId(scheduling.siteManagementId);
       if (siteId !== String(userId)) {
         return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
       }
@@ -480,7 +480,7 @@ const submitManualEntryCreate = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "attendance.No_active_scheduling", StatusCodes.BAD_REQUEST);
     }
 
-    const siteId = resolveSchedulingSiteId(scheduling.siteId);
+    const siteId = resolveSchedulingSiteId(scheduling.siteManagementId);
     if (!siteId) {
       return prepareErrorResponse(req, res, "site.Site_not_found", StatusCodes.BAD_REQUEST);
     }
@@ -868,7 +868,7 @@ const submitManualEntryEdit = async (req: Request, res: Response) => {
     })
       .populate({
         path: "schedulingId",
-        select: "guardId companyId siteId",
+        select: "guardId companyId siteManagementId",
         match: { companyId },
       })
       .select("userId checkIn schedulingId")
@@ -881,10 +881,10 @@ const submitManualEntryEdit = async (req: Request, res: Response) => {
     const scheduling = attendance.schedulingId as unknown as {
       _id: mongoose.Types.ObjectId;
       guardId?: mongoose.Types.ObjectId;
-      siteId?: mongoose.Types.ObjectId;
+      siteManagementId?: mongoose.Types.ObjectId;
     };
 
-    if (String(scheduling.siteId) !== String(userId)) {
+    if (String(scheduling.siteManagementId) !== String(userId)) {
       return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
     }
 
@@ -965,7 +965,7 @@ const submitManualEntryDelete = async (req: Request, res: Response) => {
     })
       .populate({
         path: "schedulingId",
-        select: "guardId companyId siteId",
+        select: "guardId companyId siteManagementId",
         match: { companyId },
       })
       .select("userId checkIn schedulingId")
@@ -978,7 +978,7 @@ const submitManualEntryDelete = async (req: Request, res: Response) => {
       })
         .populate({
           path: "schedulingId",
-          select: "guardId companyId siteId",
+          select: "guardId companyId siteManagementId",
           match: { companyId },
         })
         .select("schedulingId")
@@ -986,10 +986,10 @@ const submitManualEntryDelete = async (req: Request, res: Response) => {
 
       if (deletedAttendance?.schedulingId) {
         const deletedScheduling = deletedAttendance.schedulingId as unknown as {
-          siteId?: mongoose.Types.ObjectId;
+          siteManagementId?: mongoose.Types.ObjectId;
         };
 
-        if (String(deletedScheduling.siteId) === String(userId)) {
+        if (String(deletedScheduling.siteManagementId) === String(userId)) {
           return prepareErrorResponse(
             req,
             res,
@@ -1005,10 +1005,10 @@ const submitManualEntryDelete = async (req: Request, res: Response) => {
     const scheduling = attendance.schedulingId as unknown as {
       _id: mongoose.Types.ObjectId;
       guardId?: mongoose.Types.ObjectId;
-      siteId?: mongoose.Types.ObjectId;
+      siteManagementId?: mongoose.Types.ObjectId;
     };
 
-    if (String(scheduling.siteId) !== String(userId)) {
+    if (String(scheduling.siteManagementId) !== String(userId)) {
       return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
     }
 

@@ -53,7 +53,8 @@ async function createScheduling(req: Request, res: Response) {
   try {
     const companyId: any = await getCompanyId(req);
     const companyTimezone = await getCompanyAttendanceTimezone(companyId);
-    const { shiftId, guardId, siteId, fromDate, toDate, instructions } = req.body;
+    const siteManagementId = (req.body.siteManagementId || req.body.siteId) as string;
+    const { shiftId, guardId, fromDate, toDate, instructions } = req.body;
     const { _id: assignedBy, userType } = req.user as UserPayload;
 
     // Fetch shift details
@@ -82,7 +83,7 @@ async function createScheduling(req: Request, res: Response) {
     await validateSchedulingData(companyId, {
       shiftId: shiftId,
       guardId: guardId,
-      siteId: siteId,
+      siteManagementId,
       fromDate: utcFromDate,
     });
 
@@ -94,14 +95,14 @@ async function createScheduling(req: Request, res: Response) {
     if (hasConflict) return throwError("scheduling.Conflict_guard_shift", StatusCodes.NOT_FOUND);
 
     // Validate instructions if provided
-    await validateInstructions(instructions, siteId);
+    await validateInstructions(instructions, siteManagementId);
 
     // Create scheduling
     const scheduling = await Scheduling.create({
       companyId,
       shiftId,
       guardId,
-      siteId,
+      siteManagementId,
       assignedBy,
       fromDate: utcFromDate,
       toDate: utcToDate,
@@ -112,7 +113,7 @@ async function createScheduling(req: Request, res: Response) {
     if (schedulingDate.isSame(today, "day")) {
       await Guard.findOneAndUpdate(
         { user: scheduling.guardId },
-        { $set: { siteManagementId: scheduling.siteId } }
+        { $set: { siteManagementId: scheduling.siteManagementId } }
       );
     }
     // Update daily attendance records
@@ -134,7 +135,7 @@ async function createScheduling(req: Request, res: Response) {
       }),
       sendSchedulingNotification({
         senderId: assignedBy.toString(),
-        recipientId: siteId,
+        recipientId: siteManagementId,
         senderType: userType,
         recipientType: UserType.SITE_MANAGEMENT,
         scheduling: scheduling,
@@ -163,7 +164,7 @@ async function getAllScheduling(req: Request, res: Response) {
     const search = (req.query.search as string)?.trim();
 
     const guardId = req.query.guardId as string;
-    const siteId = req.query.siteId as string;
+    const siteId = (req.query.siteManagementId || req.query.siteId) as string;
     const shiftId = req.query.shiftId as string;
     const isCancel = req.query.isCancel as string;
     const fromDate = req.query.fromDate as string;
@@ -176,7 +177,7 @@ async function getAllScheduling(req: Request, res: Response) {
 
     if (guardId && Types.ObjectId.isValid(guardId)) match.guardId = new Types.ObjectId(guardId);
     if (siteId && Types.ObjectId.isValid(siteId)) {
-      match.siteId = new Types.ObjectId(siteId);
+      match.siteManagementId = new Types.ObjectId(siteId);
     }
     if (shiftId && Types.ObjectId.isValid(shiftId)) match.shiftId = new Types.ObjectId(shiftId);
     if (isCancel !== undefined && !isNaN(parseInt(isCancel))) match.isCancel = parseInt(isCancel);
@@ -237,7 +238,7 @@ async function getAllScheduling(req: Request, res: Response) {
       {
         $lookup: {
           from: "users",
-          localField: "siteId",
+          localField: "siteManagementId",
           foreignField: "_id",
           pipeline: [
             {
@@ -381,9 +382,9 @@ async function getSchedules(req: Request, res: Response) {
     if (userType === UserType.GUARD) {
       match.guardId = new Types.ObjectId(userId);
     } else if (userType === UserType.SITE_MANAGEMENT) {
-      match.siteId = new Types.ObjectId(userId);
+      match.siteManagementId = new Types.ObjectId(userId);
     } else if (userType === UserType.SITE_SUPERVISOR) {
-      match.siteId = {
+      match.siteManagementId = {
         $in: await getSiteSupervisorAssignedSiteIds(userId, companyId),
       };
     }
@@ -419,7 +420,7 @@ async function getSchedules(req: Request, res: Response) {
       {
         $lookup: {
           from: "users",
-          localField: "siteId",
+          localField: "siteManagementId",
           foreignField: "_id",
           pipeline: [
             {
@@ -589,7 +590,8 @@ async function validateRunningSchedulingUpdate(
 // Update Scheduling
 async function updateScheduling(req: Request, res: Response) {
   try {
-    const { schedulingId, siteId, shiftId, guardId, fromDate, toDate, instructions } = req.body;
+    const siteManagementId = (req.body.siteManagementId || req.body.siteId) as string;
+    const { schedulingId, shiftId, guardId, fromDate, toDate, instructions } = req.body;
     const companyId: any = await getCompanyId(req);
     const companyTimezone = await getCompanyAttendanceTimezone(companyId);
 
@@ -634,7 +636,7 @@ async function updateScheduling(req: Request, res: Response) {
     }
 
     // Validate instructions if provided
-    await validateInstructions(instructions, siteId);
+    await validateInstructions(instructions, siteManagementId);
 
     // Check if it's a running scheduling update
     const { isRunning, allowedUpdates } = await validateRunningSchedulingUpdate(scheduling, {
@@ -664,7 +666,7 @@ async function updateScheduling(req: Request, res: Response) {
         (!isUpdateFromDate ||
           shiftId !== scheduling.shiftId.toString() ||
           guardId !== scheduling.guardId.toString() ||
-          siteId !== scheduling.siteId.toString())
+          siteManagementId !== scheduling.siteManagementId.toString())
       ) {
         return throwError("scheduling.Cannot_update_running_scheduling", StatusCodes.CONFLICT);
       } else if (!attendance) {
@@ -681,7 +683,7 @@ async function updateScheduling(req: Request, res: Response) {
         // Allow shift/guard/site change when from-date is unchanged (or explicitly validated)
         if (allowedUpdates?.isValidDate || fromUnchanged) {
           if (guardId) scheduling.guardId = guardId;
-          if (siteId) scheduling.siteId = siteId;
+          if (siteManagementId) scheduling.siteManagementId = siteManagementId as any;
           if (shiftId) scheduling.shiftId = shiftId;
         }
       }
@@ -779,7 +781,7 @@ async function updateScheduling(req: Request, res: Response) {
     await validateSchedulingData(companyId, {
       shiftId: shiftId,
       guardId: finalGuardId,
-      siteId: siteId,
+      siteManagementId,
       fromDate: finalFromDate,
     });
 
@@ -798,7 +800,7 @@ async function updateScheduling(req: Request, res: Response) {
     // Proceed with update if no conflict
     if (shiftId) scheduling.shiftId = shiftId;
     if (guardId) scheduling.guardId = guardId;
-    if (siteId) scheduling.siteId = siteId;
+    if (siteManagementId) scheduling.siteManagementId = siteManagementId as any;
     if (utcFromDate) scheduling.fromDate = utcFromDate;
     if (utcToDate) scheduling.toDate = utcToDate;
     if (instructions) scheduling.instructions = instructions;
@@ -890,7 +892,7 @@ async function cancelScheduling(req: Request, res: Response) {
       await validateSchedulingData(companyId, {
         shiftId: scheduling?.shiftId.toString(),
         guardId: scheduling?.guardId.toString(),
-        siteId: scheduling?.siteId.toString(),
+        siteManagementId: scheduling?.siteManagementId.toString(),
         fromDate: scheduling.fromDate,
       });
 
@@ -1092,14 +1094,14 @@ async function validateSchedulingData(
   data: {
     shiftId?: string;
     guardId?: string;
-    siteId?: string;
+    siteManagementId?: string;
     fromDate?: Date;
   }
 ) {
-  const { shiftId, guardId, siteId, fromDate } = data;
+  const { shiftId, guardId, siteManagementId, fromDate } = data;
 
-  if (siteId) {
-    const site = await findActiveUserByCompany(siteId, companyId, UserType.SITE_MANAGEMENT);
+  if (siteManagementId) {
+    const site = await findActiveUserByCompany(siteManagementId, companyId, UserType.SITE_MANAGEMENT);
     if (!site) throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
   }
 
@@ -1173,7 +1175,7 @@ async function getRunningScheduleDetails(req: Request, res: Response) {
       {
         $lookup: {
           from: "users",
-          localField: "siteId",
+          localField: "siteManagementId",
           foreignField: "_id",
           pipeline: [
             {
@@ -1390,7 +1392,7 @@ async function getEmployeeAvailability(req: Request, res: Response) {
         isCancel: 1,
         toDate: { $gte: todayStart },
       })
-        .select("guardId siteId fromDate toDate")
+        .select("guardId siteManagementId fromDate toDate")
         .lean(),
       Guard.find({
         user: { $in: guardUserIds },
@@ -1431,7 +1433,7 @@ async function getEmployeeAvailability(req: Request, res: Response) {
     }
 
     const siteIds = [
-      ...new Set(schedules.map((schedule) => schedule.siteId.toString())),
+      ...new Set(schedules.map((schedule) => schedule.siteManagementId.toString())),
     ].map((id) => new Types.ObjectId(id));
 
     const sites =

@@ -495,7 +495,7 @@ export async function getSuperAdminId(req: Request) {
 export const checkSiteActiveSchedules = async (siteId: string) => {
   const today = moment().startOf("day").utc().toDate();
   const existingSchedule = await Scheduling.findOne({
-    siteId: siteId,
+    siteManagementId: siteId,
     isDeleted: 0,
     isCancel: 1,
     toDate: { $gte: today }, // Check for future schedules

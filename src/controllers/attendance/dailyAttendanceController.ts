@@ -179,7 +179,7 @@ const fetchDailyAttendanceListRows = async (
               _id: 1,
               fromDate: 1,
               toDate: 1,
-              siteId: 1,
+              siteManagementId: 1,
               shiftId: 1,
             },
           },
@@ -192,7 +192,7 @@ const fetchDailyAttendanceListRows = async (
     {
       $lookup: {
         from: "users",
-        localField: "schedule.siteId",
+        localField: "schedule.siteManagementId",
         foreignField: "_id",
         pipeline: [
           {
@@ -215,7 +215,7 @@ const fetchDailyAttendanceListRows = async (
       ? [
           {
             $match: {
-              "schedule.siteId": { $in: siteScopeIds },
+              "schedule.siteManagementId": { $in: siteScopeIds },
             },
           },
         ]
@@ -223,7 +223,7 @@ const fetchDailyAttendanceListRows = async (
         ? [
             {
               $match: {
-                "schedule.siteId": new Types.ObjectId(siteId),
+                "schedule.siteManagementId": new Types.ObjectId(siteId),
               },
             },
           ]
@@ -768,7 +768,7 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
                 _id: 1,
                 fromDate: 1,
                 toDate: 1,
-                siteId: 1,
+                siteManagementId: 1,
                 shiftId: 1,
               },
             },
@@ -780,7 +780,7 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "users",
-          localField: "schedule.siteId",
+          localField: "schedule.siteManagementId",
           foreignField: "_id",
           pipeline: [
             {
@@ -975,7 +975,7 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
                 _id: 1,
                 fromDate: 1,
                 toDate: 1,
-                siteId: 1,
+                siteManagementId: 1,
                 shiftId: 1,
               },
             },
@@ -987,7 +987,7 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "users",
-          localField: "schedule.siteId",
+          localField: "schedule.siteManagementId",
           foreignField: "_id",
           pipeline: [
             {

@@ -462,7 +462,7 @@ async function getAllGuards(req: Request, res: Response) {
         ? await Promise.all([
             Guard.find({ siteManagementId: { $in: siteScopeIds } }).select("user").lean(),
             Scheduling.find({
-              siteId: { $in: siteScopeIds },
+              siteManagementId: { $in: siteScopeIds },
               isDeleted: 0,
             })
               .select("guardId")
@@ -482,7 +482,7 @@ async function getAllGuards(req: Request, res: Response) {
       matchStage._id = { $in: guardUserIds };
     } else if (siteFilterObjectId) {
       // New logic: When siteIdParam is explicitly passed, find all guards (active and inactive schedules)
-      const allSchedules = await Scheduling.find({ siteId: siteFilterObjectId }).lean();
+      const allSchedules = await Scheduling.find({ siteManagementId: siteFilterObjectId }).lean();
       const guardIds = [...new Set(allSchedules.map((s: any) => s.guardId?.toString()).filter(Boolean))].map(
         (idStr) => new mongoose.Types.ObjectId(idStr)
       );

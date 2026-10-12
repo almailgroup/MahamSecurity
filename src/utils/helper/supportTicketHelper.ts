@@ -256,7 +256,7 @@ export const validateSupportAssignToUserIds = async (
 
 export const getActiveGuardForSite = async (siteId: string) => {
     const activeSchedule = await Scheduling.findOne({
-        siteId,
+        siteManagementId: siteId,
         isDeleted: 0,
         isCancel: 1,
         guardId: { $ne: null },

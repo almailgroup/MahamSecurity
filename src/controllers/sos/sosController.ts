@@ -204,10 +204,10 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
           checkIn: { $gte: today, $lt: tomorrow },
           checkOut: null,
           isDeleted: 0,
-        }).populate("schedulingId", "siteId");
+        }).populate("schedulingId", "siteManagementId");
 
         if (currentAttendance && currentAttendance.schedulingId) {
-          siteManagementId = (currentAttendance.schedulingId as any).siteId;
+          siteManagementId = (currentAttendance.schedulingId as any).siteManagementId;
         }
       }
 

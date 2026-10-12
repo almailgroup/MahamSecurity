@@ -178,14 +178,14 @@ export const ensureSelfieReminderSlotsForCheckIn = async (params: {
     _id: schedulingId,
     isDeleted: 0,
   })
-    .select("siteId shiftId fromDate toDate isCancel")
+    .select("siteManagementId shiftId fromDate toDate isCancel")
     .lean();
 
-  if (!scheduling?.siteId || !scheduling?.shiftId || scheduling.isCancel === 2) {
+  if (!scheduling?.siteManagementId || !scheduling?.shiftId || scheduling.isCancel === 2) {
     return;
   }
 
-  const settings = await resolveSelfieReminderSettings(companyId, String(scheduling.siteId));
+  const settings = await resolveSelfieReminderSettings(companyId, String(scheduling.siteManagementId));
   if (!settings.enabled || settings.reminderCount <= 0) {
     return;
   }
@@ -258,7 +258,7 @@ export const ensureSelfieReminderSlotsForCheckIn = async (params: {
     times.map((scheduledAt) => ({
       dailyAttendanceId: dailyAttendance!._id,
       companyId,
-      siteId: scheduling.siteId,
+      siteId: scheduling.siteManagementId,
       guardId,
       schedulingId,
       shiftId: scheduling.shiftId,
@@ -404,14 +404,14 @@ export const createManualSelfieReminder = async (params: {
     _id: attendance.schedulingId,
     isDeleted: 0,
   })
-    .select("siteId shiftId companyId")
+    .select("siteManagementId shiftId companyId")
     .lean();
 
-  if (!scheduling?.siteId) {
+  if (!scheduling?.siteManagementId) {
     throw Object.assign(new Error("scheduling.not_found"), { statusCode: 404 });
   }
 
-  const settings = await resolveSelfieReminderSettings(companyId, String(scheduling.siteId));
+  const settings = await resolveSelfieReminderSettings(companyId, String(scheduling.siteManagementId));
   const zone = resolveAttendanceZone(await getCompanyAttendanceTimezone(String(companyId)));
   const checkInLocal = moment.tz(attendance.checkIn, zone);
   const dayStart = checkInLocal.clone().startOf("day");
@@ -453,7 +453,7 @@ export const createManualSelfieReminder = async (params: {
   const row = await SelfieReminderRequest.create({
     dailyAttendanceId: dailyAttendance._id,
     companyId,
-    siteId: scheduling.siteId,
+    siteId: scheduling.siteManagementId,
     guardId,
     schedulingId: attendance.schedulingId,
     shiftId: scheduling.shiftId,
@@ -474,7 +474,7 @@ export const createManualSelfieReminder = async (params: {
       notificationType: NotificationType.SELFIE_REMINDER,
       message: `Please upload your selfie within ${timeoutMinutes} minutes.`,
       attendanceId: String(attendance._id),
-      siteManagementId: String(scheduling.siteId),
+      siteManagementId: String(scheduling.siteManagementId),
       selfieReminderId: String(row._id),
     });
     if (notification?._id) {

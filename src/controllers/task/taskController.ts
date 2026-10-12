@@ -423,15 +423,15 @@ export const getActiveSchedulesForGuard = async (req: Request, res: Response) =>
     };
 
     if (userType === UserType.SITE_MANAGEMENT) {
-      queryFilter.siteId = new mongoose.Types.ObjectId(userId);
+      queryFilter.siteManagementId = new mongoose.Types.ObjectId(userId);
     } else if (userType === UserType.SITE_SUPERVISOR) {
       const supervisorSiteIds = await getSiteSupervisorAssignedSiteIds(userId, companyId);
-      queryFilter.siteId = { $in: supervisorSiteIds };
+      queryFilter.siteManagementId = { $in: supervisorSiteIds };
     }
 
     const activeSchedules = await Scheduling.find(queryFilter)
       .populate({
-        path: "siteId",
+        path: "siteManagementId",
         match: { isActive: 1, isDeleted: 0 },
         select: "name",
       })
@@ -444,9 +444,9 @@ export const getActiveSchedulesForGuard = async (req: Request, res: Response) =>
 
     const lng = resolveExportLanguage(req);
     const formattedSchedules = activeSchedules
-      .filter(schedule => schedule.siteId)
+      .filter(schedule => schedule.siteManagementId)
       .map(schedule => {
-        const siteName = (schedule.siteId as any)?.name || "Unknown Site";
+        const siteName = (schedule.siteManagementId as any)?.name || "Unknown Site";
         const fromDateFormatted = localizeExportDigits(
           moment.tz(schedule.fromDate, companyAttendanceTz).locale(lng).format("DD-MMM-YYYY"),
           lng
@@ -926,7 +926,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
 
         if (
           userType === UserType.SITE_MANAGEMENT &&
-          selectedSchedule.siteId?.toString() !== loginUserID.toString()
+          selectedSchedule.siteManagementId?.toString() !== loginUserID.toString()
         ) {
           return prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
         }
@@ -936,7 +936,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
             loginUserID,
             companyId
           );
-          const scheduleSiteId = selectedSchedule.siteId?.toString();
+          const scheduleSiteId = selectedSchedule.siteManagementId?.toString();
           const canUseSchedule = supervisorSiteIds.some(
             (id) => id.toString() === scheduleSiteId
           );
@@ -1021,7 +1021,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
       task = await Task.create({
         guardId: assignedUserType === UserType.GUARD ? guardId : null,
         siteId: assignedUserType === UserType.SITE_SUPERVISOR ? siteId : null,
-        currentSiteId: assignedUserType === UserType.GUARD ? (selectedSchedule?.siteId || null) : null,
+        currentSiteId: assignedUserType === UserType.GUARD ? (selectedSchedule?.siteManagementId || null) : null,
         scheduleId: finalScheduleId,
         title,
         description,
@@ -1251,7 +1251,7 @@ export const getTask = async (req: Request, res: Response) => {
             {
               $lookup: {
                 from: "users",
-                localField: "siteId",
+                localField: "siteManagementId",
                 foreignField: "_id",
                 as: "siteInfo"
               }
@@ -2342,7 +2342,7 @@ export const updateTask = async (req: Request, res: Response) => {
         if (activeSchedules) {
           await sendNotification({
             senderId: userId?.toString(),
-            recipientId: activeSchedules?.siteId?.toString(),
+            recipientId: activeSchedules?.siteManagementId?.toString(),
             notificationType: NotificationType.TASK_STATUS_UPDATE,
             taskMongoId,
             taskStatus: status,

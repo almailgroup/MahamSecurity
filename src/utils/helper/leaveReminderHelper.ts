@@ -47,7 +47,7 @@ export const sendLeavePendingReminderNotifications = async ({
             guardId: guard._id,
             isDeleted: 0,
             isCancel: 1,
-        }).select("siteId fromDate toDate");
+        }).select("siteManagementId fromDate toDate");
 
         const leaveDateStrings = (leave.leaveDate || []).map((ld) => ld.date);
         const notifiedSiteIds = new Set<string>();
@@ -59,12 +59,12 @@ export const sendLeavePendingReminderNotifications = async ({
             for (const leaveDateStr of leaveDateStrings) {
                 const leaveDay = moment(leaveDateStr).startOf("day").utc();
                 if (leaveDay.isBetween(scheduleFrom, scheduleTo, undefined, "[]")) {
-                    const siteIdStr = String(schedule.siteId);
+                    const siteIdStr = String(schedule.siteManagementId);
                     if (!notifiedSiteIds.has(siteIdStr)) {
                         await sendNotification({
                             ...baseNotification,
                             senderId: guard._id,
-                            recipientId: schedule.siteId,
+                            recipientId: schedule.siteManagementId,
                         });
                         notifiedSiteIds.add(siteIdStr);
                     }

@@ -173,10 +173,10 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
     if (activeSchedules.length > 0) {
       for (const schedule of activeSchedules) {
         // Prevent sending notification to the site if the site is the one who created the task
-        if (schedule?.siteId?.toString() !== senderId) {
+        if (schedule?.siteManagementId?.toString() !== senderId) {
           await sendNotification({
             senderId,
-            recipientId: schedule?.siteId?.toString(),
+            recipientId: schedule?.siteManagementId?.toString(),
             notificationType: NotificationType.TASK_SCHEDULED,
             taskMongoId: savedTask?._id?.toString(),
           });

@@ -306,7 +306,7 @@ const countPendingLeaveRequests = async (
 
   if (isSiteDashboardUser(userType)) {
     const schedules = await Scheduling.find({
-      siteId: userId,
+      siteManagementId: userId,
       companyId,
       isDeleted: 0,
       isCancel: 1,
@@ -899,7 +899,7 @@ export const buildDashboardAttendanceSummary = async (
     fromDate: { $lte: endOfDay },
     toDate: { $gte: startOfDay },
   };
-  if (isSiteDashboardUser(userType)) schedulingQuery.siteId = _id;
+  if (isSiteDashboardUser(userType)) schedulingQuery.siteManagementId = _id;
 
   const schedules = await Scheduling.find(schedulingQuery).select("guardId shiftId").lean();
 
