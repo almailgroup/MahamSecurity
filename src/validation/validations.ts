@@ -3146,8 +3146,8 @@ export const adminCommonSettingValidationSchema = (t: any) =>
          {
             message: t("admin_support_setting.reminder_less_than_escalation"),
             path: ["supportTicketReminderInterval"],
-         }
-      );
+      }
+   );
 
 export const profileUpdateRequestValidationSchema = (t: any) =>
    z.object({
@@ -3465,11 +3465,11 @@ export const createPenaltyValidationSchema = (
 
    return z
       .object({
-         guardId: z
-            .string()
-            .min(1, { message: t("penalty.guard_required") || "Guard is required" }),
+      guardId: z
+         .string()
+         .min(1, { message: t("penalty.guard_required") || "Guard is required" }),
          penaltyOptionId: z
-            .string()
+         .string()
             .min(1, { message: t("penalty.penalty_option_required") || "Penalty option is required" }),
          comments: z.string().optional().nullable(),
          sitePenaltyAmount: z.preprocess(
@@ -3497,11 +3497,11 @@ export const createPenaltyValidationSchema = (
                   }
                })
          ),
-         date: z
-            .string()
-            .optional()
-            .nullable()
-            .refine((val) => {
+      date: z
+         .string()
+         .optional()
+         .nullable()
+         .refine((val) => {
                // Incomplete-task penalties hide the date field and do not send it.
                if (skipDateValidation || !val) return true;
                const tz =
@@ -3722,7 +3722,7 @@ export const sendNotificationValidationSchema = (t: any, options?: { isAdmin?: b
    return z
       .object({
          contents: z.record(z.string(), contentSchema),
-         targetType: z.enum(["company", "site", "guard"], {
+         targetType: z.enum(["company", "site_management", "site_supervisor", "guard"], {
             required_error: t("send_notification.target_type_required") || t("announcement.source_type_required") || "Visible To is required",
             invalid_type_error: t("send_notification.target_type_required") || t("announcement.source_type_required") || "Visible To is required",
          }),
@@ -3779,6 +3779,8 @@ export const sendNotificationValidationSchema = (t: any, options?: { isAdmin?: b
 
          const isAdmin = options?.isAdmin ?? true;
          const isCompanyActor = options?.isCompanyActor ?? false;
+         const isSiteTarget =
+            data.targetType === "site_management" || data.targetType === "site_supervisor";
 
          if (data.targetType === "company") {
             const hasOwner = data.targetOwner === true;
@@ -3803,11 +3805,15 @@ export const sendNotificationValidationSchema = (t: any, options?: { isAdmin?: b
             }
          }
 
-         if (isCompanyActor && data.targetType === "site" && (!data.siteIds || data.siteIds.length === 0)) {
+         if (isCompanyActor && isSiteTarget && (!data.siteIds || data.siteIds.length === 0)) {
             ctx.addIssue({
                path: ["siteIds"],
                code: z.ZodIssueCode.custom,
-               message: t("send_notification.site_ids_required"),
+               message:
+                  data.targetType === "site_supervisor"
+                     ? t("send_notification.site_supervisor_ids_required") ||
+                       "Please select at least one site supervisor."
+                     : t("send_notification.site_ids_required"),
             });
          }
 
@@ -3842,7 +3848,7 @@ export const sendEmailValidationSchema = (
    return z
       .object({
          contents: z.record(z.string(), contentSchema),
-         targetType: z.enum(["company", "site", "guard"], {
+         targetType: z.enum(["company", "site_management", "site_supervisor", "guard"], {
             required_error:
                t("send_email.target_type_required") ||
                t("announcement.source_type_required") ||
@@ -3920,6 +3926,8 @@ export const sendEmailValidationSchema = (
 
          const isAdmin = options?.isAdmin ?? true;
          const isCompanyActor = options?.isCompanyActor ?? false;
+         const isSiteTarget =
+            data.targetType === "site_management" || data.targetType === "site_supervisor";
 
          if (data.targetType === "company") {
             const hasOwner = data.targetOwner === true;
@@ -3944,11 +3952,16 @@ export const sendEmailValidationSchema = (
             }
          }
 
-         if (isCompanyActor && data.targetType === "site" && (!data.siteIds || data.siteIds.length === 0)) {
+         if (isCompanyActor && isSiteTarget && (!data.siteIds || data.siteIds.length === 0)) {
             ctx.addIssue({
                path: ["siteIds"],
                code: z.ZodIssueCode.custom,
-               message: t("send_email.site_ids_required"),
+               message:
+                  data.targetType === "site_supervisor"
+                     ? t("send_email.site_supervisor_ids_required") ||
+                       t("send_notification.site_supervisor_ids_required") ||
+                       "Please select at least one site supervisor."
+                     : t("send_email.site_ids_required"),
             });
          }
 

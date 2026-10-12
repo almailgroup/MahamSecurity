@@ -227,7 +227,7 @@ const EmployeeActivationRequestList = ({
         },
         {
             accessorKey: "siteName",
-            header: t("general_module.site"),
+            header: t("employee_activation_request.site"),
             cell: ({ row }) => (
                 <EntityDetailLink
                     kind="site"

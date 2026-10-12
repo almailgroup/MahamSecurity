@@ -37,7 +37,7 @@ export async function getSendEmailList(params: {
 
 export async function sendEmailApi(payload: {
   contents: Record<string, { subject: string; description: string }>;
-  targetType: "company" | "site" | "guard";
+  targetType: "company" | "site_management" | "site_supervisor" | "guard";
   targetOwner?: boolean;
   roleIds?: string[];
   siteIds?: string[];

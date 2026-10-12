@@ -175,7 +175,7 @@ const SiteSupportTicket = ({
         {
             accessorKey: "userData.name",
             header: isSiteManagementTickets
-                ? t("site.site_name")
+                ? t("site.site_management")
                 : t("site.site_supervisor") || t("general_module.name"),
             cell: ({ row }) =>
                 isSiteManagementTickets ? (

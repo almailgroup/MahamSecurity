@@ -37,7 +37,7 @@ export async function getSendNotificationList(params: {
 
 export async function sendNotificationApi(payload: {
   contents: Record<string, { title: string; description: string }>;
-  targetType: "company" | "site" | "guard";
+  targetType: "company" | "site_management" | "site_supervisor" | "guard";
   targetOwner?: boolean;
   roleIds?: string[];
   siteIds?: string[];
