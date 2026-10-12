@@ -3,8 +3,11 @@ import { StatusCodes } from "http-status-codes";
 import moment from "moment-timezone";
 import mongoose from "mongoose";
 import { Attendance } from "../../models/attendanceModel";
-import { AttendanceApproval } from "../../models/attendanceApprovalModel";
+import {
+  AttendanceApproval,
+} from "../../models/attendanceApprovalModel";
 import { User } from "../../models/userModel";
+import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 import {
   prepareErrorResponse,
   preparePaginationResponse,
@@ -83,6 +86,34 @@ async function resolveApprovalDayContext(params: {
   });
 }
 
+const applySiteSideAttendanceApprovalScope = async (
+  match: Record<string, unknown>,
+  userType: UserType,
+  userId: unknown,
+  companyId: unknown
+): Promise<boolean> => {
+  if (userType === UserType.SITE_MANAGEMENT) {
+    match.siteManagementId = new mongoose.Types.ObjectId(String(userId));
+    return true;
+  }
+  if (userType === UserType.SITE_SUPERVISOR) {
+    const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(userId, companyId);
+    if (assignedSiteIds.length === 0) return false;
+    match.siteManagementId = { $in: assignedSiteIds };
+    return true;
+  }
+  return true;
+};
+
+const assertSiteSupervisorOwnsApprovalSite = async (
+  approvalSiteManagementId: mongoose.Types.ObjectId | string,
+  userId: unknown,
+  companyId: unknown
+): Promise<boolean> => {
+  const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(userId, companyId);
+  return assignedSiteIds.some((id) => String(id) === String(approvalSiteManagementId));
+};
+
 const listAttendanceApprovals = async (req: Request, res: Response) => {
   try {
     const companyId = await getCompanyId(req);
@@ -125,7 +156,14 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
     }
 
     if (isSiteSideAttendanceActor(userType)) {
-      match.siteId = new mongoose.Types.ObjectId(String(userId));
+      const scoped = await applySiteSideAttendanceApprovalScope(match, userType, userId, companyId);
+      if (!scoped) {
+        return preparePaginationResponse(StatusCodes.OK, req, res, [], {
+          total: 0,
+          page,
+          limit,
+        });
+      }
     }
 
     if (fromDate || toDate) {
@@ -212,7 +250,7 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
         $project: {
           attendanceId: 1,
           guardId: 1,
-          siteId: 1,
+          siteManagementId: 1,
           companyId: 1,
           schedulingId: 1,
           type: 1,
@@ -230,7 +268,6 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
           rejectionReason: 1,
           rejectionActionType: 1,
           penaltyAmount: 1,
-          shiftRejectionId: 1,
           rejectedAt: 1,
           createdAt: 1,
           siteApprovedByUser: 1,
@@ -305,7 +342,10 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
       isDeleted: 0,
     };
     if (isSiteSideAttendanceActor(userType)) {
-      match.siteId = new mongoose.Types.ObjectId(String(userId));
+      const scoped = await applySiteSideAttendanceApprovalScope(match, userType, userId, companyId);
+      if (!scoped) {
+        return prepareErrorResponse(req, res, "attendance.Approval_request_not_found", StatusCodes.NOT_FOUND);
+      }
     }
 
     const [approval] = await AttendanceApproval.aggregate([
@@ -334,7 +374,7 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
           _id: 1,
           attendanceId: 1,
           guardId: 1,
-          siteId: 1,
+          siteManagementId: 1,
           schedulingId: 1,
           companyId: 1,
           type: 1,
@@ -352,7 +392,6 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
           rejectionReason: 1,
           rejectionActionType: 1,
           penaltyAmount: 1,
-          shiftRejectionId: 1,
           rejectedAt: 1,
           createdAt: 1,
           siteApprovedByUser: 1,
@@ -476,7 +515,7 @@ const finalizeApprovedRequest = async (
     await recordShiftActionHistory({
       companyId: approval.companyId,
       guardId: approval.guardId,
-      siteId: approval.siteId,
+      siteManagementId: approval.siteManagementId,
       schedulingId: approval.schedulingId,
       shiftDate: startOfDay,
       approvalRequestId: approval._id,
@@ -576,7 +615,6 @@ const clearApprovalRejectionFields = async (
   approval.rejectionReason = null;
   approval.rejectedBy = null;
   approval.rejectedAt = null;
-  approval.shiftRejectionId = null;
 };
 
 const approveAttendanceApproval = async (req: Request, res: Response) => {
@@ -613,7 +651,10 @@ const approveAttendanceApproval = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "attendance.Employee_inactive_or_deleted", StatusCodes.BAD_REQUEST);
     }
 
-    if (userType === UserType.SITE_SUPERVISOR && approval.siteId.toString() !== approverId.toString()) {
+    if (
+      userType === UserType.SITE_SUPERVISOR &&
+      !(await assertSiteSupervisorOwnsApprovalSite(approval.siteManagementId, approverId, companyId))
+    ) {
       return prepareErrorResponse(req, res, "attendance.Approval_not_allowed", StatusCodes.FORBIDDEN);
     }
 
@@ -653,7 +694,7 @@ const approveAttendanceApproval = async (req: Request, res: Response) => {
         await recordShiftActionHistory({
           companyId: approval.companyId,
           guardId: approval.guardId,
-          siteId: approval.siteId,
+          siteManagementId: approval.siteManagementId,
           schedulingId: approval.schedulingId,
           shiftDate: startOfDay,
           approvalRequestId: approval._id,
@@ -790,7 +831,10 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "attendance.Employee_inactive_or_deleted", StatusCodes.BAD_REQUEST);
     }
 
-    if (userType === UserType.SITE_SUPERVISOR && approval.siteId.toString() !== approverId.toString()) {
+    if (
+      userType === UserType.SITE_SUPERVISOR &&
+      !(await assertSiteSupervisorOwnsApprovalSite(approval.siteManagementId, approverId, companyId))
+    ) {
       return prepareErrorResponse(req, res, "attendance.Approval_not_allowed", StatusCodes.FORBIDDEN);
     }
 
@@ -851,7 +895,7 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
       await recordShiftActionHistory({
         companyId: approval.companyId,
         guardId: approval.guardId,
-        siteId: approval.siteId,
+        siteManagementId: approval.siteManagementId,
         schedulingId: approval.schedulingId,
         shiftDate: startOfDay,
         approvalRequestId: approval._id,

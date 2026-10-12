@@ -210,7 +210,6 @@ export async function applyApprovalRequestAction(params: {
     const previousPenaltyAmount = historyPrevious.previousPenaltyAmount;
     const isTrigger = String(approval._id) === String(triggerApproval._id);
 
-    approval.shiftRejectionId = null;
     approval.rejectedBy = approverId;
     approval.rejectionReason = rejectionReason.trim();
     approval.rejectedAt = rejectedAt;
@@ -250,7 +249,7 @@ export async function applyApprovalRequestAction(params: {
     await recordShiftActionHistory({
       companyId: approval.companyId,
       guardId: approval.guardId,
-      siteId: approval.siteId,
+      siteManagementId: approval.siteManagementId,
       schedulingId: approval.schedulingId,
       shiftDate: startOfDay,
       approvalRequestId: approval._id,

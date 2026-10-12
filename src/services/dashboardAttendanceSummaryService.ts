@@ -2,7 +2,9 @@ import moment from "moment-timezone";
 import mongoose from "mongoose";
 import { Request } from "express";
 import { Attendance } from "../models/attendanceModel";
-import { AttendanceApproval } from "../models/attendanceApprovalModel";
+import {
+  AttendanceApproval
+} from "../models/attendanceApprovalModel";
 import { DailyAttendance } from "../models/dailyAttendanceModel";
 import { Leave } from "../models/leaveModel";
 import { Scheduling } from "../models/schedulingModel";
@@ -242,8 +244,12 @@ const countPendingAttendanceApprovals = async (
   if (options?.penaltyLinkedOnly) {
     match.rejectionActionType = AttendanceRejectionActionType.PENALTY_DEDUCTION;
   }
-  if (isSiteDashboardUser(userType)) {
-    match.siteId = new mongoose.Types.ObjectId(String(userId));
+  if (userType === UserType.SITE_MANAGEMENT) {
+    match.siteManagementId = new mongoose.Types.ObjectId(String(userId));
+  } else if (userType === UserType.SITE_SUPERVISOR) {
+    const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(userId, companyId);
+    if (assignedSiteIds.length === 0) return 0;
+    match.siteManagementId = { $in: assignedSiteIds };
   }
 
   const filterBy = isSiteDashboardUser(userType) ? "site" : "company";

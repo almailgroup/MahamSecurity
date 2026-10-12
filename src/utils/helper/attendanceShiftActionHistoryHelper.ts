@@ -144,11 +144,10 @@ export type ShiftActionHistoryGroup = {
 export async function recordShiftActionHistory(params: {
   companyId: mongoose.Types.ObjectId | string;
   guardId: mongoose.Types.ObjectId | string;
-  siteId: mongoose.Types.ObjectId | string;
+  siteManagementId: mongoose.Types.ObjectId | string;
   schedulingId: mongoose.Types.ObjectId | string;
   shiftDate: Date;
   approvalRequestId?: mongoose.Types.ObjectId | string | null;
-  shiftRejectionId?: mongoose.Types.ObjectId | string | null;
   eventType: AttendanceShiftHistoryEventType;
   previousStatus?: AttendanceApprovalStatus | null;
   newStatus?: AttendanceApprovalStatus | null;
@@ -163,11 +162,10 @@ export async function recordShiftActionHistory(params: {
   return AttendanceShiftActionHistory.create({
     companyId: params.companyId,
     guardId: params.guardId,
-    siteId: params.siteId,
+    siteManagementId: params.siteManagementId,
     schedulingId: params.schedulingId,
     shiftDate: params.shiftDate,
     approvalRequestId: params.approvalRequestId ?? null,
-    shiftRejectionId: params.shiftRejectionId ?? null,
     eventType: params.eventType,
     previousStatus: params.previousStatus ?? null,
     newStatus: params.newStatus ?? null,
@@ -441,7 +439,6 @@ function collapseToLatestHistoryPerTarget<
   T extends {
     _id: unknown;
     approvalRequestId?: unknown;
-    shiftRejectionId?: unknown;
     performedAt: Date | string;
   }
 >(entries: T[]): T[] {
@@ -451,9 +448,7 @@ function collapseToLatestHistoryPerTarget<
     const key =
       entry.approvalRequestId != null
         ? `approval:${String(entry.approvalRequestId)}`
-        : entry.shiftRejectionId != null
-          ? `shift:${String(entry.shiftRejectionId)}`
-          : `row:${String(entry._id)}`;
+        : `row:${String(entry._id)}`;
 
     const existing = latestByKey.get(key);
     const entryTime = new Date(entry.performedAt).getTime();

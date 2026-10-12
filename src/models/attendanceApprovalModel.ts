@@ -10,7 +10,7 @@ export interface attendanceApprovalModelDoc {
   attendanceId: mongoose.Types.ObjectId;
   guardId: mongoose.Types.ObjectId;
   companyId: mongoose.Types.ObjectId;
-  siteId: mongoose.Types.ObjectId;
+  siteManagementId: mongoose.Types.ObjectId;
   schedulingId: mongoose.Types.ObjectId;
   type: AttendanceApprovalType;
   siteStatus?: AttendanceApprovalStatus;
@@ -27,7 +27,6 @@ export interface attendanceApprovalModelDoc {
   rejectionReason?: string | null;
   rejectionActionType?: AttendanceRejectionActionType | null;
   penaltyAmount?: number | null;
-  shiftRejectionId?: mongoose.Types.ObjectId | null;
   rejectedAt?: Date | null;
   isDeleted: number;
 }
@@ -49,7 +48,7 @@ const attendanceApprovalSchema = new Schema<attendanceApprovalModelDoc>(
       ref: AppStatic.modelConstants.UserModel,
       required: true,
     },
-    siteId: {
+    siteManagementId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: AppStatic.modelConstants.UserModel,
       required: true,
@@ -102,11 +101,6 @@ const attendanceApprovalSchema = new Schema<attendanceApprovalModelDoc>(
       default: null,
     },
     penaltyAmount: { type: Number, default: null },
-    shiftRejectionId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: AppStatic.modelConstants.AttendanceShiftRejectionModel,
-      default: null,
-    },
     rejectedAt: { type: Date, default: null },
     isDeleted: { type: Number, default: 0 },
   },
@@ -114,9 +108,8 @@ const attendanceApprovalSchema = new Schema<attendanceApprovalModelDoc>(
 );
 
 attendanceApprovalSchema.index({ companyId: 1, companyStatus: 1, isDeleted: 1 });
-attendanceApprovalSchema.index({ siteId: 1, siteStatus: 1, isDeleted: 1 });
+attendanceApprovalSchema.index({ siteManagementId: 1, siteStatus: 1, isDeleted: 1 });
 attendanceApprovalSchema.index({ attendanceId: 1 });
-attendanceApprovalSchema.index({ shiftRejectionId: 1 });
 
 export const AttendanceApproval = model<attendanceApprovalModelDoc>(
   AppStatic.modelConstants.AttendanceApprovalModel,

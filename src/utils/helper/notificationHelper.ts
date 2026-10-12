@@ -1065,7 +1065,7 @@ export async function sendAttendanceApprovalRejectedNotification({
 type ManualEntryNotificationRequest = {
     _id: mongoose.Types.ObjectId | string;
     guardId: mongoose.Types.ObjectId | string;
-    siteId: mongoose.Types.ObjectId | string;
+    siteManagementId: mongoose.Types.ObjectId | string;
     schedulingId: mongoose.Types.ObjectId | string;
     actionType?: number | null;
     checkInTime?: string | null;
@@ -1118,7 +1118,7 @@ export async function sendManualEntryRequestNotification({
             notificationType: NotificationType.MANUAL_ENTRY_REQUEST,
             manualEntryRequestId: request._id,
             schedulingId: request.schedulingId,
-            siteManagementId: request.siteId,
+            siteManagementId: request.siteManagementId,
             message: `${resolvedGuardName}: ${actionSummary}. Please review and approve the manual entry request.`,
         },
         "attendance"
@@ -1143,11 +1143,11 @@ export async function sendManualEntryApprovedNotification({
 
     await sendNotification({
         senderId,
-        recipientId: request.siteId,
+        recipientId: request.siteManagementId,
         notificationType: NotificationType.MANUAL_ENTRY_APPROVED,
         manualEntryRequestId: request._id,
         schedulingId: request.schedulingId,
-        siteManagementId: request.siteId,
+        siteManagementId: request.siteManagementId,
         message: `Manual entry request for ${resolvedGuardName} (${actionSummary}) has been approved by ${approver?.name || "Company"}.`,
     });
 }
@@ -1172,11 +1172,11 @@ export async function sendManualEntryRejectedNotification({
 
     await sendNotification({
         senderId,
-        recipientId: request.siteId,
+        recipientId: request.siteManagementId,
         notificationType: NotificationType.MANUAL_ENTRY_REJECTED,
         manualEntryRequestId: request._id,
         schedulingId: request.schedulingId,
-        siteManagementId: request.siteId,
+        siteManagementId: request.siteManagementId,
         message: `Manual entry request for ${resolvedGuardName} (${actionSummary}) has been rejected by ${approver?.name || "Company"}.${reasonSuffix}`,
     });
 }

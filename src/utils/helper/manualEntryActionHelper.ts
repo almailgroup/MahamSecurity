@@ -47,7 +47,7 @@ export type ApplyManualEntryInput = {
   guardId: string;
   schedulingId: string;
   companyId: string;
-  siteId: string;
+  siteManagementId: string;
   date: string | Date;
   actionType?: ManualEntryActionType | null;
   checkInTime?: string | null;
@@ -1478,7 +1478,7 @@ export async function applyManualAttendanceTimesOnly(
     guardId: input.guardId,
     companyId: input.companyId,
     schedulingId: String(scheduling._id),
-    siteId: String(scheduling.siteManagementId),
+    siteManagementId: String(scheduling.siteManagementId),
     date: startOfDay,
     checkInTime: checkInTimeStr,
     checkOutTime: checkOutTimeStr,
@@ -1515,7 +1515,7 @@ async function recordAppliedManualAttendanceTimesRequest(params: {
   guardId: string;
   companyId: string;
   schedulingId: string;
-  siteId: mongoose.Types.ObjectId | string;
+  siteManagementId: mongoose.Types.ObjectId | string;
   date: Date;
   checkInTime: string;
   checkOutTime: string;
@@ -1531,7 +1531,7 @@ async function recordAppliedManualAttendanceTimesRequest(params: {
   await ManualEntryRequest.create({
     guardId: params.guardId,
     companyId: params.companyId,
-    siteId: params.siteId,
+    siteManagementId: params.siteManagementId,
     schedulingId: params.schedulingId,
     date: params.date,
     actionType: null,
@@ -1553,7 +1553,7 @@ async function recordAppliedManualAttendanceTimesRequest(params: {
 export async function createManualEntryRequestRecord(params: {
   guardId: string;
   companyId: string;
-  siteId: string;
+  siteManagementId: string;
   schedulingId: string;
   date: string | Date;
   actionType: ManualEntryActionType;
@@ -1611,8 +1611,8 @@ export async function createManualEntryRequestRecord(params: {
     throw err;
   }
 
-  const siteId = String(params.siteId ?? "").trim();
-  if (!mongoose.Types.ObjectId.isValid(siteId)) {
+  const siteManagementId = String(params.siteManagementId ?? "").trim();
+  if (!mongoose.Types.ObjectId.isValid(siteManagementId)) {
     const err = new Error("site.Site_not_found");
     (err as any).statusCode = StatusCodes.BAD_REQUEST;
     throw err;
@@ -1663,7 +1663,7 @@ export async function createManualEntryRequestRecord(params: {
   const request = await ManualEntryRequest.create({
     guardId: params.guardId,
     companyId: params.companyId,
-    siteId,
+    siteManagementId,
     schedulingId: params.schedulingId,
     date: startOfDay,
     actionType: params.actionType,
@@ -1736,12 +1736,12 @@ export async function finalizeApprovedAttendanceDeleteRequest(params: {
 export async function cancelSitePendingManualEntryRequest(params: {
   requestId: string;
   companyId: string;
-  siteId: string;
+  siteManagementId: string;
 }): Promise<mongoose.HydratedDocument<ManualEntryRequestDoc>> {
   const request = await ManualEntryRequest.findOne({
     _id: params.requestId,
     companyId: params.companyId,
-    siteId: params.siteId,
+    siteManagementId: params.siteManagementId,
     status: ManualEntryRequestStatus.PENDING,
     source: ManualEntrySource.SITE_REQUEST,
     isDeleted: 0,
@@ -1751,7 +1751,7 @@ export async function cancelSitePendingManualEntryRequest(params: {
     const processedRequest = await ManualEntryRequest.findOne({
       _id: params.requestId,
       companyId: params.companyId,
-      siteId: params.siteId,
+      siteManagementId: params.siteManagementId,
       source: ManualEntrySource.SITE_REQUEST,
       isDeleted: 0,
     });
@@ -1961,7 +1961,7 @@ export async function isCompanyDirectManualEntryAttendance(
 export async function submitSiteAttendanceDeleteRequest(params: {
   attendanceId: string;
   companyId: string;
-  siteId: string;
+  siteManagementId: string;
   requestedBy: string;
   reason?: string | null;
 }) {
@@ -1989,7 +1989,7 @@ export async function submitSiteAttendanceDeleteRequest(params: {
         siteManagementId: mongoose.Types.ObjectId;
       };
 
-      if (String(deletedScheduling.siteManagementId) === String(params.siteId)) {
+      if (String(deletedScheduling.siteManagementId) === String(params.siteManagementId)) {
         const err = new Error("attendance.attendance_entry_already_deleted_refresh");
         (err as any).statusCode = StatusCodes.CONFLICT;
         throw err;
@@ -2008,7 +2008,7 @@ export async function submitSiteAttendanceDeleteRequest(params: {
     guardId: mongoose.Types.ObjectId;
   };
 
-  if (String(scheduling.siteManagementId) !== String(params.siteId)) {
+  if (String(scheduling.siteManagementId) !== String(params.siteManagementId)) {
     const err = new Error("error.unauthorized");
     (err as any).statusCode = StatusCodes.FORBIDDEN;
     throw err;
@@ -2071,7 +2071,7 @@ export async function submitSiteAttendanceDeleteRequest(params: {
   const request = await ManualEntryRequest.create({
     guardId: scheduling.guardId ?? attendance.userId,
     companyId: params.companyId,
-    siteId: params.siteId,
+    siteManagementId: params.siteManagementId,
     schedulingId: scheduling._id,
     date: startOfDay,
     actionType: ManualEntryActionType.DELETE_ATTENDANCE,
@@ -2102,7 +2102,7 @@ export async function submitSiteAttendanceDeleteRequest(params: {
 export async function submitSiteAttendanceEditRequest(params: {
   attendanceId: string;
   companyId: string;
-  siteId: string;
+  siteManagementId: string;
   requestedBy: string;
   type: 1 | 2;
   time: string;
@@ -2133,7 +2133,7 @@ export async function submitSiteAttendanceEditRequest(params: {
         siteManagementId: mongoose.Types.ObjectId;
       };
 
-      if (String(deletedScheduling.siteManagementId) === String(params.siteId)) {
+      if (String(deletedScheduling.siteManagementId) === String(params.siteManagementId)) {
         const err = new Error("attendance.attendance_entry_already_deleted_refresh");
         (err as any).statusCode = StatusCodes.CONFLICT;
         throw err;
@@ -2153,7 +2153,7 @@ export async function submitSiteAttendanceEditRequest(params: {
     shiftId: mongoose.Types.ObjectId;
   };
 
-  if (String(scheduling.siteManagementId) !== String(params.siteId)) {
+  if (String(scheduling.siteManagementId) !== String(params.siteManagementId)) {
     const err = new Error("error.unauthorized");
     (err as any).statusCode = StatusCodes.FORBIDDEN;
     throw err;
@@ -2295,7 +2295,7 @@ export async function submitSiteAttendanceEditRequest(params: {
   const request = await ManualEntryRequest.create({
     guardId: scheduling.guardId ?? attendance.userId,
     companyId: params.companyId,
-    siteId: params.siteId,
+    siteManagementId: params.siteManagementId,
     schedulingId: scheduling._id,
     date: startOfDay,
     actionType: ManualEntryActionType.EDIT_ATTENDANCE,

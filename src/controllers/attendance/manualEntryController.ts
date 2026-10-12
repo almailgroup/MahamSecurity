@@ -45,6 +45,7 @@ import {
 import { Attendance } from "../../models/attendanceModel";
 import { buildManualEntryShiftContext, buildManualEntryShiftContextForDay } from "../../utils/helper/manualEntryShiftContextHelper";
 import { buildManualEntryActorUserLookupStages } from "../../utils/helper/approvalActorUserLookupHelper";
+import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 import {
   sendManualEntryApprovedNotification,
   sendManualEntryRejectedNotification,
@@ -87,23 +88,61 @@ async function resolveSchedulingContext(
   return scheduling;
 }
 
-function resolveSchedulingSiteId(siteId: unknown): string {
-  if (siteId == null || siteId === "") {
+function resolveSchedulingSiteManagementId(siteManagementId: unknown): string {
+  if (siteManagementId == null || siteManagementId === "") {
     return "";
   }
 
-  if (typeof siteId === "object") {
-    if ("_id" in siteId && (siteId as { _id: unknown })._id != null) {
-      const nestedId = String((siteId as { _id: unknown })._id).trim();
+  if (typeof siteManagementId === "object") {
+    if ("_id" in siteManagementId && (siteManagementId as { _id: unknown })._id != null) {
+      const nestedId = String((siteManagementId as { _id: unknown })._id).trim();
       return mongoose.Types.ObjectId.isValid(nestedId) ? nestedId : "";
     }
 
-    const objectIdValue = String(siteId).trim();
+    const objectIdValue = String(siteManagementId).trim();
     return mongoose.Types.ObjectId.isValid(objectIdValue) ? objectIdValue : "";
   }
 
-  const stringValue = String(siteId).trim();
+  const stringValue = String(siteManagementId).trim();
   return mongoose.Types.ObjectId.isValid(stringValue) ? stringValue : "";
+}
+
+async function applySiteSideManualEntryScope(
+  match: Record<string, unknown>,
+  userType: UserType,
+  userId: unknown,
+  companyId: unknown
+): Promise<boolean> {
+  if (userType === UserType.SITE_MANAGEMENT) {
+    match.siteManagementId = new mongoose.Types.ObjectId(String(userId));
+    return true;
+  }
+  if (userType === UserType.SITE_SUPERVISOR) {
+    const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(userId, companyId);
+    if (assignedSiteIds.length === 0) return false;
+    match.siteManagementId = { $in: assignedSiteIds };
+    return true;
+  }
+  return true;
+}
+
+async function assertSiteActorOwnsSiteManagementId(
+  userType: UserType,
+  userId: unknown,
+  companyId: unknown,
+  siteManagementId: unknown
+): Promise<boolean> {
+  const resolvedSiteManagementId = resolveSchedulingSiteManagementId(siteManagementId);
+  if (!resolvedSiteManagementId) return false;
+
+  if (userType === UserType.SITE_MANAGEMENT) {
+    return resolvedSiteManagementId === String(userId);
+  }
+  if (userType === UserType.SITE_SUPERVISOR) {
+    const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(userId, companyId);
+    return assignedSiteIds.some((id) => String(id) === resolvedSiteManagementId);
+  }
+  return true;
 }
 
 const listManualEntryRequests = async (req: Request, res: Response) => {
@@ -158,7 +197,14 @@ const listManualEntryRequests = async (req: Request, res: Response) => {
       userType === UserType.SITE_MANAGEMENT ||
       userType === UserType.SITE_SUPERVISOR
     ) {
-      match.siteId = new mongoose.Types.ObjectId(String(userId));
+      const scoped = await applySiteSideManualEntryScope(match, userType, userId, companyId);
+      if (!scoped) {
+        return preparePaginationResponse(StatusCodes.OK, req, res, [], {
+          total: 0,
+          page,
+          limit,
+        });
+      }
     }
 
     if (status) {
@@ -196,7 +242,7 @@ const listManualEntryRequests = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "users",
-          localField: "siteId",
+          localField: "siteManagementId",
           foreignField: "_id",
           as: "site",
         },
@@ -279,7 +325,7 @@ const listManualEntryRequests = async (req: Request, res: Response) => {
       {
         $project: {
           guardId: 1,
-          siteId: 1,
+          siteManagementId: 1,
           schedulingId: 1,
           date: 1,
           actionType: 1,
@@ -355,7 +401,10 @@ const getManualEntryRequestDetail = async (req: Request, res: Response) => {
       userType === UserType.SITE_MANAGEMENT ||
       userType === UserType.SITE_SUPERVISOR
     ) {
-      match.siteId = new mongoose.Types.ObjectId(String(userId));
+      const scoped = await applySiteSideManualEntryScope(match, userType, userId, companyId);
+      if (!scoped) {
+        return prepareErrorResponse(req, res, "attendance.Manual_entry_not_found", StatusCodes.NOT_FOUND);
+      }
     }
 
     const row = await ManualEntryRequest.findOne(match).lean();
@@ -365,7 +414,7 @@ const getManualEntryRequestDetail = async (req: Request, res: Response) => {
 
     const [guard, site, schedule, requestedByUser, appliedByUser, rejectedByUser] = await Promise.all([
       User.findById(row.guardId).select("name email isActive isDeleted").lean(),
-      User.findById(row.siteId).select("name").lean(),
+      User.findById(row.siteManagementId).select("name").lean(),
       Scheduling.findById(row.schedulingId).lean(),
       row.requestedBy ? User.findById(row.requestedBy).select("name userType").lean() : null,
       row.appliedBy ? User.findById(row.appliedBy).select("name userType").lean() : null,
@@ -428,8 +477,13 @@ const getManualEntryShiftContext = async (req: Request, res: Response) => {
       userType === UserType.SITE_MANAGEMENT ||
       userType === UserType.SITE_SUPERVISOR
     ) {
-      const siteId = resolveSchedulingSiteId(scheduling.siteManagementId);
-      if (siteId !== String(userId)) {
+      const ownsSite = await assertSiteActorOwnsSiteManagementId(
+        userType,
+        userId,
+        companyId,
+        scheduling.siteManagementId
+      );
+      if (!ownsSite) {
         return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
       }
     }
@@ -480,15 +534,30 @@ const submitManualEntryCreate = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "attendance.No_active_scheduling", StatusCodes.BAD_REQUEST);
     }
 
-    const siteId = resolveSchedulingSiteId(scheduling.siteManagementId);
-    if (!siteId) {
+    const siteManagementId = resolveSchedulingSiteManagementId(scheduling.siteManagementId);
+    if (!siteManagementId) {
       return prepareErrorResponse(req, res, "site.Site_not_found", StatusCodes.BAD_REQUEST);
+    }
+
+    if (
+      userType === UserType.SITE_MANAGEMENT ||
+      userType === UserType.SITE_SUPERVISOR
+    ) {
+      const ownsSite = await assertSiteActorOwnsSiteManagementId(
+        userType,
+        userId,
+        companyId,
+        siteManagementId
+      );
+      if (!ownsSite) {
+        return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
+      }
     }
 
     const sharedPayload = {
       guardId,
       companyId,
-      siteId,
+      siteManagementId,
       schedulingId,
       date,
       actionType,
@@ -532,7 +601,7 @@ const submitManualEntryCreate = async (req: Request, res: Response) => {
         guardId,
         schedulingId,
         companyId,
-        siteId,
+        siteManagementId,
         date,
         actionType,
         checkInTime,
@@ -708,7 +777,7 @@ const approveManualEntryRequest = async (req: Request, res: Response) => {
       guardId: String(request.guardId),
       schedulingId: String(request.schedulingId),
       companyId,
-      siteId: String(request.siteId),
+      siteManagementId: String(request.siteManagementId),
       date: request.date,
       actionType: appliedFields.appliedActionType,
       checkInTime: appliedFields.appliedCheckInTime,
@@ -884,7 +953,14 @@ const submitManualEntryEdit = async (req: Request, res: Response) => {
       siteManagementId?: mongoose.Types.ObjectId;
     };
 
-    if (String(scheduling.siteManagementId) !== String(userId)) {
+    const siteManagementId = resolveSchedulingSiteManagementId(scheduling.siteManagementId);
+    const ownsSite = await assertSiteActorOwnsSiteManagementId(
+      userType,
+      userId,
+      companyId,
+      siteManagementId
+    );
+    if (!ownsSite) {
       return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
     }
 
@@ -904,7 +980,7 @@ const submitManualEntryEdit = async (req: Request, res: Response) => {
     const request = await submitSiteAttendanceEditRequest({
       attendanceId: String(attendanceId),
       companyId,
-      siteId: String(userId),
+      siteManagementId,
       requestedBy: String(userId),
       type: Number(type) as 1 | 2,
       time,
@@ -1008,7 +1084,14 @@ const submitManualEntryDelete = async (req: Request, res: Response) => {
       siteManagementId?: mongoose.Types.ObjectId;
     };
 
-    if (String(scheduling.siteManagementId) !== String(userId)) {
+    const siteManagementId = resolveSchedulingSiteManagementId(scheduling.siteManagementId);
+    const ownsSite = await assertSiteActorOwnsSiteManagementId(
+      userType,
+      userId,
+      companyId,
+      siteManagementId
+    );
+    if (!ownsSite) {
       return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
     }
 
@@ -1026,7 +1109,7 @@ const submitManualEntryDelete = async (req: Request, res: Response) => {
     const request = await submitSiteAttendanceDeleteRequest({
       attendanceId,
       companyId,
-      siteId: String(userId),
+      siteManagementId,
       requestedBy: String(userId),
       reason,
     });
@@ -1076,7 +1159,6 @@ const cancelManualEntryRequest = async (req: Request, res: Response) => {
     const request = await ManualEntryRequest.findOne({
       _id: requestId,
       companyId,
-      siteId: userId,
       status: ManualEntryRequestStatus.PENDING,
       source: ManualEntrySource.SITE_REQUEST,
       isDeleted: 0,
@@ -1086,7 +1168,6 @@ const cancelManualEntryRequest = async (req: Request, res: Response) => {
       const processedRequest = await ManualEntryRequest.findOne({
         _id: requestId,
         companyId,
-        siteId: userId,
         source: ManualEntrySource.SITE_REQUEST,
         isDeleted: 0,
       });
@@ -1103,6 +1184,16 @@ const cancelManualEntryRequest = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "attendance.Manual_entry_not_found", StatusCodes.NOT_FOUND);
     }
 
+    const ownsSite = await assertSiteActorOwnsSiteManagementId(
+      userType,
+      userId,
+      companyId,
+      request.siteManagementId
+    );
+    if (!ownsSite) {
+      return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
+    }
+
     dayLock = await acquireManualEntryDayLock(
       String(request.guardId),
       String(request.schedulingId),
@@ -1115,7 +1206,7 @@ const cancelManualEntryRequest = async (req: Request, res: Response) => {
     const cancelledRequest = await cancelSitePendingManualEntryRequest({
       requestId: String(requestId),
       companyId,
-      siteId: String(userId),
+      siteManagementId: String(request.siteManagementId),
     });
 
     return prepareSuccessResponse(

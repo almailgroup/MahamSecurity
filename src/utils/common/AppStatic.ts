@@ -37,7 +37,6 @@ const modelConstants = {
   GuardLeavePolicyTransitionModel: "guardleavepolicytransitions",
   AttendanceModel: "Attendance",
   AttendanceApprovalModel: "AttendanceApproval",
-  AttendanceShiftRejectionModel: "AttendanceShiftRejection",
   AttendanceShiftActionHistoryModel: "AttendanceShiftActionHistory",
   LeaveModel: "Leave",
   DailyAttendance: "DailyAttendance",
