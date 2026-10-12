@@ -13,7 +13,7 @@ export interface ManualEntryActionByUser {
 export interface ManualEntryRequestPayload {
     _id: string;
     guardId: string;
-    siteId: string;
+    siteManagementId: string;
     schedulingId: string;
     date: string;
     actionType?: number | null;

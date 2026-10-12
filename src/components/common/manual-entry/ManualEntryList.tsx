@@ -282,7 +282,7 @@ export default function ManualEntryList({
                               kind="site"
                               name={row.original.site?.name}
                               entityId={
-                                  resolveEntityId(row.original.siteId) ||
+                                  resolveEntityId(row.original.siteManagementId) ||
                                   resolveEntityId(row.original.site)
                               }
                               lng={lng}

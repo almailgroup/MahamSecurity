@@ -91,7 +91,7 @@ export interface AttendanceApprovalPayload {
     _id: string;
     attendanceId: string;
     guardId: string;
-    siteId: string;
+    siteManagementId: string;
     schedulingId: string;
     type: number;
     status?: number;
