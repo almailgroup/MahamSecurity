@@ -470,7 +470,7 @@ const PenaltyList = ({ t, lng }: Props) => {
                 header: t("penalty.site_name") || "Site Supervisor Name",
                 cell: ({ row }) => {
                     const siteName = row.original.siteName;
-                    const siteDetailId = resolveEntityId(row.original.siteId);
+                    const siteDetailId = resolveEntityId(row.original.siteManagementId);
                     const href =
                         siteDetailId && siteName
                             ? `/${lng}/${webUser}/site/view?id=${siteDetailId}${
