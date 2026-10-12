@@ -598,10 +598,10 @@ export const createAssignment = async (req: Request, res: Response) => {
       if (!guardData?.profile) {
         return prepareErrorResponse(req, res, "asset.guard_not_found", StatusCodes.NOT_FOUND);
       }
-      if (!guardData.profile.siteId) {
+      if (!guardData.profile.siteManagementId) {
         return prepareErrorResponse(req, res, "asset.guard_no_site", StatusCodes.BAD_REQUEST);
       }
-      const guardSiteId = String(guardData.profile.siteId);
+      const guardSiteId = String(guardData.profile.siteManagementId);
       if (isSiteActor) {
         const controlsGuardSite = await actorControlsSite(req, companyId, guardSiteId);
         if (!controlsGuardSite) {
@@ -635,8 +635,8 @@ export const createAssignment = async (req: Request, res: Response) => {
       }
 
       batchToUserId = toUserId;
-      batchToSiteId = guardData.profile.siteId;
-      nextSiteIds = [guardData.profile.siteId];
+      batchToSiteId = guardData.profile.siteManagementId;
+      nextSiteIds = [guardData.profile.siteManagementId];
       nextStatus = AssetStatus.WITH_GUARD;
       nextGuardId = toUserId;
     }
@@ -945,15 +945,20 @@ export const reassignGuard = async (req: Request, res: Response) => {
     if (!fromGuard?.profile || !toGuard?.profile) {
       return prepareErrorResponse(req, res, "asset.guard_not_found", StatusCodes.NOT_FOUND);
     }
-    if (!fromGuard.profile.siteId || !toGuard.profile.siteId) {
+    if (!fromGuard.profile.siteManagementId || !toGuard.profile.siteManagementId) {
       return prepareErrorResponse(req, res, "asset.guard_no_site", StatusCodes.BAD_REQUEST);
     }
-    if (String(fromGuard.profile.siteId) !== String(toGuard.profile.siteId)) {
+    if (
+      String(fromGuard.profile.siteManagementId) !==
+      String(toGuard.profile.siteManagementId)
+    ) {
       return prepareErrorResponse(req, res, "asset.guards_different_site", StatusCodes.BAD_REQUEST);
     }
 
     if (req.user.userType === UserType.SITE_SUPERVISOR) {
-      if (!(await actorControlsSite(req, companyId, fromGuard.profile.siteId))) {
+      if (
+        !(await actorControlsSite(req, companyId, fromGuard.profile.siteManagementId))
+      ) {
         return prepareErrorResponse(req, res, "asset.unauthorized", StatusCodes.FORBIDDEN);
       }
     }
@@ -963,7 +968,7 @@ export const reassignGuard = async (req: Request, res: Response) => {
       status: AssetStatus.WITH_GUARD,
       currentSupervisorId: null as ObjectIdLike | null,
       currentGuardId: toGuardId,
-      currentSiteIds: [toGuard.profile.siteId],
+      currentSiteIds: [toGuard.profile.siteManagementId],
     };
     await applyAssetHolders(asset._id, nextHolders);
     await writeAssetHistory({

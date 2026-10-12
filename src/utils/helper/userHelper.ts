@@ -324,12 +324,12 @@ export const findSchedulingById = async (schedulingId: any, companyId: any) => {
 };
 
 export const findShiftByName = async (
-  siteId: string | mongoose.ObjectId,
+  siteManagementId: string | mongoose.ObjectId,
   shiftName: string,
   excludeShiftId?: string | mongoose.ObjectId
 ) => {
   const query: any = {
-    siteId: siteId,
+    siteManagementId,
     shiftName: shiftName.trim(),
     isDeleted: 0,
   };
@@ -582,7 +582,10 @@ export const getGuardScheduleEditMetadata = async (guardId: string, timezone: st
 
 // Inactive shifting while deleting site
 export const inactiveShifting = async (siteId: string) => {
-  await Shifting.updateMany({ siteId: new mongoose.Types.ObjectId(siteId) }, { $set: { isActive: 2 } });
+  await Shifting.updateMany(
+    { siteManagementId: new mongoose.Types.ObjectId(siteId) },
+    { $set: { isActive: 2 } }
+  );
 };
 
 /**

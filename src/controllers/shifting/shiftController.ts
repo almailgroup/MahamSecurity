@@ -25,23 +25,32 @@ import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervi
 async function createShifting(req: Request, res: Response) {
   try {
     const companyId: any = await getCompanyId(req);
-    const { siteId, shiftName: rawShiftName, startTime, endTime, description } = req.body;
+    const siteManagementId = (req.body.siteManagementId || req.body.siteId) as string;
+    const { shiftName: rawShiftName, startTime, endTime, description } = req.body;
     const createdBy = req.user._id;
 
     // Trim the shiftName
     const shiftName = rawShiftName?.trim();
 
     // DB Existence Checks for site
-    const site = await findActiveUserByCompany(siteId, companyId, UserType.SITE_MANAGEMENT);
+    const site = await findActiveUserByCompany(
+      siteManagementId,
+      companyId,
+      UserType.SITE_MANAGEMENT
+    );
     if (!site) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
 
     // Conflict check: same site, overlapping shift time
-    const conflict = await hasShiftConflict({ siteId, startTime, endTime });
+    const conflict = await hasShiftConflict({
+      siteManagementId,
+      startTime,
+      endTime,
+    });
     if (conflict) throwError("shifting.Shift_conflict", StatusCodes.CONFLICT);
 
     await Shifting.create({
       companyId,
-      siteId,
+      siteManagementId,
       shiftName,
       startTime,
       endTime,
@@ -71,7 +80,7 @@ async function getAllShifts(req: Request, res: Response) {
     const skip = page && limit ? (page - 1) * limit : 0;
 
     // Filters
-    const siteId = req.query.siteId as string;
+    const siteId = (req.query.siteManagementId || req.query.siteId) as string;
     const search = (req.query.search as string)?.trim();
     const isActive = req.query.isActive as string;
 
@@ -82,13 +91,13 @@ async function getAllShifts(req: Request, res: Response) {
     };
 
     if (userType === UserType.SITE_MANAGEMENT) {
-      matchStage.siteId = new Types.ObjectId(String(loginUserId));
+      matchStage.siteManagementId = new Types.ObjectId(String(loginUserId));
     } else if (userType === UserType.SITE_SUPERVISOR) {
-      matchStage.siteId = {
+      matchStage.siteManagementId = {
         $in: await getSiteSupervisorAssignedSiteIds(loginUserId, companyId),
       };
     } else if (siteId && Types.ObjectId.isValid(siteId)) {
-      matchStage.siteId = new Types.ObjectId(siteId);
+      matchStage.siteManagementId = new Types.ObjectId(siteId);
     }
 
     // if (search) {
@@ -132,7 +141,7 @@ async function getAllShifts(req: Request, res: Response) {
       {
         $lookup: {
           from: "users",
-          localField: "siteId",
+          localField: "siteManagementId",
           foreignField: "_id",
           as: "site",
         },
@@ -162,16 +171,9 @@ async function getAllShifts(req: Request, res: Response) {
               description: 1,
               isActive: 1,
               createdAt: 1,
+              siteManagementId: 1,
 
-              // flattened company info (user + company details merged)
-              // "company._id": 1,
-              // "company.name": 1,
-              // "company.appName": 1,
-              // "company.favicon": 1,
-              // "company.logo": 1,
-              // "company.lightLogo": 1,
-
-              // site info
+              // site info (legacy `site` alias for portal)
               "site._id": 1,
               "site.name": 1,
               "site.isDeleted": 1,
@@ -215,14 +217,14 @@ async function updateShifting(req: Request, res: Response) {
     // Determine what start and end times will be after update
     const newStartTime = startTime ?? existingShift.startTime;
     const newEndTime = endTime ?? existingShift.endTime;
-    const newSiteId: any = existingShift.siteId;
+    const newSiteManagementId: any = existingShift.siteManagementId;
 
     // validateStartEndTime(newStartTime, newEndTime);
 
-    // If siteId, startTime and endTime are all present after update, check conflicts
-    if (newSiteId && newStartTime && newEndTime) {
+    // If site, startTime and endTime are all present after update, check conflicts
+    if (newSiteManagementId && newStartTime && newEndTime) {
       const conflict = await hasShiftConflict({
-        siteId: newSiteId,
+        siteManagementId: newSiteManagementId,
         startTime: newStartTime,
         endTime: newEndTime,
         excludeId: shiftingId,
@@ -286,7 +288,7 @@ async function updateShiftingStatus(req: Request, res: Response) {
     // If activating, check conflicts on the same site
     if (newStatus === 1) {
       const conflict = await hasShiftConflict({
-        siteId: existingShift.siteId.toString(),
+        siteManagementId: existingShift.siteManagementId.toString(),
         startTime: existingShift.startTime,
         endTime: existingShift.endTime,
         excludeId: shiftingId,
@@ -375,18 +377,18 @@ const toMinutes = (time: string) => {
 
 // Reusable conflict check function
 async function hasShiftConflict({
-  siteId,
+  siteManagementId,
   startTime,
   endTime,
   excludeId,
 }: {
-  siteId: string;
+  siteManagementId: string;
   startTime: string;
   endTime: string;
   excludeId?: string;
 }) {
   const query: any = {
-    siteId,
+    siteManagementId,
     // isActive: 1,
     isDeleted: 0,
     startTime,

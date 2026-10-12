@@ -5,7 +5,8 @@ import { findShiftById, findShiftByName } from "../../helper/userHelper";
 
 const baseShiftingSchema = (req: Request) =>
   z.object({
-    siteId: objectIdValidator(req, "siteId"),
+    siteId: objectIdValidator(req, "siteId").optional(),
+    siteManagementId: objectIdValidator(req, "siteManagementId").optional(),
     shiftName: z
       .string({
         required_error: req.t("validation.shift_name_required"),
@@ -28,7 +29,16 @@ const baseShiftingSchema = (req: Request) =>
 
 const shiftingValidator = (req: Request) =>
   baseShiftingSchema(req).superRefine(async (data, ctx) => {
-    const existing = await findShiftByName(data.siteId, data.shiftName);
+    const siteManagementId = data.siteManagementId || data.siteId;
+    if (!siteManagementId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: req.t("validation.siteId_required") || "Site is required",
+        path: ["siteManagementId"],
+      });
+      return;
+    }
+    const existing = await findShiftByName(siteManagementId, data.shiftName);
     if (existing) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -68,7 +78,9 @@ const updateShiftingValidator = (req: Request) =>
       const shif = await findShiftById(data?.shiftingId)
       if (data.shiftName) {
         const existing = await findShiftByName(
-          data?.siteId || shif?.siteId,
+          data?.siteManagementId ||
+            data?.siteId ||
+            (shif as any)?.siteManagementId,
           data.shiftName,
           data.shiftingId
         );
