@@ -15,8 +15,6 @@ export const createAndUpdateSetting = async (req: Request, res: Response) => {
         const {
             type,
             applyTo,
-            lateCheckInTime,
-            earlyCheckOutTime,
             profileUpdateThreshold,
             supportTicketReminderInterval,
             supportTicketEscalationInterval,
@@ -43,9 +41,7 @@ export const createAndUpdateSetting = async (req: Request, res: Response) => {
                 $set: {
                     companyId,
                     type,
-                    lateCheckInTime,
                     earlyCheckInTime,
-                    earlyCheckOutTime,
                     autoCheckoutAfterShiftMinutes,
                     profileUpdateThreshold,
                     supportTicketReminderInterval,
@@ -137,9 +133,7 @@ export const getSetting = async (req: Request, res: Response) => {
             {
                 $project: {
                     type: 1,
-                    lateCheckInTime: 1,
                     earlyCheckInTime: 1,
-                    earlyCheckOutTime: 1,
                     autoCheckoutAfterShiftMinutes: 1,
                     profileUpdateThreshold: 1,
                     supportTicketReminderInterval: 1,

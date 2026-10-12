@@ -6,15 +6,11 @@ import { Shifting } from "../../models/shiftingModel";
 import { SettingType } from "../enum";
 import { resolveAttendanceZone } from "./attendanceDateHelper";
 
-const DEFAULT_LATE_GRACE_MINUTES = 15;
 const DEFAULT_EARLY_CHECK_IN_MINUTES = 30;
-const DEFAULT_EARLY_CHECK_OUT_MINUTES = 15;
 const DEFAULT_AUTO_CHECKOUT_AFTER_SHIFT_MINUTES = 120;
 
 export type CompanyGraceSettings = {
-  lateCheckInTime: number;
   earlyCheckInTime: number;
-  earlyCheckOutTime: number;
   autoCheckoutAfterShiftMinutes: number;
 };
 
@@ -38,13 +34,11 @@ export async function getCompanyGraceSettings(
     type: SettingType.ADTTENDANCEDAY,
     isDeleted: 0,
   })
-    .select("lateCheckInTime earlyCheckInTime earlyCheckOutTime autoCheckoutAfterShiftMinutes")
+    .select("earlyCheckInTime autoCheckoutAfterShiftMinutes")
     .lean();
 
   return {
-    lateCheckInTime: settings?.lateCheckInTime ?? DEFAULT_LATE_GRACE_MINUTES,
     earlyCheckInTime: settings?.earlyCheckInTime ?? DEFAULT_EARLY_CHECK_IN_MINUTES,
-    earlyCheckOutTime: settings?.earlyCheckOutTime ?? DEFAULT_EARLY_CHECK_OUT_MINUTES,
     autoCheckoutAfterShiftMinutes:
       settings?.autoCheckoutAfterShiftMinutes ?? DEFAULT_AUTO_CHECKOUT_AFTER_SHIFT_MINUTES,
   };

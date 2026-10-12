@@ -507,3 +507,10 @@ export enum AssetAssignmentAction {
   CANCEL = "CANCEL",
   REASSIGN = "REASSIGN",
 }
+
+export enum GraceScopeType {
+  COMPANY = "COMPANY",
+  SITE = "SITE",
+  GROUP = "GROUP",
+  GUARD = "GUARD",
+}

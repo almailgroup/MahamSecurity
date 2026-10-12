@@ -49,6 +49,8 @@ import assetValidator from "./asset/assetValidator";
 import assetCategoryValidator from "./asset/assetCategoryValidator";
 import incidentTypeValidator from "./incidentType/incidentTypeValidator";
 import penaltyOptionValidator from "./penalty/penaltyOptionValidator";
+import graceConfigValidator from "./setting/graceConfigValidator";
+import guardGroupValidator from "./guard/guardGroupValidator";
 
 export default {
   // Policy template validator
@@ -258,4 +260,14 @@ export default {
   updateIncidentTypeValidator: incidentTypeValidator.updateIncidentTypeValidator,
   createPenaltyOptionValidator: penaltyOptionValidator.createPenaltyOptionValidator,
   updatePenaltyOptionValidator: penaltyOptionValidator.updatePenaltyOptionValidator,
+
+  // Grace config validators
+  createGraceConfigValidator: graceConfigValidator.createGraceConfigValidator,
+  updateGraceConfigValidator: graceConfigValidator.updateGraceConfigValidator,
+
+  // Guard group validators
+  createGuardGroupValidator: guardGroupValidator.createGuardGroupValidator,
+  updateGuardGroupValidator: guardGroupValidator.updateGuardGroupValidator,
+  updateGuardGroupMembersValidator: guardGroupValidator.updateGuardGroupMembersValidator,
+  addGuardGroupMemberValidator: guardGroupValidator.addGuardGroupMemberValidator,
 };

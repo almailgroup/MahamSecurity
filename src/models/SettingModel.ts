@@ -5,9 +5,7 @@ export interface Setting extends Document {
     companyId?: string;
     type: number;
     isDeleted: number;
-    lateCheckInTime: number;
     earlyCheckInTime: number;
-    earlyCheckOutTime: number;
     autoCheckoutAfterShiftMinutes: number;
     profileUpdateThreshold: number;
     supportTicketReminderInterval: number;
@@ -55,17 +53,9 @@ const SettingSchema: Schema = new Schema(
             type: Number,
             enum: SettingType,
         },
-        lateCheckInTime: {
-            type: Number,
-            default: 15,
-        },
         earlyCheckInTime: {
             type: Number,
             default: 30,
-        },
-        earlyCheckOutTime: {
-            type: Number,
-            default: 15,
         },
         autoCheckoutAfterShiftMinutes: {
             type: Number,
