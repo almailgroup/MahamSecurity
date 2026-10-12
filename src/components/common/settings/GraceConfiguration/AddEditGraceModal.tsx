@@ -98,20 +98,18 @@ const AddEditGraceModal = ({
         }
     );
 
-    const emptyValues = {
-        selectedTargetId: "",
-        lateCheckInTime: "15",
-        earlyCheckOutTime: "15",
-    };
-    const formValues = {
-        selectedTargetId: targetItem?.id || "",
-        lateCheckInTime: String(targetItem?.lateCheckInTime ?? 15),
-        earlyCheckOutTime: String(targetItem?.earlyCheckOutTime ?? 15),
-    };
+    const formValues = useMemo(
+        () => ({
+            selectedTargetId: targetItem?.id || "",
+            lateCheckInTime: String(targetItem?.lateCheckInTime ?? 15),
+            earlyCheckOutTime: String(targetItem?.earlyCheckOutTime ?? 15),
+        }),
+        [targetItem?.id, targetItem?.lateCheckInTime, targetItem?.earlyCheckOutTime]
+    );
 
     const formik = useFormik({
         enableReinitialize: true,
-        initialValues: emptyValues,
+        initialValues: formValues,
         validate: createZodValidator(validationSchema),
         onSubmit: async (values) => {
             const response = await saveGraceConfig({
@@ -149,29 +147,17 @@ const AddEditGraceModal = ({
                     : text("grace_created", "Grace configuration created successfully.")
             );
             onSuccess();
-            formik.resetForm({ values: emptyValues });
             onClose();
         },
     });
 
     const closeModal = () => {
-        formik.resetForm({ values: emptyValues });
         onClose();
     };
 
     useEffect(() => {
         setExistingRule(null);
-        formik.resetForm({ values: isOpen ? formValues : emptyValues });
-        // Fresh values and a cleared error state each time the dialog opens or closes.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [
-        isOpen,
-        scopeType,
-        targetItem?.id,
-        targetItem?.configId,
-        targetItem?.lateCheckInTime,
-        targetItem?.earlyCheckOutTime,
-    ]);
+    }, [isOpen, scopeType, targetItem?.id, targetItem?.configId]);
 
     const selectedTargetName =
         targetItem?.name ||
