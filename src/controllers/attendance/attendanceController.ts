@@ -37,8 +37,8 @@ import {
   resolveScheduleDayContextForCheckIn,
   isEarlyCheckOut,
   isLateCheckIn,
-  minutesEarlyFromShiftEnd,
-  minutesLateFromShiftStart,
+  earlyMinutesBeyondGrace,
+  lateMinutesBeyondGrace,
 } from "../../utils/helper/attendanceGraceHelper";
 import { AttendanceApproval } from "../../models/attendanceApprovalModel";
 import { sendAttendanceApprovalRequestNotifications } from "../../utils/helper/notificationHelper";
@@ -164,7 +164,7 @@ const checkIn = async (req: Request, res: Response) => {
     const effectiveGrace = await resolveGraceConfig({
       companyId: scheduling.companyId.toString(),
       guardId: userId,
-      siteId,
+      siteManagmentId: siteId,
     });
     const checkInTime = nowUtc.toDate();
 
@@ -338,7 +338,11 @@ const checkIn = async (req: Request, res: Response) => {
         scheduledTime: shiftWindow.shiftStart,
         actualTime: checkInTime,
         graceMinutes: effectiveGrace.lateCheckInTime,
-        minutesDeviation: minutesLateFromShiftStart(checkInTime, shiftWindow.shiftStart),
+        minutesDeviation: lateMinutesBeyondGrace(
+          checkInTime,
+          shiftWindow.shiftStart,
+          effectiveGrace.lateCheckInTime
+        ),
       });
 
       await sendAttendanceApprovalRequestNotifications({
@@ -485,15 +489,13 @@ const checkOut = async (req: Request, res: Response) => {
     const nowUtc = moment.utc();
     const checkInMoment = moment.utc(attendance.checkIn);
     const graceSettings = await getCompanyGraceSettings(scheduling.companyId.toString());
-    let effectiveEarlyCheckOut = attendance.gracePolicySnapshot?.earlyCheckOutTime;
-    if (effectiveEarlyCheckOut == null) {
-      const fallbackGrace = await resolveGraceConfig({
-        companyId: scheduling.companyId.toString(),
-        guardId: userId,
-        siteId,
-      });
-      effectiveEarlyCheckOut = fallbackGrace.earlyCheckOutTime;
-    }
+    const liveGrace = await resolveGraceConfig({
+      companyId: scheduling.companyId.toString(),
+      guardId: userId,
+      siteManagmentId: siteId,
+      skipCache: true,
+    });
+    const effectiveEarlyCheckOut = liveGrace.earlyCheckOutTime;
 
     const scheduleDayContext = await resolveScheduleDayContextForCheckIn({
       shiftId: String(scheduling.shiftId),
@@ -570,6 +572,11 @@ const checkOut = async (req: Request, res: Response) => {
       name: { $regex: new RegExp(`^${city}$`, "i") },
     });
 
+    if (attendance.gracePolicySnapshot) {
+      attendance.gracePolicySnapshot.earlyCheckOutTime = effectiveEarlyCheckOut;
+      attendance.markModified("gracePolicySnapshot");
+    }
+
     attendance.checkOut = checkOutTime;
     attendance.ipAddress = ipAddress || attendance.ipAddress;
     attendance.deviceInfo = deviceInfo || attendance.deviceInfo;
@@ -608,7 +615,11 @@ const checkOut = async (req: Request, res: Response) => {
         scheduledTime: shiftWindow.shiftEnd,
         actualTime: checkOutTime,
         graceMinutes: effectiveEarlyCheckOut,
-        minutesDeviation: minutesEarlyFromShiftEnd(checkOutTime, shiftWindow.shiftEnd),
+        minutesDeviation: earlyMinutesBeyondGrace(
+          checkOutTime,
+          shiftWindow.shiftEnd,
+          effectiveEarlyCheckOut
+        ),
       });
 
       await sendAttendanceApprovalRequestNotifications({

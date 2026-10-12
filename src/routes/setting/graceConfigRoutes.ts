@@ -14,7 +14,7 @@ const graceConfigRoutesArray: RouteProps[] = [
     handler: graceConfigController.getGraceConfigs,
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
-      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["common_setting_view"] }),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["grace_setting_view"] }),
     ],
   },
   {
@@ -23,7 +23,7 @@ const graceConfigRoutesArray: RouteProps[] = [
     handler: graceConfigController.getCompanyGraceBaseline,
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
-      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["common_setting_view"] }),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["grace_setting_view"] }),
     ],
   },
   {
@@ -34,7 +34,7 @@ const graceConfigRoutesArray: RouteProps[] = [
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
       checkUserPermissionMiddleware({
-        [UserType.COMPANY_ROLE]: ["common_setting_view", "common_setting_update"],
+        [UserType.COMPANY_ROLE]: ["grace_setting_update"],
       }),
     ],
   },
@@ -46,7 +46,7 @@ const graceConfigRoutesArray: RouteProps[] = [
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
       checkUserPermissionMiddleware({
-        [UserType.COMPANY_ROLE]: ["common_setting_view", "common_setting_update"],
+        [UserType.COMPANY_ROLE]: ["grace_setting_update"],
       }),
     ],
   },
@@ -57,7 +57,7 @@ const graceConfigRoutesArray: RouteProps[] = [
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
       checkUserPermissionMiddleware({
-        [UserType.COMPANY_ROLE]: ["common_setting_view", "common_setting_update"],
+        [UserType.COMPANY_ROLE]: ["grace_setting_update"],
       }),
     ],
   },
@@ -67,7 +67,7 @@ const graceConfigRoutesArray: RouteProps[] = [
     handler: graceConfigController.previewGraceConfig,
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
-      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["common_setting_view"] }),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["grace_setting_view"] }),
     ],
   },
 ];

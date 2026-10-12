@@ -6,7 +6,8 @@ import {
   LeaveDurationType,
   ManualEntryActionType,
 } from "../enum";
-import { minutesLateFromShiftStart } from "./attendanceGraceHelper";
+import { isLateCheckIn, minutesAfterGrace } from "./attendanceGraceHelper";
+import { DEFAULT_LATE_CHECK_IN_MINUTES } from "../constants/graceConfigConstants";
 
 // Side-effect locale loads (no TS module declarations for these paths)
 require("moment/locale/ar");
@@ -208,7 +209,10 @@ const getShiftStartMoment = (date: Date | string, startTime: string | undefined,
 export const getAttendanceLateMinutes = (
   row: {
     date: Date | string;
-    attendances?: Array<{ checkIn?: Date | string }>;
+    attendances?: Array<{
+      checkIn?: Date | string;
+      gracePolicySnapshot?: { lateCheckInTime?: number | null } | null;
+    }>;
     shifting?: { startTime?: string | null } | null;
   },
   tz: string
@@ -219,17 +223,21 @@ export const getAttendanceLateMinutes = (
   const shiftStart = getShiftStartMoment(row.date, row.shifting?.startTime ?? undefined, tz);
   if (!shiftStart) return null;
 
-  const firstCheckIn = [...sessions].sort(
+  const firstSession = [...sessions].sort(
     (a, b) =>
       new Date(a.checkIn as string | Date).getTime() -
       new Date(b.checkIn as string | Date).getTime()
-  )[0].checkIn;
+  )[0];
+  const checkIn = new Date(firstSession.checkIn as string | Date);
+  const graceMinutes =
+    firstSession.gracePolicySnapshot?.lateCheckInTime ?? DEFAULT_LATE_CHECK_IN_MINUTES;
 
-  const lateMinutes = minutesLateFromShiftStart(
-    new Date(firstCheckIn as string | Date),
-    shiftStart.toDate()
-  );
-  return lateMinutes > 0 ? lateMinutes : null;
+  if (!isLateCheckIn(checkIn, shiftStart.toDate(), graceMinutes)) {
+    return null;
+  }
+
+  const lateMinutes = minutesAfterGrace(checkIn, shiftStart.toDate(), graceMinutes);
+  return lateMinutes > 0 ? lateMinutes : 1;
 };
 
 export const getAttendancePenaltyMeta = (row: any): AttendanceExportPenaltyMeta => {

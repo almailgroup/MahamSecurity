@@ -1,6 +1,9 @@
 import moment from "moment-timezone";
 import mongoose from "mongoose";
 import { StatusCodes } from "http-status-codes";
+import { AttendanceApproval } from "../../models/attendanceApprovalModel";
+import { resolveGraceConfig } from "../../services/graceConfigService";
+import { AttendanceApprovalStatus, AttendanceApprovalType } from "../enum";
 import {
   CompanyGraceSettings,
   ShiftWindow,
@@ -81,4 +84,54 @@ export async function loadManualShiftContext(params: {
 
   const graceSettings = await getCompanyGraceSettings(params.companyId);
   return { ok: true, shiftWindow, graceSettings };
+}
+
+/** Store the live grace rule on a manual entry. Late check-in and early check-out do not need approval. */
+export async function recordManualAttendanceGrace(params: {
+  attendance: mongoose.Document & {
+    _id: mongoose.Types.ObjectId;
+    gracePolicySnapshot?: unknown;
+    checkInApprovalStatus?: number | null;
+    checkOutApprovalStatus?: number | null;
+    save: () => Promise<unknown>;
+  };
+  guardId: string | mongoose.Types.ObjectId;
+  companyId: string | mongoose.Types.ObjectId;
+  schedulingId: string | mongoose.Types.ObjectId;
+  siteId?: unknown;
+  shiftWindow: ShiftWindow;
+  checkIn: Date;
+  checkOut: Date;
+}): Promise<void> {
+  const siteId = params.siteId ? String(params.siteId) : null;
+  const grace = await resolveGraceConfig({
+    companyId: String(params.companyId),
+    guardId: String(params.guardId),
+    siteManagmentId: siteId,
+    skipCache: true,
+  });
+
+  params.attendance.gracePolicySnapshot = {
+    lateCheckInTime: grace.lateCheckInTime,
+    earlyCheckOutTime: grace.earlyCheckOutTime,
+    sourceType: grace.sourceType,
+    sourceId: grace.sourceId && mongoose.Types.ObjectId.isValid(grace.sourceId)
+      ? new mongoose.Types.ObjectId(grace.sourceId)
+      : null,
+    policyVersion: grace.policyVersion,
+    resolvedAt: grace.resolvedAt,
+  };
+  params.attendance.checkInApprovalStatus = null;
+  params.attendance.checkOutApprovalStatus = null;
+  await params.attendance.save();
+
+  await AttendanceApproval.updateMany(
+    {
+      attendanceId: params.attendance._id,
+      type: { $in: [AttendanceApprovalType.LATE_CHECK_IN, AttendanceApprovalType.EARLY_CHECK_OUT] },
+      isDeleted: 0,
+      companyStatus: AttendanceApprovalStatus.PENDING,
+    },
+    { $set: { isDeleted: 1 } }
+  );
 }

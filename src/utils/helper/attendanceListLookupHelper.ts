@@ -9,6 +9,7 @@ import {
   UserType,
 } from "../enum";
 import moment from "moment-timezone";
+import { DEFAULT_LATE_CHECK_IN_MINUTES } from "../constants/graceConfigConstants";
 
 /** Resolve the latest pending manual entry request for a guard on the same calendar day. */
 export function buildPendingManualEntryRequestLookupStages(timezone: string): PipelineStage[] {
@@ -498,6 +499,7 @@ export const attendanceRecordsLookupPipeline: Record<string, unknown>[] = [
       checkOutPenaltyAmount: 1,
       checkInApprovalRequest: 1,
       checkOutApprovalRequest: 1,
+      gracePolicySnapshot: 1,
       isCompanyDirectManualEntry: 1,
       manualEntryRequestedByName: 1,
       manualEntrySource: 1,
@@ -604,19 +606,26 @@ export function buildGuardDayCheckInsLookupStage(zone: string): PipelineStage {
             },
           },
         },
-        { $project: { checkIn: 1 } },
+        { $project: { checkIn: 1, lateCheckInTime: "$gracePolicySnapshot.lateCheckInTime" } },
+        { $sort: { checkIn: 1 } },
       ],
       as: "dayCheckIns",
     },
   };
 }
 
-/** Match dashboard on-time / late check-in counts (strictly after shift start, no grace). */
+/** Match dashboard on-time / late counts: late only after shift start plus the check-in grace. */
 export function buildCheckInTimingMatchStage(
   zone: string,
   timing: "onTime" | "late"
 ): PipelineStage {
-  const firstCheckInExpr = { $min: "$dayCheckIns.checkIn" };
+  const firstCheckInExpr = { $arrayElemAt: ["$dayCheckIns.checkIn", 0] };
+  const graceMinutesExpr = {
+    $ifNull: [
+      { $arrayElemAt: ["$dayCheckIns.lateCheckInTime", 0] },
+      DEFAULT_LATE_CHECK_IN_MINUTES,
+    ],
+  };
 
   const shiftStartExpr = {
     $dateFromParts: {
@@ -636,6 +645,13 @@ export function buildCheckInTimingMatchStage(
       timezone: zone,
     },
   };
+  const graceEndExpr = {
+    $dateAdd: {
+      startDate: shiftStartExpr,
+      unit: "minute",
+      amount: graceMinutesExpr,
+    },
+  };
 
   const timingCondition: Record<string, unknown> =
     timing === "late"
@@ -648,7 +664,7 @@ export function buildCheckInTimingMatchStage(
             },
             { $ne: [firstCheckInExpr, null] },
             {
-              $gt: [firstCheckInExpr, shiftStartExpr],
+              $gt: [firstCheckInExpr, graceEndExpr],
             },
           ],
         }
@@ -660,7 +676,7 @@ export function buildCheckInTimingMatchStage(
                 { $eq: [{ $size: { $ifNull: ["$shifting", []] } }, 0] },
                 { $in: [{ $arrayElemAt: ["$shifting.startTime", 0] }, [null, ""]] },
                 {
-                  $lte: [firstCheckInExpr, shiftStartExpr],
+                  $lte: [firstCheckInExpr, graceEndExpr],
                 },
               ],
             },

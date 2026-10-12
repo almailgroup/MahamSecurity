@@ -7,7 +7,7 @@ export interface IAttendanceGraceConfig extends Document {
   scopeType: GraceScopeType;
   guardId?: mongoose.Types.ObjectId | null;
   guardGroupId?: mongoose.Types.ObjectId | null;
-  siteId?: mongoose.Types.ObjectId | null;
+  siteManagmentId?: mongoose.Types.ObjectId | null;
   lateCheckInTime: number;
   earlyCheckOutTime: number;
   isDeleted: boolean;
@@ -40,7 +40,7 @@ const attendanceGraceConfigSchema = new Schema<IAttendanceGraceConfig>(
       ref: AppStatic.modelConstants.GuardGroupModel,
       default: null,
     },
-    siteId: {
+    siteManagmentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: AppStatic.modelConstants.UserModel,
       default: null,
@@ -82,19 +82,19 @@ attendanceGraceConfigSchema.pre("validate", function (next) {
   const config = this as IAttendanceGraceConfig;
 
   if (config.scopeType === GraceScopeType.COMPANY) {
-    if (config.guardId || config.guardGroupId || config.siteId) {
-      return next(new Error("Company scope cannot have guardId, guardGroupId, or siteId populated."));
+    if (config.guardId || config.guardGroupId || config.siteManagmentId) {
+      return next(new Error("Company scope cannot have guardId, guardGroupId, or siteManagmentId populated."));
     }
   } else if (config.scopeType === GraceScopeType.SITE) {
-    if (!config.siteId || config.guardId || config.guardGroupId) {
-      return next(new Error("Site scope must have only siteId populated."));
+    if (!config.siteManagmentId || config.guardId || config.guardGroupId) {
+      return next(new Error("Site scope must have only siteManagmentId populated."));
     }
   } else if (config.scopeType === GraceScopeType.GROUP) {
-    if (!config.guardGroupId || config.guardId || config.siteId) {
+    if (!config.guardGroupId || config.guardId || config.siteManagmentId) {
       return next(new Error("Group scope must have only guardGroupId populated."));
     }
   } else if (config.scopeType === GraceScopeType.GUARD) {
-    if (!config.guardId || config.guardGroupId || config.siteId) {
+    if (!config.guardId || config.guardGroupId || config.siteManagmentId) {
       return next(new Error("Guard scope must have only guardId populated."));
     }
   }
@@ -109,7 +109,7 @@ attendanceGraceConfigSchema.index(
 );
 
 attendanceGraceConfigSchema.index(
-  { companyId: 1, siteId: 1 },
+  { companyId: 1, siteManagmentId: 1 },
   { unique: true, partialFilterExpression: { isDeleted: false, scopeType: GraceScopeType.SITE } }
 );
 
@@ -127,3 +127,28 @@ export const AttendanceGraceConfig = model<IAttendanceGraceConfig>(
   AppStatic.modelConstants.AttendanceGraceConfigModel,
   attendanceGraceConfigSchema
 );
+
+let siteFieldMigration: Promise<void> | null = null;
+
+/** Copy stored siteId onto siteManagmentId once, then drop the old field and index. */
+export function ensureGraceConfigSiteManagmentField(): Promise<void> {
+  if (!siteFieldMigration) {
+    siteFieldMigration = (async () => {
+      await AttendanceGraceConfig.collection.updateMany({ siteId: { $exists: true } }, [
+        { $set: { siteManagmentId: { $ifNull: ["$siteManagmentId", "$siteId"] } } },
+        { $unset: "siteId" },
+      ]);
+      const indexes = await AttendanceGraceConfig.collection.indexes();
+      for (const index of indexes) {
+        if (index.name && index.key && Object.prototype.hasOwnProperty.call(index.key, "siteId")) {
+          await AttendanceGraceConfig.collection.dropIndex(index.name);
+        }
+      }
+      await AttendanceGraceConfig.syncIndexes();
+    })().catch((error) => {
+      siteFieldMigration = null;
+      console.error("Grace config siteManagmentId migration failed:", error);
+    });
+  }
+  return siteFieldMigration;
+}

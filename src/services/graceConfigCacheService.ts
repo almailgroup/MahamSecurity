@@ -1,3 +1,4 @@
+import mongoose, { Model, Schema } from "mongoose";
 import redisClient from "../utils/helper/redisHelper";
 
 export interface EffectiveGracePolicy {
@@ -12,38 +13,66 @@ export interface EffectiveGracePolicy {
 
 const CACHE_TTL_SECONDS = 900; // 15 minutes
 
+interface IGraceCacheVersion {
+  companyId: mongoose.Types.ObjectId;
+  version: number;
+}
+
+const graceCacheVersionSchema = new Schema<IGraceCacheVersion>(
+  {
+    companyId: {
+      type: Schema.Types.ObjectId,
+      required: true,
+      unique: true,
+    },
+    version: {
+      type: Number,
+      default: 0,
+    },
+  },
+  { timestamps: true }
+);
+
+const GraceCacheVersion: Model<IGraceCacheVersion> =
+  (mongoose.models.GraceCacheVersion as Model<IGraceCacheVersion> | undefined) ||
+  mongoose.model<IGraceCacheVersion>("GraceCacheVersion", graceCacheVersionSchema);
+
+/** Companies whose cache must not be trusted until the database version bump succeeds. */
+const cacheBypass = new Set<string>();
+
 export async function getCompanyGraceVersion(companyId: string): Promise<string> {
-  try {
-    const versionKey = `grace:ver:${companyId}`;
-    let version = await redisClient.get(versionKey);
-    if (!version) {
-      version = "1";
-      await redisClient.set(versionKey, version);
-    }
-    return version;
-  } catch (error) {
-    console.warn("Redis error getting company grace version:", error);
-    return "1";
+  if (cacheBypass.has(companyId)) {
+    throw new Error("Grace cache bypassed until version bump succeeds");
   }
+  const doc = await GraceCacheVersion.findOne({ companyId }).select("version").lean();
+  return String(doc?.version ?? 0);
 }
 
 export async function invalidateCompanyGraceCache(companyId: string): Promise<void> {
   try {
-    const versionKey = `grace:ver:${companyId}`;
-    await redisClient.incr(versionKey);
+    const updated = await GraceCacheVersion.findOneAndUpdate(
+      { companyId },
+      { $inc: { version: 1 } },
+      { upsert: true, new: true }
+    );
+    if (!updated) {
+      throw new Error("Grace cache version was not updated");
+    }
+    cacheBypass.delete(companyId);
   } catch (error) {
-    console.warn("Redis error invalidating company grace cache:", error);
+    cacheBypass.add(companyId);
+    console.warn("Failed to bump grace cache version; check-in will read the database:", error);
   }
 }
 
 export async function getCachedGraceConfig(
   companyId: string,
   guardId?: string | null,
-  siteId?: string | null
+  siteManagmentId?: string | null
 ): Promise<EffectiveGracePolicy | null> {
   try {
     const version = await getCompanyGraceVersion(companyId);
-    const key = `grace:c:${companyId}:v:${version}:g:${guardId || "all"}:s:${siteId || "all"}`;
+    const key = `grace:c:${companyId}:v:${version}:g:${guardId || "all"}:s:${siteManagmentId || "all"}`;
     const raw = await redisClient.get(key);
     if (!raw) return null;
 
@@ -54,7 +83,7 @@ export async function getCachedGraceConfig(
     }
     return null;
   } catch (error) {
-    console.warn("Redis error getting cached grace config:", error);
+    console.warn("Grace cache read skipped:", error);
     return null;
   }
 }
@@ -62,14 +91,14 @@ export async function getCachedGraceConfig(
 export async function setCachedGraceConfig(
   companyId: string,
   guardId: string | null | undefined,
-  siteId: string | null | undefined,
+  siteManagmentId: string | null | undefined,
   data: EffectiveGracePolicy
 ): Promise<void> {
   try {
     const version = await getCompanyGraceVersion(companyId);
-    const key = `grace:c:${companyId}:v:${version}:g:${guardId || "all"}:s:${siteId || "all"}`;
+    const key = `grace:c:${companyId}:v:${version}:g:${guardId || "all"}:s:${siteManagmentId || "all"}`;
     await redisClient.set(key, JSON.stringify(data), "EX", CACHE_TTL_SECONDS);
   } catch (error) {
-    console.warn("Redis error setting cached grace config:", error);
+    console.warn("Grace cache write skipped:", error);
   }
 }

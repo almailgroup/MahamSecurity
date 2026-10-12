@@ -36,6 +36,7 @@ import { getCompanyAttendanceTimezone } from "./userHelper";
 import {
   loadManualShiftContext,
   parseManualDateTimeInZone,
+  recordManualAttendanceGrace,
   resolveManualCheckOutDateTime,
   validateManualCheckInAgainstShift,
 } from "./manualAttendanceHelper";
@@ -1183,6 +1184,17 @@ export async function applyManualEntryAction(
     attendanceId = attendance._id;
   }
 
+  await recordManualAttendanceGrace({
+    attendance,
+    guardId: input.guardId,
+    companyId: input.companyId,
+    schedulingId: scheduling._id,
+    siteId: scheduling.siteId,
+    shiftWindow,
+    checkIn: checkInDateTime,
+    checkOut: checkOutDateTime,
+  });
+
   await updateDailyAttendanceForCheckIn(
     input.guardId,
     String(scheduling._id),
@@ -1450,6 +1462,17 @@ export async function applyManualAttendanceTimesOnly(
     manualCheckOutBy: input.actorId,
   });
   await attendance.save();
+
+  await recordManualAttendanceGrace({
+    attendance,
+    guardId: input.guardId,
+    companyId: input.companyId,
+    schedulingId: scheduling._id,
+    siteId: scheduling.siteId,
+    shiftWindow,
+    checkIn: checkInDateTime,
+    checkOut: checkOutDateTime,
+  });
 
   await recordAppliedManualAttendanceTimesRequest({
     guardId: input.guardId,

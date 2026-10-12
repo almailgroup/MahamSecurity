@@ -24,6 +24,7 @@ import { Instruction } from "../../models/instructionModel";
 import { updateDailyAttendanceForSchedule, recalculateGrossMinutesIfShiftNotStarted } from "../../utils/helper/dailyAttendanceHelper";
 import moment from "moment-timezone";
 import { sendSchedulingNotification } from "../../utils/helper/notificationHelper";
+import { findScheduleTheGuardOpens } from "../../utils/helper/attendanceGraceHelper";
 import { UserPayload } from "../../utils/interface/user";
 import { Shifting } from "../../models/shiftingModel";
 import { Attendance } from "../../models/attendanceModel";
@@ -1144,28 +1145,28 @@ async function getRunningScheduleDetails(req: Request, res: Response) {
   try {
     const userId = req.user._id;
     const companyId: any = await getCompanyId(req);
-    const companyTimezone = await getCompanyAttendanceTimezone(companyId);
-    const startOfDay = moment.tz(companyTimezone).startOf("day").utc().toDate();
-    const endOfDay = moment.tz(companyTimezone).endOf("day").utc().toDate();
+    const opened = await findScheduleTheGuardOpens({
+      companyId,
+      guardId: String(userId),
+    });
+
+    if (!opened) {
+      return prepareSuccessResponse(
+        StatusCodes.OK,
+        req,
+        res,
+        "scheduling.No_running_schedule",
+        null
+      );
+    }
 
     const pipeline: any[] = [
       {
         $match: {
+          _id: new Types.ObjectId(opened.schedulingId),
           guardId: new Types.ObjectId(userId),
           isDeleted: 0,
           isCancel: 1,
-          $or: [
-            // For multi-day schedules
-            {
-              fromDate: { $lte: endOfDay },
-              toDate: { $gte: startOfDay },
-            },
-            // For single-day schedules
-            {
-              fromDate: startOfDay,
-              toDate: startOfDay,
-            },
-          ],
         },
       },
       // Populate site

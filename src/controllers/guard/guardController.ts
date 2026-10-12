@@ -37,6 +37,7 @@ import {
 } from "../../utils/helper/dailyAttendanceHelper";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { cancelAndDeactivateTasksForUser } from "../../utils/helper/taskHelper";
+import { softDeleteGraceConfigsForOwner } from "../../services/graceConfigService";
 import { Scheduling } from "../../models/schedulingModel";
 import { GuardType } from "../../models/guardTypeModel";
 import { UserPayload } from "../../utils/interface/user";
@@ -1437,6 +1438,12 @@ async function deleteGuard(req: Request, res: Response) {
     }
 
     await assertGuardHasNoPendingRequests(guardId, companyIdFromUser);
+
+    await softDeleteGraceConfigsForOwner({
+      companyId: companyIdFromUser,
+      guardId: guard._id,
+      updatedBy: req.user?._id,
+    });
 
     guard.isDeleted = 1;
 

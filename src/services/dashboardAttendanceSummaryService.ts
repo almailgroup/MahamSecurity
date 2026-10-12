@@ -53,7 +53,8 @@ import {
 } from "../utils/helper/supportTicketHelper";
 import { buildApprovalStatusAggregationStages } from "../utils/helper/attendanceApprovalStatusHelper";
 import { resolveAttendanceZone } from "../utils/helper/attendanceDateHelper";
-import { isLateCheckInAfterShiftStart } from "../utils/helper/attendanceGraceHelper";
+import { isLateCheckIn } from "../utils/helper/attendanceGraceHelper";
+import { DEFAULT_LATE_CHECK_IN_MINUTES } from "../utils/constants/graceConfigConstants";
 import { getCompanyAttendanceTimezone, getCompanyId } from "../utils/helper/userHelper";
 
 /** Site login portal user (userType 6). Keep 8 for older site accounts if any remain. */
@@ -970,14 +971,19 @@ export const buildDashboardAttendanceSummary = async (
     checkIn: { $gte: startOfDay, $lte: endOfDay },
     isDeleted: 0,
   })
-    .select("userId checkIn")
+    .select("userId checkIn gracePolicySnapshot.lateCheckInTime")
     .lean();
 
-  const guardCheckInMap: Record<string, Date> = {};
+  const guardCheckInMap: Record<string, { checkIn: Date; graceMinutes: number }> = {};
   todayAttendances.forEach((a) => {
     const gid = a.userId.toString();
-    if (!guardCheckInMap[gid] || a.checkIn < guardCheckInMap[gid]) {
-      guardCheckInMap[gid] = a.checkIn;
+    const existing = guardCheckInMap[gid];
+    if (!existing || a.checkIn < existing.checkIn) {
+      guardCheckInMap[gid] = {
+        checkIn: a.checkIn,
+        graceMinutes:
+          a.gracePolicySnapshot?.lateCheckInTime ?? DEFAULT_LATE_CHECK_IN_MINUTES,
+      };
     }
   });
 
@@ -1014,8 +1020,8 @@ export const buildDashboardAttendanceSummary = async (
   let notIn = 0;
 
   const recordCheckInTiming = (guardId: string) => {
-    const checkIn = guardCheckInMap[guardId];
-    if (!checkIn) return false;
+    const checkInRecord = guardCheckInMap[guardId];
+    if (!checkInRecord) return false;
 
     const startTimeStr = shiftStartMap[guardShiftMap[guardId]];
     if (startTimeStr) {
@@ -1025,7 +1031,7 @@ export const buildDashboardAttendanceSummary = async (
         .startOf("day")
         .set({ hour: hh, minute: mm, second: 0, millisecond: 0 })
         .toDate();
-      if (isLateCheckInAfterShiftStart(checkIn, shiftStartUtc)) {
+      if (isLateCheckIn(checkInRecord.checkIn, shiftStartUtc, checkInRecord.graceMinutes)) {
         late++;
       } else {
         onTime++;

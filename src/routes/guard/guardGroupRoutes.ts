@@ -15,7 +15,7 @@ const guardGroupRoutesArray: RouteProps[] = [
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
       checkUserPermissionMiddleware(
-        { [UserType.COMPANY_ROLE]: ["guard_list", "common_setting_view"] },
+        { [UserType.COMPANY_ROLE]: ["guard_list", "grace_setting_view"] },
         true
       ),
     ],
@@ -27,7 +27,7 @@ const guardGroupRoutesArray: RouteProps[] = [
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
       checkUserPermissionMiddleware(
-        { [UserType.COMPANY_ROLE]: ["guard_list", "common_setting_view"] },
+        { [UserType.COMPANY_ROLE]: ["guard_list", "grace_setting_view"] },
         true
       ),
     ],
@@ -40,7 +40,7 @@ const guardGroupRoutesArray: RouteProps[] = [
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
       checkUserPermissionMiddleware({
-        [UserType.COMPANY_ROLE]: ["common_setting_update"],
+        [UserType.COMPANY_ROLE]: ["grace_setting_update"],
       }),
     ],
   },
@@ -51,7 +51,7 @@ const guardGroupRoutesArray: RouteProps[] = [
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
       checkUserPermissionMiddleware(
-        { [UserType.COMPANY_ROLE]: ["guard_list", "common_setting_view"] },
+        { [UserType.COMPANY_ROLE]: ["guard_list", "grace_setting_view"] },
         true
       ),
     ],
@@ -64,7 +64,7 @@ const guardGroupRoutesArray: RouteProps[] = [
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
       checkUserPermissionMiddleware({
-        [UserType.COMPANY_ROLE]: ["common_setting_update"],
+        [UserType.COMPANY_ROLE]: ["grace_setting_update"],
       }),
     ],
   },
@@ -75,7 +75,7 @@ const guardGroupRoutesArray: RouteProps[] = [
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
       checkUserPermissionMiddleware({
-        [UserType.COMPANY_ROLE]: ["common_setting_update"],
+        [UserType.COMPANY_ROLE]: ["grace_setting_update"],
       }),
     ],
   },
@@ -87,7 +87,7 @@ const guardGroupRoutesArray: RouteProps[] = [
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
       checkUserPermissionMiddleware({
-        [UserType.COMPANY_ROLE]: ["common_setting_update"],
+        [UserType.COMPANY_ROLE]: ["grace_setting_update"],
       }),
     ],
   },
@@ -99,7 +99,7 @@ const guardGroupRoutesArray: RouteProps[] = [
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
       checkUserPermissionMiddleware({
-        [UserType.COMPANY_ROLE]: ["common_setting_update"],
+        [UserType.COMPANY_ROLE]: ["grace_setting_update"],
       }),
     ],
   },
@@ -110,7 +110,7 @@ const guardGroupRoutesArray: RouteProps[] = [
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
       checkUserPermissionMiddleware({
-        [UserType.COMPANY_ROLE]: ["common_setting_update"],
+        [UserType.COMPANY_ROLE]: ["grace_setting_update"],
       }),
     ],
   },
