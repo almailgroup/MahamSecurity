@@ -1,0 +1,262 @@
+"use client";
+
+import { useMemo } from "react";
+import { useMutation } from "react-query";
+import { FormikProvider, useFormik } from "formik";
+import { toast } from "react-toastify";
+import { Loader } from "lucide-react";
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogFooter,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
+import { createGraceConfig, updateGraceConfig } from "@/actions/graceConfigAction";
+import { createZodValidator, handleApiError } from "@/lib/validation";
+import { graceConfigValidationSchema } from "@/validation/validations";
+import { graceText, GraceTranslate } from "./graceText";
+import { useServerSearchOptions } from "./useServerSearchOptions";
+
+interface Props {
+    isOpen: boolean;
+    onClose: () => void;
+    onSuccess: () => void;
+    scopeType: "COMPANY" | "SITE" | "GROUP" | "GUARD";
+    targetItem?: {
+        id: string;
+        name?: string;
+        lateCheckInTime?: number;
+        earlyCheckOutTime?: number;
+        configId?: string;
+    } | null;
+    t?: GraceTranslate;
+}
+
+const AddEditGraceModal = ({
+    isOpen,
+    onClose,
+    onSuccess,
+    scopeType,
+    targetItem,
+    t,
+}: Props) => {
+    const text = (key: string, fallback: string, options?: Record<string, unknown>) =>
+        graceText(t, key, fallback, options);
+    const requireTarget = scopeType !== "COMPANY" && !targetItem?.id;
+    const searchKind = !isOpen || !requireTarget
+        ? null
+        : scopeType === "SITE"
+            ? "site"
+            : scopeType === "GROUP"
+                ? "group"
+                : "guard";
+    const targetSearch = useServerSearchOptions(searchKind as "site" | "group" | "guard" | null);
+    const validationSchema = useMemo(
+        () => graceConfigValidationSchema(requireTarget, t),
+        [requireTarget, t]
+    );
+
+    const { mutateAsync: saveGraceConfig, isLoading } = useMutation(
+        async (values: { selectedTargetId?: string; lateCheckInTime: number; earlyCheckOutTime: number }) => {
+            if (targetItem?.configId) {
+                return updateGraceConfig(targetItem.configId, {
+                    lateCheckInTime: values.lateCheckInTime,
+                    earlyCheckOutTime: values.earlyCheckOutTime,
+                });
+            }
+
+            const payload: {
+                scopeType: Props["scopeType"];
+                lateCheckInTime: number;
+                earlyCheckOutTime: number;
+                siteId?: string;
+                guardGroupId?: string;
+                guardId?: string;
+            } = {
+                scopeType,
+                lateCheckInTime: values.lateCheckInTime,
+                earlyCheckOutTime: values.earlyCheckOutTime,
+            };
+            const targetId = targetItem?.id || values.selectedTargetId;
+            if (scopeType === "SITE") payload.siteId = targetId;
+            if (scopeType === "GROUP") payload.guardGroupId = targetId;
+            if (scopeType === "GUARD") payload.guardId = targetId;
+            return createGraceConfig(payload);
+        }
+    );
+
+    const formik = useFormik({
+        enableReinitialize: true,
+        initialValues: {
+            selectedTargetId: isOpen ? targetItem?.id || "" : "",
+            lateCheckInTime: isOpen ? String(targetItem?.lateCheckInTime ?? 15) : "15",
+            earlyCheckOutTime: isOpen ? String(targetItem?.earlyCheckOutTime ?? 15) : "15",
+        },
+        validate: createZodValidator(validationSchema),
+        onSubmit: async (values) => {
+            const response = await saveGraceConfig({
+                selectedTargetId: values.selectedTargetId,
+                lateCheckInTime: Number(values.lateCheckInTime),
+                earlyCheckOutTime: Number(values.earlyCheckOutTime),
+            });
+
+            if (response?.status === 2 || response?.error) {
+                handleApiError(response);
+                return;
+            }
+
+            toast.success(
+                targetItem?.configId
+                    ? text("grace_updated", "Grace configuration updated successfully.")
+                    : text("grace_created", "Grace configuration created successfully.")
+            );
+            onSuccess();
+            onClose();
+        },
+    });
+
+    const getScopeTitle = () => {
+        switch (scopeType) {
+            case "COMPANY":
+                return text("company_policy_title", "Company Default Grace Policy");
+            case "SITE":
+                return targetItem?.name
+                    ? text("site_override_named", "Site Override: {{name}}", { name: targetItem.name })
+                    : text("add_site_grace_title", "Add Site Grace Override");
+            case "GROUP":
+                return targetItem?.name
+                    ? text("group_override_named", "Group Override: {{name}}", { name: targetItem.name })
+                    : text("add_group_override", "Add Guard Group Grace Override");
+            case "GUARD":
+                return targetItem?.name
+                    ? text("guard_override_named", "Guard Override: {{name}}", { name: targetItem.name })
+                    : text("add_guard_grace_title", "Add Guard Grace Override");
+        }
+    };
+
+    const targetLabel =
+        scopeType === "SITE"
+            ? text("site", "Site")
+            : scopeType === "GROUP"
+                ? text("group", "Group")
+                : text("guard", "Guard");
+
+    return (
+        <Dialog
+            open={isOpen}
+            onOpenChange={(open) => {
+                if (!open) onClose();
+            }}
+        >
+            <DialogContent className="max-w-md">
+                <DialogHeader>
+                    <DialogTitle>{getScopeTitle()}</DialogTitle>
+                </DialogHeader>
+
+                <FormikProvider value={formik}>
+                    <form onSubmit={formik.handleSubmit}>
+                        <div className="space-y-4 overflow-visible px-6 py-4">
+                            {requireTarget && (
+                                <div className="space-y-1">
+                                    <Label className="text-sm font-medium text-foreground">
+                                        {text("select_target_label", "Select {{target}}", { target: targetLabel })}
+                                    </Label>
+                                    <GuardSearchSelect
+                                        guards={targetSearch.options}
+                                        value={formik.values.selectedTargetId}
+                                        onChange={(value) => formik.setFieldValue("selectedTargetId", value)}
+                                        placeholder={text("choose_target", "Choose {{target}}...", { target: targetLabel.toLowerCase() })}
+                                        searchPlaceholder={text("search_target", "Search {{target}}", { target: targetLabel.toLowerCase() })}
+                                        noResultsText={text("no_target", "No {{target}} found", { target: targetLabel.toLowerCase() })}
+                                        containerClassName="w-full"
+                                        triggerClassName="w-full"
+                                        remote
+                                        isLoading={targetSearch.isLoading && targetSearch.options.length === 0}
+                                        onSearchChange={targetSearch.onSearchChange}
+                                        onListEnd={targetSearch.onListEnd}
+                                    />
+                                    {formik.touched.selectedTargetId && formik.errors.selectedTargetId && (
+                                        <p className="text-sm text-red-600">{formik.errors.selectedTargetId}</p>
+                                    )}
+                                </div>
+                            )}
+
+                            <div className="space-y-1">
+                                <Label className="text-sm font-medium text-foreground">
+                                    {text("late_field", "Late Check-In Grace (Minutes)")}
+                                </Label>
+                                <Input
+                                    type="number"
+                                    min={0}
+                                    max={240}
+                                    name="lateCheckInTime"
+                                    value={formik.values.lateCheckInTime}
+                                    onChange={formik.handleChange}
+                                    onBlur={formik.handleBlur}
+                                    placeholder={text("minutes_example", "e.g. 15")}
+                                />
+                                {formik.touched.lateCheckInTime && formik.errors.lateCheckInTime ? (
+                                    <p className="text-sm text-red-600">{formik.errors.lateCheckInTime}</p>
+                                ) : (
+                                    <p className="text-xs text-muted-foreground">
+                                        {text(
+                                            "late_help",
+                                            "Guards checking in within this period after shift start will not be marked late (0–240 mins)."
+                                        )}
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="space-y-1">
+                                <Label className="text-sm font-medium text-foreground">
+                                    {text("early_field", "Early Check-Out Grace (Minutes)")}
+                                </Label>
+                                <Input
+                                    type="number"
+                                    min={0}
+                                    max={240}
+                                    name="earlyCheckOutTime"
+                                    value={formik.values.earlyCheckOutTime}
+                                    onChange={formik.handleChange}
+                                    onBlur={formik.handleBlur}
+                                    placeholder={text("minutes_example", "e.g. 15")}
+                                />
+                                {formik.touched.earlyCheckOutTime && formik.errors.earlyCheckOutTime ? (
+                                    <p className="text-sm text-red-600">{formik.errors.earlyCheckOutTime}</p>
+                                ) : (
+                                    <p className="text-xs text-muted-foreground">
+                                        {text(
+                                            "early_help",
+                                            "Guards checking out within this period before scheduled shift end will not trigger an early departure warning (0–240 mins)."
+                                        )}
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
+                                {text("cancel", "Cancel")}
+                            </Button>
+                            <Button type="submit" disabled={isLoading || formik.isSubmitting}>
+                                {isLoading || formik.isSubmitting ? (
+                                    <>
+                                        <Loader className="me-2 h-4 w-4 animate-spin" /> {text("saving", "Saving...")}
+                                    </>
+                                ) : (
+                                    text("save_configuration", "Save Configuration")
+                                )}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </FormikProvider>
+            </DialogContent>
+        </Dialog>
+    );
+};
+
+export default AddEditGraceModal;

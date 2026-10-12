@@ -252,9 +252,7 @@ export async function getAttandanceSettingV2() {
 
 export interface CreateAttendanceSettingsPayload {
     type: number;
-    lateCheckInTime?: number;
     earlyCheckInTime?: number;
-    earlyCheckOutTime?: number;
     autoCheckoutAfterShiftMinutes?: number;
     profileUpdateThreshold?: number;
     supportTicketReminderInterval?: number;

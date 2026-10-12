@@ -328,5 +328,11 @@
     "notes_min": "नोट्स कम से कम 2 अक्षर लंबे होने चाहिए",
     "notes_max": "नोट्स अधिकतम 255 अक्षर लंबे होने चाहिए",
     "sub_tasks": "उप कार्य"
+  },
+  "general_module": {
+    "grace_configuration": "उपस्थिति छूट सेटिंग्स",
+    "account_setting": "खाता सेटिंग्स",
+    "no_site_assigned": "कोई साइट आवंटित नहीं",
+    "submitting": "जमा किया जा रहा है..."
   }
 }

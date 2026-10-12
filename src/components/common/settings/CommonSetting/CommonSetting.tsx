@@ -38,9 +38,7 @@ const normalizeAttendanceSettingsPayload = (
     return {
         ...values,
         type: toNumber(values.type, 1) as number,
-        lateCheckInTime: toNumber(values.lateCheckInTime),
         earlyCheckInTime: toNumber(values.earlyCheckInTime, DEFAULT_EARLY_CHECK_IN_MINUTES),
-        earlyCheckOutTime: toNumber(values.earlyCheckOutTime),
         autoCheckoutAfterShiftMinutes: toNumber(
             values.autoCheckoutAfterShiftMinutes,
             DEFAULT_AUTO_CHECKOUT_AFTER_SHIFT_MINUTES
@@ -123,9 +121,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
         enableReinitialize: true,
         initialValues: {
             type: attendanceSettingData?.[0]?.type ?? 1,
-            lateCheckInTime: attendanceSettingData?.[0]?.lateCheckInTime ?? "",
             earlyCheckInTime: attendanceSettingData?.[0]?.earlyCheckInTime ?? DEFAULT_EARLY_CHECK_IN_MINUTES,
-            earlyCheckOutTime: attendanceSettingData?.[0]?.earlyCheckOutTime ?? "",
             autoCheckoutAfterShiftMinutes:
                 attendanceSettingData?.[0]?.autoCheckoutAfterShiftMinutes ?? DEFAULT_AUTO_CHECKOUT_AFTER_SHIFT_MINUTES,
             profileUpdateThreshold: attendanceSettingData?.[0]?.profileUpdateThreshold ?? "",
@@ -204,29 +200,6 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                             <FormikProvider value={formik}>
                                 <form onSubmit={handleSubmit} className="">
                                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 [&>div]:min-w-0 [&>div>p]:cursor-pointer [&>div>p]:truncate">
-                                        <div className="xl:col-start-1">
-                                            <label htmlFor="lateCheckInTime" className="block text-md font-medium mb-2">
-                                                {t("common_setting.late_checkin_time")}
-                                            </label>
-                                            <Input
-                                                id="lateCheckInTime"
-                                                type="text"
-                                                inputMode="numeric"
-                                                pattern="\d*"
-                                                maxLength={3}
-                                                placeholder={t("common_setting.enter_late_checkin_time")}
-                                                {...getFieldProps("lateCheckInTime")}
-                                                onChange={(e) => {
-                                                    const value = e.target.value;
-                                                    if (/^\d*$/.test(value)) {
-                                                        setFieldValue("lateCheckInTime", value === "" ? "" : parseInt(value));
-                                                    }
-                                                }}
-                                            />
-                                            <p className="text-xs text-gray-500 mt-1" title={t("common_setting.late_checkin_note")}>{t("common_setting.late_checkin_note")}</p>
-                                            <ErrorMessage name="lateCheckInTime" component="span" className="text-red-600 text-sm block mt-1" />
-                                        </div>
-                                        {/* Early check-in allowance — hidden for now */}
                                         <div>
                                             <label htmlFor="earlyCheckInTime" className="block text-md font-medium mb-2">
                                                 {t("common_setting.early_checkin_time")}
@@ -248,29 +221,6 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                             />
                                             <p className="text-xs text-gray-500 mt-1" title={t("common_setting.early_checkin_note")}>{t("common_setting.early_checkin_note")}</p>
                                             <ErrorMessage name="earlyCheckInTime" component="span" className="text-red-600 text-sm block mt-1" />
-                                        </div>
-
-                                        <div>
-                                            <label htmlFor="earlyCheckOutTime" className="block text-md font-medium mb-2">
-                                                {t("common_setting.early_checkout_time")}
-                                            </label>
-                                            <Input
-                                                id="earlyCheckOutTime"
-                                                type="text"
-                                                inputMode="numeric"
-                                                pattern="\d*"
-                                                maxLength={3}
-                                                placeholder={t("common_setting.enter_early_checkout_time")}
-                                                {...getFieldProps("earlyCheckOutTime")}
-                                                onChange={(e) => {
-                                                    const value = e.target.value;
-                                                    if (/^\d*$/.test(value)) {
-                                                        setFieldValue("earlyCheckOutTime", value === "" ? "" : parseInt(value));
-                                                    }
-                                                }}
-                                            />
-                                            <p className="text-xs text-gray-500 mt-1" title={t("common_setting.early_checkout_note")}>{t("common_setting.early_checkout_note")}</p>
-                                            <ErrorMessage name="earlyCheckOutTime" component="span" className="text-red-600 text-sm block mt-1" />
                                         </div>
                                         {/* Auto check-out after shift — hidden for now
                                         <div>

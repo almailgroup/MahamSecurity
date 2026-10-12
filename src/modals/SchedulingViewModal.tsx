@@ -63,12 +63,17 @@ const SchedulingViewModal: FC<Props> = ({ open, close, editData, t }) => {
                      <div className="w-1/2">{editData?.shift?.shiftName ?? "-"}</div>
                   </div>
 
-                  <div className="flex">
-                     <div className="text-sm font-medium w-1/2 text-muted">{t("scheduling.instructions")}</div>
-                     <div className="w-1/2">
-                        {editData?.instructions?.length
-                           ? editData.instructions.map((item: any) => item?.title).join(", ")
-                           : "-"}
+                  <div className="flex min-w-0">
+                     <div className="text-sm font-medium w-1/2 shrink-0 pe-2 text-muted">{t("scheduling.instructions")}</div>
+                     <div className="w-1/2 min-w-0">
+                        <TableTruncatedCell
+                           value={
+                              editData?.instructions?.length
+                                 ? editData.instructions.map((item: any) => item?.title).join(", ")
+                                 : undefined
+                           }
+                           fallback="-"
+                        />
                      </div>
                   </div>
 

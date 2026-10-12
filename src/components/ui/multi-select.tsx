@@ -108,14 +108,14 @@ export function MultiSelect({
                {selectedOptions.map((option) => (
                   <div
                      key={option._id}
-                     className="inline-flex items-center gap-1 bg-primary/20 text-primary px-2 py-1 rounded-md text-xs font-medium"
+                     className="inline-flex items-center gap-1 bg-primary/20 text-primary px-2 py-1 rounded-md text-xs font-medium max-w-[200px]"
                   >
-                     <span>{option.title}</span>
+                     <span className="truncate" title={option.title}>{option.title}</span>
                      <Button
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="h-4 w-4 p-0 hover:bg-primary hover:text-white"
+                        className="h-4 w-4 p-0 hover:bg-primary hover:text-white shrink-0"
                         onClick={(e) => {
                            e.stopPropagation();
                            handleRemove(option._id);
@@ -135,7 +135,7 @@ export function MultiSelect({
                   onChange={(e) => setSearchTerm(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder={value.length === 0 ? placeholder : ""}
-                  className="flex-1 min-w-[120px] bg-transparent border-none outline-none text-sm placeholder:text-muted-foreground"
+                  className="flex-1 min-w-0 bg-transparent border-none outline-none text-sm placeholder:text-muted-foreground"
                   disabled={disabled}
                   onFocus={() => setIsOpen(true)}
                />

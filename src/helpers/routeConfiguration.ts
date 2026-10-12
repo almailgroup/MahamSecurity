@@ -472,6 +472,11 @@ export const routeArray = [
       userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
+      routeName: "/settings/grace-configuration",
+      permissionName: [{ company: ["common_setting_view"] }],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
+   },
+   {
       routeName: "/sos",
       permissionName: [{ admin: ["admin_sos_list"] }, { company: ["sos_list"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT],

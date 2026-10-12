@@ -22,8 +22,12 @@ type GuardSearchSelectProps = {
     disabled?: boolean;
     extraOption?: GuardOption | null;
     triggerClassName?: string;
+    containerClassName?: string;
     /** When selected._id equals this value the clear (×) button is hidden */
     clearSentinelId?: string;
+    remote?: boolean;
+    onSearchChange?: (value: string) => void;
+    onListEnd?: () => void;
 };
 
 export const GuardSearchSelect = ({
@@ -37,10 +41,15 @@ export const GuardSearchSelect = ({
     disabled = false,
     extraOption = null,
     triggerClassName = "",
+    containerClassName = "w-fit",
     clearSentinelId,
+    remote = false,
+    onSearchChange,
+    onListEnd,
 }: GuardSearchSelectProps) => {
     const [isOpen, setIsOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
+    const [remembered, setRemembered] = useState<GuardOption | null>(null);
     const containerRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
 
@@ -54,16 +63,29 @@ export const GuardSearchSelect = ({
         return Array.from(map.values());
     }, [guards, extraOption]);
 
-    const selected = allOptions.find((g) => g._id === value);
+    const selectedFromList = allOptions.find((g) => g._id === value);
+    const selected =
+        selectedFromList || (remembered && remembered._id === value ? remembered : undefined);
 
-    const filteredOptions = allOptions.filter((guard) => {
-        const term = searchTerm.trim().toLowerCase();
-        if (!term) return true;
-        return (
-            guard.name.toLowerCase().includes(term) ||
-            (guard.email?.toLowerCase().includes(term) ?? false)
-        );
-    });
+    const filteredOptions = remote
+        ? allOptions
+        : allOptions.filter((guard) => {
+              const term = searchTerm.trim().toLowerCase();
+              if (!term) return true;
+              return (
+                  guard.name.toLowerCase().includes(term) ||
+                  (guard.email?.toLowerCase().includes(term) ?? false)
+              );
+          });
+
+    const onSearchChangeRef = useRef(onSearchChange);
+    onSearchChangeRef.current = onSearchChange;
+
+    useEffect(() => {
+        if (!onSearchChangeRef.current) return;
+        const timer = setTimeout(() => onSearchChangeRef.current?.(searchTerm), 300);
+        return () => clearTimeout(timer);
+    }, [searchTerm]);
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -78,13 +100,15 @@ export const GuardSearchSelect = ({
     }, []);
 
     const handleSelect = (guardId: string) => {
+        const option = allOptions.find((guard) => guard._id === guardId) || null;
+        setRemembered(option);
         onChange(guardId);
         setIsOpen(false);
         setSearchTerm("");
     };
 
     return (
-        <div className="relative w-fit min-w-0 max-w-full" ref={containerRef}>
+        <div className={cn("relative min-w-0 max-w-full", isOpen && "z-30", containerClassName)} ref={containerRef}>
             <div
                 className={cn(
                     "flex h-10 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-2 text-sm cursor-text overflow-hidden",
@@ -93,47 +117,51 @@ export const GuardSearchSelect = ({
                     triggerClassName
                 )}
                 onClick={() => {
-                    if (!disabled && !isLoading) {
-                        if (isOpen) {
-                            setIsOpen(false);
-                            setSearchTerm("");
-                        } else {
-                            setIsOpen(true);
-                            setTimeout(() => inputRef.current?.focus(), 0);
-                        }
-                    }
+                    if (disabled || isLoading) return;
+                    setIsOpen((open) => {
+                        const next = !open;
+                        if (next) setTimeout(() => inputRef.current?.focus(), 0);
+                        else setSearchTerm("");
+                        return next;
+                    });
                 }}
             >
-                {selected && !isOpen ? (
+                {selected ? (
                     <span className="flex-1 min-w-0 truncate text-md" title={selected.name}>
                         {selected.name}
                     </span>
-                ) : !isOpen ? (
+                ) : (
                     <span className="flex-1 min-w-0 truncate text-sm text-muted-foreground">
                         {isLoading ? "..." : placeholder}
                     </span>
-                ) : (
-                    <input
-                        ref={inputRef}
-                        type="text"
-                        value={searchTerm}
-                        onChange={(e) => {
-                            setSearchTerm(e.target.value);
-                            setIsOpen(true);
-                        }}
-                        onFocus={() => setIsOpen(true)}
-                        placeholder={searchPlaceholder}
-                        className="flex-1 min-w-0 bg-transparent border-none outline-none text-sm placeholder:text-muted-foreground"
-                        disabled={disabled || isLoading}
-                        aria-label={placeholder}
-                    />
                 )}
                 <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-180")} />
             </div>
 
             {isOpen && !disabled && !isLoading && (
-                <div className="absolute z-50 left-0 top-full mt-1 w-max min-w-full max-w-[min(90vw,22rem)] overflow-hidden rounded-md border border-border bg-card shadow-lg">
-                    <div className="max-h-60 overflow-y-auto overflow-x-hidden p-1 min-w-0">
+                <div className="absolute z-50 left-0 top-full mt-1 w-full min-w-full overflow-hidden rounded-md border border-border bg-card shadow-lg">
+                    <div className="border-b border-border p-2">
+                        <input
+                            ref={inputRef}
+                            type="text"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            onClick={(e) => e.stopPropagation()}
+                            placeholder={searchPlaceholder}
+                            className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-input"
+                            aria-label={searchPlaceholder}
+                        />
+                    </div>
+                    <div
+                        className="max-h-60 overflow-y-auto overflow-x-hidden p-1 min-w-0"
+                        onScroll={(event) => {
+                            if (!onListEnd) return;
+                            const element = event.currentTarget;
+                            if (element.scrollHeight - element.clientHeight - element.scrollTop < 40) {
+                                onListEnd();
+                            }
+                        }}
+                    >
                         {filteredOptions.length > 0 ? (
                             filteredOptions.map((guard) => (
                                 <button

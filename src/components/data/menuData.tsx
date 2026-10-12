@@ -1691,6 +1691,17 @@ export function useMenuList(pathname: string): Group[] {
                     },
                   ]
                   : []),
+                ...([UserType.COMPANY].includes(adminData.userType) ||
+                  ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
+                    permissions.includes("common_setting_view"))
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/settings/grace-configuration`,
+                      label: t("general_module.grace_configuration") || "Attendance Grace Settings",
+                      active: pathname.includes("/settings/grace-configuration"),
+                    },
+                  ]
+                  : []),
               ],
             },
           ],
