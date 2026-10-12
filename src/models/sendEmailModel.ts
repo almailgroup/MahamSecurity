@@ -20,7 +20,7 @@ export interface ISendEmail {
   contents: Record<string, SendEmailLocalizedContent>;
   attachments?: SendEmailAttachment[];
   recipientIds?: mongoose.Types.ObjectId[];
-  targetType?: "company" | "site" | "guard";
+  targetType?: "company" | "site_management" | "site_supervisor" | "guard";
   targetOwner?: boolean;
   selectedTargets?: { id: string; name: string }[];
   sentCount?: number;
@@ -82,7 +82,7 @@ const sendEmailSchema = new Schema<ISendEmail>(
     ],
     targetType: {
       type: String,
-      enum: ["company", "site", "guard"],
+      enum: ["company", "site_management", "site_supervisor", "guard"],
     },
     targetOwner: {
       type: Boolean,

@@ -1656,6 +1656,9 @@ async function exportSupportTickets(req: Request, res: Response) {
             "ticket.export.total_records": "Total records: {{count}}",
             "ticket.export.id": "ID",
             "ticket.export.user_name": "User Name",
+            "ticket.export.employee_name": "Employee Name",
+            "ticket.export.site_management": "Site Management",
+            "ticket.export.site_supervisor": "Site Supervisor",
             "ticket.export.subject": "Subject",
             "ticket.export.ticket_no": "Ticket No",
             "ticket.export.status": "Status",
@@ -1703,6 +1706,19 @@ async function exportSupportTickets(req: Request, res: Response) {
             createdAt: formatDateTime(item?.createdAt),
         }));
 
+        const filterUserTypes = String(req.query.userType || "")
+            .split(",")
+            .map((type) => Number(type.trim()))
+            .filter((type) => !Number.isNaN(type));
+        const userNameHeaderKey =
+            filterUserTypes.length === 1 && filterUserTypes[0] === UserType.SITE_MANAGEMENT
+                ? "ticket.export.site_management"
+                : filterUserTypes.length === 1 && filterUserTypes[0] === UserType.SITE_SUPERVISOR
+                  ? "ticket.export.site_supervisor"
+                  : filterUserTypes.length === 1 && filterUserTypes[0] === UserType.GUARD
+                    ? "ticket.export.employee_name"
+                    : "ticket.export.user_name";
+
         const owner = await User.findById(
             req.user.userType === UserType.SITE_SUPERVISOR ? req.user._id : companyId
         )
@@ -1730,7 +1746,7 @@ async function exportSupportTickets(req: Request, res: Response) {
                 count: localizeExportDigits(rows.length, lng),
             }),
             id: translate("ticket.export.id"),
-            userName: translate("ticket.export.user_name"),
+            userName: translate(userNameHeaderKey),
             subject: translate("ticket.export.subject"),
             ticketNo: translate("ticket.export.ticket_no"),
             assignedTo: translate("ticket.export.assigned_to"),
