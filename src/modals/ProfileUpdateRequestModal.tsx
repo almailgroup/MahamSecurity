@@ -257,7 +257,7 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
                 {t("site.site_supervisor") || t("profile_request.site_supervisor") || "Site Supervisor"}
               </span>
               <TableTruncatedCell
-                value={editData?.siteId?.name}
+                value={editData?.siteManagementId?.name}
                 fallback={t("general_module.na")}
                 className="text-base font-semibold text-foreground"
               />

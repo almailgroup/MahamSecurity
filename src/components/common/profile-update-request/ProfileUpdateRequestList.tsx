@@ -164,19 +164,22 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
         ),
       },
       ...(showSiteFilter ? [{
-        accessorKey: "siteId.name",
+        accessorKey: "siteManagementId.name",
         header: tr("profile_request.site_supervisor", tr("site.site_supervisor", "Site Supervisor")),
-        cell: ({ row }: any) => (
-          <EntityDetailLink
-            kind="site"
-            name={row.original.siteId?.name}
-            entityId={resolveEntityId(row.original.siteId)}
-            lng={lng}
-            webUser={webUser}
-            companyId={resolveCompanyIdForDetailLink(adminData, row.original.companyId)}
-            fallback={t("general_module.na")}
-          />
-        ),
+        cell: ({ row }: any) => {
+          const siteRef = row.original.siteManagementId;
+          return (
+            <EntityDetailLink
+              kind="site"
+              name={siteRef?.name}
+              entityId={resolveEntityId(siteRef)}
+              lng={lng}
+              webUser={webUser}
+              companyId={resolveCompanyIdForDetailLink(adminData, row.original.companyId)}
+              fallback={t("general_module.na")}
+            />
+          );
+        },
       }] : []),
       {
         accessorKey: "siteStatus",

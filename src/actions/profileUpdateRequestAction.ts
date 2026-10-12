@@ -32,7 +32,7 @@ export interface ProfileUpdateRequestPayload {
     _id: string;
     guardId: UserRef;
     companyId: UserRef;
-    siteId: UserRef;
+    siteManagementId: UserRef;
     name?: FieldChange<string>;
     email?: FieldChange<string>;
     mobile?: FieldChange<string>;
