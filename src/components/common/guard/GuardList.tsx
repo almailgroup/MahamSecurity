@@ -180,7 +180,8 @@ const GuardList = ({
     const isSelfieReminderEnabledForGuard = useCallback(
         (guard: Guard) => {
             if (!selfieReminderSettings) return false;
-            const siteId = (guard as any).guard?.siteId || (guard as any).siteDetails?._id;
+            const siteId =
+                (guard as any).guard?.siteManagementId || (guard as any).siteDetails?._id;
             if (siteId) {
                 const siteOverride = selfieReminderSettings.siteOverrides?.find(
                     (o) => String(o.siteId) === String(siteId)

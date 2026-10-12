@@ -332,7 +332,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
       if (siteManuallyChangedRef.current) return;
       if (lastAutoFilledGuardIdRef.current === values.guardId) return;
 
-      const siteId = selectedGuardData?.guard?.siteId ?? "";
+      const siteId = selectedGuardData?.guard?.siteManagementId ?? "";
 
       if (siteId) {
          setFieldValue("siteId", siteId);

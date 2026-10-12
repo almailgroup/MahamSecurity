@@ -347,7 +347,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             presentAddressCity: "",
             weekOffDays: [],
             // weekoffDateKeys: [],
-            siteId: "",
+            siteManagementId: "",
             leavePolicyId: "",
             assetReturnEnabled: Boolean(attendanceSetting?.guardAssetReturnEnabled),
             isPresentSameAsPermanent: false,
@@ -426,7 +426,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     isPresentSameAsPermanent: values.isPresentSameAsPermanent ?? false,
                     nationality: values.nationality.trim(),
                     civilId: values.civilId?.trim() || null,
-                    siteId: values.siteId?.trim() || null,
+                    siteManagementId: values.siteManagementId?.trim() || null,
                     leavePolicyId: values.leavePolicyId?.trim() || null,
                     assetReturnEnabled: Boolean(values.assetReturnEnabled),
                     height: values.height?.trim() || undefined,
@@ -1280,16 +1280,16 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         today={todayInCompanyTz}
                                     />
                                     {showSiteSelect && (
-                                        <div className="w-full space-y-0" data-guard-field="siteId">
-                                            <label htmlFor="siteId" className={GUARD_PAIRED_FIELD_LABEL_CLASS}>
+                                        <div className="w-full space-y-0" data-guard-field="siteManagementId">
+                                            <label htmlFor="siteManagementId" className={GUARD_PAIRED_FIELD_LABEL_CLASS}>
                                                 {t("guard_module.select_site")}
                                                 <span className="text-red-600">*</span>
                                             </label>
                                             <Select
-                                                value={values.siteId || ""}
+                                                value={values.siteManagementId || ""}
                                                 onValueChange={(value) => {
                                                     handleGuardFieldValueChange({
-                                                        field: "siteId",
+                                                        field: "siteManagementId",
                                                         value,
                                                         setFieldValue,
                                                         setFieldError,
@@ -1305,7 +1305,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                                 <SelectTrigger
                                                     className={cn(
                                                         "input-class h-10 text-md w-full",
-                                                        getFieldErrorClass("siteId")
+                                                        getFieldErrorClass("siteManagementId")
                                                     )}
                                                 >
                                                     <SelectValue
@@ -1323,7 +1323,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                                 </SelectContent>
                                             </Select>
                                             <ErrorMessage
-                                                name="siteId"
+                                                name="siteManagementId"
                                                 component="span"
                                                 className="text-red-600 text-sm"
                                             />

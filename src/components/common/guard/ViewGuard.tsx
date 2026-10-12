@@ -476,7 +476,7 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                             label={t("guard_module.select_site")}
                                                             value={
                                                                 guardData?.siteDetails?.name ||
-                                                                guardData?.guard?.siteId
+                                                                guardData?.guard?.siteManagementId
                                                             }
                                                             truncate
                                                             actionButton={

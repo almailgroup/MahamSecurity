@@ -687,7 +687,7 @@ export interface AddGuardPayload {
     } | null;
     qualification?: string | null;
     experience?: number | null;
-    siteId?: string | null;
+    siteManagementId?: string | null;
     leavePolicyId?: string | null;
     /** Whether this employee may self-return assigned assets */
     assetReturnEnabled?: boolean;
@@ -758,7 +758,7 @@ export interface UpdateGuardPayload {
     /** Recurring week-off days: 0=Sunday … 6=Saturday */
     weekOffDays?: number[];
     profileImage?: string | null;
-    siteId?: string | null;
+    siteManagementId?: string | null;
     leavePolicyId?: string | null;
     /** Whether this employee may self-return assigned assets */
     assetReturnEnabled?: boolean;

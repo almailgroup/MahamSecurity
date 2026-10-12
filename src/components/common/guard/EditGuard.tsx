@@ -393,7 +393,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 guardData?.guard?.experience === 0 || guardData?.guard?.experience
                     ? guardData.guard.experience
                     : "",
-            siteId: guardData?.guard?.siteId ?? "",
+            siteManagementId: guardData?.guard?.siteManagementId ?? "",
             leavePolicyId:
                 guardData?.guard?.leavePolicyId ??
                 guardData?.leavePolicyDetails?._id ??
@@ -511,7 +511,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     drivingLicenceExpiryDate: values.drivingLicence?.trim()
                         ? values.drivingLicenceExpiryDate ?? null
                         : null,
-                    siteId: values.siteId?.trim() || null,
+                    siteManagementId: values.siteManagementId?.trim() || null,
                     leavePolicyId: (appliedPolicyId ?? values.leavePolicyId)?.toString().trim() || null,
                     assetReturnEnabled: Boolean(values.assetReturnEnabled),
                     height: values.height?.trim() || undefined,
@@ -1012,7 +1012,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         setFieldValue("presentAddressCity", guard?.presentAddress?.city ?? "");
         setFieldValue("presentAddressStreet", guard?.presentAddress?.street ?? "");
         setFieldValue("presentAddressZipCode", guard?.presentAddress?.zipCode ?? "");
-        setFieldValue("siteId", guard?.siteId ?? "");
+        setFieldValue("siteManagementId", guard?.siteManagementId ?? "");
         setFieldValue("civilIdExpiryDate", parseGuardDate(guard?.civilIdExpiryDate));
         setFieldValue("passportExpiryDate", parseGuardDate(guard?.passportExpiryDate));
         setFieldValue("drivingLicenceExpiryDate", parseGuardDate(guard?.drivingLicenceExpiryDate));
@@ -1054,9 +1054,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         setErrors({});
         setSubmitAttempted(false);
         clearGuardFieldError(setFieldError, "nationality");
-        clearGuardFieldError(setFieldError, "siteId");
+        clearGuardFieldError(setFieldError, "siteManagementId");
         setFieldTouched("nationality", false, false);
-        setFieldTouched("siteId", false, false);
+        setFieldTouched("siteManagementId", false, false);
         setFieldTouched("mobile", false, false);
 
         setSameAsCurrent(guardData?.guard?.isPresentSameAsPermanent ?? false);
@@ -1566,16 +1566,16 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 disabled
                                             />
                                             {showSiteSelect && (
-                                                <div className="w-full space-y-0" data-guard-field="siteId">
-                                                    <label htmlFor="siteId" className={GUARD_PAIRED_FIELD_LABEL_CLASS}>
+                                                <div className="w-full space-y-0" data-guard-field="siteManagementId">
+                                                    <label htmlFor="siteManagementId" className={GUARD_PAIRED_FIELD_LABEL_CLASS}>
                                                         {t("guard_module.select_site")}
                                                         <span className="text-red-600">*</span>
                                                     </label>
                                                     <Select
-                                                        value={values.siteId || ""}
+                                                        value={values.siteManagementId || ""}
                                                         onValueChange={(value) => {
                                                             handleGuardFieldValueChange({
-                                                                field: "siteId",
+                                                                field: "siteManagementId",
                                                                 value,
                                                                 setFieldValue,
                                                                 setFieldError,
@@ -1591,7 +1591,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                         <SelectTrigger
                                                             className={cn(
                                                                 "input-class h-10 text-md w-full",
-                                                                getFieldErrorClass("siteId")
+                                                                getFieldErrorClass("siteManagementId")
                                                             )}
                                                         >
                                                             <SelectValue
@@ -1624,7 +1624,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                         </SelectContent>
                                                     </Select>
                                                     <ErrorMessage
-                                                        name="siteId"
+                                                        name="siteManagementId"
                                                         component="span"
                                                         className="text-red-600 text-sm"
                                                     />
