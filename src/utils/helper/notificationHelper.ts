@@ -29,7 +29,7 @@ export const incidentReportNotificationLookupStages = [
                 {
                     $lookup: {
                         from: "users",
-                        localField: "siteId",
+                        localField: "siteManagementId",
                         foreignField: "_id",
                         pipeline: [
                             {
@@ -44,6 +44,27 @@ export const incidentReportNotificationLookupStages = [
                 {
                     $unwind: {
                         path: "$site",
+                        preserveNullAndEmptyArrays: true,
+                    },
+                },
+                {
+                    $lookup: {
+                        from: "users",
+                        localField: "siteSupervisorId",
+                        foreignField: "_id",
+                        pipeline: [
+                            {
+                                $project: {
+                                    name: 1,
+                                },
+                            },
+                        ],
+                        as: "siteSupervisor",
+                    },
+                },
+                {
+                    $unwind: {
+                        path: "$siteSupervisor",
                         preserveNullAndEmptyArrays: true,
                     },
                 },
@@ -79,6 +100,7 @@ export const incidentReportNotificationLookupStages = [
                         companyResponse: 1,
                         createdAt: 1,
                         site: 1,
+                        siteSupervisor: 1,
                         guard: 1,
                     },
                 },

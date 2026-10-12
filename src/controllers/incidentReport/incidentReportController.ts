@@ -29,8 +29,41 @@ import {
     exportFileTimestamp,
 } from "../../utils/helper/exportLanguageHelper";
 import { resolveLocalizedTitle } from "../../utils/helper/multiLangTitleHelper";
+import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 
 const localizeDigitString = (str: string, lng: string): string => localizeExportDigits(str, lng);
+
+const buildIncidentSiteScopeMatch = async (
+  userId: string | mongoose.Types.ObjectId | mongoose.ObjectId | { toString(): string },
+  userType: number,
+  companyId?: string | mongoose.Types.ObjectId | mongoose.ObjectId | { toString(): string } | null
+): Promise<Record<string, unknown>> => {
+  const userObjectId = new mongoose.Types.ObjectId(String(userId));
+  if (userType === UserType.SITE_MANAGEMENT) {
+    return { siteManagementId: userObjectId };
+  }
+  if (userType === UserType.SITE_SUPERVISOR) {
+    const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(userId, companyId);
+    return {
+      $or: [
+        { siteSupervisorId: userObjectId },
+        ...(assignedSiteIds.length > 0
+          ? [{ siteManagementId: { $in: assignedSiteIds } }]
+          : []),
+      ],
+    };
+  }
+  return {};
+};
+
+/** Keep portal `siteId` reads working while the model stores siteManagementId. */
+const withLegacySiteIdAlias = <T extends Record<string, any>>(doc: T | null | undefined) => {
+  if (!doc) return doc;
+  return {
+    ...doc,
+    siteId: doc.siteId ?? doc.siteManagementId ?? null,
+  };
+};
 
 const formatLocalizedDateTime = (
     dateInput: any,
@@ -94,7 +127,7 @@ const isSiteSideCreatedByType = (value?: number) =>
     value !== undefined && SITE_SIDE_CREATED_BY_TYPES.includes(value);
 
 async function findSiteIncidentReport(req: Request, incidentReportId: string) {
-    const { _id: userId, userType } = req.user as UserPayload;
+    const { _id: userId, userType, companyId } = req.user as UserPayload;
 
     const matchCondition: Record<string, unknown> = {
         _id: incidentReportId,
@@ -102,10 +135,13 @@ async function findSiteIncidentReport(req: Request, incidentReportId: string) {
     };
 
     if (userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR) {
-        matchCondition.siteId = new mongoose.Types.ObjectId(userId.toString());
+        Object.assign(
+            matchCondition,
+            await buildIncidentSiteScopeMatch(userId, userType!, companyId)
+        );
     } else {
-        const companyId = await getCompanyId(req);
-        matchCondition.companyId = new mongoose.Types.ObjectId(companyId.toString());
+        const resolvedCompanyId = await getCompanyId(req);
+        matchCondition.companyId = new mongoose.Types.ObjectId(resolvedCompanyId.toString());
     }
 
     const incident = await IncidentReport.findOne(matchCondition);
@@ -174,9 +210,10 @@ export const addCompanyIncidentResponse = async (req: Request, res: Response) =>
             { new: true }
         );
 
-        // Notify site + guard (if exists)
+        // Notify site management / supervisor + guard (if exists)
         const notifyTargets = [
-            incident.siteId?.toString(),
+            incident.siteManagementId?.toString(),
+            incident.siteSupervisorId?.toString(),
             incident.guardId?.toString(),
         ].filter(Boolean);
 
@@ -188,7 +225,8 @@ export const addCompanyIncidentResponse = async (req: Request, res: Response) =>
                     notificationType: NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE,
                     message: response,
                     incidentReportId: incidentReportId.toString(),
-                    siteManagementId: incident.siteId.toString(),
+                    siteManagementId: incident.siteManagementId?.toString(),
+                    siteSupervisorId: incident.siteSupervisorId?.toString(),
                     status: action,
                     siteStatus: incident.siteStatus ?? null,
                 })
@@ -262,9 +300,10 @@ export const updateCompanyIncidentResponse = async (req: Request, res: Response)
             { new: true }
         );
 
-        // Notify site + guard (if exists)
+        // Notify site management / supervisor + guard (if exists)
         const notifyTargetsUpdate = [
-            incident.siteId?.toString(),
+            incident.siteManagementId?.toString(),
+            incident.siteSupervisorId?.toString(),
             incident.guardId?.toString(),
         ].filter(Boolean);
 
@@ -276,7 +315,8 @@ export const updateCompanyIncidentResponse = async (req: Request, res: Response)
                     notificationType: NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE,
                     message: response,
                     incidentReportId: incidentReportId.toString(),
-                    siteManagementId: incident.siteId.toString(),
+                    siteManagementId: incident.siteManagementId?.toString(),
+                    siteSupervisorId: incident.siteSupervisorId?.toString(),
                     status: action,
                     siteStatus: incident.siteStatus ?? null,
                 })
@@ -303,7 +343,17 @@ export const updateCompanyIncidentResponse = async (req: Request, res: Response)
 export const addSiteIncidentResponse = async (req: Request, res: Response) => {
     try {
         const { incidentReportId, action, response, document } = req.body;
-        const { _id: userId } = req.user as UserPayload;
+        const { _id: userId, userType } = req.user as UserPayload;
+
+        // Site Management is view-only for incident responses.
+        if (userType === UserType.SITE_MANAGEMENT) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "error.unauthorized",
+                StatusCodes.FORBIDDEN
+            );
+        }
 
         const { incident } = await findSiteIncidentReport(req, incidentReportId);
 
@@ -355,7 +405,8 @@ export const addSiteIncidentResponse = async (req: Request, res: Response) => {
                     notificationType: NotificationType.INCIDENT_REPORT_SITE_RESPONSE,
                     message: response,
                     incidentReportId: incidentReportId.toString(),
-                    siteManagementId: incident.siteId.toString(),
+                    siteManagementId: incident.siteManagementId?.toString(),
+                    siteSupervisorId: incident.siteSupervisorId?.toString(),
                     status: incident.status ?? null,
                     siteStatus: action,
                 })
@@ -382,7 +433,17 @@ export const addSiteIncidentResponse = async (req: Request, res: Response) => {
 export const updateSiteIncidentResponse = async (req: Request, res: Response) => {
     try {
         const { incidentReportId, action, response, document } = req.body;
-        const { _id: userId } = req.user as UserPayload;
+        const { _id: userId, userType } = req.user as UserPayload;
+
+        // Site Management is view-only for incident responses.
+        if (userType === UserType.SITE_MANAGEMENT) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "error.unauthorized",
+                StatusCodes.FORBIDDEN
+            );
+        }
 
         const { incident } = await findSiteIncidentReport(req, incidentReportId);
 
@@ -443,7 +504,8 @@ export const updateSiteIncidentResponse = async (req: Request, res: Response) =>
                     notificationType: NotificationType.INCIDENT_REPORT_SITE_RESPONSE,
                     message: response,
                     incidentReportId: incidentReportId.toString(),
-                    siteManagementId: incident.siteId.toString(),
+                    siteManagementId: incident.siteManagementId?.toString(),
+                    siteSupervisorId: incident.siteSupervisorId?.toString(),
                     status: incident.status ?? null,
                     siteStatus: action,
                 })
@@ -498,9 +560,12 @@ export const createIncidentReport = async (req: Request, res: Response) => {
             }))
             : [];
 
-        let siteId = null;
+        let siteManagementId: any = null;
+        let siteSupervisorId: any = null;
         let companyId = null;
         let guardId = null;
+        const bodySiteManagementId =
+            (req.body.siteManagementId || req.body.siteId) as string | undefined;
 
         if (userType === UserType.GUARD) {
             const guardData = await Guard.findOne({
@@ -523,15 +588,11 @@ export const createIncidentReport = async (req: Request, res: Response) => {
                 }
             }
 
-            siteId = guardData.siteManagementId;
+            siteManagementId = guardData.siteManagementId;
             companyId = guardData.companyId;
             guardId = guardData.user;
-        } else if (
-            userType === UserType.SITE_MANAGEMENT ||
-            userType === UserType.SITE_SUPERVISOR
-        ) {
-            const siteUser: any = await User.findById(userId)
-                .select("_id companyId");
+        } else if (userType === UserType.SITE_MANAGEMENT) {
+            const siteUser: any = await User.findById(userId).select("_id companyId");
 
             if (!siteUser) {
                 return await prepareErrorResponse(
@@ -542,8 +603,35 @@ export const createIncidentReport = async (req: Request, res: Response) => {
                 );
             }
 
-            siteId = userId;
+            siteManagementId = userId;
             companyId = siteUser.companyId;
+        } else if (userType === UserType.SITE_SUPERVISOR) {
+            const siteUser: any = await User.findById(userId).select("_id companyId");
+
+            if (!siteUser) {
+                return await prepareErrorResponse(
+                    req,
+                    res,
+                    "user.User_not_found",
+                    StatusCodes.NOT_FOUND
+                );
+            }
+
+            siteSupervisorId = userId;
+            companyId = siteUser.companyId;
+            const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(
+                userId,
+                siteUser.companyId
+            );
+            if (
+                bodySiteManagementId &&
+                String(bodySiteManagementId) !== String(userId) &&
+                assignedSiteIds.some((id) => String(id) === String(bodySiteManagementId))
+            ) {
+                siteManagementId = bodySiteManagementId;
+            } else if (assignedSiteIds.length === 1) {
+                siteManagementId = assignedSiteIds[0];
+            }
         }
 
         const lat = req.body.latitude ?? address?.latitude;
@@ -556,7 +644,8 @@ export const createIncidentReport = async (req: Request, res: Response) => {
         delete cleanAddress.longitude;
 
         const incidentData = await IncidentReport.create({
-            siteId,
+            siteManagementId,
+            siteSupervisorId,
             companyId,
             guardId: guardId || null,
             createdByType: isSiteSideCreatedByType(userType) ? userType : UserType.GUARD,
@@ -586,23 +675,25 @@ export const createIncidentReport = async (req: Request, res: Response) => {
         }
 
         if (userType === UserType.GUARD) {
-            await sendNotification({
-                senderId: userId,
-                recipientId: siteId,
-                notificationType: NotificationType.INCIDENT_REPORT_CREATED,
-                message: subject,
-                incidentReportId: incidentData._id,
-                siteManagementId: siteId,
-            });
+            if (siteManagementId) {
+                await sendNotification({
+                    senderId: userId,
+                    recipientId: siteManagementId,
+                    notificationType: NotificationType.INCIDENT_REPORT_CREATED,
+                    message: subject,
+                    incidentReportId: incidentData._id,
+                    siteManagementId,
+                });
+            }
 
-            if (userId !== undefined) {
+            if (companyId) {
                 await sendNotification({
                     senderId: userId,
                     recipientId: companyId,
                     notificationType: NotificationType.INCIDENT_REPORT_CREATED,
                     message: subject,
                     incidentReportId: incidentData._id,
-                    siteManagementId: siteId,
+                    siteManagementId,
                 });
             }
         } else if (isSiteSideCreatedByType(userType)) {
@@ -613,9 +704,8 @@ export const createIncidentReport = async (req: Request, res: Response) => {
                     notificationType: NotificationType.INCIDENT_REPORT_CREATED,
                     message: subject,
                     incidentReportId: incidentData._id,
-                    siteManagementId: siteId,
-                    siteSupervisorId:
-                      userType === UserType.SITE_SUPERVISOR ? userId : undefined,
+                    siteManagementId,
+                    siteSupervisorId,
                 });
             }
             await sendNotification({
@@ -624,9 +714,8 @@ export const createIncidentReport = async (req: Request, res: Response) => {
                 notificationType: NotificationType.INCIDENT_REPORT_CREATED,
                 message: subject,
                 incidentReportId: incidentData._id,
-                siteManagementId: siteId,
-                siteSupervisorId:
-                  userType === UserType.SITE_SUPERVISOR ? userId : undefined,
+                siteManagementId,
+                siteSupervisorId,
             });
         }
 
@@ -934,7 +1023,7 @@ export const listIncidentReports = async (req: Request, res: Response) => {
             }
         }
 
-        const siteIdParam = req.query.siteId as string;
+        const siteIdParam = (req.query.siteManagementId || req.query.siteId) as string;
         const guardIdParam = req.query.guardId as string;
         const fromDate = req.query.fromDate as string;
         const toDate = req.query.toDate as string;
@@ -947,7 +1036,7 @@ export const listIncidentReports = async (req: Request, res: Response) => {
         //   1. The logged-in user created the incident (createdById)
         //   2. The logged-in user is in the assignedTo array
         //   3. COMPANY / SUB_ADMIN only: incident belongs to their company (companyId)
-        //   4. Site management / supervisor: incident's siteId matches the logged-in site user's id
+        //   4. Site management / supervisor: scoped by siteManagementId / siteSupervisorId
         const visibilityOr: any[] = [
             { createdById: loggedInUserId },
             { assignedTo: loggedInUserId },
@@ -964,7 +1053,16 @@ export const listIncidentReports = async (req: Request, res: Response) => {
 
         // Site access: site management / supervisor sees every incident that belongs to their site.
         if (userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR) {
-            visibilityOr.push({ siteId: loggedInUserId });
+            const siteScope = await buildIncidentSiteScopeMatch(
+                userId,
+                userType!,
+                (req.user as UserPayload).companyId
+            );
+            if (siteScope.$or) {
+                visibilityOr.push(...(siteScope.$or as any[]));
+            } else {
+                visibilityOr.push(siteScope);
+            }
         }
 
         const matchCondition: any = {
@@ -978,7 +1076,7 @@ export const listIncidentReports = async (req: Request, res: Response) => {
 
         // Optional filters that narrow results within visible incidents
         if (siteIdParam && mongoose.Types.ObjectId.isValid(siteIdParam)) {
-            matchCondition.siteId = new mongoose.Types.ObjectId(siteIdParam);
+            matchCondition.siteManagementId = new mongoose.Types.ObjectId(siteIdParam);
         }
 
         if (guardIdParam && mongoose.Types.ObjectId.isValid(guardIdParam)) {
@@ -1024,7 +1122,11 @@ export const listIncidentReports = async (req: Request, res: Response) => {
         const [data, total] = await Promise.all([
             IncidentReport.find(matchCondition)
                 .populate({
-                    path: "siteId",
+                    path: "siteManagementId",
+                    select: "name email companyName userType",
+                })
+                .populate({
+                    path: "siteSupervisorId",
                     select: "name email companyName userType",
                 })
                 .populate({
@@ -1079,10 +1181,12 @@ export const listIncidentReports = async (req: Request, res: Response) => {
             StatusCodes.OK,
             req,
             res,
-            data.map((item: any) => ({
-                ...item,
-                document: docsByIncidentId[item._id.toString()] || [],
-            })),
+            data.map((item: any) =>
+                withLegacySiteIdAlias({
+                    ...item,
+                    document: docsByIncidentId[item._id.toString()] || [],
+                })
+            ),
             {
                 total,
                 page,
@@ -1131,7 +1235,16 @@ export const getIncidentReportDetails = async (req: Request, res: Response) => {
         }
 
         if (userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR) {
-            visibilityOr.push({ siteId: loggedInUserId });
+            const siteScope = await buildIncidentSiteScopeMatch(
+                userId,
+                userType!,
+                (req.user as UserPayload).companyId
+            );
+            if (siteScope.$or) {
+                visibilityOr.push(...(siteScope.$or as any[]));
+            } else {
+                visibilityOr.push(siteScope);
+            }
         }
 
         const matchCondition: any = {
@@ -1142,7 +1255,11 @@ export const getIncidentReportDetails = async (req: Request, res: Response) => {
 
         const data = await IncidentReport.findOne(matchCondition)
             .populate({
-                path: "siteId",
+                path: "siteManagementId",
+                select: "name email companyName userType",
+            })
+            .populate({
+                path: "siteSupervisorId",
                 select: "name email companyName userType",
             })
             .populate({
@@ -1174,10 +1291,10 @@ export const getIncidentReportDetails = async (req: Request, res: Response) => {
             isDeleted: 0,
         }).lean();
 
-        const responseData = {
+        const responseData = withLegacySiteIdAlias({
             ...data,
             document: allDocs || [],
-        };
+        });
 
         return await prepareSuccessResponse(
             StatusCodes.OK,
@@ -1215,7 +1332,7 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
                 reportType = UserType.GUARD;
             }
         }
-        const siteIdParam = req.query.siteId as string;
+        const siteIdParam = (req.query.siteManagementId || req.query.siteId) as string;
         const guardIdParam = req.query.guardId as string;
         const fromDate = req.query.fromDate as string;
         const toDate = req.query.toDate as string;
@@ -1230,13 +1347,20 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
         }
 
         if (userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR) {
-            matchCondition.siteId = userId;
+            Object.assign(
+                matchCondition,
+                await buildIncidentSiteScopeMatch(
+                    userId,
+                    userType!,
+                    (req.user as UserPayload).companyId
+                )
+            );
         }
 
         if (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) {
             matchCondition.companyId = companyId;
             if (siteIdParam && mongoose.Types.ObjectId.isValid(siteIdParam)) {
-                matchCondition.siteId = new mongoose.Types.ObjectId(siteIdParam);
+                matchCondition.siteManagementId = new mongoose.Types.ObjectId(siteIdParam);
             }
         }
 
@@ -1273,7 +1397,11 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
 
         const reports = await IncidentReport.find(matchCondition)
             .populate({
-                path: "siteId",
+                path: "siteManagementId",
+                select: "name email companyName userType",
+            })
+            .populate({
+                path: "siteSupervisorId",
                 select: "name email companyName userType",
             })
             .populate({
@@ -1497,7 +1625,11 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
                     rowData.push((r.guardId as any)?.name || "-");
                 }
                 if (showSiteNameCol) {
-                    rowData.push((r.siteId as any)?.name || "-");
+                    rowData.push(
+                        (r.siteManagementId as any)?.name ||
+                            (r.siteId as any)?.name ||
+                            "-"
+                    );
                 }
                 rowData.push(createdAtFormatted);
                 if (showSiteStatusCol) {
@@ -1528,7 +1660,10 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
                     incidentType: resolveLocalizedTitle((r.incidentTypeId as any)?.title, lng) || "-",
                     description: r.description || "-",
                     guardName: (r.guardId as any)?.name || "-",
-                    siteName: (r.siteId as any)?.name || "-",
+                    siteName:
+                        (r.siteManagementId as any)?.name ||
+                        (r.siteId as any)?.name ||
+                        "-",
                     createdAt: formatLocalizedDateTime(r.createdAt, companyTimezone, lng),
                     showSiteStatus: isGuardReport,
                     siteStatus: getStatusLabel(r.siteStatus || "pending"),
@@ -1682,7 +1817,12 @@ export const assignIncidentReport = async (req: Request, res: Response) => {
                 notificationType: NotificationType.INCIDENT_REPORT_ASSIGNED,
                 message: incident.subject,
                 incidentReportId: incident._id.toString(),
-                siteManagementId: incident.siteId ? incident.siteId.toString() : null,
+                siteManagementId: incident.siteManagementId
+                    ? incident.siteManagementId.toString()
+                    : null,
+                siteSupervisorId: incident.siteSupervisorId
+                    ? incident.siteSupervisorId.toString()
+                    : null,
             });
         }
 

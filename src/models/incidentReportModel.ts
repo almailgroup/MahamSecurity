@@ -19,7 +19,8 @@ export interface IncidentResponseEntry {
 }
 
 export interface incidentReportModelDoc {
-    siteId: mongoose.Schema.Types.ObjectId;
+    siteManagementId: mongoose.Schema.Types.ObjectId;
+    siteSupervisorId?: mongoose.Schema.Types.ObjectId | null;
     companyId: mongoose.Schema.Types.ObjectId;
     guardId?: mongoose.Schema.Types.ObjectId;
     createdByType: UserType;
@@ -79,9 +80,15 @@ const incidentResponseEntrySchema = new Schema<IncidentResponseEntry>(
 
 const incidentReportSchema = new Schema<incidentReportModelDoc>(
     {
-        siteId: {
+        siteManagementId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
+            index: true,
+        },
+        siteSupervisorId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            default: null,
             index: true,
         },
         companyId: {

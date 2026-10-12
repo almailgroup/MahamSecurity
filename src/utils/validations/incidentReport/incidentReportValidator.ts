@@ -91,6 +91,8 @@ const updateIncidentReportValidator = (req: Request) =>
       required_error: "Incident Report ID is required",
     }).min(1),
     siteId: z.string().min(1).optional(),
+    siteManagementId: z.string().min(1).optional(),
+    siteSupervisorId: z.string().min(1).optional(),
     companyId: z.string().min(1).optional(),
     guardId: z.union([z.string(), z.null()]).optional(),
     subject: z
