@@ -38,7 +38,8 @@ export const isSiteResponseOwner = (owner: IncidentReportResponseOwner): boolean
 
 export const resolveIncidentReportListContext = (adminData: any): IncidentReportListContext => {
     const userType = adminData?.userType;
-    const isSiteUser = userType === UserType.SITE_MANAGEMENT;
+    const isSiteUser =
+        userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR;
 
     if (isSiteUser) {
         return {

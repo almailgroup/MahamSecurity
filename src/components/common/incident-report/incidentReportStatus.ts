@@ -261,8 +261,8 @@ export const canDeleteSiteIncidentReport = ({
 
 /**
  * Can the current user see the incident report list?
- * - COMPANY and SITES: always yes
- * - SUPERVISOR: only if they have "incident_report_list" permission
+ * - COMPANY / SITE_MANAGEMENT / SITE_SUPERVISOR: always yes
+ * - COMPANY_ROLE: only if they have "incident_report_list" permission
  */
 export const canViewIncidentReportList = ({
     userType,
@@ -271,7 +271,11 @@ export const canViewIncidentReportList = ({
     userType?: number;
     permissions: string[];
 }): boolean => {
-    if (userType === UserType.COMPANY || userType === UserType.SITE_MANAGEMENT) {
+    if (
+        userType === UserType.COMPANY ||
+        userType === UserType.SITE_MANAGEMENT ||
+        userType === UserType.SITE_SUPERVISOR
+    ) {
         return true;
     }
     if (userType === UserType.COMPANY_ROLE) {
@@ -282,8 +286,10 @@ export const canViewIncidentReportList = ({
 
 /**
  * Can the current user add or edit an incident report response?
- * - COMPANY and SITES: always yes
- * - SUPERVISOR: only if they have "incident_report_add_edit_responce" permission
+ * - COMPANY: always yes
+ * - SITE_SUPERVISOR: yes (site response owner)
+ * - SITE_MANAGEMENT: view-only (no response add/edit)
+ * - COMPANY_ROLE: only if they have "incident_report_add_edit_responce" permission
  */
 export const canAddEditIncidentReportResponse = ({
     userType,
@@ -292,7 +298,7 @@ export const canAddEditIncidentReportResponse = ({
     userType?: number;
     permissions: string[];
 }): boolean => {
-    if (userType === UserType.COMPANY || userType === UserType.SITE_MANAGEMENT) {
+    if (userType === UserType.COMPANY || userType === UserType.SITE_SUPERVISOR) {
         return true;
     }
     if (userType === UserType.COMPANY_ROLE) {
