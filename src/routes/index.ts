@@ -50,6 +50,8 @@ import sendEmailRoutes from "./sendEmail/sendEmailRoutes";
 import adminSettingRouter from "./adminSetting/adminSettingRouter";
 import policyTemplateRouter from "./policyTemplate/policyTemplateRouter";
 import policyRouter from "./policy/policyRouter";
+import graceConfigRoutes from "./setting/graceConfigRoutes";
+import guardGroupRoutes from "./guard/guardGroupRoutes";
 import JwtAuth from "../middlewares/jwtAuth";
 import { UserType } from "../utils/enum";
 import decryptedData from "../middlewares/secure/decryptData";
@@ -107,5 +109,7 @@ router.use("/selfie-reminders", selfieReminderRoutes);
 router.use("/send-notification", sendNotificationRoutes);
 router.use("/send-email", sendEmailRoutes);
 router.use("/policies", policyRouter);
+router.use("/grace-config", graceConfigRoutes);
+router.use("/guard-groups", guardGroupRoutes);
 
 export default router;

@@ -43,6 +43,7 @@ import {
 import { AttendanceApproval } from "../../models/attendanceApprovalModel";
 import { sendAttendanceApprovalRequestNotifications } from "../../utils/helper/notificationHelper";
 import { ensureSelfieReminderSlotsForCheckIn } from "../../utils/helper/selfieReminderHelper";
+import { resolveGraceConfig } from "../../services/graceConfigService";
 import QRCodeService from "../../services/qrCodeService";
 import {
   loadManualShiftContext,
@@ -160,6 +161,11 @@ const checkIn = async (req: Request, res: Response) => {
     const siteId = scheduling.siteId ? String(scheduling.siteId) : undefined;
     const zone = resolveAttendanceZone(companyTz);
     const graceSettings = await getCompanyGraceSettings(scheduling.companyId.toString());
+    const effectiveGrace = await resolveGraceConfig({
+      companyId: scheduling.companyId.toString(),
+      guardId: userId,
+      siteId,
+    });
     const checkInTime = nowUtc.toDate();
 
     const scheduleDayContext = await resolveScheduleDayContextForCheckIn({
@@ -245,7 +251,7 @@ const checkIn = async (req: Request, res: Response) => {
       name: { $regex: new RegExp(`^${city}$`, "i") },
     });
 
-    const isLate = isLateCheckIn(checkInTime, shiftWindow.shiftStart, graceSettings.lateCheckInTime);
+    const isLate = isLateCheckIn(checkInTime, shiftWindow.shiftStart, effectiveGrace.lateCheckInTime);
 
     const hasCompletedSessionToday = await Attendance.exists({
       schedulingId,
@@ -287,6 +293,14 @@ const checkIn = async (req: Request, res: Response) => {
           coordinates: guardCoordinates,
         },
       },
+      gracePolicySnapshot: {
+        lateCheckInTime: effectiveGrace.lateCheckInTime,
+        earlyCheckOutTime: effectiveGrace.earlyCheckOutTime,
+        sourceType: effectiveGrace.sourceType,
+        sourceId: effectiveGrace.sourceId ? new Types.ObjectId(effectiveGrace.sourceId) : null,
+        policyVersion: effectiveGrace.policyVersion,
+        resolvedAt: effectiveGrace.resolvedAt,
+      },
       isDeleted: 0,
     });
 
@@ -323,7 +337,7 @@ const checkIn = async (req: Request, res: Response) => {
         type: AttendanceApprovalType.LATE_CHECK_IN,
         scheduledTime: shiftWindow.shiftStart,
         actualTime: checkInTime,
-        graceMinutes: graceSettings.lateCheckInTime,
+        graceMinutes: effectiveGrace.lateCheckInTime,
         minutesDeviation: minutesLateFromShiftStart(checkInTime, shiftWindow.shiftStart),
       });
 
@@ -471,6 +485,15 @@ const checkOut = async (req: Request, res: Response) => {
     const nowUtc = moment.utc();
     const checkInMoment = moment.utc(attendance.checkIn);
     const graceSettings = await getCompanyGraceSettings(scheduling.companyId.toString());
+    let effectiveEarlyCheckOut = attendance.gracePolicySnapshot?.earlyCheckOutTime;
+    if (effectiveEarlyCheckOut == null) {
+      const fallbackGrace = await resolveGraceConfig({
+        companyId: scheduling.companyId.toString(),
+        guardId: userId,
+        siteId,
+      });
+      effectiveEarlyCheckOut = fallbackGrace.earlyCheckOutTime;
+    }
 
     const scheduleDayContext = await resolveScheduleDayContextForCheckIn({
       shiftId: String(scheduling.shiftId),
@@ -532,7 +555,7 @@ const checkOut = async (req: Request, res: Response) => {
 
     // Early check-out approval applies only when the schedule has active shift start/end times.
     const isEarly = shiftWindow
-      ? isEarlyCheckOut(checkOutTime, shiftWindow.shiftEnd, graceSettings.earlyCheckOutTime)
+      ? isEarlyCheckOut(checkOutTime, shiftWindow.shiftEnd, effectiveEarlyCheckOut)
       : false;
 
     const findCountry: countryModelDoc = await Country.findOne({
@@ -584,7 +607,7 @@ const checkOut = async (req: Request, res: Response) => {
         type: AttendanceApprovalType.EARLY_CHECK_OUT,
         scheduledTime: shiftWindow.shiftEnd,
         actualTime: checkOutTime,
-        graceMinutes: graceSettings.earlyCheckOutTime,
+        graceMinutes: effectiveEarlyCheckOut,
         minutesDeviation: minutesEarlyFromShiftEnd(checkOutTime, shiftWindow.shiftEnd),
       });
 

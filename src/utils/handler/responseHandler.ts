@@ -55,9 +55,10 @@ async function prepareErrorResponse(
     req: Request,
     res: Response,
     messageKey: any,
-    statusCode: any
+    statusCode: any,
+    options: any = {}
 ) {
-    const localizedMessage = req.t(messageKey);
+    const localizedMessage = req.t(messageKey, options);
     return res.status(statusCode).send({ error: localizedMessage });
 }
 

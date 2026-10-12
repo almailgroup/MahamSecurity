@@ -77,6 +77,9 @@ const modelConstants = {
   AssetAssignmentBatchModel: "AssetAssignmentBatch",
   AssetAssignmentLineModel: "AssetAssignmentLine",
   AssetAssignmentHistoryModel: "AssetAssignmentHistory",
+  AttendanceGraceConfigModel: "AttendanceGraceConfig",
+  GuardGroupModel: "GuardGroup",
+  GuardGroupMemberModel: "GuardGroupMember",
 };
 
 export default { modelConstants };
