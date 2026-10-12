@@ -376,6 +376,7 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
                             name={data.guard?.name || data.name}
                             entityId={
                                 resolveEntityId(data.guardId) ||
+                                resolveEntityId(data.siteSupervisorId) ||
                                 resolveEntityId(data.siteId) ||
                                 resolveEntityId(data.guard)
                             }

@@ -65,7 +65,8 @@ interface TaskData {
    removeTaskDocument?: any;
    priority?: number;
    guardId?: string;
-   siteId?: string;
+   siteSupervisorId?: string;
+   siteId?: string; // legacy response alias
    daysOfWeek?: number[];
    createdBy?: { name: string };
    createdAt?: string;
@@ -266,7 +267,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
          taskId: editData?._id ?? "",
          userType: editData?.userType ? editData.userType.toString() : String(UserType.GUARD),
          guardId: editData?.userType === UserType.GUARD ? (editData?.guard?._id ?? "") : "",
-         siteId: editData?.userType === UserType.SITE_SUPERVISOR ? (editData?.guard?._id ?? editData?.siteId ?? "") : "",
+         siteSupervisorId: editData?.userType === UserType.SITE_SUPERVISOR ? (editData?.guard?._id ?? editData?.siteSupervisorId ?? editData?.siteId ?? "") : "",
          scheduleId: editData?.scheduleId ?? "",
          startDate: editData?.startDate ? formatDateInTimezone(editData.startDate, companyTimezone, "YYYY-MM-DD") : "",
          title: editData?.title ?? "",
@@ -320,9 +321,9 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
 
          if (values.userType === String(UserType.GUARD)) {
             if (values.guardId) payload.guardId = values.guardId;
-            delete payload.siteId;
+            delete payload.siteSupervisorId;
          } else if (values.userType === String(UserType.SITE_SUPERVISOR)) {
-            if (values.siteId) payload.siteId = values.siteId;
+            if (values.siteSupervisorId) payload.siteSupervisorId = values.siteSupervisorId;
             delete payload.guardId;
             delete payload.scheduleId;
          }
@@ -552,7 +553,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
    // Helper function to determine if field should be disabled
    const isFieldDisabled = (fieldName?: string) => {
       if (viewMode) return true;
-      if (isAssigneeLocked && (fieldName === "guardId" || fieldName === "siteId" || fieldName === "userType")) return true;
+      if (isAssigneeLocked && (fieldName === "guardId" || fieldName === "siteSupervisorId" || fieldName === "userType")) return true;
       if (isExistingTask && fieldName === "type") return true;
       const startParsed = parseLocalYYYYMMDD(values.startDate);
       if (isExistingTask && startParsed && startParsed < todayInCompanyTz && values.type.toString() !== String(TaskType.ONE_TIME)) {
@@ -563,7 +564,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
 
    const isEndDateDisabled = (fieldName?: string) => {
       if (viewMode) return true;
-      if (isAssigneeLocked && (fieldName === "guardId" || fieldName === "siteId" || fieldName === "userType")) return true;
+      if (isAssigneeLocked && (fieldName === "guardId" || fieldName === "siteSupervisorId" || fieldName === "userType")) return true;
       if (isExistingTask && fieldName === "type") return true;
       const endParsed = parseLocalYYYYMMDD(values.endDate);
       if (isExistingTask && endParsed && endParsed < todayInCompanyTz && values.type.toString() !== String(TaskType.ONE_TIME)) {
@@ -1086,12 +1087,12 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
                                              ...values,
                                              userType: value,
                                              guardId: "",
-                                             siteId: "",
+                                             siteSupervisorId: "",
                                              scheduleId: "",
                                           });
                                           const shouldTouch = submitCount > 0;
                                           setFieldTouched("guardId", shouldTouch);
-                                          setFieldTouched("siteId", shouldTouch);
+                                          setFieldTouched("siteSupervisorId", shouldTouch);
                                           setFieldTouched("scheduleId", shouldTouch);
                                        }}
                                        disabled={isAssigneeLocked}
@@ -1109,7 +1110,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
                                  </div>
 
                                  <div>
-                                    <label htmlFor={values.userType?.toString() === String(UserType.SITE_SUPERVISOR) ? "siteId" : "guardId"} className="block text-sm font-medium mb-2">
+                                    <label htmlFor={values.userType?.toString() === String(UserType.SITE_SUPERVISOR) ? "siteSupervisorId" : "guardId"} className="block text-sm font-medium mb-2">
                                        {values.userType?.toString() === String(UserType.SITE_SUPERVISOR)
                                           ? t("site.site_supervisor")
                                           : t("task.guard")}
@@ -1118,13 +1119,13 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
                                     {values.userType?.toString() === String(UserType.SITE_SUPERVISOR) ? (
                                        <>
                                           <Select
-                                             value={values.siteId || ""}
+                                             value={values.siteSupervisorId || ""}
                                              onValueChange={(value) => {
                                                 setValues({
                                                    ...values,
-                                                   siteId: value,
+                                                   siteSupervisorId: value,
                                                 });
-                                                setTimeout(() => setFieldTouched("siteId", true), 0);
+                                                setTimeout(() => setFieldTouched("siteSupervisorId", true), 0);
                                              }}
                                              disabled={isAssigneeLocked || siteSupervisorFetching}
                                           >
@@ -1142,7 +1143,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
                                              </SelectContent>
                                           </Select>
                                           <ErrorMessage
-                                             name="siteId"
+                                             name="siteSupervisorId"
                                              component="p"
                                              className="text-red-600 text-sm mt-1"
                                           />

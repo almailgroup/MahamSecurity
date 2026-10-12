@@ -2330,7 +2330,7 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
             )
             .optional(),
          guardId: z.string().trim().optional(),
-         siteId: z.string().trim().optional(),
+         siteSupervisorId: z.string().trim().optional(),
          scheduleId: z.string().trim().optional(),
          priority: z
             .preprocess(
@@ -2527,13 +2527,13 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
       .refine(
          (data) => {
             if (data.userType === 8) {
-               return !!data.siteId && data.siteId.trim().length > 0;
+               return !!data.siteSupervisorId && data.siteSupervisorId.trim().length > 0;
             }
             return true;
          },
          {
             message: t("task.site_required"),
-            path: ["siteId"],
+            path: ["siteSupervisorId"],
          }
       )
       .refine(
