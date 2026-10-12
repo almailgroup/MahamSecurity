@@ -20,7 +20,7 @@ export interface INotification {
   /** All recipients for a single Send Notification document (type SEND_NOTIFICATION). */
   recipientIds?: mongoose.Types.ObjectId[];
   /** company = roles/owner; site = site users; guard = employees. */
-  targetType?: "company" | "site" | "guard";
+  targetType?: "company" | "site_management" | "site_supervisor" | "guard";
   /** When targetType is company, also notify company owners (admin sender). */
   targetOwner?: boolean;
   /** Selected roles or sites at send time (id + display name). */
@@ -101,7 +101,7 @@ const notificationSchema = new Schema<INotification>(
     ],
     targetType: {
       type: String,
-      enum: ["company", "site", "guard"],
+      enum: ["company", "site_management", "site_supervisor", "guard"],
     },
     targetOwner: {
       type: Boolean,
