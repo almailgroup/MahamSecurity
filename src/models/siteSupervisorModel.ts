@@ -5,7 +5,7 @@ export interface siteSupervisorModelDoc {
     user: mongoose.ObjectId;
     addedBy?: mongoose.ObjectId;
     companyId: mongoose.ObjectId;
-    siteIds: mongoose.ObjectId[];
+    siteManagementIds: mongoose.ObjectId[];
     supervisorNumber?: string | null;
     gender: string;
     dateOfBirth: Date;
@@ -55,7 +55,7 @@ const siteSupervisorModelSchema = new Schema<siteSupervisorModelDoc>(
             ref: AppStatic.modelConstants.UserModel,
             required: true,
         },
-        siteIds: {
+        siteManagementIds: {
             type: [{ type: mongoose.Types.ObjectId, ref: AppStatic.modelConstants.UserModel }],
             default: [],
         },
@@ -135,7 +135,7 @@ const siteSupervisorModelSchema = new Schema<siteSupervisorModelDoc>(
 
 siteSupervisorModelSchema.index({ user: 1 }, { unique: true });
 siteSupervisorModelSchema.index({ companyId: 1, supervisorNumber: 1 });
-siteSupervisorModelSchema.index({ siteIds: 1 });
+siteSupervisorModelSchema.index({ siteManagementIds: 1 });
 
 export const SiteSupervisor = model<siteSupervisorModelDoc>(
     AppStatic.modelConstants.SiteSupervisorModel,

@@ -155,7 +155,7 @@ const siteSupervisorFields = (req: Request) => ({
         .optional()
         .nullable(),
 
-    siteIds: z
+    siteManagementIds: z
         .array(z.string(), {
             required_error: req.t("siteSupervisor.Site_required"),
             invalid_type_error: req.t("siteSupervisor.Site_required"),
@@ -173,7 +173,7 @@ type SiteSupervisorRefineData = {
     passportNumber?: string;
     passportExpiryDate?: Date;
     supervisorNumber?: string;
-    siteIds: string[];
+    siteManagementIds: string[];
     leavePolicyId: string;
 };
 
@@ -221,8 +221,15 @@ const refineSiteSupervisor = async (
         });
     }
 
-    if (data.siteIds?.length && !(await areActiveCompanySites(companyId, data.siteIds))) {
-        ctx.addIssue({ path: ["siteIds"], code: z.ZodIssueCode.custom, message: req.t("siteSupervisor.Site_not_found") });
+    if (
+        data.siteManagementIds?.length &&
+        !(await areActiveCompanySites(companyId, data.siteManagementIds))
+    ) {
+        ctx.addIssue({
+            path: ["siteManagementIds"],
+            code: z.ZodIssueCode.custom,
+            message: req.t("siteSupervisor.Site_not_found"),
+        });
     }
 
     if (data.leavePolicyId && !(await isSiteLeavePolicyForCompany(companyId, data.leavePolicyId))) {

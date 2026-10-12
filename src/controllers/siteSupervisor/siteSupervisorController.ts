@@ -97,7 +97,7 @@ function buildProfileFields(body: Record<string, any>, supervisorNumber: string)
     const presentAddress = resolvePresentAddress(body);
 
     return {
-        siteIds: toSiteObjectIds(body.siteIds),
+        siteManagementIds: toSiteObjectIds(body.siteManagementIds),
         supervisorNumber,
         gender: body.gender,
         dateOfBirth: body.dateOfBirth,
@@ -248,7 +248,7 @@ async function getAllSiteSupervisors(req: Request, res: Response) {
         if (userType === UserType.SITE_MANAGEMENT) {
             pipeline.push({
                 $match: {
-                    "profile.siteIds": new Types.ObjectId(String(loggedInUserId)),
+                    "profile.siteManagementIds": new Types.ObjectId(String(loggedInUserId)),
                 },
             });
         } else if (
@@ -258,7 +258,7 @@ async function getAllSiteSupervisors(req: Request, res: Response) {
         ) {
             pipeline.push({
                 $match: {
-                    "profile.siteIds": new Types.ObjectId(siteIdParam),
+                    "profile.siteManagementIds": new Types.ObjectId(siteIdParam),
                 },
             });
         }
@@ -285,9 +285,16 @@ async function getAllSiteSupervisors(req: Request, res: Response) {
                     {
                         $lookup: {
                             from: User.collection.name,
-                            let: { siteIds: { $ifNull: ["$profile.siteIds", []] } },
+                            let: {
+                                siteManagementIds: { $ifNull: ["$profile.siteManagementIds", []] },
+                            },
                             pipeline: [
-                                { $match: { $expr: { $in: ["$_id", "$$siteIds"] }, isDeleted: 0 } },
+                                {
+                                    $match: {
+                                        $expr: { $in: ["$_id", "$$siteManagementIds"] },
+                                        isDeleted: 0,
+                                    },
+                                },
                                 { $project: { _id: 1, name: 1 } },
                             ],
                             as: "sites",
@@ -336,7 +343,7 @@ async function getSiteSupervisorById(req: Request, res: Response) {
         const profile = await SiteSupervisor.findOne({ user: user._id }).lean();
 
         if (userType === UserType.SITE_MANAGEMENT) {
-            const isAssignedToSite = (profile?.siteIds ?? []).some(
+            const isAssignedToSite = (profile?.siteManagementIds ?? []).some(
                 (siteId) => String(siteId) === String(loggedInUserId)
             );
             if (!isAssignedToSite) {
@@ -346,7 +353,9 @@ async function getSiteSupervisorById(req: Request, res: Response) {
 
         const [sites, leavePolicy, nationality, country, state, city, presentCountry, presentState, presentCity, documents] =
             await Promise.all([
-                User.find({ _id: { $in: profile?.siteIds ?? [] }, isDeleted: 0 }).select("_id name isActive").lean(),
+                User.find({ _id: { $in: profile?.siteManagementIds ?? [] }, isDeleted: 0 })
+                    .select("_id name isActive")
+                    .lean(),
                 profile?.leavePolicyId
                     ? CompanyLeavePolicy.findById(profile.leavePolicyId).select("_id policyName").lean()
                     : null,
@@ -400,7 +409,7 @@ async function getSiteSupervisorById(req: Request, res: Response) {
                       experience: profile.experience,
                       leavePolicyId: profile.leavePolicyId,
                       weekOffDays: profile.weekOffDays,
-                      siteIds: sites.map((site) => site._id),
+                      siteManagementIds: sites.map((site) => site._id),
                   }
                 : null,
             sites,

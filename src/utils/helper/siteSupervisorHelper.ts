@@ -104,8 +104,8 @@ export async function getSiteSupervisorAssignedSiteIds(
         query.companyId = toObjectId(companyId);
     }
 
-    const profile = await SiteSupervisor.findOne(query).select("siteIds").lean();
-    return (profile?.siteIds ?? []).map((id) => new Types.ObjectId(String(id)));
+    const profile = await SiteSupervisor.findOne(query).select("siteManagementIds").lean();
+    return (profile?.siteManagementIds ?? []).map((id) => new Types.ObjectId(String(id)));
 }
 
 /** User ids of site supervisors assigned to this site (Site Management user id). */
@@ -113,7 +113,7 @@ export async function getSiteSupervisorUserIdsForSite(
     siteId: string | Types.ObjectId | { toString(): string },
     companyId?: string | Types.ObjectId | { toString(): string } | null
 ): Promise<Types.ObjectId[]> {
-    const query: Record<string, unknown> = { siteIds: toObjectId(siteId) };
+    const query: Record<string, unknown> = { siteManagementIds: toObjectId(siteId) };
     if (companyId != null && String(companyId) !== "") {
         query.companyId = toObjectId(companyId);
     }
