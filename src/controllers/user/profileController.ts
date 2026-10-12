@@ -25,6 +25,7 @@ import { AccountDeleteRequest } from "../../models/accountDeleteRequestModel";
 import { AccountDeleteRequestStatus, NotificationType } from "../../utils/enum";
 import { sendNotification } from "../notification/notificationController";
 import { assertGuardHasNoPendingRequests } from "../../services/guardDeleteValidationService";
+import { getSiteSupervisorUserIdsForSite } from "../../utils/helper/siteSupervisorHelper";
 // Get user profile
 async function getProfile(req: Request, res: Response) {
     try {
@@ -459,14 +460,18 @@ async function accountDeleteRequest(req: Request, res: Response) {
         if (user.userType === UserType.GUARD) {
             const guard = await Guard.findOne({ user: user._id });
             if (guard) {
-                const { companyId, siteId } = guard;
-                const deleteReason = req.body.accountDeleteReson
+                const { companyId, siteManagementId } = guard;
+                const deleteReason = req.body.accountDeleteReson;
+                const siteSupervisorIds = siteManagementId
+                    ? await getSiteSupervisorUserIdsForSite(siteManagementId, companyId)
+                    : [];
 
-                if (companyId || siteId) {
+                if (companyId || siteManagementId) {
                     const deleteRequest = new AccountDeleteRequest({
                         userId: user._id,
                         companyId: companyId || null,
-                        siteId: siteId || null,
+                        siteManagementId: siteManagementId || null,
+                        siteSupervisorIds,
                         accountDeleteReason: deleteReason || null,
                         companyStatus: AccountDeleteRequestStatus.PENDING,
                         siteStatus: AccountDeleteRequestStatus.PENDING,
@@ -474,22 +479,22 @@ async function accountDeleteRequest(req: Request, res: Response) {
                     });
                     await deleteRequest.save();
 
-                    if (companyId) {
-                        await sendNotification({
-                            title: "Account Deletion Request",
-                            message: `Guard ${user.name || "User"} has requested account deletion.`,
-                            senderId: user._id,
-                            recipientId: companyId,
-                            notificationType: NotificationType.ACCOUNT_DELETE_REQUEST,
-                        });
-                    }
+                    const notifyMessage = `Guard ${user.name || "User"} has requested account deletion.`;
+                    const notifyRecipients = [
+                        ...(companyId ? [companyId] : []),
+                        ...(siteManagementId ? [siteManagementId] : []),
+                        ...siteSupervisorIds,
+                    ];
+                    const uniqueRecipients = [
+                        ...new Set(notifyRecipients.map((id) => String(id))),
+                    ];
 
-                    if (siteId) {
+                    for (const recipientId of uniqueRecipients) {
                         await sendNotification({
                             title: "Account Deletion Request",
-                            message: `Guard ${user.name || "User"} has requested account deletion.`,
+                            message: notifyMessage,
                             senderId: user._id,
-                            recipientId: siteId,
+                            recipientId,
                             notificationType: NotificationType.ACCOUNT_DELETE_REQUEST,
                         });
                     }
@@ -529,8 +534,11 @@ async function getAccountDeleteRequestList(req: Request, res: Response) {
                 break;
 
             case UserType.SITE_MANAGEMENT:
+                matchFilter.siteManagementId = userId;
+                break;
+
             case UserType.SITE_SUPERVISOR:
-                matchFilter.siteId = userId;
+                matchFilter.siteSupervisorIds = userId;
                 break;
 
             case UserType.GUARD:
@@ -553,7 +561,7 @@ async function getAccountDeleteRequestList(req: Request, res: Response) {
                     : {},
             })
             .populate({
-                path: "siteId",
+                path: "siteManagementId",
                 select: "name",
                 match: search
                     ? { name: { $regex: search, $options: "i" } }
@@ -570,7 +578,7 @@ async function getAccountDeleteRequestList(req: Request, res: Response) {
         // Search hoy to populate match null return kare etle remove kari devana
         if (search) {
             data = data.filter(
-                (item: any) => item.userId || item.siteId
+                (item: any) => item.userId || item.siteManagementId
             );
         }
 
@@ -578,8 +586,10 @@ async function getAccountDeleteRequestList(req: Request, res: Response) {
             _id: item._id,
             userId: item.userId?._id,
             name: item.userId?.name || "",
-            siteId: item.siteId?._id,
-            siteName: item.siteId?.name || "",
+            siteManagementId: item.siteManagementId?._id ?? item.siteManagementId,
+            siteId: item.siteManagementId?._id ?? item.siteManagementId,
+            siteName: item.siteManagementId?.name || "",
+            siteSupervisorIds: item.siteSupervisorIds ?? [],
             status: item.status,
             companyStatus: item.companyStatus,
             companyRejectReason: item.companyRejectReason,
@@ -588,7 +598,7 @@ async function getAccountDeleteRequestList(req: Request, res: Response) {
             accountDeleteReason: item.accountDeleteReason || null,
             createdAt: item.createdAt,
             canSiteAct: item.companyId
-                ? item.companyStatus === 3
+                ? item.companyStatus === AccountDeleteRequestStatus.PENDING
                 : true,
         }));
 
@@ -636,8 +646,14 @@ async function accountDeleteRequestApprovalReject(req: Request, res: Response) {
         if (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) {
             isCompanyActor = accountDeleteRequest.companyId?.toString() === companyId.toString();
         } else if (userType === UserType.SITE_SUPERVISOR) {
-            isSiteActor = accountDeleteRequest.siteId?.toString() === userId.toString();
+            isSiteActor = (accountDeleteRequest.siteSupervisorIds ?? []).some(
+                (id) => String(id) === String(userId)
+            );
         } else {
+            return throwError("error.you_are_not_authorized", StatusCodes.FORBIDDEN);
+        }
+
+        if (!isCompanyActor && !isSiteActor) {
             return throwError("error.you_are_not_authorized", StatusCodes.FORBIDDEN);
         }
 
@@ -678,14 +694,12 @@ async function accountDeleteRequestApprovalReject(req: Request, res: Response) {
         }
 
         // ── FINAL STATUS CHECK ───────────────────────────────────────────────
+        // Final delete is company-driven (existing flow). Site supervisor only updates siteStatus.
         const isCompanyApproved = accountDeleteRequest.companyId
             ? accountDeleteRequest.companyStatus === AccountDeleteRequestStatus.APPROVED
             : true;
-        const isSiteApproved = accountDeleteRequest.siteId
-            ? accountDeleteRequest.siteStatus === AccountDeleteRequestStatus.APPROVED
-            : true;
 
-        const actor = isCompanyActor ? "Company" : "Site";
+        const actor = isCompanyActor ? "Company" : "Site Supervisor";
 
         if (isCompanyApproved) {
             accountDeleteRequest.status = AccountDeleteRequestStatus.APPROVED;

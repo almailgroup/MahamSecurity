@@ -171,11 +171,11 @@ const countPendingAccountDeleteRequests = async (
     isDeleted: 0,
   };
 
-  if (isSiteDashboardUser(userType)) {
-    // Site can act while siteStatus is pending and company has not approved.
+  // Site Management has no pending account-delete UI; only Site Supervisor counts.
+  if (userType === UserType.SITE_SUPERVISOR) {
     return AccountDeleteRequest.countDocuments({
       ...baseMatch,
-      siteId: new mongoose.Types.ObjectId(String(userId)),
+      siteSupervisorIds: new mongoose.Types.ObjectId(String(userId)),
       siteStatus: AccountDeleteRequestStatus.PENDING,
       companyStatus: { $ne: AccountDeleteRequestStatus.APPROVED },
     });
@@ -367,9 +367,14 @@ const countPendingProfileRequests = async (
   userType: number,
   userId: unknown
 ): Promise<number> => {
+  // Site Management: Employee Requests are view-only — no actionable pending badge.
+  if (userType === UserType.SITE_MANAGEMENT) {
+    return 0;
+  }
+
   const match: Record<string, unknown> = {};
 
-  if (isSiteDashboardUser(userType)) {
+  if (userType === UserType.SITE_SUPERVISOR) {
     match.siteId = new mongoose.Types.ObjectId(String(userId));
     match.siteStatus = ProfileUpdateStatus.PENDING;
   } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
