@@ -24,6 +24,7 @@ import {
   resolveExportLanguage,
   exportFileTimestamp,
 } from "../../utils/helper/exportLanguageHelper";
+import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 
 
 const SOS_SENDER_USER_TYPES = [
@@ -31,6 +32,28 @@ const SOS_SENDER_USER_TYPES = [
   UserType.SITE_MANAGEMENT,
   UserType.SITE_SUPERVISOR,
 ];
+
+const buildSosSiteScopeMatch = async (
+  userId: string | mongoose.Types.ObjectId | mongoose.ObjectId | { toString(): string },
+  userType: number,
+  companyId?: string | mongoose.Types.ObjectId | mongoose.ObjectId | { toString(): string } | null
+): Promise<Record<string, unknown>> => {
+  if (userType === UserType.SITE_MANAGEMENT) {
+    return { siteManagementId: userId };
+  }
+  if (userType === UserType.SITE_SUPERVISOR) {
+    const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(userId, companyId);
+    return {
+      $or: [
+        { siteSupervisorId: userId },
+        ...(assignedSiteIds.length > 0
+          ? [{ siteManagementId: { $in: assignedSiteIds } }]
+          : []),
+      ],
+    };
+  }
+  return {};
+};
 
 export const sosAlertNotification = async (req: Request, res: Response) => {
   try {
@@ -161,12 +184,20 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
     });
 
     if (recipientUsers && recipientUsers.length !== 0) {
-      let siteId = null;
-      if (
-        senderUser.userType === UserType.SITE_MANAGEMENT ||
-        senderUser.userType === UserType.SITE_SUPERVISOR
-      ) {
-        siteId = senderId;
+      let siteManagementId: mongoose.Types.ObjectId | string | null = null;
+      let siteSupervisorId: mongoose.Types.ObjectId | string | null = null;
+
+      if (senderUser.userType === UserType.SITE_MANAGEMENT) {
+        siteManagementId = senderId;
+      } else if (senderUser.userType === UserType.SITE_SUPERVISOR) {
+        siteSupervisorId = senderId;
+        const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(
+          senderId,
+          senderUser.companyId
+        );
+        if (assignedSiteIds.length === 1) {
+          siteManagementId = assignedSiteIds[0];
+        }
       } else {
         const currentAttendance = await Attendance.findOne({
           userId: senderId,
@@ -176,14 +207,15 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
         }).populate("schedulingId", "siteId");
 
         if (currentAttendance && currentAttendance.schedulingId) {
-          siteId = (currentAttendance.schedulingId as any).siteId;
+          siteManagementId = (currentAttendance.schedulingId as any).siteId;
         }
       }
 
       const sosEntry = await sos.create({
         userId: senderId,
         companyId: senderUser.companyId,
-        siteId,
+        siteManagementId,
+        siteSupervisorId,
         alertType: "emergency",
         alertTime: today,
         message,
@@ -216,7 +248,8 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
                 zipCode: zipcode,
               },
               location: { coordinates: coordinates },
-              siteManagementId: siteId,
+              siteManagementId,
+              siteSupervisorId,
               sosId: sosEntry._id,
             })
         )
@@ -267,7 +300,10 @@ export const sosHistoryList = async (req: Request, res: Response) => {
       userType === UserType.SITE_MANAGEMENT ||
       userType === UserType.SITE_SUPERVISOR
     ) {
-      matchCondition.siteId = userId;
+      Object.assign(
+        matchCondition,
+        await buildSosSiteScopeMatch(userId, userType, companyId)
+      );
     } else if (userType === UserType.COMPANY_ROLE) {
       matchCondition.companyId = companyId;
     } else if (userType === UserType.GUARD) {
@@ -504,11 +540,20 @@ export const addSosResponse = async (req: Request, res: Response) => {
     if (sosEntry.companyId?.toString() !== userCompanyId?.toString()) {
       return throwError("error.unauthorized", StatusCodes.FORBIDDEN);
     }
-    if (
-      (userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR) &&
-      sosEntry.siteId?.toString() !== senderId?.toString()
-    ) {
-      return throwError("error.unauthorized", StatusCodes.FORBIDDEN);
+    if (userType === UserType.SITE_MANAGEMENT) {
+      if (sosEntry.siteManagementId?.toString() !== senderId?.toString()) {
+        return throwError("error.unauthorized", StatusCodes.FORBIDDEN);
+      }
+    } else if (userType === UserType.SITE_SUPERVISOR) {
+      const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(senderId, companyId);
+      const isAssignedSite = assignedSiteIds.some(
+        (id) => id.toString() === sosEntry.siteManagementId?.toString()
+      );
+      const isRecordedSupervisor =
+        sosEntry.siteSupervisorId?.toString() === senderId?.toString();
+      if (!isAssignedSite && !isRecordedSupervisor) {
+        return throwError("error.unauthorized", StatusCodes.FORBIDDEN);
+      }
     }
     sosEntry.responses.push({
       userId: senderId as any,
@@ -580,7 +625,10 @@ export const getSosDetails = async (req: Request, res: Response) => {
       userType === UserType.SITE_MANAGEMENT ||
       userType === UserType.SITE_SUPERVISOR
     ) {
-      matchCondition.siteId = userId;
+      Object.assign(
+        matchCondition,
+        await buildSosSiteScopeMatch(userId, userType, companyId)
+      );
     } else if (userType === UserType.COMPANY_ROLE) {
       matchCondition.companyId = companyId;
     } else if (userType === UserType.GUARD) {
@@ -809,7 +857,10 @@ export const exportSosHistory = async (req: Request, res: Response) => {
       userType === UserType.SITE_MANAGEMENT ||
       userType === UserType.SITE_SUPERVISOR
     ) {
-      matchCondition.siteId = userId;
+      Object.assign(
+        matchCondition,
+        await buildSosSiteScopeMatch(userId, userType, companyId)
+      );
     } else if (userType === UserType.COMPANY_ROLE) {
       matchCondition.companyId = companyId;
     } else if (userType === UserType.GUARD) {

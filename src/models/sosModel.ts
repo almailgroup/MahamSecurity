@@ -4,7 +4,8 @@ import AppStatic from "../utils/common/AppStatic";
 export interface sosModelDoc {
     userId: mongoose.Types.ObjectId;
     companyId?: mongoose.Types.ObjectId;
-    siteId?: mongoose.Types.ObjectId;
+    siteManagementId?: mongoose.Types.ObjectId;
+    siteSupervisorId?: mongoose.Types.ObjectId;
     alertType: string;
     alertTime: Date;
     message?: string;
@@ -40,7 +41,11 @@ const sosModelSchema = new Schema<sosModelDoc>(
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
         },
-        siteId: {
+        siteManagementId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+        },
+        siteSupervisorId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
         },
