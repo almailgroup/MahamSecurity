@@ -818,7 +818,7 @@ const getLeaveList = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "users",
-          localField: "guardProfile.siteId",
+          localField: "guardProfile.siteManagementId",
           foreignField: "_id",
           as: "defaultSiteDoc",
           pipeline: [{ $project: { name: 1 } }],
@@ -954,7 +954,10 @@ const getLeaveList = async (req: Request, res: Response) => {
                 $ifNull: ["$latestSchedule.siteName", { $ifNull: ["$defaultSiteDoc.name", null] }],
               },
               siteId: {
-                $ifNull: ["$latestSchedule.siteId", { $ifNull: ["$guardProfile.siteId", null] }],
+                $ifNull: [
+                  "$latestSchedule.siteId",
+                  { $ifNull: ["$guardProfile.siteManagementId", null] },
+                ],
               },
               documents: {
                 $map: {

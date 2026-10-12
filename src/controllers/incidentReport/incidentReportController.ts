@@ -505,7 +505,7 @@ export const createIncidentReport = async (req: Request, res: Response) => {
         if (userType === UserType.GUARD) {
             const guardData = await Guard.findOne({
                 user: new mongoose.Types.ObjectId(userId),
-            }).select("_id user siteId companyId");
+            }).select("_id user siteManagementId companyId");
 
             if (!guardData) {
                 return await prepareErrorResponse(
@@ -523,7 +523,7 @@ export const createIncidentReport = async (req: Request, res: Response) => {
                 }
             }
 
-            siteId = guardData.siteId;
+            siteId = guardData.siteManagementId;
             companyId = guardData.companyId;
             guardId = guardData.user;
         } else if (

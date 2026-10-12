@@ -47,12 +47,12 @@ export const createAndUpdateNote = async (req: Request, res: Response) => {
         if (userType === UserType.GUARD) {
             const guardData = await Guard.findOne({
                 user: new mongoose.Types.ObjectId(loginUserId),
-            }).select("_id siteId companyId user");
+            }).select("_id siteManagementId companyId user");
             if (!guardData) {
                 return await prepareErrorResponse(req, res, "guard.guard_not_found", StatusCodes.NOT_FOUND);
             }
             guardId = guardData.user;
-            siteId = guardData.siteId;
+            siteId = guardData.siteManagementId;
             companyId = guardData.companyId;
         } else if (
             userType === UserType.SITE_MANAGEMENT ||

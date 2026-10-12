@@ -135,7 +135,7 @@ async function createGuard(req: Request, res: Response) {
       drivingLicenceExpiryDate,
       qualification,
       experience,
-      siteId,
+      siteManagementId,
       leavePolicyId,
       weekOffDays,
       assetReturnEnabled,
@@ -296,7 +296,7 @@ async function createGuard(req: Request, res: Response) {
       isPresentSameAsPermanent: Boolean(isPresentSameAsPermanent),
       qualification: qualification?.trim() || undefined,
       experience: experience !== undefined && experience !== null && experience !== "" ? Number(experience) : undefined,
-      siteId: siteId || null,
+      siteManagementId: siteManagementId || null,
       leavePolicyId: leavePolicyId || null,
       weekOffDays: normalizeWeekOffDays(weekOffDays),
       assetReturnEnabled: resolvedAssetReturnEnabled,
@@ -456,10 +456,10 @@ async function getAllGuards(req: Request, res: Response) {
       }
 
       // Include primary site assignment AND employees scheduled to these sites
-      // (scheduling only writes Guard.siteId when the schedule starts "today").
+      // (scheduling only writes Guard.siteManagementId when the schedule starts "today").
       const [assignedGuards, siteSchedules] = siteScopeIds.length
         ? await Promise.all([
-            Guard.find({ siteId: { $in: siteScopeIds } }).select("user").lean(),
+            Guard.find({ siteManagementId: { $in: siteScopeIds } }).select("user").lean(),
             Scheduling.find({
               siteId: { $in: siteScopeIds },
               isDeleted: 0,
@@ -537,7 +537,7 @@ async function getAllGuards(req: Request, res: Response) {
           },
         ]
         : []),
-      // ...(siteFilterObjectId ? [{ $match: { "guard.siteId": siteFilterObjectId } }] : []),
+      // ...(siteFilterObjectId ? [{ $match: { "guard.siteManagementId": siteFilterObjectId } }] : []),
       ...(guardTypeFilter ? [{ $match: { "guard.guardType": guardTypeFilter } }] : []),
       // Lookup guard type (based on guard.guardType)
       {
@@ -552,7 +552,7 @@ async function getAllGuards(req: Request, res: Response) {
       {
         $lookup: {
           from: "users",
-          localField: "guard.siteId",
+          localField: "guard.siteManagementId",
           foreignField: "_id",
           as: "assignedSite",
           pipeline: [{ $project: { _id: 1, name: 1 } }],
@@ -637,7 +637,7 @@ async function getAllGuards(req: Request, res: Response) {
                   notes: "$guard.notes",
                   addedBy: "$guard.addedBy",
                   guardNumber: "$guard.guardNumber",
-                  siteId: "$guard.siteId",
+                  siteManagementId: "$guard.siteManagementId",
                   weekOffDays: "$guard.weekOffDays",
                   presentAddress: "$guard.presentAddress",
                   presentAddressCountryId: "$guard.presentAddressCountryId",
@@ -918,7 +918,7 @@ async function getGuardById(req: Request, res: Response) {
       {
         $lookup: {
           from: "users",
-          localField: "guard.siteId",
+          localField: "guard.siteManagementId",
           foreignField: "_id",
           pipeline: [
             {
@@ -1010,7 +1010,7 @@ async function getGuardById(req: Request, res: Response) {
             isPresentSameAsPermanent: "$guard.isPresentSameAsPermanent",
             qualification: "$guard.qualification",
             experience: "$guard.experience",
-            siteId: "$guard.siteId",
+            siteManagementId: "$guard.siteManagementId",
             leavePolicyId: "$guard.leavePolicyId",
             weekOffDays: "$guard.weekOffDays",
             assetReturnEnabled: "$guard.assetReturnEnabled",
@@ -1117,7 +1117,7 @@ async function updateGuard(req: Request, res: Response) {
       drivingLicenceExpiryDate,
       qualification,
       experience,
-      siteId,
+      siteManagementId,
       leavePolicyId,
       weekOffDays,
       assetReturnEnabled,
@@ -1265,7 +1265,7 @@ async function updateGuard(req: Request, res: Response) {
     if (presentAddressCityId !== undefined) guardUpdateData.presentAddressCityId = presentAddressCityId || null;
     if (isPresentSameAsPermanent !== undefined) guardUpdateData.isPresentSameAsPermanent = Boolean(isPresentSameAsPermanent);
     if (experience !== undefined && experience !== null && experience !== "") guardUpdateData.experience = Number(experience);
-    if (siteId !== undefined) guardUpdateData.siteId = siteId || null;
+    if (siteManagementId !== undefined) guardUpdateData.siteManagementId = siteManagementId || null;
 
     const existingGuardProfile = await Guard.findOne({ user: guardId }).session(session).lean();
     if (leavePolicyId !== undefined) {

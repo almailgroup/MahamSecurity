@@ -443,7 +443,7 @@ async function deleteSite(req: Request, res: Response) {
         }
 
         // Check if site is assigned to any guard (not deleted)
-        const guardAssigned = await Guard.findOne({ siteId }).populate({
+        const guardAssigned = await Guard.findOne({ siteManagementId: siteId }).populate({
             path: "user",
             match: {
                 isDeleted: 0,
@@ -515,7 +515,7 @@ async function updateSiteStatus(req: Request, res: Response) {
             }
 
             // Check if site is assigned to any guard (not deleted)
-            const guardAssigned = await Guard.findOne({ siteId }).populate({
+            const guardAssigned = await Guard.findOne({ siteManagementId: siteId }).populate({
                 path: "user",
                 match: {
                     isDeleted: 0,

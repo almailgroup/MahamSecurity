@@ -323,9 +323,11 @@ async function resolvePreviewSite(
     return { siteId: String(scheduling.siteId), siteSource: "SCHEDULE" as const };
   }
 
-  const profile = await Guard.findOne({ user: new Types.ObjectId(guardUserId) }).select("siteId").lean();
-  if (profile?.siteId) {
-    return { siteId: String(profile.siteId), siteSource: "PROFILE" as const };
+  const profile = await Guard.findOne({ user: new Types.ObjectId(guardUserId) })
+    .select("siteManagementId")
+    .lean();
+  if (profile?.siteManagementId) {
+    return { siteId: String(profile.siteManagementId), siteSource: "PROFILE" as const };
   }
 
   return { siteId: null, siteSource: "NONE" as const };

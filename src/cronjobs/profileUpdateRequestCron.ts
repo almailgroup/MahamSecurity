@@ -223,12 +223,16 @@ const processPendingRequestScheduleTransfer = async () => {
         }
 
         // Step 2: Load guard profile siteId from the guard table
-        const guardProfile = await Guard.findOne({ user: schedule.guardId }).select("siteId").lean();
+        const guardProfile = await Guard.findOne({ user: schedule.guardId })
+          .select("siteManagementId")
+          .lean();
         if (!guardProfile) {
           continue;
         }
         const scheduleSiteId = String(schedule.siteId);
-        const guardSiteId = guardProfile.siteId ? String(guardProfile.siteId) : null;
+        const guardSiteId = guardProfile.siteManagementId
+          ? String(guardProfile.siteManagementId)
+          : null;
         // console.log("guardSiteId", guardSiteId);
         // console.log("scheduleSiteId", scheduleSiteId);
         const guardSiteMatchesSchedule = guardSiteId && scheduleSiteId === guardSiteId;
@@ -246,7 +250,10 @@ const processPendingRequestScheduleTransfer = async () => {
 
         // Step 3: Update guard default site only when it differs from the active schedule site
         if (!guardSiteMatchesSchedule) {
-          await Guard.updateOne({ user: schedule.guardId }, { $set: { siteId: schedule.siteId } });
+          await Guard.updateOne(
+            { user: schedule.guardId },
+            { $set: { siteManagementId: schedule.siteId } }
+          );
           
           // update account delete request siteId to the active schedule site
           await AccountDeleteRequest.updateOne({ userId: schedule.guardId, companyId: company.company, status: AccountDeleteRequestStatus.PENDING}, { $set: { siteId: schedule.siteId } });

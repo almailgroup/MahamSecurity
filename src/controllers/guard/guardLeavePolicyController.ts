@@ -56,11 +56,12 @@ async function getLeaveBalances(req: Request, res: Response) {
             }
 
             const guardProfile = await Guard.findOne({ user: guardId, isDeleted: 0 })
-                .select("siteId")
+                .select("siteManagementId")
                 .lean();
 
             const isPrimarySiteGuard =
-                guardProfile?.siteId && siteScopeIds.includes(String(guardProfile.siteId));
+                guardProfile?.siteManagementId &&
+                siteScopeIds.includes(String(guardProfile.siteManagementId));
 
             if (!isPrimarySiteGuard) {
                 const hasSiteSchedule = siteScopeIds.length

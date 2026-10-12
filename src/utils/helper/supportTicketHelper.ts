@@ -271,19 +271,19 @@ export const getActiveGuardForSite = async (siteId: string) => {
 };
 
 export const getActiveSiteForGuard = async (guardUserId: string) => {
-    // Look up the guard's assigned siteId directly from the Guard model
+    // Look up the guard's assigned Site Management id from the Guard model
     const guardRecord = await Guard.findOne({
         user: new mongoose.Types.ObjectId(guardUserId),
     })
-        .select("siteId")
+        .select("siteManagementId")
         .lean();
 
-    if (!guardRecord?.siteId) {
+    if (!guardRecord?.siteManagementId) {
         return null;
     }
 
     const site = await User.findOne({
-        _id: guardRecord.siteId,
+        _id: guardRecord.siteManagementId,
         userType: UserType.SITE_SUPERVISOR,
         isDeleted: 0,
     })

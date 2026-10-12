@@ -164,7 +164,7 @@ export const getDashboard = async (req: Request, res: Response) => {
 
       const [assignedGuards, siteSchedules, activeSchedules] = siteScopeIds.length
         ? await Promise.all([
-            Guard.find({ siteId: { $in: siteScopeIds } }).select("user").lean(),
+            Guard.find({ siteManagementId: { $in: siteScopeIds } }).select("user").lean(),
             Scheduling.find({
               siteId: { $in: siteScopeIds },
               isDeleted: 0,

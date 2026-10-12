@@ -21,16 +21,21 @@ import { UserType } from "../../enum";
 import { CompanyLeavePolicy } from "../../../models/companyLeavePolicyModel";
 
 
-const validateSiteIdForCompany = async (
+const validateSiteManagementIdForCompany = async (
   req: Request,
-  siteId: string | null | undefined,
+  siteManagementId: string | null | undefined,
   ctx: z.RefinementCtx
 ) => {
+  if (!siteManagementId) return;
   const companyId = await getCompanyId(req);
-  const site = await findActiveUserByCompany(siteId, String(companyId), UserType.SITE_MANAGEMENT);
+  const site = await findActiveUserByCompany(
+    siteManagementId,
+    String(companyId),
+    UserType.SITE_MANAGEMENT
+  );
   if (!site) {
     ctx.addIssue({
-      path: ["siteId"],
+      path: ["siteManagementId"],
       code: z.ZodIssueCode.custom,
       message: req.t("guard.Default_site_not_found"),
     });
@@ -627,7 +632,7 @@ const guardValidator = (req: Request) =>
       .optional()
       .nullable(),
 
-    siteId: objectIdValidator(req, "siteId"),
+    siteManagementId: objectIdValidator(req, "siteId", true).nullable(),
     leavePolicyId: objectIdValidator(req, "leavePolicyId"),
   }).superRefine(async (data, ctx) => {
     validateEmailOrMobileRequired(req, data, ctx);
@@ -666,7 +671,7 @@ const guardValidator = (req: Request) =>
       }
     }
 
-    await validateSiteIdForCompany(req, data.siteId, ctx);
+    await validateSiteManagementIdForCompany(req, data.siteManagementId, ctx);
     await validateLeavePolicyIdForCompany(req, data.leavePolicyId, ctx);
   });
 
@@ -920,7 +925,7 @@ const guardupdateValidator = (req: Request) =>
         .optional()
         .nullable(),
 
-      siteId: objectIdValidator(req, "siteId"),
+      siteManagementId: objectIdValidator(req, "siteId", true).nullable(),
       leavePolicyId: objectIdValidator(req, "leavePolicyId"),
     })
     .superRefine(async (data, ctx: any) => {
@@ -1032,7 +1037,7 @@ const guardupdateValidator = (req: Request) =>
         // }
       }
 
-      await validateSiteIdForCompany(req, data.siteId, ctx);
+      await validateSiteManagementIdForCompany(req, data.siteManagementId, ctx);
       await validateLeavePolicyIdForCompany(req, data.leavePolicyId, ctx);
     });
 

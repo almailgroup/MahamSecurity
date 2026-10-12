@@ -11,7 +11,7 @@ export const getGuardUserIdsAssignedToSite = async (
   companyId: Types.ObjectId | string
 ): Promise<Types.ObjectId[]> => {
   const assignedGuards = await Guard.find({
-    siteId: new Types.ObjectId(String(siteId)),
+    siteManagementId: new Types.ObjectId(String(siteId)),
     companyId: new Types.ObjectId(String(companyId)),
   })
     .select("user")
@@ -94,7 +94,7 @@ export const buildLeaveListResolvedSiteIdMatchStage = (
       $match: {
         $expr: {
           $eq: [
-            { $ifNull: ["$latestSchedule.siteId", "$guardProfile.siteId"] },
+            { $ifNull: ["$latestSchedule.siteId", "$guardProfile.siteManagementId"] },
             ids[0],
           ],
         },
@@ -105,7 +105,7 @@ export const buildLeaveListResolvedSiteIdMatchStage = (
     $match: {
       $expr: {
         $in: [
-          { $ifNull: ["$latestSchedule.siteId", "$guardProfile.siteId"] },
+          { $ifNull: ["$latestSchedule.siteId", "$guardProfile.siteManagementId"] },
           ids,
         ],
       },

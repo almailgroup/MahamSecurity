@@ -147,11 +147,11 @@ export const createPenalty = async (req: Request, res: Response) => {
     // Site Management is the site account; supervisor must own the guard's site.
     if (loggedInUser.userType === UserType.SITE_MANAGEMENT) {
       siteId = loggedInUser._id;
-      if (String(guardProfile.siteId) !== String(loggedInUser._id)) {
+      if (String(guardProfile.siteManagementId) !== String(loggedInUser._id)) {
         return await prepareErrorResponse(req, res, "auth.guard_not_assigned_to_site", StatusCodes.FORBIDDEN);
       }
     } else if (loggedInUser.userType === UserType.SITE_SUPERVISOR) {
-      siteId = guardProfile.siteId;
+      siteId = guardProfile.siteManagementId;
       if (!siteId) {
         return await prepareErrorResponse(req, res, "guard.guard_not_assigned_to_any_site", StatusCodes.BAD_REQUEST);
       }
@@ -163,7 +163,7 @@ export const createPenalty = async (req: Request, res: Response) => {
         return await prepareErrorResponse(req, res, "auth.guard_not_assigned_to_site", StatusCodes.FORBIDDEN);
       }
     } else {
-      siteId = guardProfile.siteId;
+      siteId = guardProfile.siteManagementId;
     }
 
     if (!siteId) {
@@ -831,7 +831,10 @@ export const getPenaltyById = async (req: Request, res: Response) => {
       return await prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
     }
     if (isSitePenaltyActor(loggedInUser.userType)) {
-      const isGuardAtSite = await Guard.findOne({ user: penalty.guardId?._id, siteId: loggedInUser._id }).lean();
+      const isGuardAtSite = await Guard.findOne({
+        user: penalty.guardId?._id,
+        siteManagementId: loggedInUser._id,
+      }).lean();
       if (!isGuardAtSite && String(penalty.siteId?._id) !== String(loggedInUser._id)) {
         return await prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
       }

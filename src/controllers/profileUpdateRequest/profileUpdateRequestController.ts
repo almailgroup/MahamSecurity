@@ -288,7 +288,7 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
             if (lastSchedule) {
                 siteId = lastSchedule.siteId;
             } else {
-                siteId = guardProfile.siteId;
+                siteId = guardProfile.siteManagementId;
             }
         }
 
