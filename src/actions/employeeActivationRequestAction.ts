@@ -15,6 +15,7 @@ export interface EmployeeActivationRequestPayload {
     _id: string;
     requestId?: string;
     userId?: string;
+    siteManagementId?: string;
     siteId?: string;
     name?: string;
     siteName?: string;

@@ -232,7 +232,9 @@ const EmployeeActivationRequestList = ({
                 <EntityDetailLink
                     kind="site"
                     name={row.original.siteName}
-                    entityId={resolveEntityId(row.original.siteId)}
+                    entityId={resolveEntityId(
+                        row.original.siteManagementId || row.original.siteId
+                    )}
                     lng={lng}
                     webUser={webUser}
                     companyId={companyId}
