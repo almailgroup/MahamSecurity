@@ -164,7 +164,7 @@ const checkIn = async (req: Request, res: Response) => {
     const effectiveGrace = await resolveGraceConfig({
       companyId: scheduling.companyId.toString(),
       guardId: userId,
-      siteId,
+      siteManagmentId: siteId,
     });
     const checkInTime = nowUtc.toDate();
 
@@ -490,7 +490,7 @@ const checkOut = async (req: Request, res: Response) => {
       const fallbackGrace = await resolveGraceConfig({
         companyId: scheduling.companyId.toString(),
         guardId: userId,
-        siteId,
+        siteManagmentId: siteId,
       });
       effectiveEarlyCheckOut = fallbackGrace.earlyCheckOutTime;
     }

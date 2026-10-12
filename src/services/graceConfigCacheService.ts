@@ -39,11 +39,11 @@ export async function invalidateCompanyGraceCache(companyId: string): Promise<vo
 export async function getCachedGraceConfig(
   companyId: string,
   guardId?: string | null,
-  siteId?: string | null
+  siteManagmentId?: string | null
 ): Promise<EffectiveGracePolicy | null> {
   try {
     const version = await getCompanyGraceVersion(companyId);
-    const key = `grace:c:${companyId}:v:${version}:g:${guardId || "all"}:s:${siteId || "all"}`;
+    const key = `grace:c:${companyId}:v:${version}:g:${guardId || "all"}:s:${siteManagmentId || "all"}`;
     const raw = await redisClient.get(key);
     if (!raw) return null;
 
@@ -62,12 +62,12 @@ export async function getCachedGraceConfig(
 export async function setCachedGraceConfig(
   companyId: string,
   guardId: string | null | undefined,
-  siteId: string | null | undefined,
+  siteManagmentId: string | null | undefined,
   data: EffectiveGracePolicy
 ): Promise<void> {
   try {
     const version = await getCompanyGraceVersion(companyId);
-    const key = `grace:c:${companyId}:v:${version}:g:${guardId || "all"}:s:${siteId || "all"}`;
+    const key = `grace:c:${companyId}:v:${version}:g:${guardId || "all"}:s:${siteManagmentId || "all"}`;
     await redisClient.set(key, JSON.stringify(data), "EX", CACHE_TTL_SECONDS);
   } catch (error) {
     console.warn("Redis error setting cached grace config:", error);

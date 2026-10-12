@@ -1,5 +1,5 @@
 import { Types } from "mongoose";
-import { AttendanceGraceConfig } from "../models/attendanceGraceConfigModel";
+import { AttendanceGraceConfig, ensureGraceConfigSiteManagmentField } from "../models/attendanceGraceConfigModel";
 import { GuardGroupMember } from "../models/guardGroupMemberModel";
 import { GuardGroup } from "../models/guardGroupModel";
 import { User } from "../models/userModel";
@@ -17,7 +17,7 @@ import {
 export interface ResolveGraceConfigParams {
   companyId: string | Types.ObjectId;
   guardId?: string | Types.ObjectId | null;
-  siteId?: string | Types.ObjectId | null;
+  siteManagmentId?: string | Types.ObjectId | null;
   skipCache?: boolean;
 }
 
@@ -32,13 +32,14 @@ export interface GraceResolutionPreview extends EffectiveGracePolicy {
 export async function resolveGraceConfig(
   params: ResolveGraceConfigParams
 ): Promise<EffectiveGracePolicy> {
+  await ensureGraceConfigSiteManagmentField();
   const companyIdStr = params.companyId.toString();
   const guardIdStr = params.guardId ? params.guardId.toString() : null;
-  const siteIdStr = params.siteId ? params.siteId.toString() : null;
+  const siteManagmentIdStr = params.siteManagmentId ? params.siteManagmentId.toString() : null;
 
   // 1. Try cache
   if (!params.skipCache) {
-    const cached = await getCachedGraceConfig(companyIdStr, guardIdStr, siteIdStr);
+    const cached = await getCachedGraceConfig(companyIdStr, guardIdStr, siteManagmentIdStr);
     if (cached) {
       return cached;
     }
@@ -67,7 +68,7 @@ export async function resolveGraceConfig(
         resolvedAt: now,
       };
       if (!params.skipCache) {
-        await setCachedGraceConfig(companyIdStr, guardIdStr, siteIdStr, result);
+        await setCachedGraceConfig(companyIdStr, guardIdStr, siteManagmentIdStr, result);
       }
       return result;
     }
@@ -98,7 +99,7 @@ export async function resolveGraceConfig(
           resolvedAt: now,
         };
         if (!params.skipCache) {
-          await setCachedGraceConfig(companyIdStr, guardIdStr, siteIdStr, result);
+          await setCachedGraceConfig(companyIdStr, guardIdStr, siteManagmentIdStr, result);
         }
         return result;
       }
@@ -106,10 +107,10 @@ export async function resolveGraceConfig(
   }
 
   // 4. Site-level override
-  if (siteIdStr && Types.ObjectId.isValid(siteIdStr)) {
+  if (siteManagmentIdStr && Types.ObjectId.isValid(siteManagmentIdStr)) {
     const siteConfig = await AttendanceGraceConfig.findOne({
       companyId: companyObjectId,
-      siteId: new Types.ObjectId(siteIdStr),
+      siteManagmentId: new Types.ObjectId(siteManagmentIdStr),
       scopeType: GraceScopeType.SITE,
       isDeleted: false,
     }).lean();
@@ -119,13 +120,13 @@ export async function resolveGraceConfig(
         lateCheckInTime: siteConfig.lateCheckInTime,
         earlyCheckOutTime: siteConfig.earlyCheckOutTime,
         sourceType: "SITE",
-        sourceId: siteIdStr,
+        sourceId: siteManagmentIdStr,
         inherited: true,
         policyVersion: 1,
         resolvedAt: now,
       };
       if (!params.skipCache) {
-        await setCachedGraceConfig(companyIdStr, guardIdStr, siteIdStr, result);
+        await setCachedGraceConfig(companyIdStr, guardIdStr, siteManagmentIdStr, result);
       }
       return result;
     }
@@ -149,7 +150,7 @@ export async function resolveGraceConfig(
       resolvedAt: now,
     };
     if (!params.skipCache) {
-      await setCachedGraceConfig(companyIdStr, guardIdStr, siteIdStr, result);
+      await setCachedGraceConfig(companyIdStr, guardIdStr, siteManagmentIdStr, result);
     }
     return result;
   }
@@ -165,7 +166,7 @@ export async function resolveGraceConfig(
   };
 
   if (!params.skipCache) {
-    await setCachedGraceConfig(companyIdStr, guardIdStr, siteIdStr, result);
+    await setCachedGraceConfig(companyIdStr, guardIdStr, siteManagmentIdStr, result);
   }
   return result;
 }
@@ -176,12 +177,12 @@ export async function resolveGraceConfig(
 export async function previewEffectiveGraceConfig(
   companyId: string | Types.ObjectId,
   guardId?: string | Types.ObjectId | null,
-  siteId?: string | Types.ObjectId | null
+  siteManagmentId?: string | Types.ObjectId | null
 ): Promise<GraceResolutionPreview> {
   const policy = await resolveGraceConfig({
     companyId,
     guardId,
-    siteId,
+    siteManagmentId,
     skipCache: true, // Preview always gets fresh database state
   });
 
@@ -205,8 +206,8 @@ export async function previewEffectiveGraceConfig(
     }
   }
 
-  if (siteId && Types.ObjectId.isValid(String(siteId))) {
-    const siteUser = await User.findById(siteId).select("name").lean();
+  if (siteManagmentId && Types.ObjectId.isValid(String(siteManagmentId))) {
+    const siteUser = await User.findById(siteManagmentId).select("name").lean();
     preview.siteName = siteUser?.name || "";
   }
 

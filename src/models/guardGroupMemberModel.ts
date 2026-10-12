@@ -58,11 +58,40 @@ guardGroupMemberSchema.index(
   { unique: true, partialFilterExpression: { isDeleted: false } }
 );
 
-// Ensure 1 guard can only be assigned to 1 group per company at a time
+// A guard can belong to one active group. Empty member lists are not indexed,
+// because MongoDB stores an empty array as null and would allow only one per company.
 guardGroupMemberSchema.index(
   { companyId: 1, guardIds: 1 },
-  { unique: true, partialFilterExpression: { isDeleted: false } }
+  {
+    unique: true,
+    partialFilterExpression: { isDeleted: false, "guardIds.0": { $exists: true } },
+  }
 );
+
+let memberIndexReady: Promise<void> | null = null;
+
+export function ensureGuardGroupMemberIndexes() {
+  if (!memberIndexReady) {
+    memberIndexReady = (async () => {
+      const indexes = await GuardGroupMember.collection.indexes();
+      for (const index of indexes) {
+        const indexesGuardIds = index.unique && index.key && Object.prototype.hasOwnProperty.call(index.key, "guardIds");
+        const excludesEmptyLists = Boolean(
+          index.partialFilterExpression &&
+            Object.prototype.hasOwnProperty.call(index.partialFilterExpression, "guardIds.0")
+        );
+        if (indexesGuardIds && !excludesEmptyLists && index.name) {
+          await GuardGroupMember.collection.dropIndex(index.name);
+        }
+      }
+      await GuardGroupMember.syncIndexes();
+    })().catch((error) => {
+      memberIndexReady = null;
+      console.error("Guard group member index setup failed", error);
+    });
+  }
+  return memberIndexReady;
+}
 
 export const GuardGroupMember = model<IGuardGroupMember>(
   AppStatic.modelConstants.GuardGroupMemberModel,

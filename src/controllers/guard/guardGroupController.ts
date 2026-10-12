@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import { Types } from "mongoose";
 import { ensureGuardGroupNameKeys, GuardGroup } from "../../models/guardGroupModel";
-import { GuardGroupMember } from "../../models/guardGroupMemberModel";
+import { ensureGuardGroupMemberIndexes, GuardGroupMember } from "../../models/guardGroupMemberModel";
 import { AttendanceGraceConfig } from "../../models/attendanceGraceConfigModel";
 import { User } from "../../models/userModel";
 import {
@@ -181,8 +181,9 @@ async function getGroupAssignments(req: Request, res: Response) {
 }
 
 async function createGuardGroup(req: Request, res: Response) {
+  let createdGroupId: Types.ObjectId | null = null;
   try {
-    await ensureGuardGroupNameKeys();
+    await Promise.all([ensureGuardGroupNameKeys(), ensureGuardGroupMemberIndexes()]);
     const companyId = await getCompanyId(req);
     const userId = req.user?._id;
     const { name, description } = req.body;
@@ -213,6 +214,7 @@ async function createGuardGroup(req: Request, res: Response) {
       updatedBy: userId ? new Types.ObjectId(String(userId)) : null,
       isDeleted: false,
     });
+    createdGroupId = group._id;
 
     // Initialize 1 member document for this group
     await GuardGroupMember.create({
@@ -233,7 +235,12 @@ async function createGuardGroup(req: Request, res: Response) {
     );
   } catch (error: any) {
     console.error("Error creating guard group:", error);
-    if (error?.code === 11000) {
+    const duplicateName = error?.code === 11000 && Boolean(error?.keyPattern?.nameKey);
+    if (createdGroupId && !duplicateName) {
+      await GuardGroup.deleteOne({ _id: createdGroupId });
+      await GuardGroupMember.deleteOne({ guardGroupId: createdGroupId });
+    }
+    if (duplicateName) {
       return prepareErrorResponse(req, res, "guard_group.name_exists", StatusCodes.CONFLICT);
     }
     return prepareErrorResponse(req, res, "error.internal_server_error", StatusCodes.INTERNAL_SERVER_ERROR);

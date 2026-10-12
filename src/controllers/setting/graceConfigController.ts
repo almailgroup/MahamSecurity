@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import moment from "moment-timezone";
 import { Types } from "mongoose";
-import { AttendanceGraceConfig } from "../../models/attendanceGraceConfigModel";
+import { AttendanceGraceConfig, ensureGraceConfigSiteManagmentField } from "../../models/attendanceGraceConfigModel";
 import { Guard } from "../../models/guardModel";
 import { GuardGroup } from "../../models/guardGroupModel";
 import { Scheduling } from "../../models/schedulingModel";
@@ -30,8 +30,9 @@ function parseObjectIdList(value: unknown) {
 async function getGraceConfigs(req: Request, res: Response) {
   try {
     const companyId = await getCompanyId(req);
-    const { scopeType, siteId, guardGroupId, guardId, page = 1, limit = 10 } = req.query;
-    const siteIds = parseObjectIdList(req.query.siteIds);
+    await ensureGraceConfigSiteManagmentField();
+    const { scopeType, siteManagmentId, guardGroupId, guardId, page = 1, limit = 10 } = req.query;
+    const siteManagmentIds = parseObjectIdList(req.query.siteManagmentIds);
     const guardIds = parseObjectIdList(req.query.guardIds);
 
     const filter: any = {
@@ -42,8 +43,8 @@ async function getGraceConfigs(req: Request, res: Response) {
     if (scopeType && Object.values(GraceScopeType).includes(scopeType as GraceScopeType)) {
       filter.scopeType = scopeType;
     }
-    if (siteId && Types.ObjectId.isValid(String(siteId))) {
-      filter.siteId = new Types.ObjectId(String(siteId));
+    if (siteManagmentId && Types.ObjectId.isValid(String(siteManagmentId))) {
+      filter.siteManagmentId = new Types.ObjectId(String(siteManagmentId));
     }
     if (guardGroupId && Types.ObjectId.isValid(String(guardGroupId))) {
       filter.guardGroupId = new Types.ObjectId(String(guardGroupId));
@@ -51,26 +52,26 @@ async function getGraceConfigs(req: Request, res: Response) {
     if (guardId && Types.ObjectId.isValid(String(guardId))) {
       filter.guardId = new Types.ObjectId(String(guardId));
     }
-    if (siteIds.length > 0) {
+    if (siteManagmentIds.length > 0) {
       filter.scopeType = GraceScopeType.SITE;
-      filter.siteId = { $in: siteIds };
+      filter.siteManagmentId = { $in: siteManagmentIds };
     }
     if (guardIds.length > 0) {
       filter.scopeType = GraceScopeType.GUARD;
       filter.guardId = { $in: guardIds };
     }
 
-    const scopedToIds = siteIds.length > 0 || guardIds.length > 0;
+    const scopedToIds = siteManagmentIds.length > 0 || guardIds.length > 0;
     const pageNum = scopedToIds ? 1 : Math.max(1, Number(page) || 1);
     const limitNum = scopedToIds
-      ? Math.max(siteIds.length, guardIds.length, 1)
+      ? Math.max(siteManagmentIds.length, guardIds.length, 1)
       : Math.min(100, Math.max(1, Number(limit) || 10));
     const skip = (pageNum - 1) * limitNum;
 
     const [configs, total] = await Promise.all([
       AttendanceGraceConfig.find(filter)
         .populate("guardId", "name email mobile")
-        .populate("siteId", "name email mobile")
+        .populate("siteManagmentId", "name email mobile")
         .populate("guardGroupId", "name description")
         .sort({ updatedAt: -1 })
         .skip(skip)
@@ -100,14 +101,15 @@ async function createGraceConfig(req: Request, res: Response) {
   try {
     const companyId = await getCompanyId(req);
     const userId = req.user?._id;
-    const { scopeType, lateCheckInTime, earlyCheckOutTime, guardId, guardGroupId, siteId } = req.body;
+    await ensureGraceConfigSiteManagmentField();
+    const { scopeType, lateCheckInTime, earlyCheckOutTime, guardId, guardGroupId, siteManagmentId } = req.body;
 
     const companyObjectId = new Types.ObjectId(String(companyId));
 
     // Validate cross-company entity ownership
-    if (scopeType === GraceScopeType.SITE && siteId) {
+    if (scopeType === GraceScopeType.SITE && siteManagmentId) {
       const site = await User.findOne({
-        _id: new Types.ObjectId(String(siteId)),
+        _id: new Types.ObjectId(String(siteManagmentId)),
         companyId: companyObjectId,
         userType: UserType.SITE_MANAGEMENT,
         isDeleted: 0,
@@ -142,17 +144,23 @@ async function createGraceConfig(req: Request, res: Response) {
       scopeType,
       isDeleted: false,
     };
-    if (scopeType === GraceScopeType.SITE) existingFilter.siteId = new Types.ObjectId(String(siteId));
+    if (scopeType === GraceScopeType.SITE) existingFilter.siteManagmentId = new Types.ObjectId(String(siteManagmentId));
     if (scopeType === GraceScopeType.GROUP) existingFilter.guardGroupId = new Types.ObjectId(String(guardGroupId));
     if (scopeType === GraceScopeType.GUARD) existingFilter.guardId = new Types.ObjectId(String(guardId));
 
     const existing = await AttendanceGraceConfig.findOne(existingFilter);
     if (existing) {
-      return prepareErrorResponse(
+      existing.lateCheckInTime = lateCheckInTime;
+      existing.earlyCheckOutTime = earlyCheckOutTime;
+      if (userId) existing.updatedBy = new Types.ObjectId(String(userId));
+      await existing.save();
+      await invalidateCompanyGraceCache(String(companyId));
+      return prepareSuccessResponse(
+        StatusCodes.OK,
         req,
         res,
-        "setting.grace_already_exists",
-        StatusCodes.CONFLICT
+        "setting.grace_config_updated",
+        existing
       );
     }
 
@@ -163,7 +171,7 @@ async function createGraceConfig(req: Request, res: Response) {
       earlyCheckOutTime,
       guardId: guardId ? new Types.ObjectId(String(guardId)) : null,
       guardGroupId: guardGroupId ? new Types.ObjectId(String(guardGroupId)) : null,
-      siteId: siteId ? new Types.ObjectId(String(siteId)) : null,
+      siteManagmentId: siteManagmentId ? new Types.ObjectId(String(siteManagmentId)) : null,
       createdBy: userId ? new Types.ObjectId(String(userId)) : null,
       updatedBy: userId ? new Types.ObjectId(String(userId)) : null,
       isDeleted: false,
@@ -371,7 +379,7 @@ async function previewGraceConfig(req: Request, res: Response) {
     const preview = await previewEffectiveGraceConfig(
       String(companyId),
       guardId,
-      siteId || null
+      siteId || null,
     );
 
     const sourceLabels: Record<string, { plain: string; named: string; name?: string }> = {

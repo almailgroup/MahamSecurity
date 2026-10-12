@@ -68,11 +68,11 @@ export const createGraceConfigValidator = (req: Request) =>
       earlyCheckOutTime: earlyCheckOutField(req),
       guardId: optionalObjectId(req),
       guardGroupId: optionalObjectId(req),
-      siteId: optionalObjectId(req),
+      siteManagmentId: optionalObjectId(req),
     })
     .superRefine((data, ctx) => {
       if (data.scopeType === GraceScopeType.COMPANY) {
-        if (data.guardId || data.guardGroupId || data.siteId) {
+        if (data.guardId || data.guardGroupId || data.siteManagmentId) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             message: req.t("setting.grace_company_scope_no_targets"),
@@ -80,11 +80,11 @@ export const createGraceConfigValidator = (req: Request) =>
           });
         }
       } else if (data.scopeType === GraceScopeType.SITE) {
-        if (!data.siteId) {
+        if (!data.siteManagmentId) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             message: req.t("setting.grace_site_id_required"),
-            path: ["siteId"],
+            path: ["siteManagmentId"],
           });
         }
         if (data.guardId || data.guardGroupId) {
@@ -102,7 +102,7 @@ export const createGraceConfigValidator = (req: Request) =>
             path: ["guardGroupId"],
           });
         }
-        if (data.guardId || data.siteId) {
+        if (data.guardId || data.siteManagmentId) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             message: req.t("setting.grace_group_scope_only_group"),
@@ -117,7 +117,7 @@ export const createGraceConfigValidator = (req: Request) =>
             path: ["guardId"],
           });
         }
-        if (data.guardGroupId || data.siteId) {
+        if (data.guardGroupId || data.siteManagmentId) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             message: req.t("setting.grace_guard_scope_only_guard"),
