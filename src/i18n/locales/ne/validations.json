@@ -303,5 +303,11 @@
     "notes_min": "नोटहरू कम्तिमा २ अक्षर लामो हुनुपर्छ",
     "notes_max": "नोटहरू बढीमा २५५ अक्षर लामो हुनुपर्छ",
     "sub_tasks": "उप कार्यहरू"
+  },
+  "general_module": {
+    "grace_configuration": "उपस्थिति ग्रेस सेटिङहरू",
+    "account_setting": "खाता सेटिङहरू",
+    "no_site_assigned": "कुनै साइट तोकिएको छैन",
+    "submitting": "पेश गर्दै..."
   }
 }

@@ -397,6 +397,13 @@ const ADMIN_API_URL = {
    sendNotificationRoles: path(BASE_URL, "/send-notification/roles"),
    sendEmailList: path(BASE_URL, "/send-email/list"),
    sendEmailSend: path(BASE_URL, "/send-email/send"),
+
+   // Attendance Grace Config
+   graceConfig: path(BASE_URL, "/grace-config"),
+   resolveGraceConfig: path(BASE_URL, "/grace-config/resolve"),
+
+   // Guard Groups
+   guardGroups: path(BASE_URL, "/guard-groups"),
 };
 
 export { ADMIN_API_URL, AUTH_API_URL };

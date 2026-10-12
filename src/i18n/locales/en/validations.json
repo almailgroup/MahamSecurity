@@ -328,5 +328,11 @@
     "notes_min": "Notes must be at least 2 characters long",
     "notes_max": "Notes must be at most 255 characters long",
     "sub_tasks": "Sub Tasks"
+  },
+  "general_module": {
+    "grace_configuration": "Attendance Grace Settings",
+    "account_setting": "Account Settings",
+    "no_site_assigned": "No site assigned",
+    "submitting": "Submitting..."
   }
 }

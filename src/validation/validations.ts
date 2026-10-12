@@ -2964,12 +2964,6 @@ export const buckLeaveUpdateValidationSchema = (t: any) =>
 
 export const adminSettingValidationSchema = (t: any) =>
    z.object({
-      lateCheckInTime: z
-         .number({
-            invalid_type_error: t("common_setting.lateCheckInTime_required"),
-         })
-         .min(5, { message: t("common_setting.time_min") })
-         .max(120, { message: t("common_setting.time_max") }),
       // Hidden in UI for now — optional so save still works without editing these fields
       earlyCheckInTime: z
          .union([
@@ -2982,12 +2976,6 @@ export const adminSettingValidationSchema = (t: any) =>
                .max(120, { message: t("common_setting.time_max") }),
          ])
          .optional(),
-      earlyCheckOutTime: z
-         .number({
-            invalid_type_error: t("common_setting.earlyCheckOutTime_required"),
-         })
-         .min(5, { message: t("common_setting.time_min") })
-         .max(120, { message: t("common_setting.time_max") }),
       // Hidden in UI for now — optional so save still works without editing these fields
       autoCheckoutAfterShiftMinutes: z
          .union([
@@ -3962,4 +3950,57 @@ export const sendEmailValidationSchema = (
             });
          }
       });
+};
+
+const graceMinutesField = (requiredMessage: string, rangeMessage: string) =>
+   z
+      .string()
+      .trim()
+      .min(1, { message: requiredMessage })
+      .refine((value) => Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 240, {
+         message: rangeMessage,
+      });
+
+type GraceMessage = (key: string, fallback: string) => string;
+
+const graceMessage =
+   (t?: (key: string, options?: Record<string, unknown>) => string): GraceMessage =>
+   (key, fallback) =>
+      t ? t(`grace_settings.${key}`, { defaultValue: fallback }) : fallback;
+
+export const graceConfigValidationSchema = (
+   requireTarget: boolean,
+   t?: (key: string, options?: Record<string, unknown>) => string
+) => {
+   const message = graceMessage(t);
+   return z.object({
+      selectedTargetId: requireTarget
+         ? z.string().min(1, { message: message("select_target", "Please select a target.") })
+         : z.string().optional(),
+      lateCheckInTime: graceMinutesField(
+         message("late_required", "Late check-in grace is required."),
+         message("late_range", "Late check-in grace must be an integer between 0 and 240 minutes.")
+      ),
+      earlyCheckOutTime: graceMinutesField(
+         message("early_required", "Early check-out grace is required."),
+         message("early_range", "Early check-out grace must be an integer between 0 and 240 minutes.")
+      ),
+   });
+};
+
+export const guardGroupValidationSchema = (
+   t?: (key: string, options?: Record<string, unknown>) => string
+) => {
+   const message = graceMessage(t);
+   return z.object({
+      name: z
+         .string()
+         .trim()
+         .min(1, { message: message("group_name_required", "Group name is required.") })
+         .max(100, { message: message("group_name_max", "Group name must be at most 100 characters.") }),
+      description: z
+         .string()
+         .max(500, { message: message("description_max", "Description must be at most 500 characters.") })
+         .optional(),
+   });
 };
