@@ -31,7 +31,7 @@ export interface GuardGroupItem {
 export interface ResolvedGracePreview {
   lateCheckInTime: number;
   earlyCheckOutTime: number;
-  sourceType: "GUARD" | "GROUP" | "SITE" | "COMPANY" | "LEGACY_SETTING";
+  sourceType: "GUARD" | "GROUP" | "SITE" | "COMPANY" | "DEFAULT";
   sourceId: string | null;
   inherited: boolean;
   policyVersion: number;
@@ -47,7 +47,7 @@ export interface CompanyGraceBaseline {
   configId: string | null;
   lateCheckInTime: number;
   earlyCheckOutTime: number;
-  sourceType: "COMPANY" | "LEGACY_SETTING" | string;
+  sourceType: "COMPANY" | "DEFAULT" | string;
 }
 
 export interface GroupAssignment {
