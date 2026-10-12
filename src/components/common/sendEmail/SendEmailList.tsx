@@ -164,13 +164,17 @@ const SendEmailList = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         cell: ({ row }) => {
           const targetType = row.original.targetType;
           const label =
-            targetType === "site"
-              ? t("announcement.target_site") || t("send_email.site")
-              : targetType === "guard"
-                ? t("announcement.target_guard") || "Employee"
-                : targetType === "company"
-                  ? t("announcement.target_company") || t("send_email.company")
-                  : "-";
+            targetType === "site_management"
+              ? t("announcement.target_site_management") || "Site Management"
+              : targetType === "site_supervisor" || targetType === "site"
+                ? t("announcement.target_site_supervisor") ||
+                  t("announcement.target_site") ||
+                  "Site Supervisor"
+                : targetType === "guard"
+                  ? t("announcement.target_guard") || "Employee"
+                  : targetType === "company"
+                    ? t("announcement.target_company") || t("send_email.company")
+                    : "-";
           const selected = (row.original.selectedTargets || [])
             .map((item: any) => item?.name)
             .filter(Boolean)
@@ -270,7 +274,7 @@ const SendEmailList = ({ t, lng }: { t: (key: string) => string; lng: string }) 
               setCurrentPage(1);
             }}
           >
-            <SelectTrigger className="input-class text-muted w-[160px] h-10 text-sm">
+            <SelectTrigger className="input-class text-muted w-[200px] h-10 text-sm">
               <SelectValue placeholder={t("announcement.select_source")} />
             </SelectTrigger>
             <SelectContent>
@@ -279,8 +283,11 @@ const SendEmailList = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 <SelectItem value="company">
                   {t("announcement.target_company") || t("send_email.company")}
                 </SelectItem>
-                <SelectItem value="site">
-                  {t("announcement.target_site") || t("send_email.site")}
+                <SelectItem value="site_management">
+                  {t("announcement.target_site_management") || "Site Management"}
+                </SelectItem>
+                <SelectItem value="site_supervisor">
+                  {t("announcement.target_site_supervisor") || "Site Supervisor"}
                 </SelectItem>
                 <SelectItem value="guard">
                   {t("announcement.target_guard") || "Employee"}
