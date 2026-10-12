@@ -473,7 +473,7 @@ export const routeArray = [
    },
    {
       routeName: "/settings/grace-configuration",
-      permissionName: [{ company: ["common_setting_view"] }],
+      permissionName: [{ company: ["grace_setting_view"] }],
       userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {

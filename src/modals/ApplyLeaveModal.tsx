@@ -97,11 +97,6 @@ const resolveLeaveGuardName = (leave: LeavePayload | null | undefined): string =
    return userRef.name ?? "";
 };
 
-const formatLeaveDateForForm = (date: string | Date | undefined, timezone: string): string => {
-   if (!date) return "";
-   return formatDateInTimezone(date, timezone, "YYYY-MM-DD") || formatPickerDateAsYmd(new Date(date)) || "";
-};
-
 const resolveLeaveTypeId = (leave: LeavePayload | null | undefined): string => {
    if (!leave) return "";
    const raw = leave.companyLeaveTypeId as unknown;
@@ -368,6 +363,8 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
    // Initialize form with edit data
    useEffect(() => {
       if (editData && open && !isInitialized) {
+         if (!adminData || typeof adminData !== "object") return;
+
          const guardId = resolveLeaveGuardId(editData);
          const leaveTypeId = resolveLeaveTypeId(editData);
 
@@ -384,14 +381,14 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
 
             setLeaveData(normalizedLeaveDates);
 
-            const dateStrings = normalizedLeaveDates.map((item) => item.date).sort();
+            const dateStrings = normalizedLeaveDates
+               .map((item) => item.date)
+               .filter((date) => Boolean(date))
+               .sort();
             setDateRange(dateStrings);
-            setFromDate(toCompanyTimezoneLocalDate(normalizedLeaveDates[0].date, companyTimezone) ?? undefined);
+            setFromDate(toCompanyTimezoneLocalDate(dateStrings[0], companyTimezone) ?? undefined);
             setToDate(
-               toCompanyTimezoneLocalDate(
-                  normalizedLeaveDates[normalizedLeaveDates.length - 1].date,
-                  companyTimezone
-               ) ?? undefined
+               toCompanyTimezoneLocalDate(dateStrings[dateStrings.length - 1], companyTimezone) ?? undefined
             );
 
             // Determine if it's fullday or custom
@@ -413,7 +410,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
          // Reset for new leave application
          setIsInitialized(false);
       }
-   }, [editData, open, isInitialized]);
+   }, [editData, open, isInitialized, adminData, companyTimezone]);
 
    // Generate date range when from and to dates change (apply flow only — dates are fixed in edit mode)
    useEffect(() => {
@@ -516,22 +513,27 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
    // Stable across parent re-renders — only rebuild when the leave record or timezone changes.
    const editLeaveId = editData?._id ?? "";
    const formInitialValues = useMemo<ApplyLeaveFormValues>(
-      () => ({
+      () => {
+         const normalizedLeaveDates = editData?.leaveDate
+            ? normalizeLeaveEntriesToYmd(editData.leaveDate, companyTimezone)
+            : [];
+         const sortedDates = normalizedLeaveDates
+            .map((entry) => entry.date)
+            .filter((date) => Boolean(date))
+            .sort();
+
+         return {
          _id: editLeaveId,
          guardId: resolveLeaveGuardId(editData) || "",
          companyLeaveTypeId: resolveLeaveTypeId(editData),
          reason: editData?.reason || "",
-         leaveDate: editData?.leaveDate
-            ? normalizeLeaveEntriesToYmd(editData.leaveDate, companyTimezone)
-            : [],
+         leaveDate: normalizedLeaveDates,
          attachments: (editData?.documents as LeaveFormAttachment[] | undefined) ?? [],
          removeAttachments: [],
-         fromDate: formatLeaveDateForForm(editData?.leaveDate?.[0]?.date, companyTimezone),
-         toDate: formatLeaveDateForForm(
-            editData?.leaveDate?.[editData.leaveDate.length - 1]?.date,
-            companyTimezone
-         ),
-      }),
+         fromDate: sortedDates[0] ?? "",
+         toDate: sortedDates[sortedDates.length - 1] ?? "",
+         };
+      },
       // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally keyed by editLeaveId
       [editLeaveId, companyTimezone]
    );
@@ -971,20 +973,21 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
       isGuardApplicant,
    };
 
+   const formatEditRangeLabel = (value: Date | string | undefined): string => {
+      if (!value) return "";
+      // fromDate/toDate are picker calendar days. Formatting the Date instant shifts the day again.
+      const source = value instanceof Date ? formatPickerDateAsYmd(value) : value;
+      if (!source) return "";
+      const formatted = formatDateInTimezone(source, companyTimezone, "DD-MM-YYYY");
+      return formatted === "-" ? "" : formatted;
+   };
+
    const editFromDateLabel = fromDate
-      ? formatDateInTimezone(fromDate, companyTimezone, "DD-MM-YYYY")
-      : editData?.leaveDate?.[0]?.date
-        ? formatDateInTimezone(editData.leaveDate[0].date, companyTimezone, "DD-MM-YYYY")
-        : "";
+      ? formatEditRangeLabel(fromDate)
+      : formatEditRangeLabel(editData?.leaveDate?.[0]?.date);
    const editToDateLabel = toDate
-      ? formatDateInTimezone(toDate, companyTimezone, "DD-MM-YYYY")
-      : editData?.leaveDate?.[editData.leaveDate.length - 1]?.date
-        ? formatDateInTimezone(
-             editData.leaveDate[editData.leaveDate.length - 1].date,
-             companyTimezone,
-             "DD-MM-YYYY"
-          )
-        : "";
+      ? formatEditRangeLabel(toDate)
+      : formatEditRangeLabel(editData?.leaveDate?.[editData.leaveDate.length - 1]?.date);
 
    useEffect(() => {
       if (!isEditMode || !open) return;

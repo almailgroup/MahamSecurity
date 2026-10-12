@@ -9,7 +9,7 @@ export interface GraceConfigItem {
   scopeType: "COMPANY" | "SITE" | "GROUP" | "GUARD";
   guardId?: { _id: string; name: string; email?: string; mobile?: string } | null;
   guardGroupId?: { _id: string; name: string; description?: string } | null;
-  siteId?: { _id: string; name: string; email?: string; mobile?: string } | null;
+  siteManagmentId?: { _id: string; name: string; email?: string; mobile?: string } | null;
   lateCheckInTime: number;
   earlyCheckOutTime: number;
   createdAt: string;
@@ -31,7 +31,7 @@ export interface GuardGroupItem {
 export interface ResolvedGracePreview {
   lateCheckInTime: number;
   earlyCheckOutTime: number;
-  sourceType: "GUARD" | "GROUP" | "SITE" | "COMPANY" | "LEGACY_SETTING";
+  sourceType: "GUARD" | "GROUP" | "SITE" | "COMPANY" | "DEFAULT";
   sourceId: string | null;
   inherited: boolean;
   policyVersion: number;
@@ -47,7 +47,7 @@ export interface CompanyGraceBaseline {
   configId: string | null;
   lateCheckInTime: number;
   earlyCheckOutTime: number;
-  sourceType: "COMPANY" | "LEGACY_SETTING" | string;
+  sourceType: "COMPANY" | "DEFAULT" | string;
 }
 
 export interface GroupAssignment {
@@ -79,7 +79,7 @@ export async function createGraceConfig(payload: {
   earlyCheckOutTime: number;
   guardId?: string | null;
   guardGroupId?: string | null;
-  siteId?: string | null;
+  siteManagmentId?: string | null;
 }) {
   try {
     const response = await createAxiosPrivate().post(

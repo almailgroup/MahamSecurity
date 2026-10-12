@@ -188,6 +188,34 @@ export const syncMomentLocale = (lng: string | undefined | null): string => {
 };
 
 const MACHINE_READABLE_DATE_FORMATS = new Set(["YYYY-MM-DD"]);
+const CALENDAR_YMD_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * A bare YYYY-MM-DD is a calendar day, not a UTC instant.
+ * moment("2026-10-21") is UTC midnight, which becomes the previous day in timezones behind UTC.
+ */
+const formatCalendarYmdString = (value: string, format: string): string | null => {
+  const match = CALENDAR_YMD_PATTERN.exec(value.trim());
+  if (!match) return null;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const calendar = moment.utc({ year, month: month - 1, date: day });
+  if (
+    !calendar.isValid() ||
+    calendar.year() !== year ||
+    calendar.month() !== month - 1 ||
+    calendar.date() !== day
+  ) {
+    return null;
+  }
+
+  const locale = MACHINE_READABLE_DATE_FORMATS.has(format) ? "en" : moment.locale();
+  const formatted = calendar.locale(locale).format(format);
+  if (MACHINE_READABLE_DATE_FORMATS.has(format)) return formatted;
+  return localizeFormattedDateDigits(formatted, locale);
+};
 
 /** Normalize a calendar picker Date to local midnight (wall date — no timezone shift). */
 export const normalizePickerCalendarDate = (date: Date | null | undefined): Date | null => {
@@ -219,6 +247,9 @@ export const formatYmdInTimezone = (
     return formatPickerDateAsYmd(dateString) ?? "-";
   }
 
+  const calendarYmd = formatCalendarYmdString(dateString, "YYYY-MM-DD");
+  if (calendarYmd) return calendarYmd;
+
   try {
     const momentDate = moment(dateString);
     if (!momentDate.isValid()) {
@@ -249,6 +280,11 @@ export const formatDateInTimezone = (
 
   if (MACHINE_READABLE_DATE_FORMATS.has(format)) {
     return formatYmdInTimezone(dateString, timezone);
+  }
+
+  if (typeof dateString === "string") {
+    const calendarLabel = formatCalendarYmdString(dateString, format);
+    if (calendarLabel) return calendarLabel;
   }
 
   try {

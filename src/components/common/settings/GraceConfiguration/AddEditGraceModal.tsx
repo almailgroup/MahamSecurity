@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation } from "react-query";
 import { FormikProvider, useFormik } from "formik";
 import { toast } from "react-toastify";
@@ -60,11 +60,19 @@ const AddEditGraceModal = ({
         () => graceConfigValidationSchema(requireTarget, t),
         [requireTarget, t]
     );
+    const [existingRule, setExistingRule] = useState<{
+        configId: string;
+        notice: string;
+    } | null>(null);
+    const activeConfigId = existingRule?.configId || targetItem?.configId;
+    const activeConfigIdRef = useRef(activeConfigId);
+    activeConfigIdRef.current = activeConfigId;
 
     const { mutateAsync: saveGraceConfig, isLoading } = useMutation(
         async (values: { selectedTargetId?: string; lateCheckInTime: number; earlyCheckOutTime: number }) => {
-            if (targetItem?.configId) {
-                return updateGraceConfig(targetItem.configId, {
+            const configId = activeConfigIdRef.current;
+            if (configId) {
+                return updateGraceConfig(configId, {
                     lateCheckInTime: values.lateCheckInTime,
                     earlyCheckOutTime: values.earlyCheckOutTime,
                 });
@@ -74,7 +82,7 @@ const AddEditGraceModal = ({
                 scopeType: Props["scopeType"];
                 lateCheckInTime: number;
                 earlyCheckOutTime: number;
-                siteId?: string;
+                siteManagmentId?: string;
                 guardGroupId?: string;
                 guardId?: string;
             } = {
@@ -83,20 +91,27 @@ const AddEditGraceModal = ({
                 earlyCheckOutTime: values.earlyCheckOutTime,
             };
             const targetId = targetItem?.id || values.selectedTargetId;
-            if (scopeType === "SITE") payload.siteId = targetId;
+            if (scopeType === "SITE") payload.siteManagmentId = targetId;
             if (scopeType === "GROUP") payload.guardGroupId = targetId;
             if (scopeType === "GUARD") payload.guardId = targetId;
             return createGraceConfig(payload);
         }
     );
 
+    const emptyValues = {
+        selectedTargetId: "",
+        lateCheckInTime: "15",
+        earlyCheckOutTime: "15",
+    };
+    const formValues = {
+        selectedTargetId: targetItem?.id || "",
+        lateCheckInTime: String(targetItem?.lateCheckInTime ?? 15),
+        earlyCheckOutTime: String(targetItem?.earlyCheckOutTime ?? 15),
+    };
+
     const formik = useFormik({
         enableReinitialize: true,
-        initialValues: {
-            selectedTargetId: isOpen ? targetItem?.id || "" : "",
-            lateCheckInTime: isOpen ? String(targetItem?.lateCheckInTime ?? 15) : "15",
-            earlyCheckOutTime: isOpen ? String(targetItem?.earlyCheckOutTime ?? 15) : "15",
-        },
+        initialValues: emptyValues,
         validate: createZodValidator(validationSchema),
         onSubmit: async (values) => {
             const response = await saveGraceConfig({
@@ -105,36 +120,79 @@ const AddEditGraceModal = ({
                 earlyCheckOutTime: Number(values.earlyCheckOutTime),
             });
 
+            const existingId = response?.error?.existingId;
+            if (response?.errorCode === 409 && existingId) {
+                const late = Number(response.error.lateCheckInTime);
+                const early = Number(response.error.earlyCheckOutTime);
+                const notice =
+                    typeof response.error.error === "string"
+                        ? response.error.error
+                        : text(
+                              "grace_already_exists",
+                              "A configuration already exists for this target. Please update the existing one."
+                          );
+                setExistingRule({ configId: String(existingId), notice });
+                if (Number.isFinite(late)) formik.setFieldValue("lateCheckInTime", String(late));
+                if (Number.isFinite(early)) formik.setFieldValue("earlyCheckOutTime", String(early));
+                toast.info(notice);
+                return;
+            }
+
             if (response?.status === 2 || response?.error) {
                 handleApiError(response);
                 return;
             }
 
             toast.success(
-                targetItem?.configId
+                activeConfigIdRef.current
                     ? text("grace_updated", "Grace configuration updated successfully.")
                     : text("grace_created", "Grace configuration created successfully.")
             );
             onSuccess();
+            formik.resetForm({ values: emptyValues });
             onClose();
         },
     });
 
+    const closeModal = () => {
+        formik.resetForm({ values: emptyValues });
+        onClose();
+    };
+
+    useEffect(() => {
+        setExistingRule(null);
+        formik.resetForm({ values: isOpen ? formValues : emptyValues });
+        // Fresh values and a cleared error state each time the dialog opens or closes.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [
+        isOpen,
+        scopeType,
+        targetItem?.id,
+        targetItem?.configId,
+        targetItem?.lateCheckInTime,
+        targetItem?.earlyCheckOutTime,
+    ]);
+
+    const selectedTargetName =
+        targetItem?.name ||
+        targetSearch.options.find((option) => option._id === formik.values.selectedTargetId)?.name;
+
     const getScopeTitle = () => {
+        const editingName = activeConfigId ? selectedTargetName : targetItem?.name;
         switch (scopeType) {
             case "COMPANY":
                 return text("company_policy_title", "Company Default Grace Policy");
             case "SITE":
-                return targetItem?.name
-                    ? text("site_override_named", "Site Override: {{name}}", { name: targetItem.name })
+                return editingName
+                    ? text("site_override_named", "Site Override: {{name}}", { name: editingName })
                     : text("add_site_grace_title", "Add Site Grace Override");
             case "GROUP":
-                return targetItem?.name
-                    ? text("group_override_named", "Group Override: {{name}}", { name: targetItem.name })
+                return editingName
+                    ? text("group_override_named", "Group Override: {{name}}", { name: editingName })
                     : text("add_group_override", "Add Guard Group Grace Override");
             case "GUARD":
-                return targetItem?.name
-                    ? text("guard_override_named", "Guard Override: {{name}}", { name: targetItem.name })
+                return editingName
+                    ? text("guard_override_named", "Guard Override: {{name}}", { name: editingName })
                     : text("add_guard_grace_title", "Add Guard Grace Override");
         }
     };
@@ -150,7 +208,7 @@ const AddEditGraceModal = ({
         <Dialog
             open={isOpen}
             onOpenChange={(open) => {
-                if (!open) onClose();
+                if (!open) closeModal();
             }}
         >
             <DialogContent className="max-w-md">
@@ -161,6 +219,11 @@ const AddEditGraceModal = ({
                 <FormikProvider value={formik}>
                     <form onSubmit={formik.handleSubmit}>
                         <div className="space-y-4 overflow-visible px-6 py-4">
+                            {existingRule?.notice && (
+                                <p className="rounded-lg border border-border bg-accent/10 px-3 py-2 text-sm text-foreground">
+                                    {existingRule.notice}
+                                </p>
+                            )}
                             {requireTarget && (
                                 <div className="space-y-1">
                                     <Label className="text-sm font-medium text-foreground">
@@ -169,7 +232,10 @@ const AddEditGraceModal = ({
                                     <GuardSearchSelect
                                         guards={targetSearch.options}
                                         value={formik.values.selectedTargetId}
-                                        onChange={(value) => formik.setFieldValue("selectedTargetId", value)}
+                                        onChange={(value) => {
+                                            formik.setFieldValue("selectedTargetId", value);
+                                            setExistingRule(null);
+                                        }}
                                         placeholder={text("choose_target", "Choose {{target}}...", { target: targetLabel.toLowerCase() })}
                                         searchPlaceholder={text("search_target", "Search {{target}}", { target: targetLabel.toLowerCase() })}
                                         noResultsText={text("no_target", "No {{target}} found", { target: targetLabel.toLowerCase() })}
@@ -239,7 +305,7 @@ const AddEditGraceModal = ({
                             </div>
                         </div>
                         <DialogFooter>
-                            <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
+                            <Button type="button" variant="outline" onClick={closeModal} disabled={isLoading}>
                                 {text("cancel", "Cancel")}
                             </Button>
                             <Button type="submit" disabled={isLoading || formik.isSubmitting}>
