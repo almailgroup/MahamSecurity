@@ -38,7 +38,7 @@ export function useServerSearchOptions(kind: ServerSearchKind | null) {
 
     const load = async () => {
       setIsLoading(true);
-      const params = { page, limit: PAGE_SIZE, search };
+      const params = { page, limit: PAGE_SIZE, search, isPermission: true };
       const response =
         kind === "site"
           ? await sitesList(params)

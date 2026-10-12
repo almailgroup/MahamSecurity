@@ -79,7 +79,7 @@ export default function GraceConfigContainer({
   const canUpdate =
     [UserType.COMPANY].includes(adminData?.userType) ||
     ([UserType.COMPANY_ROLE].includes(adminData?.userType) &&
-      permissions.includes("common_setting_update"));
+      permissions.includes("grace_setting_update"));
   const [activeTab, setActiveTab] = useState("company");
 
   const [siteSearch, setSiteSearch] = useState("");
@@ -169,6 +169,7 @@ export default function GraceConfigContainer({
     { refetchOnWindowFocus: false }
   );
   const baseline: CompanyGraceBaseline | null = baselineData?.data || null;
+  const companyUsesFallback = !baseline?.configId || baseline?.sourceType === "DEFAULT";
   const companyMinutes = {
     late: baseline?.lateCheckInTime ?? 15,
     early: baseline?.earlyCheckOutTime ?? 15,
@@ -178,7 +179,7 @@ export default function GraceConfigContainer({
     ["graceSites", sitePage, sitePageSize, debouncedSiteSearch],
     () =>
       loadOrHandleError(
-        sitesList({ page: sitePage, limit: sitePageSize, search: debouncedSiteSearch })
+        sitesList({ page: sitePage, limit: sitePageSize, search: debouncedSiteSearch, isPermission: true })
       ),
     { refetchOnWindowFocus: false, enabled: activeTab === "sites", keepPreviousData: true }
   );
@@ -208,7 +209,7 @@ export default function GraceConfigContainer({
     ["graceGuards", guardPage, guardPageSize, debouncedGuardSearch],
     () =>
       loadOrHandleError(
-        getGuardList({ page: guardPage, limit: guardPageSize, search: debouncedGuardSearch })
+        getGuardList({ page: guardPage, limit: guardPageSize, search: debouncedGuardSearch, isPermission: true })
       ),
     { refetchOnWindowFocus: false, enabled: activeTab === "guards", keepPreviousData: true }
   );
@@ -361,10 +362,15 @@ export default function GraceConfigContainer({
                 <div className="min-w-0 space-y-1">
                   <CardTitle className="text-lg">{text("company_title", "Company-Wide Default Grace Periods")}</CardTitle>
                   <CardDescription>
-                    {text(
-                      "company_description",
-                      "These minutes apply to every shift and guard unless a site, group, or guard override exists."
-                    )}
+                    {companyUsesFallback
+                      ? text(
+                          "company_fallback_description",
+                          "No company grace has been saved. The numbers below are only the system fallback until you save a company default."
+                        )
+                      : text(
+                          "company_description",
+                          "These minutes apply to every shift and guard unless a site, group, or guard override exists."
+                        )}
                   </CardDescription>
                 </div>
                 {canUpdate && (
@@ -397,11 +403,11 @@ export default function GraceConfigContainer({
                 <div className="flex justify-center py-10"><Loading2 /></div>
               ) : (
               <div className="space-y-4">
-              {baseline?.sourceType === "LEGACY_SETTING" && (
+              {companyUsesFallback && (
                 <p className="rounded-lg border border-border bg-accent/10 px-3 py-2 text-sm text-foreground">
                   {text(
-                    "legacy_note",
-                    "No grace default has been saved yet. These minutes come from the previous attendance setting."
+                    "fallback_note",
+                    "No company grace has been saved. 15 and 15 are only the system fallback until you save a company default."
                   )}
                 </p>
               )}
@@ -489,7 +495,11 @@ export default function GraceConfigContainer({
                               {override ? (
                                 <Badge variant="lightPrimary">{text("override", "Override")}</Badge>
                               ) : (
-                                <Badge variant="lightGray">{text("company_default", "Company default")}</Badge>
+                                <Badge variant="lightGray">
+                                  {companyUsesFallback
+                                    ? text("system_fallback", "System fallback")
+                                    : text("company_default", "Company default")}
+                                </Badge>
                               )}
                             </TD>
                             <TD className="font-medium text-foreground">
@@ -678,7 +688,9 @@ export default function GraceConfigContainer({
                                   </Badge>
                                 ) : (
                                   <span className="text-xs text-muted-foreground">
-                                    {text("inherits_parent", "Inherits site or company default")}
+                                    {companyUsesFallback
+                                      ? text("inherits_fallback", "Inherits the site rule or the system fallback")
+                                      : text("inherits_parent", "Inherits site or company default")}
                                   </span>
                                 )}
                               </TD>
@@ -1060,15 +1072,15 @@ export default function GraceConfigContainer({
                         ? text("explain_site", "No guard or group override. The rule comes from the site {{site}}.", {
                             site: calcResult.siteName || text("site", "site"),
                           })
-                        : calcResult.sourceType === "LEGACY_SETTING"
-                        ? text("explain_legacy", "No guard, group, site, or company grace default. These minutes come from the previous attendance setting.")
-                        : text("explain_company", "No guard, group, or site override. The rule comes from the company default.")}
+                        : calcResult.sourceType === "DEFAULT"
+                        ? text("explain_default", "No guard, group, site, or company grace row. 15 and 15 are only the system fallback.")
+                        : text("explain_company", "No guard, group, or site override. The rule comes from the saved company default.")}
                       {" "}
                       {calcResult.siteSource === "SCHEDULE"
-                        ? text("site_from_schedule", "Site used: {{site}} (today's schedule).", { site: calcResult.siteName || text("unknown_site", "Unknown site") })
+                        ? text("site_from_schedule", "Site used: {{site}} (the schedule this guard opens).", { site: calcResult.siteName || text("unknown_site", "Unknown site") })
                         : calcResult.siteSource === "PROFILE"
-                        ? text("site_from_profile", "No schedule today. Site used: {{site}} (profile site).", { site: calcResult.siteName || text("unknown_site", "Unknown site") })
-                        : text("site_from_none", "No schedule today and no profile site, so site rules were not applied.")}
+                        ? text("site_from_profile", "This guard has no schedule to open. Site used: {{site}} (profile site).", { site: calcResult.siteName || text("unknown_site", "Unknown site") })
+                        : text("site_from_none", "This guard has no schedule to open and no profile site, so site rules were not applied.")}
                       {calcResult.groupName
                         ? ` ${text("group_used", "Group: {{group}}.", { group: calcResult.groupName })}`
                         : ` ${text("no_group", "This guard is not in a group.")}`}

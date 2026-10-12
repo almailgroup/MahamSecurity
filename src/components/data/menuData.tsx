@@ -337,7 +337,8 @@ export function useMenuList(pathname: string): Group[] {
         permissions.includes("holiday_setting_view") ||
         // permissions.includes("leave_setting_view") || // temporarily disabled
         permissions.includes("common_setting_view") ||
-        permissions.includes("selfie_reminder_setting_view")
+        permissions.includes("selfie_reminder_setting_view") ||
+        permissions.includes("grace_setting_view")
       ));
   const cmpVisitorList =
     [UserType.COMPANY].includes(adminData.userType) ||
@@ -1655,7 +1656,8 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("settings/holiday-setting") ||
                 // pathname.includes("settings/availability-setting") || // temporarily disabled
                 pathname.includes("settings/attendance-days-setting") ||
-                pathname.includes("settings/selfie-reminder-setting"),
+                pathname.includes("settings/selfie-reminder-setting") ||
+                pathname.includes("settings/grace-configuration"),
               icon: <SettingsIcon className="size-5" />,
               submenus: [
                 ...([UserType.COMPANY].includes(adminData.userType) ||
@@ -1693,7 +1695,7 @@ export function useMenuList(pathname: string): Group[] {
                   : []),
                 ...([UserType.COMPANY].includes(adminData.userType) ||
                   ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
-                    permissions.includes("common_setting_view"))
+                    permissions.includes("grace_setting_view"))
                   ? [
                     {
                       href: `/${lng}/${webUser}/settings/grace-configuration`,

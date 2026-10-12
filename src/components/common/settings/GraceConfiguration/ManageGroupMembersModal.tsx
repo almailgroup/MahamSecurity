@@ -103,7 +103,7 @@ export default function ManageGroupMembersModal({
     let cancelled = false;
     const loadGuards = async () => {
       loadingMoreRef.current = true;
-      const response = await getGuardList({ page, limit: PAGE_SIZE, search: debouncedSearch });
+      const response = await getGuardList({ page, limit: PAGE_SIZE, search: debouncedSearch, isPermission: true });
       if (cancelled) return;
       loadingMoreRef.current = false;
       if (response?.status === 2) {
