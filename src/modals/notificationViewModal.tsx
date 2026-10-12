@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { formatTime } from "@/components/common/NotificationDropdown";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { resolveLeaveTotalDays, resolveNotificationDescription, resolveNotificationTypes } from "@/helpers/notificationMessageHelper";
 import { normalizeAppLanguage } from "@/i18n/settings";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -258,7 +259,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
                {notificationData?.leaves?.leaveDate?.length > 0
                   ? notificationData.leaves.leaveDate.map((d: any, idx: number) => (
                      <div key={d._id || idx} className="flex items-center gap-2">
-                        {moment(d.date).format("DD-MM-YYYY")}
+                        {formatDateInTimezone(d.date, adminData?.attendanceTimezone, "DD-MM-YYYY")}
                         <span className="ml-2">({LeaveDurationTypeMap[d.durationType] || "-"})</span>
                      </div>
                   ))
@@ -308,7 +309,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
                {notificationData?.leaves?.leaveDate?.length > 0
                   ? notificationData.leaves.leaveDate.map((d: any, idx: number) => (
                      <div key={d._id || idx} className="flex items-center gap-2">
-                        {moment(d.date).format("DD-MM-YYYY")}
+                        {formatDateInTimezone(d.date, adminData?.attendanceTimezone, "DD-MM-YYYY")}
                         <span className="ml-2">({LeaveDurationTypeMap[d.durationType] || "-"})</span>
                      </div>
                   ))

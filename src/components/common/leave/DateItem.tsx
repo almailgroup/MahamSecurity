@@ -3,7 +3,6 @@
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import moment from "moment";
 import { useTranslation } from "react-i18next";
 import {
    buildLeaveDateDisplayRows,
@@ -52,13 +51,14 @@ const DateItem: React.FC<DateItemProps> = ({
 
    useEffect(() => {
       if (isEditMode && editData && editData.length > 0) {
+         const toCalendarKey = (date: string) => formatDateInTimezone(date, timezone, "YYYY-MM-DD");
          const editDataMap = new Map(
-            editData.map((item) => [moment(item.date).format("DD-MM-YYYY"), item.durationType])
+            editData.map((item) => [toCalendarKey(item.date), item.durationType])
          );
 
          const initialData = dates.map((date) => ({
             date,
-            durationType: editDataMap.get(moment(date).format("DD-MM-YYYY")) || 3,
+            durationType: editDataMap.get(toCalendarKey(date)) || 3,
          }));
 
          setLocalLeaveData(initialData);
@@ -71,7 +71,7 @@ const DateItem: React.FC<DateItemProps> = ({
          setLocalLeaveData(initialData);
          setLeaveData(initialData);
       }
-   }, [dates, setLeaveData, editData, isEditMode]);
+   }, [dates, setLeaveData, editData, isEditMode, timezone]);
 
    useEffect(() => {
       const totalDays = localLeaveData.reduce((total, item) => {
