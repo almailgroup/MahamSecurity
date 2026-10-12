@@ -5,7 +5,14 @@ import { languages } from "../../../i18n/i18n";
 import { DEFAULT_ROLE_TEMPLATES } from "../../helper/roleHelper";
 import { UserType } from "../../enum";
 
-const SEND_TARGET_TYPES = ["company", "site", "guard"] as const;
+const SEND_TARGET_TYPES = [
+  "company",
+  "site_management",
+  "site_supervisor",
+  "guard",
+] as const;
+
+const SITE_TARGET_TYPES = ["site_management", "site_supervisor"] as const;
 const TEMPLATE_ROLE_CODES: string[] = DEFAULT_ROLE_TEMPLATES.map((t) => t.roleCode);
 
 const parseBoolean = (val: unknown) => {
@@ -154,7 +161,11 @@ export const sendEmailCreateValidator = (req: Request) =>
         }
       }
 
-      if (isCompanyActor && data.targetType === "site" && (!data.siteIds || data.siteIds.length === 0)) {
+      if (
+        isCompanyActor &&
+        (SITE_TARGET_TYPES as readonly string[]).includes(data.targetType) &&
+        (!data.siteIds || data.siteIds.length === 0)
+      ) {
         ctx.addIssue({
           path: ["siteIds"],
           code: z.ZodIssueCode.custom,

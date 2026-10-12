@@ -39,6 +39,18 @@ const SITE_ALL_TARGET_ID = "__all_sites__";
 const TEMPLATE_ROLE_CODES: string[] = DEFAULT_ROLE_TEMPLATES.map((t) => t.roleCode);
 
 type ContentsMap = Record<string, SendEmailLocalizedContent>;
+type SendTargetType = "company" | "site_management" | "site_supervisor" | "guard";
+
+const SITE_TARGET_TYPES: SendTargetType[] = ["site_management", "site_supervisor"];
+
+function isSiteTargetType(targetType: string): targetType is SendTargetType {
+  return (SITE_TARGET_TYPES as readonly string[]).includes(targetType);
+}
+
+function resolveSiteUserType(targetType: SendTargetType): number {
+  if (targetType === "site_management") return UserType.SITE_MANAGEMENT;
+  return UserType.SITE_SUPERVISOR;
+}
 
 type RecipientUser = {
   _id: mongoose.Types.ObjectId;
@@ -147,11 +159,15 @@ async function resolveRoleRecipients(req: Request, roleIds: string[]): Promise<R
   return (await User.find(userQuery).select("_id language email name").lean()) as RecipientUser[];
 }
 
-async function resolveSiteRecipients(req: Request, siteIds: string[] = []): Promise<RecipientUser[]> {
+async function resolveSiteRecipients(
+  req: Request,
+  siteIds: string[] = [],
+  targetType: SendTargetType = "site_supervisor"
+): Promise<RecipientUser[]> {
   const sender = req.user as UserPayload;
   const senderObjectId = new mongoose.Types.ObjectId(String(sender._id));
   const query: Record<string, unknown> = {
-    userType: UserType.SITE_SUPERVISOR,
+    userType: resolveSiteUserType(targetType),
     isActive: 1,
     isDeleted: 0,
   };
@@ -292,7 +308,7 @@ async function createSendEmail(req: Request, res: Response) {
       attachments = [],
     } = req.body as {
       contents: ContentsMap;
-      targetType: "company" | "site" | "guard";
+      targetType: SendTargetType;
       targetOwner?: boolean;
       roleIds?: string[];
       siteIds?: string[];
@@ -311,10 +327,11 @@ async function createSendEmail(req: Request, res: Response) {
       const roleRecipients = roleIds.length ? await resolveRoleRecipients(req, roleIds) : [];
       const ownerRecipients = targetOwner ? await resolveOwnerRecipients(req) : [];
       recipients = uniqueRecipients([...roleRecipients, ...ownerRecipients]);
-    } else if (targetType === "site") {
+    } else if (isSiteTargetType(targetType)) {
       recipients = await resolveSiteRecipients(
         req,
-        companyScoped ? siteIds : siteIds.length ? siteIds : []
+        companyScoped ? siteIds : siteIds.length ? siteIds : [],
+        targetType
       );
     } else {
       recipients = await resolveGuardRecipients(
@@ -343,10 +360,11 @@ async function createSendEmail(req: Request, res: Response) {
           ...selectedTargets,
         ];
       }
-    } else if (targetType === "site") {
+    } else if (isSiteTargetType(targetType)) {
       if (siteIds.length) {
         const sites = await User.find({
           _id: { $in: siteIds.map((id) => new mongoose.Types.ObjectId(id)) },
+          userType: resolveSiteUserType(targetType),
         })
           .select("_id name email")
           .lean();
@@ -355,7 +373,9 @@ async function createSendEmail(req: Request, res: Response) {
           name: String(s.email || s.name || ""),
         }));
       } else {
-        selectedTargets = [{ id: SITE_ALL_TARGET_ID, name: "All Sites" }];
+        const allLabel =
+          targetType === "site_management" ? "All Site Management" : "All Site Supervisors";
+        selectedTargets = [{ id: SITE_ALL_TARGET_ID, name: allLabel }];
       }
     } else if (guardIds.length) {
       const guards = await User.find({
@@ -463,8 +483,10 @@ async function listSentEmails(req: Request, res: Response) {
       senderId: new mongoose.Types.ObjectId(String(sender._id)),
     };
 
-    if (targetType && ["company", "site", "guard"].includes(targetType)) {
-      matchStage.targetType = targetType;
+    if (targetType && ["company", "site_management", "site_supervisor", "guard"].includes(targetType)) {
+      // Include legacy "site" rows when filtering Site Supervisor.
+      matchStage.targetType =
+        targetType === "site_supervisor" ? { $in: ["site_supervisor", "site"] } : targetType;
     }
 
     if (fromDate || toDate) {
