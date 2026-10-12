@@ -297,7 +297,11 @@ const canAddNoteForList = (
 const isNoteOwner = (note: NoteItem, userId: string): boolean => {
     const noteCreatedBy = note.createdBy
         ? (typeof note.createdBy === "object" ? (note.createdBy as any)._id : note.createdBy)
-        : note.userId?._id || (note as any).guardId || (note as any).adminId || (note as any).siteId || (note as any).companyId;
+        : note.userId?._id ||
+          (note as any).guardId ||
+          (note as any).adminId ||
+          (note as any).siteManagementId ||
+          (note as any).companyId;
 
     return String(noteCreatedBy) === String(userId);
 };
