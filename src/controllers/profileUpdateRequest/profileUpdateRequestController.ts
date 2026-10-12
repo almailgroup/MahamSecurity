@@ -299,6 +299,7 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
             return throwError("guard.default_site_required", StatusCodes.BAD_REQUEST);
         }
 
+        // Resolve supervisors at notify time only — not stored on the request.
         const siteSupervisorIds = await getSiteSupervisorUserIdsForSite(
             siteManagementId,
             companyId
@@ -413,7 +414,6 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
             guardId: userId,
             companyId,
             siteManagementId,
-            siteSupervisorIds,
             ...storedFields,
             siteStatus: ProfileUpdateStatus.PENDING,
             companyStatus: ProfileUpdateStatus.PENDING,
@@ -469,7 +469,12 @@ export const getProfileUpdateRequests = async (req: Request, res: Response) => {
         } else if (userType === UserType.SITE_MANAGEMENT) {
             match.siteManagementId = new Types.ObjectId(userId);
         } else if (userType === UserType.SITE_SUPERVISOR) {
-            match.siteSupervisorIds = new Types.ObjectId(userId);
+            const companyId = await getCompanyId(req);
+            const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(
+                userId,
+                companyId
+            );
+            match.siteManagementId = { $in: assignedSiteIds };
         } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
             const companyId = await getCompanyId(req);
             match.companyId = new Types.ObjectId(String(companyId));
@@ -629,8 +634,17 @@ export const getProfileUpdateRequestById = async (req: Request, res: Response) =
                 return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
             }
         } else if (userType === UserType.SITE_SUPERVISOR) {
-            const supervisorIds = ((request as any).siteSupervisorIds ?? []).map(String);
-            if (!supervisorIds.includes(String(userId))) {
+            const companyId = await getCompanyId(req);
+            const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(
+                userId,
+                companyId
+            );
+            const reqSiteManagementId =
+                (request.siteManagementId as any)?._id || request.siteManagementId;
+            const canView = assignedSiteIds.some(
+                (id) => String(id) === String(reqSiteManagementId)
+            );
+            if (!canView) {
                 return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
             }
         } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
@@ -752,8 +766,13 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
         const isEscalated = request.siteStatus === ProfileUpdateStatus.ESCALATED;
 
         if (userType === UserType.SITE_SUPERVISOR) {
-            const canAct = (request.siteSupervisorIds ?? []).some(
-                (id) => String(id) === String(userId)
+            const companyId = await getCompanyId(req);
+            const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(
+                userId,
+                companyId
+            );
+            const canAct = assignedSiteIds.some(
+                (id) => String(id) === String(request.siteManagementId)
             );
             if (!canAct) {
                 return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);

@@ -25,7 +25,10 @@ import { AccountDeleteRequest } from "../../models/accountDeleteRequestModel";
 import { AccountDeleteRequestStatus, NotificationType } from "../../utils/enum";
 import { sendNotification } from "../notification/notificationController";
 import { assertGuardHasNoPendingRequests } from "../../services/guardDeleteValidationService";
-import { getSiteSupervisorUserIdsForSite } from "../../utils/helper/siteSupervisorHelper";
+import {
+    getSiteSupervisorAssignedSiteIds,
+    getSiteSupervisorUserIdsForSite,
+} from "../../utils/helper/siteSupervisorHelper";
 import { softDeleteGraceConfigsForOwner } from "../../services/graceConfigService";
 // Get user profile
 async function getProfile(req: Request, res: Response) {
@@ -463,6 +466,7 @@ async function accountDeleteRequest(req: Request, res: Response) {
             if (guard) {
                 const { companyId, siteManagementId } = guard;
                 const deleteReason = req.body.accountDeleteReson;
+                // Resolve supervisors at notify time only — not stored on the request.
                 const siteSupervisorIds = siteManagementId
                     ? await getSiteSupervisorUserIdsForSite(siteManagementId, companyId)
                     : [];
@@ -472,7 +476,6 @@ async function accountDeleteRequest(req: Request, res: Response) {
                         userId: user._id,
                         companyId: companyId || null,
                         siteManagementId: siteManagementId || null,
-                        siteSupervisorIds,
                         accountDeleteReason: deleteReason || null,
                         companyStatus: AccountDeleteRequestStatus.PENDING,
                         siteStatus: AccountDeleteRequestStatus.PENDING,
@@ -545,9 +548,14 @@ async function getAccountDeleteRequestList(req: Request, res: Response) {
                 matchFilter.siteManagementId = userId;
                 break;
 
-            case UserType.SITE_SUPERVISOR:
-                matchFilter.siteSupervisorIds = userId;
+            case UserType.SITE_SUPERVISOR: {
+                const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(
+                    userId,
+                    companyId
+                );
+                matchFilter.siteManagementId = { $in: assignedSiteIds };
                 break;
+            }
 
             case UserType.GUARD:
                 matchFilter.userId = userId;
@@ -597,7 +605,6 @@ async function getAccountDeleteRequestList(req: Request, res: Response) {
             siteManagementId: item.siteManagementId?._id ?? item.siteManagementId,
             siteId: item.siteManagementId?._id ?? item.siteManagementId,
             siteName: item.siteManagementId?.name || "",
-            siteSupervisorIds: item.siteSupervisorIds ?? [],
             status: item.status,
             companyStatus: item.companyStatus,
             companyRejectReason: item.companyRejectReason,
@@ -654,8 +661,13 @@ async function accountDeleteRequestApprovalReject(req: Request, res: Response) {
         if (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) {
             isCompanyActor = accountDeleteRequest.companyId?.toString() === companyId.toString();
         } else if (userType === UserType.SITE_SUPERVISOR) {
-            isSiteActor = (accountDeleteRequest.siteSupervisorIds ?? []).some(
-                (id) => String(id) === String(userId)
+            const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(
+                userId,
+                companyId
+            );
+            isSiteActor = assignedSiteIds.some(
+                (id) =>
+                    String(id) === String(accountDeleteRequest.siteManagementId)
             );
         } else {
             return throwError("error.you_are_not_authorized", StatusCodes.FORBIDDEN);

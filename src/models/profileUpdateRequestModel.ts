@@ -63,7 +63,6 @@ export interface ProfileUpdateRequestDoc {
     guardId: mongoose.Schema.Types.ObjectId;
     companyId: mongoose.Schema.Types.ObjectId;
     siteManagementId: mongoose.Schema.Types.ObjectId;
-    siteSupervisorIds: mongoose.Types.ObjectId[];
     name?: FieldChange<string>;
     email?: FieldChange<string>;
     mobile?: FieldChange<string>;
@@ -122,15 +121,6 @@ const profileUpdateRequestSchema = new Schema<ProfileUpdateRequestDoc>(
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
             required: true,
-        },
-        siteSupervisorIds: {
-            type: [
-                {
-                    type: mongoose.Schema.Types.ObjectId,
-                    ref: AppStatic.modelConstants.UserModel,
-                },
-            ],
-            default: [],
         },
         name: stringFieldChangeSchema,
         email: stringFieldChangeSchema,
@@ -212,7 +202,6 @@ const profileUpdateRequestSchema = new Schema<ProfileUpdateRequestDoc>(
 profileUpdateRequestSchema.index({ guardId: 1 });
 profileUpdateRequestSchema.index({ companyId: 1 });
 profileUpdateRequestSchema.index({ siteManagementId: 1, siteStatus: 1 });
-profileUpdateRequestSchema.index({ siteSupervisorIds: 1, siteStatus: 1 });
 
 export const ProfileUpdateRequest = model<ProfileUpdateRequestDoc>(
     AppStatic.modelConstants.ProfileUpdateRequestModel,

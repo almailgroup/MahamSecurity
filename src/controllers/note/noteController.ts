@@ -16,10 +16,7 @@ import { normalizeJoinDateToStoredInstant } from "../../utils/helper/attendanceD
 import { Guard } from "../../models/guardModel";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { UserDocumentType, Document as NoteDocumentModel } from "../../models/documentModel";
-import {
-    getSiteSupervisorAssignedSiteIds,
-    getSiteSupervisorUserIdsForSite,
-} from "../../utils/helper/siteSupervisorHelper";
+import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 
 // ─── CREATE / UPDATE NOTE ─────────────────────────────────────────────────────
 export const createAndUpdateNote = async (req: Request, res: Response) => {
@@ -44,7 +41,8 @@ export const createAndUpdateNote = async (req: Request, res: Response) => {
         // ── Resolve IDs based on userType ────────────────────────────────────
         let guardId = null;
         let siteManagementId: mongoose.Types.ObjectId | string | null = null;
-        let siteSupervisorIds: mongoose.Types.ObjectId[] = [];
+        // Only set when Site Supervisor creates the note (their own id).
+        let siteSupervisorId: mongoose.Types.ObjectId | string | null = null;
         let companyId: any = null;
         let adminId = null;
 
@@ -60,12 +58,6 @@ export const createAndUpdateNote = async (req: Request, res: Response) => {
                 ? new mongoose.Types.ObjectId(String(guardData.siteManagementId))
                 : null;
             companyId = guardData.companyId;
-            if (siteManagementId) {
-                siteSupervisorIds = await getSiteSupervisorUserIdsForSite(
-                    siteManagementId,
-                    companyId
-                );
-            }
         } else if (userType === UserType.SITE_MANAGEMENT) {
             const siteUser: any = await User.findById(loginUserId).select("_id companyId");
             if (!siteUser) {
@@ -73,10 +65,6 @@ export const createAndUpdateNote = async (req: Request, res: Response) => {
             }
             siteManagementId = loginUserId;
             companyId = siteUser.companyId;
-            siteSupervisorIds = await getSiteSupervisorUserIdsForSite(
-                siteManagementId,
-                companyId
-            );
         } else if (userType === UserType.SITE_SUPERVISOR) {
             const siteUser: any = await User.findById(loginUserId).select("_id companyId");
             if (!siteUser) {
@@ -99,7 +87,7 @@ export const createAndUpdateNote = async (req: Request, res: Response) => {
             } else {
                 siteManagementId = assignedSiteIds[0] ?? null;
             }
-            siteSupervisorIds = [new mongoose.Types.ObjectId(String(loginUserId))];
+            siteSupervisorId = loginUserId;
         } else if (
             userType === UserType.COMPANY ||
             userType === UserType.COMPANY_ROLE
@@ -238,7 +226,7 @@ export const createAndUpdateNote = async (req: Request, res: Response) => {
         const newNote = new Note({
             guardId,
             siteManagementId: siteManagementId || null,
-            siteSupervisorIds,
+            siteSupervisorId: siteSupervisorId || null,
             companyId,
             adminId,
             title,
@@ -298,7 +286,16 @@ export const getNotes = async (req: Request, res: Response) => {
             scopeFilter.companyId = new mongoose.Types.ObjectId(companyId.toString());
             scopeFilter.siteManagementId = new mongoose.Types.ObjectId(userId.toString());
         } else if (loginUserType === UserType.SITE_SUPERVISOR) {
-            scopeFilter.siteSupervisorIds = new mongoose.Types.ObjectId(userId.toString());
+            const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(
+                userId,
+                companyId
+            );
+            scopeFilter.$or = [
+                { siteSupervisorId: new mongoose.Types.ObjectId(userId.toString()) },
+                ...(assignedSiteIds.length > 0
+                    ? [{ siteManagementId: { $in: assignedSiteIds } }]
+                    : []),
+            ];
         } else if (loginUserType === UserType.GUARD) {
             scopeFilter.guardId = new mongoose.Types.ObjectId(userId.toString());
         }
@@ -329,10 +326,19 @@ export const getNotes = async (req: Request, res: Response) => {
         }
 
         if (search) {
-            scopeFilter.$or = [
+            const searchOr = [
                 { title: { $regex: search, $options: "i" } },
                 { description: { $regex: search, $options: "i" } },
             ];
+            if (scopeFilter.$or) {
+                scopeFilter.$and = [
+                    { $or: scopeFilter.$or },
+                    { $or: searchOr },
+                ];
+                delete scopeFilter.$or;
+            } else {
+                scopeFilter.$or = searchOr;
+            }
         }
 
         // ── Query ─────────────────────────────────────────────────────────────

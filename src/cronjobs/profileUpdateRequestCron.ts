@@ -257,11 +257,7 @@ const processPendingRequestScheduleTransfer = async () => {
             { $set: { siteManagementId: schedule.siteId } }
           );
           
-          // Sync pending account delete request to the active schedule Site Management + supervisors
-          const siteSupervisorIds = await getSiteSupervisorUserIdsForSite(
-            schedule.siteId,
-            company.company
-          );
+          // Sync pending account delete request to the active schedule Site Management
           await AccountDeleteRequest.updateOne(
             {
               userId: schedule.guardId,
@@ -271,7 +267,6 @@ const processPendingRequestScheduleTransfer = async () => {
             {
               $set: {
                 siteManagementId: schedule.siteId,
-                siteSupervisorIds,
               },
             }
           );
@@ -295,13 +290,13 @@ const processPendingRequestScheduleTransfer = async () => {
             `Transferring request ${pendingRequest._id} from site ${pendingRequest.siteManagementId} to active schedule site ${schedule.siteId}`
           );
 
+          // Resolve supervisors at notify time only — not stored on the request.
           const transferSupervisorIds = await getSiteSupervisorUserIdsForSite(
             schedule.siteId,
             company.company
           );
           pendingRequest.previousSiteManagementId = pendingRequest.siteManagementId;
           pendingRequest.siteManagementId = schedule.siteId as any;
-          pendingRequest.siteSupervisorIds = transferSupervisorIds;
           pendingRequest.isSiteTransfer = IsSiteTransfer.YES;
           pendingRequest.isSiteTransferAt = new Date();
           await pendingRequest.save();

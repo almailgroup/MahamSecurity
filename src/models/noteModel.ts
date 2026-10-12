@@ -6,7 +6,8 @@ export interface notedModelDoc {
     guardId: mongoose.Types.ObjectId;
     companyId: mongoose.Types.ObjectId;
     siteManagementId?: mongoose.Types.ObjectId | null;
-    siteSupervisorIds: mongoose.Types.ObjectId[];
+    /** Set only when a Site Supervisor creates the note (creator id). */
+    siteSupervisorId?: mongoose.Types.ObjectId | null;
     adminId: mongoose.Types.ObjectId;
     title: string;
     description: string;
@@ -35,14 +36,10 @@ const notedModelSchema = new Schema<notedModelDoc>(
             ref: AppStatic.modelConstants.UserModel,
             default: null,
         },
-        siteSupervisorIds: {
-            type: [
-                {
-                    type: mongoose.Schema.Types.ObjectId,
-                    ref: AppStatic.modelConstants.UserModel,
-                },
-            ],
-            default: [],
+        siteSupervisorId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            default: null,
         },
         title: { type: String, trim: true },
         description: { type: String },
@@ -61,6 +58,6 @@ const notedModelSchema = new Schema<notedModelDoc>(
 );
 
 notedModelSchema.index({ siteManagementId: 1, isDeleted: 1 });
-notedModelSchema.index({ siteSupervisorIds: 1, isDeleted: 1 });
+notedModelSchema.index({ siteSupervisorId: 1, isDeleted: 1 });
 
 export const Note = model<notedModelDoc>(AppStatic.modelConstants.Note, notedModelSchema);

@@ -56,6 +56,7 @@ import { resolveAttendanceZone } from "../utils/helper/attendanceDateHelper";
 import { isLateCheckIn } from "../utils/helper/attendanceGraceHelper";
 import { DEFAULT_LATE_CHECK_IN_MINUTES } from "../utils/constants/graceConfigConstants";
 import { getCompanyAttendanceTimezone, getCompanyId } from "../utils/helper/userHelper";
+import { getSiteSupervisorAssignedSiteIds } from "../utils/helper/siteSupervisorHelper";
 
 /** Site login portal user (userType 6). Keep 8 for older site accounts if any remain. */
 const isSiteDashboardUser = (userType: number) =>
@@ -174,9 +175,11 @@ const countPendingAccountDeleteRequests = async (
 
   // Site Management has no pending account-delete UI; only Site Supervisor counts.
   if (userType === UserType.SITE_SUPERVISOR) {
+    const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(userId, companyId);
+    if (assignedSiteIds.length === 0) return 0;
     return AccountDeleteRequest.countDocuments({
       ...baseMatch,
-      siteSupervisorIds: new mongoose.Types.ObjectId(String(userId)),
+      siteManagementId: { $in: assignedSiteIds },
       siteStatus: AccountDeleteRequestStatus.PENDING,
       companyStatus: { $ne: AccountDeleteRequestStatus.APPROVED },
     });
@@ -376,7 +379,9 @@ const countPendingProfileRequests = async (
   const match: Record<string, unknown> = {};
 
   if (userType === UserType.SITE_SUPERVISOR) {
-    match.siteSupervisorIds = new mongoose.Types.ObjectId(String(userId));
+    const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(userId, companyId);
+    if (assignedSiteIds.length === 0) return 0;
+    match.siteManagementId = { $in: assignedSiteIds };
     match.siteStatus = ProfileUpdateStatus.PENDING;
   } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
     match.companyId = new mongoose.Types.ObjectId(String(companyId));
