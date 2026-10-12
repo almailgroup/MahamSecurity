@@ -4,8 +4,8 @@ import { IncompleteTaskPenaltyDecision, TaskApprovedStatus, TaskStatus, TaskType
 
 export interface scheduledTaskModelDoc {
     guardId?: mongoose.Types.ObjectId | null;
-    siteId?: mongoose.Types.ObjectId | null;
-    currentSiteId?: mongoose.Types.ObjectId | null;
+    siteSupervisorId?: mongoose.Types.ObjectId | null;
+    siteManagementId?: mongoose.Types.ObjectId | null;
     scheduleId?: mongoose.Types.ObjectId | null;
     taskId: mongoose.Types.ObjectId;
     startDate: Date;
@@ -70,13 +70,13 @@ const scheduledTaskModelSchema = new Schema<scheduledTaskModelDoc>(
             required: false,
             default: null,
         },
-        siteId: {
+        siteSupervisorId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
             required: false,
             default: null,
         },
-        currentSiteId: {
+        siteManagementId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
             required: false,

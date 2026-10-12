@@ -484,7 +484,8 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
     const {
       taskId,
       guardId,
-      siteId,
+      siteSupervisorId: bodySiteSupervisorId,
+      siteId: bodySiteIdLegacy,
       scheduleId,
       title,
       description,
@@ -497,6 +498,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
       userType: bodyUserType,
       priority,
     } = req.body;
+    const siteSupervisorId = bodySiteSupervisorId || bodySiteIdLegacy;
     const { userType, _id: loginUserID } = req.user as UserPayload;
 
     await checkUserPermission(loginUserID.toString(), userType, {
@@ -545,14 +547,14 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         return prepareErrorResponse(req, res, "task.inactive_task_cannot_be_updated", StatusCodes.BAD_REQUEST);
       }
 
-      // Immutable check: type, userType, guardId, siteId, scheduleId are ALWAYS immutable on edit.
+      // Immutable check: type, userType, guardId, siteSupervisorId, scheduleId are ALWAYS immutable on edit.
       // We will simply ignore those fields from the request payload and keep the existing values.
       // We will also keep startDate and endDate immutable if it is a ONE_TIME task.
 
       const isUserTypeChanged = assignedUserType !== task.userType;
       const isGuardIdChanged = task.userType === UserType.GUARD
         ? (guardId !== task.guardId?.toString())
-        : (siteId !== task.siteId?.toString());
+        : (siteSupervisorId !== task.siteSupervisorId?.toString());
       const isTypeChanged = type !== task.type;
 
       if (isUserTypeChanged || isGuardIdChanged || isTypeChanged) {
@@ -567,7 +569,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
 
     if (assignedUserType === UserType.SITE_SUPERVISOR) {
       const siteSupervisor = await User.findOne({
-        _id: siteId,
+        _id: siteSupervisorId,
         companyId,
         userType: UserType.SITE_SUPERVISOR,
         isActive: 1,
@@ -584,7 +586,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
           companyId
         );
         const canAssign = assignedSupervisorIds.some(
-          (id) => id.toString() === String(siteId)
+          (id) => id.toString() === String(siteSupervisorId)
         );
         if (!canAssign) {
           return prepareErrorResponse(
@@ -1020,8 +1022,8 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
       // Creating new task
       task = await Task.create({
         guardId: assignedUserType === UserType.GUARD ? guardId : null,
-        siteId: assignedUserType === UserType.SITE_SUPERVISOR ? siteId : null,
-        currentSiteId: assignedUserType === UserType.GUARD ? (selectedSchedule?.siteManagementId || null) : null,
+        siteSupervisorId: assignedUserType === UserType.SITE_SUPERVISOR ? siteSupervisorId : null,
+        siteManagementId: assignedUserType === UserType.GUARD ? (selectedSchedule?.siteManagementId || null) : null,
         scheduleId: finalScheduleId,
         title,
         description,
@@ -1075,7 +1077,7 @@ export const getTask = async (req: Request, res: Response) => {
     const skip = page && limit ? (page - 1) * limit : 0;
     const search = (req.query.search as string)?.trim();
     const guardId = req.query.guardId as string;
-    const siteIdParam = req.query.siteId as string;
+    const siteIdParam = (req.query.siteManagementId || req.query.siteId) as string;
     const type = req.query.type as string;
     const userType = req.query.userType as string;
     const status = req.query.status as string;
@@ -1098,8 +1100,8 @@ export const getTask = async (req: Request, res: Response) => {
     } else if (reqUser?.userType === UserType.SITE_SUPERVISOR) {
       const siteIdObj = new mongoose.Types.ObjectId(reqUser.id);
       matchStage.$or = [
-        { siteId: siteIdObj },
-        { currentSiteId: siteIdObj }
+        { siteSupervisorId: siteIdObj },
+        { siteManagementId: siteIdObj }
       ];
     }
 
@@ -1107,8 +1109,8 @@ export const getTask = async (req: Request, res: Response) => {
       const siteIdObj = new mongoose.Types.ObjectId(siteIdParam);
       const filterQuery = {
         $or: [
-          { siteId: siteIdObj },
-          { currentSiteId: siteIdObj }
+          { siteSupervisorId: siteIdObj },
+          { siteManagementId: siteIdObj }
         ]
       };
 
@@ -1126,7 +1128,7 @@ export const getTask = async (req: Request, res: Response) => {
       const filterQuery = {
         $or: [
           { guardId: guardIdObj },
-          { siteId: guardIdObj }
+          { siteSupervisorId: guardIdObj }
         ]
       };
 
@@ -1216,13 +1218,13 @@ export const getTask = async (req: Request, res: Response) => {
         },
       },
 
-      // Lookup assignee: guard tasks → guardId; site tasks → siteId (avoid matching both)
+      // Lookup assignee: guard tasks → guardId; site tasks → siteSupervisorId (avoid matching both)
       {
         $lookup: {
           from: "users",
           let: {
             assigneeId: {
-              $cond: [{ $eq: ["$userType", UserType.SITE_SUPERVISOR] }, "$siteId", "$guardId"],
+              $cond: [{ $eq: ["$userType", UserType.SITE_SUPERVISOR] }, "$siteSupervisorId", "$guardId"],
             },
           },
           pipeline: [
@@ -1388,7 +1390,7 @@ export const getTask = async (req: Request, res: Response) => {
           scheduleId: { $first: "$scheduleId" },
           userType: { $first: "$userType" },
           guardId: { $first: "$guardId" },
-          siteId: { $first: "$siteId" },
+          siteSupervisorId: { $first: "$siteSupervisorId" },
           daysOfWeek: { $first: "$daysOfWeek" },
           createdAt: { $first: "$createdAt" },
           hasStartedScheduledTasks: { $first: "$hasStartedScheduledTasks" },
@@ -1433,7 +1435,7 @@ export const getTask = async (req: Request, res: Response) => {
                 scheduleId: 1,
                 userType: 1,
                 guardId: 1,
-                siteId: 1,
+                siteSupervisorId: 1,
                 daysOfWeek: 1,
                 createdAt: 1,
                 hasStartedScheduledTasks: 1,
@@ -1567,7 +1569,7 @@ export const getTaskDetails = async (req: Request, res: Response) => {
                 priority: 1,
                 scheduleId: 1,
                 guardId: 1,
-                siteId: 1,
+                siteSupervisorId: 1,
                 daysOfWeek: 1,
                 createdBy: 1,
               },
@@ -1605,7 +1607,7 @@ export const getTaskDetails = async (req: Request, res: Response) => {
           from: "users",
           let: {
             assigneeId: {
-              $cond: [{ $eq: ["$userType", UserType.SITE_SUPERVISOR] }, "$siteId", "$guardId"],
+              $cond: [{ $eq: ["$userType", UserType.SITE_SUPERVISOR] }, "$siteSupervisorId", "$guardId"],
             },
           },
           pipeline: [
@@ -1807,8 +1809,8 @@ export const getScheduleTaskDetails = async (req: Request, res: Response) => {
     if (userType === UserType.SITE_SUPERVISOR) {
       const siteIdObj = new mongoose.Types.ObjectId(String(userId));
       matchStage.$or = [
-        { siteId: siteIdObj },
-        { currentSiteId: siteIdObj },
+        { siteSupervisorId: siteIdObj },
+        { siteManagementId: siteIdObj },
       ];
     } else if (userType === UserType.GUARD) {
       matchStage.guardId = new mongoose.Types.ObjectId(String(userId));
@@ -1836,7 +1838,7 @@ export const getScheduleTaskDetails = async (req: Request, res: Response) => {
                 priority: 1,
                 scheduleId: 1,
                 guardId: 1,
-                siteId: 1,
+                siteSupervisorId: 1,
                 daysOfWeek: 1,
                 createdBy: 1,
               },
@@ -1933,7 +1935,7 @@ export const getScheduledTask = async (req: Request, res: Response) => {
     };
 
     if (userType === UserType.SITE_SUPERVISOR) {
-      match.siteId = new mongoose.Types.ObjectId(userId);
+      match.siteSupervisorId = new mongoose.Types.ObjectId(userId);
       match.userType = UserType.SITE_SUPERVISOR;
     } else if (userType === UserType.GUARD) {
       match.guardId = new mongoose.Types.ObjectId(userId);
@@ -2016,7 +2018,7 @@ export const getScheduledTask = async (req: Request, res: Response) => {
                 priority: 1,
                 scheduleId: 1,
                 guardId: 1,
-                siteId: 1,
+                siteSupervisorId: 1,
                 daysOfWeek: 1,
                 createdBy: {
                   $first: "$creatorInfo"
@@ -2038,7 +2040,7 @@ export const getScheduledTask = async (req: Request, res: Response) => {
           from: "users",
           let: {
             assigneeId: {
-              $cond: [{ $eq: ["$userType", UserType.SITE_SUPERVISOR] }, "$siteId", "$guardId"],
+              $cond: [{ $eq: ["$userType", UserType.SITE_SUPERVISOR] }, "$siteSupervisorId", "$guardId"],
             },
           },
           pipeline: [
@@ -2193,7 +2195,7 @@ export const updateTask = async (req: Request, res: Response) => {
 
     const queryFilter: any = { _id: taskId, isDeleted: 0 };
     if (userType === UserType.SITE_SUPERVISOR) {
-      queryFilter.siteId = userId;
+      queryFilter.siteSupervisorId = userId;
     } else {
       queryFilter.guardId = userId;
     }
@@ -2209,7 +2211,7 @@ export const updateTask = async (req: Request, res: Response) => {
 
     const task: any = await ScheduledTask.findOne(queryFilter)
       .populate({ path: "guardId", select: "companyId name" })
-      .populate({ path: "siteId", select: "companyId name" })
+      .populate({ path: "siteSupervisorId", select: "companyId name" })
       .populate({ path: "taskId" });
 
     if (!task) {
@@ -2268,7 +2270,7 @@ export const updateTask = async (req: Request, res: Response) => {
       if (status === TaskStatus.COMPLETED && isOpenTaskStatus(currentAttempt.status)) {
         const companyIdForDeadline: any =
           task?.guardId?.companyId?.toString() ||
-          task?.siteId?.companyId?.toString() ||
+          task?.siteSupervisorId?.companyId?.toString() ||
           (await getCompanyId(req));
         if (companyIdForDeadline) {
           const deadlineAt = await computeScheduledTaskDeadlineAt(task, companyIdForDeadline);
@@ -2282,7 +2284,7 @@ export const updateTask = async (req: Request, res: Response) => {
           }
         }
       }
-      // const companyId = task?.guardId?.companyId?.toString() || task?.siteId?.companyId?.toString();
+      // const companyId = task?.guardId?.companyId?.toString() || task?.siteSupervisorId?.companyId?.toString();
       // const taskTitle = task?.taskId?.title;
       // const taskMongoId = task?._id?.toString();
       // const createdBy = task?.taskId?.createdBy?.toString();
@@ -2290,7 +2292,7 @@ export const updateTask = async (req: Request, res: Response) => {
 
       /* 
       // === OLD BROADCAST NOTIFICATION LOGIC (Commented out for future use) ===
-      const companyId = task?.guardId?.companyId?.toString() || task?.siteId?.companyId?.toString();
+      const companyId = task?.guardId?.companyId?.toString() || task?.siteSupervisorId?.companyId?.toString();
       
       // send to company
       if (companyId) {
@@ -2508,7 +2510,7 @@ export const deletetask = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "task.Task_already_deleted", StatusCodes.BAD_REQUEST);
     }
 
-    const assigneeId = task.userType === UserType.SITE_SUPERVISOR ? task.siteId : task.guardId;
+    const assigneeId = task.userType === UserType.SITE_SUPERVISOR ? task.siteSupervisorId : task.guardId;
     const guard = await User.findOne({
       _id: assigneeId,
       companyId,
@@ -2567,9 +2569,9 @@ export const deleteScheduledTask = async (req: Request, res: Response) => {
       _id: taskId,
     })
       .populate("guardId", "companyId")
-      .populate("siteId", "companyId");
+      .populate("siteSupervisorId", "companyId");
 
-    const taskCompanyId = task?.guardId?.companyId || task?.siteId?.companyId;
+    const taskCompanyId = task?.guardId?.companyId || task?.siteSupervisorId?.companyId;
 
     // Task not found
     if (!task || taskCompanyId?.toString() !== companyId.toString()) {
@@ -2747,7 +2749,7 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
     const notificationType = isReschedule
       ? NotificationType.TASK_RESCHEDULED
       : NotificationType.TASK_APPROVED;
-    const recipientId = scheduledTask.userType === UserType.SITE_SUPERVISOR ? scheduledTask.siteId : scheduledTask.guardId;
+    const recipientId = scheduledTask.userType === UserType.SITE_SUPERVISOR ? scheduledTask.siteSupervisorId : scheduledTask.guardId;
 
     if (recipientId) {
       await sendNotification({
@@ -2831,6 +2833,7 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
       startDate,
       endDate,
       siteId,
+      siteManagementId,
       createdBy,
       guardId,
       userType,
@@ -2849,18 +2852,18 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
       matchCondition.userType = UserType.GUARD;
       const siteIdObj = new mongoose.Types.ObjectId(reqUser.id);
       matchCondition.$or = [
-        { siteId: siteIdObj },
-        { currentSiteId: siteIdObj }
+        { siteSupervisorId: siteIdObj },
+        { siteManagementId: siteIdObj }
       ];
     }
 
-    const siteIdParam = siteId;
+    const siteIdParam = siteManagementId || siteId;
     if (siteIdParam) {
       const siteIdObj = new mongoose.Types.ObjectId(siteIdParam);
       const filterQuery = {
         $or: [
-          { siteId: siteIdObj },
-          { currentSiteId: siteIdObj }
+          { siteSupervisorId: siteIdObj },
+          { siteManagementId: siteIdObj }
         ]
       };
 
@@ -2878,7 +2881,7 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
       const filterQuery = {
         $or: [
           { guardId: guardIdObj },
-          { siteId: guardIdObj }
+          { siteSupervisorId: guardIdObj }
         ]
       };
 
@@ -3001,7 +3004,7 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
           from: "users",
           let: {
             assigneeId: {
-              $cond: [{ $eq: ["$userType", UserType.SITE_SUPERVISOR] }, "$siteId", "$guardId"],
+              $cond: [{ $eq: ["$userType", UserType.SITE_SUPERVISOR] }, "$siteSupervisorId", "$guardId"],
             },
           },
           pipeline: [
@@ -3321,8 +3324,8 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
       match.userType = UserType.GUARD;
       const siteIdObj = new mongoose.Types.ObjectId(currentUser.id);
       match.$or = [
-        { siteId: siteIdObj },
-        { currentSiteId: siteIdObj }
+        { siteSupervisorId: siteIdObj },
+        { siteManagementId: siteIdObj }
       ];
     }
     if (taskId && mongoose.Types.ObjectId.isValid(taskId)) {
@@ -3361,7 +3364,7 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
           from: "users",
           let: {
             assigneeId: {
-              $cond: [{ $eq: ["$userType", UserType.SITE_SUPERVISOR] }, "$siteId", "$guardId"],
+              $cond: [{ $eq: ["$userType", UserType.SITE_SUPERVISOR] }, "$siteSupervisorId", "$guardId"],
             },
           },
           pipeline: [

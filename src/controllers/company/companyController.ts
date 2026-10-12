@@ -432,7 +432,7 @@ export const deleteCompany = async (req: Request, res: Response) => {
                 $or: [
                     { createdBy: { $in: userIds } },
                     { guardId: { $in: userIds } },
-                    { siteId: { $in: userIds } }
+                    { siteSupervisorId: { $in: userIds } }
                 ]
             },
             {
@@ -447,7 +447,7 @@ export const deleteCompany = async (req: Request, res: Response) => {
             {
                 $or: [
                     { guardId: { $in: userIds } },
-                    { siteId: { $in: userIds } }
+                    { siteSupervisorId: { $in: userIds } }
                 ]
             },
             {
@@ -514,7 +514,7 @@ export const updateCompanyStatus = async (req: Request, res: Response) => {
                     $or: [
                         { createdBy: { $in: userIds } },
                         { guardId: { $in: userIds } },
-                        { siteId: { $in: userIds } }
+                        { siteSupervisorId: { $in: userIds } }
                     ],
                     isDeleted: 0 
                 },
@@ -531,7 +531,7 @@ export const updateCompanyStatus = async (req: Request, res: Response) => {
                 {
                     $or: [
                         { guardId: { $in: userIds } },
-                        { siteId: { $in: userIds } }
+                        { siteSupervisorId: { $in: userIds } }
                     ],
                     isDeleted: 0
                 },

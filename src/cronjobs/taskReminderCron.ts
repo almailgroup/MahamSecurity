@@ -97,7 +97,7 @@ const processTaskReminders = async () => {
       ],
     })
       .populate({ path: "guardId", select: "companyId" })
-      .populate({ path: "siteId", select: "companyId" });
+      .populate({ path: "siteSupervisorId", select: "companyId" });
 
     // A task can be rescheduled after its original end date. Do not apply the
     // original scheduling window in that case; reminders continue until its
@@ -112,7 +112,7 @@ const processTaskReminders = async () => {
       ],
     })
       .populate({ path: "guardId", select: "companyId" })
-      .populate({ path: "siteId", select: "companyId" });
+      .populate({ path: "siteSupervisorId", select: "companyId" });
 
     const activeTaskMap = new Map(
       [...scheduledTasks, ...rescheduledTasks].map((task) => [task._id.toString(), task])
@@ -124,8 +124,8 @@ const processTaskReminders = async () => {
 
     for (const task of activeTasks) {
       const isSite = task.userType === UserType.SITE_SUPERVISOR;
-      const recipientId = isSite ? (task.siteId as any)?._id : (task.guardId as any)?._id;
-      const companyId = isSite ? (task.siteId as any)?.companyId : (task.guardId as any)?.companyId;
+      const recipientId = isSite ? (task.siteSupervisorId as any)?._id : (task.guardId as any)?._id;
+      const companyId = isSite ? (task.siteSupervisorId as any)?.companyId : (task.guardId as any)?.companyId;
 
       if (!recipientId || !companyId) continue;
 

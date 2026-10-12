@@ -4,8 +4,8 @@ import { TaskActiveStatus, TaskType, UserType, TaskPriority } from "../utils/enu
 
 export interface taskModelDoc {
     guardId?: mongoose.Types.ObjectId | null;
-    siteId?: mongoose.Types.ObjectId | null;
-    currentSiteId?: mongoose.Types.ObjectId | null;
+    siteSupervisorId?: mongoose.Types.ObjectId | null;
+    siteManagementId?: mongoose.Types.ObjectId | null;
     scheduleId?: mongoose.Types.ObjectId | null;
     title: string;
     description: string;
@@ -28,13 +28,13 @@ const taskModelSchema = new Schema<taskModelDoc>(
             required: false,
             default: null,
         },
-        siteId: {
+        siteSupervisorId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
             required: false,
             default: null,
         },
-        currentSiteId: {
+        siteManagementId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
             required: false,

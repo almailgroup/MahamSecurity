@@ -19,6 +19,13 @@ export const taskCreteAndUpdateValidator = (req: Request) =>
                 .refine((val) => !val || /^[a-f\d]{24}$/i.test(val), {
                     message: req.t("task.guard_invalid"),
                 }),
+            siteSupervisorId: z
+                .string()
+                .optional()
+                .refine((val) => !val || /^[a-f\d]{24}$/i.test(val), {
+                    message: req.t("task.site_invalid"),
+                }),
+            // Legacy alias for siteSupervisorId
             siteId: z
                 .string()
                 .optional()
@@ -131,13 +138,14 @@ export const taskCreteAndUpdateValidator = (req: Request) =>
         .refine(
             (data) => {
                 if (data.userType === UserType.SITE_SUPERVISOR) {
-                    return !!data.siteId && data.siteId.trim().length > 0;
+                    const id = data.siteSupervisorId || data.siteId;
+                    return !!id && id.trim().length > 0;
                 }
                 return true;
             },
             {
                 message: req.t("task.site_required"),
-                path: ["siteId"],
+                path: ["siteSupervisorId"],
             }
         )
         .refine(

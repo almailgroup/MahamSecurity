@@ -61,7 +61,7 @@ export async function isGuardUnavailableForTaskOnDate(
 // Function to create a new scheduled task
 export async function createScheduledTask(task: any, startDate: Date, endDate: Date) {
   const isSiteTask = task.userType === UserType.SITE_SUPERVISOR;
-  const assigneeId = isSiteTask ? task.siteId : task.guardId;
+  const assigneeId = isSiteTask ? task.siteSupervisorId : task.guardId;
   const createdAt = new Date();
 
   // Skip if an execution already exists for this task/day (any status).
@@ -100,8 +100,8 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
 
   const newScheduledTask = new ScheduledTask({
     guardId: isSiteTask ? null : task.guardId,
-    siteId: isSiteTask ? task.siteId : null,
-    currentSiteId: task.currentSiteId,
+    siteSupervisorId: isSiteTask ? task.siteSupervisorId : null,
+    siteManagementId: task.siteManagementId,
     scheduleId: task.scheduleId,
     taskId: task._id,
     title: task.title,
@@ -215,7 +215,7 @@ async function processCompanyTasks(companyUserId: mongoose.Types.ObjectId, timez
       type: { $in: [TaskType.DAILY, TaskType.ONE_TIME, TaskType.WEEKLY] },
       $or: [
         { guardId: { $in: assigneeIds } },
-        { siteId: { $in: assigneeIds } },
+        { siteSupervisorId: { $in: assigneeIds } },
       ],
       startDate: { $lte: endOfDay },
       endDate: { $gte: today },

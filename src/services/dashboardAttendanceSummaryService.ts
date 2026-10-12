@@ -548,7 +548,7 @@ const countPendingTasks = async (
     const openSiteTasks = await ScheduledTask.find({
       isDeleted: 0,
       userType: UserType.SITE_SUPERVISOR,
-      siteId: siteObjectId,
+      siteSupervisorId: siteObjectId,
       status: {
         $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED],
       },
@@ -571,7 +571,7 @@ const countPendingTasks = async (
           userType: UserType.GUARD,
           status: TaskStatus.COMPLETED,
           isApproved: TaskApprovedStatus.PENDING,
-          $or: [{ siteId: siteObjectId }, { currentSiteId: siteObjectId }],
+          $or: [{ siteSupervisorId: siteObjectId }, { siteManagementId: siteObjectId }],
         },
       },
       {
@@ -628,14 +628,14 @@ const countPendingTasks = async (
       {
         $lookup: {
           from: "users",
-          let: { guardId: "$guardId", siteId: "$siteId" },
+          let: { guardId: "$guardId", siteSupervisorId: "$siteSupervisorId" },
           pipeline: [
             {
               $match: {
                 $expr: {
                   $or: [
                     { $eq: ["$_id", "$$guardId"] },
-                    { $eq: ["$_id", "$$siteId"] },
+                    { $eq: ["$_id", "$$siteSupervisorId"] },
                   ],
                 },
               },

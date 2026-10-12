@@ -365,7 +365,7 @@ export const getNotification = async (notificationId: any) => {
                     {
                         $lookup: {
                             from: "users",
-                            localField: "siteId",
+                            localField: "siteSupervisorId",
                             foreignField: "_id",
                             pipeline: [
                                 {

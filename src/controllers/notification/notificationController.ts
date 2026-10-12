@@ -169,7 +169,7 @@ export const sendNotification = async (data: any) => {
       const findTaskScheduled: any = await ScheduledTask.findOne({ _id: taskMongoId })
         .populate("taskId", "title description")
         .populate("guardId", "name email")
-        .populate("siteId", "name email");
+        .populate("siteSupervisorId", "name email");
       const companyUserId =
         senderData?.userType === UserType.COMPANY
           ? senderData?._id
@@ -183,7 +183,7 @@ export const sendNotification = async (data: any) => {
         .format("DD-MM-YYYY");
 
       const assigneeName = findTaskScheduled?.userType === UserType.SITE_SUPERVISOR
-        ? (findTaskScheduled?.siteId?.name || "the site")
+        ? (findTaskScheduled?.siteSupervisorId?.name || "the site")
         : (findTaskScheduled?.guardId?.name || "the guard");
 
       title = "Task Scheduled";
@@ -1280,7 +1280,7 @@ async function notificationList(req: Request, res: Response) {
             {
               $lookup: {
                 from: "users",
-                localField: "siteId",
+                localField: "siteSupervisorId",
                 foreignField: "_id",
                 pipeline: [
                   {
