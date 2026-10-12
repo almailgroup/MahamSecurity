@@ -9,7 +9,7 @@ export interface GraceConfigItem {
   scopeType: "COMPANY" | "SITE" | "GROUP" | "GUARD";
   guardId?: { _id: string; name: string; email?: string; mobile?: string } | null;
   guardGroupId?: { _id: string; name: string; description?: string } | null;
-  siteId?: { _id: string; name: string; email?: string; mobile?: string } | null;
+  siteManagmentId?: { _id: string; name: string; email?: string; mobile?: string } | null;
   lateCheckInTime: number;
   earlyCheckOutTime: number;
   createdAt: string;
@@ -79,7 +79,7 @@ export async function createGraceConfig(payload: {
   earlyCheckOutTime: number;
   guardId?: string | null;
   guardGroupId?: string | null;
-  siteId?: string | null;
+  siteManagmentId?: string | null;
 }) {
   try {
     const response = await createAxiosPrivate().post(

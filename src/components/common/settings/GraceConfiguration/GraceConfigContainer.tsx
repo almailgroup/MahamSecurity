@@ -184,11 +184,11 @@ export default function GraceConfigContainer({
   );
 
   const sites = sitesData?.data || [];
-  const siteIds = sites.map((site: any) => site._id).join(",");
+  const siteManagmentIds = sites.map((site: any) => site._id).join(",");
   const { data: siteConfigsData } = useQuery(
-    ["graceSiteConfigs", siteIds],
-    () => loadOrHandleError(getGraceConfigs({ siteIds, limit: sitePageSize })),
-    { refetchOnWindowFocus: false, enabled: activeTab === "sites" && Boolean(siteIds) }
+    ["graceSiteConfigs", siteManagmentIds],
+    () => loadOrHandleError(getGraceConfigs({ siteManagmentIds, limit: sitePageSize })),
+    { refetchOnWindowFocus: false, enabled: activeTab === "sites" && Boolean(siteManagmentIds) }
   );
 
   const { data: guardGroupsData, isLoading: isLoadingGroups } = useQuery(
@@ -229,8 +229,8 @@ export default function GraceConfigContainer({
   const siteConfigsMap = useMemo(() => {
     const map = new Map<string, GraceConfigItem>();
     (siteConfigsData?.data || [])
-      .filter((config: GraceConfigItem) => config.scopeType === "SITE" && config.siteId?._id)
-      .forEach((config: GraceConfigItem) => map.set(config.siteId!._id, config));
+      .filter((config: GraceConfigItem) => config.scopeType === "SITE" && config.siteManagmentId?._id)
+      .forEach((config: GraceConfigItem) => map.set(config.siteManagmentId!._id, config));
     return map;
   }, [siteConfigsData]);
 

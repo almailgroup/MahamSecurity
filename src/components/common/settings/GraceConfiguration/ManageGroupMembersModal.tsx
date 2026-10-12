@@ -173,6 +173,15 @@ export default function ManageGroupMembersModal({
         }
     };
 
+    const closeModal = () => {
+        setSelectedGuardIds([]);
+        setSearch("");
+        setDebouncedSearch("");
+        setAssignmentConflicts([]);
+        setPage(1);
+        onClose();
+    };
+
     const handleSave = async () => {
         if (!group?._id) return;
         setAssignmentConflicts([]);
@@ -188,7 +197,7 @@ export default function ManageGroupMembersModal({
         }
         toast.success(text("members_saved", "Group members updated successfully ({{count}} guards).", { count: selectedGuardIds.length }));
         onSuccess();
-        onClose();
+        closeModal();
     };
 
   const handleToggleGuard = (guardId: string, disabled: boolean) => {
@@ -238,7 +247,7 @@ export default function ManageGroupMembersModal({
     <Dialog
         open={isOpen}
         onOpenChange={(open) => {
-            if (!open) onClose();
+            if (!open) closeModal();
         }}
     >
       <DialogContent className="flex max-h-[85vh] max-w-2xl flex-col overflow-hidden">
@@ -377,7 +386,7 @@ export default function ManageGroupMembersModal({
 
           </div>
           <DialogFooter>
-              <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>
+              <Button type="button" variant="outline" onClick={closeModal} disabled={isSaving}>
                 {text("cancel", "Cancel")}
               </Button>
               <Button onClick={handleSave} disabled={isSaving}>

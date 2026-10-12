@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useMutation } from "react-query";
 import { FormikProvider, useFormik } from "formik";
 import { toast } from "react-toastify";
@@ -32,6 +32,7 @@ interface Props {
 const ManageGroupModal = ({ isOpen, onClose, onSuccess, group, t }: Props) => {
     const text = (key: string, fallback: string) => graceText(t, key, fallback);
     const validationSchema = useMemo(() => guardGroupValidationSchema(t), [t]);
+    const submitLock = useRef(false);
     const { mutateAsync: saveGroup, isLoading } = useMutation(
         async (values: { name: string; description?: string }) => {
             const payload = {
@@ -45,17 +46,24 @@ const ManageGroupModal = ({ isOpen, onClose, onSuccess, group, t }: Props) => {
         }
     );
 
+    const emptyValues = { name: "", description: "" };
+    const formValues = {
+        name: group?.name || "",
+        description: group?.description || "",
+    };
+
     const formik = useFormik({
         enableReinitialize: true,
-        initialValues: {
-            name: isOpen ? group?.name || "" : "",
-            description: isOpen ? group?.description || "" : "",
-        },
+        initialValues: emptyValues,
         validate: createZodValidator(validationSchema),
         onSubmit: async (values) => {
+            if (submitLock.current) return;
+            submitLock.current = true;
+            try {
             const response = await saveGroup(values);
             if (response?.status === 2 || response?.error) {
                 handleApiError(response);
+                if (response?.errorCode === 409) onSuccess();
                 return;
             }
             toast.success(
@@ -64,15 +72,29 @@ const ManageGroupModal = ({ isOpen, onClose, onSuccess, group, t }: Props) => {
                     : text("group_created", "Guard group created successfully.")
             );
             onSuccess();
+            formik.resetForm({ values: emptyValues });
             onClose();
+            } finally {
+                submitLock.current = false;
+            }
         },
     });
+
+    const closeModal = () => {
+        formik.resetForm({ values: emptyValues });
+        onClose();
+    };
+
+    useEffect(() => {
+        if (!isOpen) return;
+        formik.resetForm({ values: formValues });
+    }, [isOpen, group?._id, group?.name, group?.description]);
 
     return (
         <Dialog
             open={isOpen}
             onOpenChange={(open) => {
-                if (!open) onClose();
+                if (!open) closeModal();
             }}
         >
             <DialogContent className="max-w-md">
@@ -120,7 +142,7 @@ const ManageGroupModal = ({ isOpen, onClose, onSuccess, group, t }: Props) => {
                             </div>
                         </div>
                         <DialogFooter>
-                            <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
+                            <Button type="button" variant="outline" onClick={closeModal} disabled={isLoading}>
                                 {text("cancel", "Cancel")}
                             </Button>
                             <Button type="submit" disabled={isLoading || formik.isSubmitting}>

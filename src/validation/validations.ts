@@ -3953,13 +3953,18 @@ export const sendEmailValidationSchema = (
 };
 
 const graceMinutesField = (requiredMessage: string, rangeMessage: string) =>
-   z
-      .string()
-      .trim()
-      .min(1, { message: requiredMessage })
-      .refine((value) => Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 240, {
-         message: rangeMessage,
-      });
+   z.preprocess(
+      (value) => {
+         if (value === null || value === undefined) return "";
+         return String(value).trim();
+      },
+      z
+         .string()
+         .min(1, { message: requiredMessage })
+         .refine((value) => Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 240, {
+            message: rangeMessage,
+         })
+   );
 
 type GraceMessage = (key: string, fallback: string) => string;
 

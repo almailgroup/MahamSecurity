@@ -82,6 +82,13 @@ export const GuardSearchSelect = ({
     onSearchChangeRef.current = onSearchChange;
 
     useEffect(() => {
+        if (value) return;
+        setRemembered(null);
+        setSearchTerm("");
+        setIsOpen(false);
+    }, [value]);
+
+    useEffect(() => {
         if (!onSearchChangeRef.current) return;
         const timer = setTimeout(() => onSearchChangeRef.current?.(searchTerm), 300);
         return () => clearTimeout(timer);
