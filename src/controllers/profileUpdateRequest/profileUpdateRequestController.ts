@@ -17,7 +17,10 @@ import {
 } from "../../utils/handler/responseHandler";
 import { UserPayload } from "../../utils/interface/user";
 import { getCompanyId, getCompanyAttendanceTimezone, findSupervisorsByCompany } from "../../utils/helper/userHelper";
-import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
+import {
+    getSiteSupervisorAssignedSiteIds,
+    getSiteSupervisorUserIdsForSite,
+} from "../../utils/helper/siteSupervisorHelper";
 import { isPermission } from "../../middlewares/userPermission";
 import {
     normalizeCompanyLocalDayEndToStoredInstant,
@@ -265,7 +268,7 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
             }
         }
 
-        let siteId = null;
+        let siteManagementId = null;
         const now = new Date();
         const activeSchedule = await Scheduling.findOne({
             guardId: userId,
@@ -276,7 +279,7 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
         });
 
         if (activeSchedule) {
-            siteId = activeSchedule.siteId;
+            siteManagementId = activeSchedule.siteId;
         } else {
             const lastSchedule = await Scheduling.findOne({
                 guardId: userId,
@@ -286,15 +289,20 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
             }).sort({ toDate: -1 });
 
             if (lastSchedule) {
-                siteId = lastSchedule.siteId;
+                siteManagementId = lastSchedule.siteId;
             } else {
-                siteId = guardProfile.siteManagementId;
+                siteManagementId = guardProfile.siteManagementId;
             }
         }
 
-        if (!siteId) {
+        if (!siteManagementId) {
             return throwError("guard.default_site_required", StatusCodes.BAD_REQUEST);
         }
+
+        const siteSupervisorIds = await getSiteSupervisorUserIdsForSite(
+            siteManagementId,
+            companyId
+        );
 
         //it will update the fields for existing records
         const finalRequestedFields: Record<string, any> = {};
@@ -404,20 +412,30 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
         const request = await ProfileUpdateRequest.create({
             guardId: userId,
             companyId,
-            siteId,
+            siteManagementId,
+            siteSupervisorIds,
             ...storedFields,
             siteStatus: ProfileUpdateStatus.PENDING,
             companyStatus: ProfileUpdateStatus.PENDING,
             status: ProfileUpdateStatus.PENDING,
         });
 
-        await sendNotification({
-            senderId: userId,
-            recipientId: siteId,
-            notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
-            profileRequestId: request._id,
-            message: `Guard ${guardUser.name} has requested a profile update. Please review and approve.`,
-        });
+        const notifyMessage = `Guard ${guardUser.name} has requested a profile update. Please review and approve.`;
+        const notifyRecipients = [
+            siteManagementId,
+            ...siteSupervisorIds,
+        ];
+        const uniqueRecipients = [...new Set(notifyRecipients.map((id) => String(id)))];
+
+        for (const recipientId of uniqueRecipients) {
+            await sendNotification({
+                senderId: userId,
+                recipientId,
+                notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
+                profileRequestId: request._id,
+                message: notifyMessage,
+            });
+        }
 
         return await prepareSuccessResponse(StatusCodes.CREATED, req, res, "guard.profile_update_requested");
     } catch (error: any) {
@@ -443,11 +461,10 @@ export const getProfileUpdateRequests = async (req: Request, res: Response) => {
 
         if (userType === UserType.GUARD) {
             match.guardId = new Types.ObjectId(userId);
-        } else if (
-            userType === UserType.SITE_MANAGEMENT ||
-            userType === UserType.SITE_SUPERVISOR
-        ) {
-            match.siteId = new Types.ObjectId(userId);
+        } else if (userType === UserType.SITE_MANAGEMENT) {
+            match.siteManagementId = new Types.ObjectId(userId);
+        } else if (userType === UserType.SITE_SUPERVISOR) {
+            match.siteSupervisorIds = new Types.ObjectId(userId);
         } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
             const companyId = await getCompanyId(req);
             match.companyId = new Types.ObjectId(String(companyId));
@@ -475,8 +492,8 @@ export const getProfileUpdateRequests = async (req: Request, res: Response) => {
             match.companyStatus = parseInt(req.query.companyStatus as string);
         }
         const tzCompanyId = await getCompanyId(req);
-        if (req.query.siteId) {
-            const rawSiteId = req.query.siteId as string;
+        if (req.query.siteId || req.query.siteManagementId) {
+            const rawSiteId = (req.query.siteManagementId || req.query.siteId) as string;
             if (Types.ObjectId.isValid(rawSiteId)) {
                 const filterObjId = new Types.ObjectId(rawSiteId);
                 const supervisorUser = await User.findOne({
@@ -486,10 +503,13 @@ export const getProfileUpdateRequests = async (req: Request, res: Response) => {
                 }).select("_id").lean();
 
                 if (supervisorUser) {
-                    const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(supervisorUser._id, tzCompanyId);
-                    match.siteId = { $in: [...assignedSiteIds, supervisorUser._id] };
+                    const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(
+                        supervisorUser._id,
+                        tzCompanyId
+                    );
+                    match.siteManagementId = { $in: assignedSiteIds };
                 } else {
-                    match.siteId = filterObjId;
+                    match.siteManagementId = filterObjId;
                 }
             }
         }
@@ -530,7 +550,7 @@ export const getProfileUpdateRequests = async (req: Request, res: Response) => {
         const list: Array<
             ProfileUpdateRequestDoc & {
                 guardId?: { _id?: Types.ObjectId; name?: string } | Types.ObjectId;
-                siteId?: { _id?: Types.ObjectId; name?: string } | Types.ObjectId;
+                siteManagementId?: { _id?: Types.ObjectId; name?: string } | Types.ObjectId;
             }
         > = await ProfileUpdateRequest.find(match)
             .select(
@@ -542,7 +562,7 @@ export const getProfileUpdateRequests = async (req: Request, res: Response) => {
                 select: "name",
             })
             .populate({
-                path: "siteId",
+                path: "siteManagementId",
                 select: "name",
             })
             .sort({ createdAt: -1 })
@@ -582,7 +602,7 @@ export const getProfileUpdateRequestById = async (req: Request, res: Response) =
                 select: "name",
             })
             .populate({
-                path: "siteId",
+                path: "siteManagementId",
                 select: "name",
             })
             .lean();
@@ -597,12 +617,15 @@ export const getProfileUpdateRequestById = async (req: Request, res: Response) =
             if (String(reqGuardId) !== String(userId)) {
                 return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
             }
-        } else if (
-            userType === UserType.SITE_MANAGEMENT ||
-            userType === UserType.SITE_SUPERVISOR
-        ) {
-            const reqSiteId = (request.siteId as any)?._id || request.siteId;
-            if (String(reqSiteId) !== String(userId)) {
+        } else if (userType === UserType.SITE_MANAGEMENT) {
+            const reqSiteManagementId =
+                (request.siteManagementId as any)?._id || request.siteManagementId;
+            if (String(reqSiteManagementId) !== String(userId)) {
+                return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
+            }
+        } else if (userType === UserType.SITE_SUPERVISOR) {
+            const supervisorIds = ((request as any).siteSupervisorIds ?? []).map(String);
+            if (!supervisorIds.includes(String(userId))) {
                 return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
             }
         } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
@@ -676,7 +699,11 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
             return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
         }
 
-        const siteUser = await User.findOne({ _id: request.siteId, isActive: 1, isDeleted: 0 });
+        const siteUser = await User.findOne({
+            _id: request.siteManagementId,
+            isActive: 1,
+            isDeleted: 0,
+        });
         if (!siteUser) {
             return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
         }
@@ -720,7 +747,10 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
         const isEscalated = request.siteStatus === ProfileUpdateStatus.ESCALATED;
 
         if (userType === UserType.SITE_SUPERVISOR) {
-            if (String(request.siteId) !== String(userId)) {
+            const canAct = (request.siteSupervisorIds ?? []).some(
+                (id) => String(id) === String(userId)
+            );
+            if (!canAct) {
                 return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
             }
 

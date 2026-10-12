@@ -62,7 +62,8 @@ const addressFieldChangeSchema = (valueSchema: Record<string, unknown>) => ({
 export interface ProfileUpdateRequestDoc {
     guardId: mongoose.Schema.Types.ObjectId;
     companyId: mongoose.Schema.Types.ObjectId;
-    siteId: mongoose.Schema.Types.ObjectId;
+    siteManagementId: mongoose.Schema.Types.ObjectId;
+    siteSupervisorIds: mongoose.Types.ObjectId[];
     name?: FieldChange<string>;
     email?: FieldChange<string>;
     mobile?: FieldChange<string>;
@@ -89,6 +90,7 @@ export interface ProfileUpdateRequestDoc {
     permanentAddressCityId?: FieldChange<mongoose.ObjectId>;
     qualification?: FieldChange<string>;
     experience?: FieldChange<number>;
+    /** Site Supervisor action status */
     siteStatus: number;
     siteActionedAt: Date | null;
     companyStatus: number;
@@ -97,7 +99,7 @@ export interface ProfileUpdateRequestDoc {
     status: number;
     rejectionReason: string | null;
     escalatedAt: Date;
-    previousSiteId?: mongoose.Schema.Types.ObjectId | null;
+    previousSiteManagementId?: mongoose.Schema.Types.ObjectId | null;
     isSiteTransfer?: number;
     isSiteTransferAt?: Date | null;
     createdAt?: Date;
@@ -116,10 +118,19 @@ const profileUpdateRequestSchema = new Schema<ProfileUpdateRequestDoc>(
             ref: AppStatic.modelConstants.UserModel,
             required: true,
         },
-        siteId: {
+        siteManagementId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
             required: true,
+        },
+        siteSupervisorIds: {
+            type: [
+                {
+                    type: mongoose.Schema.Types.ObjectId,
+                    ref: AppStatic.modelConstants.UserModel,
+                },
+            ],
+            default: [],
         },
         name: stringFieldChangeSchema,
         email: stringFieldChangeSchema,
@@ -180,7 +191,7 @@ const profileUpdateRequestSchema = new Schema<ProfileUpdateRequestDoc>(
         },
         rejectionReason: { type: String, default: null },
         escalatedAt: { type: Date, default: null },
-        previousSiteId: {
+        previousSiteManagementId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
             default: null,
@@ -200,7 +211,8 @@ const profileUpdateRequestSchema = new Schema<ProfileUpdateRequestDoc>(
 
 profileUpdateRequestSchema.index({ guardId: 1 });
 profileUpdateRequestSchema.index({ companyId: 1 });
-profileUpdateRequestSchema.index({ siteId: 1 });
+profileUpdateRequestSchema.index({ siteManagementId: 1, siteStatus: 1 });
+profileUpdateRequestSchema.index({ siteSupervisorIds: 1, siteStatus: 1 });
 
 export const ProfileUpdateRequest = model<ProfileUpdateRequestDoc>(
     AppStatic.modelConstants.ProfileUpdateRequestModel,

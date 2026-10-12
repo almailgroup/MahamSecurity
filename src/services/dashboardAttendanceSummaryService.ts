@@ -375,7 +375,7 @@ const countPendingProfileRequests = async (
   const match: Record<string, unknown> = {};
 
   if (userType === UserType.SITE_SUPERVISOR) {
-    match.siteId = new mongoose.Types.ObjectId(String(userId));
+    match.siteSupervisorIds = new mongoose.Types.ObjectId(String(userId));
     match.siteStatus = ProfileUpdateStatus.PENDING;
   } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
     match.companyId = new mongoose.Types.ObjectId(String(companyId));

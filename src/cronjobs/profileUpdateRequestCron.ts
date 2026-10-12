@@ -31,7 +31,7 @@ const processProfileUpdateRequestEscalation = async () => {
       status: ProfileUpdateStatus.PENDING,
       siteStatus: ProfileUpdateStatus.PENDING,
     })
-      .select("_id guardId companyId siteId createdAt")
+      .select("_id guardId companyId siteManagementId createdAt")
       .lean();
 
     if (!pendingRequests.length) {
@@ -67,7 +67,7 @@ const processProfileUpdateRequestEscalation = async () => {
     const relatedUserIds = new Set<string>();
     for (const request of thresholdExpiredRequests) {
       relatedUserIds.add(String(request.companyId));
-      relatedUserIds.add(String(request.siteId));
+      relatedUserIds.add(String(request.siteManagementId));
       relatedUserIds.add(String(request.guardId));
     }
 
@@ -83,7 +83,7 @@ const processProfileUpdateRequestEscalation = async () => {
 
     const requestsToEscalate = thresholdExpiredRequests.filter((request) => {
       const companyUser = activeUserById.get(String(request.companyId));
-      const siteUser = activeUserById.get(String(request.siteId));
+      const siteUser = activeUserById.get(String(request.siteManagementId));
       const guardUser = activeUserById.get(String(request.guardId));
 
       if (!companyUser || !siteUser || !guardUser) {
@@ -120,7 +120,7 @@ const processProfileUpdateRequestEscalation = async () => {
         const guardUser = activeUserById.get(String(request.guardId));
         try {
           await sendNotification({
-            senderId: String(request.siteId),
+            senderId: String(request.siteManagementId),
             recipientId: String(request.companyId),
             notificationType: NotificationType.PROFILE_UPDATE_ESCALATED,
             profileRequestId: String(request._id),
@@ -291,30 +291,42 @@ const processPendingRequestScheduleTransfer = async () => {
           }
 
           console.log(
-            `Transferring request ${pendingRequest._id} from site ${pendingRequest.siteId} to active schedule site ${schedule.siteId}`
+            `Transferring request ${pendingRequest._id} from site ${pendingRequest.siteManagementId} to active schedule site ${schedule.siteId}`
           );
 
-          // Record the site transfer on the profile update request
-          pendingRequest.previousSiteId = pendingRequest.siteId;
-          pendingRequest.siteId = schedule.siteId;
+          const transferSupervisorIds = await getSiteSupervisorUserIdsForSite(
+            schedule.siteId,
+            company.company
+          );
+          pendingRequest.previousSiteManagementId = pendingRequest.siteManagementId;
+          pendingRequest.siteManagementId = schedule.siteId as any;
+          pendingRequest.siteSupervisorIds = transferSupervisorIds;
           pendingRequest.isSiteTransfer = IsSiteTransfer.YES;
           pendingRequest.isSiteTransferAt = new Date();
           await pendingRequest.save();
 
-          // Notify the new site supervisor about the transferred request
-          try {
-            await sendNotification({
-              senderId: pendingRequest.guardId.toString(),
-              recipientId: schedule.siteId.toString(),
-              notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
-              profileRequestId: pendingRequest._id.toString(),
-              message: `Guard ${guardUser.name || "Guard"} has requested a profile update. Please review and approve.`,
-            });
-          } catch (notificationError) {
-            console.error(
-              `Failed to send transfer notification to site ${schedule.siteId} for request ${pendingRequest._id}:`,
-              notificationError
-            );
+          const transferRecipients = [
+            String(schedule.siteId),
+            ...transferSupervisorIds.map(String),
+          ];
+          const uniqueTransferRecipients = [...new Set(transferRecipients)];
+          const transferMessage = `Guard ${guardUser.name || "Guard"} has requested a profile update. Please review and approve.`;
+
+          for (const recipientId of uniqueTransferRecipients) {
+            try {
+              await sendNotification({
+                senderId: pendingRequest.guardId.toString(),
+                recipientId,
+                notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
+                profileRequestId: pendingRequest._id.toString(),
+                message: transferMessage,
+              });
+            } catch (notificationError) {
+              console.error(
+                `Failed to send transfer notification to ${recipientId} for request ${pendingRequest._id}:`,
+                notificationError
+              );
+            }
           }
         } else {
           console.log("Guard site matches schedule site and no profile update request pending");
