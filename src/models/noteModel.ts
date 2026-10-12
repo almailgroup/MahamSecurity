@@ -5,7 +5,8 @@ import { UserType } from "../utils/enum";
 export interface notedModelDoc {
     guardId: mongoose.Types.ObjectId;
     companyId: mongoose.Types.ObjectId;
-    siteId: mongoose.Types.ObjectId;
+    siteManagementId?: mongoose.Types.ObjectId | null;
+    siteSupervisorIds: mongoose.Types.ObjectId[];
     adminId: mongoose.Types.ObjectId;
     title: string;
     description: string;
@@ -29,9 +30,19 @@ const notedModelSchema = new Schema<notedModelDoc>(
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
         },
-        siteId: {
+        siteManagementId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
+            default: null,
+        },
+        siteSupervisorIds: {
+            type: [
+                {
+                    type: mongoose.Schema.Types.ObjectId,
+                    ref: AppStatic.modelConstants.UserModel,
+                },
+            ],
+            default: [],
         },
         title: { type: String, trim: true },
         description: { type: String },
@@ -48,5 +59,8 @@ const notedModelSchema = new Schema<notedModelDoc>(
     },
     { timestamps: true }
 );
+
+notedModelSchema.index({ siteManagementId: 1, isDeleted: 1 });
+notedModelSchema.index({ siteSupervisorIds: 1, isDeleted: 1 });
 
 export const Note = model<notedModelDoc>(AppStatic.modelConstants.Note, notedModelSchema);
