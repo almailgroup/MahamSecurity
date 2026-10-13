@@ -77,20 +77,26 @@ const SendEmailViewModal: FC<Props> = ({ open, close, data, t }) => {
   if (!data) return null;
 
   const targetLabel =
-    data.targetType === "site"
-      ? t("announcement.target_site") || t("send_email.site")
-      : data.targetType === "guard"
-        ? t("announcement.target_guard") || "Employee"
-        : data.targetType === "company"
-          ? t("announcement.target_company") || t("send_email.company")
-          : "-";
+    data.targetType === "site_management"
+      ? t("announcement.target_site_management") || "Site Management"
+      : data.targetType === "site_supervisor" || data.targetType === "site"
+        ? t("announcement.target_site_supervisor") ||
+          t("announcement.target_site") ||
+          "Site Supervisor"
+        : data.targetType === "guard"
+          ? t("announcement.target_guard") || "Employee"
+          : data.targetType === "company"
+            ? t("announcement.target_company") || t("send_email.company")
+            : "-";
 
   const selectedLabel =
-    data.targetType === "site"
-      ? t("send_email.sites")
-      : data.targetType === "guard"
-        ? t("announcement.target_guard") || "Employee"
-        : t("announcement.select_company_roles") || t("send_email.roles");
+    data.targetType === "site_management"
+      ? t("announcement.target_site_management") || "Site Management"
+      : data.targetType === "site_supervisor" || data.targetType === "site"
+        ? t("announcement.target_site_supervisor") || "Site Supervisor"
+        : data.targetType === "guard"
+          ? t("announcement.target_guard") || "Employee"
+          : t("announcement.select_company_roles") || t("send_email.roles");
 
   const selectedNames = (data.selectedTargets || [])
     .map((item) => {
@@ -101,7 +107,15 @@ const SendEmailViewModal: FC<Props> = ({ open, close, data, t }) => {
         return t("announcement.target_guard") || item?.name || "Employee";
       }
       if (item?.id === "__all_sites__") {
-        return t("announcement.target_site") || item?.name || "Site";
+        if (data.targetType === "site_management") {
+          return t("announcement.target_site_management") || item?.name || "Site Management";
+        }
+        return (
+          t("announcement.target_site_supervisor") ||
+          t("announcement.target_site") ||
+          item?.name ||
+          "Site Supervisor"
+        );
       }
       return item?.name;
     })

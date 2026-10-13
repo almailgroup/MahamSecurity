@@ -25,6 +25,7 @@ import {
   sendEmailApi,
 } from "@/actions/sendEmailAction";
 import { sitesList } from "@/actions/siteAction";
+import { siteSupervisorList } from "@/actions/siteSupervisorAction";
 import { getGuardList } from "@/actions/authAction";
 import { sendEmailValidationSchema } from "@/validation/validations";
 import ReactQuill from "react-quill";
@@ -39,7 +40,7 @@ interface Props {
 
 type LocalizedContent = { subject: string; description: string };
 type LangKey = "en" | "hi" | "ar" | "ur";
-type TargetType = "company" | "site" | "guard";
+type TargetType = "company" | "site_management" | "site_supervisor" | "guard";
 type AttachmentItem = {
   file?: File;
   name: string;
@@ -51,9 +52,13 @@ type AttachmentItem = {
 
 const SOURCE_TYPES: { label: string; value: TargetType }[] = [
   { label: "Company", value: "company" },
-  { label: "Site", value: "site" },
+  { label: "Site Management", value: "site_management" },
+  { label: "Site Supervisor", value: "site_supervisor" },
   { label: "Employee", value: "guard" },
 ];
+
+const isSiteTargetType = (targetType: string) =>
+  targetType === "site_management" || targetType === "site_supervisor";
 
 const LANG_TABS: { key: LangKey; label: string; fullLabel: string }[] = [
   { key: "en", label: "EN", fullLabel: "English" },
@@ -175,6 +180,30 @@ const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
     { enabled: open && isCompanyActor, refetchOnWindowFocus: false, retry: 1 }
   );
 
+  const { data: siteSupervisorsData, isFetching: siteSupervisorsLoading } = useQuery(
+    ["send-email-site-supervisors", open, isCompanyActor],
+    async () => {
+      const response = await siteSupervisorList({ isActive: "1", limit: 1000 });
+      if (response?.status == 2) {
+        handleApiError(response);
+        return [];
+      }
+      const rows = Array.isArray(response?.data)
+        ? response.data
+        : Array.isArray(response)
+          ? response
+          : [];
+      return rows
+        .map((supervisor: any) => ({
+          _id: String(supervisor?._id || supervisor?.id || ""),
+          name: String(supervisor?.name || "").trim(),
+          email: String(supervisor?.email || "").trim(),
+        }))
+        .filter((supervisor: { _id: string }) => supervisor._id);
+    },
+    { enabled: open && isCompanyActor, refetchOnWindowFocus: false, retry: 1 }
+  );
+
   const { data: guardsData, isFetching: guardsLoading } = useQuery(
     ["send-email-guards", open, isCompanyActor],
     async () => {
@@ -208,20 +237,38 @@ const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
     [rolesData]
   );
 
-  const siteOptions = useMemo(
+  const formatNameWithEmail = (name?: string, email?: string, fallback = "") => {
+    const displayName = (name || "").trim();
+    const displayEmail = (email || "").trim();
+    if (displayName && displayEmail) return `${displayName} (${displayEmail})`;
+    return displayName || displayEmail || fallback;
+  };
+
+  const siteManagementOptions = useMemo(
     () =>
       (sitesData || []).map((site: { _id: string; name: string; email: string }) => ({
         _id: site._id,
-        title: site.email || site.name || site._id,
+        title: formatNameWithEmail(site.name, site.email, site._id),
       })),
     [sitesData]
+  );
+
+  const siteSupervisorOptions = useMemo(
+    () =>
+      (siteSupervisorsData || []).map(
+        (supervisor: { _id: string; name: string; email: string }) => ({
+          _id: supervisor._id,
+          title: formatNameWithEmail(supervisor.name, supervisor.email, supervisor._id),
+        })
+      ),
+    [siteSupervisorsData]
   );
 
   const guardOptions = useMemo(
     () =>
       (guardsData || []).map((guard: { _id: string; name: string; email: string }) => ({
         _id: guard._id,
-        title: guard.email || guard.name || guard._id,
+        title: formatNameWithEmail(guard.name, guard.email, guard._id),
       })),
     [guardsData]
   );
@@ -320,7 +367,7 @@ const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
           targetOwner:
             values.targetType === "company" && isAdmin ? values.targetOwner : false,
           roleIds: values.targetType === "company" ? values.roleIds : [],
-          siteIds: values.targetType === "site" && isCompanyActor ? values.siteIds : [],
+          siteIds: isSiteTargetType(values.targetType) && isCompanyActor ? values.siteIds : [],
           guardIds: values.targetType === "guard" && isCompanyActor ? values.guardIds : [],
           attachments: uploadedAttachments,
         });
@@ -359,7 +406,7 @@ const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
         targetType: true,
         targetOwner: formik.values.targetType === "company" && isAdmin,
         roleIds: formik.values.targetType === "company",
-        siteIds: formik.values.targetType === "site" && isCompanyActor,
+        siteIds: isSiteTargetType(formik.values.targetType) && isCompanyActor,
         guardIds: formik.values.targetType === "guard" && isCompanyActor,
       },
       false
@@ -369,7 +416,7 @@ const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
     if (formik.values.targetType === "company") {
       delete errors.siteIds;
       delete errors.guardIds;
-    } else if (formik.values.targetType === "site") {
+    } else if (isSiteTargetType(formik.values.targetType)) {
       delete errors.roleIds;
       delete errors.targetOwner;
       delete errors.guardIds;
@@ -446,8 +493,24 @@ const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
   };
 
   const isCompany = formik.values.targetType === "company";
-  const isSite = formik.values.targetType === "site";
+  const isSiteManagement = formik.values.targetType === "site_management";
+  const isSiteSupervisor = formik.values.targetType === "site_supervisor";
+  const isSiteTarget = isSiteManagement || isSiteSupervisor;
   const isGuard = formik.values.targetType === "guard";
+  const siteTargetOptions = isSiteSupervisor ? siteSupervisorOptions : siteManagementOptions;
+  const siteTargetLoading = isSiteSupervisor ? siteSupervisorsLoading : sitesLoading;
+  const siteTargetLabel = isSiteSupervisor
+    ? t("send_email.select_site_supervisors") ||
+      t("send_notification.select_site_supervisors") ||
+      "Select Site Supervisor"
+    : t("send_email.select_sites") ||
+      t("send_notification.select_sites") ||
+      "Select Site Management";
+  const siteTargetEmptyLabel = isSiteSupervisor
+    ? t("send_email.no_site_supervisors_found") ||
+      t("send_notification.no_site_supervisors_found") ||
+      "No site supervisors found."
+    : t("send_email.no_sites_found") || "No site management found.";
 
   const selectAllLabel =
     t("common.select_all") === "common.select_all" ? "Select All" : t("common.select_all");
@@ -574,30 +637,28 @@ const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
                   </div>
                 ) : null}
 
-                {isSite && isCompanyActor ? (
-                  <div key="send-email-site-targets">
+                {isSiteTarget && isCompanyActor ? (
+                  <div key={`send-email-site-targets-${formik.values.targetType}`}>
                     <label className="block text-sm font-medium mb-2">
-                      {t("send_notification.select_sites") || t("send_email.select_sites")}
+                      {siteTargetLabel}
                       <span className="text-red-600">*</span>
                     </label>
                     <ModalMultiSelect
-                      options={siteOptions}
+                      options={siteTargetOptions}
                       value={formik.values.siteIds}
                       onChange={(value) => formik.setFieldValue("siteIds", value, true)}
                       placeholder={
-                        sitesLoading
+                        siteTargetLoading
                           ? t("common.loading") || "Loading..."
-                          : t("send_notification.select_sites") || t("send_email.select_sites")
+                          : siteTargetLabel
                       }
-                      disabled={sitesLoading}
+                      disabled={siteTargetLoading}
                       showSelectAll
                       selectAllLabel={selectAllLabel}
                       deselectAllLabel={deselectAllLabel}
                     />
-                    {!sitesLoading && siteOptions.length === 0 && (
-                      <p className="text-sm text-muted-foreground mt-1">
-                        {t("send_email.no_sites_found")}
-                      </p>
+                    {!siteTargetLoading && siteTargetOptions.length === 0 && (
+                      <p className="text-sm text-muted-foreground mt-1">{siteTargetEmptyLabel}</p>
                     )}
                     {typeof formik.errors.siteIds === "string" &&
                     (hasAttemptedSubmit || formik.touched.siteIds) ? (
