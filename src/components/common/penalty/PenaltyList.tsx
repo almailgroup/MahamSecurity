@@ -27,6 +27,7 @@ import { SIDEBAR_PENDING_COUNTS_QUERY_KEY, formatSidebarBadgeCount } from "@/hoo
 import { attendanceApprovalList } from "@/actions/attendanceApprovalAction";
 import { manualEntryList } from "@/actions/manualEntryAction";
 import { sitesList } from "@/actions/siteAction";
+import { siteSupervisorList } from "@/actions/siteSupervisorAction";
 import { handleApiError } from "@/lib/validation";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -170,6 +171,7 @@ const PenaltyList = ({ t, lng }: Props) => {
     const [searchText, setSearchText] = useState("");
     const [statusFilter, setStatusFilter] = useState(initialStatusFilter);
     const [siteId, setSiteId] = useState("");
+    const [siteSupervisorId, setSiteSupervisorId] = useState("");
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
     const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
@@ -191,11 +193,12 @@ const PenaltyList = ({ t, lng }: Props) => {
     // Queries & Mutations
     // ==========================================
 
-    const canFilterBySupervisor =
+    const canFilterBySite =
         userType !== UserType.SITE_MANAGEMENT &&
+        userType !== UserType.SITE_SUPERVISOR &&
         (userType !== UserType.COMPANY_ROLE ||
-            permissions.includes("site_supervisor_list") ||
-            permissions.includes("site_list"));
+            permissions.includes("site_list") ||
+            permissions.includes("site_supervisor_list"));
 
     const { data: siteManagementData } = useQuery(
         useMemo(() => ["penaltySiteManagementList"], []),
@@ -203,11 +206,31 @@ const PenaltyList = ({ t, lng }: Props) => {
             const response = await sitesList({ isActive: "1", isPermission: true });
             if (response?.status == 2) {
                 handleApiError(response);
+                return [];
             }
-            return response?.data;
+            return Array.isArray(response?.data) ? response.data : [];
         },
         {
-            enabled: canFilterBySupervisor,
+            enabled: canFilterBySite,
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    const { data: siteSupervisorData } = useQuery(
+        useMemo(() => ["penaltySiteSupervisorList", siteId], [siteId]),
+        async () => {
+            const response = await siteSupervisorList({
+                isActive: "1",
+                ...(siteId ? { siteId } : {}),
+            });
+            if (response?.status == 2) {
+                handleApiError(response);
+                return [];
+            }
+            return Array.isArray(response?.data) ? response.data : [];
+        },
+        {
+            enabled: canFilterBySite,
             refetchOnWindowFocus: false,
         }
     );
@@ -222,10 +245,11 @@ const PenaltyList = ({ t, lng }: Props) => {
                 searchText,
                 statusFilter,
                 siteId,
+                siteSupervisorId,
                 startDate,
                 endDate,
             ],
-            [currentPage, limit, searchText, statusFilter, siteId, startDate, endDate]
+            [currentPage, limit, searchText, statusFilter, siteId, siteSupervisorId, startDate, endDate]
         ),
         async () => {
             const formattedFromDate = startDate
@@ -241,6 +265,7 @@ const PenaltyList = ({ t, lng }: Props) => {
                 search: searchText.trim() || undefined,
                 status: statusFilter === "ALL" ? undefined : statusFilter,
                 siteId: siteId || undefined,
+                siteSupervisorId: siteSupervisorId || undefined,
                 fromDate: formattedFromDate,
                 toDate: formattedToDate,
             });
@@ -352,6 +377,7 @@ const PenaltyList = ({ t, lng }: Props) => {
                     search: searchText.trim() || undefined,
                     status: statusFilter === "ALL" ? undefined : statusFilter,
                     siteId: siteId || undefined,
+                    siteSupervisorId: siteSupervisorId || undefined,
                     fromDate: startDate
                         ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
                         : undefined,
@@ -722,48 +748,98 @@ const PenaltyList = ({ t, lng }: Props) => {
                         }
                         headerFilters={
                             <>
-                                {canFilterBySupervisor && (
-                                    <Select
-                                        value={siteId}
-                                        onValueChange={(value) => {
-                                            setSiteId(value === "all" || value === " " ? "" : value);
-                                            setCurrentPage(1);
-                                        }}
-                                    >
-                                        <SelectTrigger
-                                            className="h-9 w-[220px] shrink-0"
-                                            title={
-                                                t("penalty.select_site") ||
-                                                t("site.select_site") ||
-                                                "Select Site Management"
-                                            }
+                                {canFilterBySite && (
+                                    <>
+                                        <Select
+                                            value={siteId}
+                                            onValueChange={(value) => {
+                                                const next =
+                                                    value === "all" || value === " " ? "" : value;
+                                                setSiteId(next);
+                                                setSiteSupervisorId("");
+                                                setCurrentPage(1);
+                                            }}
                                         >
-                                            <SelectValue
-                                                placeholder={
+                                            <SelectTrigger
+                                                className="h-9 w-[220px] shrink-0"
+                                                title={
                                                     t("penalty.select_site") ||
                                                     t("site.select_site") ||
                                                     "Select Site Management"
                                                 }
-                                            />
-                                        </SelectTrigger>
-                                        <SelectContent
-                                            showSearch={true}
-                                            searchPlaceholder={
-                                                t("penalty.search_site") ||
-                                                t("site.search_site") ||
-                                                "Search Site Management"
-                                            }
+                                            >
+                                                <SelectValue
+                                                    placeholder={
+                                                        t("penalty.select_site") ||
+                                                        t("site.select_site") ||
+                                                        "Select Site Management"
+                                                    }
+                                                />
+                                            </SelectTrigger>
+                                            <SelectContent
+                                                showSearch={true}
+                                                searchPlaceholder={
+                                                    t("penalty.search_site") ||
+                                                    t("site.search_site") ||
+                                                    "Search Site Management"
+                                                }
+                                            >
+                                                <SelectGroup>
+                                                    <SelectItem value="all">{t("common.all") || "All"}</SelectItem>
+                                                    {(siteManagementData || []).map((site: any) => (
+                                                        <SelectItem key={site._id} value={site._id}>
+                                                            {site.name}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectGroup>
+                                            </SelectContent>
+                                        </Select>
+                                        <Select
+                                            value={siteSupervisorId}
+                                            onValueChange={(value) => {
+                                                setSiteSupervisorId(
+                                                    value === "all" || value === " " ? "" : value
+                                                );
+                                                setCurrentPage(1);
+                                            }}
                                         >
-                                            <SelectGroup>
-                                                <SelectItem value="all">{t("common.all") || "All"}</SelectItem>
-                                                {(siteManagementData || []).map((site: any) => (
-                                                    <SelectItem key={site._id} value={site._id}>
-                                                        {site.name}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectGroup>
-                                        </SelectContent>
-                                    </Select>
+                                            <SelectTrigger
+                                                className="h-9 w-[220px] shrink-0"
+                                                title={
+                                                    t("site.select_site_supervisor_filter") ||
+                                                    t("site.select_site_supervisor") ||
+                                                    "Select Site Supervisor"
+                                                }
+                                            >
+                                                <SelectValue
+                                                    placeholder={
+                                                        t("site.select_site_supervisor_filter") ||
+                                                        t("site.select_site_supervisor") ||
+                                                        "Select Site Supervisor"
+                                                    }
+                                                />
+                                            </SelectTrigger>
+                                            <SelectContent
+                                                showSearch={true}
+                                                searchPlaceholder={
+                                                    t("site.search_site_supervisor") ||
+                                                    "Search Site Supervisor..."
+                                                }
+                                            >
+                                                <SelectGroup>
+                                                    <SelectItem value="all">{t("common.all") || "All"}</SelectItem>
+                                                    {(siteSupervisorData || []).map((supervisor: any) => (
+                                                        <SelectItem
+                                                            key={supervisor._id}
+                                                            value={supervisor._id}
+                                                        >
+                                                            {supervisor.name}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectGroup>
+                                            </SelectContent>
+                                        </Select>
+                                    </>
                                 )}
                                 <Select
                                     value={statusFilter === "ALL" ? "" : statusFilter}
