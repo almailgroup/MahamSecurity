@@ -16,6 +16,7 @@ import { createPenaltyApi, getPenaltySalaryLimitApi } from "@/actions/penaltyAct
 import { getActivePenaltyOptionsApi } from "@/actions/penaltyOptionAction";
 import { createPenaltyValidationSchema } from "@/validation/validations";
 import { getGuardList } from "@/actions/authAction";
+import { sitesList } from "@/actions/siteAction";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup } from "@/components/ui/select";
 import { EmployeeSelectOption } from "@/components/common/EmployeeSelectOption";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
@@ -88,6 +89,7 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
     const { adminData } = useStore();
     const companyTimezone = adminData?.attendanceTimezone || "UTC";
     const [btnLoading, setBtnLoading] = useState(false);
+    const [siteManagementId, setSiteManagementId] = useState("");
     const [guardsList, setGuardsList] = useState<any[]>([]);
     const [isFetchingGuards, setIsFetchingGuards] = useState(false);
     const [sitePenaltyAmountStr, setSitePenaltyAmountStr] = useState("");
@@ -128,20 +130,45 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
 
     const penaltyOptions = penaltyOptionsResponse || [];
 
+    const { data: siteManagementList = [] } = useQuery(
+        ["issuePenaltySiteManagementList", open],
+        async () => {
+            const response = await sitesList({ isActive: "1", isPermission: true });
+            if (response?.status === 2) {
+                handleApiError(response);
+                return [];
+            }
+            return Array.isArray(response?.data) ? response.data : [];
+        },
+        { enabled: open && !guardData, refetchOnWindowFocus: false }
+    );
+
     useEffect(() => {
-        if (open && !guardData) {
-            setIsFetchingGuards(true);
-            getGuardList({ isActive: "1", isPermission: true })
-                .then((res) => {
-                    if (res?.data) {
-                        setGuardsList(res.data);
-                    }
-                })
-                .finally(() => {
-                    setIsFetchingGuards(false);
-                });
+        if (!open || guardData) {
+            setGuardsList([]);
+            return;
         }
-    }, [open, guardData]);
+        if (!siteManagementId) {
+            setGuardsList([]);
+            setIsFetchingGuards(false);
+            return;
+        }
+
+        let cancelled = false;
+        setIsFetchingGuards(true);
+        getGuardList({ isActive: "1", isPermission: true, siteId: siteManagementId })
+            .then((res) => {
+                if (cancelled) return;
+                setGuardsList(Array.isArray(res?.data) ? res.data : []);
+            })
+            .finally(() => {
+                if (!cancelled) setIsFetchingGuards(false);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [open, guardData, siteManagementId]);
 
     const { mutateAsync: issuePenalty } = useMutation(
         async (data: {
@@ -273,11 +300,19 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
     const handleClose = () => {
         close();
         resetForm();
+        setSiteManagementId("");
+        setGuardsList([]);
         setSitePenaltyAmountStr("");
         setSalaryLimit(null);
         clearAttachments();
         setBtnLoading(false);
     };
+
+    const getGuardSiteManagementName = (guard: any): string =>
+        guard?.siteDetails?.name ||
+        guard?.assignedSite?.name ||
+        guard?.siteName ||
+        "";
 
     const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, validateField } = formik;
 
@@ -427,63 +462,125 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
                         <div className="dialog-body min-h-0 max-h-[70vh] overflow-y-auto">
                             <div className="px-6 pt-4 pb-4 space-y-4">
                                 {guardData?._id ? (
-                                    <div>
-                                        <label className="block text-sm font-medium text-muted-foreground mb-1">
-                                            {t("penalty.guard_name")}
-                                        </label>
-                                        <Input
-                                            type="text"
-                                            value={(guardData.name || "").trim() || "-"}
-                                            disabled
-                                            className="bg-muted text-foreground cursor-not-allowed"
-                                        />
+                                    <div className="space-y-3">
+                                        <div>
+                                            <label className="block text-sm font-medium text-muted-foreground mb-1">
+                                                {t("penalty.guard_name")}
+                                            </label>
+                                            <Input
+                                                type="text"
+                                                value={(guardData.name || "").trim() || "-"}
+                                                disabled
+                                                className="bg-muted text-foreground cursor-not-allowed"
+                                            />
+                                        </div>
+                                        {(guardData.assignedSite?.name || guardData.siteName) && (
+                                            <div>
+                                                <label className="block text-sm font-medium text-muted-foreground mb-1">
+                                                    {t("penalty.site_name") || "Site Management Name"}
+                                                </label>
+                                                <Input
+                                                    type="text"
+                                                    value={
+                                                        (guardData.assignedSite?.name ||
+                                                            guardData.siteName ||
+                                                            "").trim() || "-"
+                                                    }
+                                                    disabled
+                                                    className="bg-muted text-foreground cursor-not-allowed"
+                                                />
+                                            </div>
+                                        )}
                                     </div>
                                 ) : (
-                                    <div>
-                                        <label htmlFor="guardId" className="block text-sm font-medium text-foreground mb-1">
-                                            {t("penalty.select_guard") || "Select Employee"}
-                                            <span className="text-red-500 ms-1">*</span>
-                                        </label>
-                                        <Select
-                                            value={formik.values.guardId}
-                                            onValueChange={(val) => {
-                                                setFieldValue("guardId", val);
-                                            }}
-                                            disabled={isFetchingGuards}
-                                        >
-                                            <SelectTrigger className="w-full h-10">
-                                                <SelectValue
-                                                    placeholder={
-                                                        isFetchingGuards
-                                                            ? "Loading Employees..."
-                                                            : t("penalty.select_guard_placeholder") ||
-                                                              "Select Employee..."
-                                                    }
-                                                />
-                                            </SelectTrigger>
-                                            <SelectContent
-                                                showSearch={true}
-                                                searchPlaceholder={
-                                                    t("guard_module.search_employee") || "Search employee..."
-                                                }
+                                    <div className="space-y-4">
+                                        <div>
+                                            <label
+                                                htmlFor="siteManagementId"
+                                                className="block text-sm font-medium text-foreground mb-1"
                                             >
-                                                <SelectGroup>
-                                                    {guardsList.map((guard: any) => (
-                                                        <SelectItem key={guard._id} value={guard._id}>
-                                                            <EmployeeSelectOption
-                                                                name={guard.name}
-                                                                email={guard.email}
-                                                            />
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectGroup>
-                                            </SelectContent>
-                                        </Select>
-                                        {formik.touched.guardId && formik.errors.guardId && (
-                                            <span className="pt-1 text-red-600 text-sm block">
-                                                {formik.errors.guardId}
-                                            </span>
-                                        )}
+                                                {t("penalty.select_site") || "Select Site Management"}
+                                                <span className="text-red-500 ms-1">*</span>
+                                            </label>
+                                            <Select
+                                                value={siteManagementId}
+                                                onValueChange={(val) => {
+                                                    setSiteManagementId(val === " " ? "" : val);
+                                                    setFieldValue("guardId", "");
+                                                }}
+                                            >
+                                                <SelectTrigger id="siteManagementId" className="w-full h-10">
+                                                    <SelectValue
+                                                        placeholder={
+                                                            t("penalty.select_site") || "Select Site Management"
+                                                        }
+                                                    />
+                                                </SelectTrigger>
+                                                <SelectContent
+                                                    showSearch={true}
+                                                    searchPlaceholder={
+                                                        t("penalty.search_site") || "Search Site Management"
+                                                    }
+                                                >
+                                                    <SelectGroup>
+                                                        {(siteManagementList || []).map((site: any) => (
+                                                            <SelectItem key={site._id} value={site._id}>
+                                                                {site.name}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectGroup>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                        <div>
+                                            <label htmlFor="guardId" className="block text-sm font-medium text-foreground mb-1">
+                                                {t("penalty.select_guard") || "Select Employee"}
+                                                <span className="text-red-500 ms-1">*</span>
+                                            </label>
+                                            <Select
+                                                value={formik.values.guardId}
+                                                onValueChange={(val) => {
+                                                    setFieldValue("guardId", val);
+                                                }}
+                                                disabled={!siteManagementId || isFetchingGuards}
+                                            >
+                                                <SelectTrigger className="w-full h-10">
+                                                    <SelectValue
+                                                        placeholder={
+                                                            !siteManagementId
+                                                                ? t("penalty.select_site") ||
+                                                                  "Select Site Management first"
+                                                                : isFetchingGuards
+                                                                  ? "Loading Employees..."
+                                                                  : t("penalty.select_guard_placeholder") ||
+                                                                    "Select Employee..."
+                                                        }
+                                                    />
+                                                </SelectTrigger>
+                                                <SelectContent
+                                                    showSearch={true}
+                                                    searchPlaceholder={
+                                                        t("guard_module.search_employee") || "Search employee..."
+                                                    }
+                                                >
+                                                    <SelectGroup>
+                                                        {guardsList.map((guard: any) => (
+                                                            <SelectItem key={guard._id} value={guard._id}>
+                                                                <EmployeeSelectOption
+                                                                    name={guard.name}
+                                                                    detail={getGuardSiteManagementName(guard)}
+                                                                />
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectGroup>
+                                                </SelectContent>
+                                            </Select>
+                                            {formik.touched.guardId && formik.errors.guardId && (
+                                                <span className="pt-1 text-red-600 text-sm block">
+                                                    {formik.errors.guardId}
+                                                </span>
+                                            )}
+                                        </div>
                                     </div>
                                 )}
 

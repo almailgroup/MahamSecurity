@@ -33,7 +33,8 @@
     "resend_otp_in": "OTP دوبارہ بھیجیں۔",
     "user_not_login_web": "اس صارف نے ویب کے ذریعے لاگ ان نہیں کیا ہے۔",
     "invalid_user": "غلط صارف",
-    "invalid_g2a_otp": "غلط OTP"
+    "invalid_g2a_otp": "غلط OTP",
+    "password_updated": "پاس ورڈ کامیابی سے اپ ڈیٹ ہو گیا"
   },
   "general_module": {
     "dashboard": "ڈیش بورڈ",
@@ -222,7 +223,8 @@
     "attendance_timezone_required": "اٹینڈنس ٹائم زون ضروری ہے",
     "timezone_locked_message": "ٹائم زون شامل کرنے کے بعد آپ اسے تبدیل نہیں کر سکتے۔",
     "select_timezone_before_expiry": "میعاد ختم ہونے کی تاریخ منتخب کرنے کے لیے پہلے حاضری کا ٹائم زون منتخب کریں",
-    "today_in_timezone": "اس ٹائم زون میں آج: {{date}}"
+    "today_in_timezone": "اس ٹائم زون میں آج: {{date}}",
+    "password_string": "پاس ورڈ ایک سٹرنگ ہونا چاہیے"
   },
   "guard_type_module": {
     "guard_type": "ملازم کی قسم",
@@ -564,13 +566,20 @@
     "leave_code": "چھٹی کا کوڈ",
     "allocated": "مخصّص",
     "taken": "لی گئی",
-    "remaining": "باقی"
+    "remaining": "باقی",
+    "max_10_images": "آپ زیادہ سے زیادہ 10 تصاویر اپ لوڈ کر سکتے ہیں",
+    "street_required": "گلی درکار ہے"
   },
   "site": {
     "sites": "سائٹس",
     "site_management": "سائٹ مینجمنٹ",
     "site_supervisor": "سائٹ سپروائزر",
-    "select_site_supervisor": "سائٹ سپروائزر تلاش کریں...",
+    "select_site": "سائٹ مینجمنٹ منتخب کریں",
+    "search_site": "سائٹ مینجمنٹ تلاش کریں...",
+    "select_site_supervisor_filter": "سائٹ سپروائزر منتخب کریں",
+    "search_site_supervisor": "سائٹ سپروائزر تلاش کریں...",
+    "select_site_supervisor": "سائٹ سپروائزر منتخب کریں",
+    "select_supervisor": "سائٹ سپروائزر منتخب کریں",
     "add_site_supervisor": "سائٹ سپروائزر شامل کریں",
     "site_supervisor_id": "سائٹ سپروائزر آئی ڈی",
     "enter_site_supervisor_id": "سائٹ سپروائزر آئی ڈی درج کریں",
@@ -652,6 +661,18 @@
     "allowed_radius_required": "اجازت شدہ رداس ضروری ہے",
     "allowed_radius_invalid": "0.001 سے 100 کلومیٹر کے درمیان درست رداس درج کریں",
     "qr_code": "کیو آر کوڈ",
+    "site_qr_code": "کیو آر کوڈ",
+    "download_qr": "کیو آر کوڈ ڈاؤن لوڈ کریں",
+    "generate_qr": "کیو آر کوڈ بنائیں",
+    "generating": "بنایا جا رہا ہے...",
+    "regenerate_qr": "کیو آر کوڈ دوبارہ بنائیں",
+    "regenerating": "دوبارہ بنایا جا رہا ہے...",
+    "qr_generated_at": "تخلیق کی تاریخ",
+    "qr_generate_failed": "کیو آر کوڈ اپ ڈیٹ کرنے میں ناکام",
+    "qr_regenerate_warning": "کیو آر کوڈ دوبارہ بنانے سے موجودہ کوڈ فوراً غیر مؤثر ہو جائے گا۔ گارڈز کو نیا کوڈ اسکین کرنا ہوگا۔",
+    "no_qr_yet": "کوئی کیو آر کوڈ نہیں بنایا گیا",
+    "no_qr_description": "یہ سائٹ کیو آر حاضری فیچر سے پہلے بنائی گئی تھی۔ کیو آر کوڈ بنانے کے لیے اوپر والے بٹن پر کلک کریں۔",
+    "no_qr_permission": "اس سائٹ کے لیے ابھی تک کوئی کیو آر کوڈ نہیں بنایا گیا۔",
     "select_sites": "سائٹ مینجمنٹ منتخب کریں",
     "select_at_least_one_site": "براہ کرم کم از کم ایک سائٹ مینجمنٹ منتخب کریں",
     "assigned_sites": "تفویض کردہ سائٹ مینجمنٹ",
@@ -660,7 +681,8 @@
     "supervisor_status_confirm_text": "کیا آپ اس سائٹ سپروائزر کو {{action}} کرنا چاہتے ہیں؟",
     "supervisor_status_success": "یہ سائٹ سپروائزر کامیابی سے {{status}} ہو گیا ہے",
     "supervisor_delete_confirm_text": "کیا آپ اس سائٹ سپروائزر کو حذف کرنا چاہتے ہیں؟",
-    "supervisor_delete_success": "یہ سائٹ سپروائزر کامیابی سے حذف ہو گیا ہے"
+    "supervisor_delete_success": "یہ سائٹ سپروائزر کامیابی سے حذف ہو گیا ہے",
+    "select_country_first": "پہلے ملک منتخب کریں"
   },
   "shifting": {
     "shift_list": "فہرست کو تبدیل کرنا",
@@ -746,7 +768,9 @@
     "enter_instruction": "ہدایات درج کریں۔",
     "deleteConfirmTitle": "کیا آپ کو یقین ہے؟",
     "deleteConfirmText": "وزیٹر",
-    "deleteSuccess": "یہ ہدایت کامیابی کے ساتھ حذف کر دی گئی ہے۔"
+    "deleteSuccess": "یہ ہدایت کامیابی کے ساتھ حذف کر دی گئی ہے۔",
+    "guard_type_list": "ہدایات کی فہرست",
+    "no_description_available": "کوئی تفصیل دستیاب نہیں"
   },
   "news": {
     "news": "خبریں",
@@ -1173,7 +1197,8 @@
       "company": "کمپنی",
       "supervisor": "سپروائزر",
       "guard": "ملازم",
-      "site": "سائٹ"
+      "site": "سائٹ",
+      "COMPANY_ROLE": "کمپنی رول"
     },
     "cancelConfirmTitle": "یہ چھٹی منسوخ کریں؟",
     "cancelConfirmText": "یہ عمل چھٹی بیلنس بحال کر سکتا ہے اور حاضری اپ ڈیٹ کر سکتا ہے۔",
@@ -1183,7 +1208,8 @@
     "advance_notice_violation": "اس چھٹی کے لیے شروع کی تاریخ سے کم از کم {{applyBeforeDays}} دن پہلے درخواست دینی ہوگی ({{leaveDays}} دن کی چھٹی کا اصول)۔",
     "not_eligible_for_leave_type": "آپ ابھی اس چھٹی کی قسم کے لیے اہل نہیں۔ شمولیت کے {{days}} دن بعد اہل ہوں گے۔",
     "document_required_hint": "منتخب چھٹی کی قسم کے لیے دستاویز اپ لوڈ کرنا ضروری ہے۔",
-    "advance_notice_rules_hint": "پیشگی اطلاع: {{leaveDays}} دن کی چھٹی کے لیے، شروع کی تاریخ سے کم از کم {{applyBeforeDays}} دن پہلے درخواست دیں۔"
+    "advance_notice_rules_hint": "پیشگی اطلاع: {{leaveDays}} دن کی چھٹی کے لیے، شروع کی تاریخ سے کم از کم {{applyBeforeDays}} دن پہلے درخواست دیں۔",
+    "rejection_reason_required": "مسترد کرنے کی وجہ ضروری ہے"
   },
   "visitor": {
     "visitor": "وزیٹر",
@@ -1478,6 +1504,7 @@
     "approval_existing_shift_actions_help": "نئی کارروائی کرنے سے پہلے موجودہ کارروائیوں کا جائزہ لیں۔",
     "approval_shift_date": "تاریخ",
     "approval_created_at": "تاریخ تخلیق",
+    "created_by": "بنانے والا",
     "approval_shift_name": "شفٹ",
     "approval_request_number": "درخواست {{number}}",
     "approval_request_column": "درخواست",
@@ -1499,7 +1526,9 @@
     "approval_history_updates_count_label_other": "{{count}} اپ ڈیٹس",
     "Shift_action_warning_single": "اس ملازم، شفٹ اور تاریخ پر پہلے سے کارروائی کی گئی ہے۔ آگے بڑھنے سے پہلے موجودہ کارروائیوں کا جائزہ لیں۔",
     "Shift_action_warning_multiple": "آپ نے اس ملازم کی شفٹ پر پہلے سے کارروائیاں کی ہیں۔ نئی کارروائی کرنے سے پہلے موجودہ کارروائیوں کا جائزہ لیں۔",
-    "Employee_inactive_or_deleted": "درخواست پر کارروائی نہیں کی جا سکتی۔ ملازم فی الحال غیر فعال یا حذف شدہ ہے۔"
+    "Employee_inactive_or_deleted": "درخواست پر کارروائی نہیں کی جا سکتی۔ ملازم فی الحال غیر فعال یا حذف شدہ ہے۔",
+    "approval_history_updates_count_label": "{{count}} اپ ڈیٹس",
+    "selfie_verification": "سیلفی تصدیق"
   },
   "month": {
     "jan": "جنوری",
@@ -1689,7 +1718,8 @@
     "no_data_available": "کوئی ڈیٹا دستیاب نہیں ہے۔",
     "last_processed": "آخری کارروائی کی گئی۔",
     "current_month_disabled_tooltip": "موجودہ مہینے کے لیے پے رول پر کارروائی نہیں کی جا سکتی۔",
-    "disabled_tooltip_message": "موجودہ مہینے کے لیے کارروائی غیر فعال ہے۔"
+    "disabled_tooltip_message": "موجودہ مہینے کے لیے کارروائی غیر فعال ہے۔",
+    "employee_type": "ملازم کی قسم"
   },
   "payroll_status": {
     "PENDING": "زیر التواء",
@@ -1866,7 +1896,9 @@
     "reschedule_confirm_title": "ٹاسک دوبارہ شیڈول کریں؟",
     "reschedule_confirm_text": "کیا آپ واقعی اس ٹاسک کو دوبارہ شیڈول کرنا چاہتے ہیں؟",
     "scheduled_task_rescheduled": "ٹاسک کامیابی سے دوبارہ شیڈول ہو گیا",
-    "rescheduled": "دوبارہ شیڈول کیا گیا"
+    "rescheduled": "دوبارہ شیڈول کیا گیا",
+    "max_5_images": "آپ زیادہ سے زیادہ 5 تصاویر اپ لوڈ کر سکتے ہیں",
+    "failed_to_process": "ٹاسک پروسیس کرنے میں ناکام"
   },
   "holiday": {
     "holidays_calendar": "تعطیلات کا کیلنڈر",
@@ -2236,7 +2268,9 @@
     "no_payslip_found": "کوئی پے سلپ نہیں ملی",
     "payslip_will_be_generated_once_salary_is_released": "تنخواہ جاری ہونے کے بعد پے سلپ دستیاب ہوگی۔",
     "guard_deleted_before_minimum_days": "ملازم کو تنخواہ کی اہلیت کے لیے درکار کم از کم {{requiredDays}} کام کے دنوں میں سے صرف {{deletedDayOfMonth}} مکمل کرنے کے بعد ریکارڈ سے خارج کر دیا گیا تھا۔",
-    "no_eligible_guards_to_release": "ملازم تنخواہ جاری کرنے کا اہل نہیں ہے۔"
+    "no_eligible_guards_to_release": "ملازم تنخواہ جاری کرنے کا اہل نہیں ہے۔",
+    "no_eligible_guards_to_email": "ای میل بھیجنے کے لیے کوئی اہل ملازم نہیں۔",
+    "penalty_decision": "جرمانے کا فیصلہ"
   },
   "dashboard": {
     "total_companies": "کل کمپنیاں",
@@ -2418,7 +2452,14 @@
     "edit": "ترمیم",
     "back": "واپس",
     "failed": "کچھ غلط ہو گیا۔ براہ کرم دوبارہ کوشش کریں۔",
-    "not_authorized": "آپ کو یہ صفحہ دیکھنے کی اجازت نہیں ہے۔"
+    "not_authorized": "آپ کو یہ صفحہ دیکھنے کی اجازت نہیں ہے۔",
+    "action": "عمل",
+    "are_you_sure": "کیا آپ یقینی ہیں؟",
+    "info": "معلومات",
+    "no_data_found": "ڈاؤن لوڈ کرنے کے لیے کوئی ڈیٹا نہیں ملا",
+    "remove": "ہٹائیں",
+    "select_date": "تاریخ منتخب کریں",
+    "total": "کل"
   },
   "validation": {
     "password_min": "پاس ورڈ کم از کم 8 حروف کا ہونا چاہیے",
@@ -2426,7 +2467,8 @@
     "password_complexity": "پاس ورڈ میں کم از کم ایک بڑا حرف، ایک چھوٹا حرف، ایک عدد اور ایک خاص حرف ہونا چاہیے",
     "password_requirements": "پاس ورڈ 8-20 حروف کا ہونا چاہیے جس میں بڑے اور چھوٹے حروف، عدد اور خاص حرف شامل ہوں",
     "confirm_password_required": "تصدیق پاس ورڈ درکار ہے",
-    "confirm_password_mismatch": "پاس ورڈ مماثل نہیں ہیں"
+    "confirm_password_mismatch": "پاس ورڈ مماثل نہیں ہیں",
+    "message_too_long": "پیغام بہت لمبا ہے"
   },
   "notification": {
     "sos_details": "SOS الرٹ کی تفصیلات",
@@ -2816,7 +2858,8 @@
     "enter_amount": "ایک رقم درج کریں۔",
     "enter_guard_limit": "ملازم کی حد درج کریں۔",
     "enter_site_limit": "سائٹ کی حد درج کریں۔",
-    "select_year": "سال منتخب کریں۔"
+    "select_year": "سال منتخب کریں۔",
+    "company_list": "کمپنی کی فہرست"
   },
   "leave_status": {
     "pending": "زیر التواء",
@@ -2949,7 +2992,8 @@
     "resend": "دوبارہ بھیجیں",
     "resend_confirm_title": "کیا اس اطلاع کو دوبارہ بھیجیں؟",
     "resend_confirm_text": "منتخب وصول کنندگان کو وہی پیغام دوبارہ بھیجا جائے گا۔",
-    "resent_successfully": "اطلاع کامیابی سے دوبارہ بھیج دی گئی۔"
+    "resent_successfully": "اطلاع کامیابی سے دوبارہ بھیج دی گئی۔",
+    "attachments": "منسلکات"
   },
   "send_email": {
     "send_email": "ای میل بھیجیں",
@@ -3335,7 +3379,11 @@
     "company_name": "کمپنی کا نام",
     "site_management_notes": "سائٹ مینجمنٹ نوٹس",
     "site_supervisor_notes": "سائٹ سپروائزر نوٹس",
-    "supervisor_name": "سپروائزر کا نام"
+    "supervisor_name": "سپروائزر کا نام",
+    "email": "ای میل",
+    "mobile": "موبائل",
+    "role_required": "کمپنی کے لیے رول ضروری ہے",
+    "source_type_required": "ماخذ ضروری ہے"
   },
   "feedback": {
     "employee_feedback": "ملازم کا فیڈ بیک",
@@ -3682,16 +3730,16 @@
     "issue_penalty": "جرمانہ عائد کریں",
     "date": "تاریخ",
     "guard_name": "ملازم کا نام",
-    "site_name": "سائٹ سپروائزر کا نام",
-    "select_site": "سائٹ سپروائزر منتخب کریں",
-    "search_site": "سائٹ سپروائزر تلاش کریں",
+    "site_name": "سائٹ مینجمنٹ کا نام",
+    "select_site": "سائٹ مینجمنٹ منتخب کریں",
+    "search_site": "سائٹ مینجمنٹ تلاش کریں",
     "comments": "تبصرے",
     "image": "تصویر",
     "attachments_hint": "PNG, JPG, WEBP (زیادہ سے زیادہ 5 تصاویر، ہر ایک 5 MB)",
     "attachments_max": "آپ زیادہ سے زیادہ 5 تصاویر اپ لوڈ کر سکتے ہیں۔",
     "attachments_invalid_type": "صرف تصویر فائلیں (PNG, JPG, WEBP) اجازت ہیں۔",
     "penalty_amount": "جرمانے کی رقم",
-    "site_penalty_amount": "سائٹ سپروائزر جرمانے کی رقم",
+    "site_penalty_amount": "جرمانے کی رقم",
     "company_penalty_amount": "کمپنی منظور شدہ رقم",
     "comments_required": "تبصرے لازمی ہیں۔",
     "comments_min_length": "تبصرے کم سے کم 5 حروف کا ہونا ضروری ہے۔",
@@ -3721,12 +3769,15 @@
     "reject_reason_required": "مسترد کرنے کی وجہ ضروری ہے۔",
     "approve": "منظور کریں",
     "reject": "مسترد کریں",
+    "approve_success": "جرمانہ منظور ہو گیا",
+    "reject_success": "جرمانہ مسترد ہو گیا",
+    "not_found": "جرمانے کی درخواست نہیں ملی",
     "back": "واپس",
     "review_penalty_title": "جرمانے کی درخواست کا جائزہ",
     "success_created": "جرمانہ کامیابی سے عائد کر دیا گیا۔",
     "success_reviewed": "جرمانے کا جائزہ کامیابی سے لے لیا گیا۔",
     "details": "جرمانے کی تفصیلات",
-    "site_comments": "سائٹ سپروائزر کے تبصرے",
+    "site_comments": "سائٹ مینجمنٹ کے تبصرے",
     "review_details": "جائزہ آڈٹ کی معلومات",
     "reviewed_by": "جائزہ لیا گیا بذریعہ",
     "reviewed_at": "جائزہ کی تاریخ",
@@ -3738,7 +3789,9 @@
     "salary_required": "براہ کرم جرمانہ کارروائی سے پہلے تنخواہ کی تفصیلات شامل کریں۔",
     "amount_exceeds_daily_salary": "جرمانے کی رقم {{max}} (ملازم کی ماہانہ تنخواہ) سے زیادہ نہیں ہو سکتی۔",
     "amount_exceeds_monthly_salary": "جرمانے کی رقم ملازم کی ماہانہ تنخواہ سے زیادہ نہیں ہو سکتی ({{max}}).",
-    "max_one_day_salary": "زیادہ سے زیادہ: {{max}} (ملازم کی ماہانہ تنخواہ)"
+    "max_one_day_salary": "زیادہ سے زیادہ: {{max}} (ملازم کی ماہانہ تنخواہ)",
+    "amount": "جرمانے کی رقم",
+    "incomplete_decisions_saved": "نامکمل ٹاسک جرمانہ فیصلے کامیابی سے محفوظ ہو گئے۔"
   },
   "asset": {
     "assets": "اثاثے",
@@ -3978,7 +4031,7 @@
   "communications": {
     "communications": "مواصلات"
   },
-"grace_settings": {
+  "grace_settings": {
     "grace_updated": "گریس کنفیگریشن کامیابی سے اپ ڈیٹ ہو گئی۔",
     "grace_created": "گریس کنفیگریشن کامیابی سے بن گئی۔",
     "company_policy_title": "کمپنی کی ڈیفالٹ گریس پالیسی",
@@ -4124,6 +4177,8 @@
     "explain_legacy": "کوئی گارڈ، گروپ، سائٹ یا کمپنی گریس قطار نہیں۔ 15 اور 15 صرف سسٹم فال بیک ہیں۔",
     "create_guard_group": "گارڈ گروپ بنائیں",
     "add_site_grace_title": "سائٹ گریس اوور رائیڈ شامل کریں",
-    "add_guard_grace_title": "گارڈ گریس اوور رائیڈ شامل کریں"
+    "add_guard_grace_title": "گارڈ گریس اوور رائیڈ شامل کریں",
+    "company_fallback_description": "کوئی کمپنی گریس محفوظ نہیں کی گئی۔ جب تک آپ کمپنی ڈیفالٹ محفوظ نہیں کرتے، نیچے دیے گئے نمبر صرف سسٹم فال بیک ہیں۔",
+    "inherits_fallback": "سائٹ اصول یا سسٹم فال بیک سے وراثت میں ملتا ہے"
   }
 }

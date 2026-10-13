@@ -2,7 +2,7 @@
 
 import { FC, useEffect, useState, type ReactNode } from "react";
 import { useFormik, FormikProvider } from "formik";
-import { useMutation, useQuery } from "react-query";
+import { useQuery } from "react-query";
 import { toast } from "react-toastify";
 import { Loader, X } from "lucide-react";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -14,7 +14,13 @@ import FileUploader from "@/components/ui/FileUploader";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { createAssetValidationSchema } from "@/validation/validations";
-import { createAssetApi, getAssetCategoriesApi, updateAssetApi } from "@/actions/assetAction";
+import {
+  createAssetApi,
+  getAssetCategoriesApi,
+  updateAssetApi,
+  type AssetPayload,
+  type AssetPhoto,
+} from "@/actions/assetAction";
 import { AssetCondition } from "@/actions/clientCommon";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { assetImageUrl } from "@/components/common/assets/assetPresentation";
@@ -84,6 +90,14 @@ const AssetFormModal: FC<Props> = ({ open, close, t, editData, onSuccess }) => {
     return rows;
   })();
 
+  const emptyValues = {
+    name: "",
+    serialNumber: "",
+    category: "",
+    condition: AssetCondition.GOOD,
+    description: "",
+  };
+
   const resetPhotos = () => {
     setPhotos((prev) => {
       prev.forEach((photo) => {
@@ -93,7 +107,86 @@ const AssetFormModal: FC<Props> = ({ open, close, t, editData, onSuccess }) => {
     });
   };
 
+  const formik = useFormik({
+    enableReinitialize: true,
+    initialValues: {
+      name: editData?.name || "",
+      serialNumber: editData?.serialNumber || "",
+      category: resolveCategoryId(editData?.category),
+      condition: editData?.condition ?? AssetCondition.GOOD,
+      description: editData?.description || "",
+    },
+    validate: createZodValidator(createAssetValidationSchema(t)),
+    onSubmit: async (values) => {
+      setBtnLoading(true);
+      try {
+        const existing: AssetPhoto[] = photos
+          .filter((photo): photo is PhotoItem & { fileUrl: string } => !!photo.fileUrl && !photo.file)
+          .map((photo) => ({
+            name: photo.name,
+            fileUrl: photo.fileUrl,
+            fileType: photo.fileType ?? null,
+            fileSize: photo.fileSize ?? null,
+          }));
+        const toUpload = photos.filter((photo) => photo.file).map((photo) => photo.file as File);
+        const uploaded = toUpload.length ? await uploadS3File(toUpload, "asset") : [];
+        const uploadedList = Array.isArray(uploaded) ? uploaded : uploaded ? [uploaded] : [];
+        const newPhotos: AssetPhoto[] = uploadedList.map((item: any, index: number) => ({
+          name: toUpload[index].name,
+          fileUrl: String(item.path),
+          fileType: toUpload[index].type,
+          fileSize: toUpload[index].size,
+        }));
+
+        const payload: AssetPayload = {
+          name: values.name.trim(),
+          serialNumber: values.serialNumber.trim(),
+          category: values.category,
+          condition: Number(values.condition),
+          description: values.description?.trim() || null,
+          photos: [...existing, ...newPhotos],
+        };
+
+        const data = editData?._id
+          ? await updateAssetApi(editData._id, payload)
+          : await createAssetApi(payload);
+
+        if (data?.status === 2) {
+          handleApiError(data, (field, message) => {
+            formik.setFieldError(field, message);
+            formik.setFieldTouched(field, true, false);
+          });
+          setBtnLoading(false);
+          return;
+        }
+
+        toast.success(
+          data?.message || (editData ? t("asset.success_updated") : t("asset.success_created"))
+        );
+        formik.resetForm({ values: emptyValues });
+        resetPhotos();
+        setBtnLoading(false);
+        onSuccess?.();
+        close();
+      } catch (error: any) {
+        toast.error(error?.message || t("common.failed"));
+        setBtnLoading(false);
+      }
+    },
+  });
+
   const handleClose = () => {
+    formik.resetForm({
+      values: editData
+        ? {
+            name: editData?.name || "",
+            serialNumber: editData?.serialNumber || "",
+            category: resolveCategoryId(editData?.category),
+            condition: editData?.condition ?? AssetCondition.GOOD,
+            description: editData?.description || "",
+          }
+        : emptyValues,
+    });
     resetPhotos();
     setBtnLoading(false);
     close();
@@ -113,82 +206,13 @@ const AssetFormModal: FC<Props> = ({ open, close, t, editData, onSuccess }) => {
         }))
       );
     } else {
-      setPhotos([]);
+      resetPhotos();
     }
+    if (!editData) {
+      formik.resetForm({ values: emptyValues });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when modal opens / edit target changes
   }, [open, editData]);
-
-  const { mutateAsync: saveAsset } = useMutation(
-    async (payload: any) => {
-      if (editData?._id) return updateAssetApi(editData._id, payload);
-      return createAssetApi(payload);
-    },
-    {
-      onSuccess: (data) => {
-        if (data?.status === 2) {
-          handleApiError(data, (field, message) => {
-            formik.setFieldError(field, message);
-            formik.setFieldTouched(field, true, false);
-          });
-        } else {
-          toast.success(data?.message || (editData ? t("asset.success_updated") : t("asset.success_created")));
-          onSuccess?.();
-          handleClose();
-        }
-        setBtnLoading(false);
-      },
-      onError: (error: any) => {
-        toast.error(error?.message || t("common.failed"));
-        setBtnLoading(false);
-      },
-    }
-  );
-
-  const formik = useFormik({
-    enableReinitialize: true,
-    initialValues: {
-      name: editData?.name || "",
-      serialNumber: editData?.serialNumber || "",
-      category: resolveCategoryId(editData?.category),
-      condition: editData?.condition ?? AssetCondition.GOOD,
-      description: editData?.description || "",
-    },
-    validate: createZodValidator(createAssetValidationSchema(t)),
-    onSubmit: async (values) => {
-      setBtnLoading(true);
-      try {
-        const existing = photos.filter((photo) => photo.fileUrl && !photo.file);
-        const toUpload = photos.filter((photo) => photo.file).map((photo) => photo.file as File);
-        const uploaded = toUpload.length ? await uploadS3File(toUpload, "asset") : [];
-        const uploadedList = Array.isArray(uploaded) ? uploaded : uploaded ? [uploaded] : [];
-        const newPhotos = uploadedList.map((item: any, index: number) => ({
-          name: toUpload[index].name,
-          fileUrl: item.path,
-          fileType: toUpload[index].type,
-          fileSize: toUpload[index].size,
-        }));
-
-        await saveAsset({
-          name: values.name.trim(),
-          serialNumber: values.serialNumber.trim(),
-          category: values.category,
-          condition: Number(values.condition),
-          description: values.description?.trim() || null,
-          photos: [
-            ...existing.map((photo) => ({
-              name: photo.name,
-              fileUrl: photo.fileUrl,
-              fileType: photo.fileType,
-              fileSize: photo.fileSize,
-            })),
-            ...newPhotos,
-          ],
-        });
-      } catch (error: any) {
-        toast.error(error?.message || t("common.failed"));
-        setBtnLoading(false);
-      }
-    },
-  });
 
   const handlePhotoChange = (files: File[]) => {
     const remaining = MAX_PHOTOS - photos.length;

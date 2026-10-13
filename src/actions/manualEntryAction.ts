@@ -143,6 +143,8 @@ export async function manualEntryList(params: {
     toDate?: string;
     shiftDate?: string;
     hasPenalty?: boolean | string;
+    siteManagementId?: string;
+    siteSupervisorId?: string;
 }) {
     try {
         const response = await createAxiosPrivate().get(ADMIN_API_URL.manualEntryList, { params });

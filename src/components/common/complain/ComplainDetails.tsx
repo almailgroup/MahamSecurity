@@ -33,7 +33,11 @@ import {
     getComplainStatusLabelKey,
     getComplainStatusVariant,
 } from "@/helpers/complainHelper";
-import { ComplainReviewStatus, ComplainType } from "@/actions/complainTypes";
+import {
+    ComplainReviewStatus,
+    ComplainType,
+    isSiteSideComplainType,
+} from "@/actions/complainTypes";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -131,12 +135,14 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
 
     const complainListPath =
         adminData.userType === UserType.SITE_MANAGEMENT
-            ? complainData?.complainType === ComplainType.SITE
+            ? isSiteSideComplainType(complainData?.complainType)
                 ? "complain/site"
                 : "complain/guard"
             : complainData?.complainType === ComplainType.GUARD
               ? "complain/guard"
-              : "complain/site";
+              : complainData?.complainType === ComplainType.SITE_SUPERVISOR
+                ? "complain/site-supervisor"
+                : "complain/site-management";
 
     const companyTimezone = adminData?.attendanceTimezone;
 

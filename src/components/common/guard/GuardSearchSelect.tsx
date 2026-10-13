@@ -9,6 +9,8 @@ export type GuardOption = {
     _id: string;
     name: string;
     email?: string;
+    /** Optional secondary label (e.g. Site Management name). Shown instead of email when set. */
+    detail?: string;
 };
 
 type GuardSearchSelectProps = {
@@ -73,7 +75,8 @@ export const GuardSearchSelect = ({
               const term = searchTerm.trim().toLowerCase();
               if (!term) return true;
               return (
-                  guard.name.toLowerCase().includes(term) ||
+                  (guard.name || "").toLowerCase().includes(term) ||
+                  (guard.detail?.toLowerCase().includes(term) ?? false) ||
                   (guard.email?.toLowerCase().includes(term) ?? false)
               );
           });
@@ -146,7 +149,7 @@ export const GuardSearchSelect = ({
             </div>
 
             {isOpen && !disabled && !isLoading && (
-                <div className="absolute z-50 left-0 top-full mt-1 w-full min-w-full overflow-hidden rounded-md border border-border bg-card shadow-lg">
+                <div className="absolute z-50 left-0 top-full mt-1 w-max min-w-full max-w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-md border border-border bg-card shadow-lg">
                     <div className="border-b border-border p-2">
                         <input
                             ref={inputRef}
@@ -170,25 +173,29 @@ export const GuardSearchSelect = ({
                         }}
                     >
                         {filteredOptions.length > 0 ? (
-                            filteredOptions.map((guard) => (
+                            filteredOptions.map((guard) => {
+                                const email = guard.email?.trim() || "";
+                                const label = guard.name || email || "-";
+                                return (
                                 <button
                                     key={guard._id}
                                     type="button"
-                                    title={guard.email ? `${guard.name} (${guard.email})` : guard.name}
+                                    title={email && guard.name ? `${guard.name} (${email})` : label}
                                     className={cn(
                                         "flex w-full max-w-full min-w-0 items-center justify-between gap-3 overflow-hidden rounded-sm px-3 py-2 text-left text-sm hover:bg-primary/20",
                                         value === guard._id && "bg-primary/10 font-medium"
                                     )}
                                     onClick={() => handleSelect(guard._id)}
                                 >
-                                    <TableTruncatedCell value={guard.name} className="text-sm min-w-0 flex-1" />
-                                    {guard.email ? (
-                                        <span className="shrink-0 text-xs text-muted-foreground truncate max-w-[10rem]">
-                                            ({guard.email})
+                                    <TableTruncatedCell value={guard.name || "-"} className="text-sm min-w-0 flex-1" />
+                                    {email ? (
+                                        <span className="shrink-0 text-xs text-muted-foreground truncate max-w-[11rem]">
+                                            ({email})
                                         </span>
                                     ) : null}
                                 </button>
-                            ))
+                                );
+                            })
                         ) : (
                             <div className="px-3 py-2 text-sm text-muted-foreground text-center">{noResultsText}</div>
                         )}

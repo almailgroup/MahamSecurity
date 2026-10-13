@@ -33,7 +33,8 @@
     "resend_otp_in": "OTP மீண்டும் அனுப்ப நேரம்:",
     "user_not_login_web": "இந்த பயனர் இணையம் மூலம் உள்நுழையவில்லை",
     "invalid_user": "செல்லாத பயனர்",
-    "invalid_g2a_otp": "செல்லாத OTP"
+    "invalid_g2a_otp": "செல்லாத OTP",
+    "password_updated": "கடவுச்சொல் வெற்றிகரமாக புதுப்பிக்கப்பட்டது"
   },
   "general_module": {
     "dashboard": "டாஷ்போர்டு",
@@ -222,7 +223,8 @@
     "attendance_timezone_required": "வருகைப் பதிவு நேர மண்டலம் தேவை",
     "timezone_locked_message": "நேர மண்டலத்தைச் சேர்த்த பிறகு மாற்ற முடியாது.",
     "select_timezone_before_expiry": "காலாவதி தேதியைத் தேர்ந்தெடுப்பதற்கு முன் நேர மண்டலத்தைத் தேர்ந்தெடுக்கவும்",
-    "today_in_timezone": "இந்த நேர மண்டலத்தில் இன்று: {{date}}"
+    "today_in_timezone": "இந்த நேர மண்டலத்தில் இன்று: {{date}}",
+    "password_string": "கடவுச்சொல் ஒரு சரமாக இருக்க வேண்டும்"
   },
   "guard_type_module": {
     "guard_type": "பணியாளர் வகை",
@@ -564,13 +566,20 @@
     "permanent_address_city_required": "நிரந்தர முகவரி நகரம் தேவை",
     "present_address_country_required": "தற்போதைய முகவரி நாடு தேவை",
     "present_address_state_required": "தற்போதைய முகவரி மாநிலம் தேவை",
-    "present_address_city_required": "தற்போதைய முகவரி நகரம் தேவை"
+    "present_address_city_required": "தற்போதைய முகவரி நகரம் தேவை",
+    "max_10_images": "நீங்கள் அதிகபட்சம் 10 படங்களைப் பதிவேற்றலாம்",
+    "street_required": "தெரு தேவை"
   },
   "site": {
     "sites": "தளங்கள்",
     "site_management": "தள மேலாண்மை",
     "site_supervisor": "தள மேற்பார்வையாளர்",
-    "select_site_supervisor": "தள மேற்பார்வையாளரைத் தேடுங்கள்...",
+    "select_site": "தள மேலாண்மையைத் தேர்ந்தெடுக்கவும்",
+    "search_site": "தள மேலாண்மையைத் தேடு...",
+    "select_site_supervisor_filter": "தள மேற்பார்வையாளரைத் தேர்ந்தெடுக்கவும்",
+    "search_site_supervisor": "தள மேற்பார்வையாளரைத் தேடுங்கள்...",
+    "select_site_supervisor": "தள மேற்பார்வையாளரைத் தேர்ந்தெடுக்கவும்",
+    "select_supervisor": "தள மேற்பார்வையாளரைத் தேர்ந்தெடுக்கவும்",
     "add_site_supervisor": "தள மேற்பார்வையாளரைச் சேர்க்கவும்",
     "site_supervisor_id": "தள மேற்பார்வையாளர் ஐடி",
     "enter_site_supervisor_id": "தள மேற்பார்வையாளர் ஐடியை உள்ளிடவும்",
@@ -652,6 +661,18 @@
     "allowed_radius_required": "அனுமதிக்கப்பட்ட ஆரம் தேவை",
     "allowed_radius_invalid": "0.001 கி.மீ மற்றும் 100 கி.மீ இடையே செல்லுபடியாகும் ஆரத்தை உள்ளிடவும்",
     "qr_code": "QR குறியீடு",
+    "site_qr_code": "QR குறியீடு",
+    "download_qr": "QR குறியீட்டைப் பதிவிறக்கவும்",
+    "generate_qr": "QR குறியீட்டை உருவாக்கவும்",
+    "generating": "உருவாக்கப்படுகிறது...",
+    "regenerate_qr": "QR குறியீட்டை மீண்டும் உருவாக்கவும்",
+    "regenerating": "மீண்டும் உருவாக்கப்படுகிறது...",
+    "qr_generated_at": "உருவாக்கப்பட்ட நேரம்",
+    "qr_generate_failed": "QR குறியீட்டைப் புதுப்பிக்க முடியவில்லை",
+    "qr_regenerate_warning": "QR குறியீட்டை மீண்டும் உருவாக்கினால் தற்போதைய குறியீடு உடனடியாக செல்லாததாகிவிடும். காவலர்கள் புதிய குறியீட்டை ஸ்கேன் செய்ய வேண்டும்.",
+    "no_qr_yet": "QR குறியீடு உருவாக்கப்படவில்லை",
+    "no_qr_description": "இந்த தளம் QR வருகை அம்சத்திற்கு முன் உருவாக்கப்பட்டது. QR குறியீட்டை உருவாக்க மேலே உள்ள பொத்தானைக் கிளிக் செய்யவும்.",
+    "no_qr_permission": "இந்த தளத்திற்கு இன்னும் QR குறியீடு உருவாக்கப்படவில்லை.",
     "select_sites": "தள மேலாண்மையைத் தேர்ந்தெடுக்கவும்",
     "select_at_least_one_site": "குறைந்தது ஒரு தள மேலாண்மையைத் தேர்ந்தெடுக்கவும்",
     "assigned_sites": "ஒதுக்கப்பட்ட தள மேலாண்மை",
@@ -660,7 +681,8 @@
     "supervisor_status_confirm_text": "இந்த தள மேற்பார்வையாளரை {{action}} செய்ய விரும்புகிறீர்களா?",
     "supervisor_status_success": "இந்த தள மேற்பார்வையாளர் வெற்றிகரமாக {{status}} செய்யப்பட்டார்",
     "supervisor_delete_confirm_text": "இந்த தள மேற்பார்வையாளரை நீக்க விரும்புகிறீர்களா?",
-    "supervisor_delete_success": "இந்த தள மேற்பார்வையாளர் வெற்றிகரமாக நீக்கப்பட்டார்"
+    "supervisor_delete_success": "இந்த தள மேற்பார்வையாளர் வெற்றிகரமாக நீக்கப்பட்டார்",
+    "select_country_first": "முதலில் நாட்டைத் தேர்ந்தெடுக்கவும்"
   },
   "shifting": {
     "shift_list": "முறைப் பட்டியல்",
@@ -746,7 +768,9 @@
     "enter_instruction": "அறிவுறுத்தலை உள்ளிடவும்",
     "deleteConfirmTitle": "நிச்சயமாக விரும்புகிறீர்களா?",
     "deleteConfirmText": "அறிவுறுத்தல்",
-    "deleteSuccess": "இந்த அறிவுறுத்தல் வெற்றிகரமாக நீக்கப்பட்டது"
+    "deleteSuccess": "இந்த அறிவுறுத்தல் வெற்றிகரமாக நீக்கப்பட்டது",
+    "guard_type_list": "அறிவுரைப் பட்டியல்",
+    "no_description_available": "விவரம் இல்லை"
   },
   "leavePolicy": {
     "leave_policy": "விடுப்புக் கொள்கை",
@@ -1031,7 +1055,8 @@
       "company": "நிறுவனம்",
       "supervisor": "மேற்பார்வையாளர்",
       "guard": "பணியாளர்",
-      "site": "தளம்"
+      "site": "தளம்",
+      "COMPANY_ROLE": "நிறுவனப் பங்கு"
     },
     "cancelConfirmTitle": "இந்த விடுப்பை ரத்து செய்யவா?",
     "cancelConfirmText": "இந்த நடவடிக்கை விடுப்பு இருப்பை மீட்டமைக்கலாம்.",
@@ -1041,7 +1066,8 @@
     "advance_notice_violation": "இந்த விடுப்பு தொடங்கும் தேதிக்கு குறைந்தது {{applyBeforeDays}} நாட்களுக்கு முன் விண்ணப்பிக்க வேண்டும்.",
     "not_eligible_for_leave_type": "இந்த விடுப்பு வகைக்கு நீங்கள் இன்னும் தகுதியடையவில்லை. சேர்ந்த நாளிலிருந்து {{days}} நாட்களுக்குப் பிறகே தகுதி.",
     "document_required_hint": "தேர்ந்தெடுக்கப்பட்ட விடுப்பு வகைக்கு ஆவணப் பதிவேற்றம் தேவை.",
-    "advance_notice_rules_hint": "முன்னறிவிப்பு: {{leaveDays}} நாட்கள் விடுப்பிற்கு, தொடங்கும் தேதிக்கு குறைந்தது {{applyBeforeDays}} நாட்களுக்கு முன் விண்ணப்பிக்கவும்."
+    "advance_notice_rules_hint": "முன்னறிவிப்பு: {{leaveDays}} நாட்கள் விடுப்பிற்கு, தொடங்கும் தேதிக்கு குறைந்தது {{applyBeforeDays}} நாட்களுக்கு முன் விண்ணப்பிக்கவும்.",
+    "rejection_reason_required": "நிராகரிப்பு காரணம் தேவை"
   },
   "visitor": {
     "visitor": "பார்வையாளர்",
@@ -1336,6 +1362,7 @@
     "approval_existing_shift_actions_help": "புதிய நடவடிக்கை எடுப்பதற்கு முன் முந்தைய நடவடிக்கைகளை மதிப்பாய்வு செய்யவும்.",
     "approval_shift_date": "தேதி",
     "approval_created_at": "உருவாக்கப்பட்ட தேதி",
+    "created_by": "உருவாக்கியவர்",
     "approval_shift_name": "முறை",
     "approval_request_number": "கோரிக்கை {{number}}",
     "approval_request_column": "கோரிக்கை",
@@ -1357,7 +1384,9 @@
     "approval_history_updates_count": "புதுப்பிப்புகள்",
     "approval_history_updates_count_label_one": "{{count}} புதுப்பிப்பு",
     "approval_history_updates_count_label_other": "{{count}} புதுப்பிப்புகள்",
-    "Employee_inactive_or_deleted": "கோரிக்கையைச் செயலாக்க முடியாது. பணியாளர் தற்போது செயலிழந்துவிட்டார் அல்லது நீக்கப்பட்டுவிட்டார்."
+    "Employee_inactive_or_deleted": "கோரிக்கையைச் செயலாக்க முடியாது. பணியாளர் தற்போது செயலிழந்துவிட்டார் அல்லது நீக்கப்பட்டுவிட்டார்.",
+    "approval_history_updates_count_label": "{{count}} புதுப்பிப்புகள்",
+    "selfie_verification": "செல்ஃபி சரிபார்ப்பு"
   },
   "month": {
     "jan": "ஜன",
@@ -1547,7 +1576,8 @@
     "no_data_available": "தரவு எதுவும் இல்லை",
     "last_processed": "கடைசியாக செயலாக்கப்பட்டது",
     "current_month_disabled_tooltip": "நடப்பு மாதத்திற்கான சம்பளப் பட்டியலைச் செயலாக்க முடியாது.",
-    "disabled_tooltip_message": "நடப்பு மாதத்திற்கு நடவடிக்கை முடக்கப்பட்டுள்ளது."
+    "disabled_tooltip_message": "நடப்பு மாதத்திற்கு நடவடிக்கை முடக்கப்பட்டுள்ளது.",
+    "employee_type": "பணியாளர் வகை"
   },
   "payroll_status": {
     "PENDING": "நிலுவையில்",
@@ -1724,7 +1754,9 @@
     "reschedule_confirm_text": "இந்த பணியை நிச்சயமாக மறுஅட்டவணை செய்ய விரும்புகிறீர்களா?",
     "scheduled_task_rescheduled": "பணி வெற்றிகரமாக மறுஅட்டவணை செய்யப்பட்டது",
     "rescheduled": "மறுஅட்டவணை செய்யப்பட்டது",
-    "new_images": "புதிய படங்கள்"
+    "new_images": "புதிய படங்கள்",
+    "max_5_images": "நீங்கள் அதிகபட்சம் 5 படங்களைப் பதிவேற்றலாம்",
+    "failed_to_process": "பணியைச் செயல்படுத்த முடியவில்லை"
   },
   "holiday": {
     "holidays_calendar": "விடுமுறை நாட்காட்டி",
@@ -2094,7 +2126,9 @@
     "no_payslip_found": "சம்பளச் சீட்டு காணப்படவில்லை",
     "payslip_will_be_generated_once_salary_is_released": "சம்பளம் வழங்கப்பட்டவுடன் சம்பளச் சீட்டு கிடைக்கும்.",
     "guard_deleted_before_minimum_days": "சம்பளத் தகுதிக்குத் தேவையான குறைந்தபட்ச {{requiredDays}} வேலை நாட்களில் {{deletedDayOfMonth}} மட்டுமே முடித்த பிறகு பணியாளர் நீக்கப்பட்டார்.",
-    "no_eligible_guards_to_release": "பணியாளர் சம்பளம் வழங்கத் தகுதியற்றவர்."
+    "no_eligible_guards_to_release": "பணியாளர் சம்பளம் வழங்கத் தகுதியற்றவர்.",
+    "no_eligible_guards_to_email": "மின்னஞ்சல் அனுப்ப தகுதியான பணியாளர்கள் இல்லை.",
+    "penalty_decision": "அபராத முடிவு"
   },
   "dashboard": {
     "total_companies": "மொத்த நிறுவனங்கள்",
@@ -2276,7 +2310,14 @@
     "edit": "திருத்து",
     "back": "பின்செல்",
     "failed": "ஏதோ தவறு நடந்துவிட்டது. மீண்டும் முயற்சிக்கவும்.",
-    "not_authorized": "இந்தப் பக்கத்தைப் பார்க்க உங்களுக்கு அனுமதி இல்லை."
+    "not_authorized": "இந்தப் பக்கத்தைப் பார்க்க உங்களுக்கு அனுமதி இல்லை.",
+    "action": "நடவடிக்கை",
+    "are_you_sure": "நீங்கள் உறுதியாக இருக்கிறீர்களா?",
+    "info": "தகவல்",
+    "no_data_found": "பதிவிறக்க தரவு இல்லை",
+    "remove": "அகற்று",
+    "select_date": "தேதியைத் தேர்ந்தெடுக்கவும்",
+    "total": "மொத்தம்"
   },
   "validation": {
     "password_min": "கடவுச்சொல் குறைந்தபட்சம் 8 எழுத்துக்கள் இருக்க வேண்டும்",
@@ -2284,7 +2325,8 @@
     "password_complexity": "கடவுச்சொல்லில் பெரிய எழுத்து, சிறிய எழுத்து, எண், சிறப்பு எழுத்து இருக்க வேண்டும்",
     "password_requirements": "கடவுச்சொல் 8-20 எழுத்துக்களாக இருக்க வேண்டும்",
     "confirm_password_required": "உறுதிப்படுத்தல் கடவுச்சொல் தேவை",
-    "confirm_password_mismatch": "கடவுச்சொற்கள் பொருந்தவில்லை"
+    "confirm_password_mismatch": "கடவுச்சொற்கள் பொருந்தவில்லை",
+    "message_too_long": "செய்தி மிக நீளமாக உள்ளது"
   },
   "notification": {
     "sos_details": "SOS அவசர அறிவிப்பு விவரங்கள்",
@@ -2674,7 +2716,8 @@
     "enter_amount": "தொகையை உள்ளிடவும்",
     "enter_guard_limit": "பணியாளர் வரம்பை உள்ளிடவும்",
     "enter_site_limit": "தள வரம்பை உள்ளிடவும்",
-    "select_year": "ஆண்டை தேர்ந்தெடுக்கவும்"
+    "select_year": "ஆண்டை தேர்ந்தெடுக்கவும்",
+    "company_list": "நிறுவனப் பட்டியல்"
   },
   "leave_status": {
     "pending": "நிலுவையில்",
@@ -2807,7 +2850,8 @@
     "resend": "மீண்டும் அனுப்பு",
     "resend_confirm_title": "இந்த அறிவிப்பை மீண்டும் அனுப்பவா?",
     "resend_confirm_text": "தேர்ந்தெடுக்கப்பட்ட பெறுநர்களுக்கு அதே செய்தி மீண்டும் அனுப்பப்படும்.",
-    "resent_successfully": "அறிவிப்பு வெற்றிகரமாக மீண்டும் அனுப்பப்பட்டது."
+    "resent_successfully": "அறிவிப்பு வெற்றிகரமாக மீண்டும் அனுப்பப்பட்டது.",
+    "attachments": "இணைப்புகள்"
   },
   "send_email": {
     "send_email": "மின்னஞ்சல் அனுப்பு",
@@ -3193,7 +3237,11 @@
     "delete_confirm_text": "இந்த நடவடிக்கையை மாற்ற முடியாது.",
     "site_management_notes": "தள மேலாண்மை குறிப்புகள்",
     "site_supervisor_notes": "தள மேற்பார்வையாளர் குறிப்புகள்",
-    "supervisor_name": "மேற்பார்வையாளர் பெயர்"
+    "supervisor_name": "மேற்பார்வையாளர் பெயர்",
+    "email": "மின்னஞ்சல்",
+    "mobile": "மொபைல்",
+    "role_required": "நிறுவனத்திற்கு பங்கு தேவை",
+    "source_type_required": "மூலம் தேவை"
   },
   "feedback": {
     "employee_feedback": "பணியாளர் கருத்துக்கூறு",
@@ -3540,16 +3588,16 @@
     "issue_penalty": "அபராதம் விதி",
     "date": "தேதி",
     "guard_name": "பணியாளர் பெயர்",
-    "site_name": "தள மேற்பார்வையாளர் பெயர்",
-    "select_site": "தள மேற்பார்வையாளரைத் தேர்ந்தெடுக்கவும்",
-    "search_site": "தள மேற்பார்வையாளரைத் தேடுங்கள்",
+    "site_name": "தள மேலாண்மை பெயர்",
+    "select_site": "தள மேலாண்மையைத் தேர்ந்தெடுக்கவும்",
+    "search_site": "தள மேலாண்மையைத் தேடு",
     "comments": "கருத்துக்கள்",
     "image": "படம்",
     "attachments_hint": "PNG, JPG, WEBP (அதிகபட்சம் 5 படங்கள், ஒவ்வொன்றும் 5 MB)",
     "attachments_max": "நீங்கள் அதிகபட்சம் 5 படங்களைப் பதிவேற்றலாம்.",
     "attachments_invalid_type": "படக் கோப்புகள் மட்டும் அனுமதிக்கப்படும் (PNG, JPG, WEBP).",
     "penalty_amount": "அபராதத் தொகை",
-    "site_penalty_amount": "தள மேற்பார்வையாளர் அபராதத் தொகை",
+    "site_penalty_amount": "அபராதத் தொகை",
     "company_penalty_amount": "நிறுவனம் அங்கீகரித்த தொகை",
     "comments_required": "கருத்துக்கள் கட்டாயமாகும்.",
     "comments_min_length": "கருத்துக்கள் குறைந்தபட்சம் 5 எழுத்துக்கள் இருக்க வேண்டும்.",
@@ -3579,12 +3627,15 @@
     "reject_reason_required": "நிராகரிப்பு காரணம் தேவை.",
     "approve": "அங்கீகரி",
     "reject": "நிராகரி",
+    "approve_success": "அபராதம் அங்கீகரிக்கப்பட்டது",
+    "reject_success": "அபராதம் நிராகரிக்கப்பட்டது",
+    "not_found": "அபராதக் கோரிக்கை காணப்படவில்லை",
     "back": "பின்செல்",
     "review_penalty_title": "அபராதக் கோரிக்கையை மதிப்பாய்வு செய்",
     "success_created": "அபராதம் வெற்றிகரமாக விதிக்கப்பட்டது.",
     "success_reviewed": "அபராதம் வெற்றிகரமாக மதிப்பாய்வு செய்யப்பட்டது.",
     "details": "அபராத விவரங்கள்",
-    "site_comments": "தள மேற்பார்வையாளர் கருத்துக்கள்",
+    "site_comments": "தள மேலாண்மை கருத்துக்கள்",
     "review_details": "மதிப்பாய்வு தணிக்கைத் தகவல்",
     "reviewed_by": "மதிப்பாய்வு செய்தவர்",
     "reviewed_at": "மதிப்பாய்வு செய்த நேரம்",
@@ -3596,7 +3647,9 @@
     "salary_required": "அபராத நடவடிக்கை எடுப்பதற்கு முன் முதலில் சம்பள விவரங்களைச் சேர்க்கவும்.",
     "amount_exceeds_daily_salary": "அபராதத் தொகை {{max}} (பணியாளரின் மாத சம்பளம்) ஐத் தாண்டக்கூடாது.",
     "amount_exceeds_monthly_salary": "அபராதத் தொகை பணியாளரின் மாத சம்பளத்தைத் தாண்டக்கூடாது ({{max}}).",
-    "max_one_day_salary": "அதிகபட்சம்: {{max}} (பணியாளரின் மாத சம்பளம்)"
+    "max_one_day_salary": "அதிகபட்சம்: {{max}} (பணியாளரின் மாத சம்பளம்)",
+    "amount": "அபராதத் தொகை",
+    "incomplete_decisions_saved": "முழுமையடையாத பணி அபராத முடிவுகள் வெற்றிகரமாக சேமிக்கப்பட்டன."
   },
   "policy": {
     "policy": "கொள்கை",
@@ -3978,7 +4031,7 @@
     "success_deleted": "வகை வெற்றிகரமாக நீக்கப்பட்டது.",
     "success_status": "வகை நிலை வெற்றிகரமாக புதுப்பிக்கப்பட்டது."
   },
-"grace_settings": {
+  "grace_settings": {
     "grace_updated": "கிரேஸ் அமைப்பு புதுப்பிக்கப்பட்டது.",
     "grace_created": "கிரேஸ் அமைப்பு உருவாக்கப்பட்டது.",
     "company_policy_title": "நிறுவன இயல்புநிலை கிரேஸ் கொள்கை",
@@ -4124,6 +4177,8 @@
     "explain_legacy": "காவலர், குழு, தளம் அல்லது நிறுவன கிரேஸ் வரிசை இல்லை. 15 மற்றும் 15 அமைப்பு மாற்று மட்டுமே.",
     "create_guard_group": "காவலர் குழு உருவாக்கு",
     "add_site_grace_title": "தள கிரேஸ் மேலெழுதல் சேர்",
-    "add_guard_grace_title": "காவலர் கிரேஸ் மேலெழுதல் சேர்"
+    "add_guard_grace_title": "காவலர் கிரேஸ் மேலெழுதல் சேர்",
+    "company_fallback_description": "நிறுவன கிரேஸ் சேமிக்கப்படவில்லை. நிறுவன இயல்புநிலையை சேமிக்கும் வரை கீழே உள்ள எண்கள் அமைப்பு காப்பு மதிப்புகள் மட்டுமே.",
+    "inherits_fallback": "தள விதி அல்லது அமைப்பு காப்பு மதிப்பிலிருந்து பெறப்படும்"
   }
 }

@@ -37,7 +37,7 @@ export default function SiteComplainPage() {
 
     return (
         <ContentLayout title={t("complain.site_complain_list")}>
-            <ComplainList t={t} lng={lng} complainType={ComplainType.SITE} />
+            <ComplainList t={t} lng={lng} complainType={ComplainType.SITE_MANAGEMENT} />
         </ContentLayout>
     );
 }

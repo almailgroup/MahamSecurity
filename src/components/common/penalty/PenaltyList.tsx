@@ -26,7 +26,7 @@ import permissionProvider from "@/context/PermissionProvider";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY, formatSidebarBadgeCount } from "@/hooks/useSidebarPendingCounts";
 import { attendanceApprovalList } from "@/actions/attendanceApprovalAction";
 import { manualEntryList } from "@/actions/manualEntryAction";
-import { siteSupervisorList } from "@/actions/siteSupervisorAction";
+import { sitesList } from "@/actions/siteAction";
 import { handleApiError } from "@/lib/validation";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -197,10 +197,10 @@ const PenaltyList = ({ t, lng }: Props) => {
             permissions.includes("site_supervisor_list") ||
             permissions.includes("site_list"));
 
-    const { data: siteSupervisorData } = useQuery(
-        useMemo(() => ["penaltySiteSupervisorList"], []),
+    const { data: siteManagementData } = useQuery(
+        useMemo(() => ["penaltySiteManagementList"], []),
         async () => {
-            const response = await siteSupervisorList({ isActive: "1" });
+            const response = await sitesList({ isActive: "1", isPermission: true });
             if (response?.status == 2) {
                 handleApiError(response);
             }
@@ -467,7 +467,7 @@ const PenaltyList = ({ t, lng }: Props) => {
             },
             {
                 accessorKey: "siteName",
-                header: t("penalty.site_name") || "Site Supervisor Name",
+                header: t("penalty.site_name") || "Site Management Name",
                 cell: ({ row }) => {
                     const siteName = row.original.siteName;
                     const siteDetailId = resolveEntityId(row.original.siteManagementId);
@@ -494,7 +494,7 @@ const PenaltyList = ({ t, lng }: Props) => {
             },
             {
                 accessorKey: "sitePenaltyAmount",
-                header: t("penalty.site_penalty_amount") || "Site Supervisor Penalty Amount",
+                header: t("penalty.site_penalty_amount") || "Penalty Amount",
                 cell: ({ row }) => (
                     <div className="font-medium text-foreground">
                         {formatAmount(row.original.sitePenaltyAmount)}
@@ -734,15 +734,15 @@ const PenaltyList = ({ t, lng }: Props) => {
                                             className="h-9 w-[220px] shrink-0"
                                             title={
                                                 t("penalty.select_site") ||
-                                                t("task.select_site_supervisor") ||
-                                                "Select Site Supervisor"
+                                                t("site.select_site") ||
+                                                "Select Site Management"
                                             }
                                         >
                                             <SelectValue
                                                 placeholder={
                                                     t("penalty.select_site") ||
-                                                    t("task.select_site_supervisor") ||
-                                                    "Select Site Supervisor"
+                                                    t("site.select_site") ||
+                                                    "Select Site Management"
                                                 }
                                             />
                                         </SelectTrigger>
@@ -750,15 +750,15 @@ const PenaltyList = ({ t, lng }: Props) => {
                                             showSearch={true}
                                             searchPlaceholder={
                                                 t("penalty.search_site") ||
-                                                t("task.select_site_supervisor") ||
-                                                "Search Site Supervisor"
+                                                t("site.search_site") ||
+                                                "Search Site Management"
                                             }
                                         >
                                             <SelectGroup>
                                                 <SelectItem value="all">{t("common.all") || "All"}</SelectItem>
-                                                {(siteSupervisorData || []).map((supervisor: any) => (
-                                                    <SelectItem key={supervisor._id} value={supervisor._id}>
-                                                        {supervisor.name}
+                                                {(siteManagementData || []).map((site: any) => (
+                                                    <SelectItem key={site._id} value={site._id}>
+                                                        {site.name}
                                                     </SelectItem>
                                                 ))}
                                             </SelectGroup>

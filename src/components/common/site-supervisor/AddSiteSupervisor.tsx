@@ -364,7 +364,7 @@ const AddSiteSupervisor = ({ t, siteSupervisorId }: { t: (key: string) => string
         validate: async (values) => {
             const {
                 guardType: _guardType,
-                siteId: _siteId,
+                siteManagementId: _siteManagementId,
                 password: passwordError,
                 ...schemaErrors
             } = await createGuardFormValidator(validationSchema, t)(values as unknown as Record<string, unknown>);

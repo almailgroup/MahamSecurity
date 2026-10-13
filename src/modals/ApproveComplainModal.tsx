@@ -25,7 +25,7 @@ import type {
     ComplainRoleUserOption,
     ReassignComplainPayload,
 } from "@/actions/complainTypes";
-import { ComplainType } from "@/actions/complainTypes";
+import { ComplainType, isSiteSideComplainType } from "@/actions/complainTypes";
 import { UserType } from "@/actions/clientCommon";
 import { handleApiError } from "@/lib/validation";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -120,7 +120,7 @@ const ApproveComplainModal: FC<Props> = ({
     const [assignmentNotes, setAssignmentNotes] = useState("");
     const [defaultSite, setDefaultSite] = useState<{ _id: string; name: string } | null>(null);
 
-    const isSiteComplain = complain?.complainType === ComplainType.SITE;
+    const isSiteComplain = isSiteSideComplainType(complain?.complainType);
     const isGuardComplain = complain?.complainType === ComplainType.GUARD;
     const isReassign = mode === "reassign";
 

@@ -125,6 +125,8 @@ export const buildIncidentReportListRequestParams = ({
     limit,
     searchText,
     guardId,
+    siteFilterId,
+    siteSupervisorFilterId,
     reportType,
     creatorUserType,
     status,
@@ -135,6 +137,10 @@ export const buildIncidentReportListRequestParams = ({
     limit: number;
     searchText: string;
     guardId: string;
+    /** Company-side Site Management filter (SM user id). */
+    siteFilterId?: string;
+    /** Company-side Site Supervisor filter (SS user id). */
+    siteSupervisorFilterId?: string;
     reportType?: IncidentReportType;
     creatorUserType?: number;
     status?: string;
@@ -147,6 +153,10 @@ export const buildIncidentReportListRequestParams = ({
 
     if (guardId) {
         params.guardId = guardId;
+    }
+
+    if (siteSupervisorFilterId) {
+        params.siteSupervisorId = siteSupervisorFilterId;
     }
 
     if (creatorUserType != null) {
@@ -163,6 +173,9 @@ export const buildIncidentReportListRequestParams = ({
         params.siteId = contextId;
     } else {
         params.companyId = contextId;
+        if (siteFilterId) {
+            params.siteId = siteFilterId;
+        }
     }
 
     return params;

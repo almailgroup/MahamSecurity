@@ -23,7 +23,8 @@ import { listIncidentReportsApi, deleteIncidentReportApi, exportIncidentReportsA
 import type { IncidentReportPayload } from "@/actions/incidentReportTypes";
 import { IncidentReportType, IncidentReportStatus } from "@/actions/incidentReportTypes";
 import { getGuardList, getProfile } from "@/actions/authAction";
-import { getOneSite } from "@/actions/siteAction";
+import { getOneSite, sitesList } from "@/actions/siteAction";
+import { siteSupervisorList } from "@/actions/siteSupervisorAction";
 import { UserType, ExportFormat } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
@@ -468,6 +469,8 @@ const IncidentReportList = ({
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
     const [guardId, setGuardId] = useState("");
+    const [siteFilterId, setSiteFilterId] = useState("");
+    const [siteSupervisorFilterId, setSiteSupervisorFilterId] = useState("");
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
     const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
@@ -487,7 +490,9 @@ const IncidentReportList = ({
             setIsDownloadingExcel(true);
             const params = {
                 search: searchText,
-                guardId: guardId,
+                guardId: guardId || undefined,
+                siteId: siteFilterId || undefined,
+                siteSupervisorId: siteSupervisorFilterId || undefined,
                 reportType: creatorUserType ?? resolveIncidentReportCreatedByType(reportType),
                 fromDate: startDate ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD") : undefined,
                 toDate: endDate ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD") : undefined,
@@ -521,7 +526,9 @@ const IncidentReportList = ({
             setIsDownloadingPdf(true);
             const params = {
                 search: searchText,
-                guardId: guardId,
+                guardId: guardId || undefined,
+                siteId: siteFilterId || undefined,
+                siteSupervisorId: siteSupervisorFilterId || undefined,
                 reportType: creatorUserType ?? resolveIncidentReportCreatedByType(reportType),
                 fromDate: startDate ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD") : undefined,
                 toDate: endDate ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD") : undefined,
@@ -640,12 +647,70 @@ const IncidentReportList = ({
             if (response?.status === 2) {
                 return [];
             }
-            return response?.data;
+            return (Array.isArray(response?.data) ? response.data : []).map((guard: any) => ({
+                _id: guard._id,
+                name: guard.name || "",
+                email: guard.email,
+            }));
         },
         {
             enabled:
                 !!contextId &&
                 (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("employee_list")),
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    const showSiteFilter =
+        !isSiteUser &&
+        (creatorUserType === UserType.SITE_MANAGEMENT ||
+            creatorUserType === UserType.SITE_SUPERVISOR ||
+            reportType === IncidentReportType.SITE) &&
+        (adminData?.userType !== UserType.COMPANY_ROLE ||
+            permissions.includes("site_list") ||
+            permissions.includes("site_supervisor_list"));
+
+    const showSiteSupervisorFilter =
+        !isSiteUser &&
+        creatorUserType === UserType.SITE_SUPERVISOR &&
+        (adminData?.userType !== UserType.COMPANY_ROLE ||
+            permissions.includes("site_supervisor_list") ||
+            permissions.includes("site_list"));
+
+    const { data: siteManagementData } = useQuery(
+        useMemo(() => ["site-list-for-incident-reports", contextId], [contextId]),
+        async () => {
+            const response = await sitesList({ isActive: "1", isPermission: true });
+            if (response?.status === 2) {
+                handleApiError(response);
+                return [];
+            }
+            return Array.isArray(response?.data) ? response.data : [];
+        },
+        {
+            enabled: !!contextId && showSiteFilter,
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    const { data: siteSupervisorData } = useQuery(
+        useMemo(
+            () => ["site-supervisor-list-for-incident-reports", contextId, siteFilterId],
+            [contextId, siteFilterId]
+        ),
+        async () => {
+            const response = await siteSupervisorList({
+                isActive: "1",
+                ...(siteFilterId ? { siteId: siteFilterId } : {}),
+            });
+            if (response?.status === 2) {
+                handleApiError(response);
+                return [];
+            }
+            return Array.isArray(response?.data) ? response.data : [];
+        },
+        {
+            enabled: !!contextId && showSiteSupervisorFilter,
             refetchOnWindowFocus: false,
         }
     );
@@ -659,6 +724,8 @@ const IncidentReportList = ({
                 limit,
                 searchText,
                 guardId,
+                siteFilterId,
+                siteSupervisorFilterId,
                 reportType,
                 creatorUserType,
                 status: statusFilter || undefined,
@@ -670,6 +737,8 @@ const IncidentReportList = ({
             limit,
             searchText,
             guardId,
+            siteFilterId,
+            siteSupervisorFilterId,
             reportType,
             creatorUserType,
             statusFilter,
@@ -691,6 +760,8 @@ const IncidentReportList = ({
                 limit,
                 searchText,
                 guardId,
+                siteFilterId,
+                siteSupervisorFilterId,
                 reportType,
                 creatorUserType,
                 startDate,
@@ -704,6 +775,8 @@ const IncidentReportList = ({
                 limit,
                 searchText,
                 guardId,
+                siteFilterId,
+                siteSupervisorFilterId,
                 reportType,
                 creatorUserType,
                 startDate,
@@ -1199,6 +1272,81 @@ const IncidentReportList = ({
                                     timezone={companyTimezone}
                                 />
                             </div>
+                            {showSiteFilter && (
+                                <Select
+                                    value={siteFilterId}
+                                    onValueChange={(value) => {
+                                        const next = value === "all" || value === " " ? "" : value;
+                                        setSiteFilterId(next);
+                                        setSiteSupervisorFilterId("");
+                                        setCurrentPage(1);
+                                    }}
+                                >
+                                    <SelectTrigger
+                                        className="input-class text-muted h-10 w-[240px] min-w-[240px] shrink-0 text-sm"
+                                        title={t("site.select_site")}
+                                    >
+                                        <SelectValue placeholder={t("site.select_site")} />
+                                    </SelectTrigger>
+                                    <SelectContent
+                                        showSearch={true}
+                                        searchPlaceholder={t("site.search_site")}
+                                    >
+                                        <SelectGroup>
+                                            <SelectItem value="all">{t("common.all") || "All"}</SelectItem>
+                                            {(siteManagementData || []).map((site: any) => (
+                                                <SelectItem key={site._id} value={site._id}>
+                                                    {site.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectGroup>
+                                    </SelectContent>
+                                </Select>
+                            )}
+                            {showSiteSupervisorFilter && (
+                                <Select
+                                    value={siteSupervisorFilterId}
+                                    onValueChange={(value) => {
+                                        setSiteSupervisorFilterId(
+                                            value === "all" || value === " " ? "" : value
+                                        );
+                                        setCurrentPage(1);
+                                    }}
+                                >
+                                    <SelectTrigger
+                                        className="input-class text-muted h-10 w-[220px] min-w-[220px] shrink-0 text-sm"
+                                        title={
+                                            t("site.select_site_supervisor_filter") ||
+                                            t("task.select_site_supervisor") ||
+                                            "Select Site Supervisor"
+                                        }
+                                    >
+                                        <SelectValue
+                                            placeholder={
+                                                t("site.select_site_supervisor_filter") ||
+                                                t("task.select_site_supervisor") ||
+                                                "Select Site Supervisor"
+                                            }
+                                        />
+                                    </SelectTrigger>
+                                    <SelectContent
+                                        showSearch={true}
+                                        searchPlaceholder={
+                                            t("site.search_site_supervisor") ||
+                                            "Search Site Supervisor..."
+                                        }
+                                    >
+                                        <SelectGroup>
+                                            <SelectItem value="all">{t("common.all") || "All"}</SelectItem>
+                                            {(siteSupervisorData || []).map((supervisor: any) => (
+                                                <SelectItem key={supervisor._id} value={supervisor._id}>
+                                                    {supervisor.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectGroup>
+                                    </SelectContent>
+                                </Select>
+                            )}
                         </>
                     }
                     headerActions={

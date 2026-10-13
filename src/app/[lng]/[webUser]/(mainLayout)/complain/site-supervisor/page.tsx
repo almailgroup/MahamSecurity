@@ -22,7 +22,7 @@ export default function SiteSupervisorComplainPage() {
             <ComplainList
                 t={t}
                 lng={lng}
-                complainType={ComplainType.SITE}
+                complainType={ComplainType.SITE_SUPERVISOR}
                 creatorUserType={UserType.SITE_SUPERVISOR}
             />
         </ContentLayout>

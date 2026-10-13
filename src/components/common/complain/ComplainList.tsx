@@ -25,7 +25,14 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { sitesList } from "@/actions/siteAction";
 import { ExportFormat, UserType } from "@/actions/clientCommon";
 import { complainListApi, deleteComplain, exportComplainApi, replyComplainStatus } from "@/actions/complainAction";
-import { ComplainPayload, ComplainPriority, ComplainReviewStatus, ComplainStatus, ComplainType } from "@/actions/complainTypes";
+import {
+    ComplainPayload,
+    ComplainPriority,
+    ComplainReviewStatus,
+    ComplainStatus,
+    ComplainType,
+    isSiteSideComplainType,
+} from "@/actions/complainTypes";
 import ComplainModal from "@/modals/ComplainModal";
 import ComplainReplayModal from "@/modals/ComplainReplayModal";
 import ComplainHistoryModal from "@/modals/ComplainHistoryModal";
@@ -223,7 +230,7 @@ const ComplainList = ({ t, lng, complainType, creatorUserType }: ComplainListPro
             const url = window.URL.createObjectURL(blob);
             const link = document.createElement("a");
             link.href = url;
-            const typeLabel = complainType === ComplainType.SITE ? "site" : "employee";
+            const typeLabel = isSiteSideComplainType(complainType) ? "site" : "employee";
             link.download = `complain-${typeLabel}-report-${moment().format("YYYYMMDDHHmmss")}.${extension}`;
             document.body.appendChild(link);
             link.click();
@@ -735,7 +742,7 @@ const ComplainList = ({ t, lng, complainType, creatorUserType }: ComplainListPro
                 header: t("general_module.action"),
                 cell: ({ row }) => {
                     const canReply = canShowComplainReplyButton(row.original, adminData.userType, permissions);
-                    const isSiteOwnTab = complainType === ComplainType.SITE;
+                    const isSiteOwnTab = isSiteSideComplainType(complainType);
 
                     return (
                         <TooltipProvider>
@@ -967,7 +974,10 @@ const ComplainList = ({ t, lng, complainType, creatorUserType }: ComplainListPro
                 }
                 headerActions={
                     <div className="flex flex-wrap items-center gap-2">
-                        {!(adminData?.userType === UserType.SITE_MANAGEMENT && complainType === ComplainType.SITE) &&
+                        {!(
+                            adminData?.userType === UserType.SITE_MANAGEMENT &&
+                            isSiteSideComplainType(complainType)
+                        ) &&
                             total > 0 && (
                             <>
                                 <Button
@@ -996,7 +1006,8 @@ const ComplainList = ({ t, lng, complainType, creatorUserType }: ComplainListPro
                                 </Button>
                             </>
                         )}
-                        {adminData?.userType === UserType.SITE_MANAGEMENT && complainType === ComplainType.SITE && (
+                        {adminData?.userType === UserType.SITE_MANAGEMENT &&
+                            isSiteSideComplainType(complainType) && (
                             <Button type="button" onClick={() => setOpenModal(true)}>
                                 <Plus className="mr-2 h-4 w-4" />
                                 {t("complain.add_complain")}

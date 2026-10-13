@@ -33,7 +33,8 @@
     "resend_otp_in": "ओटीपी पुनः भेजें",
     "user_not_login_web": "इस उपयोगकर्ता ने वेब के माध्यम से लॉग इन नहीं किया है",
     "invalid_user": "अमान्य उपयोगकर्ता",
-    "invalid_g2a_otp": "अमान्य OTP"
+    "invalid_g2a_otp": "अमान्य OTP",
+    "password_updated": "पासवर्ड सफलतापूर्वक अपडेट किया गया"
   },
   "general_module": {
     "dashboard": "डैशबोर्ड",
@@ -222,7 +223,8 @@
     "attendance_timezone_required": "अटेंडेंस टाइमज़ोन आवश्यक है",
     "timezone_locked_message": "टाइमज़ोन जोड़ने के बाद आप इसे बदल नहीं सकते।",
     "select_timezone_before_expiry": "समाप्ति तिथि चुनने के लिए पहले उपस्थिति टाइमज़ोन चुनें",
-    "today_in_timezone": "इस टाइमज़ोन में आज: {{date}}"
+    "today_in_timezone": "इस टाइमज़ोन में आज: {{date}}",
+    "password_string": "पासवर्ड एक स्ट्रिंग होना चाहिए"
   },
   "guard_type_module": {
     "guard_type": "कर्मचारी प्रकार",
@@ -564,13 +566,20 @@
     "leave_code": "अवकाश कोड",
     "allocated": "आवंटित",
     "taken": "लिया गया",
-    "remaining": "शेष"
+    "remaining": "शेष",
+    "max_10_images": "आप अधिकतम 10 छवियाँ अपलोड कर सकते हैं",
+    "street_required": "सड़क आवश्यक है"
   },
   "site": {
     "sites": "साइटों",
     "site_management": "साइट प्रबंधन",
     "site_supervisor": "साइट पर्यवेक्षक",
-    "select_site_supervisor": "साइट सुपरवाइज़र खोजें...",
+    "select_site": "साइट प्रबंधन चुनें",
+    "search_site": "साइट प्रबंधन खोजें...",
+    "select_site_supervisor_filter": "साइट पर्यवेक्षक चुनें",
+    "search_site_supervisor": "साइट सुपरवाइज़र खोजें...",
+    "select_site_supervisor": "साइट पर्यवेक्षक चुनें",
+    "select_supervisor": "साइट पर्यवेक्षक चुनें",
     "add_site_supervisor": "साइट पर्यवेक्षक जोड़ें",
     "site_supervisor_id": "साइट पर्यवेक्षक आईडी",
     "enter_site_supervisor_id": "साइट पर्यवेक्षक आईडी दर्ज करें",
@@ -652,6 +661,18 @@
     "allowed_radius_required": "अनुमत त्रिज्या आवश्यक है",
     "allowed_radius_invalid": "0.001 किमी से 100 किमी के बीच एक मान्य त्रिज्या दर्ज करें",
     "qr_code": "क्यूआर कोड",
+    "site_qr_code": "क्यूआर कोड",
+    "download_qr": "क्यूआर कोड डाउनलोड करें",
+    "generate_qr": "क्यूआर कोड बनाएं",
+    "generating": "बनाया जा रहा है...",
+    "regenerate_qr": "क्यूआर कोड पुनः बनाएं",
+    "regenerating": "पुनः बनाया जा रहा है...",
+    "qr_generated_at": "निर्माण तिथि",
+    "qr_generate_failed": "क्यूआर कोड अपडेट करने में विफल",
+    "qr_regenerate_warning": "क्यूआर कोड पुनः बनाने से वर्तमान कोड तुरंत अमान्य हो जाएगा। गार्ड को नया कोड स्कैन करना होगा।",
+    "no_qr_yet": "कोई क्यूआर कोड नहीं बनाया गया",
+    "no_qr_description": "यह साइट क्यूआर उपस्थिति सुविधा से पहले बनाई गई थी। क्यूआर कोड बनाने के लिए ऊपर दिए बटन पर क्लिक करें।",
+    "no_qr_permission": "इस साइट के लिए अभी तक कोई क्यूआर कोड नहीं बनाया गया है।",
     "select_sites": "साइट प्रबंधन चुनें",
     "select_at_least_one_site": "कृपया कम से कम एक साइट प्रबंधन चुनें",
     "assigned_sites": "असाइन किया गया साइट प्रबंधन",
@@ -660,7 +681,8 @@
     "supervisor_status_confirm_text": "क्या आप इस साइट सुपरवाइज़र को {{action}} करना चाहते हैं?",
     "supervisor_status_success": "यह साइट सुपरवाइज़र सफलतापूर्वक {{status}} कर दिया गया है",
     "supervisor_delete_confirm_text": "क्या आप इस साइट सुपरवाइज़र को हटाना चाहते हैं?",
-    "supervisor_delete_success": "यह साइट सुपरवाइज़र सफलतापूर्वक हटा दिया गया है"
+    "supervisor_delete_success": "यह साइट सुपरवाइज़र सफलतापूर्वक हटा दिया गया है",
+    "select_country_first": "पहले देश चुनें"
   },
   "shifting": {
     "shift_list": "स्थानांतरण सूची",
@@ -746,7 +768,9 @@
     "enter_instruction": "निर्देश दर्ज करें",
     "deleteConfirmTitle": "क्या आपको यकीन है?",
     "deleteConfirmText": "आगंतुक",
-    "deleteSuccess": "यह निर्देश सफलतापूर्वक हटा दिया गया है"
+    "deleteSuccess": "यह निर्देश सफलतापूर्वक हटा दिया गया है",
+    "guard_type_list": "निर्देश सूची",
+    "no_description_available": "कोई विवरण उपलब्ध नहीं"
   },
   "news": {
     "news": "समाचार",
@@ -1244,7 +1268,8 @@
       "company": "कंपनी",
       "supervisor": "सुपरवाइज़र",
       "guard": "कर्मचारी",
-      "site": "साइट"
+      "site": "साइट",
+      "COMPANY_ROLE": "कंपनी भूमिका"
     },
     "cancelConfirmTitle": "यह अवकाश रद्द करें?",
     "cancelConfirmText": "यह क्रिया अवकाश शेष बहाल कर सकती है और उपस्थिति अपडेट कर सकती है।",
@@ -1254,7 +1279,8 @@
     "advance_notice_violation": "इस अवकाश के लिए आरंभ तिथि से कम से कम {{applyBeforeDays}} दिन पहले आवेदन करना होगा ({{leaveDays}} दिन की छुट्टी के लिए नियम)।",
     "not_eligible_for_leave_type": "आप अभी इस अवकाश प्रकार के लिए पात्र नहीं हैं। शामिल होने के {{days}} दिन बाद पात्र।",
     "document_required_hint": "चयनित अवकाश प्रकार के लिए दस्तावेज़ अपलोड आवश्यक है।",
-    "advance_notice_rules_hint": "पूर्व सूचना: {{leaveDays}} दिन की छुट्टी के लिए, आरंभ तिथि से कम से कम {{applyBeforeDays}} दिन पहले आवेदन करें।"
+    "advance_notice_rules_hint": "पूर्व सूचना: {{leaveDays}} दिन की छुट्टी के लिए, आरंभ तिथि से कम से कम {{applyBeforeDays}} दिन पहले आवेदन करें।",
+    "rejection_reason_required": "अस्वीकृति का कारण आवश्यक है"
   },
   "visitor": {
     "visitor": "आगंतुक",
@@ -1549,6 +1575,7 @@
     "approval_existing_shift_actions_help": "नई कार्रवाई करने से पहले मौजूदा कार्रवाइयों की समीक्षा करें।",
     "approval_shift_date": "तारीख",
     "approval_created_at": "बनाने की तारीख",
+    "created_by": "द्वारा बनाया गया",
     "approval_shift_name": "शिफ्ट",
     "approval_request_number": "अनुरोध {{number}}",
     "approval_request_column": "अनुरोध",
@@ -1570,7 +1597,9 @@
     "approval_history_updates_count_label_other": "{{count}} अपडेट",
     "Shift_action_warning_single": "इस कर्मचारी, शिफ्ट और तारीख पर पहले से कार्रवाई की गई है। आगे बढ़ने से पहले मौजूदा कार्रवाइयों की समीक्षा करें।",
     "Shift_action_warning_multiple": "आपने इस कर्मचारी की शिफ्ट पर पहले से कार्रवाइयाँ की हैं। नई कार्रवाई करने से पहले मौजूदा कार्रवाइयों की समीक्षा करें।",
-    "Employee_inactive_or_deleted": "अनुरोध संसाधित नहीं किया जा सकता. कर्मचारी वर्तमान में निष्क्रिय या हटा दिया गया है।"
+    "Employee_inactive_or_deleted": "अनुरोध संसाधित नहीं किया जा सकता. कर्मचारी वर्तमान में निष्क्रिय या हटा दिया गया है।",
+    "approval_history_updates_count_label": "{{count}} अपडेट",
+    "selfie_verification": "सेल्फी सत्यापन"
   },
   "month": {
     "jan": "जनवरी",
@@ -1760,7 +1789,8 @@
     "no_data_available": "कोई डेटा मौजूद नहीं",
     "last_processed": "अंतिम बार संसाधित",
     "current_month_disabled_tooltip": "चालू माह का वेतन संसाधित नहीं किया जा सकता.",
-    "disabled_tooltip_message": "चालू माह के लिए कार्रवाई अक्षम है."
+    "disabled_tooltip_message": "चालू माह के लिए कार्रवाई अक्षम है.",
+    "employee_type": "कर्मचारी प्रकार"
   },
   "payroll_status": {
     "PENDING": "लंबित",
@@ -1937,7 +1967,9 @@
     "reschedule_confirm_title": "कार्य पुनर्निर्धारित करें?",
     "reschedule_confirm_text": "क्या आप निश्चित हैं कि आप इस कार्य को पुनर्निर्धारित करना चाहते हैं?",
     "scheduled_task_rescheduled": "कार्य सफलतापूर्वक पुनर्निर्धारित किया गया",
-    "rescheduled": "पुनर्निर्धारित"
+    "rescheduled": "पुनर्निर्धारित",
+    "max_5_images": "आप अधिकतम 5 छवियाँ अपलोड कर सकते हैं",
+    "failed_to_process": "कार्य प्रोसेस करने में विफल"
   },
   "holiday": {
     "holidays_calendar": "छुट्टियाँ कैलेंडर",
@@ -2307,7 +2339,9 @@
     "no_payslip_found": "कोई भुगतान पर्ची नहीं मिली",
     "payslip_will_be_generated_once_salary_is_released": "वेतन जारी होते ही वेतन पर्ची मिल जाएगी।",
     "guard_deleted_before_minimum_days": "वेतन पात्रता के लिए आवश्यक न्यूनतम {{requiredDays}} कार्य दिवसों में से केवल {{deletedDayOfMonth}} पूरा करने के बाद कर्मचारी को हटा दिया गया था।",
-    "no_eligible_guards_to_release": "गौड़ वेतन जारी करने के पात्र नहीं हैं।"
+    "no_eligible_guards_to_release": "गौड़ वेतन जारी करने के पात्र नहीं हैं।",
+    "no_eligible_guards_to_email": "ईमेल करने के लिए कोई पात्र कर्मचारी नहीं।",
+    "penalty_decision": "जुर्माना निर्णय"
   },
   "dashboard": {
     "total_companies": "कुल कंपनियाँ",
@@ -2489,7 +2523,14 @@
     "edit": "संपादित करें",
     "back": "वापस",
     "failed": "कुछ गलत हो गया। कृपया फिर से प्रयास करें।",
-    "not_authorized": "आपको यह पृष्ठ देखने की अनुमति नहीं है।"
+    "not_authorized": "आपको यह पृष्ठ देखने की अनुमति नहीं है।",
+    "action": "कार्रवाई",
+    "are_you_sure": "क्या आप सुनिश्चित हैं?",
+    "info": "जानकारी",
+    "no_data_found": "डाउनलोड करने के लिए कोई डेटा नहीं मिला",
+    "remove": "हटाएँ",
+    "select_date": "तारीख चुनें",
+    "total": "कुल"
   },
   "validation": {
     "password_min": "पासवर्ड कम से कम 8 अक्षरों का होना चाहिए",
@@ -2497,7 +2538,8 @@
     "password_complexity": "पासवर्ड में कम से कम एक बड़ा अक्षर, एक छोटा अक्षर, एक संख्या और एक विशेष अक्षर होना चाहिए",
     "password_requirements": "पासवर्ड 8-20 अक्षरों का होना चाहिए जिसमें बड़े अक्षर, छोटे अक्षर, संख्या और विशेष अक्षर शामिल हों",
     "confirm_password_required": "पुष्टि पासवर्ड आवश्यक है",
-    "confirm_password_mismatch": "पासवर्ड मेल नहीं खाते"
+    "confirm_password_mismatch": "पासवर्ड मेल नहीं खाते",
+    "message_too_long": "संदेश बहुत लंबा है"
   },
   "notification": {
     "sos_details": "एसओएस अलर्ट विवरण",
@@ -2887,7 +2929,8 @@
     "enter_amount": "एक राशि दर्ज करें",
     "enter_guard_limit": "एक कर्मचारी सीमा दर्ज करें",
     "enter_site_limit": "एक साइट सीमा दर्ज करें",
-    "select_year": "वर्ष चुनें"
+    "select_year": "वर्ष चुनें",
+    "company_list": "कंपनी सूची"
   },
   "leave_status": {
     "pending": "लंबित",
@@ -3020,7 +3063,8 @@
     "resend": "पुनः भेजें",
     "resend_confirm_title": "क्या इस सूचना को पुनः भेजें?",
     "resend_confirm_text": "चयनित प्राप्तकर्ताओं को वही संदेश फिर से भेजा जाएगा।",
-    "resent_successfully": "सूचना सफलतापूर्वक पुनः भेजी गई."
+    "resent_successfully": "सूचना सफलतापूर्वक पुनः भेजी गई.",
+    "attachments": "अटैचमेंट"
   },
   "send_email": {
     "send_email": "ईमेल भेजें",
@@ -3406,7 +3450,11 @@
     "select_note_type": "नोट प्रकार चुनें",
     "site_management_notes": "साइट प्रबंधन नोट्स",
     "site_supervisor_notes": "साइट सुपरवाइज़र नोट्स",
-    "supervisor_name": "सुपरवाइज़र का नाम"
+    "supervisor_name": "सुपरवाइज़र का नाम",
+    "email": "ईमेल",
+    "mobile": "मोबाइल",
+    "role_required": "कंपनी के लिए भूमिका आवश्यक है",
+    "source_type_required": "स्रोत आवश्यक है"
   },
   "feedback": {
     "employee_feedback": "كر्मचारी फीडबैक",
@@ -3753,16 +3801,16 @@
     "issue_penalty": "जुर्माना लगाएं",
     "date": "तिथि",
     "guard_name": "कर्मचारी का नाम",
-    "site_name": "साइट सुपरवाइज़र नाम",
-    "select_site": "साइट सुपरवाइज़र चुनें",
-    "search_site": "साइट सुपरवाइज़र खोजें",
+    "site_name": "साइट प्रबंधन नाम",
+    "select_site": "साइट प्रबंधन चुनें",
+    "search_site": "साइट प्रबंधन खोजें",
     "comments": "टिप्पणियाँ",
     "image": "छवि",
     "attachments_hint": "PNG, JPG, WEBP (अधिकतम 5 छवियाँ, प्रत्येक 5 MB)",
     "attachments_max": "आप अधिकतम 5 छवियाँ अपलोड कर सकते हैं।",
     "attachments_invalid_type": "केवल छवि फ़ाइलें (PNG, JPG, WEBP) अनुमत हैं।",
     "penalty_amount": "जुर्माना राशि",
-    "site_penalty_amount": "साइट सुपरवाइज़र जुर्माना राशि",
+    "site_penalty_amount": "जुर्माना राशि",
     "company_penalty_amount": "कंपनी द्वारा स्वीकृत राशि",
     "comments_required": "टिप्पणियाँ अनिवार्य हैं।",
     "comments_min_length": "टिप्पणियाँ कम से कम 5 अक्षरों की होनी चाहिए।",
@@ -3792,12 +3840,15 @@
     "reject_reason_required": "अस्वीकार करने का कारण आवश्यक है।",
     "approve": "स्वीकार करें",
     "reject": "अस्वीकार करें",
+    "approve_success": "जुर्माना स्वीकृत",
+    "reject_success": "जुर्माना अस्वीकृत",
+    "not_found": "जुर्माना अनुरोध नहीं मिला",
     "back": "वापस",
     "review_penalty_title": "जुर्माना अनुरोध की समीक्षा",
     "success_created": "जुर्माना सफलतापूर्वक लगाया गया।",
     "success_reviewed": "जुर्माने की समीक्षा सफलतापूर्वक पूरी की गई।",
     "details": "जुर्माना विवरण",
-    "site_comments": "साइट सुपरवाइज़र टिप्पणियाँ",
+    "site_comments": "साइट प्रबंधन टिप्पणियाँ",
     "review_details": "समीक्षा ऑडिट जानकारी",
     "reviewed_by": "समीक्षक",
     "reviewed_at": "समीक्षा तिथि",
@@ -3809,7 +3860,9 @@
     "salary_required": "कृपया जुर्माना कार्रवाई से पहले पहले वेतन विवरण जोड़ें।",
     "amount_exceeds_daily_salary": "जुर्माना राशि {{max}} (कर्मचारी का मासिक वेतन) से अधिक नहीं हो सकती।",
     "amount_exceeds_monthly_salary": "जुर्माना राशि कर्मचारी के मासिक वेतन से अधिक नहीं हो सकती ({{max}}).",
-    "max_one_day_salary": "अधिकतम: {{max}} (कर्मचारी का मासिक वेतन)"
+    "max_one_day_salary": "अधिकतम: {{max}} (कर्मचारी का मासिक वेतन)",
+    "amount": "जुर्माना राशि",
+    "incomplete_decisions_saved": "अधूरे कार्य जुर्माना निर्णय सफलतापूर्वक सहेजे गए।"
   },
   "asset": {
     "assets": "संपत्तियाँ",
@@ -3978,7 +4031,7 @@
   "communications": {
     "communications": "संचार"
   },
-"grace_settings": {
+  "grace_settings": {
     "grace_updated": "ग्रेस कॉन्फ़िगरेशन सफलतापूर्वक अपडेट हो गई।",
     "grace_created": "ग्रेस कॉन्फ़िगरेशन सफलतापूर्वक बनाई गई।",
     "company_policy_title": "कंपनी की डिफ़ॉल्ट ग्रेस नीति",
@@ -4124,6 +4177,8 @@
     "explain_legacy": "कोई गार्ड, समूह, साइट या कंपनी ग्रेस पंक्ति नहीं। 15 और 15 केवल सिस्टम फ़ॉलबैक हैं।",
     "create_guard_group": "गार्ड समूह बनाएँ",
     "add_site_grace_title": "साइट ग्रेस ओवरराइड जोड़ें",
-    "add_guard_grace_title": "गार्ड ग्रेस ओवरराइड जोड़ें"
+    "add_guard_grace_title": "गार्ड ग्रेस ओवरराइड जोड़ें",
+    "company_fallback_description": "कोई कंपनी ग्रेस सेव नहीं की गई है। नीचे दिए गए नंबर सिस्टम फ़ॉलबैक हैं जब तक आप कंपनी डिफ़ॉल्ट सेव नहीं करते।",
+    "inherits_fallback": "साइट नियम या सिस्टम फ़ॉलबैक से विरासत में मिलता है"
   }
 }

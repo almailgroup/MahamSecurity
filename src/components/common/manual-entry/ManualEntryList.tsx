@@ -35,6 +35,8 @@ import ManualEntryRejectModal from "@/modals/ManualEntryRejectModal";
 import ManualEntryApproveModal from "@/modals/ManualEntryApproveModal";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { sitesList } from "@/actions/siteAction";
+import { siteSupervisorList } from "@/actions/siteSupervisorAction";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { useParams, useSearchParams } from "next/navigation";
 import {
@@ -76,6 +78,8 @@ export default function ManualEntryList({
     const [statusFilter, setStatusFilter] = useState(
         () => searchParams?.get("status") ?? "all"
     );
+    const [siteFilterId, setSiteFilterId] = useState("");
+    const [siteSupervisorFilterId, setSiteSupervisorFilterId] = useState("");
     const [createdStartDate, setCreatedStartDate] = useState<Date | null>(() => {
         const fromDate = searchParams?.get("fromDate");
         return fromDate ? parseYmdToLocalDate(fromDate) : null;
@@ -97,7 +101,14 @@ export default function ManualEntryList({
     const canApprove = canReviewManualEntries(adminData?.userType, permissions);
     // Site management: list + detail only (no cancel)
     const canCancel = false;
-    const isSiteLogin = adminData?.userType === UserType.SITE_MANAGEMENT;
+    const isSiteLogin =
+        adminData?.userType === UserType.SITE_MANAGEMENT ||
+        adminData?.userType === UserType.SITE_SUPERVISOR;
+    const showSiteFilters =
+        !isSiteLogin &&
+        (adminData?.userType !== UserType.COMPANY_ROLE ||
+            permissions.includes("site_list") ||
+            permissions.includes("site_supervisor_list"));
     const queryClient = useQueryClient();
 
     const handleSetCreatedStartDate = (date: Date | null) => {
@@ -117,6 +128,38 @@ export default function ManualEntryList({
         ? formatDateInTimezone(createdEndDate, companyTimezone, "YYYY-MM-DD")
         : undefined;
 
+    const { data: siteManagementData } = useQuery(
+        useMemo(() => ["manual-entry-site-management-list"], []),
+        async () => {
+            const response = await sitesList({ isActive: "1", isPermission: true });
+            if (response?.status === 2) {
+                handleApiError(response);
+                return [];
+            }
+            return Array.isArray(response?.data) ? response.data : [];
+        },
+        { enabled: showSiteFilters, refetchOnWindowFocus: false }
+    );
+
+    const { data: siteSupervisorData } = useQuery(
+        useMemo(
+            () => ["manual-entry-site-supervisor-list", siteFilterId],
+            [siteFilterId]
+        ),
+        async () => {
+            const response = await siteSupervisorList({
+                isActive: "1",
+                ...(siteFilterId ? { siteId: siteFilterId } : {}),
+            });
+            if (response?.status === 2) {
+                handleApiError(response);
+                return [];
+            }
+            return Array.isArray(response?.data) ? response.data : [];
+        },
+        { enabled: showSiteFilters, refetchOnWindowFocus: false }
+    );
+
     const { data: listData, isFetching } = useQuery(
         useMemo(
             () => [
@@ -128,8 +171,20 @@ export default function ManualEntryList({
                 createdFromParam,
                 createdToParam,
                 hasPenalty,
+                siteFilterId,
+                siteSupervisorFilterId,
             ],
-            [currentPage, limit, searchText, statusFilter, createdFromParam, createdToParam, hasPenalty]
+            [
+                currentPage,
+                limit,
+                searchText,
+                statusFilter,
+                createdFromParam,
+                createdToParam,
+                hasPenalty,
+                siteFilterId,
+                siteSupervisorFilterId,
+            ]
         ),
         async () => {
             const response = await manualEntryList({
@@ -140,6 +195,8 @@ export default function ManualEntryList({
                 fromDate: createdFromParam,
                 toDate: createdToParam,
                 hasPenalty,
+                siteManagementId: siteFilterId || undefined,
+                siteSupervisorId: siteSupervisorFilterId || undefined,
             });
             if (response?.status === 2) {
                 handleApiError(response);
@@ -276,7 +333,7 @@ export default function ManualEntryList({
             ? [
                   {
                       accessorKey: "site.name",
-                      header: t("site.site_supervisor") || "Site Supervisor",
+                      header: t("site.site_management") || "Site Management",
                       cell: ({ row }) => (
                           <EntityDetailLink
                               kind="site"
@@ -309,6 +366,63 @@ export default function ManualEntryList({
                           ATTENDANCE_CHECK_IN_OUT_DATETIME_FORMAT
                       )
                     : "-",
+        },
+        {
+            id: "createdBy",
+            accessorKey: "requestedByUser.name",
+            header: t("attendance.created_by") || "Created By",
+            cell: ({ row }) => {
+                const name = row.original.requestedByUser?.name;
+                const userType = row.original.requestedByUser?.userType;
+                const entityId =
+                    resolveEntityId(row.original.requestedByUser) ||
+                    resolveEntityId(row.original.requestedBy);
+
+                if (!name) {
+                    return <TableTruncatedCell value="-" />;
+                }
+
+                if (userType === UserType.SITE_MANAGEMENT) {
+                    return (
+                        <EntityDetailLink
+                            kind="site"
+                            name={name}
+                            entityId={entityId}
+                            lng={lng}
+                            webUser={webUser}
+                            companyId={companyId}
+                        />
+                    );
+                }
+
+                if (userType === UserType.SITE_SUPERVISOR) {
+                    return (
+                        <EntityDetailLink
+                            kind="siteSupervisor"
+                            name={name}
+                            entityId={entityId}
+                            lng={lng}
+                            webUser={webUser}
+                            companyId={companyId}
+                        />
+                    );
+                }
+
+                if (userType === UserType.GUARD) {
+                    return (
+                        <EntityDetailLink
+                            kind="guard"
+                            name={name}
+                            entityId={entityId}
+                            lng={lng}
+                            webUser={webUser}
+                            companyId={companyId}
+                        />
+                    );
+                }
+
+                return <TableTruncatedCell value={name} />;
+            },
         },
         {
             accessorKey: "shift.startTime",
@@ -422,11 +536,87 @@ export default function ManualEntryList({
                         timezone={companyTimezone}
                     />
                 }
-                headerFilters={renderStatusFilterSelect(
-                    statusFilter,
-                    setStatusFilter,
-                    "general_module.status"
-                )}
+                headerFilters={
+                    <>
+                        {renderStatusFilterSelect(
+                            statusFilter,
+                            setStatusFilter,
+                            "general_module.status"
+                        )}
+                        {showSiteFilters && (
+                            <>
+                                <Select
+                                    value={siteFilterId}
+                                    onValueChange={(value) => {
+                                        const next =
+                                            value === "all" || value === " " ? "" : value;
+                                        setSiteFilterId(next);
+                                        setSiteSupervisorFilterId("");
+                                        setCurrentPage(1);
+                                    }}
+                                >
+                                    <SelectTrigger
+                                        className="input-class text-muted h-10 w-[240px] min-w-[240px] shrink-0 text-sm"
+                                        title={t("site.select_site")}
+                                    >
+                                        <SelectValue placeholder={t("site.select_site")} />
+                                    </SelectTrigger>
+                                    <SelectContent
+                                        showSearch={true}
+                                        searchPlaceholder={t("site.search_site")}
+                                    >
+                                        <SelectGroup>
+                                            <SelectItem value="all">
+                                                {t("common.all")}
+                                            </SelectItem>
+                                            {(siteManagementData || []).map((site: any) => (
+                                                <SelectItem key={site._id} value={site._id}>
+                                                    {site.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectGroup>
+                                    </SelectContent>
+                                </Select>
+                                <Select
+                                    value={siteSupervisorFilterId}
+                                    onValueChange={(value) => {
+                                        setSiteSupervisorFilterId(
+                                            value === "all" || value === " " ? "" : value
+                                        );
+                                        setCurrentPage(1);
+                                    }}
+                                >
+                                    <SelectTrigger
+                                        className="input-class text-muted h-10 w-[220px] min-w-[220px] shrink-0 text-sm"
+                                        title={t("site.select_site_supervisor_filter")}
+                                    >
+                                        <SelectValue
+                                            placeholder={t("site.select_site_supervisor_filter")}
+                                        />
+                                    </SelectTrigger>
+                                    <SelectContent
+                                        showSearch={true}
+                                        searchPlaceholder={t("site.search_site_supervisor")}
+                                    >
+                                        <SelectGroup>
+                                            <SelectItem value="all">
+                                                {t("common.all")}
+                                            </SelectItem>
+                                            {(siteSupervisorData || []).map((supervisor: any) => (
+                                                <SelectItem
+                                                    key={supervisor._id}
+                                                    value={supervisor._id}
+                                                >
+                                                    {supervisor.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectGroup>
+                                    </SelectContent>
+                                </Select>
+                            </>
+                        )}
+                    </>
+                }
             />
 
             <ManualEntryApproveModal

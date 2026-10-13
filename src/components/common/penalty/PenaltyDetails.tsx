@@ -290,15 +290,17 @@ const PenaltyDetails = ({ t, lng }: Props) => {
                             </div>
                         </div>
 
-                        <div className="border-t border-border pt-4">
-                            <h4 className="text-sm font-medium text-muted-foreground mb-2">{t("penalty.site_comments")}</h4>
-                            <Textarea
-                                value={penalty.comments}
-                                disabled
-                                className="bg-muted/50 text-foreground cursor-default resize-none"
-                                rows={4}
-                            />
-                        </div>
+                        {penalty.comments?.trim() ? (
+                            <div className="border-t border-border pt-4">
+                                <h4 className="text-sm font-medium text-muted-foreground mb-2">{t("penalty.site_comments")}</h4>
+                                <Textarea
+                                    value={penalty.comments}
+                                    disabled
+                                    className="bg-muted/50 text-foreground cursor-default resize-none"
+                                    rows={4}
+                                />
+                            </div>
+                        ) : null}
 
                         {mapQuery && (
                             <div className="border-t border-border pt-4">

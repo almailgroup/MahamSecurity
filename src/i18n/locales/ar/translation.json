@@ -33,7 +33,8 @@
     "resend_otp_in": "إعادة إرسال رمز التحقق خلال",
     "user_not_login_web": "هذا المستخدم لم يسجل الدخول عبر الويب",
     "invalid_user": "مستخدم غير صالح",
-    "invalid_g2a_otp": "رمز OTP غير صالح"
+    "invalid_g2a_otp": "رمز OTP غير صالح",
+    "password_updated": "تم تحديث كلمة المرور بنجاح"
   },
   "general_module": {
     "dashboard": "لوحة التحكم",
@@ -222,7 +223,8 @@
     "timezone_locked_message": "لا يمكنك تغيير المنطقة الزمنية بعد إضافتها.",
     "select_timezone_before_expiry": "يرجى اختيار المنطقة الزمنية للحضور أولاً لاختيار تاريخ الانتهاء",
     "today_in_timezone": "اليوم في هذه المنطقة الزمنية: {{date}}",
-    "attendance_timezone_required": "المنطقة الزمنية للحضور مطلوبة"
+    "attendance_timezone_required": "المنطقة الزمنية للحضور مطلوبة",
+    "password_string": "يجب أن تكون كلمة المرور نصًا"
   },
   "guard_type_module": {
     "guard_type": "نوع الموظف",
@@ -564,13 +566,20 @@
     "leave_code": "رمز الإجازة",
     "allocated": "المخصصة",
     "taken": "المأخوذة",
-    "remaining": "المتبقية"
+    "remaining": "المتبقية",
+    "max_10_images": "يمكنك رفع 10 صور كحد أقصى",
+    "street_required": "الشارع مطلوب"
   },
   "site": {
     "sites": "المواقع",
     "site_management": "إدارة المواقع",
     "site_supervisor": "مشرف الموقع",
-    "select_site_supervisor": "ابحث عن مشرف الموقع...",
+    "select_site": "اختر إدارة المواقع",
+    "search_site": "البحث عن إدارة المواقع...",
+    "select_site_supervisor_filter": "اختر مشرف الموقع",
+    "search_site_supervisor": "ابحث عن مشرف الموقع...",
+    "select_site_supervisor": "اختر مشرف الموقع",
+    "select_supervisor": "اختر مشرف الموقع",
     "add_site_supervisor": "إضافة مشرف موقع",
     "site_supervisor_id": "معرف مشرف الموقع",
     "enter_site_supervisor_id": "أدخل معرف مشرف الموقع",
@@ -652,6 +661,18 @@
     "allowed_radius_required": "نصف القطر المسموح مطلوب",
     "allowed_radius_invalid": "أدخل نصف قطرًا صالحًا بين 0.001 كم و 100 كم",
     "qr_code": "رمز الاستجابة السريعة",
+    "site_qr_code": "رمز الاستجابة السريعة",
+    "download_qr": "تحميل رمز الاستجابة السريعة",
+    "generate_qr": "إنشاء رمز الاستجابة السريعة",
+    "generating": "جاري الإنشاء...",
+    "regenerate_qr": "إعادة إنشاء رمز الاستجابة السريعة",
+    "regenerating": "جاري إعادة الإنشاء...",
+    "qr_generated_at": "تاريخ الإنشاء",
+    "qr_generate_failed": "فشل تحديث رمز الاستجابة السريعة",
+    "qr_regenerate_warning": "إعادة إنشاء رمز الاستجابة السريعة ستلغي الرمز الحالي فورًا. سيحتاج الحراس إلى مسح الرمز الجديد.",
+    "no_qr_yet": "لم يتم إنشاء رمز الاستجابة السريعة",
+    "no_qr_description": "تم إنشاء هذا الموقع قبل ميزة حضور رمز الاستجابة السريعة. انقر على الزر أعلاه لإنشاء رمز.",
+    "no_qr_permission": "لم يتم إنشاء رمز استجابة سريعة لهذا الموقع بعد.",
     "select_sites": "اختر إدارة المواقع",
     "select_at_least_one_site": "يرجى اختيار إدارة مواقع واحدة على الأقل",
     "assigned_sites": "إدارة المواقع المعينة",
@@ -660,7 +681,8 @@
     "supervisor_status_confirm_text": "هل تريد {{action}} مشرف الموقع هذا؟",
     "supervisor_status_success": "تم {{status}} مشرف الموقع بنجاح",
     "supervisor_delete_confirm_text": "هل تريد حذف مشرف الموقع هذا؟",
-    "supervisor_delete_success": "تم حذف مشرف الموقع بنجاح"
+    "supervisor_delete_success": "تم حذف مشرف الموقع بنجاح",
+    "select_country_first": "اختر الدولة أولاً"
   },
   "shifting": {
     "shift_list": "قائمة الورديات",
@@ -746,7 +768,9 @@
     "enter_instruction": "أدخل التعليمات",
     "deleteConfirmTitle": "هل أنت متأكد؟",
     "deleteConfirmText": "ضيف",
-    "deleteSuccess": "تم حذف التعليمات بنجاح"
+    "deleteSuccess": "تم حذف التعليمات بنجاح",
+    "guard_type_list": "قائمة التعليمات",
+    "no_description_available": "لا يوجد وصف متاح"
   },
   "news": {
     "news": "الأخبار",
@@ -1173,7 +1197,8 @@
       "company": "الشركة",
       "supervisor": "المشرف",
       "guard": "موظف",
-      "site": "الموقع"
+      "site": "الموقع",
+      "COMPANY_ROLE": "دور الشركة"
     },
     "cancelConfirmTitle": "إلغاء هذه الإجازة؟",
     "cancelConfirmText": "قد يستعيد هذا الإجراء رصيد الإجازة ويحدّث الحضور.",
@@ -1183,7 +1208,8 @@
     "advance_notice_violation": "يجب تقديم هذا الطلب قبل {{applyBeforeDays}} يوم/أيام على الأقل من تاريخ بدء الإجازة (قاعدة لـ {{leaveDays}} يوم/أيام إجازة).",
     "not_eligible_for_leave_type": "أنت غير مؤهل بعد لهذا النوع من الإجازة. الاستحقاق بعد {{days}} يوم/أيام من تاريخ الانضمام.",
     "document_required_hint": "رفع المستند مطلوب لنوع الإجازة المحدد.",
-    "advance_notice_rules_hint": "إشعار مسبق: لـ {{leaveDays}} يوم/أيام إجازة، قدّم الطلب قبل {{applyBeforeDays}} يوم/أيام على الأقل من تاريخ البدء."
+    "advance_notice_rules_hint": "إشعار مسبق: لـ {{leaveDays}} يوم/أيام إجازة، قدّم الطلب قبل {{applyBeforeDays}} يوم/أيام على الأقل من تاريخ البدء.",
+    "rejection_reason_required": "سبب الرفض مطلوب"
   },
   "visitor": {
     "visitor": "زائر",
@@ -1478,6 +1504,7 @@
     "approval_existing_shift_actions_help": "يرجى مراجعة الإجراءات الموجودة قبل اتخاذ إجراء جديد.",
     "approval_shift_date": "التاريخ",
     "approval_created_at": "تاريخ الإنشاء",
+    "created_by": "أنشئ بواسطة",
     "approval_shift_name": "الوردية",
     "approval_request_number": "طلب {{number}}",
     "approval_request_column": "الطلب",
@@ -1499,7 +1526,9 @@
     "approval_history_updates_count_label_other": "{{count}} تحديثات",
     "Shift_action_warning_single": "تم بالفعل اتخاذ إجراء لهذا الموظف والوردية والتاريخ. يرجى مراجعة الإجراءات الموجودة قبل المتابعة.",
     "Shift_action_warning_multiple": "لقد اتخذت بالفعل إجراءات على وردية هذا الموظف. يرجى مراجعة الإجراءات الموجودة قبل اتخاذ إجراء جديد.",
-    "Employee_inactive_or_deleted": "لا يمكن معالجة الطلب. الموظف غير نشط أو محذوف حالياً."
+    "Employee_inactive_or_deleted": "لا يمكن معالجة الطلب. الموظف غير نشط أو محذوف حالياً.",
+    "approval_history_updates_count_label": "{{count}} تحديثات",
+    "selfie_verification": "التحقق بالصورة الذاتية"
   },
   "month": {
     "jan": "يناير",
@@ -1689,7 +1718,8 @@
     "no_data_available": "ما فيه بيانات",
     "last_processed": "آخر معالجة",
     "current_month_disabled_tooltip": "ما تقدر تعالج رواتب الشهر الحالي",
-    "disabled_tooltip_message": "الإجراء موقوف للشهر الحالي"
+    "disabled_tooltip_message": "الإجراء موقوف للشهر الحالي",
+    "employee_type": "نوع الموظف"
   },
   "payroll_status": {
     "PENDING": "قيد الانتظار",
@@ -1866,7 +1896,9 @@
     "reschedule_confirm_title": "إعادة جدولة المهمة؟",
     "reschedule_confirm_text": "هل أنت متأكد أنك تريد إعادة جدولة هذه المهمة؟",
     "scheduled_task_rescheduled": "تمت إعادة جدولة المهمة بنجاح",
-    "rescheduled": "تمت إعادة الجدولة"
+    "rescheduled": "تمت إعادة الجدولة",
+    "max_5_images": "يمكنك رفع 5 صور كحد أقصى",
+    "failed_to_process": "فشل معالجة المهمة"
   },
   "holiday": {
     "holidays_calendar": "تقويم العطل",
@@ -2236,7 +2268,9 @@
     "no_payslip_found": "ما فيه قسيمة راتب",
     "payslip_will_be_generated_once_salary_is_released": "القسيمة بتكون متاحة بعد إصدار الراتب",
     "guard_deleted_before_minimum_days": "تم حذف الموظف بعد {{deletedDayOfMonth}} يوم من الحد الأدنى {{requiredDays}} يوم المطلوب لاستحقاق الراتب",
-    "no_eligible_guards_to_release": "الموظف غير مستحق لإصدار الراتب"
+    "no_eligible_guards_to_release": "الموظف غير مستحق لإصدار الراتب",
+    "no_eligible_guards_to_email": "لا يوجد موظفون مؤهلون لإرسال البريد.",
+    "penalty_decision": "قرار الغرامة"
   },
   "dashboard": {
     "total_companies": "إجمالي الشركات",
@@ -2418,7 +2452,14 @@
     "edit": "تعديل",
     "back": "رجوع",
     "failed": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
-    "not_authorized": "غير مصرح لك بعرض هذه الصفحة."
+    "not_authorized": "غير مصرح لك بعرض هذه الصفحة.",
+    "action": "إجراء",
+    "are_you_sure": "هل أنت متأكد؟",
+    "info": "معلومات",
+    "no_data_found": "لا توجد بيانات للتنزيل",
+    "remove": "إزالة",
+    "select_date": "اختر التاريخ",
+    "total": "الإجمالي"
   },
   "validation": {
     "password_min": "يجب أن تكون كلمة المرور 8 أحرف على الأقل",
@@ -2426,7 +2467,8 @@
     "password_complexity": "يجب أن تحتوي كلمة المرور على حرف كبير واحد على الأقل، وحرف صغير واحد، ورقم واحد، ورمز خاص واحد",
     "password_requirements": "يجب أن تكون كلمة المرور من 8-20 حرفًا وتحتوي على أحرف كبيرة وصغيرة ورقم ورمز خاص",
     "confirm_password_required": "تأكيد كلمة المرور مطلوب",
-    "confirm_password_mismatch": "كلمات المرور غير متطابقة"
+    "confirm_password_mismatch": "كلمات المرور غير متطابقة",
+    "message_too_long": "الرسالة طويلة جدًا"
   },
   "notification": {
     "sos_details": "تفاصيل تنبيه الطوارئ",
@@ -2816,7 +2858,8 @@
     "enter_amount": "أدخل المبلغ",
     "enter_guard_limit": "أدخل حد الموظفين",
     "enter_site_limit": "أدخل حد المواقع",
-    "select_year": "اختر السنة"
+    "select_year": "اختر السنة",
+    "company_list": "قائمة الشركات"
   },
   "leave_status": {
     "pending": "قيد الانتظار",
@@ -2949,7 +2992,8 @@
     "resend": "إعادة الإرسال",
     "resend_confirm_title": "هل تريد إعادة إرسال هذا الإشعار؟",
     "resend_confirm_text": "سيتم إرسال نفس الرسالة مرة أخرى إلى المستلمين المحددين.",
-    "resent_successfully": "تم إعادة إرسال الإشعار بنجاح."
+    "resent_successfully": "تم إعادة إرسال الإشعار بنجاح.",
+    "attachments": "المرفقات"
   },
   "send_email": {
     "send_email": "إرسال بريد إلكتروني",
@@ -3335,7 +3379,11 @@
     "company_name": "اسم الشركة",
     "site_management_notes": "ملاحظات إدارة الموقع",
     "site_supervisor_notes": "ملاحظات مشرف الموقع",
-    "supervisor_name": "اسم المشرف"
+    "supervisor_name": "اسم المشرف",
+    "email": "البريد الإلكتروني",
+    "mobile": "الجوال",
+    "role_required": "الدور مطلوب للشركة",
+    "source_type_required": "المصدر مطلوب"
   },
   "feedback": {
     "employee_feedback": "آراء الموظف",
@@ -3682,16 +3730,16 @@
     "issue_penalty": "إصدار غرامة",
     "date": "التاريخ",
     "guard_name": "اسم الموظف",
-    "site_name": "اسم مشرف الموقع",
-    "select_site": "اختر مشرف الموقع",
-    "search_site": "ابحث عن مشرف الموقع",
+    "site_name": "اسم إدارة المواقع",
+    "select_site": "اختر إدارة المواقع",
+    "search_site": "البحث عن إدارة المواقع",
     "comments": "ملاحظات",
     "image": "صورة",
     "attachments_hint": "PNG, JPG, WEBP (بحد أقصى 5 صور، 5 ميجابايت لكل صورة)",
     "attachments_max": "يمكنك رفع ما يصل إلى 5 صور.",
     "attachments_invalid_type": "يُسمح فقط بملفات الصور (PNG, JPG, WEBP).",
     "penalty_amount": "مبلغ الغرامة",
-    "site_penalty_amount": "مبلغ غرامة مشرف الموقع",
+    "site_penalty_amount": "مبلغ الغرامة",
     "company_penalty_amount": "المبلغ المعتمد من الشركة",
     "comments_required": "الملاحظات إلزامية.",
     "comments_min_length": "يجب أن تحتوي الملاحظات على 5 أحرف على الأقل.",
@@ -3721,12 +3769,15 @@
     "reject_reason_required": "سبب الرفض مطلوب.",
     "approve": "موافقة",
     "reject": "رفض",
+    "approve_success": "تمت الموافقة على الغرامة",
+    "reject_success": "تم رفض الغرامة",
+    "not_found": "طلب الغرامة غير موجود",
     "back": "رجوع",
     "review_penalty_title": "مراجعة طلب الغرامة",
     "success_created": "تم إصدار الغرامة بنجاح.",
     "success_reviewed": "تمت مراجعة الغرامة بنجاح.",
     "details": "تفاصيل الغرامة",
-    "site_comments": "تعليقات مشرف الموقع",
+    "site_comments": "تعليقات إدارة المواقع",
     "review_details": "معلومات تدقيق المراجعة",
     "reviewed_by": "تمت المراجعة بواسطة",
     "reviewed_at": "تاريخ المراجعة",
@@ -3738,7 +3789,9 @@
     "salary_required": "يرجى إضافة تفاصيل الراتب أولاً قبل اتخاذ إجراء الغرامة.",
     "amount_exceeds_daily_salary": "لا يمكن أن يتجاوز مبلغ الغرامة {{max}} (الراتب الشهري للموظف).",
     "amount_exceeds_monthly_salary": "لا يمكن أن يتجاوز مبلغ الغرامة الراتب الشهري للموظف ({{max}}).",
-    "max_one_day_salary": "الحد الأقصى: {{max}} (الراتب الشهري للموظف)"
+    "max_one_day_salary": "الحد الأقصى: {{max}} (الراتب الشهري للموظف)",
+    "amount": "مبلغ الغرامة",
+    "incomplete_decisions_saved": "تم حفظ قرارات غرامة المهام غير المكتملة بنجاح."
   },
   "asset": {
     "assets": "الأصول",
@@ -3978,7 +4031,7 @@
   "communications": {
     "communications": "الاتصالات"
   },
-"grace_settings": {
+  "grace_settings": {
     "grace_updated": "تم تحديث إعداد المهلة بنجاح.",
     "grace_created": "تم إنشاء إعداد المهلة بنجاح.",
     "company_policy_title": "سياسة المهلة الافتراضية للشركة",
@@ -4124,6 +4177,8 @@
     "explain_legacy": "لا يوجد صف مهلة للحارس أو المجموعة أو الموقع أو الشركة. 15 و15 مجرد احتياط للنظام.",
     "create_guard_group": "إنشاء مجموعة حراس",
     "add_site_grace_title": "إضافة تجاوز مهلة للموقع",
-    "add_guard_grace_title": "إضافة تجاوز مهلة للحارس"
+    "add_guard_grace_title": "إضافة تجاوز مهلة للحارس",
+    "company_fallback_description": "لم يتم حفظ فترة سماح للشركة. الأرقام أدناه هي الإعداد الاحتياطي للنظام حتى تحفظ الإعداد الافتراضي للشركة.",
+    "inherits_fallback": "يرث قاعدة الموقع أو الإعداد الاحتياطي للنظام"
   }
 }

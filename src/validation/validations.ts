@@ -732,7 +732,7 @@ export const addGuardValidationSchema = (t: any) =>
             .optional()
       ),
 
-      siteId: z.preprocess(
+      siteManagementId: z.preprocess(
          preprocessEmptyValue,
          z.string({ required_error: t("scheduling.site_required") })
       ),
@@ -1171,7 +1171,7 @@ export const updateGuardValidationSchema = (t: any) =>
             .optional()
       ),
 
-      siteId: z.preprocess(
+      siteManagementId: z.preprocess(
          preprocessEmptyValue,
          z.string({ required_error: t("scheduling.site_required") })
       ),

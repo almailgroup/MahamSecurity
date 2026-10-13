@@ -118,6 +118,7 @@ export interface IncidentReportListPayload {
     search?: string;
     companyId?: string;
     siteId?: string;
+    siteSupervisorId?: string;
     guardId?: string;
     reportType?: number;
     fromDate?: string;
