@@ -48,11 +48,8 @@ async function createSite(req: Request, res: Response) {
         const companyIdFromUser: any = await getCompanyId(req);
         // const { name, email, mobile, password, address, city, state, country, street, zipcode, countryId, stateId, cityId, coordinates } = req.body;
         const {
-            name,
-            email,
             mobile,
             password,
-            address,
             city,
             state,
             country,
@@ -66,6 +63,9 @@ async function createSite(req: Request, res: Response) {
             selfieActionTimeoutMinutes,
             displayAddress,
         } = req.body;
+        const name = typeof req.body.name === "string" ? req.body.name.trim() : req.body.name;
+        const email = typeof req.body.email === "string" ? req.body.email.trim() : req.body.email;
+        const address = typeof req.body.address === "string" ? req.body.address.trim() : req.body.address;
 
         if (countryId) await countriesController.getCountryById(countryId);
         if (stateId) await countriesController.getStateById(countryId, stateId);
@@ -299,10 +299,7 @@ async function updateSite(req: Request, res: Response) {
         const companyIdFromUser: any = await getCompanyId(req);
         const {
             siteId,
-            name,
-            email,
             mobile,
-            address,
             city,
             state,
             country,
@@ -316,6 +313,9 @@ async function updateSite(req: Request, res: Response) {
             selfieActionTimeoutMinutes,
             displayAddress,
         } = req.body;
+        const name = typeof req.body.name === "string" ? req.body.name.trim() : req.body.name;
+        const email = typeof req.body.email === "string" ? req.body.email.trim() : req.body.email;
+        const address = typeof req.body.address === "string" ? req.body.address.trim() : req.body.address;
 
         const site = await findActiveUserByCompany(siteId, companyIdFromUser, UserType.SITE_MANAGEMENT);
         if (!site) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
