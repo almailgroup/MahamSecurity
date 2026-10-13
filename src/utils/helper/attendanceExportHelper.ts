@@ -6,6 +6,7 @@ import {
   LeaveDurationType,
   ManualEntryActionType,
 } from "../enum";
+import { calendarDateKeyInZone, extractWallCalendarYmd, resolveAttendanceZone } from "./attendanceDateHelper";
 import { isLateCheckIn, minutesAfterGrace } from "./attendanceGraceHelper";
 import { DEFAULT_LATE_CHECK_IN_MINUTES } from "../constants/graceConfigConstants";
 
@@ -298,7 +299,7 @@ export const getDetailedAttendanceStatusMeta = (
   tz?: string
 ): AttendanceExportStatusMeta => {
   const hasSessions = (row.attendances?.length ?? 0) > 0;
-  const zone = tz || moment.tz.guess();
+  const zone = resolveAttendanceZone(tz);
 
   if (
     row.status === DailyAttendanceStatus.CMP_NOT_AVAILABLE ||
@@ -353,6 +354,13 @@ export const getDetailedAttendanceStatusMeta = (
   }
 
   if (row.status === DailyAttendanceStatus.SCHEDULED) {
+    const rowYmd =
+      (typeof row.date === "string" ? extractWallCalendarYmd(row.date) : null) ??
+      calendarDateKeyInZone(row.date, zone);
+    const todayYmd = moment.tz(zone).locale("en").format("YYYY-MM-DD");
+    if (rowYmd === todayYmd) {
+      return { key: "scheduled" };
+    }
     if (isScheduledDayPastShiftStart(row, zone)) {
       return { key: "absent" };
     }
