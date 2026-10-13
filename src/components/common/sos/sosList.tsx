@@ -6,7 +6,7 @@ import { Clock, ShieldAlert, Download } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import moment from "moment";
+import moment from "moment-timezone";
 import NotificationListSkeleton from "../notification/NotificationListSkeleton";
 import { sosHistoryList, addSosResponse, exportSosHistory } from "@/actions/sosAction";
 import { toast } from "react-toastify";
@@ -18,10 +18,6 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType, ExportFormat } from "@/actions/clientCommon";
 import DatePickerRange from "@/components/ui/DatePicker";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
-
-const formatTime = (date: Date) => {
-    return moment(date).format("hh:mm A");
-};
 
 const getRoleString = (type: number, t: (key: string) => string) => {
     switch (type) {
@@ -167,8 +163,10 @@ const SosList = ({ t }: { t: (key: string) => string }) => {
 
     const groupedSos = useMemo(() => {
         const groups: Record<string, any[]> = {};
+        const tz = companyTimezone && moment.tz.zone(companyTimezone) ? companyTimezone : moment.tz.guess();
         sosAllData?.forEach((sosAlert: any) => {
-            const groupKey = moment(sosAlert.createdAt).calendar(null, {
+            const created = moment(sosAlert.createdAt).tz(tz);
+            const groupKey = created.calendar(moment.tz(tz), {
                 sameDay: `[${t("sos.group.today")}]`,
                 nextDay: `[${t("sos.group.tomorrow")}]`,
                 lastDay: `[${t("sos.group.yesterday")}]`,
@@ -181,7 +179,7 @@ const SosList = ({ t }: { t: (key: string) => string }) => {
             groups[groupKey].push(sosAlert);
         });
         return groups;
-    }, [sosAllData, t]);
+    }, [sosAllData, t, companyTimezone]);
 
     const handleNext = () => {
         setClickNextPage(true);
@@ -335,14 +333,14 @@ const SosList = ({ t }: { t: (key: string) => string }) => {
                                                             )}
                                                             {sos?.location?.coordinates && sos.location.coordinates.length === 2 && (
                                                                 <p className="text-xs font-medium text-red-500/80">
-                                                                    {t("sos.location_coordinates")}: [{sos.location.coordinates[1]}, {sos.location.coordinates[0]}]
+                                                                    {t("sos.location_coordinates")}: [{sos.location.coordinates[0]}, {sos.location.coordinates[1]}]
                                                                 </p>
                                                             )}
                                                             <p className="text-sm flex items-center gap-2 mt-1 text-secondary/80 dark:text-white/90">
                                                                 <Clock size={16} className="text-secondary/60 dark:text-white/80" />
-                                                                {formatTime(sos?.createdAt)}{" "}
+                                                                {formatDateInTimezone(sos?.createdAt, companyTimezone, "hh:mm A")}{" "}
                                                                 <span className="text-secondary/50 dark:text-white/60">
-                                                                    {moment(sos?.createdAt).format("MMMM D, YYYY")}
+                                                                    {formatDateInTimezone(sos?.createdAt, companyTimezone, "MMMM D, YYYY")}
                                                                 </span>
                                                             </p>
                                                         </div>

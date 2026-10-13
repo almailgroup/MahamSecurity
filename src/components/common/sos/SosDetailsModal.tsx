@@ -6,7 +6,7 @@ import { getSosDetails, addSosResponse } from "@/actions/sosAction";
 import { handleApiError } from "@/lib/validation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { MapPin, Clock, ChevronLeft, Map as MapIcon, Send, X } from "lucide-react";
-import moment from "moment";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { UserType } from "@/actions/clientCommon";
 import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";
@@ -52,6 +52,7 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
     const queryClient = useQueryClient();
     const useStore = useAuthStore();
     const { adminData } = useStore();
+    const companyTimezone = adminData?.attendanceTimezone ?? "";
 
     const [isReplying, setIsReplying] = useState(false);
     const [replyText, setReplyText] = useState("");
@@ -159,7 +160,7 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
                                 <div className="space-y-2">
                                     <div className="flex items-center gap-2 text-primary dark:text-white/90 font-medium">
                                         <Clock size={18} className="shrink-0" />
-                                        <span>{moment(sos.createdAt).format("MMMM DD, YYYY • hh:mm A")}</span>
+                                        <span>{formatDateInTimezone(sos.createdAt, companyTimezone, "MMMM DD, YYYY • hh:mm A")}</span>
                                     </div>
 
                                     {sos.address?.fullAddress && (
@@ -171,8 +172,7 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
                                 </div>
 
                                 {sos.location?.coordinates && sos.location.coordinates.length === 2 && (() => {
-                                    // GeoJSON Point is [lng, lat]; Google Maps q= expects lat,lng
-                                    const [lng, lat] = sos.location.coordinates;
+                                    const [lat, lng] = sos.location.coordinates;
                                     const mapsQuery = `${lat},${lng}`;
                                     return (
                                     <div className="mt-4 overflow-hidden rounded-xl border border-border">
@@ -254,7 +254,7 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
                                                             className="text-[15px] font-bold text-gray-900 dark:text-white"
                                                         />
                                                         <p className="text-xs text-gray-400 font-medium truncate">
-                                                            {moment(reply.createdAt).format("MMM DD, YYYY • hh:mm A")}
+                                                            {formatDateInTimezone(reply.createdAt, companyTimezone, "MMM DD, YYYY • hh:mm A")}
                                                         </p>
                                                     </div>
                                                     <p className="text-[15px] mt-2 text-gray-800 dark:text-gray-200 break-words">
