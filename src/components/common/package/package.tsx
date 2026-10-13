@@ -168,7 +168,7 @@ const PackageList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
         {
             accessorKey: "amount",
             header: t("package.amount"),
-            cell: ({ row }) => `$${Number(row.original.amount).toFixed(2)}`,
+            cell: ({ row }) => `KD ${Number(row.original.amount).toFixed(2)}`,
         },
         {
             accessorKey: "guardLimit",
