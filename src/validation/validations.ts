@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { phone } from "phone";
 import { MAX_RADIUS_KM, MIN_RADIUS_KM } from "@/lib/siteRadius";
 import DOMPurify from "dompurify";
 import { formatDateInTimezone, getTimezoneTodayYmd } from "@/helpers/timezoneHelper";
@@ -36,6 +37,9 @@ const preprocessEmptyValue = (val: unknown): unknown => {
    if (typeof val === "string" && val.trim() === "") return undefined;
    return val;
 };
+
+const isSiteMobileNumberValid = (value: string) =>
+   phone(value.trim(), { validateMobilePrefix: false }).isValid === true;
 
 const preprocessEmptyMobile = (val: unknown): unknown => {
    const empty = preprocessEmptyValue(val);
@@ -1416,7 +1420,8 @@ export const siteValidationSchema = (t: any) =>
             .string({ required_error: t("site.mobile_required") })
             .trim()
             .min(8, { message: t("site.mobile_min") })
-            .max(16, { message: t("site.mobile_max") })
+            .max(20, { message: t("site.mobile_max") })
+            .refine(isSiteMobileNumberValid, { message: t("site.mobile_invalid") })
       ),
 
       password: z.preprocess(
@@ -1526,7 +1531,8 @@ export const siteEditValidationSchema = (t: any) =>
             .string({ required_error: t("site.mobile_required") })
             .trim()
             .min(8, { message: t("site.mobile_min") })
-            .max(16, { message: t("site.mobile_max") })
+            .max(20, { message: t("site.mobile_max") })
+            .refine(isSiteMobileNumberValid, { message: t("site.mobile_invalid") })
       ),
 
       address: z.preprocess(

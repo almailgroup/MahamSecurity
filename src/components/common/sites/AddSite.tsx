@@ -159,10 +159,24 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
         validateOnBlur: false,
         validateOnChange: false,
         validate: siteFieldValidator,
-        onSubmit: async (values) => {
+        onSubmit: async (values, { setFieldError: setSubmitFieldError, setFieldTouched: setSubmitFieldTouched, setFieldValue: setSubmitFieldValue }) => {
+            const name = String(values.name ?? "").trim();
+            const email = String(values.email ?? "").trim();
+            const address = String(values.address ?? "").trim();
+            const country = (getCountryName(values.countryId) || String(values.country ?? "")).trim();
+            if (!country) {
+                setSubmitFieldError("countryId", t("site.country_required"));
+                setSubmitFieldTouched("countryId", true, false);
+                setBtnLoading(false);
+                return;
+            }
+            setSubmitFieldValue("name", name, false);
+            setSubmitFieldValue("email", email, false);
+            setSubmitFieldValue("address", address, false);
+            setSubmitFieldValue("country", country, false);
             setBtnLoading(true);
             try {
-                await addSiteApi(values);
+                await addSiteApi({ ...values, name, email, address, country });
             } catch (error) {
                 setBtnLoading(false);
             }
@@ -183,7 +197,9 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
             onSuccess: async (data: any) => {
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
-                    handleApiError(data?.error, setFieldError);
+                    handleApiError(data?.error, (field, message) => {
+                        setFieldError(field === "country" ? "countryId" : field, message);
+                    });
                 } else {
                     toast.success(data.message);
                     router.push(`list`);
