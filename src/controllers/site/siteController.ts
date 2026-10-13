@@ -509,7 +509,7 @@ async function updateSiteStatus(req: Request, res: Response) {
         const newStatus = site.isActive === 1 ? 2 : 1;
 
         // If activating, check package limit
-        if (newStatus === 1) await checkPackageLimits(companyIdFromUser.toString(), UserType.SITE_SUPERVISOR);
+        if (newStatus === 1) await checkPackageLimits(companyIdFromUser.toString(), UserType.SITE_MANAGEMENT);
 
         // If trying to deactivate, check for existing schedules using helper function
         if (newStatus === 2) {

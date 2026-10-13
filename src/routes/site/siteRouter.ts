@@ -16,6 +16,7 @@ const siteRoutesArray: RouteProps[] = [
         validation: validation("siteValidator"),
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+            checkPackageLimitMiddleware(UserType.SITE_MANAGEMENT),
             checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["site_list", "site_add"] }),
         ],
     },
