@@ -570,6 +570,7 @@
     "sites": "साइटहरू",
     "site_management": "साइट व्यवस्थापन",
     "site_supervisor": "साइट सुपरभाइजर",
+    "select_site_supervisor": "साइट सुपरभाइजर खोज्नुहोस्...",
     "add_site_supervisor": "साइट सुपरभाइजर थप्नुहोस्",
     "site_supervisor_id": "साइट सुपरभाइजर आईडी",
     "enter_site_supervisor_id": "साइट सुपरभाइजर आईडी प्रविष्ट गर्नुहोस्",

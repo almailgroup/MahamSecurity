@@ -1,12 +1,12 @@
 "use client";
 
 import { FC, useMemo, useState } from "react";
-import moment from "moment";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { languages } from "@/i18n/settings";
 import { cn } from "@/lib/utils";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
-import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
+import { IncidentReportViewAttachments } from "@/components/common/incident-report/incidentReportDocuments";
 
 export type SendNotificationViewData = {
   _id?: string;
@@ -26,6 +26,7 @@ interface Props {
   close: () => void;
   data: SendNotificationViewData | null;
   t: (key: string, options?: Record<string, unknown>) => string;
+  timezone?: string;
 }
 
 const normalizeContents = (
@@ -37,6 +38,24 @@ const normalizeContents = (
   return {};
 };
 
+const imageDocumentsFromHtml = (html: string) => {
+  const urls = new Set<string>();
+  const srcPattern = /<img[^>]+src=["']([^"']+)["']/gi;
+  let match: RegExpExecArray | null;
+  while ((match = srcPattern.exec(html))) {
+    if (match[1]) urls.add(match[1]);
+  }
+  const plain = html.replace(/<[^>]+>/g, " ");
+  for (const url of plain.match(/https?:\/\/[^\s"'<>]+?\.(?:png|jpe?g|gif|webp)/gi) || []) {
+    urls.add(url);
+  }
+  return [...urls].map((url) => ({
+    fileUrl: url,
+    name: decodeURIComponent(url.split("/").pop()?.split("?")[0] || "image"),
+    fileType: "image/webp",
+  }));
+};
+
 const ViewRow = ({
   label,
   children,
@@ -44,13 +63,13 @@ const ViewRow = ({
   label: string;
   children: React.ReactNode;
 }) => (
-  <div className="flex min-w-0 gap-2">
-    <div className="text-sm font-medium w-1/2 shrink-0 pe-2 text-muted">{label}</div>
-    <div className="w-1/2 min-w-0 text-sm text-foreground break-words">{children}</div>
+  <div className="grid grid-cols-1 gap-1 sm:grid-cols-[10.5rem_minmax(0,1fr)] sm:gap-x-4 sm:items-start">
+    <div className="text-sm text-muted-foreground">{label}</div>
+    <div className="min-w-0 text-sm font-medium text-foreground break-words">{children}</div>
   </div>
 );
 
-const SendNotificationViewModal: FC<Props> = ({ open, close, data, t }) => {
+const SendNotificationViewModal: FC<Props> = ({ open, close, data, t, timezone }) => {
   const [activeLang, setActiveLang] = useState("en");
   useHeadlessDialogEscapeClose(open && !!data, close);
 
@@ -112,6 +131,7 @@ const SendNotificationViewModal: FC<Props> = ({ open, close, data, t }) => {
   const activeDescription =
     contents?.[activeLang]?.description ||
     (activeLang === "en" ? data.message || "-" : "-");
+  const imageDocuments = imageDocumentsFromHtml(activeDescription === "-" ? "" : activeDescription);
 
   return (
     <Dialog
@@ -120,40 +140,54 @@ const SendNotificationViewModal: FC<Props> = ({ open, close, data, t }) => {
         if (!v) close();
       }}
     >
-      <DialogContent>
+      <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>{t("send_notification.view_notification")}</DialogTitle>
         </DialogHeader>
 
         <div className="dialog-body">
-          <div className="space-y-4 px-6 py-4 min-w-0 overflow-hidden">
+          <div className="max-h-[min(70vh,40rem)] space-y-5 overflow-y-auto px-6 py-5">
+            <div className="space-y-3">
             <ViewRow label={t("announcement.source") || t("send_notification.send_to")}>{targetLabel}</ViewRow>
 
-            <ViewRow label={selectedLabel}>
-              <TableTruncatedCell value={selectedNames || undefined} fallback="-" />
-            </ViewRow>
+            <ViewRow label={selectedLabel}>{selectedNames || "-"}</ViewRow>
 
             <ViewRow label={t("send_notification.recipients")}>
-              <div className="space-y-1.5 min-w-0">
-                <div>
-                  {data.recipientCount
-                    ? `${data.recipientCount} ${t("send_notification.recipients_count_label")}`
-                    : "-"}
-                </div>
-                {recipientNames.length > 0 ? (
-                  <div className="max-h-28 overflow-y-auto rounded-md border border-border px-2 py-1.5 text-xs leading-5 custom-scrollbar">
-                    {recipientNames.join(", ")}
+              {recipientNames.length > 0 ? (
+                <div className="space-y-2">
+                  <div className="text-sm font-medium">
+                    {data.recipientCount
+                      ? `${data.recipientCount} ${t("send_notification.recipients_count_label")}`
+                      : recipientNames.length}
                   </div>
-                ) : null}
-              </div>
+                  <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto custom-scrollbar">
+                    {recipientNames.map((name) => (
+                      <span
+                        key={name}
+                        className="rounded-md border border-border bg-muted/40 px-2 py-1 text-xs font-normal leading-4"
+                      >
+                        {name}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ) : data.recipientCount ? (
+                `${data.recipientCount} ${t("send_notification.recipients_count_label")}`
+              ) : (
+                "-"
+              )}
             </ViewRow>
 
             <ViewRow label={t("send_notification.sent_at")}>
-              {data.createdAt ? moment(data.createdAt).format("DD MMM YYYY, hh:mm A") : "-"}
+              {data.createdAt
+                ? formatDateInTimezone(data.createdAt, timezone, "DD MMM YYYY, hh:mm A")
+                : "-"}
             </ViewRow>
 
-            <div className="space-y-3 pt-2 border-t border-border">
-              <div className="text-sm font-medium text-muted">
+            </div>
+
+            <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-4">
+              <div className="text-sm font-medium text-foreground">
                 {t("send_notification.content_by_language")}
               </div>
 
@@ -164,10 +198,10 @@ const SendNotificationViewModal: FC<Props> = ({ open, close, data, t }) => {
                     type="button"
                     onClick={() => setActiveLang(lang)}
                     className={cn(
-                      "text-xs uppercase tracking-wide px-2.5 py-1 rounded-md transition-colors",
+                      "rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wide transition-colors",
                       activeLang === lang
-                        ? "bg-muted text-foreground font-semibold"
-                        : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-background text-muted-foreground hover:text-foreground"
                     )}
                   >
                     {lang}
@@ -175,11 +209,30 @@ const SendNotificationViewModal: FC<Props> = ({ open, close, data, t }) => {
                 ))}
               </div>
 
-              <ViewRow label={t("send_notification.title")}>{activeTitle}</ViewRow>
+              <div className="space-y-1">
+                <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  {t("send_notification.title")}
+                </div>
+                <div className="text-sm font-medium text-foreground break-words">{activeTitle}</div>
+              </div>
 
-              <ViewRow label={t("send_notification.description")}>
-                <span className="whitespace-pre-wrap">{activeDescription}</span>
-              </ViewRow>
+              <div className="space-y-1">
+                <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  {t("send_notification.description")}
+                </div>
+                <div className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded-lg border border-border bg-background px-3 py-2.5 text-sm font-normal leading-6 break-words custom-scrollbar">
+                  {activeDescription}
+                </div>
+              </div>
+
+              {imageDocuments.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-sm font-bold text-foreground">
+                    {t("incident_report.documents_attachments") || t("send_notification.attachments")}
+                  </p>
+                  <IncidentReportViewAttachments documents={imageDocuments} t={t} inline />
+                </div>
+              )}
             </div>
           </div>
         </div>

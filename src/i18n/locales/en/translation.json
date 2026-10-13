@@ -570,6 +570,7 @@
     "sites": "Sites",
     "site_management": "Site Management",
     "site_supervisor": "Site Supervisor",
+    "select_site_supervisor": "Search site supervisor...",
     "add_site_supervisor": "Add Site Supervisor",
     "site_supervisor_id": "Site Supervisor Id",
     "enter_site_supervisor_id": "Enter Site Supervisor Id",

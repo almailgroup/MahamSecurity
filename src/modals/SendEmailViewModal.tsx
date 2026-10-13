@@ -1,16 +1,13 @@
 "use client";
 
 import { FC, useMemo, useState } from "react";
-import moment from "moment";
 import DOMPurify from "dompurify";
-import { ExternalLink, FileText } from "lucide-react";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { languages } from "@/i18n/settings";
 import { cn } from "@/lib/utils";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
-import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
-
-const IMAGE_BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL || "";
+import { IncidentReportViewAttachments } from "@/components/common/incident-report/incidentReportDocuments";
 
 export type SendEmailViewData = {
   _id?: string;
@@ -35,6 +32,7 @@ interface Props {
   close: () => void;
   data: SendEmailViewData | null;
   t: (key: string, options?: Record<string, unknown>) => string;
+  timezone?: string;
 }
 
 const normalizeContents = (
@@ -47,14 +45,6 @@ const normalizeContents = (
   return {};
 };
 
-const resolveAttachmentUrl = (path?: string) => {
-  const raw = String(path || "").trim();
-  if (!raw) return "";
-  if (/^https?:\/\//i.test(raw)) return raw;
-  if (!IMAGE_BASE_URL) return raw;
-  return `${IMAGE_BASE_URL.replace(/\/$/, "")}/${raw.replace(/^\//, "")}`;
-};
-
 const ViewRow = ({
   label,
   children,
@@ -62,13 +52,13 @@ const ViewRow = ({
   label: string;
   children: React.ReactNode;
 }) => (
-  <div className="flex min-w-0 gap-2">
-    <div className="text-sm font-medium w-1/2 shrink-0 pe-2 text-muted">{label}</div>
-    <div className="w-1/2 min-w-0 text-sm text-foreground break-words">{children}</div>
+  <div className="grid grid-cols-1 gap-1 sm:grid-cols-[10.5rem_minmax(0,1fr)] sm:gap-x-4 sm:items-start">
+    <div className="text-sm text-muted-foreground">{label}</div>
+    <div className="min-w-0 text-sm font-medium text-foreground break-words">{children}</div>
   </div>
 );
 
-const SendEmailViewModal: FC<Props> = ({ open, close, data, t }) => {
+const SendEmailViewModal: FC<Props> = ({ open, close, data, t, timezone }) => {
   const [activeLang, setActiveLang] = useState("en");
   useHeadlessDialogEscapeClose(open && !!data, close);
 
@@ -141,76 +131,76 @@ const SendEmailViewModal: FC<Props> = ({ open, close, data, t }) => {
         if (!v) close();
       }}
     >
-      <DialogContent>
+      <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>{t("send_email.view_email")}</DialogTitle>
         </DialogHeader>
 
         <div className="dialog-body">
-          <div className="space-y-4 px-6 py-4 min-w-0 overflow-hidden">
+          <div className="max-h-[min(70vh,40rem)] space-y-5 overflow-y-auto px-6 py-5">
+            <div className="space-y-3">
             <ViewRow label={t("announcement.source") || t("send_email.send_to")}>
               {targetLabel}
             </ViewRow>
 
-            <ViewRow label={selectedLabel}>
-              <TableTruncatedCell value={selectedNames || undefined} fallback="-" />
-            </ViewRow>
+            <ViewRow label={selectedLabel}>{selectedNames || "-"}</ViewRow>
 
             <ViewRow label={t("send_email.recipients")}>
-              <div className="space-y-1.5 min-w-0">
-                <div>
-                  {data.recipientCount
-                    ? `${data.recipientCount} ${t("send_email.recipients_count_label")}`
-                    : "-"}
-                </div>
-                {recipientNames.length > 0 ? (
-                  <div className="max-h-28 overflow-y-auto rounded-md border border-border px-2 py-1.5 text-xs leading-5 custom-scrollbar">
-                    {recipientNames.join(", ")}
+              {recipientNames.length > 0 ? (
+                <div className="space-y-2">
+                  <div className="text-sm font-medium">
+                    {data.recipientCount
+                      ? `${data.recipientCount} ${t("send_email.recipients_count_label")}`
+                      : recipientNames.length}
                   </div>
-                ) : null}
-              </div>
-            </ViewRow>
-
-            <ViewRow label={t("send_email.attachments")}>
-              {attachments.length > 0 ? (
-                <ul className="space-y-1.5">
-                  {attachments.map((att, idx) => {
-                    const url = resolveAttachmentUrl(att.path);
-                    const label = att.fileName || att.path || `Attachment ${idx + 1}`;
-                    if (!url) {
-                      return (
-                        <li key={`${label}-${idx}`} className="text-sm break-all">
-                          {label}
-                        </li>
-                      );
-                    }
-                    return (
-                      <li key={`${label}-${idx}`}>
-                        <button
-                          type="button"
-                          onClick={() => window.open(url, "_blank", "noopener,noreferrer")}
-                          className="inline-flex max-w-full items-center gap-1.5 text-sm text-foreground hover:underline text-start"
-                          title={t("send_email.view_attachment") || "View attachment"}
-                        >
-                          <FileText className="h-3.5 w-3.5 shrink-0" />
-                          <span className="truncate">{label}</span>
-                          <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-70" />
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
+                  <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto custom-scrollbar">
+                    {recipientNames.map((name) => (
+                      <span
+                        key={name}
+                        className="rounded-md border border-border bg-muted/40 px-2 py-1 text-xs font-normal leading-4"
+                      >
+                        {name}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ) : data.recipientCount ? (
+                `${data.recipientCount} ${t("send_email.recipients_count_label")}`
               ) : (
                 "-"
               )}
             </ViewRow>
 
+            {attachments.length > 0 ? (
+              <div className="space-y-2">
+                <p className="text-sm font-bold text-foreground">
+                  {t("incident_report.documents_attachments") || t("send_email.attachments")}
+                </p>
+                <IncidentReportViewAttachments
+                  documents={attachments.map((att) => ({
+                    fileUrl: att.path,
+                    path: att.path,
+                    name: att.fileName || att.path,
+                    fileType: att.mimeType,
+                  }))}
+                  t={t}
+                  inline
+                />
+              </div>
+            ) : (
+              <ViewRow label={t("send_email.attachments")}>-</ViewRow>
+            )}
+
             <ViewRow label={t("send_email.sent_at")}>
-              {data.createdAt ? moment(data.createdAt).format("DD MMM YYYY, hh:mm A") : "-"}
+              {data.createdAt
+                ? formatDateInTimezone(data.createdAt, timezone, "DD MMM YYYY, hh:mm A")
+                : "-"}
             </ViewRow>
 
-            <div className="space-y-3 pt-2 border-t border-border">
-              <div className="text-sm font-medium text-muted">
+            </div>
+
+            <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-4">
+              <div className="text-sm font-medium text-foreground">
                 {t("send_email.content_by_language")}
               </div>
 
@@ -221,10 +211,10 @@ const SendEmailViewModal: FC<Props> = ({ open, close, data, t }) => {
                     type="button"
                     onClick={() => setActiveLang(lang)}
                     className={cn(
-                      "text-xs uppercase tracking-wide px-2.5 py-1 rounded-md transition-colors",
+                      "rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wide transition-colors",
                       activeLang === lang
-                        ? "bg-muted text-foreground font-semibold"
-                        : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-background text-muted-foreground hover:text-foreground"
                     )}
                   >
                     {lang}
@@ -232,18 +222,26 @@ const SendEmailViewModal: FC<Props> = ({ open, close, data, t }) => {
                 ))}
               </div>
 
-              <ViewRow label={t("send_email.subject")}>{activeSubject}</ViewRow>
+              <div className="space-y-1">
+                <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  {t("send_email.subject")}
+                </div>
+                <div className="text-sm font-medium text-foreground break-words">{activeSubject}</div>
+              </div>
 
-              <ViewRow label={t("send_email.description")}>
+              <div className="space-y-1">
+                <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  {t("send_email.description")}
+                </div>
                 {sanitizedDescription ? (
                   <div
-                    className="prose prose-sm dark:prose-invert max-w-none break-words"
+                    className="max-h-48 overflow-y-auto rounded-lg border border-border bg-background px-3 py-2.5 text-sm font-normal leading-6 break-words custom-scrollbar [&_p]:my-1"
                     dangerouslySetInnerHTML={{ __html: sanitizedDescription }}
                   />
                 ) : (
-                  "-"
+                  <div className="text-sm text-muted-foreground">-</div>
                 )}
-              </ViewRow>
+              </div>
             </div>
           </div>
         </div>

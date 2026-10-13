@@ -570,6 +570,7 @@
     "sites": "المواقع",
     "site_management": "إدارة المواقع",
     "site_supervisor": "مشرف الموقع",
+    "select_site_supervisor": "ابحث عن مشرف الموقع...",
     "add_site_supervisor": "إضافة مشرف موقع",
     "site_supervisor_id": "معرف مشرف الموقع",
     "enter_site_supervisor_id": "أدخل معرف مشرف الموقع",

@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { EyeIcon, Plus } from "lucide-react";
-import moment from "moment";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -191,7 +190,7 @@ const SendEmailList = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         header: t("send_email.sent_at"),
         cell: ({ row }) =>
           row.original.createdAt
-            ? moment(row.original.createdAt).format("DD MMM YYYY, hh:mm A")
+            ? formatDateInTimezone(row.original.createdAt, companyTimezone, "DD MMM YYYY, hh:mm A")
             : "-",
       },
       {
@@ -324,6 +323,7 @@ const SendEmailList = ({ t, lng }: { t: (key: string) => string; lng: string }) 
           }}
           data={viewData}
           t={t}
+          timezone={companyTimezone}
         />
       )}
     </>
