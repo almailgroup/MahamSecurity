@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { useState, useMemo, useRef, useCallback } from "react";
+import { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery } from "react-query";
@@ -12,6 +12,7 @@ import { handleApiError } from "@/lib/validation";
 import { citiesList, countriesList, stateList } from "@/actions/authAction";
 import { addSite } from "@/actions/siteAction";
 import { InputIcon } from "@/components/ui/input-icon";
+import { Textarea } from "@/components/ui/textarea";
 import { InputPassWord } from "@/components/ui/input-password";
 import PhoneInput from "@/components/ui/phone-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -447,9 +448,12 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
         [setFieldError, setErrors]
     );
 
+    const skipAutoLocationRef = useRef(false);
+
     const handleCoordinateChange = useCallback(
         (fieldName: "latitude" | "longitude", isValid: (value: string) => boolean) =>
             (event: React.ChangeEvent<HTMLInputElement>) => {
+                skipAutoLocationRef.current = true;
                 const value = event.target.value;
                 setFieldValue(fieldName, value, false);
                 setFieldTouched(fieldName, true, false);
@@ -486,12 +490,32 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
 
     const handleMapPositionChange = useCallback(
         (lat: number, lng: number) => {
+            skipAutoLocationRef.current = true;
             setFieldValue("latitude", lat.toFixed(6), false);
             setFieldValue("longitude", lng.toFixed(6), false);
             clearCoordinateFieldErrors(["latitude", "longitude"]);
         },
         [setFieldValue, clearCoordinateFieldErrors]
     );
+
+    const handleMapPositionChangeRef = useRef(handleMapPositionChange);
+    handleMapPositionChangeRef.current = handleMapPositionChange;
+
+    useEffect(() => {
+        if (typeof navigator === "undefined" || !navigator.geolocation) return;
+        let cancelled = false;
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                if (cancelled || skipAutoLocationRef.current) return;
+                handleMapPositionChangeRef.current(position.coords.latitude, position.coords.longitude);
+            },
+            () => {},
+            { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+        );
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
     const validateSiteField = useCallback(
         async (fieldName: string, fieldValue: unknown) => {
@@ -614,6 +638,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                         id="name"
                                         type="text"
                                         placeholder={t("site.enter_site_name") || "Enter name"}
+                                        maxLength={50}
                                         {...getSiteTextFieldProps("name")}
                                         onKeyDown={(e) => {
                                             const allowedRegex = /^[a-zA-Z0-9 ]$/;
@@ -624,6 +649,18 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                             ) {
                                                 e.preventDefault();
                                             }
+                                        }}
+                                        onPaste={(event) => {
+                                            const pasted = event.clipboardData.getData("text");
+                                            if (/^[a-zA-Z0-9 ]*$/.test(pasted)) return;
+                                            event.preventDefault();
+                                            const input = event.currentTarget;
+                                            const cleanedPaste = pasted.replace(/[^a-zA-Z0-9 ]/g, "");
+                                            const start = input.selectionStart ?? input.value.length;
+                                            const end = input.selectionEnd ?? input.value.length;
+                                            const next = `${input.value.slice(0, start)}${cleanedPaste}${input.value.slice(end)}`.slice(0, 50);
+                                            setFieldValue("name", next, false);
+                                            setFieldTouched("name", true, false);
                                         }}
                                     />
                                     <ErrorMessage name="name" component="p" className="text-red-600 text-md mt-1" />
@@ -704,30 +741,6 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                         />
                                         <ErrorMessage name="password" component="p" className="text-red-600 text-md mt-1" />
                                     </div> */}
-
-                                {/* Location */}
-                                <div data-guard-field="address">
-                                    <label className="block text-md font-medium mb-2">
-                                        {t("site.address")}
-                                        <span className="text-red-600">*</span>
-                                    </label>
-                                    <div className="relative">
-                                        <InputIcon
-                                            id="address"
-                                            type="text"
-                                            placeholder={t("site.enter_address")}
-                                            {...getSiteTextFieldProps("address")}
-                                        // disabled={locationFiledDisable}
-                                        />
-                                        {/* <span className="absolute top-1/2 right-4 -translate-y-1/2">
-                                                <LocateFixed
-                                                    className="w-6 h-6 text-primary cursor-pointer"
-                                                    onClick={handleFindLocation}
-                                                />
-                                            </span> */}
-                                    </div>
-                                    <ErrorMessage name="address" component="p" className="text-red-600 text-md mt-1" />
-                                </div>
 
                                 {/* Country */}
                                 <div data-guard-field="countryId">
@@ -873,64 +886,75 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                     <ErrorMessage name="cityId" component="p" className="text-red-600 text-md mt-1" />
                                 </div>
 
-                                <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-5">
-                                    <div className="space-y-5">
-                                        <div data-guard-field="latitude">
-                                            <label htmlFor="latitude" className="block text-md font-medium mb-2">
-                                                {t("site.latitude")}
-                                                <span className="text-red-600">*</span>
-                                            </label>
-                                            <InputIcon
-                                                id="latitude"
-                                                name="latitude"
-                                                type="text"
-                                                inputMode="decimal"
-                                                placeholder={t("site.enter_latitude")}
-                                                value={values.latitude}
-                                                onChange={handleCoordinateChange("latitude", isValidLatitudeValue)}
-                                                onBlur={handleCoordinateBlur("latitude")}
-                                            />
-                                            <ErrorMessage name="latitude" component="p" className="text-red-600 text-md mt-1" />
-                                        </div>
-                                        <div data-guard-field="allowedRadius">
-                                            <label htmlFor="allowedRadius" className="block text-md font-medium mb-2">
-                                                {t("site.allowed_radius")}
-                                                <span className="text-red-600">*</span>
-                                            </label>
-                                            <InputIcon
-                                                id="allowedRadius"
-                                                type="text"
-                                                inputMode="decimal"
-                                                placeholder={t("site.enter_allowed_radius")}
-                                                {...getSiteTextFieldProps("allowedRadius")}
-                                                onChange={(e) => {
-                                                    const sanitized = sanitizeKmRadiusInput(e.target.value);
-                                                    setFieldValue("allowedRadius", sanitized, false);
-                                                    setFieldTouched("allowedRadius", true, false);
-                                                    void validateSiteField("allowedRadius", sanitized);
-                                                }}
-                                            />
-                                            <p className="text-muted-foreground text-sm mt-1">{t("site.allowed_radius_hint")}</p>
-                                            <ErrorMessage name="allowedRadius" component="p" className="text-red-600 text-md mt-1" />
-                                        </div>
-                                    </div>
-                                    <div data-guard-field="longitude">
-                                        <label htmlFor="longitude" className="block text-md font-medium mb-2">
-                                            {t("site.longitude")}
-                                            <span className="text-red-600">*</span>
-                                        </label>
-                                        <InputIcon
-                                            id="longitude"
-                                            name="longitude"
-                                            type="text"
-                                            inputMode="decimal"
-                                            placeholder={t("site.enter_longitude")}
-                                            value={values.longitude}
-                                            onChange={handleCoordinateChange("longitude", isValidLongitudeValue)}
-                                            onBlur={handleCoordinateBlur("longitude")}
-                                        />
-                                        <ErrorMessage name="longitude" component="p" className="text-red-600 text-md mt-1" />
-                                    </div>
+                                <div data-guard-field="allowedRadius">
+                                    <label htmlFor="allowedRadius" className="block text-md font-medium mb-2">
+                                        {t("site.allowed_radius")}
+                                        <span className="text-red-600">*</span>
+                                    </label>
+                                    <InputIcon
+                                        id="allowedRadius"
+                                        type="text"
+                                        inputMode="decimal"
+                                        placeholder={t("site.enter_allowed_radius")}
+                                        {...getSiteTextFieldProps("allowedRadius")}
+                                        onChange={(e) => {
+                                            const sanitized = sanitizeKmRadiusInput(e.target.value);
+                                            setFieldValue("allowedRadius", sanitized, false);
+                                            setFieldTouched("allowedRadius", true, false);
+                                            void validateSiteField("allowedRadius", sanitized);
+                                        }}
+                                    />
+                                    <p className="text-muted-foreground text-sm mt-1">{t("site.allowed_radius_hint")}</p>
+                                    <ErrorMessage name="allowedRadius" component="p" className="text-red-600 text-md mt-1" />
+                                </div>
+                                <div data-guard-field="latitude">
+                                    <label htmlFor="latitude" className="block text-md font-medium mb-2">
+                                        {t("site.latitude")}
+                                        <span className="text-red-600">*</span>
+                                    </label>
+                                    <InputIcon
+                                        id="latitude"
+                                        name="latitude"
+                                        type="text"
+                                        inputMode="decimal"
+                                        placeholder={t("site.enter_latitude")}
+                                        value={values.latitude}
+                                        onChange={handleCoordinateChange("latitude", isValidLatitudeValue)}
+                                        onBlur={handleCoordinateBlur("latitude")}
+                                    />
+                                    <ErrorMessage name="latitude" component="p" className="text-red-600 text-md mt-1" />
+                                </div>
+                                <div data-guard-field="longitude">
+                                    <label htmlFor="longitude" className="block text-md font-medium mb-2">
+                                        {t("site.longitude")}
+                                        <span className="text-red-600">*</span>
+                                    </label>
+                                    <InputIcon
+                                        id="longitude"
+                                        name="longitude"
+                                        type="text"
+                                        inputMode="decimal"
+                                        placeholder={t("site.enter_longitude")}
+                                        value={values.longitude}
+                                        onChange={handleCoordinateChange("longitude", isValidLongitudeValue)}
+                                        onBlur={handleCoordinateBlur("longitude")}
+                                    />
+                                    <ErrorMessage name="longitude" component="p" className="text-red-600 text-md mt-1" />
+                                </div>
+
+                                <div className="md:col-span-2" data-guard-field="address">
+                                    <label className="block text-md font-medium mb-2">
+                                        {t("site.address")}
+                                        <span className="text-red-600">*</span>
+                                    </label>
+                                    <Textarea
+                                        id="address"
+                                        rows={4}
+                                        placeholder={t("site.enter_address")}
+                                        className="min-h-[100px] px-4 py-2 text-base text-secondary dark:text-white/80"
+                                        {...getSiteTextFieldProps("address")}
+                                    />
+                                    <ErrorMessage name="address" component="p" className="text-red-600 text-md mt-1" />
                                 </div>
 
                                 <div className="md:col-span-2">

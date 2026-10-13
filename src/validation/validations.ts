@@ -732,7 +732,7 @@ export const addGuardValidationSchema = (t: any) =>
             .optional()
       ),
 
-      siteId: z.preprocess(
+      siteManagementId: z.preprocess(
          preprocessEmptyValue,
          z.string({ required_error: t("scheduling.site_required") })
       ),
@@ -1171,7 +1171,7 @@ export const updateGuardValidationSchema = (t: any) =>
             .optional()
       ),
 
-      siteId: z.preprocess(
+      siteManagementId: z.preprocess(
          preprocessEmptyValue,
          z.string({ required_error: t("scheduling.site_required") })
       ),
@@ -1393,7 +1393,10 @@ export const siteValidationSchema = (t: any) =>
             .string({ required_error: t("site.name_required") })
             .trim()
             .min(2, { message: t("site.name_min") })
-            .max(100, { message: t("site.name_max") })
+            .max(50, { message: t("site.name_max") })
+            .regex(/^[a-zA-Z0-9\s]+$/, {
+               message: t("site.site_name_no_special_chars"),
+            })
             .refine((value) => /[a-zA-Z]/.test(value), {
                message: t("site.site_must_include_letter"),
             })
@@ -1500,7 +1503,7 @@ export const siteEditValidationSchema = (t: any) =>
             .string({ required_error: t("site.name_required") })
             .trim()
             .min(2, { message: t("site.name_min") })
-            .max(100, { message: t("site.name_max") })
+            .max(50, { message: t("site.name_max") })
             .regex(/^[a-zA-Z0-9\s]+$/, {
                message: t("site.site_name_no_special_chars"),
             })
@@ -1764,7 +1767,7 @@ export const schedulingValidationSchema = (t: any, companyTimezone?: string) =>
          .string()
          .trim()
          .min(1, { message: t("scheduling.guard_required") }),
-      siteId: z.preprocess(
+      siteManagementId: z.preprocess(
          preprocessEmptyValue,
          z.string({ required_error: t("scheduling.site_required") })
       ),

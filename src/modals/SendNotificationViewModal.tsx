@@ -128,9 +128,8 @@ const SendNotificationViewModal: FC<Props> = ({ open, close, data, t, timezone }
     .filter(Boolean);
 
   const activeTitle = contents?.[activeLang]?.title || "-";
-  const activeDescription =
-    contents?.[activeLang]?.description ||
-    (activeLang === "en" ? data.message || "-" : "-");
+  const englishMessage = activeLang === "en" ? data.message || "-" : "-";
+  const activeDescription = contents?.[activeLang]?.description || englishMessage;
   const imageDocuments = imageDocumentsFromHtml(activeDescription === "-" ? "" : activeDescription);
 
   return (

@@ -13,6 +13,7 @@ import { createZodValidator, handleApiError } from "@/lib/validation";
 import { citiesList, countriesList, stateList } from "@/actions/authAction";
 import { editSite, getOneSite } from "@/actions/siteAction";
 import { InputIcon } from "@/components/ui/input-icon";
+import { Textarea } from "@/components/ui/textarea";
 import PhoneInput from "@/components/ui/phone-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { siteEditValidationSchema } from "@/validation/validations";
@@ -75,6 +76,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
     const [submitAttempted, setSubmitAttempted] = useState(false);
     const formRef = useRef<HTMLFormElement>(null);
     const mobileFieldFocusedRef = useRef(false);
+    const skipAutoLocationRef = useRef(false);
 
     useEffect(() => {
         if (!siteId) {
@@ -375,7 +377,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                 setFieldValue("cityId", siteData.cityId);
             }
 
-            if (site.location?.coordinates?.length >= 2) {
+            if (!skipAutoLocationRef.current && site.location?.coordinates?.length >= 2) {
                 const lng = site.location.coordinates[0];
                 const lat = site.location.coordinates[1];
                 if (Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0)) {
@@ -397,6 +399,25 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
             setIsDataLoaded(true);
         }
     }, [siteData]);
+
+    useEffect(() => {
+        if (!isDataLoaded) return;
+        if (typeof navigator === "undefined" || !navigator.geolocation) return;
+        let cancelled = false;
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                if (cancelled || skipAutoLocationRef.current) return;
+                skipAutoLocationRef.current = true;
+                setFieldValue("latitude", position.coords.latitude.toFixed(6), false);
+                setFieldValue("longitude", position.coords.longitude.toFixed(6), false);
+            },
+            () => {},
+            { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+        );
+        return () => {
+            cancelled = true;
+        };
+    }, [isDataLoaded, setFieldValue]);
 
     // Separate effect for setting state when statesData loads
     // useEffect(() => {
@@ -569,6 +590,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                                 id="name"
                                                 type="text"
                                                 placeholder={t("site.enter_site_name") || "Enter name"}
+                                                maxLength={50}
                                                 {...getSiteTextFieldProps("name")}
                                                 onKeyDown={(e) => {
                                                     const allowedRegex = /^[a-zA-Z0-9 ]$/;
@@ -579,6 +601,18 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                                     ) {
                                                         e.preventDefault();
                                                     }
+                                                }}
+                                                onPaste={(event) => {
+                                                    const pasted = event.clipboardData.getData("text");
+                                                    if (/^[a-zA-Z0-9 ]*$/.test(pasted)) return;
+                                                    event.preventDefault();
+                                                    const input = event.currentTarget;
+                                                    const cleanedPaste = pasted.replace(/[^a-zA-Z0-9 ]/g, "");
+                                                    const start = input.selectionStart ?? input.value.length;
+                                                    const end = input.selectionEnd ?? input.value.length;
+                                                    const next = `${input.value.slice(0, start)}${cleanedPaste}${input.value.slice(end)}`.slice(0, 50);
+                                                    setFieldValue("name", next, false);
+                                                    setFieldTouched("name", true, false);
                                                 }}
                                             />
                                             <ErrorMessage name="name" component="p" className="text-red-600 text-md mt-1" />
@@ -620,30 +654,6 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                                 }}
                                             />
                                             <ErrorMessage name="mobile" component="p" className="text-red-600 text-md mt-1" />
-                                        </div>
-
-                                        {/* Location */}
-                                        <div data-guard-field="address">
-                                            <label className="block text-md font-medium mb-2">
-                                                {t("site.location")}
-                                                <span className="text-red-600">*</span>
-                                            </label>
-                                            <div className="relative">
-                                                <InputIcon
-                                                    id="address"
-                                                    type="text"
-                                                    placeholder={t("site.enter_location")}
-                                                    {...getSiteTextFieldProps("address")}
-                                                // disabled={locationFiledDisable}
-                                                />
-                                                {/* <span className="absolute top-1/2 right-4 -translate-y-1/2">
-                                                    <LocateFixed
-                                                        className="w-6 h-6 text-primary cursor-pointer"
-                                                        onClick={handleFindLocation}
-                                                    />
-                                                </span> */}
-                                            </div>
-                                            <ErrorMessage name="address" component="p" className="text-red-600 text-md mt-1" />
                                         </div>
 
                                         {/* Country */}
@@ -781,56 +791,67 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                             <ErrorMessage name="cityId" component="p" className="text-red-600 text-md mt-1" />
                                         </div>
 
-                                        <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-5">
-                                            <div className="space-y-5">
-                                                <div data-guard-field="latitude">
-                                                    <label htmlFor="latitude" className="block text-md font-medium mb-2">
-                                                        {t("site.latitude")}
-                                                    </label>
-                                                    <InputIcon
-                                                        id="latitude"
-                                                        type="text"
-                                                        inputMode="decimal"
-                                                        placeholder={t("site.enter_latitude")}
-                                                        {...getSiteTextFieldProps("latitude")}
-                                                    />
-                                                    <ErrorMessage name="latitude" component="p" className="text-red-600 text-md mt-1" />
-                                                </div>
-                                                <div data-guard-field="allowedRadius">
-                                                    <label htmlFor="allowedRadius" className="block text-md font-medium mb-2">
-                                                        {t("site.allowed_radius")}
-                                                        <span className="text-red-600">*</span>
-                                                    </label>
-                                                    <InputIcon
-                                                        id="allowedRadius"
-                                                        type="text"
-                                                        inputMode="decimal"
-                                                        placeholder={t("site.enter_allowed_radius")}
-                                                        {...getSiteTextFieldProps("allowedRadius")}
-                                                        onChange={(e) => {
-                                                            handleSiteFieldValueChange(
-                                                                "allowedRadius",
-                                                                sanitizeKmRadiusInput(e.target.value)
-                                                            );
-                                                        }}
-                                                    />
-                                                    <p className="text-muted-foreground text-sm mt-1">{t("site.allowed_radius_hint")}</p>
-                                                    <ErrorMessage name="allowedRadius" component="p" className="text-red-600 text-md mt-1" />
-                                                </div>
-                                            </div>
-                                            <div data-guard-field="longitude">
-                                                <label htmlFor="longitude" className="block text-md font-medium mb-2">
-                                                    {t("site.longitude")}
-                                                </label>
-                                                <InputIcon
-                                                    id="longitude"
-                                                    type="text"
-                                                    inputMode="decimal"
-                                                    placeholder={t("site.enter_longitude")}
-                                                    {...getSiteTextFieldProps("longitude")}
-                                                />
-                                                <ErrorMessage name="longitude" component="p" className="text-red-600 text-md mt-1" />
-                                            </div>
+                                        <div data-guard-field="latitude">
+                                            <label htmlFor="latitude" className="block text-md font-medium mb-2">
+                                                {t("site.latitude")}
+                                            </label>
+                                            <InputIcon
+                                                id="latitude"
+                                                type="text"
+                                                inputMode="decimal"
+                                                placeholder={t("site.enter_latitude")}
+                                                {...getSiteTextFieldProps("latitude")}
+                                            />
+                                            <ErrorMessage name="latitude" component="p" className="text-red-600 text-md mt-1" />
+                                        </div>
+                                        <div data-guard-field="longitude">
+                                            <label htmlFor="longitude" className="block text-md font-medium mb-2">
+                                                {t("site.longitude")}
+                                            </label>
+                                            <InputIcon
+                                                id="longitude"
+                                                type="text"
+                                                inputMode="decimal"
+                                                placeholder={t("site.enter_longitude")}
+                                                {...getSiteTextFieldProps("longitude")}
+                                            />
+                                            <ErrorMessage name="longitude" component="p" className="text-red-600 text-md mt-1" />
+                                        </div>
+                                        <div data-guard-field="allowedRadius">
+                                            <label htmlFor="allowedRadius" className="block text-md font-medium mb-2">
+                                                {t("site.allowed_radius")}
+                                                <span className="text-red-600">*</span>
+                                            </label>
+                                            <InputIcon
+                                                id="allowedRadius"
+                                                type="text"
+                                                inputMode="decimal"
+                                                placeholder={t("site.enter_allowed_radius")}
+                                                {...getSiteTextFieldProps("allowedRadius")}
+                                                onChange={(e) => {
+                                                    handleSiteFieldValueChange(
+                                                        "allowedRadius",
+                                                        sanitizeKmRadiusInput(e.target.value)
+                                                    );
+                                                }}
+                                            />
+                                            <p className="text-muted-foreground text-sm mt-1">{t("site.allowed_radius_hint")}</p>
+                                            <ErrorMessage name="allowedRadius" component="p" className="text-red-600 text-md mt-1" />
+                                        </div>
+
+                                        <div data-guard-field="address">
+                                            <label className="block text-md font-medium mb-2">
+                                                {t("site.address")}
+                                                <span className="text-red-600">*</span>
+                                            </label>
+                                            <Textarea
+                                                id="address"
+                                                rows={3}
+                                                placeholder={t("site.enter_address")}
+                                                className="min-h-[88px] px-4 py-2 text-base text-secondary dark:text-white/80"
+                                                {...getSiteTextFieldProps("address")}
+                                            />
+                                            <ErrorMessage name="address" component="p" className="text-red-600 text-md mt-1" />
                                         </div>
 
                                         <div className="md:col-span-2">
@@ -838,6 +859,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                                 latitude={values.latitude || "22.307158"}
                                                 longitude={values.longitude || "73.181221"}
                                                 onPositionChange={(lat, lng) => {
+                                                    skipAutoLocationRef.current = true;
                                                     setFieldValue("latitude", lat.toFixed(6));
                                                     setFieldValue("longitude", lng.toFixed(6));
                                                 }}
