@@ -29,9 +29,10 @@ export async function listPublicCms(type: number, lng: string) {
     }
 }
 
-export async function listCms(type: number, lang: string) {
+export async function listCms(type: number, lang?: string) {
     try {
-        const response = await createAxiosPrivate().get(`${ADMIN_API_URL.listCms}?type=${type}&lang=${lang}`);
+        const langQuery = lang ? `&lang=${lang}` : "";
+        const response = await createAxiosPrivate().get(`${ADMIN_API_URL.listCms}?type=${type}${langQuery}`);
 
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
@@ -47,9 +48,13 @@ export async function listCms(type: number, lang: string) {
 }
 
 interface addUpdateCMSPayload {
-    id?: string;
-    description: string;
     type: number;
+    descriptions: {
+        en: string;
+        ar: string;
+        hi: string;
+        ur: string;
+    };
 }
 
 export async function addUpdateCms(payload: addUpdateCMSPayload) {

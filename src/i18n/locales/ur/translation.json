@@ -2884,7 +2884,16 @@
     "something_went_wrong": "کچھ غلط ہو گیا! براہ کرم دوبارہ کوشش کریں۔",
     "terms_condition_updated_successfully": "شرائط و ضوابط کامیابی کے ساتھ اپ ڈیٹ ہو گئے۔",
     "end_user_license_updated_successfully": "اختتامی صارف کا لائسنس کامیابی کے ساتھ اپ ڈیٹ ہو گیا۔",
-    "description_required": "تفصیل درکار ہے۔"
+    "description_required": "تفصیل درکار ہے۔",
+    "description_required_en": "تفصیل (انگریزی) ضروری ہے",
+    "description_required_ar": "تفصیل (عربی) ضروری ہے",
+    "description_required_hi": "تفصیل (ہندی) ضروری ہے",
+    "description_required_ur": "تفصیل (اردو) ضروری ہے",
+    "description_max_en": "تفصیل (انگریزی) 5000 حروف سے زیادہ نہیں ہونی چاہیے۔",
+    "description_max_ar": "تفصیل (عربی) 5000 حروف سے زیادہ نہیں ہونی چاہیے۔",
+    "description_max_hi": "تفصیل (ہندی) 5000 حروف سے زیادہ نہیں ہونی چاہیے۔",
+    "description_max_ur": "تفصیل (اردو) 5000 حروف سے زیادہ نہیں ہونی چاہیے۔",
+    "all_languages_required": "تمام زبانوں کے لیے تفصیل درکار ہے۔"
   },
   "send_notification": {
     "send_notification": "اطلاع بھیجیں",

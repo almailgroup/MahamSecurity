@@ -2955,7 +2955,16 @@
     "something_went_wrong": "कुछ गलत हो गया! कृपया पुन: प्रयास करें।",
     "terms_condition_updated_successfully": "नियम एवं शर्तें सफलतापूर्वक अपडेट की गईं।",
     "end_user_license_updated_successfully": "अंतिम उपयोगकर्ता लाइसेंस सफलतापूर्वक अद्यतन किया गया।",
-    "description_required": "विवरण आवश्यक है।"
+    "description_required": "विवरण आवश्यक है।",
+    "description_required_en": "विवरण (अंग्रेजी) आवश्यक है",
+    "description_required_ar": "विवरण (अरबी) आवश्यक है",
+    "description_required_hi": "विवरण (हिंदी) आवश्यक है",
+    "description_required_ur": "विवरण (उर्दू) आवश्यक है",
+    "description_max_en": "विवरण (अंग्रेजी) 5000 अक्षरों से अधिक नहीं होना चाहिए.",
+    "description_max_ar": "विवरण (अरबी) 5000 अक्षरों से अधिक नहीं होना चाहिए.",
+    "description_max_hi": "विवरण (हिंदी) 5000 अक्षरों से अधिक नहीं होना चाहिए.",
+    "description_max_ur": "विवरण (उर्दू) 5000 अक्षरों से अधिक नहीं होना चाहिए.",
+    "all_languages_required": "सभी भाषाओं के लिए विवरण आवश्यक है।"
   },
   "send_notification": {
     "send_notification": "सूचना भेजें",
