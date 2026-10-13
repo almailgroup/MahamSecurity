@@ -2,7 +2,6 @@ import { Types } from "mongoose";
 import { LeaveApprovalStatus, LeaveStatus, UserType } from "../enum";
 import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
-import { getSiteSupervisorAssignedSiteIds } from "./siteSupervisorHelper";
 
 export const CLEARED_SITE_FILTER_VALUES = new Set(["", "all", "null", "undefined", "none"]);
 
@@ -37,10 +36,9 @@ export const getGuardUserIdsAssignedToSites = async (
 };
 
 /**
- * Company leave list filter `siteId` is a Site Supervisor user id.
- * Resolve to that supervisor's assigned Site Management site ids.
+ * Company leave list filter `siteId` is a Site Management user id.
  */
-export const resolveLeaveListSupervisorSiteFilterIds = async (
+export const resolveLeaveListSiteManagementFilterIds = async (
   siteIdParam: string | undefined,
   companyId: Types.ObjectId | string,
   userType: number
@@ -58,27 +56,30 @@ export const resolveLeaveListSupervisorSiteFilterIds = async (
     return [];
   }
 
-  const supervisorUser = await User.findOne({
+  const siteManagementUser = await User.findOne({
     _id: new Types.ObjectId(trimmed),
-    userType: UserType.SITE_SUPERVISOR,
+    userType: UserType.SITE_MANAGEMENT,
     companyId: new Types.ObjectId(String(companyId)),
     isDeleted: 0,
   })
     .select("_id")
     .lean();
 
-  if (!supervisorUser) return [];
+  if (!siteManagementUser) return [];
 
-  return getSiteSupervisorAssignedSiteIds(supervisorUser._id, companyId);
+  return [new Types.ObjectId(String(siteManagementUser._id))];
 };
 
-/** @deprecated Use resolveLeaveListSupervisorSiteFilterIds */
+/** @deprecated Use resolveLeaveListSiteManagementFilterIds */
+export const resolveLeaveListSupervisorSiteFilterIds = resolveLeaveListSiteManagementFilterIds;
+
+/** @deprecated Use resolveLeaveListSiteManagementFilterIds */
 export const resolveLeaveListSiteFilterObjectId = async (
   siteIdParam: string | undefined,
   companyId: Types.ObjectId | string,
   userType: number
 ): Promise<Types.ObjectId | null> => {
-  const ids = await resolveLeaveListSupervisorSiteFilterIds(siteIdParam, companyId, userType);
+  const ids = await resolveLeaveListSiteManagementFilterIds(siteIdParam, companyId, userType);
   return ids[0] ?? null;
 };
 

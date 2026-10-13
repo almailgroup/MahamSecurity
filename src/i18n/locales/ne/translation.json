@@ -1138,6 +1138,7 @@
     "Leave_rejected": "बिदा अस्वीकृत भयो।",
     "Leave_site_approved": "साइट स्तरमा बिदा स्वीकृत। कम्पनी स्वीकृतिको पर्खाइमा।",
     "Leave_site_rejected": "साइट स्तरमा बिदा अस्वीकृत।",
+    "Site_approval_already_acted": "साइटले यो बिदा अनुरोधमा पहिले नै कारबाही गरिसकेको छ।",
     "Leave_already_processed": "बिदाको अनुरोध अघि नै प्रक्रिया भइसकेको छ।",
     "Leave_updated": "बिदा अद्यावधिक गरियो।",
     "Leave_already_approved": "बिदा अघि नै स्वीकृत भइसकेको छ।",

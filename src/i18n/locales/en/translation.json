@@ -1138,6 +1138,7 @@
     "Leave_rejected": "Leave rejected successfully.",
     "Leave_site_approved": "Leave approved at site level. Pending company approval.",
     "Leave_site_rejected": "Leave rejected at site level. Company may still take final action.",
+    "Site_approval_already_acted": "Site has already taken action on this leave request.",
     "Leave_already_processed": "Leave request has already been processed.",
     "Leave_updated": "Leave updated successfully.",
     "Leave_already_approved": "Leave has already been approved.",

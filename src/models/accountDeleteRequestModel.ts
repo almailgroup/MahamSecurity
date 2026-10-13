@@ -8,10 +8,12 @@ export interface AccountDeleteRequestDoc {
     siteManagementId?: mongoose.Types.ObjectId | null;
     accountDeleteReason: string | null;
     companyStatus: number;
+    companyActionBy?: mongoose.Types.ObjectId | null;
     companyRejectReason?: string | null;
 
     /** Site Supervisor action status */
     siteStatus: number;
+    siteActionBy?: mongoose.Types.ObjectId | null;
     siteRejectReason?: string | null;
 
     status: number;
@@ -47,6 +49,11 @@ const accountDeleteRequestSchema = new Schema<AccountDeleteRequestDoc>(
             enum: AccountDeleteRequestStatus,
             default: AccountDeleteRequestStatus.PENDING,
         },
+        companyActionBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            default: null,
+        },
         companyRejectReason: {
             type: String,
             default: null,
@@ -56,6 +63,11 @@ const accountDeleteRequestSchema = new Schema<AccountDeleteRequestDoc>(
             type: Number,
             enum: AccountDeleteRequestStatus,
             default: AccountDeleteRequestStatus.PENDING,
+        },
+        siteActionBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            default: null,
         },
         siteRejectReason: {
             type: String,

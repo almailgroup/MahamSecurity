@@ -561,6 +561,8 @@ export const getProfileUpdateRequests = async (req: Request, res: Response) => {
             ProfileUpdateRequestDoc & {
                 guardId?: { _id?: Types.ObjectId; name?: string } | Types.ObjectId;
                 siteManagementId?: { _id?: Types.ObjectId; name?: string } | Types.ObjectId;
+                siteActionBy?: { _id?: Types.ObjectId; name?: string; userType?: number } | Types.ObjectId;
+                companyApprovedBy?: { _id?: Types.ObjectId; name?: string; userType?: number } | Types.ObjectId;
             }
         > = await ProfileUpdateRequest.find(match)
             .select(
@@ -574,6 +576,14 @@ export const getProfileUpdateRequests = async (req: Request, res: Response) => {
             .populate({
                 path: "siteManagementId",
                 select: "name",
+            })
+            .populate({
+                path: "siteActionBy",
+                select: "name userType",
+            })
+            .populate({
+                path: "companyApprovedBy",
+                select: "name userType",
             })
             .sort({ createdAt: -1 })
             .skip(skip)
@@ -614,6 +624,14 @@ export const getProfileUpdateRequestById = async (req: Request, res: Response) =
             .populate({
                 path: "siteManagementId",
                 select: "name",
+            })
+            .populate({
+                path: "siteActionBy",
+                select: "name userType",
+            })
+            .populate({
+                path: "companyApprovedBy",
+                select: "name userType",
             })
             .lean();
 
@@ -788,6 +806,7 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
 
             if (action === ProfileUpdateStatus.APPROVED) {
                 request.siteStatus = ProfileUpdateStatus.APPROVED;
+                request.siteActionBy = new mongoose.Types.ObjectId(userId) as any;
                 request.siteActionedAt = now;
 
                 if (requestedEmail) {
@@ -866,6 +885,7 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                 request.siteStatus = ProfileUpdateStatus.REJECTED;
                 request.status = ProfileUpdateStatus.REJECTED;
                 request.rejectionReason = rejectionReason;
+                request.siteActionBy = new mongoose.Types.ObjectId(userId) as any;
                 request.siteActionedAt = now;
 
                 await sendNotification({
@@ -996,6 +1016,7 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                 request.companyStatus = ProfileUpdateStatus.REJECTED;
                 request.status = ProfileUpdateStatus.REJECTED;
                 request.rejectionReason = rejectionReason;
+                request.companyApprovedBy = new mongoose.Types.ObjectId(userId) as any;
                 request.companyActionedAt = now;
 
                 await sendNotification({

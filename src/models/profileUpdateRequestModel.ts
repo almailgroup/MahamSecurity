@@ -91,6 +91,7 @@ export interface ProfileUpdateRequestDoc {
     experience?: FieldChange<number>;
     /** Site Supervisor action status */
     siteStatus: number;
+    siteActionBy: mongoose.Schema.Types.ObjectId | null;
     siteActionedAt: Date | null;
     companyStatus: number;
     companyApprovedBy: mongoose.Schema.Types.ObjectId | null;
@@ -161,6 +162,11 @@ const profileUpdateRequestSchema = new Schema<ProfileUpdateRequestDoc>(
             type: Number,
             enum: ProfileUpdateStatus,
             default: ProfileUpdateStatus.PENDING,
+        },
+        siteActionBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            default: null,
         },
         siteActionedAt: { type: Date, default: null },
         companyStatus: {

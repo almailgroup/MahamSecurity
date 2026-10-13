@@ -583,6 +583,14 @@ async function getAccountDeleteRequestList(req: Request, res: Response) {
                     ? { name: { $regex: search, $options: "i" } }
                     : {},
             })
+            .populate({
+                path: "siteActionBy",
+                select: "name userType",
+            })
+            .populate({
+                path: "companyActionBy",
+                select: "name userType",
+            })
             .sort({ createdAt: -1 });
 
         if (page && limit) {
@@ -607,8 +615,22 @@ async function getAccountDeleteRequestList(req: Request, res: Response) {
             siteName: item.siteManagementId?.name || "",
             status: item.status,
             companyStatus: item.companyStatus,
+            companyActionBy: item.companyActionBy
+                ? {
+                      _id: item.companyActionBy._id,
+                      name: item.companyActionBy.name,
+                      userType: item.companyActionBy.userType,
+                  }
+                : null,
             companyRejectReason: item.companyRejectReason,
             siteStatus: item.siteStatus,
+            siteActionBy: item.siteActionBy
+                ? {
+                      _id: item.siteActionBy._id,
+                      name: item.siteActionBy.name,
+                      userType: item.siteActionBy.userType,
+                  }
+                : null,
             siteRejectReason: item.siteRejectReason,
             accountDeleteReason: item.accountDeleteReason || null,
             createdAt: item.createdAt,
@@ -691,7 +713,12 @@ async function accountDeleteRequestApprovalReject(req: Request, res: Response) {
                 return throwError( "error.company_already_acted_cannot_change", StatusCodes.BAD_REQUEST );
             }
 
+            if (accountDeleteRequest.siteStatus !== AccountDeleteRequestStatus.PENDING) {
+                return throwError("attendance.Site_approval_already_acted", StatusCodes.CONFLICT);
+            }
+
             accountDeleteRequest.siteStatus = status;
+            accountDeleteRequest.siteActionBy = new mongoose.Types.ObjectId(String(userId));
 
             if (status === AccountDeleteRequestStatus.REJECTED) {
                 accountDeleteRequest.siteRejectReason = rejectReason;
@@ -703,7 +730,12 @@ async function accountDeleteRequestApprovalReject(req: Request, res: Response) {
 
         // ── COMPANY ACTION RULES ─────────────────────────────────────────────
         if (isCompanyActor) {
+            if (accountDeleteRequest.companyStatus !== AccountDeleteRequestStatus.PENDING) {
+                return throwError("error.company_already_acted_cannot_change", StatusCodes.CONFLICT);
+            }
+
             accountDeleteRequest.companyStatus = status;
+            accountDeleteRequest.companyActionBy = new mongoose.Types.ObjectId(String(userId));
 
             if (status === AccountDeleteRequestStatus.REJECTED) {
                 accountDeleteRequest.companyRejectReason = rejectReason;
