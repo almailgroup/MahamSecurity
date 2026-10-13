@@ -813,7 +813,10 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("site/add") ||
                 pathname.includes("site/edit") ||
                 pathname.includes("site/view") ||
-                pathname.includes("site-supervisor"),
+                pathname.includes("site-supervisor/list") ||
+                pathname.includes("site-supervisor/add") ||
+                pathname.includes("site-supervisor/edit") ||
+                pathname.includes("site-supervisor/view"),
               icon: <SitesIcon className="size-5" />,
               submenus: [
                 ...(cmpSiteManagementList
@@ -834,7 +837,11 @@ export function useMenuList(pathname: string): Group[] {
                     {
                       href: `/${lng}/${webUser}/site-supervisor/list`,
                       label: t("site.site_supervisor"),
-                      active: pathname.includes("site-supervisor"),
+                      active:
+                        pathname.includes("site-supervisor/list") ||
+                        pathname.includes("site-supervisor/add") ||
+                        pathname.includes("site-supervisor/edit") ||
+                        pathname.includes("site-supervisor/view"),
                     },
                   ]
                   : []),

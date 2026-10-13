@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { phone } from "phone";
 import { MAX_RADIUS_KM, MIN_RADIUS_KM } from "@/lib/siteRadius";
 import DOMPurify from "dompurify";
 import { formatDateInTimezone, getTimezoneTodayYmd } from "@/helpers/timezoneHelper";
@@ -36,6 +37,9 @@ const preprocessEmptyValue = (val: unknown): unknown => {
    if (typeof val === "string" && val.trim() === "") return undefined;
    return val;
 };
+
+const isSiteMobileNumberValid = (value: string) =>
+   phone(value.trim(), { validateMobilePrefix: false }).isValid === true;
 
 const preprocessEmptyMobile = (val: unknown): unknown => {
    const empty = preprocessEmptyValue(val);
@@ -1393,7 +1397,10 @@ export const siteValidationSchema = (t: any) =>
             .string({ required_error: t("site.name_required") })
             .trim()
             .min(2, { message: t("site.name_min") })
-            .max(100, { message: t("site.name_max") })
+            .max(50, { message: t("site.name_max") })
+            .regex(/^[a-zA-Z0-9\s]+$/, {
+               message: t("site.site_name_no_special_chars"),
+            })
             .refine((value) => /[a-zA-Z]/.test(value), {
                message: t("site.site_must_include_letter"),
             })
@@ -1413,7 +1420,8 @@ export const siteValidationSchema = (t: any) =>
             .string({ required_error: t("site.mobile_required") })
             .trim()
             .min(8, { message: t("site.mobile_min") })
-            .max(16, { message: t("site.mobile_max") })
+            .max(20, { message: t("site.mobile_max") })
+            .refine(isSiteMobileNumberValid, { message: t("site.mobile_invalid") })
       ),
 
       password: z.preprocess(
@@ -1500,7 +1508,7 @@ export const siteEditValidationSchema = (t: any) =>
             .string({ required_error: t("site.name_required") })
             .trim()
             .min(2, { message: t("site.name_min") })
-            .max(100, { message: t("site.name_max") })
+            .max(50, { message: t("site.name_max") })
             .regex(/^[a-zA-Z0-9\s]+$/, {
                message: t("site.site_name_no_special_chars"),
             })
@@ -1523,7 +1531,8 @@ export const siteEditValidationSchema = (t: any) =>
             .string({ required_error: t("site.mobile_required") })
             .trim()
             .min(8, { message: t("site.mobile_min") })
-            .max(16, { message: t("site.mobile_max") })
+            .max(20, { message: t("site.mobile_max") })
+            .refine(isSiteMobileNumberValid, { message: t("site.mobile_invalid") })
       ),
 
       address: z.preprocess(
@@ -1764,7 +1773,7 @@ export const schedulingValidationSchema = (t: any, companyTimezone?: string) =>
          .string()
          .trim()
          .min(1, { message: t("scheduling.guard_required") }),
-      siteId: z.preprocess(
+      siteManagementId: z.preprocess(
          preprocessEmptyValue,
          z.string({ required_error: t("scheduling.site_required") })
       ),
