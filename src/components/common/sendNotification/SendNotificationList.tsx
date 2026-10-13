@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { EyeIcon, Plus, RotateCcw } from "lucide-react";
-import moment from "moment";
 import Swal from "sweetalert2";
 import { Button } from "@/components/ui/button";
 import {
@@ -247,7 +246,7 @@ const SendNotificationList = ({ t, lng }: { t: (key: string) => string; lng: str
         header: t("send_notification.sent_at"),
         cell: ({ row }) =>
           row.original.createdAt
-            ? moment(row.original.createdAt).format("DD MMM YYYY, hh:mm A")
+            ? formatDateInTimezone(row.original.createdAt, companyTimezone, "DD MMM YYYY, hh:mm A")
             : "-",
       },
       {
@@ -404,6 +403,7 @@ const SendNotificationList = ({ t, lng }: { t: (key: string) => string; lng: str
           }}
           data={viewData}
           t={t}
+          timezone={companyTimezone}
         />
       )}
     </>

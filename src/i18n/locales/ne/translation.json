@@ -570,6 +570,7 @@
     "sites": "साइटहरू",
     "site_management": "साइट व्यवस्थापन",
     "site_supervisor": "साइट सुपरभाइजर",
+    "select_site_supervisor": "साइट सुपरभाइजर खोज्नुहोस्...",
     "add_site_supervisor": "साइट सुपरभाइजर थप्नुहोस्",
     "site_supervisor_id": "साइट सुपरभाइजर आईडी",
     "enter_site_supervisor_id": "साइट सुपरभाइजर आईडी प्रविष्ट गर्नुहोस्",
@@ -2741,7 +2742,16 @@
     "something_went_wrong": "केही गलत भयो! कृपया पुन: प्रयास गर्नुहोस्।",
     "terms_condition_updated_successfully": "नियम र सर्तहरू सफलतापूर्वक अद्यावधिक गरियो।",
     "end_user_license_updated_successfully": "लाइसेन्स सफलतापूर्वक अद्यावधिक गरियो।",
-    "description_required": "विवरण आवश्यक छ।"
+    "description_required": "विवरण आवश्यक छ।",
+    "description_required_en": "विवरण (अंग्रेजी) आवश्यक छ",
+    "description_required_ar": "विवरण (अरबी) आवश्यक छ",
+    "description_required_hi": "विवरण (हिन्दी) आवश्यक छ",
+    "description_required_ur": "विवरण (उर्दू) आवश्यक छ",
+    "description_max_en": "विवरण (अंग्रेजी) ५००० अक्षरभन्दा बढी हुनु हुँदैन।",
+    "description_max_ar": "विवरण (अरबी) ५००० अक्षरभन्दा बढी हुनु हुँदैन।",
+    "description_max_hi": "विवरण (हिन्दी) ५००० अक्षरभन्दा बढी हुनु हुँदैन।",
+    "description_max_ur": "विवरण (उर्दू) ५००० अक्षरभन्दा बढी हुनु हुँदैन।",
+    "all_languages_required": "सबै भाषाका लागि विवरण आवश्यक छ।"
   },
   "send_notification": {
     "send_notification": "सूचना पठाउनुहोस्",

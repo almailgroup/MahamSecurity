@@ -582,7 +582,11 @@ function resolveAttendanceBadgeStatus(
   }
   if (status === DailyAttendanceStatus.SCHEDULED && !hasSessions) {
     const startTime = data.shifting?.startTime;
-    const tz = timezone || moment.tz.guess();
+    const tz =
+      timezone && moment.tz.zone(timezone) ? timezone : moment.tz.guess();
+    if (isCompanyDateToday(data.date, tz)) {
+      return null;
+    }
     if (!startTime) {
       return DailyAttendanceStatus.ABSENT;
     }

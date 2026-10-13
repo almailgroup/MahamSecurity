@@ -570,6 +570,7 @@
     "sites": "Sites",
     "site_management": "Site Management",
     "site_supervisor": "Site Supervisor",
+    "select_site_supervisor": "Search site supervisor...",
     "add_site_supervisor": "Add Site Supervisor",
     "site_supervisor_id": "Site Supervisor Id",
     "enter_site_supervisor_id": "Enter Site Supervisor Id",
@@ -2954,7 +2955,16 @@
     "something_went_wrong": "Something went wrong! Please try again.",
     "terms_condition_updated_successfully": "Terms & Condition updated successfully.",
     "end_user_license_updated_successfully": "End User License updated successfully.",
-    "description_required": "Description is required."
+    "description_required": "Description is required.",
+    "description_required_en": "Description (English) is required",
+    "description_required_ar": "Description (Arabic) is required",
+    "description_required_hi": "Description (Hindi) is required",
+    "description_required_ur": "Description (Urdu) is required",
+    "description_max_en": "Description (English) must not exceed 5000 characters.",
+    "description_max_ar": "Description (Arabic) must not exceed 5000 characters.",
+    "description_max_hi": "Description (Hindi) must not exceed 5000 characters.",
+    "description_max_ur": "Description (Urdu) must not exceed 5000 characters.",
+    "all_languages_required": "Description is required for all languages."
   },
   "send_notification": {
     "send_notification": "Send Notification",

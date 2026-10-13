@@ -4,8 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Badge } from "@/components/ui/badge";
 import { EmployeeActivationRequestPayload } from "@/actions/employeeActivationRequestAction";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { UserType } from "@/actions/clientCommon";
-import moment from "moment";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 interface Props {
     open: boolean;
@@ -20,7 +19,7 @@ const statusVariant = (s: number): "lightWarning" | "lightSuccess" | "lightDange
 const EmployeeActivationViewModal: FC<Props> = ({ open, close, viewData, t }) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
-    const isSite = adminData?.userType === UserType.SITE_MANAGEMENT;
+    const companyTimezone = adminData?.attendanceTimezone ?? "";
 
     const statusLabel = (s: number) => {
         if (s === 2) return t("employee_activation_request.approved");
@@ -100,7 +99,7 @@ const EmployeeActivationViewModal: FC<Props> = ({ open, close, viewData, t }) =>
                             <span>
                                 {t("employee_activation_request.requested_on")}:{" "}
                                 <span className="font-medium text-foreground">
-                                    {moment(viewData.createdAt).format("DD/MM/YYYY HH:mm")}
+                                    {formatDateInTimezone(viewData.createdAt, companyTimezone, "DD MMM YYYY, hh:mm A")}
                                 </span>
                             </span>
                         </div>

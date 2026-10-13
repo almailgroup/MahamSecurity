@@ -570,6 +570,7 @@
     "sites": "தளங்கள்",
     "site_management": "தள மேலாண்மை",
     "site_supervisor": "தள மேற்பார்வையாளர்",
+    "select_site_supervisor": "தள மேற்பார்வையாளரைத் தேடுங்கள்...",
     "add_site_supervisor": "தள மேற்பார்வையாளரைச் சேர்க்கவும்",
     "site_supervisor_id": "தள மேற்பார்வையாளர் ஐடி",
     "enter_site_supervisor_id": "தள மேற்பார்வையாளர் ஐடியை உள்ளிடவும்",
@@ -2741,7 +2742,16 @@
     "something_went_wrong": "ஏதோ தவறு நடந்துவிட்டது! மீண்டும் முயற்சிக்கவும்.",
     "terms_condition_updated_successfully": "விதிகள் & நிபந்தனைகள் வெற்றிகரமாக புதுப்பிக்கப்பட்டன.",
     "end_user_license_updated_successfully": "உரிமம் வெற்றிகரமாக புதுப்பிக்கப்பட்டது.",
-    "description_required": "விளக்கம் தேவை."
+    "description_required": "விளக்கம் தேவை.",
+    "description_required_en": "விளக்கம் (ஆங்கிலம்) தேவை",
+    "description_required_ar": "விளக்கம் (அரபு) தேவை",
+    "description_required_hi": "விளக்கம் (இந்தி) தேவை",
+    "description_required_ur": "விளக்கம் (உருது) தேவை",
+    "description_max_en": "விளக்கம் (ஆங்கிலம்) 5000 எழுத்துகளுக்கு மிகாமல் இருக்க வேண்டும்.",
+    "description_max_ar": "விளக்கம் (அரபு) 5000 எழுத்துகளுக்கு மிகாமல் இருக்க வேண்டும்.",
+    "description_max_hi": "விளக்கம் (இந்தி) 5000 எழுத்துகளுக்கு மிகாமல் இருக்க வேண்டும்.",
+    "description_max_ur": "விளக்கம் (உருது) 5000 எழுத்துகளுக்கு மிகாமல் இருக்க வேண்டும்.",
+    "all_languages_required": "அனைத்து மொழிகளுக்கும் விளக்கம் தேவை."
   },
   "send_notification": {
     "send_notification": "அறிவிப்பு அனுப்பு",

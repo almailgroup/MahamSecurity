@@ -159,7 +159,7 @@ export default function DashboardSosAlerts() {
                                     )}
                                     {sos?.location?.coordinates && sos.location.coordinates.length === 2 && (
                                         <p className="text-xs font-medium text-red-500/80">
-                                            Location: [{sos.location.coordinates[1]}, {sos.location.coordinates[0]}]
+                                            Location: [{sos.location.coordinates[0]}, {sos.location.coordinates[1]}]
                                         </p>
                                     )}
                                     <p className="text-sm flex items-center gap-2 mt-1">
@@ -273,7 +273,7 @@ export default function DashboardSosAlerts() {
                                             )}
                                             {sos?.location?.coordinates && sos.location.coordinates.length === 2 && (
                                                 <p className="text-xs font-medium text-red-500/80">
-                                                    Location: [{sos.location.coordinates[1]}, {sos.location.coordinates[0]}]
+                                                    Location: [{sos.location.coordinates[0]}, {sos.location.coordinates[1]}]
                                                 </p>
                                             )}
                                             <p className="text-sm flex items-center gap-2 mt-1">
