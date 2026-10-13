@@ -355,7 +355,7 @@ export async function checkPackageLimits(companyId: string, type: UserType): Pro
       _id: companyId,
       userType: UserType.COMPANY,
       isDeleted: 0,
-    });
+    }).populate({ path: "packageId", select: "guardLimit siteLimit" });
 
     if (!company || !company.packageId) throwError("package.Package_not_found", StatusCodes.NOT_FOUND);
 
@@ -368,19 +368,23 @@ export async function checkPackageLimits(companyId: string, type: UserType): Pro
     if (company?.expiryDate && today > companyExpiryDate)
       throwError("error.expiry_date_in_past", StatusCodes.BAD_REQUEST);
 
-    const limit = type === UserType.GUARD ? company.guardLimit : company.siteLimit;
+    const isGuard = type === UserType.GUARD;
+    const packageDoc = company.packageId as { guardLimit?: number; siteLimit?: number };
+    const packageLimit = isGuard ? packageDoc?.guardLimit : packageDoc?.siteLimit;
+    const companyLimit = isGuard ? company.guardLimit : company.siteLimit;
+    const limit = typeof packageLimit === "number" ? packageLimit : companyLimit;
 
-    // Get current count
+    // Active sites are SITE_MANAGEMENT users; employees are GUARD users
     const count = await User.countDocuments({
       companyId: new Types.ObjectId(companyId),
-      userType: type === UserType.GUARD ? UserType.GUARD : UserType.SITE_MANAGEMENT,
+      userType: isGuard ? UserType.GUARD : UserType.SITE_MANAGEMENT,
       isActive: 1,
       isDeleted: 0,
     });
 
-    if (count >= limit) {
+    if (typeof limit === "number" && count >= limit) {
       throwError(
-        type === UserType.GUARD ? "package.Guard_limit_exceeded" : "package.Site_limit_exceeded",
+        isGuard ? "package.Guard_limit_exceeded" : "package.Site_limit_exceeded",
         StatusCodes.BAD_REQUEST
       );
     }

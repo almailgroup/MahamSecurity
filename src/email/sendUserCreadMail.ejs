@@ -1,3 +1,8 @@
+<%
+  var accountType = String(userType);
+  var showApp = accountType === "3" || accountType === "4" || accountType === "5" || accountType === "8";
+  var showWeb = accountType === "3" || accountType === "4" || accountType === "6";
+%>
 <!DOCTYPE html>
 <html lang="en">
   <head>
@@ -133,12 +138,17 @@
                     margin-bottom: 20px;
                   "
                 >
-                  You can access your account using either the mobile app or the
-                  website.
+                  <% if (showApp && showWeb) { %>
+                  You can access your account using either the mobile app or the website.
+                  <% } else if (showApp) { %>
+                  You can access your account using the mobile app.
+                  <% } else { %>
+                  You can access your account using the website.
+                  <% } %>
                 </p>
 
-                <!-- Buttons: Web + Android + iOS -->
                 <div style="text-align: center; margin-bottom: 30px">
+                  <% if (showApp) { %>
                   <a
                     href="<%- androidAppLink %>"
                     style="
@@ -171,7 +181,8 @@
                   >
                     Download for iOS
                   </a>
-                  <% if (userType !== '5') { %>
+                  <% } %>
+                  <% if (showWeb) { %>
                   <a
                     href="<%- webOrgLink %>"
                     style="
