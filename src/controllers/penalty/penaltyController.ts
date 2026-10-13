@@ -417,28 +417,25 @@ export const getPenalties = async (req: Request, res: Response) => {
       query.guardId = new mongoose.Types.ObjectId(guardId);
     }
 
-    // Company filter: `siteId` query param is a Site Supervisor user id → their sites.
+    // Company filter: `siteId` / `siteManagementId` query param is a Site Management user id.
+    const siteFilterId = (req.query.siteManagementId as string) || siteId;
     if (
-      siteId &&
-      mongoose.Types.ObjectId.isValid(siteId) &&
+      siteFilterId &&
+      mongoose.Types.ObjectId.isValid(siteFilterId) &&
       [UserType.COMPANY, UserType.COMPANY_ROLE].includes(loggedInUser.userType)
     ) {
-      const supervisor = await User.findOne({
-        _id: new mongoose.Types.ObjectId(siteId),
-        userType: UserType.SITE_SUPERVISOR,
+      const siteManagement = await User.findOne({
+        _id: new mongoose.Types.ObjectId(siteFilterId),
+        userType: UserType.SITE_MANAGEMENT,
         companyId: resolvedCompanyId,
         isDeleted: 0,
       })
         .select("_id")
         .lean();
-      if (supervisor) {
-        const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(
-          supervisor._id,
-          resolvedCompanyId
-        );
-        query.siteManagementId = { $in: assignedSiteIds };
+      if (siteManagement) {
+        query.siteManagementId = siteManagement._id;
       } else {
-        // No matching supervisor → empty result set
+        // No matching site management → empty result set
         query.siteManagementId = { $in: [] };
       }
     }
@@ -662,14 +659,14 @@ export const exportPenalties = async (req: Request, res: Response) => {
       employee: t("penalty.export.employee"),
       site: (() => {
         const value = t("penalty.export.site");
-        return !value || value === "penalty.export.site" ? "Site Supervisor" : value;
+        return !value || value === "penalty.export.site" ? "Site Management" : value;
       })(),
       createdBy: t("penalty.export.created_by"),
       comments: t("penalty.export.comments"),
       siteAmount: (() => {
         const value = t("penalty.export.site_amount");
         return !value || value === "penalty.export.site_amount"
-          ? "Site Supervisor penalty amount"
+          ? "Penalty Amount"
           : value;
       })(),
       companyAmount: t("penalty.export.company_amount"),

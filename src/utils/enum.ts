@@ -236,8 +236,15 @@ export enum ComplainReviewStatus {
 
 export enum ComplainType {
   GUARD = 1,
-  SITE = 2,
+  /** Site Management complaints (legacy value was `SITE = 2`). */
+  SITE_MANAGEMENT = 2,
+  SITE_SUPERVISOR = 3,
 }
+
+/** Site Management or Site Supervisor complain (excludes employee/guard). */
+export const isSiteSideComplainType = (complainType?: number | null): boolean =>
+  complainType === ComplainType.SITE_MANAGEMENT ||
+  complainType === ComplainType.SITE_SUPERVISOR;
 
 export enum ComplainPriority {
   LOW = 1,

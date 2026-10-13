@@ -17,6 +17,7 @@ import {
     ExportFormat,
     NotificationType,
     UserType,
+    isSiteSideComplainType,
 } from "../../utils/enum";
 import { Document, UserDocumentType } from "../../models/documentModel";
 import mongoose from "mongoose";
@@ -92,7 +93,7 @@ const buildComplainListMatch = async (req: Request) => {
         matchStage.userId = new mongoose.Types.ObjectId(userId);
     } else if (userType === UserType.SITE_MANAGEMENT) {
         matchStage.userId = new mongoose.Types.ObjectId(userId);
-        matchStage.complainType = ComplainType.SITE;
+        matchStage.complainType = ComplainType.SITE_MANAGEMENT;
     } else if (userType === UserType.SITE_SUPERVISOR) {
         andConditions.push({
             $or: [
@@ -167,7 +168,13 @@ const buildComplainListMatch = async (req: Request) => {
         complainTypeParam !== ""
     ) {
         const parsedComplainType = Number(complainTypeParam);
-        if ([ComplainType.GUARD, ComplainType.SITE].includes(parsedComplainType)) {
+        if (
+            [
+                ComplainType.GUARD,
+                ComplainType.SITE_MANAGEMENT,
+                ComplainType.SITE_SUPERVISOR,
+            ].includes(parsedComplainType)
+        ) {
             matchStage.complainType = parsedComplainType;
         }
     }
@@ -193,14 +200,23 @@ const buildComplainListMatch = async (req: Request) => {
             matchStage.userId = {
                 $in: creators.map((u) => u._id),
             };
-            matchStage.complainType = ComplainType.SITE;
+            // Legacy SS rows used SITE_MANAGEMENT (2); keep them visible on the SS list.
+            matchStage.complainType =
+                creatorUserType === UserType.SITE_SUPERVISOR
+                    ? {
+                          $in: [
+                              ComplainType.SITE_SUPERVISOR,
+                              ComplainType.SITE_MANAGEMENT,
+                          ],
+                      }
+                    : ComplainType.SITE_MANAGEMENT;
         }
     }
 
     if (siteId && mongoose.Types.ObjectId.isValid(siteId)) {
         if (Number(complainTypeParam) === ComplainType.GUARD) {
             matchStage.assignToSiteId = new mongoose.Types.ObjectId(siteId);
-        } else if (Number(complainTypeParam) === ComplainType.SITE) {
+        } else if (isSiteSideComplainType(Number(complainTypeParam))) {
             matchStage.userId = new mongoose.Types.ObjectId(siteId);
         } else {
             matchStage.userId = new mongoose.Types.ObjectId(siteId);
@@ -257,7 +273,12 @@ export const createComplain = async (req: Request, res: Response) => {
             );
         }
 
-        const complainType = userType === UserType.GUARD ? ComplainType.GUARD : ComplainType.SITE;
+        const complainType =
+            userType === UserType.GUARD
+                ? ComplainType.GUARD
+                : userType === UserType.SITE_SUPERVISOR
+                  ? ComplainType.SITE_SUPERVISOR
+                  : ComplainType.SITE_MANAGEMENT;
         const creator = await User.findOne({ _id: userId, isDeleted: 0 }).select("companyId");
         const companyId = creator?.companyId;
         if (!companyId) {
@@ -872,7 +893,7 @@ export const approveComplain = async (req: Request, res: Response) => {
 
         let recipients: { id: string; type: number }[] = [];
 
-        if (existingComplain.complainType === ComplainType.SITE) {
+        if (isSiteSideComplainType(existingComplain.complainType)) {
             if (!resolvedRoleId) {
                 return await prepareErrorResponse(req, res, "complain.assign_role_required", StatusCodes.BAD_REQUEST);
             }
@@ -1203,18 +1224,21 @@ export const exportComplain = async (req: Request, res: Response) => {
         const complainType = Number(req.query.complainType);
         const creatorUserType = Number(req.query.creatorUserType);
         const reportTitleKey =
-            complainType === ComplainType.SITE
-                ? creatorUserType === UserType.SITE_SUPERVISOR
-                    ? "complain.export.site_supervisor_report_title"
-                    : "complain.export.site_report_title"
-                : complainType === ComplainType.GUARD
-                  ? "complain.export.guard_report_title"
-                  : "complain.export.report_title";
+            complainType === ComplainType.SITE_SUPERVISOR ||
+            creatorUserType === UserType.SITE_SUPERVISOR
+                ? "complain.export.site_supervisor_report_title"
+                : complainType === ComplainType.SITE_MANAGEMENT ||
+                    creatorUserType === UserType.SITE_MANAGEMENT
+                  ? "complain.export.site_report_title"
+                  : complainType === ComplainType.GUARD
+                    ? "complain.export.guard_report_title"
+                    : "complain.export.report_title";
 
         const employeeHeaderKey =
             complainType === ComplainType.GUARD
                 ? "complain.export.employee_name"
-                : creatorUserType === UserType.SITE_SUPERVISOR
+                : complainType === ComplainType.SITE_SUPERVISOR ||
+                    creatorUserType === UserType.SITE_SUPERVISOR
                   ? "complain.export.site_supervisor"
                   : "complain.export.site_management";
 

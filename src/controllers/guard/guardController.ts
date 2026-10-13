@@ -481,13 +481,22 @@ async function getAllGuards(req: Request, res: Response) {
 
       matchStage._id = { $in: guardUserIds };
     } else if (siteFilterObjectId) {
-      // New logic: When siteIdParam is explicitly passed, find all guards (active and inactive schedules)
-      const allSchedules = await Scheduling.find({ siteManagementId: siteFilterObjectId }).lean();
-      const guardIds = [...new Set(allSchedules.map((s: any) => s.guardId?.toString()).filter(Boolean))].map(
-        (idStr) => new mongoose.Types.ObjectId(idStr)
-      );
+      // Include primary site assignment AND employees scheduled to this site
+      // (new employees may have Guard.siteManagementId before any schedule exists).
+      const [assignedGuards, siteSchedules] = await Promise.all([
+        Guard.find({ siteManagementId: siteFilterObjectId }).select("user").lean(),
+        Scheduling.find({ siteManagementId: siteFilterObjectId }).select("guardId").lean(),
+      ]);
 
-      // We explicitly override the matchStage._id to restrict to only guards from this site
+      const guardIds = [
+        ...new Set(
+          [
+            ...assignedGuards.map((guard) => guard.user).filter(Boolean),
+            ...siteSchedules.map((schedule) => schedule.guardId).filter(Boolean),
+          ].map((id) => String(id))
+        ),
+      ].map((id) => new mongoose.Types.ObjectId(id));
+
       matchStage._id = { $in: guardIds };
     }
 

@@ -439,7 +439,15 @@ const countPendingComplaints = async (
       .select("_id")
       .lean();
     if (!creators.length) return 0;
-    return countByComplainType(ComplainType.SITE, {
+    const complainType =
+      creatorType === UserType.SITE_SUPERVISOR
+        ? {
+            $in: [ComplainType.SITE_SUPERVISOR, ComplainType.SITE_MANAGEMENT],
+          }
+        : ComplainType.SITE_MANAGEMENT;
+    return Complain.countDocuments({
+      ...baseMatch,
+      complainType,
       ...extraMatch,
       userId: { $in: creators.map((u) => u._id) },
     });
@@ -457,11 +465,13 @@ const countPendingComplaints = async (
       reviewStatus: { $in: POST_APPROVAL_COMPLAIN_REVIEW_STATUSES },
       status: { $nin: [ComplainStatus.RESOLVED, ComplainStatus.CLOSED] },
     };
-    const [employee, site] = await Promise.all([
+    const [employee, siteManagement, siteSupervisor] = await Promise.all([
       countByComplainType(ComplainType.GUARD, assignedMatch),
-      countByComplainType(ComplainType.SITE, assignedMatch),
+      countByComplainType(ComplainType.SITE_MANAGEMENT, assignedMatch),
+      countByComplainType(ComplainType.SITE_SUPERVISOR, assignedMatch),
     ]);
-    return { ...empty, employee, site, siteSupervisor: site };
+    const site = siteManagement + siteSupervisor;
+    return { ...empty, employee, site, siteManagement, siteSupervisor: site };
   }
 
   if (userType === UserType.COMPANY) {

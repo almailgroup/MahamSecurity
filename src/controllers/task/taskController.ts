@@ -1105,13 +1105,18 @@ export const getTask = async (req: Request, res: Response) => {
       ];
     }
 
-    if (siteIdParam) {
+    if (siteIdParam && mongoose.Types.ObjectId.isValid(siteIdParam)) {
+      // Guard tasks store siteManagementId; SS tasks store siteSupervisorId only —
+      // include supervisors assigned to the selected Site Management.
       const siteIdObj = new mongoose.Types.ObjectId(siteIdParam);
+      const supervisorUserIds = await getSiteSupervisorUserIdsForSite(siteIdObj, companyId);
       const filterQuery = {
         $or: [
-          { siteSupervisorId: siteIdObj },
-          { siteManagementId: siteIdObj }
-        ]
+          { siteManagementId: siteIdObj },
+          ...(supervisorUserIds.length
+            ? [{ siteSupervisorId: { $in: supervisorUserIds } }]
+            : []),
+        ],
       };
 
       if (matchStage.$or) {
@@ -2858,13 +2863,18 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
     }
 
     const siteIdParam = siteManagementId || siteId;
-    if (siteIdParam) {
-      const siteIdObj = new mongoose.Types.ObjectId(siteIdParam);
+    if (siteIdParam && mongoose.Types.ObjectId.isValid(String(siteIdParam))) {
+      // Guard tasks store siteManagementId; SS tasks store siteSupervisorId only —
+      // include supervisors assigned to the selected Site Management.
+      const siteIdObj = new mongoose.Types.ObjectId(String(siteIdParam));
+      const supervisorUserIds = await getSiteSupervisorUserIdsForSite(siteIdObj, companyId);
       const filterQuery = {
         $or: [
-          { siteSupervisorId: siteIdObj },
-          { siteManagementId: siteIdObj }
-        ]
+          { siteManagementId: siteIdObj },
+          ...(supervisorUserIds.length
+            ? [{ siteSupervisorId: { $in: supervisorUserIds } }]
+            : []),
+        ],
       };
 
       if (matchCondition.$or) {

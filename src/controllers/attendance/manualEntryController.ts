@@ -157,6 +157,8 @@ const listManualEntryRequests = async (req: Request, res: Response) => {
     const fromDate = (req.query.fromDate as string)?.trim();
     const toDate = (req.query.toDate as string)?.trim();
     const shiftDate = (req.query.shiftDate as string)?.trim();
+    const siteIdParam = ((req.query.siteManagementId || req.query.siteId) as string)?.trim();
+    const siteSupervisorIdParam = (req.query.siteSupervisorId as string)?.trim();
     const companyTz = await getCompanyAttendanceTimezone(String(companyId));
     const zone = resolveAttendanceZone(companyTz);
 
@@ -204,6 +206,32 @@ const listManualEntryRequests = async (req: Request, res: Response) => {
           page,
           limit,
         });
+      }
+    } else if (
+      [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.ADMIN, UserType.SUB_ADMIN].includes(
+        userType
+      )
+    ) {
+      let supervisorSiteIds: mongoose.Types.ObjectId[] | null = null;
+      if (siteSupervisorIdParam && mongoose.Types.ObjectId.isValid(siteSupervisorIdParam)) {
+        supervisorSiteIds = await getSiteSupervisorAssignedSiteIds(
+          siteSupervisorIdParam,
+          companyId
+        );
+      }
+
+      if (siteIdParam && mongoose.Types.ObjectId.isValid(siteIdParam)) {
+        const siteObjectId = new mongoose.Types.ObjectId(siteIdParam);
+        if (
+          supervisorSiteIds &&
+          !supervisorSiteIds.some((id) => String(id) === String(siteObjectId))
+        ) {
+          match.siteManagementId = { $in: [] };
+        } else {
+          match.siteManagementId = siteObjectId;
+        }
+      } else if (supervisorSiteIds) {
+        match.siteManagementId = { $in: supervisorSiteIds };
       }
     }
 

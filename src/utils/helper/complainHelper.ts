@@ -10,6 +10,7 @@ import {
     ComplainStatus,
     ComplainType,
     UserType,
+    isSiteSideComplainType,
 } from "../enum";
 import type { ComplainAuditUserRef } from "./complainHistoryHelper";
 import { addComplainAuditLog } from "./complainHistoryHelper";
@@ -571,7 +572,7 @@ export const applyComplainAssignment = async (params: {
         updatePayload.assignToRoleId = assignToRoleId;
         updatePayload.assignToUserIds = assignToUserIds;
     } else if (assignment.assignType === UserType.SITE_SUPERVISOR) {
-        if (params.complainDoc.complainType === ComplainType.SITE) {
+        if (isSiteSideComplainType(params.complainDoc.complainType)) {
             throwError("complain.site_assignment_not_allowed", StatusCodes.BAD_REQUEST);
         }
         if (!assignment.assignToSiteId || !mongoose.Types.ObjectId.isValid(assignment.assignToSiteId)) {

@@ -1024,6 +1024,7 @@ export const listIncidentReports = async (req: Request, res: Response) => {
         }
 
         const siteIdParam = (req.query.siteManagementId || req.query.siteId) as string;
+        const siteSupervisorIdParam = req.query.siteSupervisorId as string;
         const guardIdParam = req.query.guardId as string;
         const fromDate = req.query.fromDate as string;
         const toDate = req.query.toDate as string;
@@ -1079,6 +1080,19 @@ export const listIncidentReports = async (req: Request, res: Response) => {
             matchCondition.siteManagementId = new mongoose.Types.ObjectId(siteIdParam);
         }
 
+        if (siteSupervisorIdParam && mongoose.Types.ObjectId.isValid(siteSupervisorIdParam)) {
+            const supervisorObjectId = new mongoose.Types.ObjectId(siteSupervisorIdParam);
+            matchCondition.$and = [
+                ...(matchCondition.$and || []),
+                {
+                    $or: [
+                        { siteSupervisorId: supervisorObjectId },
+                        { createdById: supervisorObjectId },
+                    ],
+                },
+            ];
+        }
+
         if (guardIdParam && mongoose.Types.ObjectId.isValid(guardIdParam)) {
             matchCondition.guardId = new mongoose.Types.ObjectId(guardIdParam);
         }
@@ -1106,7 +1120,9 @@ export const listIncidentReports = async (req: Request, res: Response) => {
         }
 
         if (search) {
+            const existingAnd = Array.isArray(matchCondition.$and) ? matchCondition.$and : [];
             matchCondition.$and = [
+                ...existingAnd,
                 { $or: visibilityOr },
                 {
                     $or: [
@@ -1333,6 +1349,7 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
             }
         }
         const siteIdParam = (req.query.siteManagementId || req.query.siteId) as string;
+        const siteSupervisorIdParam = req.query.siteSupervisorId as string;
         const guardIdParam = req.query.guardId as string;
         const fromDate = req.query.fromDate as string;
         const toDate = req.query.toDate as string;
@@ -1366,6 +1383,19 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
 
         if (userType === UserType.GUARD) {
             matchCondition.guardId = userId;
+        }
+
+        if (siteSupervisorIdParam && mongoose.Types.ObjectId.isValid(siteSupervisorIdParam)) {
+            const supervisorObjectId = new mongoose.Types.ObjectId(siteSupervisorIdParam);
+            matchCondition.$and = [
+                ...(matchCondition.$and || []),
+                {
+                    $or: [
+                        { siteSupervisorId: supervisorObjectId },
+                        { createdById: supervisorObjectId },
+                    ],
+                },
+            ];
         }
 
         if (guardIdParam && mongoose.Types.ObjectId.isValid(guardIdParam)) {

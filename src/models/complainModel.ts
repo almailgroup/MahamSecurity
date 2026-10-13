@@ -67,7 +67,11 @@ const complainModelSchema = new Schema<complainModelDoc>(
         },
         complainType: {
             type: Number,
-            enum: [ComplainType.GUARD, ComplainType.SITE],
+            enum: [
+                ComplainType.GUARD,
+                ComplainType.SITE_MANAGEMENT,
+                ComplainType.SITE_SUPERVISOR,
+            ],
             required: true,
             index: true,
         },
