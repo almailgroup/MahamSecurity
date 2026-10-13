@@ -8,7 +8,6 @@ import { useCmsLanguageSave } from "../useCmsLanguageSave";
 
 interface Props {
     t: (key: string) => string;
-    title: string;
     lng: string;
 }
 

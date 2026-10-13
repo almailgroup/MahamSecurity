@@ -49,7 +49,7 @@ const imageDocumentsFromHtml = (html: string) => {
   for (const url of plain.match(/https?:\/\/[^\s"'<>]+?\.(?:png|jpe?g|gif|webp)/gi) || []) {
     urls.add(url);
   }
-  return [...urls].map((url) => ({
+  return Array.from(urls).map((url) => ({
     fileUrl: url,
     name: decodeURIComponent(url.split("/").pop()?.split("?")[0] || "image"),
     fileType: "image/webp",
