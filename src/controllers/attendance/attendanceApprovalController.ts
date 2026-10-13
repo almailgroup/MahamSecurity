@@ -460,7 +460,17 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
     const [enrichedApproval] = approvalDoc
       ? await enrichApprovalRowsWithRepeatFlags(
           await enrichApprovalRowsWithScheduleTimes(
-            [{ ...approvalDoc.toObject(), guard: approval.guard, attendance: approval.attendance }],
+            [
+              {
+                ...approvalDoc.toObject(),
+                guard: approval.guard,
+                attendance: approval.attendance,
+                // Preserve actor lookups from the aggregate (toObject() alone drops them).
+                siteApprovedByUser: approval.siteApprovedByUser ?? null,
+                companyApprovedByUser: approval.companyApprovedByUser ?? null,
+                rejectedByUser: approval.rejectedByUser ?? null,
+              },
+            ],
             companyTz,
             approval.companyId ?? companyId
           ),
@@ -660,7 +670,16 @@ const approveAttendanceApproval = async (req: Request, res: Response) => {
 
     const actorMeta = hydrateApprovalActorStatuses(approval);
     if (userType === UserType.SITE_SUPERVISOR && !canSiteActOnApproval(actorMeta)) {
-      return prepareErrorResponse(req, res, "attendance.Site_approval_locked", StatusCodes.FORBIDDEN);
+      // Distinguish company lock vs site already acted (e.g. another supervisor approved).
+      if (actorMeta.companyStatus !== AttendanceApprovalStatus.PENDING) {
+        return prepareErrorResponse(req, res, "attendance.Site_approval_locked", StatusCodes.FORBIDDEN);
+      }
+      return prepareErrorResponse(
+        req,
+        res,
+        "attendance.Site_approval_already_acted",
+        StatusCodes.FORBIDDEN
+      );
     }
     if (isCompanySideAttendanceActor(userType) && !canCompanyActOnApproval(actorMeta)) {
       return prepareErrorResponse(req, res, "attendance.Approval_not_allowed", StatusCodes.FORBIDDEN);
@@ -840,7 +859,16 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
 
     const actorMeta = hydrateApprovalActorStatuses(approval);
     if (userType === UserType.SITE_SUPERVISOR && !canSiteActOnApproval(actorMeta)) {
-      return prepareErrorResponse(req, res, "attendance.Site_approval_locked", StatusCodes.FORBIDDEN);
+      // Distinguish company lock vs site already acted (e.g. another supervisor approved).
+      if (actorMeta.companyStatus !== AttendanceApprovalStatus.PENDING) {
+        return prepareErrorResponse(req, res, "attendance.Site_approval_locked", StatusCodes.FORBIDDEN);
+      }
+      return prepareErrorResponse(
+        req,
+        res,
+        "attendance.Site_approval_already_acted",
+        StatusCodes.FORBIDDEN
+      );
     }
     if (isCompanySideAttendanceActor(userType) && !canCompanyActOnApproval(actorMeta)) {
       return prepareErrorResponse(req, res, "attendance.Approval_not_allowed", StatusCodes.FORBIDDEN);

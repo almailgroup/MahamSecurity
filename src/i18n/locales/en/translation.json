@@ -1308,6 +1308,7 @@
     "Check_out_before_shift_start": "You cannot check out before your shift has started.",
     "Check_out_after_shift_end": "You cannot check out after your shift has ended.",
     "Site_approval_locked": "Site cannot change this request after the company has taken action.",
+    "Site_approval_already_acted": "Site has already taken action on this request.",
     "Shift_action_warning_single": "An action has already been taken for this Employee, Shift and Date. Please review the existing actions before proceeding.",
     "Shift_action_warning_multiple": "You have already taken actions on this Employee's shift. Please review the existing actions before taking a new action.",
     "Invalid_rejection_action_type": "Invalid rejection action selected.",
