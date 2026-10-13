@@ -128,7 +128,7 @@ async function createSite(req: Request, res: Response) {
             name,
             findCmp?.companyName,
             findCmp?.company?.email,
-            UserType.SITE_SUPERVISOR
+            UserType.SITE_MANAGEMENT
         );
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "site.Site_created");
     } catch (error: any) {

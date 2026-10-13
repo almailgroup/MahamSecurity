@@ -15,6 +15,8 @@ import {
 } from "../../utils/handler/responseHandler";
 import { throwError } from "../../utils/handler/errorHandler";
 import { UserType } from "../../utils/enum";
+import { Company } from "../../models/companyModel";
+import { sendEmailAndPwdUser } from "../../email";
 import { UserPayload } from "../../utils/interface/user";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
 import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
@@ -199,6 +201,21 @@ async function createSiteSupervisor(req: Request, res: Response) {
         );
 
         await session.commitTransaction();
+        const supervisorEmail = optionalTrimmed(body.email);
+        if (supervisorEmail && body.password) {
+            const findCmp: any = await Company.findOne({
+                company: companyId,
+                isDeleted: 0,
+            }).populate({ path: "company", select: "email" });
+            await sendEmailAndPwdUser(
+                supervisorEmail,
+                body.password,
+                body.name?.trim(),
+                findCmp?.companyName,
+                findCmp?.company?.email,
+                UserType.SITE_SUPERVISOR
+            );
+        }
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "siteSupervisor.Site_supervisor_created");
     } catch (error: any) {
         if (session.inTransaction()) await session.abortTransaction();
