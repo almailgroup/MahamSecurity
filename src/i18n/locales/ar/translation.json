@@ -135,6 +135,7 @@
     "verify_type_required": "نوع التحقق مطلوب.",
     "service_type_invalid": "نوع الخدمة غير صالح.",
     "type_invalid": "نوع غير صالح.",
+    "cms_description_max": "يجب ألا يتجاوز الوصف 5000 حرف.",
     "otp_required": "رمز التحقق مطلوب!",
     "otp_invalid": "رمز التحقق يجب أن يكون 4 أرقام بالضبط.",
     "invalid_otp": "رمز التحقق غير صحيح.",

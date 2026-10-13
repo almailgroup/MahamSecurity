@@ -135,6 +135,7 @@
     "verify_type_required": "प्रमाणीकरण प्रकार आवश्यक छ।",
     "service_type_invalid": "अमान्य सेवा प्रकार।",
     "type_invalid": "अमान्य प्रकार।",
+    "cms_description_max": "विवरण ५००० अक्षरभन्दा बढी हुनु हुँदैन।",
     "otp_required": "ओटीपी आवश्यक छ!",
     "otp_invalid": "ओटीपी ठ्याक्कै ४ अङ्कको हुनुपर्छ।",
     "invalid_otp": "अमान्य ओटीपी।",

@@ -22,7 +22,7 @@ export const getSelfieReminderSettings = async (req: Request, res: Response) => 
 
         const siteOverrides = await User.find({
             companyId: companyObjectId,
-            userType: UserType.SITE_SUPERVISOR,
+            userType: UserType.SITE_MANAGEMENT,
             isDeleted: 0,
             $or: [
                 { selfieReminderEnabled: { $ne: null } },
@@ -35,7 +35,7 @@ export const getSelfieReminderSettings = async (req: Request, res: Response) => 
 
         const allSites = await User.find({
             companyId: companyObjectId,
-            userType: UserType.SITE_SUPERVISOR,
+            userType: UserType.SITE_MANAGEMENT,
             isDeleted: 0,
             isActive: 1,
         })
@@ -96,7 +96,7 @@ export const updateSelfieReminderSettings = async (req: Request, res: Response) 
 
         const existingOverrides = await User.find({
             companyId: companyObjectId,
-            userType: UserType.SITE_SUPERVISOR,
+            userType: UserType.SITE_MANAGEMENT,
             isDeleted: 0,
             $or: [
                 { selfieReminderEnabled: { $ne: null } },
@@ -134,7 +134,7 @@ export const updateSelfieReminderSettings = async (req: Request, res: Response) 
                     filter: {
                         _id: new mongoose.Types.ObjectId(override.siteId),
                         companyId: companyObjectId,
-                        userType: UserType.SITE_SUPERVISOR,
+                        userType: UserType.SITE_MANAGEMENT,
                         isDeleted: 0,
                     },
                     update: {
