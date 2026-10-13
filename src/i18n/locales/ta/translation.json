@@ -135,6 +135,7 @@
     "verify_type_required": "சரிபார்ப்பு வகை தேவை.",
     "service_type_invalid": "தவறான சேவை வகை.",
     "type_invalid": "தவறான வகை.",
+    "cms_description_max": "விளக்கம் 5000 எழுத்துகளுக்கு மிகாமல் இருக்க வேண்டும்.",
     "otp_required": "OTP தேவை!",
     "otp_invalid": "OTP சரியாக 4 இலக்கங்களாக இருக்க வேண்டும்.",
     "invalid_otp": "தவறான OTP.",

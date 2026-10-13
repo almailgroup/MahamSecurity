@@ -135,6 +135,7 @@
     "verify_type_required": "Verify Type is required.",
     "service_type_invalid": "Invalid service type.",
     "type_invalid": "Invalid type.",
+    "cms_description_max": "Description must not exceed 5000 characters.",
     "otp_required": "OTP is required!",
     "otp_invalid": "OTP must be exactly 4 digits.",
     "invalid_otp": "Invalid OTP.",

@@ -135,6 +135,7 @@
     "verify_type_required": "सत्यापित प्रकार आवश्यक है.",
     "service_type_invalid": "अमान्य सेवा प्रकार.",
     "type_invalid": "अमान्य प्रकार.",
+    "cms_description_max": "विवरण 5000 अक्षरों से अधिक नहीं होना चाहिए.",
     "otp_required": "ओटीपी आवश्यक है!",
     "otp_invalid": "ओटीपी बिल्कुल 4 अंकों का होना चाहिए.",
     "invalid_otp": "अमान्य ओटीपी.",

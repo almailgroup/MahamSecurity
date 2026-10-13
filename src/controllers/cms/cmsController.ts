@@ -14,13 +14,19 @@ export const createcms = async (req: Request, res: Response) => {
         } else {
             companyId = await getCompanyId(req);
         }
-        const { type, description, lang } = req.body;
-        const languageField = { [lang]: { description } };
+        const { type, descriptions } = req.body;
+        const languageField = {
+            type,
+            en: { description: descriptions.en },
+            ar: { description: descriptions.ar },
+            hi: { description: descriptions.hi },
+            ur: { description: descriptions.ur },
+        };
 
         const cms = await CmsModel.findOneAndUpdate(
             { user: companyId, type },
-            { $set: { ...languageField } },
-            { new: true, upsert: true }
+            { $set: languageField, $unset: { description: "" } },
+            { new: true, upsert: true, runValidators: true }
         );
         return prepareSuccessResponse(
             cms.isNew ? StatusCodes.CREATED : StatusCodes.OK,
@@ -55,7 +61,7 @@ export const getcms = async (req: Request, res: Response) => {
         const cms = await CmsModel.findOne({
             user: companyId,
             type: Number(type),
-        }).select("-user -_id -type -createdAt -updatedAt -__v");
+        }).select("-user -_id -type -description -createdAt -updatedAt -__v");
 
         if (!cms) {
             return prepareSuccessResponse(StatusCodes.OK, req, res, "cms.Cms_retrieved", {});
@@ -64,7 +70,7 @@ export const getcms = async (req: Request, res: Response) => {
         if (typeof langKey === "string" && ["en", "ar", "hi", "ur"].includes(langKey)) {
             const langData = (cms as any)[langKey] || {};
             return prepareSuccessResponse(StatusCodes.OK, req, res, "cms.Cms_retrieved", {
-                description: langData.description || cms.description,
+                description: langData.description || "",
             });
         }
 

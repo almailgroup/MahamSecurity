@@ -135,6 +135,7 @@
     "verify_type_required": "تصدیق کی قسم درکار ہے۔",
     "service_type_invalid": "سروس کی غلط قسم۔",
     "type_invalid": "غلط قسم۔",
+    "cms_description_max": "تفصیل 5000 حروف سے زیادہ نہیں ہونی چاہیے۔",
     "otp_required": "OTP درکار ہے!",
     "otp_invalid": "OTP بالکل 4 ہندسوں کا ہونا چاہیے۔",
     "invalid_otp": "غلط OTP۔",
