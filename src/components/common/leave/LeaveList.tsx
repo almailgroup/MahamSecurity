@@ -25,7 +25,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { convertToEnglishNumerals, formatTableRowIndex } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
-import { siteSupervisorList } from "@/actions/siteSupervisorAction";
+import { sitesList } from "@/actions/siteAction";
 import {
     canCompanyActOnLeave,
     canSiteActOnLeave,
@@ -54,20 +54,9 @@ const resolveLeaveRowSiteId = (row: LeavePayload): string => {
     return String(raw);
 };
 
-const resolveSupervisorSiteIds = (supervisor: { sites?: Array<{ _id?: string } | string> } | null) =>
-    new Set(
-        (supervisor?.sites || [])
-            .map((site) => (typeof site === "object" && site?._id ? String(site._id) : String(site)))
-            .filter(Boolean)
-    );
-
-const filterLeavesBySupervisorSites = (
-    rows: LeavePayload[],
-    supervisor: { sites?: Array<{ _id?: string } | string> } | null
-) => {
-    const siteIds = resolveSupervisorSiteIds(supervisor);
-    if (siteIds.size === 0) return [];
-    return rows.filter((row) => siteIds.has(resolveLeaveRowSiteId(row)));
+const filterLeavesBySiteId = (rows: LeavePayload[], siteId: string) => {
+    const target = String(siteId);
+    return rows.filter((row) => resolveLeaveRowSiteId(row) === target);
 };
 
 const paginateLeaveRows = (rows: LeavePayload[], page: number, pageLimit: number) => {
@@ -110,11 +99,12 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
     const companyTimezone = adminData?.attendanceTimezone ?? "";
     const isCompanyView = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData?.userType);
-    const canFilterBySupervisor =
+    const canFilterBySite =
         adminData?.userType !== UserType.SITE_MANAGEMENT &&
+        adminData?.userType !== UserType.SITE_SUPERVISOR &&
         (adminData?.userType !== UserType.COMPANY_ROLE ||
-            permissions.includes("site_supervisor_list") ||
-            permissions.includes("site_list"));
+            permissions.includes("site_list") ||
+            permissions.includes("site_supervisor_list"));
     const queryClient = useQueryClient();
 
     const invalidateLeaveSidebarCounts = () => {
@@ -122,15 +112,18 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         queryClient.invalidateQueries(["todayAttendanceSummary"]);
     };
 
-    const { data: siteSupervisorData } = useQuery(
-        useMemo(() => ["leaveSiteSupervisorList"], []),
+    const { data: siteManagementData } = useQuery(
+        useMemo(() => ["leaveSiteManagementList"], []),
         async () => {
-            const response = await siteSupervisorList({ isActive: "1" });
-            if (response?.status == 2) handleApiError(response);
-            return response?.data;
+            const response = await sitesList({ isActive: "1", isPermission: true });
+            if (response?.status == 2) {
+                handleApiError(response);
+                return [];
+            }
+            return Array.isArray(response?.data) ? response.data : [];
         },
         {
-            enabled: canFilterBySupervisor,
+            enabled: canFilterBySite,
             refetchOnWindowFocus: false,
         }
     );
@@ -257,7 +250,6 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 endDate,
                 filterLeave,
                 siteFilterId,
-                siteSupervisorData,
             ],
             [
                 currentPage,
@@ -270,7 +262,6 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 endDate,
                 filterLeave,
                 siteFilterId,
-                siteSupervisorData,
             ]
         ),
         async () => {
@@ -329,12 +320,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 return [];
             }
 
-            const selectedSupervisor =
-                siteSupervisorData?.find((s: any) => String(s._id) === String(siteFilterId)) || null;
-            const filteredRows = filterLeavesBySupervisorSites(
-                fallbackResponse?.data ?? [],
-                selectedSupervisor
-            );
+            const filteredRows = filterLeavesBySiteId(fallbackResponse?.data ?? [], siteFilterId);
 
             return {
                 ...fallbackResponse,
@@ -714,12 +700,15 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             cell: ({ row }) => <LeaveActorStatusBadge row={row.original} column="company" t={t} />,
         },
     ];
-    // Site column for company view (resolved site / Site Management account name)
-    if (adminData?.userType !== UserType.SITE_MANAGEMENT) {
+    // Site Management column for company view
+    if (
+        adminData?.userType !== UserType.SITE_MANAGEMENT &&
+        adminData?.userType !== UserType.SITE_SUPERVISOR
+    ) {
         columns.splice(2, 0, {
             id: "siteName",
             accessorKey: "siteName",
-            header: t("site.site_supervisor") || t("site.site_management") || t("site.site_name"),
+            header: t("site.site_management") || t("site.site_name"),
             cell: ({ row }) => {
                 const siteName = row.original.siteName || "-";
                 const siteDetailId = resolveLeaveRowSiteId(row.original);
@@ -920,8 +909,8 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                                     </>
                                 )}
 
-                                {/* Site Supervisor filter — Company / company-role */}
-                                {canFilterBySupervisor && (
+                                {/* Site Management filter — Company / company-role */}
+                                {canFilterBySite && (
                                         <Select
                                             value={siteFilterId}
                                             onValueChange={(value: string) => {
@@ -931,31 +920,32 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                                         >
                                             <SelectTrigger
                                                 className="input-class text-muted h-10 w-[210px] shrink-0"
-                                                title={t("task.select_site_supervisor") || t("site.site_supervisor")}
+                                                title={t("site.select_site") || t("site.site_management")}
                                             >
                                                 <SelectValue
                                                     placeholder={
-                                                        t("task.select_site_supervisor") ||
-                                                        t("site.site_supervisor")
+                                                        t("site.select_site") ||
+                                                        t("site.site_management")
                                                     }
                                                 />
                                             </SelectTrigger>
                                             <SelectContent
                                                 showSearch={true}
                                                 searchPlaceholder={
-                                                    t("task.select_site_supervisor") ||
-                                                    t("site.site_supervisor")
+                                                    t("site.search_site") ||
+                                                    t("site.select_site") ||
+                                                    t("site.site_management")
                                                 }
                                             >
                                                 <SelectGroup>
                                                     <SelectItem value="all">{t("common.all") || "All"}</SelectItem>
-                                                    {siteSupervisorData?.map((supervisor: any) => (
+                                                    {(siteManagementData || []).map((site: any) => (
                                                         <SelectItem
-                                                            key={supervisor._id}
-                                                            value={supervisor._id}
+                                                            key={site._id}
+                                                            value={site._id}
                                                             className="text-sm"
                                                         >
-                                                            {supervisor.name}
+                                                            {site.name}
                                                         </SelectItem>
                                                     ))}
                                                 </SelectGroup>

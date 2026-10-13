@@ -1192,6 +1192,7 @@
     "approved_by_company": "{{name}} نے منظور کیا",
     "rejected_by_company": "{{name}} نے مسترد کیا",
     "cancelled_by": "{{name}} نے منسوخ کیا",
+    "Site_approval_already_acted": "سائٹ اس چھٹی کی درخواست پر پہلے ہی کارروائی کر چکی ہے۔",
     "applied_by_type": "درخواست دہندہ کا کردار",
     "applied_by_types": {
       "company": "کمپنی",

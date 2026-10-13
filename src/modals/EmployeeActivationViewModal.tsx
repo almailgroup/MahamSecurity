@@ -5,12 +5,16 @@ import { Badge } from "@/components/ui/badge";
 import { EmployeeActivationRequestPayload } from "@/actions/employeeActivationRequestAction";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import {
+    getAccountDeleteCompanyActionTooltip,
+    getAccountDeleteSiteActionTooltip,
+} from "@/helpers/accountDeleteRequestStatusHelper";
 
 interface Props {
     open: boolean;
     close: () => void;
     viewData: EmployeeActivationRequestPayload | null;
-    t: (key: string) => string;
+    t: (key: string, options?: Record<string, string>) => string;
 }
 
 const statusVariant = (s: number): "lightWarning" | "lightSuccess" | "lightDanger" =>
@@ -80,6 +84,11 @@ const EmployeeActivationViewModal: FC<Props> = ({ open, close, viewData, t }) =>
                             <Badge variant={statusVariant(viewData?.siteStatus ?? 1)}>
                                 {statusLabel(viewData?.siteStatus ?? 1)}
                             </Badge>
+                            {viewData && getAccountDeleteSiteActionTooltip(viewData, t) ? (
+                                <p className="text-xs text-muted-foreground">
+                                    {getAccountDeleteSiteActionTooltip(viewData, t)}
+                                </p>
+                            ) : null}
                         </div>
 
                         {/* Company status */}
@@ -90,6 +99,11 @@ const EmployeeActivationViewModal: FC<Props> = ({ open, close, viewData, t }) =>
                             <Badge variant={statusVariant(viewData?.companyStatus ?? 1)}>
                                 {statusLabel(viewData?.companyStatus ?? 1)}
                             </Badge>
+                            {viewData && getAccountDeleteCompanyActionTooltip(viewData, t) ? (
+                                <p className="text-xs text-muted-foreground">
+                                    {getAccountDeleteCompanyActionTooltip(viewData, t)}
+                                </p>
+                            ) : null}
                         </div>
                     </div>
 

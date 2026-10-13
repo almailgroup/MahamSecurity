@@ -1050,6 +1050,7 @@
     "approved_by_company": "{{name}} द्वारा स्वीकृत",
     "rejected_by_company": "{{name}} द्वारा अस्वीकृत",
     "cancelled_by": "{{name}} द्वारा रद्द गरिएको",
+    "Site_approval_already_acted": "साइटले यो बिदा अनुरोधमा पहिले नै कारबाही गरिसकेको छ।",
     "applied_by_type": "भूमिका अनुसार आवेदन दिने",
     "applied_by_types": {
       "company": "कम्पनी",

@@ -16,6 +16,12 @@ export interface UserRef {
     name: string;
 }
 
+export interface ActionByUser {
+    _id: string;
+    name: string;
+    userType?: number;
+}
+
 export interface FieldChange<T = unknown> {
     currentValue?: T | null;
     requestedValue?: T | null;
@@ -53,9 +59,10 @@ export interface ProfileUpdateRequestPayload {
     qualification?: FieldChange<string>;
     experience?: FieldChange<number>;
     siteStatus: number;
+    siteActionBy?: ActionByUser | null;
     siteActionedAt?: string;
     companyStatus: number;
-    companyApprovedBy?: string;
+    companyApprovedBy?: ActionByUser | string | null;
     companyActionedAt?: string;
     status: number;
     rejectionReason?: string;

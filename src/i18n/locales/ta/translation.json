@@ -1050,6 +1050,7 @@
     "approved_by_company": "{{name}} ஆல் அங்கீகரிக்கப்பட்டது",
     "rejected_by_company": "{{name}} ஆல் நிராகரிக்கப்பட்டது",
     "cancelled_by": "{{name}} ஆல் ரத்து செய்யப்பட்டது",
+    "Site_approval_already_acted": "தளம் இந்த விடுப்புக் கோரிக்கையில் ஏற்கனவே நடவடிக்கை எடுத்துள்ளது.",
     "applied_by_type": "பங்கு மூலம் விண்ணப்பித்தவர்",
     "applied_by_types": {
       "company": "நிறுவனம்",

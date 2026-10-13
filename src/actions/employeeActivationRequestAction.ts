@@ -11,6 +11,12 @@ export interface DataResponse {
     status: number;
 }
 
+export interface ActionByUser {
+    _id: string;
+    name: string;
+    userType?: number;
+}
+
 export interface EmployeeActivationRequestPayload {
     _id: string;
     requestId?: string;
@@ -21,6 +27,8 @@ export interface EmployeeActivationRequestPayload {
     siteName?: string;
     companyStatus: number; // 1=pending, 2=approved, 3=rejected
     siteStatus: number;    // 1=pending, 2=approved, 3=rejected
+    siteActionBy?: ActionByUser | null;
+    companyActionBy?: ActionByUser | null;
     companyRejectReason?: string | null;
     siteRejectReason?: string | null;
     accountDeleteReason?: string | null;

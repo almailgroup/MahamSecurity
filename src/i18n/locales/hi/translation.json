@@ -1263,6 +1263,7 @@
     "approved_by_company": "{{name}} द्वारा अनुमोदित",
     "rejected_by_company": "{{name}} द्वारा अस्वीकृत",
     "cancelled_by": "{{name}} द्वारा रद्द",
+    "Site_approval_already_acted": "साइट ने इस छुट्टी अनुरोध पर पहले ही कार्रवाई कर ली है।",
     "applied_by_type": "आवेदनकर्ता की भूमिका",
     "applied_by_types": {
       "company": "कंपनी",
