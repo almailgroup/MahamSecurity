@@ -1105,10 +1105,14 @@ export const getTask = async (req: Request, res: Response) => {
           : []),
       ];
     } else if (reqUser?.userType === UserType.SITE_SUPERVISOR) {
-      const siteIdObj = new mongoose.Types.ObjectId(reqUser.id);
+      // Tasks assigned to this SS, plus employee tasks at their assigned sites.
+      const ssUserId = new mongoose.Types.ObjectId(String(reqUser.id || reqUser._id));
+      const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(ssUserId, companyId);
       matchStage.$or = [
-        { siteSupervisorId: siteIdObj },
-        { siteManagementId: siteIdObj }
+        { siteSupervisorId: ssUserId },
+        ...(assignedSiteIds.length
+          ? [{ siteManagementId: { $in: assignedSiteIds } }]
+          : []),
       ];
     }
 
@@ -2869,11 +2873,14 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
           : []),
       ];
     } else if (reqUser?.userType === UserType.SITE_SUPERVISOR) {
-      matchCondition.userType = UserType.GUARD;
-      const siteIdObj = new mongoose.Types.ObjectId(reqUser.id);
+      // Tasks assigned to this SS, plus employee tasks at their assigned sites.
+      const ssUserId = new mongoose.Types.ObjectId(String(reqUser.id || reqUser._id));
+      const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(ssUserId, companyId);
       matchCondition.$or = [
-        { siteSupervisorId: siteIdObj },
-        { siteManagementId: siteIdObj }
+        { siteSupervisorId: ssUserId },
+        ...(assignedSiteIds.length
+          ? [{ siteManagementId: { $in: assignedSiteIds } }]
+          : []),
       ];
     }
 

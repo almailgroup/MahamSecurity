@@ -29,7 +29,10 @@ import {
     exportFileTimestamp,
 } from "../../utils/helper/exportLanguageHelper";
 import { resolveLocalizedTitle } from "../../utils/helper/multiLangTitleHelper";
-import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
+import {
+  getSiteSupervisorAssignedSiteIds,
+  getSiteSupervisorUserIdsForSite,
+} from "../../utils/helper/siteSupervisorHelper";
 
 const localizeDigitString = (str: string, lng: string): string => localizeExportDigits(str, lng);
 
@@ -40,7 +43,17 @@ const buildIncidentSiteScopeMatch = async (
 ): Promise<Record<string, unknown>> => {
   const userObjectId = new mongoose.Types.ObjectId(String(userId));
   if (userType === UserType.SITE_MANAGEMENT) {
-    return { siteManagementId: userObjectId };
+    // Own site reports + reports from supervisors assigned to this site
+    // (covers SS-created reports that may not have siteManagementId set).
+    const supervisorUserIds = await getSiteSupervisorUserIdsForSite(userObjectId, companyId);
+    return {
+      $or: [
+        { siteManagementId: userObjectId },
+        ...(supervisorUserIds.length
+          ? [{ siteSupervisorId: { $in: supervisorUserIds } }]
+          : []),
+      ],
+    };
   }
   if (userType === UserType.SITE_SUPERVISOR) {
     const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(userId, companyId);
@@ -631,6 +644,14 @@ export const createIncidentReport = async (req: Request, res: Response) => {
                 siteManagementId = bodySiteManagementId;
             } else if (assignedSiteIds.length === 1) {
                 siteManagementId = assignedSiteIds[0];
+            } else if (assignedSiteIds.length > 1) {
+                // Multi-site supervisors must pick which site the incident belongs to.
+                return await prepareErrorResponse(
+                    req,
+                    res,
+                    "site.Site_required",
+                    StatusCodes.BAD_REQUEST
+                );
             }
         }
 
@@ -1075,9 +1096,30 @@ export const listIncidentReports = async (req: Request, res: Response) => {
             matchCondition.createdByType = reportType;
         }
 
-        // Optional filters that narrow results within visible incidents
+        // Optional filters that narrow results within visible incidents.
+        // Site filter must include SS-created reports linked via siteSupervisorId
+        // (multi-site supervisors may leave siteManagementId null).
         if (siteIdParam && mongoose.Types.ObjectId.isValid(siteIdParam)) {
-            matchCondition.siteManagementId = new mongoose.Types.ObjectId(siteIdParam);
+            const siteIdObj = new mongoose.Types.ObjectId(siteIdParam);
+            const companyIdForSite =
+                userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE
+                    ? await getCompanyId(req)
+                    : (req.user as UserPayload).companyId;
+            const supervisorUserIds = await getSiteSupervisorUserIdsForSite(
+                siteIdObj,
+                companyIdForSite
+            );
+            matchCondition.$and = [
+                ...(matchCondition.$and || []),
+                {
+                    $or: [
+                        { siteManagementId: siteIdObj },
+                        ...(supervisorUserIds.length
+                            ? [{ siteSupervisorId: { $in: supervisorUserIds } }]
+                            : []),
+                    ],
+                },
+            ];
         }
 
         if (siteSupervisorIdParam && mongoose.Types.ObjectId.isValid(siteSupervisorIdParam)) {
@@ -1377,7 +1419,22 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
         if (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) {
             matchCondition.companyId = companyId;
             if (siteIdParam && mongoose.Types.ObjectId.isValid(siteIdParam)) {
-                matchCondition.siteManagementId = new mongoose.Types.ObjectId(siteIdParam);
+                const siteIdObj = new mongoose.Types.ObjectId(siteIdParam);
+                const supervisorUserIds = await getSiteSupervisorUserIdsForSite(
+                    siteIdObj,
+                    companyId
+                );
+                matchCondition.$and = [
+                    ...(matchCondition.$and || []),
+                    {
+                        $or: [
+                            { siteManagementId: siteIdObj },
+                            ...(supervisorUserIds.length
+                                ? [{ siteSupervisorId: { $in: supervisorUserIds } }]
+                                : []),
+                        ],
+                    },
+                ];
             }
         }
 
@@ -1656,9 +1713,14 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
                 }
                 if (showSiteNameCol) {
                     rowData.push(
-                        (r.siteManagementId as any)?.name ||
-                            (r.siteId as any)?.name ||
-                            "-"
+                        reportType === UserType.SITE_SUPERVISOR
+                            ? (r.siteSupervisorId as any)?.name ||
+                                  (r.siteManagementId as any)?.name ||
+                                  (r.siteId as any)?.name ||
+                                  "-"
+                            : (r.siteManagementId as any)?.name ||
+                                  (r.siteId as any)?.name ||
+                                  "-"
                     );
                 }
                 rowData.push(createdAtFormatted);
@@ -1691,9 +1753,14 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
                     description: r.description || "-",
                     guardName: (r.guardId as any)?.name || "-",
                     siteName:
-                        (r.siteManagementId as any)?.name ||
-                        (r.siteId as any)?.name ||
-                        "-",
+                        reportType === UserType.SITE_SUPERVISOR
+                            ? (r.siteSupervisorId as any)?.name ||
+                              (r.siteManagementId as any)?.name ||
+                              (r.siteId as any)?.name ||
+                              "-"
+                            : (r.siteManagementId as any)?.name ||
+                              (r.siteId as any)?.name ||
+                              "-",
                     createdAt: formatLocalizedDateTime(r.createdAt, companyTimezone, lng),
                     showSiteStatus: isGuardReport,
                     siteStatus: getStatusLabel(r.siteStatus || "pending"),
