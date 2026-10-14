@@ -1095,8 +1095,15 @@ export const getTask = async (req: Request, res: Response) => {
 
     const reqUser = (req as any).user;
     if (reqUser?.userType === UserType.SITE_MANAGEMENT) {
-      // Site management manages tasks they create (company-style list for their site).
-      matchStage.createdBy = new mongoose.Types.ObjectId(reqUser.id);
+      // Site-scoped: company-created tasks for this site, plus SM/SS-linked tasks.
+      const siteIdObj = new mongoose.Types.ObjectId(reqUser.id);
+      const supervisorUserIds = await getSiteSupervisorUserIdsForSite(siteIdObj, companyId);
+      matchStage.$or = [
+        { siteManagementId: siteIdObj },
+        ...(supervisorUserIds.length
+          ? [{ siteSupervisorId: { $in: supervisorUserIds } }]
+          : []),
+      ];
     } else if (reqUser?.userType === UserType.SITE_SUPERVISOR) {
       const siteIdObj = new mongoose.Types.ObjectId(reqUser.id);
       matchStage.$or = [
@@ -2852,7 +2859,15 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
 
     const reqUser = (req as any).user;
     if (reqUser?.userType === UserType.SITE_MANAGEMENT) {
-      matchCondition.createdBy = new mongoose.Types.ObjectId(reqUser.id);
+      // Site-scoped: company-created tasks for this site, plus SM/SS-linked tasks.
+      const siteIdObj = new mongoose.Types.ObjectId(reqUser.id);
+      const supervisorUserIds = await getSiteSupervisorUserIdsForSite(siteIdObj, companyId);
+      matchCondition.$or = [
+        { siteManagementId: siteIdObj },
+        ...(supervisorUserIds.length
+          ? [{ siteSupervisorId: { $in: supervisorUserIds } }]
+          : []),
+      ];
     } else if (reqUser?.userType === UserType.SITE_SUPERVISOR) {
       matchCondition.userType = UserType.GUARD;
       const siteIdObj = new mongoose.Types.ObjectId(reqUser.id);
