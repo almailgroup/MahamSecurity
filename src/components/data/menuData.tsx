@@ -1916,13 +1916,39 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/incident-reports`,
+              href: "",
               label: t("incident_report.incident_reports"),
               active:
                 pathname.includes("incident-reports") &&
                 !pathname.includes("incident-reports/types"),
               icon: <FileWarning className="size-5" />,
-              submenus: [],
+              badgeCount: pendingIncidentReportsMenuCount,
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/incident-reports/guard`,
+                  label: t("guard_module.guard") || "Employee",
+                  active: pathname.includes("incident-reports/guard"),
+                  badgeCount: pendingGuardIncidentReports,
+                },
+                {
+                  href: `/${lng}/${webUser}/incident-reports`,
+                  label: t("site.site_management") || "Site Management",
+                  active:
+                    pathname.includes("incident-reports/site-management") ||
+                    (pathname.includes("incident-reports") &&
+                      !pathname.includes("incident-reports/guard") &&
+                      !pathname.includes("incident-reports/site-supervisor") &&
+                      !pathname.includes("incident-reports/types") &&
+                      !pathname.includes("incident-reports/site")),
+                  badgeCount: pendingSiteManagementIncidentReports,
+                },
+                {
+                  href: `/${lng}/${webUser}/incident-reports/site-supervisor`,
+                  label: t("site.site_supervisor") || "Site Supervisor",
+                  active: pathname.includes("incident-reports/site-supervisor"),
+                  badgeCount: pendingSiteSupervisorIncidentReports,
+                },
+              ],
             },
           ],
         },

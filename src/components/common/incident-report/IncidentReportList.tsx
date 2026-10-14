@@ -106,8 +106,24 @@ const IncidentReportViewDetails = ({
     const employeeName = report.guard?.name || (typeof report.guardId === "object" ? report.guardId?.name : undefined) || report.user?.name || "-";
     const employeeId =
         resolveEntityId(report.guardId) || resolveEntityId(report.guard) || resolveEntityId(report.user);
-    const siteName = report.site?.name || report.siteId?.name;
-    const siteEntityId = resolveEntityId(report.siteId) || resolveEntityId(report.site);
+    const isSiteSupervisorReport = Number(report.createdByType) === UserType.SITE_SUPERVISOR;
+    const siteSupervisorName =
+        (typeof report.siteSupervisorId === "object" ? report.siteSupervisorId?.name : undefined) ||
+        undefined;
+    const siteSupervisorEntityId = resolveEntityId(report.siteSupervisorId);
+    const siteName =
+        report.site?.name ||
+        report.siteId?.name ||
+        (typeof report.siteManagementId === "object" ? report.siteManagementId?.name : undefined);
+    const siteEntityId =
+        resolveEntityId(report.siteId) ||
+        resolveEntityId(report.site) ||
+        resolveEntityId(report.siteManagementId);
+    const siteActorName = isSiteSupervisorReport ? siteSupervisorName || siteName : siteName;
+    const siteActorEntityId = isSiteSupervisorReport
+        ? siteSupervisorEntityId || siteEntityId
+        : siteEntityId;
+    const siteActorKind = isSiteSupervisorReport ? "siteSupervisor" : "site";
 
     const renderResponseSections = (
         responses: IncidentReportResponse[] | IncidentReportResponse | undefined,
@@ -362,14 +378,14 @@ const IncidentReportViewDetails = ({
                             </span>
                             <div className="min-w-0 flex-1">
                                 <p className="text-xs text-muted-foreground">
-                                    {report.createdByType === UserType.SITE_SUPERVISOR
+                                    {isSiteSupervisorReport
                                         ? t("site.site_supervisor") || t("site_supervisor") || "Site Supervisor"
                                         : t("site.site_management") || t("site_management") || "Site Management"}
                                 </p>
                                 <EntityDetailLink
-                                    kind="site"
-                                    name={siteName}
-                                    entityId={siteEntityId}
+                                    kind={siteActorKind}
+                                    name={siteActorName}
+                                    entityId={siteActorEntityId}
                                     lng={lng}
                                     webUser={webUser}
                                     companyId={companyId}
@@ -633,6 +649,10 @@ const IncidentReportList = ({
     const userId = adminData?._id || adminData?.id || "";
     const isCompanyContextLoading = isSiteUser && (isSiteDetailsFetching || isProfileFetching) && !companyId;
     const isSiteReportList = reportType === IncidentReportType.SITE;
+    const isSitePortalOwnReportList =
+        isSiteUser &&
+        isSiteReportList &&
+        (creatorUserType == null || creatorUserType === UserType.SITE_MANAGEMENT);
     const isSitePortalSiteReportList = isSiteUser && isSiteReportList;
     const showEmployeeNameColumn = !isSitePortalSiteReportList;
     const showSiteStatusColumn = !isSitePortalSiteReportList;
@@ -924,24 +944,49 @@ const IncidentReportList = ({
                 <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
             ),
         },
-        ...(!isSiteUser
+        ...((!isSiteUser || creatorUserType === UserType.SITE_SUPERVISOR)
             ? [
                 {
-                    accessorKey: "site.name",
+                    accessorKey:
+                        creatorUserType === UserType.SITE_SUPERVISOR
+                            ? "siteSupervisorId.name"
+                            : "site.name",
                     header:
                         creatorUserType === UserType.SITE_SUPERVISOR
                             ? t("site.site_supervisor") || t("site_supervisor") || "Site Supervisor"
                             : t("site.site_management") || t("site_management") || "Site Management",
-                    cell: ({ row }: { row: { original: IncidentReportPayload } }) => (
-                        <EntityDetailLink
-                            kind="site"
-                            name={row.original.site?.name || row.original.siteId?.name}
-                            entityId={resolveEntityId(row.original.siteId) || resolveEntityId(row.original.site)}
-                            lng={lng}
-                            webUser={webUser}
-                            companyId={companyId}
-                        />
-                    ),
+                    cell: ({ row }: { row: { original: IncidentReportPayload } }) => {
+                        const isSupervisorColumn = creatorUserType === UserType.SITE_SUPERVISOR;
+                        const supervisorName =
+                            typeof row.original.siteSupervisorId === "object"
+                                ? row.original.siteSupervisorId?.name
+                                : undefined;
+                        const siteName =
+                            row.original.site?.name ||
+                            row.original.siteId?.name ||
+                            (typeof row.original.siteManagementId === "object"
+                                ? row.original.siteManagementId?.name
+                                : undefined);
+
+                        return (
+                            <EntityDetailLink
+                                kind={isSupervisorColumn ? "siteSupervisor" : "site"}
+                                name={isSupervisorColumn ? supervisorName || siteName : siteName}
+                                entityId={
+                                    isSupervisorColumn
+                                        ? resolveEntityId(row.original.siteSupervisorId) ||
+                                          resolveEntityId(row.original.siteId) ||
+                                          resolveEntityId(row.original.site)
+                                        : resolveEntityId(row.original.siteId) ||
+                                          resolveEntityId(row.original.site) ||
+                                          resolveEntityId(row.original.siteManagementId)
+                                }
+                                lng={lng}
+                                webUser={webUser}
+                                companyId={companyId}
+                            />
+                        );
+                    },
                 } as ColumnDef<IncidentReportPayload>,
             ]
             : []),
@@ -1374,7 +1419,7 @@ const IncidentReportList = ({
                                     </Button>
                                 </>
                             )}
-                            {isSiteUser && isSiteReportList && (
+                            {isSitePortalOwnReportList && (
                                 <Button type="button" onClick={handleOpenReportModal}>
                                     <Plus className="mr-2 h-4 w-4" />
                                     {t("incident_report.add_report")}
@@ -1412,7 +1457,7 @@ const IncidentReportList = ({
                 companyId={companyId}
             />
 
-            {(isSiteUser && isSiteReportList || editReport) && openReportModal && (
+            {(isSitePortalOwnReportList || editReport) && openReportModal && (
                 <IncidentReportFormModal
                     open={openReportModal}
                     close={handleCloseReportModal}

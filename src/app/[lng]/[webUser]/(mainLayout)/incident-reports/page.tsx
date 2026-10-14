@@ -39,7 +39,12 @@ export default function IncidentReportsPage() {
     }
 
     return (
-        <ContentLayout title={t("incident_report.incident_reports")}>
+        <ContentLayout
+            title={
+                t("incident_report.site_management_incident_reports") ||
+                t("incident_report.incident_reports")
+            }
+        >
             <IncidentReportList
                 t={t}
                 lng={lng}

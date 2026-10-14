@@ -221,7 +221,11 @@ export const canEditSiteIncidentReport = ({
     }
 
     if (userType === UserType.SITE_MANAGEMENT) {
-        return canSiteUserMutateIncidentReport(report);
+        // Site Management may edit only their own reports — employee / SS lists are view-only.
+        return (
+            Number(report.createdByType) === UserType.SITE_MANAGEMENT &&
+            canSiteUserMutateIncidentReport(report)
+        );
     }
 
     if (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) {
@@ -249,7 +253,11 @@ export const canDeleteSiteIncidentReport = ({
     }
 
     if (userType === UserType.SITE_MANAGEMENT) {
-        return canSiteUserMutateIncidentReport(report);
+        // Site Management may delete only their own reports — employee / SS lists are view-only.
+        return (
+            Number(report.createdByType) === UserType.SITE_MANAGEMENT &&
+            canSiteUserMutateIncidentReport(report)
+        );
     }
 
     if (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) {

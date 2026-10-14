@@ -87,6 +87,22 @@ export interface IncidentReportPayload {
         email?: string;
         userType?: number;
     };
+    siteManagementId?:
+        | string
+        | {
+              _id?: string;
+              name?: string;
+              email?: string;
+              userType?: number;
+          };
+    siteSupervisorId?:
+        | string
+        | {
+              _id?: string;
+              name?: string;
+              email?: string;
+              userType?: number;
+          };
     site?: {
         _id?: string;
         name?: string;
