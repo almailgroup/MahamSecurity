@@ -89,6 +89,30 @@ async function validateReferenceFaceImage(relativePath: string): Promise<void> {
 }
 
 /**
+ * Peer verification submit: image must contain at least one human face.
+ */
+async function validatePeerVerificationHumanImage(relativePath: string): Promise<void> {
+  const image = buildRekognitionImage(relativePath, "peer_verification.invalid_photo_path");
+  const client = getRekognitionClient();
+  let response;
+  try {
+    response = await client.send(
+      new DetectFacesCommand({
+        Image: image,
+        Attributes: ["DEFAULT"],
+      })
+    );
+  } catch (error: any) {
+    console.error("AWS Rekognition DetectFaces Error:", error);
+    throwError("error.Failed_to_process_image_for_face_detection", StatusCodes.INTERNAL_SERVER_ERROR);
+  }
+
+  if (!response.FaceDetails || response.FaceDetails.length === 0) {
+    throwError("peer_verification.no_face_detected", StatusCodes.BAD_REQUEST);
+  }
+}
+
+/**
  * Compares check-in selfie with the guard's stored profile (reference) image.
  */
 async function compareGuardFaceImages(
@@ -135,6 +159,7 @@ async function compareGuardFaceImages(
 
 export default {
   validateReferenceFaceImage,
+  validatePeerVerificationHumanImage,
   compareGuardFaceImages,
   getSimilarityThreshold,
 };

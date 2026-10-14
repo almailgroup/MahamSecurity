@@ -2,6 +2,7 @@ import { startAutoCheckoutJob, stopAutoCheckoutJob } from "./autoCheckout";
 import { initializeDailyAttendanceCron } from "./dailyAttendanceCronService";
 import { initializeSalaryCalculationCron } from "./salaryCalculationCron";
 import { initializeSelfieReminderCron } from "./selfieReminderCron";
+import { initializePeerVerificationCron } from "./peerVerificationCron";
 import { initializeTaskSchedulerCron } from "./taskScheduler";
 import { initializeComplainEscalationCron } from "./complainEscalationCron";
 import { initializeUnsubscribeExpiredTokensCron } from "./unsubscribeExpiredTokens";
@@ -21,6 +22,7 @@ export const initializeCronJobs = () => {
     initializeSalaryCalculationCron();
     initializeComplainEscalationCron();
     initializeSelfieReminderCron();
+    initializePeerVerificationCron();
     initializeProfileUpdateRequestCron();
     initializeSupportTicketRemiderCron();
     initializeLeavePendingReminderCron();

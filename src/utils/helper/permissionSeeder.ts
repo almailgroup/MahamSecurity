@@ -50,6 +50,25 @@ const settingsPermission = (
   ur: { showName: showName.ur, moduleName: SETTINGS_MODULE.ur },
 });
 
+const PEER_VERIFICATION_MODULE = {
+  en: "Peer Verification",
+  ar: "التحقق من الزميل",
+  hi: "पीयर वेरिफिकेशन",
+  ur: "پیئر تصدیق",
+};
+
+const peerVerificationPermission = (
+  permissionName: string,
+  showName: { en: string; ar: string; hi: string; ur: string }
+): PermissionSeed => ({
+  permissionName,
+  type: RolePermissionType.COMPANY,
+  en: { showName: showName.en, moduleName: PEER_VERIFICATION_MODULE.en },
+  ar: { showName: showName.ar, moduleName: PEER_VERIFICATION_MODULE.ar },
+  hi: { showName: showName.hi, moduleName: PEER_VERIFICATION_MODULE.hi },
+  ur: { showName: showName.ur, moduleName: PEER_VERIFICATION_MODULE.ur },
+});
+
 const PERMISSION_SEEDS: PermissionSeed[] = [
   settingsPermission("grace_setting_view", {
     en: "View Grace Settings",
@@ -93,6 +112,36 @@ const PERMISSION_SEEDS: PermissionSeed[] = [
     hi: "साइट सुपरवाइज़र हटाएँ",
     ur: "سائٹ سپروائزر حذف کریں",
   }),
+  peerVerificationPermission("peer_verification_list", {
+    en: "Peer Verification List",
+    ar: "قائمة التحقق من الزميل",
+    hi: "पीयर वेरिफिकेशन सूची",
+    ur: "پیئر تصدیق فہرست",
+  }),
+  peerVerificationPermission("peer_verification_view", {
+    en: "View Peer Verification Photo",
+    ar: "عرض صورة التحقق من الزميل",
+    hi: "पीयर वेरिफिकेशन फोटो देखें",
+    ur: "پیئر تصدیق کی تصویر دیکھیں",
+  }),
+  peerVerificationPermission("peer_verification_add", {
+    en: "Assign Peer Verification",
+    ar: "تعيين التحقق من الزميل",
+    hi: "पीयर वेरिफिकेशन असाइन करें",
+    ur: "پیئر تصدیق تفویض کریں",
+  }),
+  peerVerificationPermission("peer_verification_update", {
+    en: "Assign Peer Verification Again",
+    ar: "إعادة تعيين التحقق من الزميل",
+    hi: "पीयर वेरिफिकेशन फिर से असाइन करें",
+    ur: "پیئر تصدیق دوبارہ تفویض کریں",
+  }),
+  peerVerificationPermission("peer_verification_close", {
+    en: "Close Peer Verification",
+    ar: "إغلاق التحقق من الزميل",
+    hi: "पीयर वेरिफिकेशन बंद करें",
+    ur: "پیئر تصدیق بند کریں",
+  }),
   siteSupervisorPermission("site_supervisor_changes_password", {
     en: "Change Site Supervisor Password",
     ar: "تغيير كلمة مرور مشرف الموقع",
@@ -103,6 +152,7 @@ const PERMISSION_SEEDS: PermissionSeed[] = [
 
 /**
  * Inserts missing permissions only; existing rows (including admin-edited names) are left untouched.
+ * Peer verification names are updated so an older Attendance-module row moves into its own module.
  */
 export async function ensureSystemPermissions() {
   await Permission.bulkWrite(
@@ -111,6 +161,25 @@ export async function ensureSystemPermissions() {
         filter: { permissionName: seed.permissionName, type: seed.type, isDeleted: 0 },
         update: { $setOnInsert: { ...seed, status: 1, isDeleted: 0 } },
         upsert: true,
+      },
+    }))
+  );
+
+  const peerVerificationSeeds = PERMISSION_SEEDS.filter((seed) =>
+    seed.permissionName.startsWith("peer_verification_")
+  );
+  await Permission.bulkWrite(
+    peerVerificationSeeds.map((seed) => ({
+      updateOne: {
+        filter: { permissionName: seed.permissionName, type: seed.type, isDeleted: 0 },
+        update: {
+          $set: {
+            en: seed.en,
+            ar: seed.ar,
+            hi: seed.hi,
+            ur: seed.ur,
+          },
+        },
       },
     }))
   );

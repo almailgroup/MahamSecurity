@@ -148,6 +148,9 @@ export enum NotificationType {
   INCIDENT_REPORT_ASSIGNED = 52,
   INCIDENT_REMINDER = 53,
   INCIDENT_AUTO_UNASSIGNED = 54,
+  PEER_VERIFICATION_ASSIGNED = 55,
+  PEER_VERIFICATION_VERIFIED = 56,
+  PEER_VERIFICATION_FAILED = 57,
 }
 
 export enum AttendanceApprovalType {
@@ -454,6 +457,19 @@ export enum SelfieReminderSource {
 
 export enum SelfieReminderActionStatus {
   PENDING = 1,
+}
+
+export enum PeerVerificationStatus {
+  PENDING = 0,
+  VERIFIED = 1,
+  FAILED = 2,
+  CLOSED = 3,
+}
+
+export enum PeerVerificationFailureReason {
+  DEADLINE = 1,
+  OUTSIDE_SITE = 2,
+  CHECKED_OUT = 3,
 }
 
 export enum AnnouncementListType {

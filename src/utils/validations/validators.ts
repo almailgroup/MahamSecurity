@@ -39,6 +39,7 @@ import newsValidator from "./news/newsValidator";
 import announcementValidator from "./announcement/announcementValidator";
 import penaltyValidator from "./penalty/penaltyValidator";
 import selfieReminderValidator from "./selfieReminder/selfieReminderValidator";
+import peerVerificationValidator from "./peerVerification/peerVerificationValidator";
 import adminSettingValidator from "./adminSetting/adminSettingValidator";
 import selfieReminderSettingValidator from "./setting/selfieReminderSettingValidator";
 import sendNotificationValidator from "./sendNotification/sendNotificationValidator";
@@ -242,6 +243,10 @@ export default {
   // selfie reminder validator
   sendSelfieReminderValidator: selfieReminderValidator.sendSelfieReminderValidator,
   uploadSelfieReminderValidator: selfieReminderValidator.uploadSelfieReminderValidator,
+  assignPeerVerificationValidator: peerVerificationValidator.assignPeerVerificationValidator,
+  reassignPeerVerificationValidator: peerVerificationValidator.reassignPeerVerificationValidator,
+  closePeerVerificationValidator: peerVerificationValidator.closePeerVerificationValidator,
+  submitPeerVerificationValidator: peerVerificationValidator.submitPeerVerificationValidator,
   sendNotificationCreateValidator: sendNotificationValidator.sendNotificationCreateValidator,
   sendEmailCreateValidator: sendEmailValidator.sendEmailCreateValidator,
 
