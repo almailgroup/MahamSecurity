@@ -100,12 +100,13 @@ export const applySiteAction = async (
         throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
     }
 
-    if (!isLeaveCompanyPending(leave!)) {
-        throwError("leave.Leave_already_processed", StatusCodes.CONFLICT);
+    // Site supervisor may approve/reject only once (cannot flip after first action).
+    if (!isLeaveSitePending(leave!)) {
+        throwError("leave.Site_approval_already_acted", StatusCodes.CONFLICT);
     }
 
-    if (leave!.siteStatus === action) {
-        return leave!;
+    if (!isLeaveCompanyPending(leave!)) {
+        throwError("leave.Leave_already_processed", StatusCodes.CONFLICT);
     }
 
     leave!.siteStatus = action;

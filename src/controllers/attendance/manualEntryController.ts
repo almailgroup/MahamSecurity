@@ -1276,6 +1276,18 @@ const submitManualAttendanceTimes = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "attendance.No_active_scheduling", StatusCodes.BAD_REQUEST);
     }
 
+    if (userType === UserType.SITE_SUPERVISOR) {
+      const ownsSite = await assertSiteActorOwnsSiteManagementId(
+        userType,
+        userId,
+        companyId,
+        scheduling.siteManagementId
+      );
+      if (!ownsSite) {
+        return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
+      }
+    }
+
     const result = await applyManualAttendanceTimesOnly({
       guardId,
       schedulingId,

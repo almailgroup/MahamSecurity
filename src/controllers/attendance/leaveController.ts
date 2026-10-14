@@ -23,7 +23,7 @@ import {
   applyLeaveListStatusFilters,
   buildLeaveListResolvedSiteIdMatchStage,
   parseOptionalLeaveStatusQuery,
-  resolveLeaveListSupervisorSiteFilterIds,
+  resolveLeaveListSiteManagementFilterIds,
   getGuardUserIdsAssignedToSite,
   getGuardUserIdsAssignedToSites,
 } from "../../utils/helper/leaveListFilterHelper";
@@ -57,6 +57,7 @@ import {
   applyCompanyApprovedLeaveSideEffects,
   applySiteAction,
   buildInitialApprovalState,
+  isLeaveSitePending,
   resolveSnapshotLeaveFields,
 } from "../../services/leaveApprovalService";
 import { cancelLeaveByActor } from "../../services/leaveCancelService";
@@ -580,7 +581,7 @@ const getLeaveList = async (req: Request, res: Response) => {
     // Build match filter
     const matchFilter: any = { isDeleted: 0 };
 
-    const siteFilterIds = await resolveLeaveListSupervisorSiteFilterIds(
+    const siteFilterIds = await resolveLeaveListSiteManagementFilterIds(
       req.query.siteId as string,
       companyId,
       user.userType
@@ -1067,6 +1068,15 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
     }
 
     if (approver.userType === UserType.SITE_SUPERVISOR) {
+      if (!isLeaveSitePending(leaveRecord)) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "leave.Site_approval_already_acted",
+          StatusCodes.CONFLICT
+        );
+      }
+
       const leave = await applySiteAction(leaveId, action, approver._id, rejectionReason);
       const msg =
         action === LeaveApprovalStatus.APPROVED

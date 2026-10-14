@@ -417,26 +417,54 @@ export const getPenalties = async (req: Request, res: Response) => {
       query.guardId = new mongoose.Types.ObjectId(guardId);
     }
 
-    // Company filter: `siteId` / `siteManagementId` query param is a Site Management user id.
+    // Company filters: Site Management and/or Site Supervisor (assigned sites).
     const siteFilterId = (req.query.siteManagementId as string) || siteId;
-    if (
-      siteFilterId &&
-      mongoose.Types.ObjectId.isValid(siteFilterId) &&
-      [UserType.COMPANY, UserType.COMPANY_ROLE].includes(loggedInUser.userType)
-    ) {
-      const siteManagement = await User.findOne({
-        _id: new mongoose.Types.ObjectId(siteFilterId),
-        userType: UserType.SITE_MANAGEMENT,
-        companyId: resolvedCompanyId,
-        isDeleted: 0,
-      })
-        .select("_id")
-        .lean();
-      if (siteManagement) {
-        query.siteManagementId = siteManagement._id;
-      } else {
-        // No matching site management → empty result set
-        query.siteManagementId = { $in: [] };
+    const siteSupervisorIdParam = (req.query.siteSupervisorId as string)?.trim();
+    if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(loggedInUser.userType)) {
+      let supervisorSiteIds: mongoose.Types.ObjectId[] | null = null;
+      if (siteSupervisorIdParam && mongoose.Types.ObjectId.isValid(siteSupervisorIdParam)) {
+        const supervisorUser = await User.findOne({
+          _id: new mongoose.Types.ObjectId(siteSupervisorIdParam),
+          userType: UserType.SITE_SUPERVISOR,
+          companyId: resolvedCompanyId,
+          isDeleted: 0,
+        })
+          .select("_id")
+          .lean();
+        if (supervisorUser) {
+          supervisorSiteIds = await getSiteSupervisorAssignedSiteIds(
+            supervisorUser._id,
+            resolvedCompanyId
+          );
+        } else {
+          supervisorSiteIds = [];
+        }
+      }
+
+      if (
+        siteFilterId &&
+        mongoose.Types.ObjectId.isValid(siteFilterId)
+      ) {
+        const siteManagement = await User.findOne({
+          _id: new mongoose.Types.ObjectId(siteFilterId),
+          userType: UserType.SITE_MANAGEMENT,
+          companyId: resolvedCompanyId,
+          isDeleted: 0,
+        })
+          .select("_id")
+          .lean();
+        if (!siteManagement) {
+          query.siteManagementId = { $in: [] };
+        } else if (
+          supervisorSiteIds &&
+          !supervisorSiteIds.some((id) => String(id) === String(siteManagement._id))
+        ) {
+          query.siteManagementId = { $in: [] };
+        } else {
+          query.siteManagementId = siteManagement._id;
+        }
+      } else if (supervisorSiteIds) {
+        query.siteManagementId = { $in: supervisorSiteIds };
       }
     }
 
