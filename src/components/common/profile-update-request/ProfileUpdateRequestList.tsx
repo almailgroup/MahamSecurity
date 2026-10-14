@@ -15,19 +15,24 @@ import {
     resolveCompanyIdForDetailLink,
     resolveEntityId,
 } from "@/components/common/EntityDetailLink";
+import { TapFriendlyTooltip } from "@/components/common/TapFriendlyTooltip";
 import Loading from "../loader";
 import { handleApiError } from "@/lib/validation";
 import { getProfileUpdateRequestsApi, ProfileUpdateRequestPayload } from "@/actions/profileUpdateRequestAction";
-import { siteSupervisorList } from "@/actions/siteSupervisorAction";
+import { sitesList } from "@/actions/siteAction";
 import ProfileUpdateRequestModal from "@/modals/ProfileUpdateRequestModal";
 import moment from "moment";
 import { useParams } from "next/navigation";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
 import DatePickerRange from "@/components/ui/DatePicker";
+import {
+    getProfileUpdateCompanyActionTooltip,
+    getProfileUpdateSiteActionTooltip,
+} from "@/helpers/profileUpdateRequestStatusHelper";
 
 interface Props {
-  t: (key: string) => string;
+  t: (key: string, options?: Record<string, string>) => string;
   lng: string;
 }
 
@@ -69,19 +74,21 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
   const showSiteFilter = userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE;
   const hasActiveFilters = filterSiteStatus !== "" || filterCompanyStatus !== "" || filterSiteId !== "" || searchText !== "";
 
-  // Load site supervisor options for filter
-  const { data: siteSupervisorOptions = [], isLoading: isSiteSupervisorOptionsLoading } = useQuery(
+  // Load Site Management options for filter
+  const { data: siteManagementOptions = [], isLoading: isSiteManagementOptionsLoading } = useQuery(
     useMemo(
-      () => ["siteSupervisorsForProfileUpdateRequestFilter", companyId, userType],
+      () => ["siteManagementForProfileUpdateRequestFilter", companyId, userType],
       [companyId, userType]
     ),
     async () => {
-      const response = await siteSupervisorList({ isActive: "1", page: 1, limit: 500 });
+      const response = await sitesList({ isActive: "1", isPermission: true, page: 1, limit: 500 });
       if (response?.status === 2) {
         handleApiError(response);
         return [];
       }
-      return (response.data as { _id: string; name: string }[]) ?? [];
+      return Array.isArray(response?.data)
+        ? (response.data as { _id: string; name: string }[])
+        : [];
     },
     {
       enabled: !!showSiteFilter,
@@ -165,7 +172,7 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
       },
       ...(showSiteFilter ? [{
         accessorKey: "siteManagementId.name",
-        header: tr("profile_request.site_supervisor", tr("site.site_supervisor", "Site Supervisor")),
+        header: tr("profile_request.site_management", tr("site.site_management", "Site Management")),
         cell: ({ row }: any) => {
           const siteRef = row.original.siteManagementId;
           return (
@@ -191,13 +198,18 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
               status === 1 ? "lightSuccess" :
                 status === 2 ? "lightDanger" :
                   "lightPrimary";
-          return (
+          const badge = (
             <Badge variant={variant}>
               {status === 0 ? t("profile_request.pending") :
                 status === 1 ? t("profile_request.approved") :
                   status === 2 ? t("profile_request.rejected") :
                     t("profile_request.escalated")}
             </Badge>
+          );
+          return (
+            <TapFriendlyTooltip content={getProfileUpdateSiteActionTooltip(row.original, t)}>
+              {badge}
+            </TapFriendlyTooltip>
           );
         },
       },
@@ -210,12 +222,17 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
             status === 0 ? "lightWarning" :
               status === 1 ? "lightSuccess" :
                 "lightDanger";
-          return (
+          const badge = (
             <Badge variant={variant}>
               {status === 0 ? t("profile_request.pending") :
                 status === 1 ? t("profile_request.approved") :
                   t("profile_request.rejected")}
             </Badge>
+          );
+          return (
+            <TapFriendlyTooltip content={getProfileUpdateCompanyActionTooltip(row.original, t)}>
+              {badge}
+            </TapFriendlyTooltip>
           );
         },
       },
@@ -337,7 +354,7 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
               </SelectContent>
             </Select>
 
-            {/* Site Supervisor filter (Company side only) */}
+            {/* Site Management filter (Company side only) */}
             {showSiteFilter && (
               <Select
                 value={filterSiteId}
@@ -345,17 +362,20 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
                   setFilterSiteId(val === " " ? "" : val);
                   setCurrentPage(1);
                 }}
-                disabled={isSiteSupervisorOptionsLoading}
+                disabled={isSiteManagementOptionsLoading}
               >
                 <SelectTrigger className="input-class text-muted w-[220px] min-w-[200px]">
-                  <SelectValue placeholder={tr("profile_request.select_site_supervisor", tr("task.select_site_supervisor", "Select Site Supervisor"))} />
+                  <SelectValue placeholder={tr("site.select_site", tr("site.site_management", "Select Site Management"))} />
                 </SelectTrigger>
-                <SelectContent showSearch={true} searchPlaceholder={tr("profile_request.search_site_supervisor", tr("task.select_site_supervisor", "Search site supervisor..."))}>
+                <SelectContent
+                  showSearch={true}
+                  searchPlaceholder={tr("site.search_site", tr("site.site_management", "Search Site Management..."))}
+                >
                   <SelectGroup>
                     <SelectItem value=" ">{t("common.all") || "All"}</SelectItem>
-                    {(siteSupervisorOptions || []).map((supervisor: any) => (
-                      <SelectItem key={supervisor._id} value={supervisor._id}>
-                        {supervisor.name}
+                    {(siteManagementOptions || []).map((site: any) => (
+                      <SelectItem key={site._id} value={site._id}>
+                        {site.name}
                       </SelectItem>
                     ))}
                   </SelectGroup>

@@ -221,11 +221,14 @@ export function getAppliedByName(row: Pick<LeavePayload, "appliedBy">): string {
     return name || "-";
 }
 
+const isSiteSideUserType = (userType?: number) =>
+    userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR;
+
 export function getLeaveSiteApproverName(
     row: Pick<LeavePayload, "siteStatus" | "siteActionBy">
 ): string | null {
     if (
-        row.siteActionBy?.userType === UserType.SITE_MANAGEMENT &&
+        isSiteSideUserType(row.siteActionBy?.userType) &&
         row.siteActionBy?.name &&
         row.siteStatus !== AttendanceApprovalStatus.PENDING
     ) {

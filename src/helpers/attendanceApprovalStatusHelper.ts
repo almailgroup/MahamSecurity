@@ -1,7 +1,8 @@
 import { AttendanceApprovalPayload } from "@/actions/attendanceApprovalAction";
 import { AttendanceApprovalStatus, UserType } from "@/actions/clientCommon";
 
-const isSiteUserType = (userType?: number) => userType === UserType.SITE_MANAGEMENT;
+const isSiteUserType = (userType?: number) =>
+    userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR;
 
 const isCompanySideUserType = (userType?: number) =>
     userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE;

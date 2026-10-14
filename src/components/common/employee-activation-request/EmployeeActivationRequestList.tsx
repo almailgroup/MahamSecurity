@@ -29,12 +29,17 @@ import {
 import { useParams } from "next/navigation";
 import permissionProvider from "@/context/PermissionProvider";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
+import { TapFriendlyTooltip } from "@/components/common/TapFriendlyTooltip";
+import {
+    getAccountDeleteCompanyActionTooltip,
+    getAccountDeleteSiteActionTooltip,
+} from "@/helpers/accountDeleteRequestStatusHelper";
 
 const EmployeeActivationRequestList = ({
     t,
     lng,
 }: {
-    t: (key: string) => string;
+    t: (key: string, options?: Record<string, string>) => string;
     lng: string;
 }) => {
     const [searchText, setSearchText] = useState("");
@@ -179,25 +184,26 @@ const EmployeeActivationRequestList = ({
     };
 
     const isSite = adminData?.userType === UserType.SITE_MANAGEMENT;
+    const isSiteSupervisor = adminData?.userType === UserType.SITE_SUPERVISOR;
 
-    // COMPANY → always can approve/reject; SUPERVISOR → needs permission; site management → view-only
+    // COMPANY → always; company-role → permission; site supervisor → site action; site management → view-only
     const canApproveReject =
         adminData?.userType === UserType.COMPANY ||
-        (adminData?.userType === UserType.COMPANY_ROLE && permissions.includes("account_delete_req_approve_reject"));
+        isSiteSupervisor ||
+        (adminData?.userType === UserType.COMPANY_ROLE &&
+            permissions.includes("account_delete_req_approve_reject"));
 
     const getAccountDeleteReason = (record: EmployeeActivationRequestPayload) => {
         const value = record.accountDeleteReason  || "";
         return value.trim() ? value : null;
     };
 
-    // Site: blocked only when company approved (2); company rejected (3) → site can re-act
-    // Company: can act any time as long as companyStatus is still pending (1)
+    // Site supervisor: only while site pending and company has not finalized
+    // Company: while companyStatus is still pending
     const canAct = (record: EmployeeActivationRequestPayload): boolean => {
-        if (isSite) {
-            // Site blocked ONLY when company approved (2)
-            return record.siteStatus === 1 && record.companyStatus !== 2;
+        if (isSiteSupervisor) {
+            return record.siteStatus === 1 && record.companyStatus === 1;
         }
-        // Company: can act whenever companyStatus is pending — site response doesn't block company
         return record.companyStatus === 1;
     };
 
@@ -252,9 +258,13 @@ const EmployeeActivationRequestList = ({
         {
             accessorKey: "siteStatus",
             header: t("employee_activation_request.site_status"),
-            cell: ({ getValue }) => {
-                const status = getValue() as number;
-                return <Badge variant={getStatusVariant(status)}>{getStatusLabel(status)}</Badge>;
+            cell: ({ row }) => {
+                const status = row.original.siteStatus;
+                return (
+                    <TapFriendlyTooltip content={getAccountDeleteSiteActionTooltip(row.original, t)}>
+                        <Badge variant={getStatusVariant(status)}>{getStatusLabel(status)}</Badge>
+                    </TapFriendlyTooltip>
+                );
             },
         },
         ...(!isSite
@@ -262,9 +272,17 @@ const EmployeeActivationRequestList = ({
                   {
                       accessorKey: "companyStatus",
                       header: t("employee_activation_request.company_status"),
-                      cell: ({ getValue }: any) => {
-                          const status = getValue() as number;
-                          return <Badge variant={getStatusVariant(status)}>{getStatusLabel(status)}</Badge>;
+                      cell: ({ row }: any) => {
+                          const status = row.original.companyStatus as number;
+                          return (
+                              <TapFriendlyTooltip
+                                  content={getAccountDeleteCompanyActionTooltip(row.original, t)}
+                              >
+                                  <Badge variant={getStatusVariant(status)}>
+                                      {getStatusLabel(status)}
+                                  </Badge>
+                              </TapFriendlyTooltip>
+                          );
                       },
                   },
               ] as ColumnDef<EmployeeActivationRequestPayload>[])

@@ -1192,6 +1192,7 @@
     "approved_by_company": "تمت الموافقة بواسطة {{name}}",
     "rejected_by_company": "تم الرفض بواسطة {{name}}",
     "cancelled_by": "تم الإلغاء بواسطة {{name}}",
+    "Site_approval_already_acted": "لقد اتخذ الموقع إجراءًا بالفعل بشأن طلب الإجازة هذا.",
     "applied_by_type": "دور مقدّم الطلب",
     "applied_by_types": {
       "company": "الشركة",

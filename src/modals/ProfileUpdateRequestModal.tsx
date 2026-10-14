@@ -21,6 +21,10 @@ import Image from "next/image";
 import { profileUpdateRequestValidationSchema } from "@/validation/validations";
 import Swal from "sweetalert2";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
+import {
+  getProfileUpdateCompanyActionTooltip,
+  getProfileUpdateSiteActionTooltip,
+} from "@/helpers/profileUpdateRequestStatusHelper";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -28,7 +32,7 @@ interface Props {
   open: boolean;
   close: () => void;
   editData: ProfileUpdateRequestPayload | null;
-  t: (key: string) => string;
+  t: (key: string, options?: Record<string, string>) => string;
 }
 
 const getRequestedValue = <T,>(field?: FieldChange<T> | null): T | null | undefined => {
@@ -254,7 +258,7 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
             </div>
             <div className="min-w-0">
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
-                {t("site.site_supervisor") || t("profile_request.site_supervisor") || "Site Supervisor"}
+                {t("site.site_management") || t("profile_request.site_management") || "Site Management"}
               </span>
               <TableTruncatedCell
                 value={editData?.siteManagementId?.name}
@@ -266,7 +270,7 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
                 {t("leave.filter_site_supervisor_status") || t("profile_request.site_status") || "Site Supervisor Status"}
               </span>
-              <div className="mt-1">
+              <div className="mt-1 space-y-1">
                 <Badge
                   variant={
                     editData?.siteStatus === 0 ? "lightWarning" :
@@ -280,13 +284,18 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
                       editData?.siteStatus === 2 ? t("profile_request.rejected") :
                         t("profile_request.escalated")}
                 </Badge>
+                {editData && getProfileUpdateSiteActionTooltip(editData, t) ? (
+                  <p className="text-xs text-muted-foreground">
+                    {getProfileUpdateSiteActionTooltip(editData, t)}
+                  </p>
+                ) : null}
               </div>
             </div>
             <div>
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
                 {t("profile_request.company_status")}
               </span>
-              <div className="mt-1">
+              <div className="mt-1 space-y-1">
                 <Badge
                   variant={
                     editData?.companyStatus === 0 ? "lightWarning" :
@@ -298,6 +307,11 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
                     editData?.companyStatus === 1 ? t("profile_request.approved") :
                       t("profile_request.rejected")}
                 </Badge>
+                {editData && getProfileUpdateCompanyActionTooltip(editData, t) ? (
+                  <p className="text-xs text-muted-foreground">
+                    {getProfileUpdateCompanyActionTooltip(editData, t)}
+                  </p>
+                ) : null}
               </div>
             </div>
           </div>
