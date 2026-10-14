@@ -3401,7 +3401,9 @@
     "company": "कंपनी",
     "supervisor": "पर्यवेक्षक",
     "guard": "कर्मचारी",
-    "site": "साइट"
+    "site": "साइट प्रबंधन",
+    "site_management": "साइट प्रबंधन",
+    "site_supervisor": "साइट सुपरवाइज़र"
   },
   "notes": {
     "employee_notes": "कर्मचारी नोट्स",

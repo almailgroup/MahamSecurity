@@ -23,8 +23,11 @@ const getRoleString = (type: number, t: (key: string) => string) => {
         case UserType.SUB_ADMIN: return t("roles.sub_admin");
         case UserType.COMPANY: return t("roles.company");
         case UserType.COMPANY_ROLE: return t("roles.supervisor");
-        case UserType.GUARD: return t("roles.guard");
-        case UserType.SITE_MANAGEMENT: return t("roles.site");
+        case UserType.GUARD: return t("roles.guard") || t("guard_module.guard") || "Employee";
+        case UserType.SITE_MANAGEMENT:
+            return t("roles.site_management") || t("site.site_management") || "Site Management";
+        case UserType.SITE_SUPERVISOR:
+            return t("roles.site_supervisor") || t("site.site_supervisor") || "Site Supervisor";
         default: return "";
     }
 };
@@ -172,8 +175,9 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
                                 </div>
 
                                 {sos.location?.coordinates && sos.location.coordinates.length === 2 && (() => {
-                                    const [lat, lng] = sos.location.coordinates;
-                                    const mapsQuery = `${lat},${lng}`;
+                                    // GeoJSON Point is [longitude, latitude]
+                                    const [longitude, latitude] = sos.location.coordinates;
+                                    const mapsQuery = `${latitude},${longitude}`;
                                     return (
                                     <div className="mt-4 overflow-hidden rounded-xl border border-border">
                                         <iframe
@@ -227,6 +231,38 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
                                         </p>
                                     </div>
                                 </div>
+                                {Number(sos.sender?.userType) === UserType.GUARD && (
+                                    <div className="bg-white dark:bg-background rounded-xl p-4 shadow-sm border border-border space-y-2 text-sm">
+                                        {sos.siteManagement?.name && (
+                                            <p>
+                                                <span className="font-semibold text-secondary/80 dark:text-white/70">
+                                                    {t("sos.site_management") || "Site Management"}:
+                                                </span>{" "}
+                                                <span className="text-gray-900 dark:text-white">{sos.siteManagement.name}</span>
+                                            </p>
+                                        )}
+                                        {(sos.siteSupervisors?.length > 0 || sos.siteSupervisor?.name) && (
+                                            <p>
+                                                <span className="font-semibold text-secondary/80 dark:text-white/70">
+                                                    {t("sos.site_supervisor") || "Site Supervisor"}:
+                                                </span>{" "}
+                                                <span className="text-gray-900 dark:text-white">
+                                                    {sos.siteSupervisors?.length > 0
+                                                        ? sos.siteSupervisors.map((s: any) => s.name).filter(Boolean).join(", ")
+                                                        : sos.siteSupervisor.name}
+                                                </span>
+                                            </p>
+                                        )}
+                                        {sos.company?.name && (
+                                            <p>
+                                                <span className="font-semibold text-secondary/80 dark:text-white/70">
+                                                    {t("sos.company") || "Company"}:
+                                                </span>{" "}
+                                                <span className="text-gray-900 dark:text-white">{sos.company.name}</span>
+                                            </p>
+                                        )}
+                                    </div>
+                                )}
                             </div>
 
                             {/* Responses */}

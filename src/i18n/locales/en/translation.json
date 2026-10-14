@@ -3326,6 +3326,9 @@
     "send_sos": "Send SOS",
     "send_sos_hint": "This will notify company, site users, and checked-in employees immediately.",
     "location_auto_capture": "Your current location will be used for address and coordinates. Please allow location access when prompted.",
+    "location_auto_capture_site": "Your current location will be used when allowed. If location access is denied, the site management location will be used.",
+    "using_site_location_fallback": "Using site management location because browser location is unavailable.",
+    "site_location_unavailable": "Site location is not available. Please update site location or allow browser location access.",
     "location_permission_required": "Location permission is required to send an SOS. Please allow location access and try again.",
     "location_not_supported": "Location is not supported on this device/browser.",
     "location_fetch_failed": "Unable to fetch your current location. Please try again.",
@@ -3336,7 +3339,10 @@
     "alert_initiator": "ALERT INITIATOR",
     "responses": "RESPONSES",
     "no_responses_yet": "No responses yet.",
-    "failed_to_add_response": "Failed to add response"
+    "failed_to_add_response": "Failed to add response",
+    "site_management": "Site Management",
+    "site_supervisor": "Site Supervisor",
+    "company": "Company"
   },
   "profile_request": {
     "profile_update_requests": "Profile Update Requests",
@@ -3401,7 +3407,9 @@
     "company": "Company",
     "supervisor": "Supervisor",
     "guard": "Employee",
-    "site": "Site"
+    "site": "Site Management",
+    "site_management": "Site Management",
+    "site_supervisor": "Site Supervisor"
   },
   "notes": {
     "employee_notes": "Employee Notes",

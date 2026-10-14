@@ -3188,7 +3188,9 @@
     "company": "நிறுவனம்",
     "supervisor": "மேற்பார்வையாளர்",
     "guard": "பணியாளர்",
-    "site": "தளம்"
+    "site": "தள மேலாண்மை",
+    "site_management": "தள மேலாண்மை",
+    "site_supervisor": "தள மேற்பார்வையாளர்"
   },
   "notes": {
     "employee_notes": "பணியாளர் குறிப்புகள்",

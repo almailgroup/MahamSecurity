@@ -3330,7 +3330,9 @@
     "company": "شركة",
     "supervisor": "مشرف",
     "guard": "موظف",
-    "site": "موقع"
+    "site": "إدارة الموقع",
+    "site_management": "إدارة الموقع",
+    "site_supervisor": "مشرف الموقع"
   },
   "notes": {
     "employee_notes": "ملاحظات الموظف",

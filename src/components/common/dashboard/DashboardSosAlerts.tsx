@@ -13,14 +13,17 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay } from "swiper/modules";
 import "swiper/css";
 
-const getRoleString = (type: number) => {
+const getRoleString = (type: number, t?: (key: string) => string) => {
     switch (type) {
-        case UserType.ADMIN: return "Admin";
-        case UserType.SUB_ADMIN: return "Sub Admin";
-        case UserType.COMPANY: return "Company";
-        case UserType.COMPANY_ROLE: return "Supervisor";
-        case UserType.GUARD: return "Employee";
-        case UserType.SITE_MANAGEMENT: return "Site";
+        case UserType.ADMIN: return t?.("roles.admin") || "Admin";
+        case UserType.SUB_ADMIN: return t?.("roles.sub_admin") || "Sub Admin";
+        case UserType.COMPANY: return t?.("roles.company") || "Company";
+        case UserType.COMPANY_ROLE: return t?.("roles.supervisor") || "Supervisor";
+        case UserType.GUARD: return t?.("roles.guard") || t?.("guard_module.guard") || "Employee";
+        case UserType.SITE_MANAGEMENT:
+            return t?.("roles.site_management") || t?.("site.site_management") || "Site Management";
+        case UserType.SITE_SUPERVISOR:
+            return t?.("roles.site_supervisor") || t?.("site.site_supervisor") || "Site Supervisor";
         default: return "";
     }
 };
@@ -147,7 +150,7 @@ export default function DashboardSosAlerts() {
                                 </Avatar>
                                 <div className="flex flex-col gap-1.5 flex-1 min-w-0">
                                     <p className="font-semibold text-lg flex items-center gap-2 text-red-600 truncate">
-                                        {sos?.sender?.name} {sos?.sender?.userType ? `(${getRoleString(sos.sender.userType)})` : ""}
+                                        {sos?.sender?.name} {sos?.sender?.userType ? `(${getRoleString(sos.sender.userType, t)})` : ""}
                                     </p>
                                     <p className="line-clamp-2 text-secondary/90 dark:text-white/90 break-words">
                                         {sos?.message || "Emergency SOS triggered!"}
@@ -192,7 +195,7 @@ export default function DashboardSosAlerts() {
                                                 <div className="flex-1 min-w-0">
                                                     <div className="flex items-baseline justify-between gap-2">
                                                         <p className="text-xs font-semibold truncate">
-                                                            {reply.user?.name} {reply.user?.userType ? `(${getRoleString(reply.user.userType)})` : ""}
+                                                            {reply.user?.name} {reply.user?.userType ? `(${getRoleString(reply.user.userType, t)})` : ""}
                                                         </p>
                                                         <p className="text-[10px] text-muted-foreground whitespace-nowrap">
                                                             {moment(reply.createdAt).fromNow()}
@@ -261,7 +264,7 @@ export default function DashboardSosAlerts() {
                                         </Avatar>
                                         <div className="flex flex-col gap-1.5 flex-1 min-w-0">
                                             <p className="font-semibold text-lg flex items-center gap-2 text-red-600 truncate">
-                                                {sos?.sender?.name} {sos?.sender?.userType ? `(${getRoleString(sos.sender.userType)})` : ""}
+                                                {sos?.sender?.name} {sos?.sender?.userType ? `(${getRoleString(sos.sender.userType, t)})` : ""}
                                             </p>
                                             <p className="line-clamp-2 text-secondary/90 dark:text-white/90 break-words">
                                                 {sos?.message || "Emergency SOS triggered!"}
@@ -305,7 +308,7 @@ export default function DashboardSosAlerts() {
                                                         <div className="flex-1 min-w-0">
                                                             <div className="flex items-baseline justify-between gap-2">
                                                                 <p className="text-xs font-semibold truncate">
-                                                                    {reply.user?.name} {reply.user?.userType ? `(${getRoleString(reply.user.userType)})` : ""}
+                                                                    {reply.user?.name} {reply.user?.userType ? `(${getRoleString(reply.user.userType, t)})` : ""}
                                                                 </p>
                                                                 <p className="text-[10px] text-muted-foreground whitespace-nowrap">
                                                                     {moment(reply.createdAt).fromNow()}

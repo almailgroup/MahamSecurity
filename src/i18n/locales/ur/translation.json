@@ -3330,7 +3330,9 @@
     "company": "کمپنی",
     "supervisor": "سپروائزر",
     "guard": "ملازم",
-    "site": "سائٹ"
+    "site": "سائٹ مینجمنٹ",
+    "site_management": "سائٹ مینجمنٹ",
+    "site_supervisor": "سائٹ سپروائزر"
   },
   "notes": {
     "employee_notes": "ملازم کے نوٹس",

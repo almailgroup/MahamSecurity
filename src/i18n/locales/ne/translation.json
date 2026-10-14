@@ -3188,7 +3188,9 @@
     "company": "कम्पनी",
     "supervisor": "सुपरभाइजर",
     "guard": "कर्मचारी",
-    "site": "साइट"
+    "site": "साइट व्यवस्थापन",
+    "site_management": "साइट व्यवस्थापन",
+    "site_supervisor": "साइट सुपरवाइजर"
   },
   "notes": {
     "employee_notes": "कर्मचारी टिप्पणीहरू",

@@ -25,8 +25,11 @@ const getRoleString = (type: number, t: (key: string) => string) => {
         case UserType.SUB_ADMIN: return t("roles.sub_admin");
         case UserType.COMPANY: return t("roles.company");
         case UserType.COMPANY_ROLE: return t("roles.supervisor");
-        case UserType.GUARD: return t("roles.guard");
-        case UserType.SITE_MANAGEMENT: return t("roles.site");
+        case UserType.GUARD: return t("roles.guard") || t("guard_module.guard") || "Employee";
+        case UserType.SITE_MANAGEMENT:
+            return t("roles.site_management") || t("site.site_management") || "Site Management";
+        case UserType.SITE_SUPERVISOR:
+            return t("roles.site_supervisor") || t("site.site_supervisor") || "Site Supervisor";
         default: return "";
     }
 };
@@ -326,6 +329,30 @@ const SosList = ({ t }: { t: (key: string) => string }) => {
                                                             <p className="line-clamp-2 text-secondary/90 dark:text-white/90 break-words">
                                                                 {sos?.message || t("sos.emergency_sos_triggered")}
                                                             </p>
+                                                            {Number(sos?.sender?.userType) === UserType.GUARD && (
+                                                                <div className="text-xs text-secondary/80 dark:text-white/70 space-y-0.5 mt-0.5">
+                                                                    {sos?.siteManagement?.name && (
+                                                                        <p>
+                                                                            <span className="font-semibold">{t("sos.site_management") || "Site Management"}:</span>{" "}
+                                                                            {sos.siteManagement.name}
+                                                                        </p>
+                                                                    )}
+                                                                    {(sos?.siteSupervisors?.length > 0 || sos?.siteSupervisor?.name) && (
+                                                                        <p>
+                                                                            <span className="font-semibold">{t("sos.site_supervisor") || "Site Supervisor"}:</span>{" "}
+                                                                            {sos?.siteSupervisors?.length > 0
+                                                                                ? sos.siteSupervisors.map((s: any) => s.name).filter(Boolean).join(", ")
+                                                                                : sos.siteSupervisor.name}
+                                                                        </p>
+                                                                    )}
+                                                                    {sos?.company?.name && (
+                                                                        <p>
+                                                                            <span className="font-semibold">{t("sos.company") || "Company"}:</span>{" "}
+                                                                            {sos.company.name}
+                                                                        </p>
+                                                                    )}
+                                                                </div>
+                                                            )}
                                                             {sos?.address?.fullAddress && (
                                                                 <p className="text-sm font-medium mt-1 break-words">
                                                                     <span className="font-semibold">{t("sos.address")}:</span> {sos.address.fullAddress}

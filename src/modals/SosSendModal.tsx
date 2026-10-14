@@ -11,6 +11,10 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { sendSosAlert } from "@/actions/sosAction";
+import { getOneSite } from "@/actions/siteAction";
+import { getProfile } from "@/actions/authAction";
+import { UserType } from "@/actions/clientCommon";
+import { useAuthStore } from "@/hooks/useAuthStore";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 
 interface Props {
@@ -81,8 +85,74 @@ const resolveCurrentLocation = async (): Promise<ResolvedLocation> => {
    };
 };
 
+const isValidCoordinates = (coords: unknown): coords is number[] => {
+   if (!Array.isArray(coords) || coords.length < 2) return false;
+   const lng = Number(coords[0]);
+   const lat = Number(coords[1]);
+   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
+   // Default Mongo Point is [0, 0] — treat as unset.
+   if (lng === 0 && lat === 0) return false;
+   return true;
+};
+
+const locationFromSiteRecord = (site: {
+   location?: { coordinates?: number[] };
+   address?: {
+      fullAddress?: string;
+      displayAddress?: string;
+      country?: string;
+      city?: string;
+      state?: string;
+      street?: string;
+      zipCode?: string;
+   };
+} | null | undefined): ResolvedLocation => {
+   const coords = site?.location?.coordinates;
+   if (!isValidCoordinates(coords)) {
+      throw new Error("site_location_unavailable");
+   }
+
+   const lng = Number(coords[0]);
+   const lat = Number(coords[1]);
+   const address = site?.address || {};
+   return {
+      coordinates: [lng, lat],
+      address: (address.fullAddress || address.displayAddress || `${lat}, ${lng}`).slice(0, 255),
+      country: address.country || "Unknown",
+      city: address.city || undefined,
+      state: address.state || undefined,
+      street: address.street || undefined,
+      zipcode: address.zipCode || undefined,
+   };
+};
+
+/** SM location lives on their user/profile — login store does not keep it; get-site was company-only. */
+const resolveSiteManagementFallbackLocation = async (siteId: string): Promise<ResolvedLocation> => {
+   const profileResponse = await getProfile();
+   if (profileResponse?.status !== 2 && profileResponse?.data) {
+      try {
+         return locationFromSiteRecord(profileResponse.data);
+      } catch {
+         // fall through
+      }
+   }
+
+   if (siteId) {
+      const response = await getOneSite(siteId);
+      if (response?.status !== 2 && response?.data) {
+         return locationFromSiteRecord(response.data);
+      }
+   }
+
+   throw new Error("site_location_unavailable");
+};
+
 const SosSendModal: FC<Props> = ({ open, close, t }) => {
    const queryClient = useQueryClient();
+   const useStore = useAuthStore();
+   const { adminData } = useStore();
+   const isSiteManagement = adminData?.userType === UserType.SITE_MANAGEMENT;
+   const siteId = adminData?._id || adminData?.id || "";
    const [btnLoading, setBtnLoading] = useState(false);
 
    const schema = z.object({
@@ -133,7 +203,41 @@ const SosSendModal: FC<Props> = ({ open, close, t }) => {
       onSubmit: async (values) => {
          setBtnLoading(true);
          try {
-            const location = await resolveCurrentLocation();
+            let location: ResolvedLocation;
+            try {
+               location = await resolveCurrentLocation();
+            } catch (geoError: any) {
+               // Site Management: fall back to the site location saved when the site was added.
+               if (isSiteManagement) {
+                  try {
+                     location = await resolveSiteManagementFallbackLocation(String(siteId));
+                     toast.info(
+                        t("sos.using_site_location_fallback") ||
+                           "Using site management location because browser location is unavailable."
+                     );
+                  } catch {
+                     setBtnLoading(false);
+                     toast.error(
+                        t("sos.site_location_unavailable") ||
+                           "Site location is not available. Please update site location or allow browser location access."
+                     );
+                     return;
+                  }
+               } else {
+                  setBtnLoading(false);
+                  if (geoError?.code === 1 || geoError?.code === geoError?.PERMISSION_DENIED) {
+                     toast.error(t("sos.location_permission_required"));
+                     return;
+                  }
+                  if (geoError?.message === "unsupported") {
+                     toast.error(t("sos.location_not_supported"));
+                     return;
+                  }
+                  toast.error(t("sos.location_fetch_failed"));
+                  return;
+               }
+            }
+
             const message = values.message?.trim();
             await sendSosAlertApi({
                address: location.address,
@@ -145,16 +249,8 @@ const SosSendModal: FC<Props> = ({ open, close, t }) => {
                coordinates: location.coordinates,
                ...(message ? { message } : {}),
             });
-         } catch (error: any) {
+         } catch {
             setBtnLoading(false);
-            if (error?.code === 1 || error?.code === error?.PERMISSION_DENIED) {
-               toast.error(t("sos.location_permission_required"));
-               return;
-            }
-            if (error?.message === "unsupported") {
-               toast.error(t("sos.location_not_supported"));
-               return;
-            }
             toast.error(t("sos.location_fetch_failed"));
          }
       },
@@ -192,7 +288,12 @@ const SosSendModal: FC<Props> = ({ open, close, t }) => {
                         </p>
                         <div className="flex items-start gap-2 rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-sm text-secondary/90 dark:text-white/80">
                            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
-                           <span>{t("sos.location_auto_capture")}</span>
+                           <span>
+                              {isSiteManagement
+                                 ? t("sos.location_auto_capture_site") ||
+                                   "Your current location will be used when allowed. If location access is denied, the site management location will be used."
+                                 : t("sos.location_auto_capture")}
+                           </span>
                         </div>
                         <div>
                            <label htmlFor="sos-message" className="block text-sm font-medium mb-2">
