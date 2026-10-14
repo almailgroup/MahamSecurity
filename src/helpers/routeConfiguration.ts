@@ -602,6 +602,11 @@ export const routeArray = [
       userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT],
    },
    {
+      routeName: "/peer-verifications",
+      permissionName: [{ company: ["peer_verification_list"] }],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR],
+   },
+   {
       routeName: "/penalties/details",
       permissionName: [{ company: ["penalty_list", "penalty_view"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT],

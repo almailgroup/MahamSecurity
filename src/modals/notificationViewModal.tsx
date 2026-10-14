@@ -646,6 +646,10 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             return t("notification.support_ticket_reminder_details");
          case NotificationType.SELFIE_REMINDER:
             return t("notification.selfie_reminder_details");
+         case NotificationType.PEER_VERIFICATION_ASSIGNED:
+         case NotificationType.PEER_VERIFICATION_VERIFIED:
+         case NotificationType.PEER_VERIFICATION_FAILED:
+            return t("peer_verification.title");
          case NotificationType.INCIDENT_REPORT_CREATED:
          case NotificationType.INCIDENT_REPORT_SITE_RESPONSE:
          case NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE:
@@ -720,6 +724,9 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
          case NotificationType.SUPPORT_TICKET_CLOSED:
             return renderSupportTicketClosedContent();
          case NotificationType.SELFIE_REMINDER:
+         case NotificationType.PEER_VERIFICATION_ASSIGNED:
+         case NotificationType.PEER_VERIFICATION_VERIFIED:
+         case NotificationType.PEER_VERIFICATION_FAILED:
             return renderGenericNotificationContent();
          case NotificationType.INCIDENT_REPORT_CREATED:
          case NotificationType.INCIDENT_REPORT_SITE_RESPONSE:

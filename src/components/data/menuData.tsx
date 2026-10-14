@@ -19,7 +19,7 @@ import TaskIcon from "../icons/sidebar/TaskIcon";
 import SupportTicketIcon from "../icons/sidebar/SupportTicketIcon";
 import RolePermissionIcon from "../icons/sidebar/RolePermissionIcon";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { NotebookTabs, ListTodo, FileWarning, MessageSquare, Camera, Banknote, CircleDollarSign, Newspaper, Megaphone, Package, Siren, Layers } from "lucide-react";
+import { NotebookTabs, ListTodo, FileWarning, MessageSquare, Camera, Banknote, CircleDollarSign, Newspaper, Megaphone, Package, Siren, Layers, UserCheck } from "lucide-react";
 import { useMemo } from "react";
 import { useQuery } from "react-query";
 import { todayAttendanceSummary } from "@/actions/authAction";
@@ -405,6 +405,10 @@ export function useMenuList(pathname: string): Group[] {
   const cmpMissedSelfieList =
     [UserType.COMPANY /*, UserType.SITE_MANAGEMENT */].includes(adminData.userType) || // TODO: Uncomment SITES when site side is enabled
     ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("missed_selfie_list"));
+  const cmpPeerVerificationList =
+    [UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
+      permissions.includes("peer_verification_list"));
 
   return [
     {
@@ -1216,6 +1220,24 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
+    ...(cmpPeerVerificationList &&
+      [UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData.userType)
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/peer-verifications`,
+              label: t("peer_verification.menu"),
+              active: pathname.includes("peer-verifications"),
+              icon: <UserCheck className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
     ...(cmpTaskList
       ? [
         {
@@ -1846,6 +1868,18 @@ export function useMenuList(pathname: string): Group[] {
             },
           ],
         },
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/peer-verifications`,
+              label: t("peer_verification.menu"),
+              active: pathname.includes("peer-verifications"),
+              icon: <UserCheck className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
         // TODO: Uncomment when site side selfie reminder is enabled
         // {
         //   groupLabel: "",
@@ -2056,6 +2090,23 @@ export function useMenuList(pathname: string): Group[] {
               label: t("policy.policy") || "Policy",
               active: pathname.includes("/policy"),
               icon: <LeavePolicyIcon className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
+    ...(adminData?.userType === UserType.SITE_SUPERVISOR
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/peer-verifications`,
+              label: t("peer_verification.menu"),
+              active: pathname.includes("peer-verifications"),
+              icon: <UserCheck className="size-5" />,
               submenus: [],
             },
           ],

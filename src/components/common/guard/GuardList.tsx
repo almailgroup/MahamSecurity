@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
-import { Edit, Plus, EyeIcon, Trash2, ArrowLeft, KeyRound, Loader, Camera, Bell } from "lucide-react";
+import { Edit, Plus, EyeIcon, Trash2, ArrowLeft, KeyRound, Loader, Camera, Bell, UserCheck } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { getGuardList, getGuardTypeList, deleteGuardApi, updateGuardStatusApi, sendManualNotificationApi } from "@/actions/authAction";
@@ -15,6 +15,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import Swal from "sweetalert2";
 import ImagePreviewModal from "../ImagePreviewModal";
 import ChangePasswordModal from "./ChangePasswordModal";
+import AssignPeerVerificationModal from "@/modals/AssignPeerVerificationModal";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
 import {
@@ -70,6 +71,7 @@ const GuardList = ({
     const [changePasswordModal, setChangePasswordModal] = useState(false);
     const [isAddBtnLoading, setIsAddBtnLoading] = useState(false);
     const [selectedGuard, setSelectedGuard] = useState<{ id: string; name: string } | null>(null);
+    const [peerGuard, setPeerGuard] = useState<{ id: string; name: string } | null>(null);
     const router = useRouter();
     const [editData, setEditData] = useState<Guard | null>(null);
     const [viewData, setViewData] = useState<Guard | null>(null);
@@ -726,6 +728,30 @@ const GuardList = ({
                                         </Tooltip>
                                     )}
 
+                                {([UserType.COMPANY].includes(userType) ||
+                                    ([UserType.COMPANY_ROLE].includes(userType) &&
+                                        permissions.includes("peer_verification_add"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightPrimary"
+                                                    onClick={() =>
+                                                        setPeerGuard({
+                                                            id: String((row.original as { user?: string }).user || row.original._id),
+                                                            name: row.original.name,
+                                                        })
+                                                    }
+                                                >
+                                                    <UserCheck size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("peer_verification.assign")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+
                                 {isSelfieReminderEnabledForGuard(row.original) &&
                                     ([UserType.COMPANY].includes(userType) ||
                                         ([UserType.COMPANY_ROLE].includes(userType) &&
@@ -1006,6 +1032,14 @@ const GuardList = ({
                     modalOpen={imagePreviewModal}
                     modelClose={handleImageModalClose}
                     imagePreview={imagePreviewLink}
+                />
+            )}
+            {peerGuard && (
+                <AssignPeerVerificationModal
+                    open={!!peerGuard}
+                    onClose={() => setPeerGuard(null)}
+                    t={t}
+                    presetGuard={peerGuard}
                 />
             )}
             {changePasswordModal && selectedGuard && (

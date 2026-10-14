@@ -189,6 +189,11 @@ const ADMIN_API_URL = {
    missedSelfieReminders: path(BASE_URL, "/selfie-reminders/missed"),
    exportMissedSelfieReminders: path(BASE_URL, "/selfie-reminders/missed/export"),
 
+   peerVerifications: path(BASE_URL, "/peer-verifications"),
+   peerVerificationSites: path(BASE_URL, "/peer-verifications/sites"),
+   peerVerificationCheckedInGuards: path(BASE_URL, "/peer-verifications/checked-in-guards"),
+   peerVerificationColleagues: path(BASE_URL, "/peer-verifications/colleagues"),
+
    // PayRoll Module
    payrollList: path(BASE_URL, "/payroll/payroll-setting/list"),
    addPayroll: path(BASE_URL, "/payroll/payroll-setting/create"),

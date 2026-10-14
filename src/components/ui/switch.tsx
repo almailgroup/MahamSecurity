@@ -34,7 +34,7 @@ const Switch = React.forwardRef<React.ElementRef<typeof SwitchPrimitives.Root>, 
          >
             <SwitchPrimitives.Thumb
                className={cn(
-                  "pointer-events-none block rounded-full bg-primary shadow-lg ring-0 transition-transform ",
+                  "pointer-events-none block rounded-full bg-white shadow-md ring-0 transition-transform ",
                   sizeClasses.thumb
                )}
             />

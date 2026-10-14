@@ -34,6 +34,12 @@ const MISSED_SELFIE_NOTIFICATION_TYPES = new Set([
    NotificationType.SELFIE_REMINDER,
 ]);
 
+const PEER_VERIFICATION_NOTIFICATION_TYPES = new Set([
+   NotificationType.PEER_VERIFICATION_ASSIGNED,
+   NotificationType.PEER_VERIFICATION_VERIFIED,
+   NotificationType.PEER_VERIFICATION_FAILED,
+]);
+
 const LEAVE_NOTIFICATION_TYPES = new Set([
    NotificationType.LEAVE_APPLIED,
    NotificationType.LEAVE_APPLIED_ON_BEHALF,
@@ -112,6 +118,11 @@ const shouldRefreshMissedSelfieCounts = (payload: any) => {
    return notificationType != null && MISSED_SELFIE_NOTIFICATION_TYPES.has(notificationType);
 };
 
+const shouldRefreshPeerVerification = (payload: any) => {
+   const notificationType = getNotificationTypeFromPayload(payload);
+   return notificationType != null && PEER_VERIFICATION_NOTIFICATION_TYPES.has(notificationType);
+};
+
 const shouldRefreshLeaveCounts = (payload: any) => {
    const notificationType = getNotificationTypeFromPayload(payload);
    return notificationType != null && LEAVE_NOTIFICATION_TYPES.has(notificationType);
@@ -152,6 +163,7 @@ const shouldRefreshPendingSidebarCounts = (payload: any) =>
    shouldRefreshPenaltyCounts(payload) ||
    shouldRefreshManualEntryCounts(payload) ||
    shouldRefreshMissedSelfieCounts(payload) ||
+   shouldRefreshPeerVerification(payload) ||
    shouldRefreshLeaveCounts(payload) ||
    shouldRefreshProfileUpdateCounts(payload) ||
    shouldRefreshAccountDeleteCounts(payload) ||
@@ -264,6 +276,10 @@ const SocketContextProvider = ({ children }: any) => {
                }
                if (shouldRefreshMissedSelfieCounts(data)) {
                   queryClient.invalidateQueries(["missedSelfieReminders"]);
+               }
+               if (shouldRefreshPeerVerification(data)) {
+                  queryClient.invalidateQueries(["peerVerifications"]);
+                  queryClient.invalidateQueries(["assignedPeerVerifications"]);
                }
                if (shouldRefreshLeaveCounts(data)) {
                   queryClient.invalidateQueries(["leave-list"]);
