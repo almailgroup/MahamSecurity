@@ -174,6 +174,32 @@ function getIncidentReportData(notification: Record<string, unknown>) {
     );
 }
 
+function storedContentsMessage(
+    notification: Record<string, unknown>,
+    lng: string | undefined,
+    fallback: string
+): string {
+    const uiLang = normalizeAppLanguage(lng);
+    const contentsRaw = notification?.contents as
+        | Record<string, { title?: string; description?: string }>
+        | Map<string, { title?: string; description?: string }>
+        | undefined;
+    const contents =
+        contentsRaw instanceof Map
+            ? Object.fromEntries(contentsRaw.entries())
+            : contentsRaw && typeof contentsRaw === "object"
+              ? contentsRaw
+              : undefined;
+    const localized =
+        contents?.[uiLang] ||
+        contents?.en ||
+        (contents ? Object.values(contents).find((item) => item?.title || item?.description) : undefined);
+    const title = String(localized?.title ?? "").trim();
+    const description = String(localized?.description ?? fallback ?? "").trim();
+    if (title && description) return `${title}: ${description}`;
+    return description || title || fallback;
+}
+
 export function resolveNotificationDescription(
     notification: Record<string, unknown> | null | undefined,
     userType?: UserType,
@@ -700,6 +726,11 @@ export function resolveNotificationDescription(
             if (storedTitle && storedMessage) return `${storedTitle}: ${storedMessage}`;
             return storedMessage || storedTitle || message;
         }
+
+        case NotificationType.PEER_VERIFICATION_ASSIGNED:
+        case NotificationType.PEER_VERIFICATION_VERIFIED:
+        case NotificationType.PEER_VERIFICATION_FAILED:
+            return storedContentsMessage(notification, lng, message);
 
         default: {
             const report = getIncidentReportData(notification) as { title?: string; subject?: string } | null;

@@ -738,7 +738,7 @@ const PenaltyList = ({ t, lng }: Props) => {
                         headerDatePicker={
                             <DatePickerRange
                                 className="!px-0 w-full"
-                                noMaxDate={false}
+                                noMaxDate
                                 startDate={startDate}
                                 endDate={endDate}
                                 setStartDate={(d) => { setStartDate(d); setCurrentPage(1); }}
