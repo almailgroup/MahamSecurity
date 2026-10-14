@@ -60,6 +60,7 @@ export interface INotification {
   manualEntryRequestId?: string | mongoose.ObjectId;
   penaltyId?: string | mongoose.ObjectId;
   selfieReminderId?: string | mongoose.ObjectId;
+  peerVerificationId?: string | mongoose.ObjectId;
   announcementId?: string | mongoose.ObjectId;
   policyId?: string | mongoose.ObjectId;
   documentName?: String;
@@ -187,6 +188,10 @@ const notificationSchema = new Schema<INotification>(
     selfieReminderId: {
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.SelfieReminderRequestModel,
+    },
+    peerVerificationId: {
+      type: mongoose.Types.ObjectId,
+      ref: AppStatic.modelConstants.PeerVerificationModel,
     },
     announcementId: {
       type: mongoose.Types.ObjectId,

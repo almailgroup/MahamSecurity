@@ -59,6 +59,24 @@ const resolveAttendanceApprovalType = async (
   return approval?.type as AttendanceApprovalType | undefined;
 };
 
+const peerVerificationPushCopy = (
+  data: { contents?: Record<string, { title?: string; description?: string }>; message?: string },
+  language: string | undefined,
+  fallbackTitle: string,
+  fallbackBody: string
+) => {
+  const contents = data.contents;
+  const lang = language && contents?.[language]?.description ? language : "en";
+  const localized = contents?.[lang] || contents?.en;
+  const body = localized?.description || data.message || fallbackBody;
+  return {
+    title: localized?.title || fallbackTitle,
+    body,
+    contents,
+    message: contents?.en?.description || body,
+  };
+};
+
 // Send notification
 export const sendNotification = async (data: any) => {
   const {
@@ -88,6 +106,7 @@ export const sendNotification = async (data: any) => {
     manualEntryRequestId,
     penaltyId,
     selfieReminderId,
+    peerVerificationId,
     announcementId,
     policyId,
   } = data;
@@ -1130,6 +1149,35 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.DOCUMENT_EXPIRY_REMINDER,
         guardId,
         documentName: data.documentName,
+      });
+      break;
+    }
+
+    case NotificationType.PEER_VERIFICATION_ASSIGNED:
+    case NotificationType.PEER_VERIFICATION_VERIFIED:
+    case NotificationType.PEER_VERIFICATION_FAILED: {
+      const fallback =
+        Number(notificationType) === NotificationType.PEER_VERIFICATION_VERIFIED
+          ? { title: "Peer Verification Completed", body: "A security guard was peer verified." }
+          : Number(notificationType) === NotificationType.PEER_VERIFICATION_FAILED
+            ? { title: "Peer Verification Failed", body: "Peer Verification failed. Please review it." }
+            : { title: "Peer Verification Assigned", body: "Take a live photo of the assigned security guard." };
+      const localized = peerVerificationPushCopy(data, receiverData?.language, fallback.title, fallback.body);
+      title = localized.title;
+      body = localized.body;
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: localized.message,
+        contents: localized.contents,
+        notificationType: Number(notificationType),
+        attendanceId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
+        guardId,
+        peerVerificationId,
       });
       break;
     }

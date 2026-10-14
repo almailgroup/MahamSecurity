@@ -69,6 +69,7 @@ const modelConstants = {
   PenaltyModel: "Penalty",
   PolicyModel: "Policy",
   SelfieReminderRequestModel: "SelfieReminderRequest",
+  PeerVerificationModel: "PeerVerification",
   SendEmailModel: "SendEmail",
   IncidentAssignmentHistoryModel: "IncidentAssignmentHistory",
   AssetModel: "Asset",
