@@ -555,7 +555,12 @@ const IncidentReportForm = ({
                             onChange={handleFileChange}
                             multiple
                             maxFiles={5}
-                            accept="image/*,.pdf"
+                            accept={{
+                                "image/png": [".png"],
+                                "image/jpeg": [".jpg", ".jpeg"],
+                                "image/webp": [".webp"],
+                                "application/pdf": [".pdf"],
+                            }}
                             className={cn("my-custom", formik.values.document.length > 0 && "border-none")}
                             selectedFiles={values.document}
                             selectFileText={t("common.select_image")}
