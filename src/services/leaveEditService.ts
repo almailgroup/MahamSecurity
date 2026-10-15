@@ -469,7 +469,7 @@ export const editLeaveByActor = async (
             throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
         }
     } else if (actor.userType === UserType.SITE_SUPERVISOR) {
-        await assertSiteCanAccessLeave(leave!, actor._id, guardUser.companyId, zone);
+        await assertSiteCanAccessLeave(leave!, actor._id, String(guardUser.companyId), zone);
     } else {
         throwError("leave.Cannot_edit_leave", StatusCodes.FORBIDDEN);
     }

@@ -26,7 +26,8 @@ export const addComplainAuditLog = async (params: {
   actionBy?: ComplainAuditUserRef;
   actionAssign?: ComplainAuditUserRef;
   assignToRoleId?: mongoose.Types.ObjectId | string | null;
-  assignToSiteId?: mongoose.Types.ObjectId | string | null;
+  assignToSiteManagementId?: mongoose.Types.ObjectId | string | null;
+  assignToSiteSupervisorId?: mongoose.Types.ObjectId | string | null;
   assignToUserIds?: mongoose.Types.ObjectId[] | string[];
   fromStatus?: number | null;
   toStatus: number;
@@ -52,8 +53,11 @@ export const addComplainAuditLog = async (params: {
     assignToRoleId: params.assignToRoleId
       ? new mongoose.Types.ObjectId(String(params.assignToRoleId))
       : null,
-    assignToSiteId: params.assignToSiteId
-      ? new mongoose.Types.ObjectId(String(params.assignToSiteId))
+    assignToSiteManagementId: params.assignToSiteManagementId
+      ? new mongoose.Types.ObjectId(String(params.assignToSiteManagementId))
+      : null,
+    assignToSiteSupervisorId: params.assignToSiteSupervisorId
+      ? new mongoose.Types.ObjectId(String(params.assignToSiteSupervisorId))
       : null,
     assignToUserIds: (params.assignToUserIds ?? []).map(
       (id) => new mongoose.Types.ObjectId(String(id))

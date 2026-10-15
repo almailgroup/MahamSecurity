@@ -5,6 +5,7 @@ import { User } from "../../models/userModel";
 import { Permission } from "../../models/permissionModel";
 import { throwError } from "../handler/errorHandler";
 import {
+    ComplainAssignType,
     ComplainHistoryAction,
     ComplainReviewStatus,
     ComplainStatus,
@@ -56,7 +57,8 @@ export const POST_APPROVAL_COMPLAIN_REVIEW_STATUSES = [
 export type ComplainAssignmentParams = {
     assignType: number;
     assignToRoleId?: string | null;
-    assignToSiteId?: string | null;
+    assignToSiteManagementId?: string | null;
+    assignToSiteSupervisorId?: string | null;
     assignToUserIds?: string[];
     assignmentNotes?: string | null;
 };
@@ -170,13 +172,14 @@ export const validateAssignToUserIds = async (
 export const getComplainAssignmentRecipients = async (params: {
     assignType?: number | null;
     assignToRoleId?: mongoose.Types.ObjectId | string | null;
-    assignToSiteId?: mongoose.Types.ObjectId | string | null;
+    assignToSiteManagementId?: mongoose.Types.ObjectId | string | null;
+    assignToSiteSupervisorId?: mongoose.Types.ObjectId | string | null;
     assignToUserIds?: mongoose.Types.ObjectId[] | string[] | null;
     companyId: string;
 }) => {
     const recipients: { id: string; type: number }[] = [];
 
-    if (params.assignType === UserType.COMPANY_ROLE && params.assignToRoleId) {
+    if (params.assignType === ComplainAssignType.ROLE && params.assignToRoleId) {
         if (params.assignToUserIds?.length) {
             for (const userId of params.assignToUserIds) {
                 recipients.push({ id: userId.toString(), type: UserType.COMPANY_ROLE });
@@ -192,9 +195,16 @@ export const getComplainAssignmentRecipients = async (params: {
         }
     }
 
-    if (params.assignType === UserType.SITE_SUPERVISOR && params.assignToSiteId) {
+    if (params.assignType === ComplainAssignType.SITE_MANAGER && params.assignToSiteManagementId) {
         recipients.push({
-            id: params.assignToSiteId.toString(),
+            id: params.assignToSiteManagementId.toString(),
+            type: UserType.SITE_MANAGEMENT,
+        });
+    }
+
+    if (params.assignType === ComplainAssignType.SITE_SUPERVISOR && params.assignToSiteSupervisorId) {
+        recipients.push({
+            id: params.assignToSiteSupervisorId.toString(),
             type: UserType.SITE_SUPERVISOR,
         });
     }
@@ -204,13 +214,20 @@ export const getComplainAssignmentRecipients = async (params: {
 
 export const hasComplainAssignment = (complainDoc: {
     assignToRoleId?: mongoose.Types.ObjectId | string | null;
-    assignToSiteId?: mongoose.Types.ObjectId | string | null;
-}) => Boolean(complainDoc.assignToRoleId || complainDoc.assignToSiteId);
+    assignToSiteManagementId?: mongoose.Types.ObjectId | string | null;
+    assignToSiteSupervisorId?: mongoose.Types.ObjectId | string | null;
+}) =>
+    Boolean(
+        complainDoc.assignToRoleId ||
+            complainDoc.assignToSiteManagementId ||
+            complainDoc.assignToSiteSupervisorId
+    );
 
 export const isCompanyComplainViewOnly = (complainDoc: {
     reviewStatus?: number | null;
     assignToRoleId?: mongoose.Types.ObjectId | string | null;
-    assignToSiteId?: mongoose.Types.ObjectId | string | null;
+    assignToSiteManagementId?: mongoose.Types.ObjectId | string | null;
+    assignToSiteSupervisorId?: mongoose.Types.ObjectId | string | null;
 }) => {
     const reviewStatus = complainDoc.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
     if (reviewStatus === ComplainReviewStatus.PENDING_REVIEW) return true;
@@ -231,7 +248,7 @@ export const supervisorHasRoleAccessToComplain = (
 ) => {
     const reviewStatus = complainDoc.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
     if (!POST_APPROVAL_COMPLAIN_REVIEW_STATUSES.includes(reviewStatus)) return false;
-    if (complainDoc.assignType !== UserType.COMPANY_ROLE) return false;
+    if (complainDoc.assignType !== ComplainAssignType.ROLE) return false;
 
     if (complainDoc.assignToUserIds?.length) {
         return complainDoc.assignToUserIds.some((id) => id.toString() === userId);
@@ -243,16 +260,25 @@ export const supervisorHasRoleAccessToComplain = (
 
 export const siteHasAccessToComplain = (
     complainDoc: {
-        assignToSiteId?: mongoose.Types.ObjectId | string | null;
+        assignToSiteManagementId?: mongoose.Types.ObjectId | string | null;
+        assignToSiteSupervisorId?: mongoose.Types.ObjectId | string | null;
         assignType?: number | null;
         reviewStatus?: number | null;
     },
-    siteUserId: string
+    siteUserId: string,
+    expectedAssignType?: number | null
 ) => {
     const reviewStatus = complainDoc.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
     if (!POST_APPROVAL_COMPLAIN_REVIEW_STATUSES.includes(reviewStatus)) return false;
-    if (complainDoc.assignType !== UserType.SITE_SUPERVISOR) return false;
-    return complainDoc.assignToSiteId?.toString() === siteUserId;
+    const allowedAssignTypes =
+        expectedAssignType != null
+            ? [expectedAssignType]
+            : [ComplainAssignType.SITE_SUPERVISOR, ComplainAssignType.SITE_MANAGER];
+    if (!allowedAssignTypes.includes(Number(complainDoc.assignType))) return false;
+    if (Number(complainDoc.assignType) === ComplainAssignType.SITE_MANAGER) {
+        return complainDoc.assignToSiteManagementId?.toString() === siteUserId;
+    }
+    return complainDoc.assignToSiteSupervisorId?.toString() === siteUserId;
 };
 
 export const canUserReplyToComplain = async (
@@ -262,7 +288,8 @@ export const canUserReplyToComplain = async (
         reviewStatus?: number | null;
         assignType?: number | null;
         assignToRoleId?: mongoose.Types.ObjectId | string | null;
-        assignToSiteId?: mongoose.Types.ObjectId | string | null;
+        assignToSiteManagementId?: mongoose.Types.ObjectId | string | null;
+        assignToSiteSupervisorId?: mongoose.Types.ObjectId | string | null;
         assignToUserIds?: mongoose.Types.ObjectId[] | string[] | null;
     }
 ) => {
@@ -285,7 +312,15 @@ export const canUserReplyToComplain = async (
     }
 
     if (viewer.userType === UserType.SITE_SUPERVISOR) {
-        return siteHasAccessToComplain(complainDoc, viewer._id);
+        return siteHasAccessToComplain(
+            complainDoc,
+            viewer._id,
+            ComplainAssignType.SITE_SUPERVISOR
+        );
+    }
+
+    if (viewer.userType === UserType.SITE_MANAGEMENT) {
+        return siteHasAccessToComplain(complainDoc, viewer._id, ComplainAssignType.SITE_MANAGER);
     }
 
     return false;
@@ -315,7 +350,8 @@ export const canUserApproveComplain = async (
         reviewStatus?: number | null;
         status?: number | null;
         assignToRoleId?: mongoose.Types.ObjectId | string | null;
-        assignToSiteId?: mongoose.Types.ObjectId | string | null;
+        assignToSiteManagementId?: mongoose.Types.ObjectId | string | null;
+        assignToSiteSupervisorId?: mongoose.Types.ObjectId | string | null;
     },
     companyId: string
 ) => {
@@ -328,7 +364,12 @@ export const canUserApproveComplain = async (
         if (canApproveComplain(complainDoc)) return true;
         if (reviewStatus !== ComplainReviewStatus.ESCALATED) return false;
         const hasCeoUser = (await getCeoRoleUsers(companyId)).length > 0;
-        return !hasCeoUser || (!complainDoc.assignToRoleId && !complainDoc.assignToSiteId);
+        return (
+            !hasCeoUser ||
+            (!complainDoc.assignToRoleId &&
+                !complainDoc.assignToSiteManagementId &&
+                !complainDoc.assignToSiteSupervisorId)
+        );
     }
 
     if (viewer.userType === UserType.COMPANY_ROLE && viewer.roleId) {
@@ -355,7 +396,7 @@ export const assertComplainNotReassignedToCeoAgain = async (
     if (!supervisorRoleId || !(await checkIfRoleIsCeo(supervisorRoleId))) return;
 
     if (
-        Number(assignType) === UserType.COMPANY_ROLE &&
+        Number(assignType) === ComplainAssignType.ROLE &&
         assignToRoleId &&
         String(assignToRoleId) === String(supervisorRoleId)
     ) {
@@ -377,13 +418,23 @@ export const buildComplainAssignmentLookupStages = (): PipelineStage[] => [
     {
         $lookup: {
             from: "users",
-            localField: "assignToSiteId",
+            localField: "assignToSiteManagementId",
             foreignField: "_id",
-            as: "assignToSiteData",
+            as: "assignToSiteManagementData",
             pipeline: [{ $project: { name: 1 } }],
         },
     },
-    { $unwind: { path: "$assignToSiteData", preserveNullAndEmptyArrays: true } },
+    { $unwind: { path: "$assignToSiteManagementData", preserveNullAndEmptyArrays: true } },
+    {
+        $lookup: {
+            from: "users",
+            localField: "assignToSiteSupervisorId",
+            foreignField: "_id",
+            as: "assignToSiteSupervisorData",
+            pipeline: [{ $project: { name: 1 } }],
+        },
+    },
+    { $unwind: { path: "$assignToSiteSupervisorData", preserveNullAndEmptyArrays: true } },
     {
         $lookup: {
             from: "users",
@@ -404,7 +455,7 @@ export const buildComplainAssignmentLookupStages = (): PipelineStage[] => [
                         $switch: {
                             branches: [
                                 {
-                                    case: { $eq: ["$assignType", UserType.COMPANY_ROLE] },
+                                    case: { $eq: ["$assignType", ComplainAssignType.ROLE] },
                                     then: {
                                         $let: {
                                             vars: {
@@ -446,11 +497,20 @@ export const buildComplainAssignmentLookupStages = (): PipelineStage[] => [
                                     },
                                 },
                                 {
-                                    case: { $eq: ["$assignType", UserType.SITE_SUPERVISOR] },
+                                    case: { $eq: ["$assignType", ComplainAssignType.SITE_SUPERVISOR] },
                                     then: {
                                         $concat: [
-                                            "Site: ",
-                                            { $ifNull: ["$assignToSiteData.name", ""] },
+                                            "Site Supervisor: ",
+                                            { $ifNull: ["$assignToSiteSupervisorData.name", ""] },
+                                        ],
+                                    },
+                                },
+                                {
+                                    case: { $eq: ["$assignType", ComplainAssignType.SITE_MANAGER] },
+                                    then: {
+                                        $concat: [
+                                            "Site Management: ",
+                                            { $ifNull: ["$assignToSiteManagementData.name", ""] },
                                         ],
                                     },
                                 },
@@ -479,7 +539,12 @@ export const resolveComplainHistoryEntries = async (history: any[]) => {
 
     for (const entry of history) {
         if (entry.assignToRoleId) roleIds.add(entry.assignToRoleId.toString());
-        if (entry.assignToSiteId) userIds.add(entry.assignToSiteId.toString());
+        if (entry.assignToSiteManagementId) {
+            userIds.add(entry.assignToSiteManagementId.toString());
+        }
+        if (entry.assignToSiteSupervisorId) {
+            userIds.add(entry.assignToSiteSupervisorId.toString());
+        }
         if (entry.assignToUserIds?.length) {
             entry.assignToUserIds.forEach((id: mongoose.Types.ObjectId) =>
                 userIds.add(id.toString())
@@ -516,10 +581,13 @@ export const resolveComplainHistoryEntries = async (history: any[]) => {
                       ? `${roleName} (Role)`
                       : entry.actionAssign?.name ?? null,
             };
-        } else if (entry.assignToSiteId) {
+        } else if (entry.assignToSiteManagementId || entry.assignToSiteSupervisorId) {
+            const siteUserId = (
+                entry.assignToSiteManagementId || entry.assignToSiteSupervisorId
+            ).toString();
             resolved.actionAssign = {
                 ...entry.actionAssign,
-                name: userMap.get(entry.assignToSiteId.toString()) ?? entry.actionAssign?.name ?? null,
+                name: userMap.get(siteUserId) ?? entry.actionAssign?.name ?? null,
             };
         }
         return resolved;
@@ -541,7 +609,8 @@ export const applyComplainAssignment = async (params: {
     const updatePayload: Record<string, unknown> = {
         assignType: assignment.assignType,
         assignToRoleId: null,
-        assignToSiteId: null,
+        assignToSiteManagementId: null,
+        assignToSiteSupervisorId: null,
         assignToUserIds: [],
         assignedAt: new Date(),
         lastReminderAt: null,
@@ -555,10 +624,11 @@ export const applyComplainAssignment = async (params: {
     }
 
     let assignToRoleId: mongoose.Types.ObjectId | null = null;
-    let assignToSiteId: mongoose.Types.ObjectId | null = null;
+    let assignToSiteManagementId: mongoose.Types.ObjectId | null = null;
+    let assignToSiteSupervisorId: mongoose.Types.ObjectId | null = null;
     let assignToUserIds: mongoose.Types.ObjectId[] = [];
 
-    if (assignment.assignType === UserType.COMPANY_ROLE) {
+    if (assignment.assignType === ComplainAssignType.ROLE) {
         if (!assignment.assignToRoleId || !mongoose.Types.ObjectId.isValid(assignment.assignToRoleId)) {
             throwError("complain.assign_role_required", StatusCodes.BAD_REQUEST);
         }
@@ -571,24 +641,50 @@ export const applyComplainAssignment = async (params: {
         );
         updatePayload.assignToRoleId = assignToRoleId;
         updatePayload.assignToUserIds = assignToUserIds;
-    } else if (assignment.assignType === UserType.SITE_SUPERVISOR) {
-        if (isSiteSideComplainType(params.complainDoc.complainType)) {
+    } else if (
+        assignment.assignType === ComplainAssignType.SITE_SUPERVISOR ||
+        assignment.assignType === ComplainAssignType.SITE_MANAGER
+    ) {
+        // Site Management complain: Company Role only (no site assignment).
+        // Site Supervisor complain: may assign Site Manager.
+        // Guard complain: may assign Site Supervisor or Site Manager.
+        const creatorType = params.complainDoc.complainType;
+        if (creatorType === ComplainType.SITE_MANAGEMENT) {
             throwError("complain.site_assignment_not_allowed", StatusCodes.BAD_REQUEST);
         }
-        if (!assignment.assignToSiteId || !mongoose.Types.ObjectId.isValid(assignment.assignToSiteId)) {
+        if (
+            assignment.assignType === ComplainAssignType.SITE_SUPERVISOR &&
+            creatorType === ComplainType.SITE_SUPERVISOR
+        ) {
+            throwError("complain.site_assignment_not_allowed", StatusCodes.BAD_REQUEST);
+        }
+        const assigneeId =
+            assignment.assignType === ComplainAssignType.SITE_MANAGER
+                ? assignment.assignToSiteManagementId
+                : assignment.assignToSiteSupervisorId;
+        if (!assigneeId || !mongoose.Types.ObjectId.isValid(assigneeId)) {
             throwError("complain.assign_site_required", StatusCodes.BAD_REQUEST);
         }
+        const expectedUserType =
+            assignment.assignType === ComplainAssignType.SITE_MANAGER
+                ? UserType.SITE_MANAGEMENT
+                : UserType.SITE_SUPERVISOR;
         const site = await User.findOne({
-            _id: assignment.assignToSiteId,
+            _id: assigneeId,
             companyId,
-            userType: UserType.SITE_SUPERVISOR,
+            userType: expectedUserType,
             isDeleted: 0,
         }).select("_id");
         if (!site) {
             throwError("complain.invalid_assign_site", StatusCodes.BAD_REQUEST);
         }
-        assignToSiteId = site._id;
-        updatePayload.assignToSiteId = assignToSiteId;
+        if (assignment.assignType === ComplainAssignType.SITE_MANAGER) {
+            assignToSiteManagementId = site._id;
+            updatePayload.assignToSiteManagementId = assignToSiteManagementId;
+        } else {
+            assignToSiteSupervisorId = site._id;
+            updatePayload.assignToSiteSupervisorId = assignToSiteSupervisorId;
+        }
     } else {
         throwError("complain.invalid_assign_type", StatusCodes.BAD_REQUEST);
     }
@@ -597,10 +693,18 @@ export const applyComplainAssignment = async (params: {
     await complain.updateOne({ _id: params.complainId }, { $set: updatePayload });
 
     let actionAssign: ComplainAuditUserRef = { user: null, userType: null };
-    if (assignment.assignType === UserType.COMPANY_ROLE && assignToRoleId) {
+    if (assignment.assignType === ComplainAssignType.ROLE && assignToRoleId) {
         actionAssign = { user: assignToRoleId, userType: UserType.COMPANY_ROLE };
-    } else if (assignment.assignType === UserType.SITE_SUPERVISOR && assignToSiteId) {
-        actionAssign = { user: assignToSiteId, userType: UserType.SITE_SUPERVISOR };
+    } else if (
+        assignment.assignType === ComplainAssignType.SITE_MANAGER &&
+        assignToSiteManagementId
+    ) {
+        actionAssign = { user: assignToSiteManagementId, userType: UserType.SITE_MANAGEMENT };
+    } else if (
+        assignment.assignType === ComplainAssignType.SITE_SUPERVISOR &&
+        assignToSiteSupervisorId
+    ) {
+        actionAssign = { user: assignToSiteSupervisorId, userType: UserType.SITE_SUPERVISOR };
     }
 
     const historyAction = params.isApprove
@@ -614,7 +718,8 @@ export const applyComplainAssignment = async (params: {
         actionBy: params.actionBy,
         actionAssign,
         assignToRoleId,
-        assignToSiteId,
+        assignToSiteManagementId,
+        assignToSiteSupervisorId,
         assignToUserIds,
         fromStatus: params.fromReviewStatus,
         toStatus: params.toReviewStatus,
@@ -625,7 +730,8 @@ export const applyComplainAssignment = async (params: {
     return getComplainAssignmentRecipients({
         assignType: assignment.assignType,
         assignToRoleId,
-        assignToSiteId,
+        assignToSiteManagementId,
+        assignToSiteSupervisorId,
         assignToUserIds,
         companyId,
     });
@@ -657,7 +763,6 @@ export const escalateComplainToCeoOrCompany = async (params: {
     };
 
     let assignToRoleId: mongoose.Types.ObjectId | null = null;
-    let assignToSiteId: mongoose.Types.ObjectId | null = null;
     let assignToUserIds: mongoose.Types.ObjectId[] = [];
 
     if (ceoRole) {
@@ -671,27 +776,31 @@ export const escalateComplainToCeoOrCompany = async (params: {
             }).select("_id");
 
             if (ceoUsers.length > 0) {
-                updateFields.assignType = UserType.COMPANY_ROLE;
+                updateFields.assignType = ComplainAssignType.ROLE;
                 updateFields.assignToRoleId = ceoRole._id;
-                updateFields.assignToSiteId = null;
+                updateFields.assignToSiteManagementId = null;
+                updateFields.assignToSiteSupervisorId = null;
                 updateFields.assignToUserIds = [];
                 assignToRoleId = ceoRole._id;
             } else {
                 updateFields.assignType = null;
                 updateFields.assignToRoleId = null;
-                updateFields.assignToSiteId = null;
+                updateFields.assignToSiteManagementId = null;
+                updateFields.assignToSiteSupervisorId = null;
                 updateFields.assignToUserIds = [];
             }
         } else {
             updateFields.assignType = null;
             updateFields.assignToRoleId = null;
-            updateFields.assignToSiteId = null;
+            updateFields.assignToSiteManagementId = null;
+            updateFields.assignToSiteSupervisorId = null;
             updateFields.assignToUserIds = [];
         }
     } else {
         updateFields.assignType = null;
         updateFields.assignToRoleId = null;
-        updateFields.assignToSiteId = null;
+        updateFields.assignToSiteManagementId = null;
+        updateFields.assignToSiteSupervisorId = null;
         updateFields.assignToUserIds = [];
     }
 
@@ -702,7 +811,8 @@ export const escalateComplainToCeoOrCompany = async (params: {
         actionBy: { user: null, userType: null },
         actionAssign: { user: null, userType: null },
         assignToRoleId,
-        assignToSiteId,
+        assignToSiteManagementId: null,
+        assignToSiteSupervisorId: null,
         assignToUserIds,
         fromStatus: previousReviewStatus,
         toStatus: ComplainReviewStatus.ESCALATED,
@@ -714,7 +824,7 @@ export const escalateComplainToCeoOrCompany = async (params: {
 
     const recipients = assignToRoleId
         ? await getComplainAssignmentRecipients({
-              assignType: UserType.COMPANY_ROLE,
+              assignType: ComplainAssignType.ROLE,
               assignToRoleId,
               companyId,
           })

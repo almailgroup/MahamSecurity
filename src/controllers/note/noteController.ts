@@ -16,7 +16,12 @@ import { normalizeJoinDateToStoredInstant } from "../../utils/helper/attendanceD
 import { Guard } from "../../models/guardModel";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { UserDocumentType, Document as NoteDocumentModel } from "../../models/documentModel";
-import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
+import {
+    getSiteSupervisorAssignedSiteIds,
+    getSiteSupervisorUserIdsForSite,
+} from "../../utils/helper/siteSupervisorHelper";
+
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // ─── CREATE / UPDATE NOTE ─────────────────────────────────────────────────────
 export const createAndUpdateNote = async (req: Request, res: Response) => {
@@ -276,6 +281,7 @@ export const getNotes = async (req: Request, res: Response) => {
 
         // ── Scope filter ──────────────────────────────────────────────────────
         const scopeFilter: any = { isDeleted: 0 };
+        let siteSupervisorAssignedSiteIds: mongoose.Types.ObjectId[] = [];
 
         if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(loginUserType)) {
             scopeFilter.createdByType = {
@@ -286,15 +292,14 @@ export const getNotes = async (req: Request, res: Response) => {
             scopeFilter.companyId = new mongoose.Types.ObjectId(companyId.toString());
             scopeFilter.siteManagementId = new mongoose.Types.ObjectId(userId.toString());
         } else if (loginUserType === UserType.SITE_SUPERVISOR) {
-            const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(
+            // SS default: only their own notes.
+            siteSupervisorAssignedSiteIds = await getSiteSupervisorAssignedSiteIds(
                 userId,
                 companyId
             );
             scopeFilter.$or = [
                 { siteSupervisorId: new mongoose.Types.ObjectId(userId.toString()) },
-                ...(assignedSiteIds.length > 0
-                    ? [{ siteManagementId: { $in: assignedSiteIds } }]
-                    : []),
+                { createdBy: new mongoose.Types.ObjectId(userId.toString()) },
             ];
         } else if (loginUserType === UserType.GUARD) {
             scopeFilter.guardId = new mongoose.Types.ObjectId(userId.toString());
@@ -311,24 +316,75 @@ export const getNotes = async (req: Request, res: Response) => {
                 scopeFilter.createdByType = type;
             }
 
-            // Site Management viewing Site Supervisor notes for this site.
+            // Site Management viewing Site Supervisor notes for this site:
+            // include notes tagged to this site OR created by supervisors assigned here
+            // (multi-site SS notes may be tagged to another/first assigned site).
             if (
                 loginUserType === UserType.SITE_MANAGEMENT &&
                 type === UserType.SITE_SUPERVISOR
             ) {
-                scopeFilter.siteManagementId = new mongoose.Types.ObjectId(userId.toString());
+                const siteOid = new mongoose.Types.ObjectId(userId.toString());
+                const supervisorIds = await getSiteSupervisorUserIdsForSite(
+                    siteOid,
+                    companyId
+                );
+                delete scopeFilter.siteManagementId;
                 scopeFilter.createdByType = UserType.SITE_SUPERVISOR;
+                scopeFilter.$or = [
+                    { siteManagementId: siteOid },
+                    ...(supervisorIds.length > 0
+                        ? [{ siteSupervisorId: { $in: supervisorIds } }]
+                        : []),
+                ];
+            }
+
+            // Site Supervisor:
+            // - own notes only when listing supervisor notes
+            // - employee notes only for assigned site management sites
+            if (loginUserType === UserType.SITE_SUPERVISOR) {
+                delete scopeFilter.$or;
+                if (type === UserType.SITE_SUPERVISOR) {
+                    scopeFilter.createdByType = UserType.SITE_SUPERVISOR;
+                    scopeFilter.$or = [
+                        { siteSupervisorId: new mongoose.Types.ObjectId(userId.toString()) },
+                        { createdBy: new mongoose.Types.ObjectId(userId.toString()) },
+                    ];
+                } else if (type === UserType.GUARD) {
+                    scopeFilter.createdByType = UserType.GUARD;
+                    if (siteSupervisorAssignedSiteIds.length > 0) {
+                        scopeFilter.siteManagementId = { $in: siteSupervisorAssignedSiteIds };
+                    } else {
+                        // No assigned sites → no employee notes.
+                        scopeFilter._id = { $exists: false };
+                    }
+                } else {
+                    // SS must not see company / SM / admin note lists.
+                    scopeFilter._id = { $exists: false };
+                }
             }
         }
 
         if (siteIdParam && mongoose.Types.ObjectId.isValid(siteIdParam)) {
-            scopeFilter.siteManagementId = new mongoose.Types.ObjectId(siteIdParam);
+            // SS may only filter employee notes within their assigned sites.
+            if (loginUserType === UserType.SITE_SUPERVISOR) {
+                const allowed = siteSupervisorAssignedSiteIds.some(
+                    (id) => String(id) === String(siteIdParam)
+                );
+                if (allowed) {
+                    scopeFilter.siteManagementId = new mongoose.Types.ObjectId(siteIdParam);
+                } else {
+                    scopeFilter._id = { $exists: false };
+                }
+            } else {
+                scopeFilter.siteManagementId = new mongoose.Types.ObjectId(siteIdParam);
+            }
         }
 
         if (search) {
+            const safeSearch = escapeRegex(search);
             const searchOr = [
-                { title: { $regex: search, $options: "i" } },
-                { description: { $regex: search, $options: "i" } },
+                { title: { $regex: safeSearch, $options: "i" } },
+                { description: { $regex: safeSearch, $options: "i" } },
             ];
             if (scopeFilter.$or) {
                 scopeFilter.$and = [
