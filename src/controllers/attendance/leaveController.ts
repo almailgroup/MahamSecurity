@@ -216,8 +216,9 @@ const  applyLeave = async (req: Request, res: Response) => {
     }
 
     if (userType === UserType.SITE_SUPERVISOR && isEmpty(_id) && findGuard) {
+      const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(loginUserID, companyId);
       await assertSiteLeaveDatesWithinSchedule(
-        loginUserID,
+        assignedSiteIds,
         userId,
         finalValidDates,
         attendanceZone

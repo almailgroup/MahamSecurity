@@ -29,6 +29,7 @@ import { Guard } from "../models/guardModel";
 import { getEarliestLeaveDate } from "./leavePolicyRulesService";
 import { User } from "../models/userModel";
 import { calendarDateKeyInZone } from "../utils/helper/attendanceDateHelper";
+import { getSiteSupervisorAssignedSiteIds } from "../utils/helper/siteSupervisorHelper";
 import { updateDailyAttendanceForLeave } from "../utils/helper/dailyAttendanceHelper";
 import { recordLeaveEditHistory } from "../utils/helper/leaveEditHistoryHelper";
 
@@ -301,13 +302,21 @@ const performLeaveCoreUpdate = async (
 };
 
 export const assertSiteLeaveDatesWithinSchedule = async (
-    siteId: string | Types.ObjectId,
+    siteIds: string | Types.ObjectId | Array<string | Types.ObjectId>,
     guardId: string | Types.ObjectId,
     leaveDates: Array<{ date: Date }>,
     zone: string
 ) => {
+    const siteObjectIds = [...new Set((Array.isArray(siteIds) ? siteIds : [siteIds]).map((id) => String(id)))]
+        .filter((id) => mongoose.Types.ObjectId.isValid(id))
+        .map((id) => toObjectId(id));
+
+    if (!siteObjectIds.length) {
+        throwError("leave.No_scheduling_found", StatusCodes.NOT_FOUND);
+    }
+
     const schedules = await Scheduling.find({
-        siteManagementId: toObjectId(siteId),
+        siteManagementId: { $in: siteObjectIds },
         guardId: toObjectId(guardId),
         isDeleted: 0,
         isCancel: 1,
@@ -346,7 +355,8 @@ export const assertSiteLeaveDatesWithinSchedule = async (
 
 export const assertSiteCanAccessLeave = async (
     leave: leaveModelDoc,
-    siteId: string | Types.ObjectId,
+    supervisorUserId: string | Types.ObjectId,
+    companyId: string | Types.ObjectId,
     zone: string
 ) => {
     const leaveDates = leave.leaveDate ?? [];
@@ -354,7 +364,8 @@ export const assertSiteCanAccessLeave = async (
         throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
     }
 
-    await assertSiteLeaveDatesWithinSchedule(siteId, leave.userId, leaveDates, zone);
+    const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(supervisorUserId, companyId);
+    await assertSiteLeaveDatesWithinSchedule(assignedSiteIds, leave.userId, leaveDates, zone);
 };
 
 export const editGuardLeave = async (
@@ -458,7 +469,7 @@ export const editLeaveByActor = async (
             throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
         }
     } else if (actor.userType === UserType.SITE_SUPERVISOR) {
-        await assertSiteCanAccessLeave(leave!, actor._id, zone);
+        await assertSiteCanAccessLeave(leave!, actor._id, guardUser.companyId, zone);
     } else {
         throwError("leave.Cannot_edit_leave", StatusCodes.FORBIDDEN);
     }
