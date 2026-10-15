@@ -678,7 +678,7 @@ const approveAttendanceApproval = async (req: Request, res: Response) => {
         req,
         res,
         "attendance.Site_approval_already_acted",
-        StatusCodes.FORBIDDEN
+        StatusCodes.UNPROCESSABLE_ENTITY
       );
     }
     if (isCompanySideAttendanceActor(userType) && !canCompanyActOnApproval(actorMeta)) {
@@ -867,7 +867,7 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
         req,
         res,
         "attendance.Site_approval_already_acted",
-        StatusCodes.FORBIDDEN
+        StatusCodes.UNPROCESSABLE_ENTITY
       );
     }
     if (isCompanySideAttendanceActor(userType) && !canCompanyActOnApproval(actorMeta)) {
