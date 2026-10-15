@@ -29,6 +29,7 @@ import QRCodeService from "../../services/qrCodeService";
 import { cancelAndDeactivateTasksForUser } from "../../utils/helper/taskHelper";
 import { softDeleteGraceConfigsForOwner } from "../../services/graceConfigService";
 import { isPermission } from "../../middlewares/userPermission";
+import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 function parseGeoPoint(latitude: unknown, longitude: unknown): { type: "Point"; coordinates: [number, number] } | null {
     if (latitude === undefined || longitude === undefined || latitude === null || longitude === null) {
         return null;
@@ -144,7 +145,7 @@ async function createSite(req: Request, res: Response) {
 // Company wise get all sites
 async function getAllSites(req: Request, res: Response) {
     try {
-        const { userType } = req.user as UserPayload;
+        const { _id: userId, userType } = req.user as UserPayload;
         const page = parseInt(req.query.page as string);
         const limit = parseInt(req.query.limit as string);
         const skip = page && limit ? (page - 1) * limit : 0;
@@ -164,6 +165,11 @@ async function getAllSites(req: Request, res: Response) {
 
         if (isActive === "1" || isActive === "2") {
             matchStage.isActive = +isActive;
+        }
+
+        if (userType === UserType.SITE_SUPERVISOR) {
+            const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(userId, companyIdFromUser);
+            matchStage._id = { $in: assignedSiteIds };
         }
 
         // Add $or search conditions if search query exists
