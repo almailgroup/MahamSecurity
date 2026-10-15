@@ -1990,13 +1990,32 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/complain/site`,
+              href: "",
               label: t("complain.complain"),
               active:
                 pathname.includes("/complain") &&
                 !pathname.includes("/complain/details"),
               icon: <SchedulingIcon className="size-5" />,
-              submenus: [],
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/complain/site`,
+                  label: t("site.site_management") || t("complain.site_complain"),
+                  active:
+                    pathname.includes("/complain/site") &&
+                    !pathname.includes("/complain/site-supervisor") &&
+                    !pathname.includes("/complain/site-management"),
+                },
+                {
+                  href: `/${lng}/${webUser}/complain/site-supervisor`,
+                  label: t("site.site_supervisor") || "Site Supervisor",
+                  active: pathname.includes("/complain/site-supervisor"),
+                },
+                {
+                  href: `/${lng}/${webUser}/complain/guard`,
+                  label: t("guard_module.guard") || t("complain.guard_complain"),
+                  active: pathname.includes("/complain/guard"),
+                },
+              ],
             },
           ],
         },
@@ -2074,13 +2093,38 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/support-ticket/company`,
+              href: "",
               label: t("general_module.support_ticket"),
               active:
                 pathname.includes("support-ticket/company") ||
-                (pathname.includes("support-ticket/chat") && ticketType === "company"),
+                pathname.includes("support-ticket/guards") ||
+                pathname.includes("support-ticket/site-supervisor") ||
+                pathname.includes("support-ticket/chat"),
               icon: <SupportTicketIcon className="size-5" />,
-              submenus: [],
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/support-ticket/company`,
+                  label: t("site.site_management") || "Site Management",
+                  active:
+                    pathname.includes("support-ticket/company") ||
+                    (pathname.includes("support-ticket/chat") && ticketType === "company"),
+                },
+                {
+                  href: `/${lng}/${webUser}/support-ticket/site-supervisor`,
+                  label: t("site.site_supervisor") || "Site Supervisor",
+                  active:
+                    pathname.includes("support-ticket/site-supervisor") ||
+                    (pathname.includes("support-ticket/chat") &&
+                      ticketType === "site-supervisor"),
+                },
+                {
+                  href: `/${lng}/${webUser}/support-ticket/guards`,
+                  label: t("guard_module.guard") || "Employee",
+                  active:
+                    pathname.includes("support-ticket/guards") ||
+                    (pathname.includes("support-ticket/chat") && ticketType === "guard"),
+                },
+              ],
             },
           ],
         },
@@ -2133,6 +2177,34 @@ export function useMenuList(pathname: string): Group[] {
               label: t("peer_verification.menu"),
               active: pathname.includes("peer-verifications"),
               icon: <UserCheck className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/complain/site`,
+              label: t("complain.complain"),
+              active:
+                pathname.includes("/complain") &&
+                !pathname.includes("/complain/details"),
+              icon: <SchedulingIcon className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/support-ticket/company`,
+              label: t("general_module.support_ticket"),
+              active:
+                pathname.includes("support-ticket/company") ||
+                (pathname.includes("support-ticket/chat") && ticketType === "company"),
+              icon: <SupportTicketIcon className="size-5" />,
               submenus: [],
             },
           ],

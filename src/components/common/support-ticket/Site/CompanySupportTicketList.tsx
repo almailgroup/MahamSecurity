@@ -9,7 +9,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../../tables/DataTable";
 import { Badge } from "@/components/ui/badge";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supportTicketList, TicketDetailsPayload } from "@/actions/supportTicketAction";
@@ -22,11 +22,41 @@ import { canShowSupportTicketChat, getTicketAssignedToLabel } from "@/helpers/su
 import SupportTicketHistoryModal from "@/modals/SupportTicketHistoryModal";
 import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import { ToggleableTitle } from "@/components/common/ToggleableTitle";
+import { UserType } from "@/actions/clientCommon";
+import {
+    EntityDetailLink,
+    resolveCompanyIdForDetailLink,
+    resolveEntityId,
+} from "@/components/common/EntityDetailLink";
 
-const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
+type ListScope = "own" | "assigned";
+
+type Props = {
+    t: (key: string) => string;
+    lng: string;
+    /** own = creator's tickets; assigned = tickets assigned to this site user */
+    listScope?: ListScope;
+    /** Creator userType filter for assigned lists (Guard / Site Supervisor) */
+    creatorUserType?: number;
+};
+
+const AdminSupportTicket = ({
+    t,
+    lng,
+    listScope = "own",
+    creatorUserType = UserType.SITE_MANAGEMENT,
+}: Props) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const companyTimezone = adminData?.attendanceTimezone;
+    const params = useParams() as { webUser?: string };
+    const webUser = params?.webUser || "";
+    const companyId = resolveCompanyIdForDetailLink(adminData);
+    const isAssignedList = listScope === "assigned";
+    // Guard + Site Supervisor select company role; Site Management / Company do not.
+    const requireAssignTo =
+        adminData?.userType === UserType.GUARD ||
+        adminData?.userType === UserType.SITE_SUPERVISOR;
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
@@ -38,14 +68,31 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
     const [historyTicket, setHistoryTicket] = useState<TicketDetailsPayload | null>(null);
     const router = useRouter();
 
+    const chatType =
+        creatorUserType === UserType.GUARD
+            ? "guard"
+            : creatorUserType === UserType.SITE_SUPERVISOR
+              ? "site-supervisor"
+              : "company";
+
     const {
         data: listData,
         isFetching,
         refetch,
     } = useQuery(
         useMemo(
-            () => ["company-site-ticket-list", currentPage, limit, searchText, filterOption, startDate, endDate],
-            [currentPage, limit, searchText, filterOption, startDate, endDate]
+            () => [
+                "company-site-ticket-list",
+                listScope,
+                creatorUserType,
+                currentPage,
+                limit,
+                searchText,
+                filterOption,
+                startDate,
+                endDate,
+            ],
+            [listScope, creatorUserType, currentPage, limit, searchText, filterOption, startDate, endDate]
         ),
         async () => {
             const response = await supportTicketList({
@@ -53,7 +100,8 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                 page: currentPage,
                 limit: limit,
                 status: filterOption,
-                userType: "6", // for site tickets
+                listScope,
+                userType: String(creatorUserType),
                 fromDate: startDate
                     ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
                     : undefined,
@@ -101,7 +149,7 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
     };
 
     const handleMessageData = (data: TicketDetailsPayload) => {
-        router.push(`chat?id=${data?.ticketId}&type=company`);
+        router.push(`chat?id=${data?.ticketId}&type=${chatType}`);
     };
 
     // Handle modal close
@@ -118,6 +166,32 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                 <div>{formatTableRowIndex(row.index, limit, currentPage, lng)}</div>
             ),
         },
+        ...(isAssignedList
+            ? [
+                  {
+                      accessorKey: "userData.name",
+                      header:
+                          creatorUserType === UserType.SITE_SUPERVISOR
+                              ? t("site.site_supervisor") || "Site Supervisor"
+                              : t("guard_module.guard_name") || t("ticket.user_name"),
+                      cell: ({ row }: { row: { original: TicketDetailsPayload } }) => (
+                          <EntityDetailLink
+                              kind={
+                                  creatorUserType === UserType.SITE_SUPERVISOR ? "site" : "guard"
+                              }
+                              name={row.original.userData?.name}
+                              entityId={
+                                  resolveEntityId(row.original.userId) ||
+                                  resolveEntityId(row.original.userData)
+                              }
+                              lng={lng}
+                              webUser={webUser}
+                              companyId={companyId}
+                          />
+                      ),
+                  } as ColumnDef<TicketDetailsPayload>,
+              ]
+            : []),
         {
             accessorKey: "subject",
             header: t("ticket.subject"),
@@ -262,14 +336,23 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                     </>
                 }
                 headerActions={
-                    <Button type="button" onClick={() => setOpenModal(true)}>
-                        <Plus className="mr-2 h-4 w-4" />
-                        {t("ticket.ticket_create")}
-                    </Button>
+                    !isAssignedList ? (
+                        <Button type="button" onClick={() => setOpenModal(true)}>
+                            <Plus className="mr-2 h-4 w-4" />
+                            {t("ticket.ticket_create")}
+                        </Button>
+                    ) : undefined
                 }
             />
 
-            {openModal && <CreateTicketModal open={openModal} close={handleModalClose} t={t} requireAssignTo />}
+            {openModal && !isAssignedList && (
+                <CreateTicketModal
+                    open={openModal}
+                    close={handleModalClose}
+                    t={t}
+                    requireAssignTo={requireAssignTo}
+                />
+            )}
         </>
     );
 };

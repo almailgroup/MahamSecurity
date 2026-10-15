@@ -9,7 +9,11 @@ export const POST_APPROVAL_COMPLAIN_REVIEW_STATUSES = [
 ];
 
 export const hasComplainAssignment = (complain?: ComplainPayload | null) =>
-    Boolean(complain?.assignToRoleId || complain?.assignToSiteId);
+    Boolean(
+        complain?.assignToRoleId ||
+            complain?.assignToSiteManagementId ||
+            complain?.assignToSiteSupervisorId
+    );
 
 export const isCompanyComplainViewOnly = (complain?: ComplainPayload | null) => {
     if (!complain) return false;
@@ -52,7 +56,15 @@ export const canShowComplainReplyButton = (
     if (userType === UserType.SITE_MANAGEMENT) {
         const reviewStatus = complain.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
         return (
-            complain.assignToSiteId != null &&
+            complain.assignToSiteManagementId != null &&
+            POST_APPROVAL_COMPLAIN_REVIEW_STATUSES.includes(reviewStatus)
+        );
+    }
+
+    if (userType === UserType.SITE_SUPERVISOR) {
+        const reviewStatus = complain.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
+        return (
+            complain.assignToSiteSupervisorId != null &&
             POST_APPROVAL_COMPLAIN_REVIEW_STATUSES.includes(reviewStatus)
         );
     }
@@ -177,8 +189,11 @@ export const getComplainAssignedToLabel = (
                 ? `${complain.assignToRoleData.roleName} (Role) - ${userNames}`
                 : `${complain.assignToRoleData.roleName} (Role)`;
         }
-        if (complain.assignToSiteData?.name) {
-            return `Site: ${complain.assignToSiteData.name}`;
+        if (complain.assignToSiteSupervisorData?.name) {
+            return `Site Supervisor: ${complain.assignToSiteSupervisorData.name}`;
+        }
+        if (complain.assignToSiteManagementData?.name) {
+            return `Site Management: ${complain.assignToSiteManagementData.name}`;
         }
         if (reviewStatus === ComplainReviewStatus.ESCALATED) {
             return companyLabel;

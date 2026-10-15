@@ -35,9 +35,22 @@ export default function SiteComplainPage() {
         return null;
     }
 
+    const isSiteSupervisor = userType === UserType.SITE_SUPERVISOR;
+    const complainType = isSiteSupervisor
+        ? ComplainType.SITE_SUPERVISOR
+        : ComplainType.SITE_MANAGEMENT;
+    const title = isSiteSupervisor
+        ? t("complain.site_supervisor_complain_list") || t("complain.site_complain_list")
+        : t("complain.site_complain_list");
+
     return (
-        <ContentLayout title={t("complain.site_complain_list")}>
-            <ComplainList t={t} lng={lng} complainType={ComplainType.SITE_MANAGEMENT} />
+        <ContentLayout title={title}>
+            <ComplainList
+                t={t}
+                lng={lng}
+                complainType={complainType}
+                listScope="own"
+            />
         </ContentLayout>
     );
 }

@@ -102,7 +102,15 @@ export const routeArray = [
       permissionName: [
          { admin: ["admin_support_ticket_list", "admin_support_ticket_view_chat"] },
       ],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT, UserType.GUARD],
+      userType: [
+         UserType.ADMIN,
+         UserType.SUB_ADMIN,
+         UserType.COMPANY,
+         UserType.COMPANY_ROLE,
+         UserType.SITE_MANAGEMENT,
+         UserType.SITE_SUPERVISOR,
+         UserType.GUARD,
+      ],
    },
    {
       routeName: "/cms",
@@ -394,7 +402,7 @@ export const routeArray = [
    {
       routeName: "/complain/site",
       permissionName: [{ company: ["complaint_list"] }],
-      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR],
    },
    {
       routeName: "/complain/site-management",
@@ -404,17 +412,17 @@ export const routeArray = [
    {
       routeName: "/complain/site-supervisor",
       permissionName: [{ company: ["complaint_list"] }],
-      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT],
    },
    {
       routeName: "/complain/guard",
       permissionName: [{ company: ["complaint_list"] }],
-      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT],
    },
    {
       routeName: "/complain/details",
       permissionName: [{ company: ["complaint_list", "complaint_view_details"] }],
-      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR],
    },
    {
       routeName: "/supervisor/list",
@@ -444,10 +452,15 @@ export const routeArray = [
    {
       routeName: "/support-ticket/site-supervisor",
       permissionName: [{ company: ["supervisor_support_ticket_list"] }],
-      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT],
    },
    {
       routeName: "/support-ticket/company",
+      permissionName: [],
+      userType: [UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR],
+   },
+   {
+      routeName: "/support-ticket/guards",
       permissionName: [],
       userType: [UserType.SITE_MANAGEMENT],
    },

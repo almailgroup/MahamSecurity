@@ -671,7 +671,7 @@ const PenaltyList = ({ t, lng }: Props) => {
                                 <TabPendingBadge count={pendingAttendanceApprovals} />
                             </TabsTrigger>
                             <TabsTrigger value="manual" className="gap-0">
-                                {t("attendance.manual_entry_list") || "Manual Entry"}
+                                {t("attendance.manual_entry_list") || "Manual Attendance Entry"}
                                 <TabPendingBadge count={pendingManualEntries} />
                             </TabsTrigger>
                         </>

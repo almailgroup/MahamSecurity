@@ -79,8 +79,12 @@ export const getTicketAssignedToLabel = (ticket: TicketDetailsPayload | null | u
         return ticket.assignToRoleData.roleName;
     }
 
-    if (ticket.assignToSiteData?.name) {
-        return `Site: ${ticket.assignToSiteData.name}`;
+    if (ticket.assignToSiteSupervisorData?.name) {
+        return `Site Supervisor: ${ticket.assignToSiteSupervisorData.name}`;
+    }
+
+    if (ticket.assignToSiteManagementData?.name) {
+        return `Site Management: ${ticket.assignToSiteManagementData.name}`;
     }
 
     return "-";

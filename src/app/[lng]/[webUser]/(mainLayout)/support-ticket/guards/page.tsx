@@ -1,20 +1,26 @@
 "use client";
 
-import GuardSupportTicket from "@/components/common/support-ticket/Site/GuardSupportTicketList";
+import CompanySupportTicket from "@/components/common/support-ticket/Site/CompanySupportTicketList";
 import { ContentLayout } from "@/components/layout/contentLayout";
 import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";
+import { UserType } from "@/actions/clientCommon";
 
 type Props = {};
 
-export default function GuardSupportpage({ }: Props) {
+export default function GuardSupportpage({}: Props) {
     const params = useParams() as { lng: string };
     const { lng } = params;
     const { t } = useTranslation(lng, "validations");
 
     return (
-        <ContentLayout title={t("general_module.support_ticket")}>
-            <GuardSupportTicket t={t} lng={lng} />
+        <ContentLayout title={t("ticket.guard_ticket_list")}>
+            <CompanySupportTicket
+                t={t}
+                lng={lng}
+                listScope="assigned"
+                creatorUserType={UserType.GUARD}
+            />
         </ContentLayout>
     );
 }

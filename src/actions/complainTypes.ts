@@ -64,11 +64,14 @@ export interface ComplainPayload {
     complainType?: number;
     assignType?: number | null;
     assignToRoleId?: string | null;
-    assignToSiteId?: string | null;
+    assignToSiteManagementId?: string | null;
+    assignToSiteSupervisorId?: string | null;
+    defaultSiteManagementId?: string | null;
     assignToUserIds?: string[];
     assignedTo?: string | null;
     assignToRoleData?: { roleName?: string } | null;
-    assignToSiteData?: { name?: string } | null;
+    assignToSiteManagementData?: { name?: string } | null;
+    assignToSiteSupervisorData?: { name?: string } | null;
     assignToUsersData?: { _id: string; name: string }[];
     assignmentNotes?: string | null;
     canReply?: boolean;
@@ -92,6 +95,8 @@ export interface ComplainListPayload {
     complainType?: number;
     /** SITE_MANAGEMENT (6) or SITE_SUPERVISOR (8) — company site complain split */
     creatorUserType?: number;
+    /** Site Management / Site Supervisor: own | assigned */
+    listScope?: "own" | "assigned";
     fromDate?: string;
     toDate?: string;
 }
@@ -101,6 +106,15 @@ export enum ComplainType {
     /** Site Management complaints (legacy value was `SITE = 2`). */
     SITE_MANAGEMENT = 2,
     SITE_SUPERVISOR = 3,
+}
+
+/** Who a complaint is assigned to after company approval (matches backend ComplainAssignType). */
+export enum ComplainAssignType {
+    ROLE = 4,
+    /** Assign to a Site Supervisor user id. */
+    SITE_SUPERVISOR = 8,
+    /** Assign to a Site Management user id. */
+    SITE_MANAGER = 6,
 }
 
 /** Site Management or Site Supervisor complain (excludes employee/guard). */

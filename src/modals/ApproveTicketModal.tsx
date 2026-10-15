@@ -35,7 +35,8 @@ interface Props {
 }
 
 const ASSIGN_TYPE_ROLE = UserType.COMPANY_ROLE;
-const ASSIGN_TYPE_SITE = UserType.SITE_MANAGEMENT;
+const ASSIGN_TYPE_SITE_SUPERVISOR = UserType.SITE_SUPERVISOR;
+const ASSIGN_TYPE_SITE_MANAGER = UserType.SITE_MANAGEMENT;
 
 type RoleOption = { _id: string; roleName: string; hasSupportPermission?: boolean };
 
@@ -76,9 +77,17 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
     const [assignToRoleId, setAssignToRoleId] = useState("");
     const [assignToUserIds, setAssignToUserIds] = useState<string[]>([]);
     const [defaultSite, setDefaultSite] = useState<{ _id: string; name: string } | null>(null);
+    const [siteOptions, setSiteOptions] = useState<{ _id: string; name: string }[]>([]);
+    const [supervisorOptions, setSupervisorOptions] = useState<{ _id: string; name: string }[]>([]);
+    const [selectedSiteId, setSelectedSiteId] = useState("");
+    const [selectedSupervisorId, setSelectedSupervisorId] = useState("");
     const [assignmentNotes, setAssignmentNotes] = useState("");
-    const isSiteTicket = ticket?.userType === UserType.SITE_MANAGEMENT;
+    const isSiteManagementTicket = ticket?.userType === UserType.SITE_MANAGEMENT;
+    const isSiteSupervisorTicket = ticket?.userType === UserType.SITE_SUPERVISOR;
     const isGuardTicket = ticket?.userType === UserType.GUARD;
+    const isSiteTicket = isSiteManagementTicket || isSiteSupervisorTicket;
+    const isAssigningSiteManager = Number(assignType) === ASSIGN_TYPE_SITE_MANAGER;
+    const isAssigningSiteSupervisor = Number(assignType) === ASSIGN_TYPE_SITE_SUPERVISOR;
 
     const { data: ticketDetailsResponse, isFetching: isLoadingTicket } = useQuery(
         ["approve-ticket-details", ticket?.ticketId],
@@ -118,8 +127,10 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
     const rolesLoaded = rolesResponse !== undefined;
     const isInitialLoading = isLoadingTicket || (open && !rolesLoaded);
 
-    const isSiteAssignment = isGuardTicket && Number(assignType) === ASSIGN_TYPE_SITE;
-    const needsRole = isSiteTicket || (isGuardTicket && Number(assignType) === ASSIGN_TYPE_ROLE);
+    const isSiteAssignment =
+        Number(assignType) === ASSIGN_TYPE_SITE_SUPERVISOR ||
+        Number(assignType) === ASSIGN_TYPE_SITE_MANAGER;
+    const needsRole = Number(assignType) === ASSIGN_TYPE_ROLE;
     const needsRoleUsers = open && !!assignToRoleId && !isSiteAssignment;
 
     const selectedRoleId = assignToRoleId || resolveDefaultRoleId(activeTicket, roles);
@@ -155,10 +166,33 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
             if (response?.status === 2) {
                 handleApiError(response);
                 setDefaultSite(null);
+                setSiteOptions([]);
+                setSupervisorOptions([]);
+                setSelectedSiteId("");
+                setSelectedSupervisorId("");
                 return null;
             }
-            setDefaultSite(response.data ?? null);
-            return response.data;
+            const data = response.data as
+                | {
+                      _id: string;
+                      name: string;
+                      sites?: { _id: string; name: string }[];
+                      supervisors?: { _id: string; name: string }[];
+                  }
+                | null;
+            const sites = data?.sites?.length
+                ? data.sites
+                : data?._id
+                  ? [{ _id: data._id, name: data.name }]
+                  : [];
+            const supervisors = data?.supervisors ?? [];
+            setSiteOptions(sites);
+            setSupervisorOptions(supervisors);
+            setDefaultSite(data?._id ? { _id: data._id, name: data.name } : null);
+            // Multiple options → require explicit choice (do not auto-pick the first).
+            setSelectedSiteId(sites.length === 1 ? sites[0]._id : "");
+            setSelectedSupervisorId(supervisors.length === 1 ? supervisors[0]._id : "");
+            return data;
         },
         {
             enabled: open && !!activeTicket?.ticketId && isSiteAssignment,
@@ -171,6 +205,10 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
 
         setAssignType(String(ASSIGN_TYPE_ROLE));
         setDefaultSite(null);
+        setSiteOptions([]);
+        setSupervisorOptions([]);
+        setSelectedSiteId("");
+        setSelectedSupervisorId("");
         setAssignmentNotes("");
         setAssignToUserIds(activeTicket.assignToUserIds ?? []);
 
@@ -201,8 +239,15 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
             if (defaultRoleId) setAssignToRoleId(defaultRoleId);
             setDefaultSite(null);
         }
-        if (value === String(ASSIGN_TYPE_SITE)) {
+        if (
+            value === String(ASSIGN_TYPE_SITE_SUPERVISOR) ||
+            value === String(ASSIGN_TYPE_SITE_MANAGER)
+        ) {
             setDefaultSite(null);
+            setSiteOptions([]);
+            setSupervisorOptions([]);
+            setSelectedSiteId("");
+            setSelectedSupervisorId("");
         }
     };
 
@@ -273,6 +318,10 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
         setAssignToRoleId("");
         setAssignToUserIds([]);
         setDefaultSite(null);
+        setSiteOptions([]);
+        setSupervisorOptions([]);
+        setSelectedSiteId("");
+        setSelectedSupervisorId("");
         setAssignmentNotes("");
         close();
     };
@@ -289,6 +338,47 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
 
     const isEscalated = activeTicket?.reviewStatus === 2;
 
+    const buildAssignmentPayload = () => {
+        const selectedAssignType = Number(assignType);
+        const base = {
+            ticketId: activeTicket!.ticketId,
+            assignType: selectedAssignType,
+            assignmentNotes: assignmentNotes.trim() || undefined,
+        } as ApproveTicketPayload & AssignTicketPayload;
+
+        if (selectedAssignType === ASSIGN_TYPE_ROLE) {
+            const roleId = getSelectedRoleId();
+            if (!roleId) {
+                toast.error(t("ticket.assign_role_required"));
+                return null;
+            }
+            base.assignTo = roleId;
+            appendAssignToUserIds(base);
+            return base;
+        }
+
+        // Site Supervisor / Site Manager — prefer explicit selection; backend resolves when omitted.
+        if (selectedAssignType === ASSIGN_TYPE_SITE_SUPERVISOR) {
+            const supervisorId = selectedSupervisorId || (supervisorOptions.length === 1 ? supervisorOptions[0]._id : "");
+            if (!supervisorId) {
+                toast.error(t("ticket.select_site_supervisor") || "Please select Site Supervisor.");
+                return null;
+            }
+            base.assignTo = supervisorId;
+            return base;
+        }
+
+        const siteAssigneeId = selectedSiteId || defaultSite?._id;
+        if (isSiteSupervisorTicket && selectedAssignType === ASSIGN_TYPE_SITE_MANAGER && !siteAssigneeId) {
+            toast.error(t("ticket.select_site_management") || "Please select Site Management.");
+            return null;
+        }
+        if (siteAssigneeId) {
+            base.assignTo = siteAssigneeId;
+        }
+        return base;
+    };
+
     const handleSubmit = async () => {
         if (!activeTicket) return;
 
@@ -301,77 +391,12 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
             return;
         }
 
+        const payload = buildAssignmentPayload();
+        if (!payload) return;
+
         if (isEscalated) {
-            const payload: AssignTicketPayload = {
-                ticketId: activeTicket.ticketId,
-                assignType: Number(assignType),
-                assignmentNotes: assignmentNotes.trim() || undefined,
-            };
-
-            if (isSiteTicket) {
-                const roleId = getSelectedRoleId();
-                if (!roleId) {
-                    toast.error(t("ticket.assign_supervisor_required"));
-                    return;
-                }
-                payload.assignType = ASSIGN_TYPE_ROLE;
-                payload.assignTo = roleId;
-                appendAssignToUserIds(payload);
-            } else if (isGuardTicket) {
-                if (Number(assignType) === ASSIGN_TYPE_ROLE) {
-                    const roleId = getSelectedRoleId();
-                    if (!roleId) {
-                        toast.error(t("ticket.assign_role_required"));
-                        return;
-                    }
-                    payload.assignTo = roleId;
-                    appendAssignToUserIds(payload);
-                }
-                if (Number(assignType) === ASSIGN_TYPE_SITE) {
-                    if (!defaultSite?._id) {
-                        toast.error(t("ticket.no_active_site_for_guard"));
-                        return;
-                    }
-                    payload.assignTo = defaultSite._id;
-                }
-            }
-
             await assignTicket(payload);
         } else {
-            const payload: ApproveTicketPayload = {
-                ticketId: activeTicket.ticketId,
-                assignmentNotes: assignmentNotes.trim() || undefined,
-            };
-
-            if (isSiteTicket) {
-                const roleId = getSelectedRoleId();
-                if (!roleId) {
-                    toast.error(t("ticket.assign_supervisor_required"));
-                    return;
-                }
-                payload.assignType = ASSIGN_TYPE_ROLE;
-                payload.assignTo = roleId;
-                appendAssignToUserIds(payload);
-            } else if (isGuardTicket) {
-                payload.assignType = Number(assignType);
-                if (Number(assignType) === ASSIGN_TYPE_ROLE) {
-                    const roleId = getSelectedRoleId();
-                    if (!roleId) {
-                        toast.error(t("ticket.assign_role_required"));
-                        return;
-                    }
-                    payload.assignTo = roleId;
-                    appendAssignToUserIds(payload);
-                }
-                if (Number(assignType) === ASSIGN_TYPE_SITE) {
-                    if (!defaultSite?._id) {
-                        toast.error(t("ticket.no_active_site_for_guard"));
-                        return;
-                    }
-                    payload.assignTo = defaultSite._id;
-                }
-            }
-
             await approveTicket(payload);
         }
     };
@@ -464,19 +489,13 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                                 <ModalLoader />
                             ) : (
                                 <>
-                            {isSiteTicket && (
+                            {(isGuardTicket || isSiteTicket) && (
                                 <>
                                     <p className="text-sm text-muted-foreground">
-                                        {t("ticket.site_assign_supervisor_hint")}
+                                        {isGuardTicket
+                                            ? t("ticket.guard_assign_hint")
+                                            : t("ticket.site_assign_supervisor_hint")}
                                     </p>
-
-                                    {renderRoleSelect()}
-                                </>
-                            )}
-
-                            {isGuardTicket && (
-                                <>
-                                    <p className="text-sm text-muted-foreground">{t("ticket.guard_assign_hint")}</p>
 
                                     <div>
                                         <label className="block text-sm font-medium mb-2">
@@ -489,35 +508,118 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                                             <SelectContent>
                                                 <SelectGroup>
                                                     <SelectItem value={String(ASSIGN_TYPE_ROLE)}>
-                                                        {t("ticket.assign_to_supervisor_role")}
+                                                        {t("roles.supervisor") || "Company Role"}
                                                     </SelectItem>
-                                                    <SelectItem value={String(ASSIGN_TYPE_SITE)}>
-                                                        {t("ticket.assign_to_site")}
-                                                    </SelectItem>
+                                                    {isGuardTicket && (
+                                                        <SelectItem value={String(ASSIGN_TYPE_SITE_SUPERVISOR)}>
+                                                            {t("site.site_supervisor") || "Site Supervisor"}
+                                                        </SelectItem>
+                                                    )}
+                                                    {(isGuardTicket || isSiteSupervisorTicket) && (
+                                                        <SelectItem value={String(ASSIGN_TYPE_SITE_MANAGER)}>
+                                                            {t("site.site_management") || "Site Manager"}
+                                                        </SelectItem>
+                                                    )}
                                                 </SelectGroup>
                                             </SelectContent>
                                         </Select>
                                     </div>
                                     {Number(assignType) === ASSIGN_TYPE_ROLE && renderRoleSelect()}
-                                    {Number(assignType) === ASSIGN_TYPE_SITE && (
+                                    {isSiteAssignment && (
                                         <div>
                                             <label className="block text-sm font-medium mb-2">
-                                                {t("ticket.assign_to_site")}
+                                                {isAssigningSiteManager
+                                                    ? t("site.site_management") || "Site Manager"
+                                                    : t("site.site_supervisor") || "Site Supervisor"}
+                                                {((isAssigningSiteManager &&
+                                                    isSiteSupervisorTicket &&
+                                                    siteOptions.length > 1) ||
+                                                    (isAssigningSiteSupervisor &&
+                                                        supervisorOptions.length > 1)) && (
+                                                    <span className="text-red-500"> *</span>
+                                                )}
                                             </label>
                                             {isLoadingDefaultSite ? (
                                                 <Loader className="h-5 w-5 animate-spin text-muted-foreground" />
+                                            ) : isAssigningSiteSupervisor ? (
+                                                supervisorOptions.length > 1 ? (
+                                                    <>
+                                                        <Select
+                                                            value={selectedSupervisorId}
+                                                            onValueChange={setSelectedSupervisorId}
+                                                        >
+                                                            <SelectTrigger>
+                                                                <SelectValue
+                                                                    placeholder={
+                                                                        t("ticket.select_site_supervisor") ||
+                                                                        "Select Site Supervisor"
+                                                                    }
+                                                                />
+                                                            </SelectTrigger>
+                                                            <SelectContent>
+                                                                <SelectGroup>
+                                                                    {supervisorOptions.map((supervisor) => (
+                                                                        <SelectItem
+                                                                            key={supervisor._id}
+                                                                            value={supervisor._id}
+                                                                        >
+                                                                            {supervisor.name}
+                                                                        </SelectItem>
+                                                                    ))}
+                                                                </SelectGroup>
+                                                            </SelectContent>
+                                                        </Select>
+                                                        <p className="text-xs text-muted-foreground mt-1">
+                                                            {t("ticket.guard_site_supervisor_hint")}
+                                                        </p>
+                                                    </>
+                                                ) : supervisorOptions.length === 1 ? (
+                                                    <div className="rounded-md border px-3 py-2 text-sm bg-muted/30">
+                                                        {supervisorOptions[0].name}
+                                                    </div>
+                                                ) : (
+                                                    <p className="text-sm text-muted-foreground">
+                                                        {t("ticket.no_site_supervisor_for_site") ||
+                                                            "No Site Supervisor found for this employee's site."}
+                                                    </p>
+                                                )
+                                            ) : isSiteSupervisorTicket && siteOptions.length > 1 ? (
+                                                <>
+                                                    <Select value={selectedSiteId} onValueChange={setSelectedSiteId}>
+                                                        <SelectTrigger>
+                                                            <SelectValue
+                                                                placeholder={
+                                                                    t("ticket.select_site_management") ||
+                                                                    "Select Site Management"
+                                                                }
+                                                            />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectGroup>
+                                                                {siteOptions.map((site) => (
+                                                                    <SelectItem key={site._id} value={site._id}>
+                                                                        {site.name}
+                                                                    </SelectItem>
+                                                                ))}
+                                                            </SelectGroup>
+                                                        </SelectContent>
+                                                    </Select>
+                                                    <p className="text-xs text-muted-foreground mt-1">
+                                                        {t("ticket.site_supervisor_auto_site_hint")}
+                                                    </p>
+                                                </>
                                             ) : defaultSite?.name ? (
                                                 <div className="rounded-md border px-3 py-2 text-sm bg-muted/30">
                                                     {defaultSite.name}
                                                 </div>
                                             ) : (
-                                                <p className="text-sm text-red-500">
-                                                    {t("ticket.no_active_site_for_guard")}
+                                                <p className="text-sm text-muted-foreground">
+                                                    {isSiteSupervisorTicket
+                                                        ? t("ticket.site_supervisor_auto_site_hint")
+                                                        : t("ticket.guard_auto_site_hint") ||
+                                                          "Assignee will be resolved from the creator site automatically."}
                                                 </p>
                                             )}
-                                            <p className="text-xs text-muted-foreground mt-2">
-                                                {t("ticket.guard_auto_site_hint")}
-                                            </p>
                                         </div>
                                     )}
                                 </>

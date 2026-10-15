@@ -6,11 +6,15 @@ import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";
 import { ComplainType } from "@/actions/complainTypes";
 import { UserType } from "@/actions/clientCommon";
+import { useAuthStore } from "@/hooks/useAuthStore";
 
 export default function SiteSupervisorComplainPage() {
     const params = useParams() as { lng: string };
     const { lng } = params;
     const { t } = useTranslation(lng, "validations");
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const isSiteManagement = Number(adminData?.userType) === UserType.SITE_MANAGEMENT;
 
     return (
         <ContentLayout
@@ -23,7 +27,8 @@ export default function SiteSupervisorComplainPage() {
                 t={t}
                 lng={lng}
                 complainType={ComplainType.SITE_SUPERVISOR}
-                creatorUserType={UserType.SITE_SUPERVISOR}
+                creatorUserType={isSiteManagement ? undefined : UserType.SITE_SUPERVISOR}
+                listScope={isSiteManagement ? "assigned" : undefined}
             />
         </ContentLayout>
     );

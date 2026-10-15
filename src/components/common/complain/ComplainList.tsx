@@ -65,9 +65,17 @@ type ComplainListProps = {
     complainType: ComplainType;
     /** Filter SITE complains by creator user type (company Site Management / Site Supervisor lists) */
     creatorUserType?: number;
+    /** Site Management / Site Supervisor: own tickets vs assigned */
+    listScope?: "own" | "assigned";
 };
 
-const ComplainList = ({ t, lng, complainType, creatorUserType }: ComplainListProps) => {
+const ComplainList = ({
+    t,
+    lng,
+    complainType,
+    creatorUserType,
+    listScope,
+}: ComplainListProps) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
@@ -116,6 +124,7 @@ const ComplainList = ({ t, lng, complainType, creatorUserType }: ComplainListPro
         {
             enabled:
                 complainType !== ComplainType.GUARD &&
+                complainType !== ComplainType.SITE_SUPERVISOR &&
                 adminData?.userType !== UserType.SITE_MANAGEMENT &&
                 (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")),
             refetchOnWindowFocus: false,
@@ -139,6 +148,7 @@ const ComplainList = ({ t, lng, complainType, creatorUserType }: ComplainListPro
                 siteId,
                 complainType,
                 creatorUserType,
+                listScope,
                 startDate,
                 endDate,
             ],
@@ -152,6 +162,7 @@ const ComplainList = ({ t, lng, complainType, creatorUserType }: ComplainListPro
                 siteId,
                 complainType,
                 creatorUserType,
+                listScope,
                 startDate,
                 endDate,
             ]
@@ -167,6 +178,7 @@ const ComplainList = ({ t, lng, complainType, creatorUserType }: ComplainListPro
                 ...(complainType === ComplainType.GUARD ? {} : { siteId }),
                 complainType,
                 ...(creatorUserType ? { creatorUserType } : {}),
+                ...(listScope ? { listScope } : {}),
                 fromDate: startDate
                     ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
                     : undefined,
@@ -447,19 +459,27 @@ const ComplainList = ({ t, lng, complainType, creatorUserType }: ComplainListPro
                 <div>{formatTableRowIndex(row.index, limit, currentPage, lng)}</div>
             ),
         },
-        ...(adminData?.userType !== UserType.SITE_MANAGEMENT || complainType === ComplainType.GUARD
+        ...(adminData?.userType !== UserType.SITE_MANAGEMENT ||
+        complainType === ComplainType.GUARD ||
+        listScope === "assigned"
             ? [
                 {
                     accessorKey: "user.name",
                     header:
                         complainType === ComplainType.GUARD
                             ? t("guard_module.guard_name")
-                            : creatorUserType === UserType.SITE_SUPERVISOR
+                            : complainType === ComplainType.SITE_SUPERVISOR ||
+                                creatorUserType === UserType.SITE_SUPERVISOR
                                 ? (t("site.site_supervisor") || "Site Supervisor")
                                 : (t("site.site_management") || "Site Management"),
                     cell: ({ row }: { row: { original: ComplainPayload } }) => (
                         <EntityDetailLink
-                            kind={row.original.user?.userType === UserType.SITE_MANAGEMENT ? "site" : "guard"}
+                            kind={
+                                row.original.user?.userType === UserType.SITE_MANAGEMENT ||
+                                row.original.user?.userType === UserType.SITE_SUPERVISOR
+                                    ? "site"
+                                    : "guard"
+                            }
                             name={row.original.user?.name}
                             entityId={resolveEntityId(row.original.user)}
                             lng={lng}
@@ -943,7 +963,9 @@ const ComplainList = ({ t, lng, complainType, creatorUserType }: ComplainListPro
                             </Select>
                         )}
 
-                        {adminData?.userType !== UserType.SITE_MANAGEMENT && complainType !== ComplainType.GUARD && (
+                        {adminData?.userType !== UserType.SITE_MANAGEMENT &&
+                            complainType !== ComplainType.GUARD &&
+                            complainType !== ComplainType.SITE_SUPERVISOR && (
                             <>
                                 {(adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")) && (
                                     <Select
@@ -1006,8 +1028,11 @@ const ComplainList = ({ t, lng, complainType, creatorUserType }: ComplainListPro
                                 </Button>
                             </>
                         )}
-                        {adminData?.userType === UserType.SITE_MANAGEMENT &&
-                            isSiteSideComplainType(complainType) && (
+                        {[UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR].includes(
+                            Number(adminData?.userType)
+                        ) &&
+                            isSiteSideComplainType(complainType) &&
+                            listScope !== "assigned" && (
                             <Button type="button" onClick={() => setOpenModal(true)}>
                                 <Plus className="mr-2 h-4 w-4" />
                                 {t("complain.add_complain")}

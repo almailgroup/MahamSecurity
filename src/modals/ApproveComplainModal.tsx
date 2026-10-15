@@ -25,7 +25,7 @@ import type {
     ComplainRoleUserOption,
     ReassignComplainPayload,
 } from "@/actions/complainTypes";
-import { ComplainType, isSiteSideComplainType } from "@/actions/complainTypes";
+import { ComplainAssignType, ComplainType, isSiteSideComplainType } from "@/actions/complainTypes";
 import { UserType } from "@/actions/clientCommon";
 import { handleApiError } from "@/lib/validation";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -39,8 +39,9 @@ interface Props {
     mode?: "approve" | "reassign";
 }
 
-const ASSIGN_TYPE_ROLE = UserType.COMPANY_ROLE;
-const ASSIGN_TYPE_SITE = UserType.SITE_MANAGEMENT;
+const ASSIGN_TYPE_ROLE = ComplainAssignType.ROLE;
+const ASSIGN_TYPE_SITE_SUPERVISOR = ComplainAssignType.SITE_SUPERVISOR;
+const ASSIGN_TYPE_SITE_MANAGER = ComplainAssignType.SITE_MANAGER;
 
 const extractApiErrorMessage = (error: unknown): string => {
     if (typeof error === "string") return error;
@@ -119,10 +120,17 @@ const ApproveComplainModal: FC<Props> = ({
     const [assignToUserIds, setAssignToUserIds] = useState<string[]>([]);
     const [assignmentNotes, setAssignmentNotes] = useState("");
     const [defaultSite, setDefaultSite] = useState<{ _id: string; name: string } | null>(null);
+    const [siteOptions, setSiteOptions] = useState<{ _id: string; name: string }[]>([]);
+    const [supervisorOptions, setSupervisorOptions] = useState<{ _id: string; name: string }[]>([]);
+    const [selectedSiteId, setSelectedSiteId] = useState("");
+    const [selectedSupervisorId, setSelectedSupervisorId] = useState("");
 
+    const isSiteSupervisorComplain = complain?.complainType === ComplainType.SITE_SUPERVISOR;
     const isSiteComplain = isSiteSideComplainType(complain?.complainType);
     const isGuardComplain = complain?.complainType === ComplainType.GUARD;
     const isReassign = mode === "reassign";
+    const isAssigningSiteManager = Number(assignType) === ASSIGN_TYPE_SITE_MANAGER;
+    const isAssigningSiteSupervisor = Number(assignType) === ASSIGN_TYPE_SITE_SUPERVISOR;
 
     const { data: rolesResponse } = useQuery(
         ["complain-roles"],
@@ -146,8 +154,10 @@ const ApproveComplainModal: FC<Props> = ({
     );
     const rolesLoaded = rolesResponse !== undefined;
     const isInitialLoading = open && !rolesLoaded;
-    const isSiteAssignment = isGuardComplain && Number(assignType) === ASSIGN_TYPE_SITE;
-    const needsRole = isSiteComplain || (isGuardComplain && Number(assignType) === ASSIGN_TYPE_ROLE);
+    const isSiteAssignment =
+        Number(assignType) === ASSIGN_TYPE_SITE_SUPERVISOR ||
+        Number(assignType) === ASSIGN_TYPE_SITE_MANAGER;
+    const needsRole = Number(assignType) === ASSIGN_TYPE_ROLE;
     const needsRoleUsers = open && !!assignToRoleId && !isSiteAssignment;
 
     const selectedRoleId = assignToRoleId || resolveDefaultRoleId(complain, roles);
@@ -216,10 +226,32 @@ const ApproveComplainModal: FC<Props> = ({
             if (response?.status === 2) {
                 handleApiError(response);
                 setDefaultSite(null);
+                setSiteOptions([]);
+                setSupervisorOptions([]);
+                setSelectedSiteId("");
+                setSelectedSupervisorId("");
                 return null;
             }
-            setDefaultSite(response.data ?? null);
-            return response.data;
+            const data = response.data as
+                | {
+                      _id: string;
+                      name: string;
+                      sites?: { _id: string; name: string }[];
+                      supervisors?: { _id: string; name: string }[];
+                  }
+                | null;
+            const sites = data?.sites?.length
+                ? data.sites
+                : data?._id
+                  ? [{ _id: data._id, name: data.name }]
+                  : [];
+            const supervisors = data?.supervisors ?? [];
+            setSiteOptions(sites);
+            setSupervisorOptions(supervisors);
+            setDefaultSite(data?._id ? { _id: data._id, name: data.name } : null);
+            setSelectedSiteId(sites.length === 1 ? sites[0]._id : "");
+            setSelectedSupervisorId(supervisors.length === 1 ? supervisors[0]._id : "");
+            return data;
         },
         {
             enabled: open && !!complain?._id && isSiteAssignment,
@@ -231,6 +263,10 @@ const ApproveComplainModal: FC<Props> = ({
         if (!open || !complain) return;
         setAssignType(String(ASSIGN_TYPE_ROLE));
         setDefaultSite(null);
+        setSiteOptions([]);
+        setSupervisorOptions([]);
+        setSelectedSiteId("");
+        setSelectedSupervisorId("");
         setAssignmentNotes("");
         setAssignToUserIds(complain.assignToUserIds ?? []);
         setAssignToRoleId(resolveDefaultRoleId(complain, roles));
@@ -259,8 +295,15 @@ const ApproveComplainModal: FC<Props> = ({
             if (defaultRoleId) setAssignToRoleId(defaultRoleId);
             setDefaultSite(null);
         }
-        if (value === String(ASSIGN_TYPE_SITE)) {
+        if (
+            value === String(ASSIGN_TYPE_SITE_SUPERVISOR) ||
+            value === String(ASSIGN_TYPE_SITE_MANAGER)
+        ) {
             setDefaultSite(null);
+            setSiteOptions([]);
+            setSupervisorOptions([]);
+            setSelectedSiteId("");
+            setSelectedSupervisorId("");
         }
     };
 
@@ -326,52 +369,51 @@ const ApproveComplainModal: FC<Props> = ({
         setAssignToUserIds([]);
         setAssignmentNotes("");
         setDefaultSite(null);
+        setSiteOptions([]);
+        setSupervisorOptions([]);
+        setSelectedSiteId("");
+        setSelectedSupervisorId("");
         close();
     };
 
     const buildPayload = () => {
         if (!complain) return null;
 
-        if (isReassign) {
-            const payload: ReassignComplainPayload = {
-                complainId: complain._id,
-                assignType: Number(assignType),
-            };
-            if (assignmentNotes.trim()) {
-                payload.assignmentNotes = assignmentNotes.trim();
-            }
-            if (isSiteComplain || Number(assignType) === ASSIGN_TYPE_ROLE) {
-                const roleId = getSelectedRoleId();
-                if (!roleId) return null;
-                payload.assignType = ASSIGN_TYPE_ROLE;
-                payload.assignTo = roleId;
-                appendAssignToUserIds(payload);
-            } else if (defaultSite?._id) {
-                payload.assignTo = defaultSite._id;
-            }
-            return payload;
-        }
-
-        const payload: ApproveComplainPayload = { complainId: complain._id };
+        const selectedAssignType = Number(assignType);
+        const payload: ApproveComplainPayload & ReassignComplainPayload = {
+            complainId: complain._id,
+            assignType: selectedAssignType,
+        };
         if (assignmentNotes.trim()) {
             payload.assignmentNotes = assignmentNotes.trim();
         }
-        if (isSiteComplain) {
+
+        if (selectedAssignType === ASSIGN_TYPE_ROLE) {
             const roleId = getSelectedRoleId();
             if (!roleId) return null;
-            payload.assignType = ASSIGN_TYPE_ROLE;
             payload.assignTo = roleId;
             appendAssignToUserIds(payload);
-        } else if (Number(assignType) === ASSIGN_TYPE_SITE) {
-            if (!defaultSite?._id) return null;
-            payload.assignType = ASSIGN_TYPE_SITE;
-            payload.assignTo = defaultSite._id;
-        } else {
-            const roleId = getSelectedRoleId();
-            if (!roleId) return null;
-            payload.assignType = ASSIGN_TYPE_ROLE;
-            payload.assignTo = roleId;
-            appendAssignToUserIds(payload);
+            return payload;
+        }
+
+        if (selectedAssignType === ASSIGN_TYPE_SITE_SUPERVISOR) {
+            const supervisorId =
+                selectedSupervisorId || (supervisorOptions.length === 1 ? supervisorOptions[0]._id : "");
+            if (!supervisorId) return null;
+            payload.assignTo = supervisorId;
+            return payload;
+        }
+
+        const siteAssigneeId = selectedSiteId || defaultSite?._id;
+        if (
+            isSiteSupervisorComplain &&
+            selectedAssignType === ASSIGN_TYPE_SITE_MANAGER &&
+            !siteAssigneeId
+        ) {
+            return null;
+        }
+        if (siteAssigneeId) {
+            payload.assignTo = siteAssigneeId;
         }
         return payload;
     };
@@ -387,7 +429,13 @@ const ApproveComplainModal: FC<Props> = ({
 
         const payload = buildPayload();
         if (!payload) {
-            toast.error(t("complain.assign_role_required"));
+            toast.error(
+                Number(assignType) === ASSIGN_TYPE_SITE_SUPERVISOR
+                    ? t("ticket.select_site_supervisor") || "Please select Site Supervisor."
+                    : Number(assignType) === ASSIGN_TYPE_SITE_MANAGER
+                      ? t("ticket.select_site_management") || "Please select Site Management."
+                      : t("complain.assign_role_required")
+            );
             return;
         }
         if (isReassign) {
@@ -503,18 +551,13 @@ const ApproveComplainModal: FC<Props> = ({
                                 <ModalLoader />
                             ) : (
                                 <>
-                            {isSiteComplain && (
+                            {(isGuardComplain || isSiteComplain) && (
                                 <>
                                     <p className="text-sm text-muted-foreground">
-                                        {t("ticket.site_assign_supervisor_hint")}
+                                        {isGuardComplain
+                                            ? t("ticket.guard_assign_hint")
+                                            : t("ticket.site_assign_supervisor_hint")}
                                     </p>
-                                    {renderRoleSelect()}
-                                </>
-                            )}
-
-                            {isGuardComplain && (
-                                <>
-                                    <p className="text-sm text-muted-foreground">{t("ticket.guard_assign_hint")}</p>
                                     <div>
                                         <label className="block text-sm font-medium mb-2">
                                             {t("ticket.assign_type")}
@@ -526,30 +569,116 @@ const ApproveComplainModal: FC<Props> = ({
                                             <SelectContent>
                                                 <SelectGroup>
                                                     <SelectItem value={String(ASSIGN_TYPE_ROLE)}>
-                                                        {t("ticket.assign_to_supervisor_role")}
+                                                        {t("roles.supervisor") || "Company Role"}
                                                     </SelectItem>
-                                                    <SelectItem value={String(ASSIGN_TYPE_SITE)}>
-                                                        {t("ticket.assign_to_site")}
-                                                    </SelectItem>
+                                                    {isGuardComplain && (
+                                                        <SelectItem value={String(ASSIGN_TYPE_SITE_SUPERVISOR)}>
+                                                            {t("site.site_supervisor") || "Site Supervisor"}
+                                                        </SelectItem>
+                                                    )}
+                                                    {(isGuardComplain || isSiteSupervisorComplain) && (
+                                                        <SelectItem value={String(ASSIGN_TYPE_SITE_MANAGER)}>
+                                                            {t("site.site_management") || "Site Manager"}
+                                                        </SelectItem>
+                                                    )}
                                                 </SelectGroup>
                                             </SelectContent>
                                         </Select>
                                     </div>
                                     {Number(assignType) === ASSIGN_TYPE_ROLE && renderRoleSelect()}
-                                    {Number(assignType) === ASSIGN_TYPE_SITE && (
+                                    {isSiteAssignment && (
                                         <div>
                                             <label className="block text-sm font-medium mb-2">
-                                                {t("ticket.assign_to_site")}
+                                                {isAssigningSiteManager
+                                                    ? t("site.site_management") || "Site Manager"
+                                                    : t("site.site_supervisor") || "Site Supervisor"}
+                                                {((isAssigningSiteManager &&
+                                                    isSiteSupervisorComplain &&
+                                                    siteOptions.length > 1) ||
+                                                    (isAssigningSiteSupervisor &&
+                                                        supervisorOptions.length > 1)) && (
+                                                    <span className="text-red-500"> *</span>
+                                                )}
                                             </label>
                                             {isLoadingDefaultSite ? (
                                                 <Loader className="h-5 w-5 animate-spin text-muted-foreground" />
+                                            ) : isAssigningSiteSupervisor ? (
+                                                supervisorOptions.length > 1 ? (
+                                                    <>
+                                                        <Select
+                                                            value={selectedSupervisorId}
+                                                            onValueChange={setSelectedSupervisorId}
+                                                        >
+                                                            <SelectTrigger>
+                                                                <SelectValue
+                                                                    placeholder={
+                                                                        t("ticket.select_site_supervisor") ||
+                                                                        "Select Site Supervisor"
+                                                                    }
+                                                                />
+                                                            </SelectTrigger>
+                                                            <SelectContent>
+                                                                <SelectGroup>
+                                                                    {supervisorOptions.map((supervisor) => (
+                                                                        <SelectItem
+                                                                            key={supervisor._id}
+                                                                            value={supervisor._id}
+                                                                        >
+                                                                            {supervisor.name}
+                                                                        </SelectItem>
+                                                                    ))}
+                                                                </SelectGroup>
+                                                            </SelectContent>
+                                                        </Select>
+                                                        <p className="text-xs text-muted-foreground mt-1">
+                                                            {t("ticket.guard_site_supervisor_hint")}
+                                                        </p>
+                                                    </>
+                                                ) : supervisorOptions.length === 1 ? (
+                                                    <div className="rounded-md border px-3 py-2 text-sm bg-muted/30">
+                                                        {supervisorOptions[0].name}
+                                                    </div>
+                                                ) : (
+                                                    <p className="text-sm text-muted-foreground">
+                                                        {t("ticket.no_site_supervisor_for_site") ||
+                                                            "No Site Supervisor found for this employee's site."}
+                                                    </p>
+                                                )
+                                            ) : isSiteSupervisorComplain && siteOptions.length > 1 ? (
+                                                <>
+                                                    <Select value={selectedSiteId} onValueChange={setSelectedSiteId}>
+                                                        <SelectTrigger>
+                                                            <SelectValue
+                                                                placeholder={
+                                                                    t("ticket.select_site_management") ||
+                                                                    "Select Site Management"
+                                                                }
+                                                            />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectGroup>
+                                                                {siteOptions.map((site) => (
+                                                                    <SelectItem key={site._id} value={site._id}>
+                                                                        {site.name}
+                                                                    </SelectItem>
+                                                                ))}
+                                                            </SelectGroup>
+                                                        </SelectContent>
+                                                    </Select>
+                                                    <p className="text-xs text-muted-foreground mt-1">
+                                                        {t("ticket.site_supervisor_auto_site_hint")}
+                                                    </p>
+                                                </>
                                             ) : defaultSite?.name ? (
                                                 <div className="rounded-md border px-3 py-2 text-sm bg-muted/30">
                                                     {defaultSite.name}
                                                 </div>
                                             ) : (
-                                                <p className="text-sm text-red-500">
-                                                    {t("ticket.no_active_site_for_guard")}
+                                                <p className="text-sm text-muted-foreground">
+                                                    {isSiteSupervisorComplain
+                                                        ? t("ticket.site_supervisor_auto_site_hint")
+                                                        : t("ticket.guard_auto_site_hint") ||
+                                                          "Assignee will be resolved from the creator site automatically."}
                                                 </p>
                                             )}
                                         </div>

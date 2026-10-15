@@ -23,6 +23,8 @@ import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 import VideoPreviewModal from "@/components/common/VideoPreviewModal";
 import { useQuery } from "react-query";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { UserType } from "@/actions/clientCommon";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 interface Props {
@@ -37,11 +39,17 @@ const RESOLVED_STATUS = ComplainStatus.RESOLVED;
 
 const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
    const queryClient = useQueryClient();
+   const useStore = useAuthStore();
+   const { adminData } = useStore();
    const [btnLoading, setBtnLoading] = useState(false);
    const isResolvedEdit = Boolean(editData && Number(editData.status) === RESOLVED_STATUS);
    const [uploadingFiles, setUploadingFiles] = useState(false);
    const schema = ComplainValidationSchema(t);
    const isCreateMode = !editData;
+   // Site Management does not select company role at create; Guard / Site Supervisor do.
+   const requireAssignTo =
+      adminData?.userType === UserType.GUARD ||
+      adminData?.userType === UserType.SITE_SUPERVISOR;
 
    const { data: rolesResponse } = useQuery(
       ["complain-roles-create"],
@@ -53,7 +61,7 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
          }
          return response.data ?? [];
       },
-      { enabled: open, refetchOnWindowFocus: false }
+      { enabled: open && requireAssignTo, refetchOnWindowFocus: false }
    );
    const roles = (rolesResponse ?? []) as ComplainRoleOption[];
    const [imagePreviewModal, setImagePreviewModal] = useState(false);
@@ -62,7 +70,7 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
    const [videoPreviewLink, setVideoPreviewLink] = useState<string>("");
 
    const isImage = (filename: string) =>
-      [".jpeg", ".jpg", ".png", ".gif", ".webp"].some((ext) => filename?.toLowerCase().endsWith(ext));
+      [".jpeg", ".jpg", ".png", ".webp"].some((ext) => filename?.toLowerCase().endsWith(ext));
    const isVideo = (filename: string) =>
       [".mp4", ".mov", ".avi", ".mkv", ".webm"].some((ext) => filename?.toLowerCase().endsWith(ext));
 
@@ -219,10 +227,19 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                complainDocument: [...formattedExistingFiles, ...uploadedFileObjects],
             };
 
-            if (!values.assignToRoleId) {
-               setFieldError("assignToRoleId", t("complain.assign_role_required") !== "complain.assign_role_required" ? t("complain.assign_role_required") : t("complain.target_role_required"));
+            if (requireAssignTo && !values.assignToRoleId) {
+               setFieldError(
+                  "assignToRoleId",
+                  t("complain.assign_role_required") !== "complain.assign_role_required"
+                     ? t("complain.assign_role_required")
+                     : t("complain.target_role_required")
+               );
                setBtnLoading(false);
                return;
+            }
+
+            if (!requireAssignTo) {
+               delete payload.assignToRoleId;
             }
 
             if (editData) {
@@ -256,24 +273,31 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
    const handleFileChange = async (files: File[]) => {
       if (files.length === 0) return;
       const selectedFiles = formik.values.complainDocument || [];
-      const allowedTypes = [
+      const allowedMimeTypes = new Set([
          "image/jpeg",
          "image/jpg",
          "image/png",
          "image/webp",
          "video/mp4",
-         "video/mov",
+         "video/quicktime",
+         "video/x-msvideo",
          "video/avi",
+         "video/x-matroska",
          "video/mkv",
          "video/webm",
-      ];
+      ]);
+      const allowedExtensions = [".png", ".jpg", ".jpeg", ".webp", ".mp4", ".mov", ".avi", ".mkv", ".webm"];
+      const isAllowedFile = (file: File) => {
+         const ext = `.${file.name.split(".").pop()?.toLowerCase() || ""}`;
+         return allowedMimeTypes.has(file.type) || allowedExtensions.includes(ext);
+      };
       // File validation logic
       if (files.length + selectedFiles.length > 5) {
          toast.error(t("leave.max_file_limit"));
          return;
       }
 
-      const hasInvalidType = files.some((file) => !allowedTypes.includes(file.type));
+      const hasInvalidType = files.some((file) => !isAllowedFile(file));
       if (hasInvalidType) {
          toast.error(t("complain.invalid_file_type"));
          return;
@@ -442,6 +466,7 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                                     className="pt-1 text-red-600 text-sm"
                                  />
                               </div>
+                              {requireAssignTo && (
                               <div>
                                  <label htmlFor="assignToRoleId" className="block text-sm font-medium mb-2">
                                     {t("ticket.assign_to")}
@@ -472,6 +497,7 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                                  )}
                                  <ErrorMessage name="assignToRoleId" component="span" className="pt-1 text-red-600 text-sm" />
                               </div>
+                              )}
                               <div>
                                  <label htmlFor="priority" className="block text-sm font-medium mb-2">
                                     {t("complain.priority") || "Priority"}
@@ -513,7 +539,17 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                                     onChange={handleFileChange}
                                     multiple
                                     maxFiles={5}
-                                    accept="image/*,video/*"
+                                    accept={{
+                                       "image/png": [".png"],
+                                       "image/jpeg": [".jpg", ".jpeg"],
+                                       "image/webp": [".webp"],
+                                       "video/mp4": [".mp4"],
+                                       "video/quicktime": [".mov"],
+                                       "video/x-msvideo": [".avi"],
+                                       "video/avi": [".avi"],
+                                       "video/x-matroska": [".mkv"],
+                                       "video/webm": [".webm"],
+                                    }}
                                     disabled={uploadingFiles}
                                     className="my-custom-class"
                                     selectedFiles={values.complainDocument
@@ -523,15 +559,6 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                                     selectedFilesText={t("common.image_selected")}
                                     fileTypeText={t("common.support_img_video_file_types")}
                                  />
-                                 {/* 
-                                            <input
-                                                type="file"
-                                                accept="image/*,video/*"
-                                                multiple
-                                                onChange={handleFileChange}
-                                                disabled={uploadingFiles}
-                                                className="mt-1 block w-full text-sm text-gray-700 dark:text-gray-300 disabled:opacity-50"
-                                            /> */}
 
                                  {/* Show loading message when processing files */}
                                  {uploadingFiles && (
@@ -601,7 +628,12 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                            </div><DialogFooter>
                               <Button
                                  type="submit"
-                                 disabled={btnLoading || uploadingFiles || isResolvedEdit || roles.length === 0}
+                                 disabled={
+                                    btnLoading ||
+                                    uploadingFiles ||
+                                    isResolvedEdit ||
+                                    (requireAssignTo && roles.length === 0)
+                                 }
                                  className="w-full"
                               >
                                  {btnLoading ? (

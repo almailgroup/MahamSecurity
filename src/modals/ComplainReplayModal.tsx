@@ -181,17 +181,24 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
       if (files.length === 0) return;
 
       const selectedFiles = formik.values.replyDocument || [];
-      const allowedTypes = [
+      const allowedMimeTypes = new Set([
          "image/jpeg",
          "image/jpg",
          "image/png",
          "image/webp",
          "video/mp4",
-         "video/mov",
+         "video/quicktime",
+         "video/x-msvideo",
          "video/avi",
+         "video/x-matroska",
          "video/mkv",
          "video/webm",
-      ];
+      ]);
+      const allowedExtensions = [".png", ".jpg", ".jpeg", ".webp", ".mp4", ".mov", ".avi", ".mkv", ".webm"];
+      const isAllowedFile = (file: File) => {
+         const ext = `.${file.name.split(".").pop()?.toLowerCase() || ""}`;
+         return allowedMimeTypes.has(file.type) || allowedExtensions.includes(ext);
+      };
 
       // File validation logic
       if (files.length + selectedFiles.length > 5) {
@@ -199,7 +206,7 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
          return;
       }
 
-      const hasInvalidType = files.some((file) => !allowedTypes.includes(file.type));
+      const hasInvalidType = files.some((file) => !isAllowedFile(file));
       if (hasInvalidType) {
          toast.error(t("complain.invalid_file_type"));
          return;
@@ -352,7 +359,17 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
                               onChange={handleFileUpload}
                               multiple
                               maxFiles={5}
-                              accept="image/*,video/*"
+                              accept={{
+                                 "image/png": [".png"],
+                                 "image/jpeg": [".jpg", ".jpeg"],
+                                 "image/webp": [".webp"],
+                                 "video/mp4": [".mp4"],
+                                 "video/quicktime": [".mov"],
+                                 "video/x-msvideo": [".avi"],
+                                 "video/avi": [".avi"],
+                                 "video/x-matroska": [".mkv"],
+                                 "video/webm": [".webm"],
+                              }}
                               disabled={uploadingFiles}
                               className="my-custom-class"
                               selectedFiles={values.replyDocument

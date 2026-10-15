@@ -45,7 +45,9 @@ export interface TicketDetailsPayload {
     reviewStatus?: number;
     assignType?: number;
     assignToRoleId?: string;
-    assignToSiteId?: string;
+    assignToSiteManagementId?: string;
+    assignToSiteSupervisorId?: string;
+    defaultSiteManagementId?: string;
     assignToUserIds?: string[];
     assignmentNotes?: string;
     isEscalated?: boolean;
@@ -53,7 +55,8 @@ export interface TicketDetailsPayload {
     canApprove?: boolean;
     assignedTo?: string;
     assignToRoleData?: { roleName?: string };
-    assignToSiteData?: { name?: string };
+    assignToSiteManagementData?: { name?: string };
+    assignToSiteSupervisorData?: { name?: string };
     assignToUserData?: { name?: string }[];
 }
 
@@ -146,6 +149,8 @@ interface TicketListPayload {
     limit?: number;
     status?: string;
     userType?: string;
+    /** Site Management / Site Supervisor: own | assigned */
+    listScope?: "own" | "assigned";
     search?: string;
     reviewStatus?: string;
     fromDate?: string;

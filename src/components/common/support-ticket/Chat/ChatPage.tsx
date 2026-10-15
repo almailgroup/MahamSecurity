@@ -51,6 +51,7 @@ export enum UserType {
     COMPANY_ROLE = 4,
     GUARD = 5,
     SITE_MANAGEMENT = 6,
+    SITE_SUPERVISOR = 8,
 }
 
 interface Message {
@@ -768,7 +769,9 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                 !(
                                                     userData?.reviewStatus === 1 ||
                                                     (userData?.reviewStatus === 2 &&
-                                                        (userData?.assignToRoleId || userData?.assignToSiteId))
+                                                        (userData?.assignToRoleId ||
+                                                            userData?.assignToSiteManagementId ||
+                                                            userData?.assignToSiteSupervisorId))
                                                 )) ||
                                             (adminData?.userType === UserType.SUB_ADMIN &&
                                                 permissions.includes("admin_support_ticket_close")) ||
@@ -776,7 +779,10 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                 (![UserType.GUARD, UserType.SITE_MANAGEMENT].includes(userData?.userType) ||
                                                     permissions.includes("supervisor_support_ticket_close"))))
                                     ) ||
-                                    (adminData?.userType === UserType.SITE_MANAGEMENT && userData?.assignToSiteId === adminData?.id)
+                                    (adminData?.userType === UserType.SITE_MANAGEMENT &&
+                                        userData?.assignToSiteManagementId === adminData?.id) ||
+                                    (adminData?.userType === UserType.SITE_SUPERVISOR &&
+                                        userData?.assignToSiteSupervisorId === adminData?.id)
                                 ) && (
                                     <Button
                                         size="sm"
@@ -833,18 +839,28 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                     .startOf("day")
                                                     .isSame(messageDate);
 
-                                            // const isUser = newMessage?.userData?.userType === adminData?.userType
+                                            const msgUserType = newMessage?.userData?.userType;
+                                            const viewerUserType = adminData?.userType;
+                                            const ticketCreatorType = userData?.userType;
+                                            const isAdminFamily = (type?: number) =>
+                                                type === UserType.ADMIN || type === UserType.SUB_ADMIN;
+                                            const isCompanyFamily = (type?: number) =>
+                                                type === UserType.COMPANY || type === UserType.COMPANY_ROLE;
+                                            const isLowerLevelTicketCreator = [
+                                                UserType.GUARD,
+                                                UserType.SITE_MANAGEMENT,
+                                                UserType.SITE_SUPERVISOR,
+                                            ].includes(Number(ticketCreatorType));
+                                            // Company/Admin viewing Guard/Site chats: creator left, assignee/others right.
+                                            const viewerIsObserver =
+                                                (isCompanyFamily(viewerUserType) || isAdminFamily(viewerUserType)) &&
+                                                isLowerLevelTicketCreator;
 
-                                            const isUser =
-                                                newMessage?.userData?.userType === adminData?.userType ||
-                                                (newMessage?.userData?.userType === UserType.SUB_ADMIN &&
-                                                    adminData?.userType === UserType.ADMIN) ||
-                                                (newMessage?.userData?.userType === UserType.ADMIN &&
-                                                    adminData?.userType === UserType.SUB_ADMIN) ||
-                                                (newMessage?.userData?.userType === UserType.COMPANY &&
-                                                    adminData?.userType === UserType.COMPANY_ROLE) ||
-                                                (newMessage?.userData?.userType === UserType.COMPANY_ROLE &&
-                                                    adminData?.userType === UserType.COMPANY);
+                                            const isUser = viewerIsObserver
+                                                ? Number(msgUserType) !== Number(ticketCreatorType)
+                                                : msgUserType === viewerUserType ||
+                                                  (isAdminFamily(msgUserType) && isAdminFamily(viewerUserType)) ||
+                                                  (isCompanyFamily(msgUserType) && isCompanyFamily(viewerUserType));
 
                                             return (
                                                 <div key={index}>
@@ -1069,7 +1085,11 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                         </ScrollArea>
                     </CardContent>
 
-                    {!(adminData?.userType === UserType.SITE_MANAGEMENT && userData?.userType === UserType.GUARD && userData?.assignToSiteId !== adminData?.id) && (
+                    {!(
+                        adminData?.userType === UserType.SITE_MANAGEMENT &&
+                        userData?.userType === UserType.GUARD &&
+                        userData?.assignToSiteManagementId !== adminData?.id
+                    ) && (
                         <>
                             {userData?.status === 0 ? (
                                 <div className="p-4 text-center border-t bg-muted/10">
@@ -1077,7 +1097,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                         {t("ticket.ticket_has_closed")}
                                     </p>
                                 </div>
-                            ) : (adminData?.userType === UserType.COMPANY && (userData?.reviewStatus === 1 || (userData?.reviewStatus === 2 && (userData?.assignToRoleId || userData?.assignToSiteId)))) ? (
+                            ) : (adminData?.userType === UserType.COMPANY && (userData?.reviewStatus === 1 || (userData?.reviewStatus === 2 && (userData?.assignToRoleId || userData?.assignToSiteManagementId || userData?.assignToSiteSupervisorId)))) ? (
                                 <div className="p-4 text-center border-t bg-muted/10">
                                     <p className="text-base font-medium text-secondary-foreground">
                                         {t("ticket.ticket_has_approved_view_only")}
