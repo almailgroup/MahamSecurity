@@ -195,7 +195,9 @@ const listManualEntryRequests = async (req: Request, res: Response) => {
       ];
     }
 
-    if (
+    if (userType === UserType.GUARD) {
+      match.guardId = new mongoose.Types.ObjectId(String(userId));
+    } else if (
       userType === UserType.SITE_MANAGEMENT ||
       userType === UserType.SITE_SUPERVISOR
     ) {
@@ -425,7 +427,9 @@ const getManualEntryRequestDetail = async (req: Request, res: Response) => {
       isDeleted: 0,
     };
 
-    if (
+    if (userType === UserType.GUARD) {
+      match.guardId = new mongoose.Types.ObjectId(String(userId));
+    } else if (
       userType === UserType.SITE_MANAGEMENT ||
       userType === UserType.SITE_SUPERVISOR
     ) {
@@ -492,7 +496,8 @@ const getManualEntryShiftContext = async (req: Request, res: Response) => {
   try {
     const companyId = await getCompanyId(req);
     const { userType, _id: userId } = req.user as UserPayload;
-    const guardId = String(req.query.guardId ?? "");
+    const guardId =
+      userType === UserType.GUARD ? String(userId) : String(req.query.guardId ?? "");
     const schedulingId = String(req.query.schedulingId ?? "");
     const date = String(req.query.date ?? "");
 
