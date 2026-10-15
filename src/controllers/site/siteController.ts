@@ -246,6 +246,11 @@ async function getSiteById(req: Request, res: Response) {
             return throwError("site.Invalid_site_id", StatusCodes.BAD_REQUEST);
         }
 
+        // Site Management may only fetch their own site record.
+        if (userType === UserType.SITE_MANAGEMENT && String(siteId) !== String(userId)) {
+            return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
+        }
+
         const matchStage: any = {
             _id: siteId,
             userType: UserType.SITE_MANAGEMENT,
