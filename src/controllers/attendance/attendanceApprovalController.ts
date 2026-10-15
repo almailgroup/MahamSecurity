@@ -155,7 +155,9 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
       match.rejectionActionType = AttendanceRejectionActionType.PENALTY_DEDUCTION;
     }
 
-    if (isSiteSideAttendanceActor(userType)) {
+    if (userType === UserType.GUARD) {
+      match.guardId = new mongoose.Types.ObjectId(String(userId));
+    } else if (isSiteSideAttendanceActor(userType)) {
       const scoped = await applySiteSideAttendanceApprovalScope(match, userType, userId, companyId);
       if (!scoped) {
         return preparePaginationResponse(StatusCodes.OK, req, res, [], {
@@ -341,7 +343,9 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
       companyId: new mongoose.Types.ObjectId(String(companyId)),
       isDeleted: 0,
     };
-    if (isSiteSideAttendanceActor(userType)) {
+    if (userType === UserType.GUARD) {
+      match.guardId = new mongoose.Types.ObjectId(String(userId));
+    } else if (isSiteSideAttendanceActor(userType)) {
       const scoped = await applySiteSideAttendanceApprovalScope(match, userType, userId, companyId);
       if (!scoped) {
         return prepareErrorResponse(req, res, "attendance.Approval_request_not_found", StatusCodes.NOT_FOUND);

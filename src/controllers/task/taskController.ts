@@ -3645,7 +3645,9 @@ export const getIncompleteTaskPenaltyList = async (req: Request, res: Response) 
     }
 
     let guardIds: Array<string | mongoose.Types.ObjectId> | null = null;
-    if (userType === UserType.SITE_SUPERVISOR) {
+    if (userType === UserType.GUARD) {
+      guardIds = [userId];
+    } else if (userType === UserType.SITE_SUPERVISOR) {
       guardIds = await getGuardUserIdsAssignedToSite(userId, companyId);
     }
 
