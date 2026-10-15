@@ -15,7 +15,7 @@ import {
   UserType,
 } from "../enum";
 import { AttendanceApproval } from "../../models/attendanceApprovalModel";
-import { resolveAttendanceZone } from "./attendanceDateHelper";
+import { calendarDateKeyInZone, resolveAttendanceZone } from "./attendanceDateHelper";
 import {
   applyHalfDayLeaveRejection,
   applyPenaltyDeductionToSalary,
@@ -118,7 +118,7 @@ type ManualEntryRequestRevertRef = Pick<
 };
 
 function isTodayInCompanyZone(date: string | Date, zone: string): boolean {
-  const rowYmd = moment(date).format("YYYY-MM-DD");
+  const rowYmd = calendarDateKeyInZone(date, zone);
   const todayYmd = moment.tz(zone).format("YYYY-MM-DD");
   return rowYmd === todayYmd;
 }
@@ -277,7 +277,7 @@ async function validateManualEntryShiftTimes(params: {
 
   const companyTz = await getCompanyAttendanceTimezone(params.companyId);
   const zone = resolveAttendanceZone(companyTz);
-  const baseDateStr = moment(params.date).format("YYYY-MM-DD");
+  const baseDateStr = calendarDateKeyInZone(params.date, zone);
   const referenceMoment = moment.tz(baseDateStr, zone);
   const startOfDay = referenceMoment.clone().startOf("day").toDate();
   const endOfDay = referenceMoment.clone().endOf("day").toDate();
@@ -533,7 +533,7 @@ export async function removeManualEntrySessionsMatchingRequest(params: {
 
   const companyTz = await getCompanyAttendanceTimezone(params.companyId);
   const zone = resolveAttendanceZone(companyTz);
-  const baseDateStr = moment(params.request.date).format("YYYY-MM-DD");
+  const baseDateStr = calendarDateKeyInZone(params.request.date, zone);
   const startOfDay = moment.tz(baseDateStr, zone).startOf("day").toDate();
   const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
 
@@ -592,7 +592,7 @@ export async function restoreManualEntrySessionsMatchingRequest(params: {
 
   const companyTz = await getCompanyAttendanceTimezone(params.companyId);
   const zone = resolveAttendanceZone(companyTz);
-  const baseDateStr = moment(params.request.date).format("YYYY-MM-DD");
+  const baseDateStr = calendarDateKeyInZone(params.request.date, zone);
   const startOfDay = moment.tz(baseDateStr, zone).startOf("day").toDate();
   const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
 
@@ -702,7 +702,7 @@ export async function revertManualEntryRequestEffects(params: {
 }): Promise<void> {
   const companyTz = await getCompanyAttendanceTimezone(params.companyId);
   const zone = resolveAttendanceZone(companyTz);
-  const baseDateStr = moment(params.request.date).format("YYYY-MM-DD");
+  const baseDateStr = calendarDateKeyInZone(params.request.date, zone);
   const startOfDay = moment.tz(baseDateStr, zone).startOf("day").toDate();
   const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
 
@@ -983,7 +983,7 @@ export async function applyManualEntryAction(
     throw err;
   }
 
-  const baseDateStr = moment(input.date).format("YYYY-MM-DD");
+  const baseDateStr = calendarDateKeyInZone(input.date, zone);
   const referenceMoment = moment.tz(baseDateStr, zone);
   const startOfDay = referenceMoment.clone().startOf("day").toDate();
   const endOfDay = referenceMoment.clone().endOf("day").toDate();
@@ -1315,7 +1315,7 @@ export async function applyManualAttendanceTimesOnly(
     throw err;
   }
 
-  const baseDateStr = moment(input.date).format("YYYY-MM-DD");
+  const baseDateStr = calendarDateKeyInZone(input.date, zone);
   const referenceMoment = moment.tz(baseDateStr, zone);
   const startOfDay = referenceMoment.clone().startOf("day").toDate();
   const endOfDay = referenceMoment.clone().endOf("day").toDate();
@@ -1618,7 +1618,7 @@ export async function createManualEntryRequestRecord(params: {
     throw err;
   }
 
-  const baseDateStr = moment(params.date).format("YYYY-MM-DD");
+  const baseDateStr = calendarDateKeyInZone(params.date, zone);
   const startOfDay = moment.tz(baseDateStr, zone).startOf("day").toDate();
   const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
 
@@ -1709,7 +1709,7 @@ export async function finalizeApprovedAttendanceDeleteRequest(params: {
 }): Promise<void> {
   const companyTz = await getCompanyAttendanceTimezone(params.companyId);
   const zone = resolveAttendanceZone(companyTz);
-  const baseDateStr = moment(params.request.date).format("YYYY-MM-DD");
+  const baseDateStr = calendarDateKeyInZone(params.request.date, zone);
   const startOfDay = moment.tz(baseDateStr, zone).startOf("day").toDate();
   const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
 
@@ -2168,7 +2168,7 @@ export async function submitSiteAttendanceEditRequest(params: {
   const companyTz = await getCompanyAttendanceTimezone(params.companyId);
   const zone = resolveAttendanceZone(companyTz);
   const baseDateStr = params.date
-    ? moment(params.date).format("YYYY-MM-DD")
+    ? calendarDateKeyInZone(params.date, zone)
     : moment(attendance.checkIn).tz(zone).format("YYYY-MM-DD");
 
   if (isTodayInCompanyZone(baseDateStr, zone)) {
@@ -2331,7 +2331,7 @@ export async function finalizeApprovedAttendanceEditRequest(params: {
 }): Promise<void> {
   const companyTz = await getCompanyAttendanceTimezone(params.companyId);
   const zone = resolveAttendanceZone(companyTz);
-  const baseDateStr = moment(params.request.date).format("YYYY-MM-DD");
+  const baseDateStr = calendarDateKeyInZone(params.request.date, zone);
   const startOfDay = moment.tz(baseDateStr, zone).startOf("day").toDate();
   const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
 

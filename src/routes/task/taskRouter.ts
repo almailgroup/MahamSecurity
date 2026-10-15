@@ -116,7 +116,7 @@ const taskRoutesArray: RouteProps[] = [
         path: "/incomplete-task-penalties",
         handler: taskController.getIncompleteTaskPenaltyList,
         middleware: [
-            JwtAuth([...companyTaskActors]),
+            JwtAuth([...companyTaskActors, UserType.GUARD]),
             checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["penalty_list"] }),
         ],
     },

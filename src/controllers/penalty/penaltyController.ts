@@ -413,7 +413,11 @@ export const getPenalties = async (req: Request, res: Response) => {
       }
     }
 
-    if (guardId && mongoose.Types.ObjectId.isValid(guardId)) {
+    if (
+      loggedInUser.userType !== UserType.GUARD &&
+      guardId &&
+      mongoose.Types.ObjectId.isValid(guardId)
+    ) {
       query.guardId = new mongoose.Types.ObjectId(guardId);
     }
 
@@ -486,8 +490,11 @@ export const getPenalties = async (req: Request, res: Response) => {
       });
     }
 
-    // Optional text search on guard name, site name, and comments
-    if (search) {
+    // Optional text search on guard name, site name, and comments.
+    // A guard only searches within their own penalties.
+    if (search && loggedInUser.userType === UserType.GUARD) {
+      query.comments = { $regex: search, $options: "i" };
+    } else if (search) {
       const companyObjectId = new mongoose.Types.ObjectId(String(resolvedCompanyId));
 
       const matchingGuards = await User.find({

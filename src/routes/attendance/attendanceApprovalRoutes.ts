@@ -13,6 +13,7 @@ const attendanceApprovalListMiddleware = [
     UserType.COMPANY_ROLE,
     UserType.SITE_MANAGEMENT,
     UserType.SITE_SUPERVISOR,
+    UserType.GUARD,
   ]),
   checkUserPermissionMiddleware(
     {

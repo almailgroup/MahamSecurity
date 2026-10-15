@@ -25,7 +25,7 @@ const siteRoutesArray: RouteProps[] = [
         path: "/site-list",
         handler: siteController.getAllSites,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE]),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR]),
             checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_site_list"], [UserType.COMPANY_ROLE]: ["site_list"] }),
         ],
     },
