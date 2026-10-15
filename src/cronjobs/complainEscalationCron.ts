@@ -3,6 +3,7 @@ import moment from "moment";
 import { complain } from "../models/complainModel";
 import { CompnaySetting } from "../models/SettingModel";
 import {
+    ComplainAssignType,
     ComplainReviewStatus,
     ComplainStatus,
     NotificationType,
@@ -79,12 +80,14 @@ const processComplainRemindersAndEscalation = async () => {
                 const recipients =
                     reviewStatus === ComplainReviewStatus.ESCALATED &&
                         !complaintDoc.assignToRoleId &&
-                        !complaintDoc.assignToSiteId
+                        !complaintDoc.assignToSiteManagementId &&
+                        !complaintDoc.assignToSiteSupervisorId
                         ? [{ id: companyId, type: UserType.COMPANY }]
                         : await getComplainAssignmentRecipients({
                             assignType: complaintDoc.assignType,
                             assignToRoleId: complaintDoc.assignToRoleId as any,
-                            assignToSiteId: complaintDoc.assignToSiteId as any,
+                            assignToSiteManagementId: complaintDoc.assignToSiteManagementId as any,
+                            assignToSiteSupervisorId: complaintDoc.assignToSiteSupervisorId as any,
                             assignToUserIds: complaintDoc.assignToUserIds as any,
                             companyId,
                         });
@@ -163,9 +166,10 @@ const processComplainRemindersAndEscalation = async () => {
                                 { _id: complaintDoc._id },
                                 {
                                     $set: {
-                                        assignType: UserType.COMPANY_ROLE,
+                                        assignType: ComplainAssignType.ROLE,
                                         assignToRoleId: ceoRole._id,
-                                        assignToSiteId: null,
+                                        assignToSiteManagementId: null,
+                                        assignToSiteSupervisorId: null,
                                         lastReminderAt: null,
                                     },
                                 }

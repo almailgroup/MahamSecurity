@@ -824,7 +824,7 @@ export async function checkGuardPendingRequests(guardId: string | mongoose.Types
     userId: new mongoose.Types.ObjectId(String(guardId)),
     status: { $nin: [ComplainStatus.RESOLVED, ComplainStatus.CLOSED] },
     isDeleted: 0,
-  }).select("_id status reviewStatus assignToRoleId assignToSiteId assignToUserIds").lean();
+  }).select("_id status reviewStatus assignToRoleId assignToSiteManagementId assignToSiteSupervisorId assignToUserIds").lean();
 
   if (openComplaints.length > 0) {
     await complain.updateMany(
@@ -841,7 +841,8 @@ export async function checkGuardPendingRequests(guardId: string | mongoose.Types
         complainId: complainDoc._id,
         actionBy: { user: null, userType: null },
         assignToRoleId: (complainDoc as any).assignToRoleId ?? null,
-        assignToSiteId: (complainDoc as any).assignToSiteId ?? null,
+        assignToSiteManagementId: (complainDoc as any).assignToSiteManagementId ?? null,
+        assignToSiteSupervisorId: (complainDoc as any).assignToSiteSupervisorId ?? null,
         assignToUserIds: (complainDoc as any).assignToUserIds ?? [],
         fromStatus: complainDoc.status ?? ComplainStatus.PENDING,
         toStatus: ComplainStatus.CLOSED,
@@ -887,7 +888,7 @@ export async function checkSitePendingRequests(siteId: string | mongoose.Types.O
     userId: new mongoose.Types.ObjectId(String(siteId)),
     status: { $nin: [ComplainStatus.RESOLVED, ComplainStatus.CLOSED] },
     isDeleted: 0,
-  }).select("_id status reviewStatus assignToRoleId assignToSiteId assignToUserIds").lean();
+  }).select("_id status reviewStatus assignToRoleId assignToSiteManagementId assignToSiteSupervisorId assignToUserIds").lean();
 
   if (openComplaints.length > 0) {
     await complain.updateMany(
@@ -904,7 +905,8 @@ export async function checkSitePendingRequests(siteId: string | mongoose.Types.O
         complainId: complainDoc._id,
         actionBy: { user: null, userType: null },
         assignToRoleId: (complainDoc as any).assignToRoleId ?? null,
-        assignToSiteId: (complainDoc as any).assignToSiteId ?? null,
+        assignToSiteManagementId: (complainDoc as any).assignToSiteManagementId ?? null,
+        assignToSiteSupervisorId: (complainDoc as any).assignToSiteSupervisorId ?? null,
         assignToUserIds: (complainDoc as any).assignToUserIds ?? [],
         fromStatus: complainDoc.status ?? ComplainStatus.PENDING,
         toStatus: ComplainStatus.CLOSED,

@@ -1,6 +1,12 @@
 import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-import { ComplainReviewStatus, ComplainStatus, ComplainType, ComplainPriority, UserType } from "../utils/enum";
+import {
+    ComplainAssignType,
+    ComplainReviewStatus,
+    ComplainStatus,
+    ComplainType,
+    ComplainPriority,
+} from "../utils/enum";
 
 export interface complainModelDoc {
     userId: mongoose.Schema.Types.ObjectId;
@@ -9,7 +15,12 @@ export interface complainModelDoc {
     companyId?: mongoose.Schema.Types.ObjectId | null;
     assignType?: number | null;
     assignToRoleId?: mongoose.Schema.Types.ObjectId | null;
-    assignToSiteId?: mongoose.Schema.Types.ObjectId | null;
+    /** Assigned Site Management user (on approve/reassign to Site Manager). */
+    assignToSiteManagementId?: mongoose.Schema.Types.ObjectId | null;
+    /** Assigned Site Supervisor user (on approve/reassign to Site Supervisor). */
+    assignToSiteSupervisorId?: mongoose.Schema.Types.ObjectId | null;
+    /** Guard create: default Site Management for later assignment resolution. */
+    defaultSiteManagementId?: mongoose.Schema.Types.ObjectId | null;
     assignToUserIds?: mongoose.Schema.Types.ObjectId[];
     subject: string;
     description: string;
@@ -42,7 +53,7 @@ const complainModelSchema = new Schema<complainModelDoc>(
         },
         assignType: {
             type: Number,
-            enum: [UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR],
+            enum: ComplainAssignType,
             default: null,
         },
         assignToRoleId: {
@@ -50,7 +61,17 @@ const complainModelSchema = new Schema<complainModelDoc>(
             ref: AppStatic.modelConstants.RoleModel,
             default: null,
         },
-        assignToSiteId: {
+        assignToSiteManagementId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            default: null,
+        },
+        assignToSiteSupervisorId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            default: null,
+        },
+        defaultSiteManagementId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
             default: null,
@@ -106,7 +127,10 @@ const complainModelSchema = new Schema<complainModelDoc>(
     { timestamps: true }
 );
 
-complainModelSchema.index({ assignTo: 1 });
+complainModelSchema.index({ assignToRoleId: 1 });
+complainModelSchema.index({ assignToSiteManagementId: 1 });
+complainModelSchema.index({ assignToSiteSupervisorId: 1 });
+complainModelSchema.index({ defaultSiteManagementId: 1 });
 complainModelSchema.index({ userId: 1 });
 complainModelSchema.index({ status: 1 });
 

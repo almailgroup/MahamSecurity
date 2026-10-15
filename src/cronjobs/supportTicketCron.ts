@@ -101,7 +101,8 @@ const processGuardSiteTickets = async (now: moment.Moment) => {
                     const recipients = await getAssignmentRecipients({
                         assignType: ticket.assignType,
                         assignToRoleId: ticket.assignToRoleId?.toString(),
-                        assignToSiteId: ticket.assignToSiteId?.toString(),
+                        assignToSiteManagementId: ticket.assignToSiteManagementId?.toString(),
+                        assignToSiteSupervisorId: ticket.assignToSiteSupervisorId?.toString(),
                         assignToUserIds: (ticket.assignToUserIds ?? []) as unknown as mongoose.Types.ObjectId[],
                         companyId,
                     });
@@ -164,12 +165,14 @@ const processGuardSiteTickets = async (now: moment.Moment) => {
                     if (ceoUser) {
                         updateFields.assignType = SupportTicketAssignType.ROLE;
                         updateFields.assignToRoleId = ceoRole._id;
-                        updateFields.assignToSiteId = null;
+                        updateFields.assignToSiteManagementId = null;
+                        updateFields.assignToSiteSupervisorId = null;
                         assignedRef = { user: ceoRole._id, userType: UserType.COMPANY_ROLE };
                     } else {
                         updateFields.assignType = null;
                         updateFields.assignToRoleId = null;
-                        updateFields.assignToSiteId = null;
+                        updateFields.assignToSiteManagementId = null;
+                        updateFields.assignToSiteSupervisorId = null;
                     }
 
                     await SupportTicket.updateOne(
@@ -238,7 +241,8 @@ const processGuardSiteTickets = async (now: moment.Moment) => {
                                         $set: {
                                             assignType: SupportTicketAssignType.ROLE,
                                             assignToRoleId: ceoRole._id,
-                                            assignToSiteId: null,
+                                            assignToSiteManagementId: null,
+                                            assignToSiteSupervisorId: null,
                                             lastReminderAt: null,
                                         },
                                     }

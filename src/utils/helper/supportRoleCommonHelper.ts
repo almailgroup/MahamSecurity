@@ -7,6 +7,10 @@ import { ComplainType, UserType } from "../enum";
 import { throwError } from "../handler/errorHandler";
 import { getCompanyRolesForComplain, getAllCompanyRolesForComplainCreate, validateComplainRole } from "./complainHelper";
 import {
+    getSiteSupervisorAssignedSiteIds,
+    getSiteSupervisorUserIdsForSite,
+} from "./siteSupervisorHelper";
+import {
     getActiveSiteForGuard,
     getAdminRolesForTicket,
     getCompanyRolesForTicket,
@@ -141,13 +145,16 @@ export const validateSupportRoleCommonAssignToUserIds = async (
     return validUsers.map((u) => u._id);
 };
 
-const resolveSiteFromDefaultSiteId = async (defaultSiteId: mongoose.Types.ObjectId | string | null | undefined) => {
-    if (!defaultSiteId) return null;
+const resolveSiteFromDefaultSiteManagementId = async (
+    defaultSiteManagementId: mongoose.Types.ObjectId | string | null | undefined
+) => {
+    if (!defaultSiteManagementId) return null;
 
     const siteUser = await User.findOne({
-        _id: defaultSiteId,
-        userType: UserType.SITE_SUPERVISOR,
+        _id: defaultSiteManagementId,
+        userType: UserType.SITE_MANAGEMENT,
         isDeleted: 0,
+        isActive: 1,
     })
         .select("_id name")
         .lean();
@@ -155,6 +162,52 @@ const resolveSiteFromDefaultSiteId = async (defaultSiteId: mongoose.Types.Object
     if (!siteUser) return null;
 
     return { _id: siteUser._id.toString(), name: siteUser.name ?? "" };
+};
+
+const resolveSitesFromSiteManagementIds = async (
+    siteManagementIds: Array<mongoose.Types.ObjectId | string>
+) => {
+    const uniqueIds = [
+        ...new Set(siteManagementIds.map((id) => String(id)).filter((id) => mongoose.Types.ObjectId.isValid(id))),
+    ];
+    if (!uniqueIds.length) return [];
+
+    const siteUsers = await User.find({
+        _id: { $in: uniqueIds.map((id) => new mongoose.Types.ObjectId(id)) },
+        userType: UserType.SITE_MANAGEMENT,
+        isDeleted: 0,
+        isActive: 1,
+    })
+        .select("_id name")
+        .lean();
+
+    const byId = new Map(siteUsers.map((u) => [u._id.toString(), u.name ?? ""]));
+    return uniqueIds
+        .filter((id) => byId.has(id))
+        .map((id) => ({ _id: id, name: byId.get(id) ?? "" }));
+};
+
+const resolveSupervisorsForSite = async (
+    siteManagementId: string,
+    companyId?: string
+) => {
+    const supervisorIds = await getSiteSupervisorUserIdsForSite(siteManagementId, companyId);
+    const uniqueIds = [...new Set(supervisorIds.map((id) => String(id)))];
+    if (!uniqueIds.length) return [];
+
+    const supervisors = await User.find({
+        _id: { $in: uniqueIds.map((id) => new mongoose.Types.ObjectId(id)) },
+        userType: UserType.SITE_SUPERVISOR,
+        isDeleted: 0,
+        isActive: 1,
+    })
+        .select("_id name")
+        .lean();
+
+    const byId = new Map(supervisors.map((u) => [u._id.toString(), u.name ?? ""]));
+    return uniqueIds
+        .filter((id) => byId.has(id))
+        .map((id) => ({ _id: id, name: byId.get(id) ?? "" }));
 };
 
 export const resolveGuardDefaultSiteFromTicket = async (ticketId: string, companyId?: string) => {
@@ -178,12 +231,24 @@ export const resolveGuardDefaultSiteFromTicket = async (ticketId: string, compan
         }
     }
 
+    if (findTicket.userType === UserType.SITE_SUPERVISOR) {
+        const siteIds = await getSiteSupervisorAssignedSiteIds(
+            findTicket.userId,
+            companyId ?? undefined
+        );
+        const sites = await resolveSitesFromSiteManagementIds(siteIds);
+        if (!sites.length) {
+            throwError("support.no_assigned_site_for_site_supervisor", StatusCodes.BAD_REQUEST);
+        }
+        return { ...sites[0], sites };
+    }
+
     if (findTicket.userType !== UserType.GUARD) {
         throwError("support.guard_site_default_not_applicable", StatusCodes.BAD_REQUEST);
     }
 
-    let defaultSite = await resolveSiteFromDefaultSiteId(
-        findTicket.defaultSiteId ? String(findTicket.defaultSiteId) : null
+    let defaultSite = await resolveSiteFromDefaultSiteManagementId(
+        findTicket.defaultSiteManagementId ? String(findTicket.defaultSiteManagementId) : null
     );
 
     if (!defaultSite) {
@@ -194,7 +259,12 @@ export const resolveGuardDefaultSiteFromTicket = async (ticketId: string, compan
         throwError("support.no_active_site_for_guard", StatusCodes.BAD_REQUEST);
     }
 
-    return defaultSite;
+    const supervisors = await resolveSupervisorsForSite(
+        defaultSite._id,
+        companyId ?? undefined
+    );
+
+    return { ...defaultSite, supervisors };
 };
 
 export const resolveGuardDefaultSiteFromComplain = async (complainId: string, companyId?: string) => {
@@ -203,8 +273,8 @@ export const resolveGuardDefaultSiteFromComplain = async (complainId: string, co
     }
 
     const existingComplain = await complain.findOne({ _id: complainId, isDeleted: 0 });
-    if (!existingComplain || existingComplain.complainType !== ComplainType.GUARD) {
-        throwError("complain.guard_site_default_not_applicable", StatusCodes.BAD_REQUEST);
+    if (!existingComplain) {
+        throwError("complain.Complaint_not_found", StatusCodes.NOT_FOUND);
     }
 
     if (companyId) {
@@ -216,10 +286,31 @@ export const resolveGuardDefaultSiteFromComplain = async (complainId: string, co
         }
     }
 
+    if (existingComplain.complainType === ComplainType.SITE_SUPERVISOR) {
+        const siteIds = await getSiteSupervisorAssignedSiteIds(
+            existingComplain.userId,
+            companyId ?? existingComplain.companyId?.toString()
+        );
+        const sites = await resolveSitesFromSiteManagementIds(siteIds);
+        if (!sites.length) {
+            throwError("complain.no_assigned_site_for_site_supervisor", StatusCodes.BAD_REQUEST);
+        }
+        return { ...sites[0], sites };
+    }
+
+    if (existingComplain.complainType !== ComplainType.GUARD) {
+        throwError("complain.guard_site_default_not_applicable", StatusCodes.BAD_REQUEST);
+    }
+
     const defaultSite = await getActiveSiteForGuard(existingComplain.userId.toString());
     if (!defaultSite) {
         throwError("complain.no_active_site_for_guard", StatusCodes.BAD_REQUEST);
     }
 
-    return defaultSite;
+    const supervisors = await resolveSupervisorsForSite(
+        defaultSite._id,
+        companyId ?? existingComplain.companyId?.toString()
+    );
+
+    return { ...defaultSite, supervisors };
 };

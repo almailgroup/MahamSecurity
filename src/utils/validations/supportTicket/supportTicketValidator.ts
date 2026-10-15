@@ -64,17 +64,24 @@ const sendMessageValidator = (req: Request) =>
       }
     );
 
+const supportTicketAssignTypeSchema = z.preprocess(
+  (val) => (val === "" || val == null ? undefined : Number(val)),
+  z
+    .union([
+      z.literal(SupportTicketAssignType.ROLE),
+      z.literal(SupportTicketAssignType.SITE),
+      z.literal(SupportTicketAssignType.SITE_MANAGER),
+      z.literal(SupportTicketAssignType.SUB_ADMIN),
+    ])
+    .optional()
+);
+
 const approveTicketValidator = (req: Request) =>
   z.object({
     ticketId: z.string({
       required_error: req.t("validation.ticketId_required"),
     }),
-    assignType: z
-      .union([
-        z.literal(SupportTicketAssignType.ROLE),
-        z.literal(SupportTicketAssignType.SITE),
-      ])
-      .optional(),
+    assignType: supportTicketAssignTypeSchema,
     assignTo: z.string().optional(),
     assignToUserIds: z.array(z.string()).optional(),
     assignmentNotes: z.string().max(500).optional(),
@@ -85,13 +92,17 @@ const assignTicketValidator = (req: Request) =>
     ticketId: z.string({
       required_error: req.t("validation.ticketId_required"),
     }),
-    assignType: z.union([
-      z.literal(SupportTicketAssignType.ROLE),
-      z.literal(SupportTicketAssignType.SITE),
-      z.literal(SupportTicketAssignType.SUB_ADMIN),
-    ], {
-      required_error: req.t("validation.assignType_required"),
-    }),
+    assignType: z.preprocess(
+      (val) => Number(val),
+      z.union([
+        z.literal(SupportTicketAssignType.ROLE),
+        z.literal(SupportTicketAssignType.SITE),
+        z.literal(SupportTicketAssignType.SITE_MANAGER),
+        z.literal(SupportTicketAssignType.SUB_ADMIN),
+      ], {
+        required_error: req.t("validation.assignType_required"),
+      })
+    ),
     assignTo: z.string({
       required_error: req.t("validation.assignTo_required"),
     }),

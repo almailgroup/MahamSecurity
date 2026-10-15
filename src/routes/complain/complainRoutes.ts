@@ -58,7 +58,12 @@ const complainRoutesArray: RouteProps[] = [
         handler: complainController.statusUpdateComplain,
         validation: validation("statusUpdateComplainValidator"),
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR]),
+            JwtAuth([
+                UserType.COMPANY,
+                UserType.COMPANY_ROLE,
+                UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
+            ]),
             checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["complaint_list", "complaint_reply"] }),
         ],
     },

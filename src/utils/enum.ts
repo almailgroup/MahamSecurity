@@ -80,7 +80,10 @@ export enum SupportTicketReviewStatus {
 
 export enum SupportTicketAssignType {
   ROLE = UserType.COMPANY_ROLE,
+  /** Assign to a Site Supervisor user id (stored in assignToSiteSupervisorId). */
   SITE = UserType.SITE_SUPERVISOR,
+  /** Assign to a Site Management user id (stored in assignToSiteManagementId). */
+  SITE_MANAGER = UserType.SITE_MANAGEMENT,
   SUB_ADMIN = UserType.SUB_ADMIN,
 }
 
@@ -248,6 +251,15 @@ export enum ComplainType {
 export const isSiteSideComplainType = (complainType?: number | null): boolean =>
   complainType === ComplainType.SITE_MANAGEMENT ||
   complainType === ComplainType.SITE_SUPERVISOR;
+
+/** Who a complaint is assigned to after company approval (stored on complain.assignType). */
+export enum ComplainAssignType {
+  ROLE = UserType.COMPANY_ROLE,
+  /** Assign to a Site Supervisor user id (stored in assignToSiteSupervisorId). */
+  SITE_SUPERVISOR = UserType.SITE_SUPERVISOR,
+  /** Assign to a Site Management user id (stored in assignToSiteManagementId). */
+  SITE_MANAGER = UserType.SITE_MANAGEMENT,
+}
 
 export enum ComplainPriority {
   LOW = 1,

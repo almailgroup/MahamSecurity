@@ -27,6 +27,7 @@ import {
   AccountDeleteRequestStatus,
   AttendanceApprovalStatus,
   AttendanceRejectionActionType,
+  ComplainAssignType,
   ComplainReviewStatus,
   ComplainStatus,
   ComplainType,
@@ -460,8 +461,8 @@ const countPendingComplaints = async (
 
   if (userType === UserType.SITE_SUPERVISOR) {
     const assignedMatch = {
-      assignToSiteId: new mongoose.Types.ObjectId(String(userId)),
-      assignType: UserType.SITE_SUPERVISOR,
+      assignToSiteSupervisorId: new mongoose.Types.ObjectId(String(userId)),
+      assignType: ComplainAssignType.SITE_SUPERVISOR,
       reviewStatus: { $in: POST_APPROVAL_COMPLAIN_REVIEW_STATUSES },
       status: { $nin: [ComplainStatus.RESOLVED, ComplainStatus.CLOSED] },
     };
@@ -511,7 +512,7 @@ const countPendingComplaints = async (
       status: { $nin: [ComplainStatus.RESOLVED, ComplainStatus.CLOSED] },
       $or: [
         {
-          assignType: UserType.COMPANY_ROLE,
+          assignType: ComplainAssignType.ROLE,
           assignToRoleId: effectiveRoleId,
           reviewStatus: { $in: POST_APPROVAL_COMPLAIN_REVIEW_STATUSES },
           $or: [{ assignToUserIds: { $size: 0 } }, { assignToUserIds: { $exists: false } }],
@@ -736,7 +737,7 @@ const countPendingSupportTickets = async (
 
   if (userType === UserType.SITE_SUPERVISOR) {
     const assignedMatch = {
-      assignToSiteId: new mongoose.Types.ObjectId(String(userId)),
+      assignToSiteSupervisorId: new mongoose.Types.ObjectId(String(userId)),
       assignType: SupportTicketAssignType.SITE,
       reviewStatus: { $in: POST_APPROVAL_REVIEW_STATUSES },
     };

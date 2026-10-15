@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Request } from "express";
-import { ComplainPriority, ComplainStatus } from "../../enum";
+import { ComplainPriority, ComplainStatus, UserType } from "../../enum";
 
 const prioritySchema = (req: Request) =>
   z.preprocess(
@@ -42,11 +42,22 @@ const complainValidator = (req: Request) =>
       .max(255, req.t("complain.description_max")),
     assignToRoleId: z
       .string({
-        required_error: req.t("complain.assign_role_required"),
         invalid_type_error: req.t("complain.assign_role_string"),
       })
-      .min(1, req.t("complain.assign_role_required")),
+      .optional()
+      .or(z.literal("")),
     priority: prioritySchema(req),
+  }).superRefine((data, ctx) => {
+    const userType = (req.user as { userType?: number } | undefined)?.userType;
+    const requiresRole =
+      userType === UserType.GUARD || userType === UserType.SITE_SUPERVISOR;
+    if (requiresRole && !data.assignToRoleId?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["assignToRoleId"],
+        message: req.t("complain.assign_role_required"),
+      });
+    }
   });
 
 const updateComplainValidator = (req: Request) =>

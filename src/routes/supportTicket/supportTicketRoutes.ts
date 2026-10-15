@@ -121,7 +121,9 @@ const supportTicketRoutesArray: RouteProps[] = [
                 UserType.ADMIN,
                 UserType.SUB_ADMIN,
                 UserType.COMPANY,
-                UserType.COMPANY_ROLE
+                UserType.COMPANY_ROLE,
+                UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
             ]),
             checkUserPermissionMiddleware({
                 [UserType.SUB_ADMIN]: ["admin_support_ticket_list", "admin_support_ticket_view_chat", "admin_support_ticket_close"],
