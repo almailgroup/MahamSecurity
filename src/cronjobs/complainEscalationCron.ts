@@ -15,6 +15,7 @@ import { Role } from "../models/roleModel";
 import { User } from "../models/userModel";
 import mongoose from "mongoose";
 import { addComplainAuditLog } from "../utils/helper/complainHistoryHelper";
+import { emitNotificationToUser } from "../utils/helper/socketHelper";
 import {
     escalateComplainToCeoOrCompany,
     getComplainAssignmentRecipients,
@@ -191,6 +192,14 @@ const processComplainRemindersAndEscalation = async () => {
                                 recipientId: ceoUser._id.toString(),
                                 notificationType: NotificationType.COMPLAIN_ESCALATED,
                                 complainId: complaintDoc._id.toString(),
+                            });
+                            await emitNotificationToUser({
+                                userId: companyId,
+                                type: "new",
+                                payload: {
+                                    notificationType: NotificationType.COMPLAIN_ESCALATED,
+                                    complainId: complaintDoc._id.toString(),
+                                },
                             });
                         }
                     }

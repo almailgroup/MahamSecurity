@@ -413,24 +413,35 @@ const countPendingComplaints = async (
   siteSupervisor: number;
 }> => {
   const empty = { employee: 0, site: 0, siteManagement: 0, siteSupervisor: 0 };
-  const baseMatch: Record<string, unknown> = {
-    isDeleted: 0,
+  // A reply that sets In Progress drops the assignee badge, the same way a support reply sets Response.
+  // An escalated complaint is unfinished work: count it until it is resolved or closed, even if already answered.
+  const actionableMatch: Record<string, unknown> = {
+    status: ComplainStatus.PENDING,
   };
+  const escalatedUnresolvedMatch: Record<string, unknown> = {
+    reviewStatus: ComplainReviewStatus.ESCALATED,
+    status: { $nin: [ComplainStatus.RESOLVED, ComplainStatus.CLOSED] },
+  };
+  const statusClause = (includeEscalatedUnresolved: boolean): Record<string, unknown> =>
+    includeEscalatedUnresolved
+      ? { $or: [actionableMatch, escalatedUnresolvedMatch] }
+      : actionableMatch;
 
-  const countByComplainType = async (complainType: ComplainType, extraMatch: Record<string, unknown>) => {
-    const finalQuery = {
-      ...baseMatch,
-      complainType,
-      ...extraMatch,
-    };
-    
-    const count = await Complain.countDocuments(finalQuery);
-    return count;
-  };
+  const countByComplainType = (
+    complainType: ComplainType | ComplainType[],
+    extraMatch: Record<string, unknown>,
+    includeEscalatedUnresolved = false
+  ) =>
+    Complain.countDocuments({
+      isDeleted: 0,
+      complainType: Array.isArray(complainType) ? { $in: complainType } : complainType,
+      $and: [extraMatch, statusClause(includeEscalatedUnresolved)],
+    });
 
   const countSiteComplaintsByCreatorType = async (
     creatorType: number,
-    extraMatch: Record<string, unknown>
+    extraMatch: Record<string, unknown>,
+    includeEscalatedUnresolved = false
   ) => {
     const creators = await User.find({
       companyId: new mongoose.Types.ObjectId(String(companyId)),
@@ -447,16 +458,35 @@ const countPendingComplaints = async (
           }
         : ComplainType.SITE_MANAGEMENT;
     return Complain.countDocuments({
-      ...baseMatch,
+      isDeleted: 0,
       complainType,
-      ...extraMatch,
       userId: { $in: creators.map((u) => u._id) },
+      $and: [extraMatch, statusClause(includeEscalatedUnresolved)],
     });
   };
 
   if (userType === UserType.SITE_MANAGEMENT) {
-    // Own tickets — no actionable pending badge for site management portal.
-    return empty;
+    const assignedMatch = {
+      assignToSiteManagementId: new mongoose.Types.ObjectId(String(userId)),
+      assignType: ComplainAssignType.SITE_MANAGER,
+      reviewStatus: { $in: POST_APPROVAL_COMPLAIN_REVIEW_STATUSES },
+    };
+    const [siteManagement, employee, siteSupervisor] = await Promise.all([
+      Complain.countDocuments({
+        isDeleted: 0,
+        ...actionableMatch,
+        userId: new mongoose.Types.ObjectId(String(userId)),
+        complainType: ComplainType.SITE_MANAGEMENT,
+      }),
+      countByComplainType(ComplainType.GUARD, assignedMatch),
+      countByComplainType(ComplainType.SITE_SUPERVISOR, assignedMatch),
+    ]);
+    return {
+      ...empty,
+      employee,
+      siteManagement,
+      siteSupervisor,
+    };
   }
 
   if (userType === UserType.SITE_SUPERVISOR) {
@@ -464,34 +494,49 @@ const countPendingComplaints = async (
       assignToSiteSupervisorId: new mongoose.Types.ObjectId(String(userId)),
       assignType: ComplainAssignType.SITE_SUPERVISOR,
       reviewStatus: { $in: POST_APPROVAL_COMPLAIN_REVIEW_STATUSES },
-      status: { $nin: [ComplainStatus.RESOLVED, ComplainStatus.CLOSED] },
     };
-    const [employee, siteManagement, siteSupervisor] = await Promise.all([
+    const [employee, siteSupervisor] = await Promise.all([
       countByComplainType(ComplainType.GUARD, assignedMatch),
-      countByComplainType(ComplainType.SITE_MANAGEMENT, assignedMatch),
       countByComplainType(ComplainType.SITE_SUPERVISOR, assignedMatch),
-    ]);
-    const site = siteManagement + siteSupervisor;
-    return { ...empty, employee, site, siteManagement, siteSupervisor: site };
-  }
-
-  if (userType === UserType.COMPANY) {
-    const companyMatch = {
-      companyId: new mongoose.Types.ObjectId(String(companyId)),
-      reviewStatus: ComplainReviewStatus.PENDING_REVIEW,
-      status: { $ne: ComplainStatus.CLOSED },
-    };
-    const [employee, siteManagement, siteSupervisor] = await Promise.all([
-      countByComplainType(ComplainType.GUARD, companyMatch),
-      countSiteComplaintsByCreatorType(UserType.SITE_MANAGEMENT, companyMatch),
-      countSiteComplaintsByCreatorType(UserType.SITE_SUPERVISOR, companyMatch),
     ]);
     return {
       ...empty,
       employee,
-      siteManagement,
+      site: siteSupervisor,
       siteSupervisor,
-      site: siteManagement + siteSupervisor,
+    };
+  }
+
+  if (userType === UserType.COMPANY) {
+    const companyObjectId = new mongoose.Types.ObjectId(String(companyId));
+    const companyReviewMatch = {
+      companyId: companyObjectId,
+      reviewStatus: ComplainReviewStatus.PENDING_REVIEW,
+    };
+    // No CEO user or no complaint permission: escalation clears the assignee and returns the complaint here.
+    const companyEscalationFallbackMatch = {
+      companyId: companyObjectId,
+      ...escalatedUnresolvedMatch,
+      assignType: null as null,
+      assignToRoleId: null as null,
+      assignToSiteManagementId: null as null,
+      assignToSiteSupervisorId: null as null,
+    };
+    const [employee, siteManagement, siteSupervisor, escalatedEmployee, escalatedSiteManagement, escalatedSiteSupervisor] =
+      await Promise.all([
+        countByComplainType(ComplainType.GUARD, companyReviewMatch),
+        countSiteComplaintsByCreatorType(UserType.SITE_MANAGEMENT, companyReviewMatch),
+        countSiteComplaintsByCreatorType(UserType.SITE_SUPERVISOR, companyReviewMatch),
+        countByComplainType(ComplainType.GUARD, companyEscalationFallbackMatch, true),
+        countSiteComplaintsByCreatorType(UserType.SITE_MANAGEMENT, companyEscalationFallbackMatch, true),
+        countSiteComplaintsByCreatorType(UserType.SITE_SUPERVISOR, companyEscalationFallbackMatch, true),
+      ]);
+    return {
+      ...empty,
+      employee: employee + escalatedEmployee,
+      siteManagement: siteManagement + escalatedSiteManagement,
+      siteSupervisor: siteSupervisor + escalatedSiteSupervisor,
+      site: siteManagement + escalatedSiteManagement + siteSupervisor + escalatedSiteSupervisor,
     };
   }
 
@@ -507,26 +552,29 @@ const countPendingComplaints = async (
     }
     if (!effectiveRoleId) return empty;
 
-    const supervisorMatch = {
+    const isCeo = await checkIfRoleIsCeo(effectiveRoleId);
+    const reviewStatuses = isCeo
+      ? [ComplainReviewStatus.APPROVED, ComplainReviewStatus.ESCALATED]
+      : [ComplainReviewStatus.APPROVED];
+    const accessFilter = {
       companyId: new mongoose.Types.ObjectId(String(companyId)),
-      status: { $nin: [ComplainStatus.RESOLVED, ComplainStatus.CLOSED] },
       $or: [
         {
           assignType: ComplainAssignType.ROLE,
           assignToRoleId: effectiveRoleId,
-          reviewStatus: { $in: POST_APPROVAL_COMPLAIN_REVIEW_STATUSES },
+          reviewStatus: { $in: reviewStatuses },
           $or: [{ assignToUserIds: { $size: 0 } }, { assignToUserIds: { $exists: false } }],
         },
         {
           assignToUserIds: new mongoose.Types.ObjectId(String(userId)),
-          reviewStatus: { $in: POST_APPROVAL_COMPLAIN_REVIEW_STATUSES },
+          reviewStatus: { $in: reviewStatuses },
         },
       ],
     };
     const [employee, siteManagement, siteSupervisor] = await Promise.all([
-      countByComplainType(ComplainType.GUARD, supervisorMatch),
-      countSiteComplaintsByCreatorType(UserType.SITE_MANAGEMENT, supervisorMatch),
-      countSiteComplaintsByCreatorType(UserType.SITE_SUPERVISOR, supervisorMatch),
+      countByComplainType(ComplainType.GUARD, accessFilter, isCeo),
+      countSiteComplaintsByCreatorType(UserType.SITE_MANAGEMENT, accessFilter, isCeo),
+      countSiteComplaintsByCreatorType(UserType.SITE_SUPERVISOR, accessFilter, isCeo),
     ]);
     return {
       ...empty,
@@ -758,7 +806,6 @@ const countPendingSupportTickets = async (
       employee,
       siteManagement,
       siteSupervisor,
-      site: siteManagement + siteSupervisor,
     };
   }
 

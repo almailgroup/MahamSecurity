@@ -46,6 +46,8 @@ import {
     canUserReassignComplain,
     canUserReplyToComplain,
     getActiveSiteForGuard,
+    getComplainAssignmentRecipients,
+    getComplainStatusWatchers,
     isCompanyComplainViewOnly,
     POST_APPROVAL_COMPLAIN_REVIEW_STATUSES,
     resolveComplainHistoryEntries,
@@ -57,6 +59,7 @@ import {
 import ExcelJS from "exceljs";
 import ejs from "ejs";
 import path from "path";
+import { emitNotificationToUser } from "../../utils/helper/socketHelper";
 import { launchPuppeteerBrowser } from "../../utils/helper/puppeteerHelper";
 import { exportFileTimestamp } from "../../utils/helper/exportLanguageHelper";
 import { localizeExportDigits } from "../../utils/helper/attendanceExportHelper";
@@ -832,12 +835,39 @@ export const statusUpdateComplain = async (req: Request, res: Response) => {
                 recipientType: UserType.GUARD,
                 complainId: complainId.toString(),
             };
+            const notificationType =
+                hasReplyActivity && statusChanged
+                    ? NotificationType.COMPLAIN_REPLY_AND_STATUS_UPDATE
+                    : statusChanged
+                      ? NotificationType.COMPLAIN_STATUS_UPDATE
+                      : NotificationType.COMPLAIN_REPLY;
             if (hasReplyActivity && statusChanged) {
                 await sendComplainReplyAndStatusUpdateNotification(baseNotifyPayload);
             } else if (statusChanged) {
                 await sendComplainStatusUpdateNotification(baseNotifyPayload);
             } else if (hasReplyActivity) {
                 await sendComplainReplyNotification(baseNotifyPayload);
+            }
+
+            const companyId = await resolveComplainCompanyId(existingComplain as any);
+            if (companyId) {
+                const watchers = await getComplainStatusWatchers(existingComplain as any, companyId);
+                const alreadyNotified = new Set([recipientId, userId.toString()]);
+                await Promise.all(
+                    watchers
+                        .filter((watcher) => !alreadyNotified.has(watcher.id))
+                        .map((watcher) =>
+                            emitNotificationToUser({
+                                userId: watcher.id,
+                                type: "new",
+                                payload: {
+                                    notificationType,
+                                    complainId: complainId.toString(),
+                                    status: newStatus,
+                                },
+                            })
+                        )
+                );
             }
         }
 
@@ -1171,6 +1201,15 @@ export const reassignComplain = async (req: Request, res: Response) => {
             resolvedAssignToRoleId
         );
 
+        const previousRecipients = await getComplainAssignmentRecipients({
+            assignType: existingComplain.assignType,
+            assignToRoleId: existingComplain.assignToRoleId as any,
+            assignToSiteManagementId: existingComplain.assignToSiteManagementId as any,
+            assignToSiteSupervisorId: existingComplain.assignToSiteSupervisorId as any,
+            assignToUserIds: existingComplain.assignToUserIds as any,
+            companyId,
+        });
+
         const recipients = await applyComplainAssignment({
             complainId,
             complainDoc: existingComplain,
@@ -1199,6 +1238,23 @@ export const reassignComplain = async (req: Request, res: Response) => {
                 complainId: complainId.toString(),
             });
         }
+
+        const nextRecipientIds = new Set(recipients.map((recipient) => recipient.id));
+        nextRecipientIds.add(userId.toString());
+        await Promise.all(
+            previousRecipients
+                .filter((recipient) => !nextRecipientIds.has(recipient.id))
+                .map((recipient) =>
+                    emitNotificationToUser({
+                        userId: recipient.id,
+                        type: "new",
+                        payload: {
+                            notificationType: NotificationType.COMPLAIN_ASSIGNED,
+                            complainId: complainId.toString(),
+                        },
+                    })
+                )
+        );
 
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "complain.Complaint_reassigned_successfully");
     } catch (error: any) {
