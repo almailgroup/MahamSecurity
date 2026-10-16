@@ -309,7 +309,7 @@
     "select_leave_policy": "अवकाश नीति चुनें",
     "search_leave_policy": "अवकाश नीति खोजें...",
     "leave_policy_required": "अवकाश नीति आवश्यक है",
-    "prerequisites_missing_title": "अभी कर्मचारी नहीं जोड़ा जा सकता",
+    "prerequisites_missing_title": "आप अभी कर्मचारी नहीं जोड़ सकते।",
     "prerequisites_missing_employee_type": "पहले कम से कम एक कर्मचारी प्रकार बनाना आवश्यक है।",
     "prerequisites_missing_site": "पहले कम से कम एक साइट बनानी आवश्यक है।",
     "prerequisites_missing_leave_policy": "पहले कम से कम एक अवकाश नीति बनानी आवश्यक है।",

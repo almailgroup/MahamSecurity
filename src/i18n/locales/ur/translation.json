@@ -309,7 +309,7 @@
     "select_leave_policy": "چھٹی کی پالیسی منتخب کریں",
     "search_leave_policy": "چھٹی کی پالیسی تلاش کریں...",
     "leave_policy_required": "چھٹی کی پالیسی درکار ہے",
-    "prerequisites_missing_title": "ابھی ملازم شامل نہیں کیا جا سکتا",
+    "prerequisites_missing_title": "آپ ابھی ملازم شامل نہیں کر سکتے۔",
     "prerequisites_missing_employee_type": "پہلے کم از کم ایک ملازم قسم بنانا ضروری ہے۔",
     "prerequisites_missing_site": "پہلے کم از کم ایک سائٹ بنانا ضروری ہے۔",
     "prerequisites_missing_leave_policy": "پہلے کم از کم ایک چھٹی کی پالیسی بنانا ضروری ہے۔",
