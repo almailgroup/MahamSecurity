@@ -560,6 +560,11 @@ export const sendNotification = async (data: any) => {
         userType: receiverData?.userType,
         senderType: senderData?.userType,
       };
+      await emitNotificationToUser({
+        userId: String(recipientId),
+        type: "new",
+        payload: notification,
+      });
       break;
     }
 

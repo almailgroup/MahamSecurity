@@ -212,6 +212,64 @@ export const getComplainAssignmentRecipients = async (params: {
     return recipients;
 };
 
+const dedupeRecipients = (recipients: { id: string; type: number }[]) => {
+    const seen = new Set<string>();
+    return recipients.filter((recipient) => {
+        if (seen.has(recipient.id)) return false;
+        seen.add(recipient.id);
+        return true;
+    });
+};
+
+/** Company, company roles that can handle complaints, and the current assignee. */
+export const getComplainStatusWatchers = async (
+    complainDoc: {
+        assignType?: number | null;
+        assignToRoleId?: mongoose.Types.ObjectId | string | null;
+        assignToSiteManagementId?: mongoose.Types.ObjectId | string | null;
+        assignToSiteSupervisorId?: mongoose.Types.ObjectId | string | null;
+        assignToUserIds?: mongoose.Types.ObjectId[] | string[] | null;
+    },
+    companyId: string
+) => {
+    const recipients: { id: string; type: number }[] = [];
+    const company = await User.findOne({
+        _id: companyId,
+        userType: UserType.COMPANY,
+        isActive: 1,
+        isDeleted: 0,
+    }).select("_id userType");
+    if (company) {
+        recipients.push({ id: company._id.toString(), type: company.userType });
+    }
+
+    const roleUsers = await User.find({
+        companyId,
+        userType: UserType.COMPANY_ROLE,
+        isActive: 1,
+        isDeleted: 0,
+    }).select("_id roleId userType");
+    for (const roleUser of roleUsers) {
+        if (!roleUser.roleId) continue;
+        const allowed = await validateCompanyRoleComplainPermission(roleUser.roleId.toString(), companyId);
+        if (!allowed) continue;
+        recipients.push({ id: roleUser._id.toString(), type: roleUser.userType });
+    }
+
+    recipients.push(
+        ...(await getComplainAssignmentRecipients({
+            assignType: complainDoc.assignType,
+            assignToRoleId: complainDoc.assignToRoleId,
+            assignToSiteManagementId: complainDoc.assignToSiteManagementId,
+            assignToSiteSupervisorId: complainDoc.assignToSiteSupervisorId,
+            assignToUserIds: complainDoc.assignToUserIds,
+            companyId,
+        }))
+    );
+
+    return dedupeRecipients(recipients);
+};
+
 export const hasComplainAssignment = (complainDoc: {
     assignToRoleId?: mongoose.Types.ObjectId | string | null;
     assignToSiteManagementId?: mongoose.Types.ObjectId | string | null;
@@ -745,6 +803,14 @@ export const escalateComplainToCeoOrCompany = async (params: {
     const { complainDoc, companyId } = params;
     const { Role } = await import("../../models/roleModel");
     const { complain } = await import("../../models/complainModel");
+    const previousRecipients = await getComplainAssignmentRecipients({
+        assignType: complainDoc.assignType,
+        assignToRoleId: complainDoc.assignToRoleId,
+        assignToSiteManagementId: complainDoc.assignToSiteManagementId,
+        assignToSiteSupervisorId: complainDoc.assignToSiteSupervisorId,
+        assignToUserIds: complainDoc.assignToUserIds,
+        companyId,
+    });
 
     const ceoRole = await Role.findOne({
         userId: new mongoose.Types.ObjectId(companyId),
@@ -822,7 +888,7 @@ export const escalateComplainToCeoOrCompany = async (params: {
         assignmentNotes: `Automatic escalation after ${params.escalationMinutes} minutes with no resolution.`,
     });
 
-    const recipients = assignToRoleId
+    const nextRecipients = assignToRoleId
         ? await getComplainAssignmentRecipients({
               assignType: ComplainAssignType.ROLE,
               assignToRoleId,
@@ -830,7 +896,7 @@ export const escalateComplainToCeoOrCompany = async (params: {
           })
         : await getCeoRoleUsers(companyId);
 
-    return recipients;
+    return dedupeRecipients([...nextRecipients, ...previousRecipients]);
 };
 
 export { getActiveSiteForGuard, getCeoRoleUsers, checkIfRoleIsCeo };

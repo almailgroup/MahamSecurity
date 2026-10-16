@@ -50,6 +50,7 @@ import {
     canUserApproveTicket,
     getActiveSiteForGuard,
     getAdminAssignmentRecipients,
+    getAssignmentRecipients,
     isAdminTicketAssignedToSupport,
     isCompanyAdminTicket,
     isGuardOrSiteTicket,
@@ -1073,6 +1074,8 @@ export async function getSupportMessageRecipients(
         assignType?: number | null;
         assignToRoleId?: any;
         assignToUserIds?: any[] | null;
+        assignToSiteManagementId?: any;
+        assignToSiteSupervisorId?: any;
         userType?: number;
     } | null
 ): Promise<{ id: string; type: number }[]> {
@@ -1150,9 +1153,26 @@ export async function getSupportMessageRecipients(
             }
         }
         recipients.push(...companies.map((a) => ({ id: a._id.toString(), type: UserType.COMPANY })));
+
+        if (companyId && ticket && POST_APPROVAL_REVIEW_STATUSES.includes(Number(ticket.reviewStatus))) {
+            const assignees = await getAssignmentRecipients({
+                assignType: ticket.assignType,
+                assignToRoleId: ticket.assignToRoleId,
+                assignToSiteManagementId: ticket.assignToSiteManagementId,
+                assignToSiteSupervisorId: ticket.assignToSiteSupervisorId,
+                assignToUserIds: ticket.assignToUserIds,
+                companyId,
+            });
+            recipients.push(...assignees);
+        }
     }
 
-    return recipients;
+    const seen = new Set<string>();
+    return recipients.filter((recipient) => {
+        if (seen.has(recipient.id)) return false;
+        seen.add(recipient.id);
+        return true;
+    });
 }
 
 async function approveTicket(req: Request, res: Response) {
