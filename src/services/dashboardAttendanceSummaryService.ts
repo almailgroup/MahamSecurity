@@ -711,28 +711,55 @@ const countPendingSupportTickets = async (
   siteSupervisor: number;
 }> => {
   const empty = { admin: 0, employee: 0, site: 0, siteManagement: 0, siteSupervisor: 0 };
+  // A reply sets status to RESPONSE and drops the assignee badge.
+  // An escalated ticket is unfinished work: count it until it is closed, even if already answered.
   const openTicketMatch: Record<string, unknown> = {
     isDeleted: 0,
+    status: SupportTicketStatus.OPEN,
+  };
+  const escalatedUnresolvedMatch: Record<string, unknown> = {
+    reviewStatus: SupportTicketReviewStatus.ESCALATED,
     status: { $ne: SupportTicketStatus.CLOSE },
   };
 
   const countByTicketUserType = (
     ticketUserType: number | number[],
-    extraMatch: Record<string, unknown>
+    extraMatch: Record<string, unknown>,
+    includeEscalatedUnresolved = false
   ) =>
     SupportTicket.countDocuments({
-      ...openTicketMatch,
+      isDeleted: 0,
       userType: Array.isArray(ticketUserType) ? { $in: ticketUserType } : ticketUserType,
-      ...extraMatch,
+      $and: [
+        extraMatch,
+        includeEscalatedUnresolved
+          ? { $or: [openTicketMatch, escalatedUnresolvedMatch] }
+          : openTicketMatch,
+      ],
     });
 
   if (userType === UserType.SITE_MANAGEMENT) {
-    const siteManagement = await SupportTicket.countDocuments({
-      ...openTicketMatch,
-      userId: new mongoose.Types.ObjectId(String(userId)),
-      userType: UserType.SITE_MANAGEMENT,
-    });
-    return { ...empty, site: siteManagement, siteManagement };
+    const assignedMatch = {
+      assignToSiteManagementId: new mongoose.Types.ObjectId(String(userId)),
+      assignType: SupportTicketAssignType.SITE_MANAGER,
+      reviewStatus: { $in: POST_APPROVAL_REVIEW_STATUSES },
+    };
+    const [siteManagement, employee, siteSupervisor] = await Promise.all([
+      SupportTicket.countDocuments({
+        ...openTicketMatch,
+        userId: new mongoose.Types.ObjectId(String(userId)),
+        userType: UserType.SITE_MANAGEMENT,
+      }),
+      countByTicketUserType(UserType.GUARD, assignedMatch),
+      countByTicketUserType(UserType.SITE_SUPERVISOR, assignedMatch),
+    ]);
+    return {
+      ...empty,
+      employee,
+      siteManagement,
+      siteSupervisor,
+      site: siteManagement + siteSupervisor,
+    };
   }
 
   if (userType === UserType.SITE_SUPERVISOR) {
@@ -777,17 +804,35 @@ const countPendingSupportTickets = async (
       },
       reviewStatus: SupportTicketReviewStatus.PENDING_REVIEW,
     };
-    const [employee, siteManagement, siteSupervisor] = await Promise.all([
-      countByTicketUserType(UserType.GUARD, companyReviewMatch),
-      countByTicketUserType(UserType.SITE_MANAGEMENT, companyReviewMatch),
-      countByTicketUserType(UserType.SITE_SUPERVISOR, companyReviewMatch),
-    ]);
+    const companyUserMatch = {
+      userId: {
+        $in: [...companyUserIds, new mongoose.Types.ObjectId(String(companyId))],
+      },
+    };
+    // No CEO user or no support permission: escalation clears the assignee and returns the ticket here.
+    const companyEscalationFallbackMatch = {
+      ...companyUserMatch,
+      ...escalatedUnresolvedMatch,
+      assignType: null as null,
+      assignToRoleId: null as null,
+      assignToSiteManagementId: null as null,
+      assignToSiteSupervisorId: null as null,
+    };
+    const [employee, siteManagement, siteSupervisor, escalatedEmployee, escalatedSiteManagement, escalatedSiteSupervisor] =
+      await Promise.all([
+        countByTicketUserType(UserType.GUARD, companyReviewMatch),
+        countByTicketUserType(UserType.SITE_MANAGEMENT, companyReviewMatch),
+        countByTicketUserType(UserType.SITE_SUPERVISOR, companyReviewMatch),
+        countByTicketUserType(UserType.GUARD, companyEscalationFallbackMatch, true),
+        countByTicketUserType(UserType.SITE_MANAGEMENT, companyEscalationFallbackMatch, true),
+        countByTicketUserType(UserType.SITE_SUPERVISOR, companyEscalationFallbackMatch, true),
+      ]);
     return {
       ...empty,
-      employee,
-      siteManagement,
-      siteSupervisor,
-      site: siteManagement + siteSupervisor,
+      employee: employee + escalatedEmployee,
+      siteManagement: siteManagement + escalatedSiteManagement,
+      siteSupervisor: siteSupervisor + escalatedSiteSupervisor,
+      site: siteManagement + escalatedSiteManagement + siteSupervisor + escalatedSiteSupervisor,
     };
   }
 
@@ -810,9 +855,9 @@ const countPendingSupportTickets = async (
       isCeo
     );
     const [employee, siteManagement, siteSupervisor] = await Promise.all([
-      countByTicketUserType(UserType.GUARD, accessFilter),
-      countByTicketUserType(UserType.SITE_MANAGEMENT, accessFilter),
-      countByTicketUserType(UserType.SITE_SUPERVISOR, accessFilter),
+      countByTicketUserType(UserType.GUARD, accessFilter, isCeo),
+      countByTicketUserType(UserType.SITE_MANAGEMENT, accessFilter, isCeo),
+      countByTicketUserType(UserType.SITE_SUPERVISOR, accessFilter, isCeo),
     ]);
     return {
       ...empty,
