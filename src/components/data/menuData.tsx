@@ -87,7 +87,6 @@ export function useMenuList(pathname: string): Group[] {
         pendingLeaveRequests?: number;
         pendingProfileRequests?: number;
         pendingAccountDeleteRequests?: number;
-        pendingSiteIncidentReports?: number;
         pendingSiteManagementIncidentReports?: number;
         pendingSiteSupervisorIncidentReports?: number;
         pendingGuardIncidentReports?: number;
@@ -143,9 +142,7 @@ export function useMenuList(pathname: string): Group[] {
     ? 0
     : Number(pendingSummary?.pendingAccountDeleteRequests ?? 0);
   const pendingSiteManagementIncidentReports = Number(
-    pendingSummary?.pendingSiteManagementIncidentReports ??
-      pendingSummary?.pendingSiteIncidentReports ??
-      0
+    pendingSummary?.pendingSiteManagementIncidentReports ?? 0
   );
   const pendingSiteSupervisorIncidentReports = Number(
     pendingSummary?.pendingSiteSupervisorIncidentReports ?? 0
@@ -2188,6 +2185,19 @@ export function useMenuList(pathname: string): Group[] {
               label: t("peer_verification.menu"),
               active: pathname.includes("peer-verifications"),
               icon: <UserCheck className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/incident-reports/site`,
+              label: t("incident_report.incident_reports"),
+              active: pathname.includes("incident-reports"),
+              icon: <FileWarning className="size-5" />,
+              badgeCount: pendingIncidentReportsMenuCount,
               submenus: [],
             },
           ],
