@@ -27,6 +27,17 @@ const adminSettingValidator = (req: Request) =>
                     .min(5, { message: req.t("setting.supportTicketEscalationInterval_min") })
                     .max(10080, { message: req.t("setting.supportTicketEscalationInterval_max") })
             ),
+            chatMessageEditWindowMinutes: z.preprocess(
+                (value) => {
+                    if (value === "" || value === null || value === undefined) return undefined;
+                    return Number(value);
+                },
+                z
+                    .number()
+                    .min(1, { message: req.t("setting.chatMessageEditWindowMinutes_min") })
+                    .max(10080, { message: req.t("setting.chatMessageEditWindowMinutes_max") })
+                    .optional()
+            ),
         })
         .refine(
             (data) => data.supportTicketReminderInterval < data.supportTicketEscalationInterval,

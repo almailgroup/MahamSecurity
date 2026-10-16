@@ -654,7 +654,8 @@
     "location_max": "Location cannot exceed 100 characters.",
     "siteSupervisorId_required": "Site supervisor id is required.",
     "siteSupervisorId_string": "Site supervisor id must be a string.",
-    "siteSupervisorId_invalid": "Invalid site supervisor id."
+    "siteSupervisorId_invalid": "Invalid site supervisor id.",
+    "msg_too_long": "Message cannot exceed 2000 characters."
   },
   "guardType": {
     "GuardType_created": "Employee type created successfully.",
@@ -2036,7 +2037,9 @@
     "grace_source_site": "Site",
     "grace_source_site_named": "{{name}} (Site)",
     "grace_source_company": "Company Default",
-    "grace_source_default": "System Default"
+    "grace_source_default": "System Default",
+    "chatMessageEditWindowMinutes_min": "Chat message edit window must be at least 1 minute.",
+    "chatMessageEditWindowMinutes_max": "Chat message edit window cannot exceed 10080 minutes (7 days)."
   },
   "guard_group": {
     "created": "Guard group created successfully.",
@@ -2473,5 +2476,20 @@
     "from_guard_mismatch": "Asset is not currently held by the selected employee.",
     "guards_different_site": "Both employees must belong to the same site.",
     "line_ids_invalid": "One or more assignment lines are invalid."
+  },
+  "chat": {
+    "not_allowed": "You are not allowed to chat with this user.",
+    "conversation_not_found": "Conversation not found.",
+    "conversation_stopped": "This conversation was stopped because the employee site changed.",
+    "message_required": "Message text or media is required.",
+    "msg_too_long": "Message cannot exceed 2000 characters.",
+    "invalid_msg_type": "Invalid message type.",
+    "message_not_found": "Message not found.",
+    "edit_window_expired": "Edit time has expired for this message.",
+    "edit_text_only": "Only text messages can be edited.",
+    "common_id_required": "Conversation id is required.",
+    "peer_required": "Please select a user to chat with.",
+    "invalid_payload": "Invalid chat payload.",
+    "error": "Something went wrong with chat."
   }
 }

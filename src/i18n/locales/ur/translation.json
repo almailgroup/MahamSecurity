@@ -491,6 +491,7 @@
     "checkInTime_required": "چیک ان کا وقت درکار ہے۔",
     "checkout_after_checkin": "چیک آؤٹ کا وقت چیک ان کے وقت کے بعد ہونا چاہیے۔",
     "message_required": "پیغام درکار ہے۔",
+    "msg_too_long": "پیغام 2000 حروف سے زیادہ نہیں ہو سکتا۔",
     "message_too_short": "پیغام کم از کم 2 حروف کا ہونا چاہیے۔",
     "rejectionReason_required": "مسترد کرنے کی وجہ درکار ہے۔",
     "rejectionReason_invalid": "مسترد ہونے کی وجہ سٹرنگ ہونی چاہیے۔",
@@ -2036,7 +2037,9 @@
     "grace_source_site": "سائٹ",
     "grace_source_site_named": "{{name}} (سائٹ)",
     "grace_source_company": "کمپنی ڈیفالٹ",
-    "grace_source_default": "سسٹم ڈیفالٹ"
+    "grace_source_default": "سسٹم ڈیفالٹ",
+    "chatMessageEditWindowMinutes_min": "چیٹ پیغام میں ترمیم کی مدت کم از کم 1 منٹ ہونی چاہیے۔",
+    "chatMessageEditWindowMinutes_max": "چیٹ پیغام میں ترمیم کی مدت 10080 منٹ (7 دن) سے زیادہ نہیں ہو سکتی۔"
   },
   "guard_group": {
     "created": "گارڈ گروپ کامیابی سے بن گیا۔",
@@ -2469,5 +2472,20 @@
     "from_guard_mismatch": "اثاثہ منتخب ملازم کے پاس نہیں۔",
     "guards_different_site": "دونوں ملازمین ایک ہی سائٹ کے ہونے چاہئیں۔",
     "line_ids_invalid": "ایک یا زیادہ تفویض لائنز غلط ہیں۔"
+  },
+  "chat": {
+    "not_allowed": "آپ کو اس صارف سے چیٹ کی اجازت نہیں ہے۔",
+    "conversation_not_found": "گفتگو نہیں ملی۔",
+    "conversation_stopped": "یہ گفتگو اب پیغام رسانی کے لیے دستیاب نہیں۔",
+    "message_required": "پیغام کا متن یا میڈیا ضروری ہے۔",
+    "msg_too_long": "پیغام 2000 حروف سے زیادہ نہیں ہو سکتا۔",
+    "invalid_msg_type": "پیغام کی قسم غلط ہے۔",
+    "message_not_found": "پیغام نہیں ملا۔",
+    "edit_window_expired": "اس پیغام کی ترمیم کی مدت ختم ہو چکی ہے۔",
+    "edit_text_only": "صرف ٹیکسٹ پیغامات میں ترمیم کی جا سکتی ہے۔",
+    "common_id_required": "گفتگو کی شناخت ضروری ہے۔",
+    "peer_required": "براہ کرم چیٹ کے لیے کوئی صارف منتخب کریں۔",
+    "invalid_payload": "چیٹ کا ڈیٹا غلط ہے۔",
+    "error": "چیٹ میں کچھ غلط ہو گیا۔"
   }
 }

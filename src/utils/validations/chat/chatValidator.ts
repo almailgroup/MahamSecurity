@@ -1,0 +1,175 @@
+import mongoose from "mongoose";
+import { z } from "zod";
+import { MessageType } from "../../enum";
+
+/** Max characters for a single peer-chat text message (send / edit / reply). */
+export const CHAT_MESSAGE_MAX_LENGTH = 2000;
+
+const objectIdString = z
+    .string()
+    .min(1, { message: "chat.invalid_payload" })
+    .refine(
+        (val) => mongoose.Types.ObjectId.isValid(val) && String(val).length === 24,
+        { message: "chat.invalid_payload" }
+    );
+
+const toOptionalPositiveInt = (value: unknown) => {
+    if (value === "" || value === null || value === undefined) return undefined;
+    const n = Number(value);
+    return Number.isFinite(n) ? n : value;
+};
+
+const paginationSchema = z.object({
+    search: z.string().optional(),
+    page: z.preprocess(
+        toOptionalPositiveInt,
+        z.number().int().positive().optional()
+    ),
+    limit: z.preprocess(
+        toOptionalPositiveInt,
+        z.number().int().positive().max(100).optional()
+    ),
+});
+
+const mediaItemSchema = z.object({
+    media: z.string().min(1, { message: "chat.invalid_payload" }),
+    name: z.string().min(1, { message: "chat.invalid_payload" }),
+    thumbnail: z.string().nullable().optional(),
+    caption: z.string().optional(),
+});
+
+const messageTypeValues = Object.values(MessageType).filter(
+    (v): v is number => typeof v === "number"
+);
+
+const messageDataSchema = z
+    .object({
+        msg: z
+            .string()
+            .max(CHAT_MESSAGE_MAX_LENGTH, { message: "chat.msg_too_long" })
+            .optional(),
+        msgType: z.preprocess(
+            (value) => {
+                if (value === "" || value === null || value === undefined) return value;
+                const n = Number(value);
+                return Number.isFinite(n) ? n : value;
+            },
+            z.number().refine((v) => messageTypeValues.includes(v), {
+                message: "chat.invalid_msg_type",
+            })
+        ),
+        media: z.array(mediaItemSchema).optional(),
+    })
+    .superRefine((data, ctx) => {
+        const hasText = Boolean(data.msg?.trim());
+        const hasMedia = Array.isArray(data.media) && data.media.length > 0;
+        if (!hasText && !hasMedia) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: "chat.message_required",
+                path: ["msg"],
+            });
+        }
+    });
+
+export const chatGetContactsSchema = paginationSchema;
+export const chatGetInboxSchema = z.object({
+    page: z.preprocess(
+        toOptionalPositiveInt,
+        z.number().int().positive().optional()
+    ),
+    limit: z.preprocess(
+        toOptionalPositiveInt,
+        z.number().int().positive().max(100).optional()
+    ),
+});
+
+export const chatOpenConversationSchema = z
+    .object({
+        to: objectIdString.optional(),
+        peerId: objectIdString.optional(),
+    })
+    .superRefine((data, ctx) => {
+        if (!data.to && !data.peerId) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: "chat.peer_required",
+                path: ["to"],
+            });
+        }
+    });
+
+export const chatCommonIdSchema = z.object({
+    commonId: z.string().min(1, { message: "chat.common_id_required" }),
+});
+
+export const chatGetMessagesSchema = z.object({
+    commonId: z.string().min(1, { message: "chat.common_id_required" }),
+    page: z.preprocess(
+        toOptionalPositiveInt,
+        z.number().int().positive().optional()
+    ),
+    limit: z.preprocess(
+        toOptionalPositiveInt,
+        z.number().int().positive().max(100).optional()
+    ),
+});
+
+export const chatSendSchema = z.object({
+    to: objectIdString,
+    commonId: z.string().optional(),
+    messageData: messageDataSchema,
+    replyMsgId: objectIdString.nullable().optional(),
+});
+
+export const chatReplySchema = z.object({
+    to: objectIdString,
+    commonId: z.string().optional(),
+    messageData: messageDataSchema,
+    replyMsgId: objectIdString,
+});
+
+export const chatEditSchema = z.object({
+    messageId: objectIdString,
+    msg: z
+        .string()
+        .min(1, { message: "chat.message_required" })
+        .max(CHAT_MESSAGE_MAX_LENGTH, { message: "chat.msg_too_long" }),
+});
+
+export const chatDeleteMessageSchema = z.object({
+    messageId: objectIdString,
+});
+
+export type ChatParseOk<T> = { success: true; data: T };
+export type ChatParseErr = { success: false; error: string };
+export type ChatParseResult<T> = ChatParseOk<T> | ChatParseErr;
+
+export function parseChatPayload<S extends z.ZodTypeAny>(
+    schema: S,
+    data: unknown
+): ChatParseResult<z.infer<S>> {
+    const result = schema.safeParse(data ?? {});
+    if (!result.success) {
+        const first = result.error.issues[0];
+        const msg = first?.message || "chat.invalid_payload";
+        return {
+            success: false,
+            error: msg.startsWith("chat.") ? msg : "chat.invalid_payload",
+        };
+    }
+    return { success: true, data: result.data };
+}
+
+export default {
+    chatGetContactsSchema,
+    chatGetInboxSchema,
+    chatOpenConversationSchema,
+    chatCommonIdSchema,
+    chatGetMessagesSchema,
+    chatSendSchema,
+    chatReplySchema,
+    chatEditSchema,
+    chatDeleteMessageSchema,
+    parseChatPayload,
+};

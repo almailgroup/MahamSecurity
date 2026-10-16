@@ -5,6 +5,7 @@ import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handle
 
 const DEFAULT_REMINDER_INTERVAL = 1440;
 const DEFAULT_ESCALATION_INTERVAL = 2880;
+const DEFAULT_CHAT_EDIT_WINDOW_MINUTES = 15;
 
 const getAdminSetting = async (req: Request, res: Response) => {
     try {
@@ -20,6 +21,7 @@ const getAdminSetting = async (req: Request, res: Response) => {
             setting ?? {
                 supportTicketReminderInterval: DEFAULT_REMINDER_INTERVAL,
                 supportTicketEscalationInterval: DEFAULT_ESCALATION_INTERVAL,
+                chatMessageEditWindowMinutes: DEFAULT_CHAT_EDIT_WINDOW_MINUTES,
             }
         );
     } catch (error: any) {
@@ -34,16 +36,27 @@ const getAdminSetting = async (req: Request, res: Response) => {
 
 const updateAdminSetting = async (req: Request, res: Response) => {
     try {
-        const { supportTicketReminderInterval, supportTicketEscalationInterval } = req.body;
+        const {
+            supportTicketReminderInterval,
+            supportTicketEscalationInterval,
+            chatMessageEditWindowMinutes,
+        } = req.body;
+
+        const $set: Record<string, number> = {
+            supportTicketReminderInterval,
+            supportTicketEscalationInterval,
+        };
+        if (
+            chatMessageEditWindowMinutes !== undefined &&
+            chatMessageEditWindowMinutes !== null &&
+            chatMessageEditWindowMinutes !== ""
+        ) {
+            $set.chatMessageEditWindowMinutes = Number(chatMessageEditWindowMinutes);
+        }
 
         await AdminSetting.findOneAndUpdate(
             {},
-            {
-                $set: {
-                    supportTicketReminderInterval,
-                    supportTicketEscalationInterval,
-                },
-            },
+            { $set },
             { upsert: true, new: true, runValidators: true }
         );
 

@@ -491,6 +491,7 @@
     "checkInTime_required": "समय पर चेक इन करना आवश्यक है.",
     "checkout_after_checkin": "चेकआउट का समय चेकइन समय के बाद का होना चाहिए।",
     "message_required": "संदेश आवश्यक है.",
+    "msg_too_long": "संदेश 2000 अक्षरों से अधिक नहीं हो सकता।",
     "message_too_short": "संदेश कम से कम 2 अक्षर का होना चाहिए.",
     "rejectionReason_required": "अस्वीकृति का कारण आवश्यक है.",
     "rejectionReason_invalid": "अस्वीकृति का कारण एक स्ट्रिंग होना चाहिए.",
@@ -2036,7 +2037,9 @@
     "grace_source_site": "साइट",
     "grace_source_site_named": "{{name}} (साइट)",
     "grace_source_company": "कंपनी डिफ़ॉल्ट",
-    "grace_source_default": "सिस्टम डिफ़ॉल्ट"
+    "grace_source_default": "सिस्टम डिफ़ॉल्ट",
+    "chatMessageEditWindowMinutes_min": "चैट संदेश संपादन विंडो कम से कम 1 मिनट की होनी चाहिए।",
+    "chatMessageEditWindowMinutes_max": "चैट संदेश संपादन विंडो 10080 मिनट (7 दिन) से अधिक नहीं हो सकती।"
   },
   "guard_group": {
     "created": "गार्ड समूह सफलतापूर्वक बनाया गया।",
@@ -2469,5 +2472,20 @@
     "from_guard_mismatch": "संपत्ति चयनित कर्मचारी के पास नहीं है।",
     "guards_different_site": "दोनों कर्मचारी एक ही साइट के होने चाहिए।",
     "line_ids_invalid": "एक या अधिक असाइनमेंट लाइन अमान्य हैं।"
+  },
+  "chat": {
+    "not_allowed": "आपको इस उपयोगकर्ता से चैट की अनुमति नहीं है।",
+    "conversation_not_found": "बातचीत नहीं मिली।",
+    "conversation_stopped": "यह बातचीत अब संदेश के लिए उपलब्ध नहीं है।",
+    "message_required": "संदेश का टेक्स्ट या मीडिया आवश्यक है।",
+    "msg_too_long": "संदेश 2000 अक्षरों से अधिक नहीं हो सकता।",
+    "invalid_msg_type": "अमान्य संदेश प्रकार।",
+    "message_not_found": "संदेश नहीं मिला।",
+    "edit_window_expired": "इस संदेश के लिए संपादन समय समाप्त हो गया है।",
+    "edit_text_only": "केवल टेक्स्ट संदेश संपादित किए जा सकते हैं।",
+    "common_id_required": "बातचीत आईडी आवश्यक है।",
+    "peer_required": "कृपया चैट करने के लिए कोई उपयोगकर्ता चुनें।",
+    "invalid_payload": "अमान्य चैट डेटा।",
+    "error": "चैट में कुछ गलत हुआ।"
   }
 }

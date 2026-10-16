@@ -4,6 +4,8 @@ import AppStatic from "../utils/common/AppStatic";
 export interface AdminSetting {
     supportTicketReminderInterval: number;
     supportTicketEscalationInterval: number;
+    /** Minutes after send during which a sender may edit their chat message (admin-global). */
+    chatMessageEditWindowMinutes: number;
     createdAt?: Date;
     updatedAt?: Date;
 }
@@ -22,6 +24,12 @@ const adminSettingSchema = new Schema<AdminSetting>(
             required: true,
             default: 2880,
             min: 5,
+            max: 10080,
+        },
+        chatMessageEditWindowMinutes: {
+            type: Number,
+            default: 15,
+            min: 1,
             max: 10080,
         },
     },

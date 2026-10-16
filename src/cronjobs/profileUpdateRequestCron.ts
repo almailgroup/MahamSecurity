@@ -12,6 +12,8 @@ import moment from "moment-timezone";
 import { AccountDeleteRequest } from "../models/accountDeleteRequestModel";
 import { AccountDeleteRequestStatus } from "../utils/enum";
 import { getSiteSupervisorUserIdsForSite } from "../utils/helper/siteSupervisorHelper";
+import { handleGuardSiteChangeForChat } from "../utils/helper/chatSiteChangeHelper";
+import { io } from "../server";
 const DEFAULT_PROFILE_UPDATE_THRESHOLD_MINUTES = 2880;
 const ESCALATION_CRON_LOCK_KEY = "lock:profile-update:cron:escalation";
 const ESCALATION_CRON_LOCK_TTL_MS = 5 * 60 * 1000; // slightly under 30-min schedule
@@ -256,7 +258,13 @@ const processPendingRequestScheduleTransfer = async () => {
             { user: schedule.guardId },
             { $set: { siteManagementId: schedule.siteManagementId } }
           );
-          
+          await handleGuardSiteChangeForChat({
+            guardUserId: guardId,
+            previousSiteId: guardSiteId,
+            newSiteId: scheduleSiteId,
+            io,
+          });
+
           // Sync pending account delete request to the active schedule Site Management
           await AccountDeleteRequest.updateOne(
             {
