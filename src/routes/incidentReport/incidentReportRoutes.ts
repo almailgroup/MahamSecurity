@@ -137,7 +137,7 @@ const incidentReportRoutesArray: RouteProps[] = [
         path: "/incident-assignment-history",
         handler: incidentReportController.getIncidentAssignmentHistory,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR]),
             checkUserPermissionMiddleware({
                 [UserType.COMPANY_ROLE]: ["incident_report_history"],
             }),
