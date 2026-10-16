@@ -2187,6 +2187,7 @@
       "subject": "الموضوع",
       "description": "الوصف",
       "created_at": "تاريخ الإنشاء",
+      "assigned_to": "مُعيَّن إلى",
       "site_status": "حالة الموقع",
       "company_status": "حالة الشركة",
       "guard_name": "اسم الموظف",

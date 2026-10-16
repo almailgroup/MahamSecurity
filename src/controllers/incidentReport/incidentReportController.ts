@@ -18,7 +18,7 @@ import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/u
 import { acquireLock, releaseLock } from "../../utils/redisLock";
 import { Guard } from "../../models/guardModel";
 import { User } from "../../models/userModel";
-import { RoleTemplate } from "../../models/roleTemplateModel";
+import { Role } from "../../models/roleModel";
 import mongoose, { Types } from "mongoose";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { localizeExportDigits } from "../../utils/helper/attendanceExportHelper";
@@ -76,6 +76,70 @@ const withLegacySiteIdAlias = <T extends Record<string, any>>(doc: T | null | un
     ...doc,
     siteId: doc.siteId ?? doc.siteManagementId ?? null,
   };
+};
+
+const attachIncidentAssignmentDetails = async <T extends Record<string, any>>(items: T[]) => {
+    const roleIds = [
+        ...new Set(
+            items
+                .map((item) => item.assignedToRoleId)
+                .filter(Boolean)
+                .map((id) => String(id))
+        ),
+    ];
+    const userIds = [
+        ...new Set(
+            items.flatMap((item) =>
+                (Array.isArray(item.assignedTo) ? item.assignedTo : []).map((id: any) =>
+                    String(id?._id ?? id)
+                )
+            )
+        ),
+    ];
+
+    const [roles, users] = await Promise.all([
+        roleIds.length
+            ? Role.find({ _id: { $in: roleIds }, isDeleted: 0 }).select("roleName").lean()
+            : [],
+        userIds.length
+            ? User.find({ _id: { $in: userIds }, isDeleted: 0 }).select("name").lean()
+            : [],
+    ]);
+
+    const roleNameById = new Map(roles.map((role) => [String(role._id), role.roleName]));
+    const userNameById = new Map(users.map((user) => [String(user._id), user.name]));
+
+    return items.map((item) => {
+        const roleId = item.assignedToRoleId ? String(item.assignedToRoleId) : "";
+        const roleName = roleId ? roleNameById.get(roleId) : undefined;
+        const assignedToUsers = (Array.isArray(item.assignedTo) ? item.assignedTo : [])
+            .map((id: any) => {
+                const userId = String(id?._id ?? id);
+                return { _id: userId, name: userNameById.get(userId) || "" };
+            })
+            .filter((user: { name: string }) => Boolean(user.name));
+
+        return {
+            ...item,
+            assignedToRoleData: roleName ? { _id: roleId, roleName } : null,
+            assignedToUsers,
+        };
+    });
+};
+
+const formatIncidentAssignedToLabel = (report: {
+    assignedToRoleData?: { roleName?: string } | null;
+    assignedToUsers?: { name?: string }[];
+}) => {
+    const roleName = report.assignedToRoleData?.roleName?.trim() || "";
+    const userNames = (report.assignedToUsers ?? [])
+        .map((user) => user?.name?.trim())
+        .filter(Boolean)
+        .join(", ");
+    if (roleName && userNames) return `${roleName} - ${userNames}`;
+    if (roleName) return roleName;
+    if (userNames) return userNames;
+    return "-";
 };
 
 const formatLocalizedDateTime = (
@@ -176,7 +240,29 @@ function isIncidentActedByCompany(incident: any): boolean {
     return incident?.status === IncidentActionStatus.CLOSE;
 }
 
+function isIncidentAssigned(incident: any): boolean {
+    const assignees = Array.isArray(incident?.assignedTo) ? incident.assignedTo : [];
+    return assignees.length > 0 || Boolean(incident?.assignedToRoleId);
+}
+
+function canCurrentUserAddCompanyResponse(incident: any, user: UserPayload): boolean {
+    if (!isIncidentAssigned(incident)) return true;
+
+    const userId = user._id?.toString();
+    const assignees = (Array.isArray(incident.assignedTo) ? incident.assignedTo : []).map((id: any) =>
+        id?.toString?.() ?? String(id)
+    );
+    if (userId && assignees.includes(userId)) return true;
+
+    const roleId = user.roleId?.toString?.();
+    const assignedRoleId = incident.assignedToRoleId?.toString?.();
+    if (!assignees.length && roleId && assignedRoleId && roleId === assignedRoleId) return true;
+
+    return false;
+}
+
 function isIncidentClosedByCompany(incident: any): boolean {
+    if (incident?.status === IncidentActionStatus.CLOSE) return true;
     const entries: any[] = incident?.companyResponse || [];
     if (entries.length === 0) return false;
     const last = entries[entries.length - 1];
@@ -203,6 +289,15 @@ export const addCompanyIncidentResponse = async (req: Request, res: Response) =>
                 req,
                 res,
                 "incident.Incident_closed_by_company",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
+        if (!canCurrentUserAddCompanyResponse(incident, req.user as UserPayload)) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "incident.Assigned_role_response_only",
                 StatusCodes.BAD_REQUEST
             );
         }
@@ -293,6 +388,15 @@ export const updateCompanyIncidentResponse = async (req: Request, res: Response)
                 req,
                 res,
                 "incident.Incident_closed_by_company",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
+        if (!canCurrentUserAddCompanyResponse(incident, req.user as UserPayload)) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "incident.Assigned_role_response_only",
                 StatusCodes.BAD_REQUEST
             );
         }
@@ -1235,11 +1339,13 @@ export const listIncidentReports = async (req: Request, res: Response) => {
             return acc;
         }, {});
 
+        const reportsWithAssignment = await attachIncidentAssignmentDetails(data);
+
         return await preparePaginationResponse(
             StatusCodes.OK,
             req,
             res,
-            data.map((item: any) =>
+            reportsWithAssignment.map((item: any) =>
                 withLegacySiteIdAlias({
                     ...item,
                     document: docsByIncidentId[item._id.toString()] || [],
@@ -1349,8 +1455,10 @@ export const getIncidentReportDetails = async (req: Request, res: Response) => {
             isDeleted: 0,
         }).lean();
 
+        const [reportWithAssignment] = await attachIncidentAssignmentDetails([data]);
+
         const responseData = withLegacySiteIdAlias({
-            ...data,
+            ...reportWithAssignment,
             document: allDocs || [],
         });
 
@@ -1506,7 +1614,9 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
             .sort({ createdAt: -1 })
             .lean() as any;
 
-        if (!reports || reports.length === 0) {
+        const exportReports = await attachIncidentAssignmentDetails(reports);
+
+        if (!exportReports || exportReports.length === 0) {
             return throwError("incident.no_reports_found_to_export", StatusCodes.BAD_REQUEST);
         }
 
@@ -1602,12 +1712,13 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
             guardName: t("incident.export.guard_name"),
             siteName: siteColLabel,
             createdAt: t("incident.export.created_at"),
+            assignedTo: t("incident.export.assigned_to"),
             siteStatus: t("incident.export.site_status"),
             companyStatus: t("incident.export.company_status"),
             noReports: t("incident.export.no_reports"),
         };
 
-        const totalText = t("incident.export.total_reports", { count: localizeDigitString(String(reports.length), lng) });
+        const totalText = t("incident.export.total_reports", { count: localizeDigitString(String(exportReports.length), lng) });
 
         const isSiteReport = isSiteSideCreatedByType(reportType);
         const isSiteDownloader =
@@ -1631,7 +1742,7 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
             subtitleRow.getCell(3).value = `${reportTitle} ${formattedDateRange} - ${labels.generatedOn} ${generatedAtStr}`;
             subtitleRow.getCell(3).font = { size: 10 };
 
-            let totalCols = 6;
+            let totalCols = 7;
             if (showGuardNameCol) totalCols++;
             if (showSiteNameCol) totalCols++;
             if (showSiteStatusCol) totalCols++;
@@ -1655,6 +1766,7 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
             if (showSiteNameCol) {
                 headers.push(labels.siteName);
             }
+            headers.push(labels.assignedTo);
             headers.push(labels.createdAt);
             if (showSiteStatusCol) {
                 headers.push(labels.siteStatus);
@@ -1684,6 +1796,7 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
             if (showSiteNameCol) {
                 sheet.getColumn(colIdx++).width = 20;  // Site Name
             }
+            sheet.getColumn(colIdx++).width = 28;  // Assigned To
             sheet.getColumn(colIdx++).width = 20;  // Created At
             if (showSiteStatusCol) {
                 sheet.getColumn(colIdx++).width = 15;  // Site Status
@@ -1698,7 +1811,7 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
             subtitleRow.getCell(3).alignment = { wrapText: false };
 
             let rowIdx = 1;
-            for (const r of reports) {
+            for (const r of exportReports) {
                 const createdAtFormatted = formatLocalizedDateTime(r.createdAt, companyTimezone, lng);
                 const isGuardReport = r.createdByType === UserType.GUARD;
 
@@ -1723,6 +1836,7 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
                                   "-"
                     );
                 }
+                rowData.push(formatIncidentAssignedToLabel(r));
                 rowData.push(createdAtFormatted);
                 if (showSiteStatusCol) {
                     rowData.push(isGuardReport ? getStatusLabel(r.siteStatus || "pending") : "-");
@@ -1744,7 +1858,7 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
             return res.status(StatusCodes.OK).send(buffer);
         } else {
             // PDF Export
-            const transformedReports = reports.map((r: any, idx: number) => {
+            const transformedReports = exportReports.map((r: any, idx: number) => {
                 const isGuardReport = r.createdByType === UserType.GUARD;
                 return {
                     rowNumber: localizeDigitString(String(idx + 1), lng),
@@ -1762,6 +1876,7 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
                               (r.siteId as any)?.name ||
                               "-",
                     createdAt: formatLocalizedDateTime(r.createdAt, companyTimezone, lng),
+                    assignedTo: formatIncidentAssignedToLabel(r),
                     showSiteStatus: isGuardReport,
                     siteStatus: getStatusLabel(r.siteStatus || "pending"),
                     siteStatusClass: getStatusClass(r.siteStatus || "pending"),
@@ -1815,25 +1930,18 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
 
 export const assignIncidentReport = async (req: Request, res: Response) => {
     try {
-        const { incidentReportId, assignToUserIds, assignmentNotes, roleCode } = req.body;
+        const { incidentReportId, assignToUserIds, assignmentNotes, roleCode, assignToRoleId } = req.body;
         const { _id: userId } = req.user as UserPayload;
-        console.log("req.body", req.body);
 
+        const requestedUserIds: string[] = Array.isArray(assignToUserIds)
+            ? assignToUserIds.filter((id: unknown) => typeof id === "string" && id.trim())
+            : [];
 
-        const targetUserIds: string[] = Array.isArray(assignToUserIds) && assignToUserIds.length > 0
-            && assignToUserIds
-
-
-        if (!incidentReportId || !targetUserIds.length) {
-            return await prepareErrorResponse(req, res, "error.Missing_required_parameters", StatusCodes.BAD_REQUEST);
-        }
-
-        if (!mongoose.Types.ObjectId.isValid(incidentReportId)) {
+        if (!incidentReportId || !mongoose.Types.ObjectId.isValid(incidentReportId)) {
             return await prepareErrorResponse(req, res, "incident.Invalid_incident_report_id", StatusCodes.BAD_REQUEST);
         }
 
-        // Validate all provided user IDs are valid ObjectIds
-        const invalidId = targetUserIds.find((id) => !mongoose.Types.ObjectId.isValid(id));
+        const invalidId = requestedUserIds.find((id) => !mongoose.Types.ObjectId.isValid(id));
         if (invalidId) {
             return await prepareErrorResponse(req, res, "incident.Invalid_incident_report_id", StatusCodes.BAD_REQUEST);
         }
@@ -1848,15 +1956,53 @@ export const assignIncidentReport = async (req: Request, res: Response) => {
             return await prepareErrorResponse(req, res, "incident.Incident_closed_by_company", StatusCodes.BAD_REQUEST);
         }
 
-        // Validate all target users exist and belong to the company
-        const assignToUsers = await User.find({
-            _id: { $in: targetUserIds.map((id) => new mongoose.Types.ObjectId(id)) },
-            companyId: new mongoose.Types.ObjectId(companyId.toString()),
-            isDeleted: 0,
-        }).select("_id name userType");
+        const companyObjectId = new mongoose.Types.ObjectId(companyId.toString());
+        let resolvedRoleId: mongoose.Types.ObjectId | null = null;
+        if (assignToRoleId && mongoose.Types.ObjectId.isValid(assignToRoleId)) {
+            const role = await Role.findOne({
+                _id: assignToRoleId,
+                userId: companyObjectId,
+                isDeleted: 0,
+                status: 1,
+            }).select("_id");
+            if (!role) {
+                return await prepareErrorResponse(req, res, "incident.Invalid_assigned_role", StatusCodes.BAD_REQUEST);
+            }
+            resolvedRoleId = role._id as mongoose.Types.ObjectId;
+        } else if (typeof roleCode === "string" && roleCode.trim()) {
+            const role = await Role.findOne({
+                roleName: roleCode.trim(),
+                userId: companyObjectId,
+                isDeleted: 0,
+                status: 1,
+            }).select("_id");
+            resolvedRoleId = role?._id ? (role._id as mongoose.Types.ObjectId) : null;
+        }
 
-        if (assignToUsers.length !== targetUserIds.length) {
+        const userQuery: Record<string, unknown> = {
+            companyId: companyObjectId,
+            isDeleted: 0,
+            isActive: 1,
+            userType: UserType.COMPANY_ROLE,
+        };
+        if (requestedUserIds.length > 0) {
+            userQuery._id = { $in: requestedUserIds.map((id) => new mongoose.Types.ObjectId(id)) };
+        } else if (resolvedRoleId) {
+            userQuery.roleId = resolvedRoleId;
+        } else {
+            return await prepareErrorResponse(req, res, "incident.Assign_to_role_required", StatusCodes.BAD_REQUEST);
+        }
+        if (resolvedRoleId && requestedUserIds.length > 0) {
+            userQuery.roleId = resolvedRoleId;
+        }
+
+        const assignToUsers = await User.find(userQuery).select("_id name userType");
+
+        if (requestedUserIds.length > 0 && assignToUsers.length !== requestedUserIds.length) {
             return await prepareErrorResponse(req, res, "user.User_not_found", StatusCodes.NOT_FOUND);
+        }
+        if (assignToUsers.length === 0) {
+            return await prepareErrorResponse(req, res, "incident.No_users_for_role", StatusCodes.BAD_REQUEST);
         }
 
         const assignedByUser = await User.findById(userId).select("_id name userType");
@@ -1865,17 +2011,8 @@ export const assignIncidentReport = async (req: Request, res: Response) => {
         const isReassignment = previousAssigneeIds.length > 0;
         const action = isReassignment ? IncidentAssignmentAction.REASSIGNED : IncidentAssignmentAction.ASSIGNED;
 
-        // Update assignedTo array and role on IncidentReport, reset reminder timestamp
         incident.assignedTo = assignToUsers.map((u) => u._id) as any;
-
-        // Resolve roleCode -> RoleTemplate._id
-        let resolvedRoleId = null;
-        if (roleCode) {
-            const roleTemplate = await RoleTemplate.findOne({ defaultName: roleCode, isDeleted: 0 }).select("_id").lean();
-            resolvedRoleId = roleTemplate ? roleTemplate._id : null;
-        }
         incident.assignedToRoleId = resolvedRoleId as any;
-
         incident.incidentLastReminderAt = null;
         await incident.save();
 
@@ -1892,6 +2029,7 @@ export const assignIncidentReport = async (req: Request, res: Response) => {
             assignedTo: assignToUsers.map((u) => ({
                 user: u._id,
             })),
+            assignedToRoleId: resolvedRoleId,
             previousAssignee: previousAssigneeUsers.map((u: any) => ({
                 user: u._id,
             })),
@@ -1960,25 +2098,57 @@ export const getIncidentAssignmentHistory = async (req: Request, res: Response) 
         }
 
         const userDocs = await User.find({ _id: { $in: [...allUserIdSet] } })
-            .select("_id name userType")
+            .select("_id name userType roleId")
             .lean();
 
-        const userMap = new Map(userDocs.map((u: any) => [u._id.toString(), { name: u.name, userType: u.userType }]));
+        const userMap = new Map(
+            userDocs.map((u: any) => [
+                u._id.toString(),
+                { name: u.name, userType: u.userType, roleId: u.roleId ? u.roleId.toString() : "" },
+            ])
+        );
 
-        const enrichedHistory = (historyDoc.history as any[]).map((entry) => ({
-            ...entry.toObject(),
-            assignedBy: entry.assignedBy?.user
-                ? { user: entry.assignedBy.user, ...userMap.get(entry.assignedBy.user.toString()) }
-                : { user: null },
-            assignedTo: (entry.assignedTo || []).map((a: any) => ({
+        const roleIdSet = new Set<string>();
+        for (const entry of historyDoc.history as any[]) {
+            if (entry.assignedToRoleId) roleIdSet.add(entry.assignedToRoleId.toString());
+            for (const assignee of entry.assignedTo || []) {
+                const roleId = assignee.user ? userMap.get(assignee.user.toString())?.roleId : "";
+                if (roleId) roleIdSet.add(roleId);
+            }
+        }
+
+        const roleDocs = roleIdSet.size
+            ? await Role.find({ _id: { $in: [...roleIdSet] }, isDeleted: 0 }).select("roleName").lean()
+            : [];
+        const roleNameById = new Map(roleDocs.map((role) => [role._id.toString(), role.roleName]));
+
+        const enrichedHistory = (historyDoc.history as any[]).map((entry) => {
+            const assignedTo = (entry.assignedTo || []).map((a: any) => ({
                 user: a.user,
                 ...(a.user ? userMap.get(a.user.toString()) : {}),
-            })),
-            previousAssignee: (entry.previousAssignee || []).map((p: any) => ({
-                user: p.user,
-                ...(p.user ? userMap.get(p.user.toString()) : {}),
-            })),
-        }));
+            }));
+            const assigneeRoleIds = [
+                ...new Set(assignedTo.map((user: any) => user.roleId).filter(Boolean)),
+            ];
+            const roleId = entry.assignedToRoleId
+                ? entry.assignedToRoleId.toString()
+                : assigneeRoleIds.length === 1
+                  ? assigneeRoleIds[0]
+                  : "";
+
+            return {
+                ...entry.toObject(),
+                assignedToRoleName: roleId ? roleNameById.get(roleId) || "" : "",
+                assignedBy: entry.assignedBy?.user
+                    ? { user: entry.assignedBy.user, ...userMap.get(entry.assignedBy.user.toString()) }
+                    : { user: null },
+                assignedTo,
+                previousAssignee: (entry.previousAssignee || []).map((p: any) => ({
+                    user: p.user,
+                    ...(p.user ? userMap.get(p.user.toString()) : {}),
+                })),
+            };
+        });
 
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "incident.Incident_assignment_history_fetched_successfully", enrichedHistory);
     } catch (error: any) {

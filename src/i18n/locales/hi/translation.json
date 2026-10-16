@@ -2187,6 +2187,7 @@
       "subject": "विषय",
       "description": "विवरण",
       "created_at": "बनाया गया समय",
+      "assigned_to": "असाइन किया गया",
       "site_status": "साइट की स्थिति",
       "company_status": "कंपनी की स्थिति",
       "guard_name": "कर्मचारी का नाम",

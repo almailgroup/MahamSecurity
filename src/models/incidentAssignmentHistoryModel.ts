@@ -9,6 +9,7 @@ export interface incidentAssignmentUserRef {
 export interface incidentAssignmentHistoryEntry {
     assignedBy: incidentAssignmentUserRef;
     assignedTo: incidentAssignmentUserRef[];
+    assignedToRoleId?: mongoose.Types.ObjectId | null;
     previousAssignee: incidentAssignmentUserRef[] | null;
     assignmentNotes?: string | null;
     action: IncidentAssignmentAction;
@@ -44,6 +45,11 @@ const incidentAssignmentHistoryEntrySchema = new Schema<incidentAssignmentHistor
         previousAssignee: {
             type: [userRefSubSchema],
             default: [],
+        },
+        assignedToRoleId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.RoleModel,
+            default: null,
         },
         assignmentNotes: { type: String, default: null, trim: true },
         action: {

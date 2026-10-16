@@ -180,11 +180,12 @@ const assignIncidentReportValidator = (req: Request) =>
     assignmentNotes: z.string().trim().optional().nullable(),
   }).superRefine((data, ctx) => {
     const hasUserId = Boolean(data.assignToUserId || (data.assignToUserIds && data.assignToUserIds.length > 0));
-    if (!hasUserId) {
+    const hasRole = Boolean(data.assignToRoleId?.trim() || data.roleCode?.trim());
+    if (!hasUserId && !hasRole) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        path: ["assignToUserId"],
-        message: req.t("incident.Assign_to_user_id_required") || "Assignee user ID is required",
+        path: ["assignToRoleId"],
+        message: req.t("incident.Assign_to_role_required") || "Assignee role is required",
       });
     }
   });

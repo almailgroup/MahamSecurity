@@ -2187,6 +2187,7 @@
       "subject": "பொருள்",
       "description": "விளக்கம்",
       "created_at": "உருவாக்கப்பட்ட தேதி",
+      "assigned_to": "ஒதுக்கப்பட்டது",
       "site_status": "தள நிலை",
       "company_status": "நிறுவன நிலை",
       "guard_name": "பணியாளர் பெயர்",

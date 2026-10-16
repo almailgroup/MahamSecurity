@@ -2187,6 +2187,7 @@
       "subject": "موضوع",
       "description": "تفصیل",
       "created_at": "بنائی گئی تاریخ",
+      "assigned_to": "تفویض کردہ",
       "site_status": "سائٹ کی صورتحال",
       "company_status": "کمپنی کی صورتحال",
       "guard_name": "ملازم کا نام",
