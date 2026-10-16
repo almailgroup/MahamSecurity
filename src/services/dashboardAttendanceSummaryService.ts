@@ -59,7 +59,7 @@ import { resolveAttendanceZone } from "../utils/helper/attendanceDateHelper";
 import { isLateCheckIn } from "../utils/helper/attendanceGraceHelper";
 import { DEFAULT_LATE_CHECK_IN_MINUTES } from "../utils/constants/graceConfigConstants";
 import { getCompanyAttendanceTimezone, getCompanyId } from "../utils/helper/userHelper";
-import { getSiteSupervisorAssignedSiteIds } from "../utils/helper/siteSupervisorHelper";
+import { getSiteSupervisorAssignedSiteIds, getSiteSupervisorUserIdsForSite } from "../utils/helper/siteSupervisorHelper";
 
 /** Site login portal user (userType 6). Keep 8 for older site accounts if any remain. */
 const isSiteDashboardUser = (userType: number) =>
@@ -91,7 +91,6 @@ export type DashboardAttendanceCounts = {
   pendingPenalties: number;
   pendingMissedSelfieActions: number;
   pendingAccountDeleteRequests: number;
-  pendingSiteIncidentReports: number;
   pendingSiteManagementIncidentReports: number;
   pendingSiteSupervisorIncidentReports: number;
   pendingGuardIncidentReports: number;
@@ -104,36 +103,82 @@ const countPendingIncidentReports = async (
   userType: number,
   userId: unknown
 ): Promise<{
-  site: number;
   siteManagement: number;
   siteSupervisor: number;
   guard: number;
 }> => {
-  const empty = { site: 0, siteManagement: 0, siteSupervisor: 0, guard: 0 };
+  const empty = { siteManagement: 0, siteSupervisor: 0, guard: 0 };
   const baseMatch: Record<string, unknown> = {
     isDeleted: 0,
   };
 
   if (userType === UserType.SITE_MANAGEMENT) {
-    // Site management portal: own reports awaiting company action (single list, no employee tab).
-    const siteManagement = await IncidentReport.countDocuments({
+    const userObjectId = new mongoose.Types.ObjectId(String(userId));
+    const supervisorUserIds = await getSiteSupervisorUserIdsForSite(userObjectId, companyId);
+    const scope: Record<string, unknown> = {
       ...baseMatch,
-      siteId: new mongoose.Types.ObjectId(String(userId)),
-      createdByType: UserType.SITE_MANAGEMENT,
-      createdById: new mongoose.Types.ObjectId(String(userId)),
       status: IncidentActionStatus.PENDING,
-    });
-    return { ...empty, site: siteManagement, siteManagement };
+      $or: [
+        { siteManagementId: userObjectId },
+        ...(supervisorUserIds.length > 0
+          ? [{ siteSupervisorId: { $in: supervisorUserIds } }]
+          : []),
+      ],
+    };
+    const [siteManagement, siteSupervisor, guard] = await Promise.all([
+      IncidentReport.countDocuments({
+        ...scope,
+        createdByType: UserType.SITE_MANAGEMENT,
+      }),
+      IncidentReport.countDocuments({
+        ...scope,
+        createdByType: UserType.SITE_SUPERVISOR,
+      }),
+      IncidentReport.countDocuments({
+        ...scope,
+        createdByType: UserType.GUARD,
+      }),
+    ]);
+    return {
+      ...empty,
+      siteManagement,
+      siteSupervisor,
+      guard,
+    };
   }
 
   if (userType === UserType.SITE_SUPERVISOR) {
-    const siteSupervisor = await IncidentReport.countDocuments({
+    const userObjectId = new mongoose.Types.ObjectId(String(userId));
+    const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(userId, companyId);
+    const scope: Record<string, unknown> = {
       ...baseMatch,
-      siteId: new mongoose.Types.ObjectId(String(userId)),
-      createdByType: UserType.SITE_SUPERVISOR,
       status: IncidentActionStatus.PENDING,
-    });
-    return { ...empty, site: siteSupervisor, siteSupervisor };
+      $or: [
+        { siteSupervisorId: userObjectId },
+        ...(assignedSiteIds.length > 0
+          ? [{ siteManagementId: { $in: assignedSiteIds } }]
+          : []),
+      ],
+    };
+    const [siteManagement, siteSupervisor, guard] = await Promise.all([
+      IncidentReport.countDocuments({
+        ...scope,
+        createdByType: UserType.SITE_MANAGEMENT,
+      }),
+      IncidentReport.countDocuments({
+        ...scope,
+        createdByType: UserType.SITE_SUPERVISOR,
+      }),
+      IncidentReport.countDocuments({
+        ...scope,
+        createdByType: UserType.GUARD,
+      }),
+    ]);
+    return {
+      siteManagement,
+      siteSupervisor,
+      guard,
+    };
   }
 
   if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
@@ -157,7 +202,6 @@ const countPendingIncidentReports = async (
       }),
     ]);
     return {
-      site: siteManagement + siteSupervisor,
       siteManagement,
       siteSupervisor,
       guard,
@@ -981,7 +1025,6 @@ export const buildDashboardAttendanceSummary = async (
     pendingPenalties,
     pendingMissedSelfieActions,
     pendingAccountDeleteRequests,
-    pendingSiteIncidentReports: pendingIncidentCounts.site,
     pendingSiteManagementIncidentReports: pendingIncidentCounts.siteManagement,
     pendingSiteSupervisorIncidentReports: pendingIncidentCounts.siteSupervisor,
     pendingGuardIncidentReports: pendingIncidentCounts.guard,
@@ -1232,7 +1275,6 @@ export const buildDashboardAttendanceSummary = async (
     pendingPenalties,
     pendingMissedSelfieActions,
     pendingAccountDeleteRequests,
-    pendingSiteIncidentReports: pendingIncidentCounts.site,
     pendingSiteManagementIncidentReports: pendingIncidentCounts.siteManagement,
     pendingSiteSupervisorIncidentReports: pendingIncidentCounts.siteSupervisor,
     pendingGuardIncidentReports: pendingIncidentCounts.guard,
