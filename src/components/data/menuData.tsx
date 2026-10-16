@@ -1,4 +1,5 @@
 import permissionProvider from "@/context/PermissionProvider";
+import { SocketContext } from "@/context/SocketProvider";
 import { useTranslation } from "@/i18n/client";
 import { useParams, useSearchParams } from "next/navigation";
 import DashboardIcon from "../icons/sidebar/DashboardIcon";
@@ -20,7 +21,7 @@ import SupportTicketIcon from "../icons/sidebar/SupportTicketIcon";
 import RolePermissionIcon from "../icons/sidebar/RolePermissionIcon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { NotebookTabs, ListTodo, FileWarning, MessageSquare, Camera, Banknote, CircleDollarSign, Newspaper, Megaphone, Package, Siren, Layers, UserCheck } from "lucide-react";
-import { useMemo } from "react";
+import { useContext, useMemo } from "react";
 import { useQuery } from "react-query";
 import { todayAttendanceSummary } from "@/actions/authAction";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
@@ -57,12 +58,14 @@ export function useMenuList(pathname: string): Group[] {
 
   const useStore = useAuthStore();
   const { adminData } = useStore();
+  const { chatUnreadCount } = useContext(SocketContext);
   const hasSubAdmin = admin == 1;
   const params = useParams() as { lng: string; webUser: string };
   const { lng, webUser } = params;
   const { t } = useTranslation(lng);
   const searchParams = useSearchParams();
   const ticketType = searchParams?.get("type");
+  const pendingChatUnread = Number(chatUnreadCount) || 0;
 
   const canFetchPendingApprovals = [
     UserType.COMPANY,
@@ -675,6 +678,23 @@ export function useMenuList(pathname: string): Group[] {
               active: pathname.includes("support-ticket") || pathname.includes("support-ticket/chat"),
               icon: <SupportTicketIcon className="size-5" />,
               badgeCount: pendingAdminSupportTickets,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+    ...([UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData.userType)
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/inbox`,
+              label: t("inbox.title") || "Chat",
+              active: pathname.includes("/inbox"),
+              icon: <MessageSquare className="size-5" />,
+              badgeCount: pendingChatUnread,
               submenus: [],
             },
           ],
@@ -1306,6 +1326,23 @@ export function useMenuList(pathname: string): Group[] {
               label: t("sos.sos"),
               active: pathname.includes("/sos"),
               icon: <Siren className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+    ...([UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData.userType)
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/inbox`,
+              label: t("inbox.title") || "Chat",
+              active: pathname.includes("/inbox"),
+              icon: <MessageSquare className="size-5" />,
+              badgeCount: pendingChatUnread,
               submenus: [],
             },
           ],
@@ -2132,6 +2169,19 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
+              href: `${webUser}/inbox`,
+              label: t("inbox.title") || "Chat",
+              active: pathname.includes("/inbox"),
+              icon: <MessageSquare className="size-5" />,
+              badgeCount: pendingChatUnread,
+              submenus: [],
+            },
+          ],
+        },
+        {
+          groupLabel: "",
+          menus: [
+            {
               href: `${webUser}/news`,
               label: t("news.news"),
               active: pathname.includes("/news"),
@@ -2205,6 +2255,19 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("support-ticket/company") ||
                 (pathname.includes("support-ticket/chat") && ticketType === "company"),
               icon: <SupportTicketIcon className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/inbox`,
+              label: t("inbox.title") || "Chat",
+              active: pathname.includes("/inbox"),
+              icon: <MessageSquare className="size-5" />,
+              badgeCount: pendingChatUnread,
               submenus: [],
             },
           ],

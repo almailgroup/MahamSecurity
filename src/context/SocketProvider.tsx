@@ -179,6 +179,8 @@ interface SocketContextProps {
    setNotificationCount: (data: any) => void;
    notificationData: any;
    announcementData: any;   // latest announcementUpdate payload from socket
+   /** Sum of unread peer-chat messages for sidebar Chat badge */
+   chatUnreadCount: number;
 }
 export const SocketContext = createContext<SocketContextProps>({
    chatClient: null,
@@ -187,6 +189,7 @@ export const SocketContext = createContext<SocketContextProps>({
    setNotificationCount: () => {},
    notificationData: {},
    announcementData: null,
+   chatUnreadCount: 0,
 });
 
 const SocketContextProvider = ({ children }: any) => {
@@ -200,6 +203,7 @@ const SocketContextProvider = ({ children }: any) => {
    const [notificationCount, setNotificationCount] = useState(0);
    const [notificationData, setNotificationData] = useState({});
    const [announcementData, setAnnouncementData] = useState<any>(null);
+   const [chatUnreadCount, setChatUnreadCount] = useState(0);
    const hasEffectRun = useRef(false);
    const queryClient = useQueryClient();
    const cookieName = cookieKeyName(webUser);
@@ -213,7 +217,13 @@ const SocketContextProvider = ({ children }: any) => {
       if (accessToken && !hasEffectRun.current) {
          hasEffectRun.current = true;
          const client: any = socketio(SocketURL, {
-            auth: { token: accessToken },
+            auth: {
+               token: accessToken,
+               lang: typeof params?.lng === "string" ? params.lng : "en",
+            },
+            extraHeaders: {
+               lang: typeof params?.lng === "string" ? params.lng : "en",
+            },
             transports: ["websocket"],
             upgrade: true,
             reconnection: true,
@@ -354,6 +364,59 @@ const SocketContextProvider = ({ children }: any) => {
       }
    }, [connected]);
 
+   // Peer chat unread total for sidebar Chat badge
+   useEffect(() => {
+      if (!chatClient || !connected) {
+         setChatUnreadCount(0);
+         return;
+      }
+
+      const refreshInboxUnread = () => {
+         chatClient.emit("chatGetInbox", { page: 1, limit: 50 });
+      };
+
+      const onChatInbox = (payload: {
+         data?: Array<{ unreadCount?: number }>;
+         meta?: { unreadTotal?: number };
+      }) => {
+         if (typeof payload?.meta?.unreadTotal === "number") {
+            setChatUnreadCount(payload.meta.unreadTotal);
+            return;
+         }
+         const total = (payload?.data || []).reduce(
+            (sum, row) => sum + (Number(row?.unreadCount) || 0),
+            0
+         );
+         setChatUnreadCount(total);
+      };
+
+      const onInboxChanged = () => {
+         refreshInboxUnread();
+      };
+
+      chatClient.on("chatInbox", onChatInbox);
+      chatClient.on("chatInboxUpdated", onInboxChanged);
+      chatClient.on("chatMessage", onInboxChanged);
+      chatClient.on("chatReadDone", onInboxChanged);
+      chatClient.on("chatCleared", onInboxChanged);
+      chatClient.on("chatConversationDeleted", onInboxChanged);
+      chatClient.on("chatConversationStopped", onInboxChanged);
+      chatClient.on("chatConversationResumed", onInboxChanged);
+
+      refreshInboxUnread();
+
+      return () => {
+         chatClient.off("chatInbox", onChatInbox);
+         chatClient.off("chatInboxUpdated", onInboxChanged);
+         chatClient.off("chatMessage", onInboxChanged);
+         chatClient.off("chatReadDone", onInboxChanged);
+         chatClient.off("chatCleared", onInboxChanged);
+         chatClient.off("chatConversationDeleted", onInboxChanged);
+         chatClient.off("chatConversationStopped", onInboxChanged);
+         chatClient.off("chatConversationResumed", onInboxChanged);
+      };
+   }, [chatClient, connected]);
+
    return (
       <SocketContext.Provider
          value={{
@@ -363,6 +426,7 @@ const SocketContextProvider = ({ children }: any) => {
             setNotificationCount,
             notificationData,
             announcementData,
+            chatUnreadCount,
          }}
       >
          {children}
