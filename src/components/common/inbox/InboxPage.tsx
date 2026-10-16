@@ -26,6 +26,7 @@ import {
     Plus,
     Loader,
     FileAudio,
+    ArrowLeft,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
@@ -721,11 +722,19 @@ export default function InboxPage({ t }: Props) {
         return null;
     }, [connected, t]);
 
+    // Mobile: list OR chat (not both). Desktop: side-by-side.
+    const mobileShowChat = Boolean(activePeer);
+
     return (
-        <div className="flex h-[calc(100vh-10rem)] min-h-[480px] overflow-hidden rounded-lg border border-border bg-card">
-            <aside className="flex w-full max-w-xs flex-col border-r border-border md:w-80">
+        <div className="flex h-[calc(100dvh-9rem)] min-h-[360px] overflow-hidden rounded-lg border border-border bg-card sm:h-[calc(100vh-10rem)] sm:min-h-[480px]">
+            <aside
+                className={cn(
+                    "flex w-full flex-col border-border md:max-w-xs md:border-r md:w-80",
+                    mobileShowChat ? "hidden md:flex" : "flex"
+                )}
+            >
                 <div className="flex items-center justify-between gap-2 border-b border-border p-3">
-                    <div className="font-medium">
+                    <div className="min-w-0 truncate font-medium">
                         {showContacts
                             ? t("inbox.new_chat") || "New chat"
                             : t("inbox.conversations") || "Conversations"}
@@ -733,6 +742,7 @@ export default function InboxPage({ t }: Props) {
                     <Button
                         size="sm"
                         variant="outline"
+                        className="shrink-0"
                         onClick={() => {
                             closeActiveChat();
                             if (showContacts) {
@@ -840,32 +850,50 @@ export default function InboxPage({ t }: Props) {
                 )}
             </aside>
 
-            <section className="flex min-w-0 flex-1 flex-col">
+            <section
+                className={cn(
+                    "min-w-0 flex-1 flex-col",
+                    mobileShowChat ? "flex" : "hidden md:flex"
+                )}
+            >
                 {!activeCommonId || !activePeer ? (
-                    <div className="flex flex-1 flex-col items-center justify-center gap-2 text-foreground/60">
+                    <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 text-center text-foreground/60">
                         <MessageSquare className="h-10 w-10 opacity-40" />
                         <p>{connectionLabel || t("inbox.select_conversation") || "Select a conversation"}</p>
                     </div>
                 ) : (
                     <>
-                        <div className="flex items-start justify-between gap-2 border-b border-border px-4 py-3">
-                            <div>
-                                <div className="font-medium">
+                        <div className="flex items-start gap-2 border-b border-border px-3 py-3 sm:px-4">
+                            <Button
+                                type="button"
+                                size="icon-md"
+                                variant="ghost"
+                                className="mt-0.5 shrink-0 md:hidden"
+                                onClick={() => {
+                                    closeActiveChat();
+                                    setShowContacts(false);
+                                }}
+                                aria-label={t("common.back") || "Back"}
+                            >
+                                <ArrowLeft className="h-5 w-5 rtl:rotate-180" />
+                            </Button>
+                            <div className="min-w-0 flex-1">
+                                <div className="truncate text-sm font-medium sm:text-base">
                                     {formatChatDisplayName(activePeer.name, activePeer.userType, t)}
                                 </div>
                                 {(activePeer.email || activePeer.mobile) && (
-                                    <p className="text-xs text-foreground/60">
+                                    <p className="truncate text-xs text-foreground/60">
                                         {activePeer.email || activePeer.mobile}
                                     </p>
                                 )}
                             </div>
-                            <div className="flex gap-2">
+                            <div className="flex shrink-0 flex-wrap justify-end gap-1.5 sm:gap-2">
                                 {messages.length > 0 && (
                                 <Button
                                     type="button"
                                     size="sm"
                                     variant="outline"
-                                    className="border-border bg-transparent text-foreground hover:bg-foreground/10 hover:text-foreground"
+                                    className="border-border bg-transparent px-2 text-foreground hover:bg-foreground/10 hover:text-foreground sm:px-3"
                                     onClick={async () => {
                                         if (!activeCommonId) return;
                                         const confirmed = await Swal.fire({
@@ -894,7 +922,7 @@ export default function InboxPage({ t }: Props) {
                                     type="button"
                                     size="sm"
                                     variant="outline"
-                                    className="border-border bg-transparent text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                    className="border-border bg-transparent px-2 text-destructive hover:bg-destructive/10 hover:text-destructive sm:px-3"
                                     onClick={async () => {
                                         if (!activeCommonId) return;
                                         const confirmed = await Swal.fire({
@@ -929,7 +957,7 @@ export default function InboxPage({ t }: Props) {
                         </div>
                         <div
                             ref={messagesScrollRef}
-                            className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-background p-4"
+                            className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-background p-3 sm:p-4"
                         >
                             <div className="mt-auto flex w-full flex-col gap-3">
                                 {messages
@@ -1025,7 +1053,7 @@ export default function InboxPage({ t }: Props) {
                                         >
                                             <div
                                                 className={cn(
-                                                    "relative max-w-[75%] rounded-2xl px-3.5 py-2 text-sm shadow-sm transition-shadow duration-300",
+                                                    "relative max-w-[85%] rounded-2xl px-3 py-2 text-sm shadow-sm transition-shadow duration-300 sm:max-w-[75%] sm:px-3.5",
                                                     mine
                                                         ? "rounded-br-md bg-primary text-white"
                                                         : "rounded-bl-md border border-border bg-card text-card-foreground",
@@ -1222,9 +1250,9 @@ export default function InboxPage({ t }: Props) {
                                 <div ref={messagesEndRef} className="h-px w-full shrink-0" aria-hidden />
                             </div>
                         </div>
-                        <div className="shrink-0 border-t border-border bg-card px-3 py-3">
+                        <div className="shrink-0 border-t border-border bg-card px-2 py-2 sm:px-3 sm:py-3">
                             {isStopped ? (
-                                <p className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-center text-sm text-destructive">
+                                <p className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-center text-xs text-destructive sm:text-sm">
                                     {getStoppedConversationMessage(
                                         stopReason,
                                         myUserType,
