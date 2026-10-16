@@ -1940,6 +1940,7 @@
     "assign_ticket": "टिकट तोक्नुहोस्",
     "assign_incident_report": "घटना रिपोर्ट तोक्नुहोस्",
     "no_incident_permission": "घटना रिपोर्ट अनुमति छैन",
+    "no_incident_roles_available": "कुनै घटना भूमिका उपलब्ध छैन। कृपया पहिले कुनै भूमिकालाई घटना रिपोर्ट अनुमति दिनुहोस्।",
     "role_no_incident_permission_warning": "चयन गरिएको भूमिकासँग घटना रिपोर्ट अनुमति छैन।",
     "select_incident_role_hint": "यस घटना रिपोर्ट सम्हाल्न भूमिका र प्रयोगकर्ताहरू छान्नुहोस्।",
     "approve_success": "टिकट सफलतापूर्वक स्वीकृत भयो",

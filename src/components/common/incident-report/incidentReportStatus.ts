@@ -14,7 +14,7 @@ import {
     isSiteCreatedIncidentReport,
 } from "@/actions/incidentReportPermissions";
 
-type StatusVariant = "lightOrange" | "lightWarning" | "lightPrimary" | "lightSuccess" | "lightDanger" | "light";
+type StatusVariant = "lightOrange" | "lightWarning" | "lightPrimary" | "lightSecondary" | "lightSuccess" | "lightDanger" | "light";
 
 type IncidentStatusConfig = {
     labelKey: string;
@@ -27,15 +27,15 @@ const normalizeStatusKey = (value: string | number | undefined | null): string =
 const incidentStatusMap: Record<string, IncidentStatusConfig> = {
     [IncidentReportStatus.PENDING.toLowerCase()]: {
         labelKey: "incident_report.status_pending",
-        variants: "lightOrange",
+        variants: "lightWarning",
     },
     [IncidentReportStatus.OPEN.toLowerCase()]: {
         labelKey: "incident_report.status_open",
-        variants: "lightWarning",
+        variants: "lightOrange",
     },
     [IncidentReportStatus.UNDER_INVESTIGATION.toLowerCase()]: {
         labelKey: "incident_report.status_under_investigation",
-        variants: "lightPrimary",
+        variants: "lightSecondary",
     },
     [IncidentReportStatus.CLOSE.toLowerCase()]: {
         labelKey: "incident_report.status_close",

@@ -2153,6 +2153,7 @@
     "assign_ticket": "Assign Ticket",
     "assign_incident_report": "Assign Incident Report",
     "no_incident_permission": "No incident report permission",
+    "no_incident_roles_available": "No incident roles available. Please assign incident report permission to a role first.",
     "role_no_incident_permission_warning": "Selected role does not have incident report permission.",
     "select_incident_role_hint": "Select a role and one or more users to handle this incident report.",
     "approve_success": "Ticket approved successfully",

@@ -2080,6 +2080,7 @@
     "assign_ticket": "ٹکٹ تفویض کریں",
     "assign_incident_report": "واقعہ کی رپورٹ تفویض کریں",
     "no_incident_permission": "واقعہ کی رپورٹ کی اجازت نہیں ہے",
+    "no_incident_roles_available": "کوئی واقعہ رول دستیاب نہیں۔ براہ کرم پہلے کسی رول کو واقعہ رپورٹ کی اجازت دیں۔",
     "role_no_incident_permission_warning": "منتخب کردہ کردار کے پاس واقعہ کی رپورٹ کی اجازت نہیں ہے۔",
     "select_incident_role_hint": "اس واقعہ کی رپورٹ کو سنبھالنے کے لیے کردار اور صارفین کا انتخاب کریں۔",
     "approve_success": "ٹکٹ کامیابی سے منظور ہو گیا",

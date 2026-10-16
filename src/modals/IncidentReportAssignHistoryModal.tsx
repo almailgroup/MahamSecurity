@@ -81,10 +81,15 @@ const IncidentReportAssignHistoryModal: FC<Props> = ({ open, close, report, t })
                                                 {t("ticket.assigned_to") || "Assigned To"}:
                                             </span>
                                             <span>
-                                                {item.assignedTo
-                                                    .map((u: any) => u?.name)
-                                                    .filter(Boolean)
-                                                    .join(", ")}
+                                                {(() => {
+                                                    const names = item.assignedTo
+                                                        .map((user: any) => user?.name)
+                                                        .filter(Boolean)
+                                                        .join(", ");
+                                                    const roleName = item.assignedToRoleName?.trim();
+                                                    if (roleName && names) return `${roleName} - ${names}`;
+                                                    return names || roleName || "-";
+                                                })()}
                                             </span>
                                         </div>
                                     )}

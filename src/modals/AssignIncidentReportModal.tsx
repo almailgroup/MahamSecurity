@@ -63,7 +63,13 @@ const AssignIncidentReportModal: FC<Props> = ({ open, close, report, t }) => {
         { enabled: open, refetchOnWindowFocus: false, refetchOnMount: true }
     );
 
-    const roles = useMemo(() => (rolesResponse ?? []) as RoleOption[], [rolesResponse]);
+    const roles = useMemo(
+        () =>
+            ((rolesResponse ?? []) as RoleOption[]).filter(
+                (role) => !isRolePermissionDenied(role)
+            ),
+        [rolesResponse]
+    );
     const rolesLoaded = rolesResponse !== undefined;
 
     const selectedRole = roles.find((role) => role._id == assignToRoleId);
@@ -97,29 +103,20 @@ const AssignIncidentReportModal: FC<Props> = ({ open, close, report, t }) => {
     const isInitialLoading = open && !rolesLoaded;
 
     useEffect(() => {
-        // Only run when modal transitions from closed to open
-        if (open && !prevOpenRef.current) {
-            console.log("[Modal Open] report:", report);
-            console.log("[Modal Open] rolesLoaded:", rolesLoaded);
-            console.log("[Modal Open] roles.length:", roles.length);
-            
-            // Reset form fields
-            setAssignmentNotes("");
-            setAssignToUserIds(report?.assignedTo ?? []);
-            setAssignToRoleId(report?.assignedToRoleId ?? "");
-            
-            // Auto-select first valid role if no pre-filled role
-            if (!report?.assignedToRoleId && rolesLoaded && roles.length > 0) {
-                const firstValidRole = roles.find((role) => !isRolePermissionDenied(role));
-                console.log("[Auto-select] firstValidRole:", firstValidRole);
-                if (firstValidRole) {
-                    setAssignToRoleId(firstValidRole._id);
-                    console.log("[Auto-select] Set roleId:", firstValidRole._id);
-                }
-            }
+        if (!open) {
+            prevOpenRef.current = false;
+            return;
         }
-        
-        prevOpenRef.current = open;
+        if (!rolesLoaded || prevOpenRef.current) return;
+
+        setAssignmentNotes("");
+        setAssignToUserIds(report?.assignedTo ?? []);
+        const assignedRoleId = report?.assignedToRoleId ?? "";
+        const assignedRoleIsAllowed = roles.some((role) => role._id === assignedRoleId);
+        setAssignToRoleId(
+            assignedRoleIsAllowed ? assignedRoleId : roles[0]?._id ?? ""
+        );
+        prevOpenRef.current = true;
     }, [open, report, rolesLoaded, roles]);
 
     const handleRoleChange = (roleId: string) => {
@@ -139,7 +136,18 @@ const AssignIncidentReportModal: FC<Props> = ({ open, close, report, t }) => {
         {
             onSuccess: (data) => {
                 if (data?.status === 2) {
-                    handleApiError(data?.error);
+                    const payload = data?.error?.error ?? data?.error;
+                    const message =
+                        typeof payload === "string"
+                            ? payload
+                            : payload && typeof payload === "object"
+                              ? Object.values(payload).find((value) => typeof value === "string")
+                              : "";
+                    toast.error(
+                        typeof message === "string" && message
+                            ? message
+                            : t("common.something_went_wrong") || "Something went wrong! Please try again."
+                    );
                     return;
                 }
                 toast.success(data?.message || t("ticket.assign_success") || "Assigned successfully");
@@ -180,6 +188,7 @@ const AssignIncidentReportModal: FC<Props> = ({ open, close, report, t }) => {
 
         await assignReport({
             incidentReportId: report._id,
+            assignToRoleId,
             roleCode: selectedRole?.roleName,
             assignToUserIds,
             assignmentNotes: assignmentNotes.trim() || undefined,
@@ -229,9 +238,6 @@ const AssignIncidentReportModal: FC<Props> = ({ open, close, report, t }) => {
                                                                     value={role._id}
                                                                 >
                                                                     {role.roleName}
-                                                                    {isRolePermissionDenied(role) ? (
-                                                                        ` (${t("ticket.no_incident_permission")})`
-                                                                    ) : null}
                                                                 </SelectItem>
                                                             ))}
                                                         </SelectGroup>
@@ -245,7 +251,7 @@ const AssignIncidentReportModal: FC<Props> = ({ open, close, report, t }) => {
                                             </>
                                         ) : (
                                             <div className="p-3 border border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400 rounded-md text-xs">
-                                                {t("ticket.no_roles_found")}
+                                                {t("ticket.no_incident_roles_available")}
                                             </div>
                                         )}
                                     </div>

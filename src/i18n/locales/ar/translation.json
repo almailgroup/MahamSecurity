@@ -2080,6 +2080,7 @@
     "assign_ticket": "تعيين التذكرة",
     "assign_incident_report": "تعيين تقرير الحادث",
     "no_incident_permission": "لا يوجد إذن لتقرير الحادث",
+    "no_incident_roles_available": "لا توجد أدوار تقارير حوادث متاحة. يرجى تعيين إذن تقرير الحادث لدور أولاً.",
     "role_no_incident_permission_warning": "الدور المحدد لا يملك إذن تقرير الحادث.",
     "select_incident_role_hint": "حدد دورًا ومستخدمًا واحدًا أو أكثر للتعامل مع تقرير الحادث هذا.",
     "approve_success": "تمت الموافقة على التذكرة بنجاح",
