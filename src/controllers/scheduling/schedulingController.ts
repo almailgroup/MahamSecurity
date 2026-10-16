@@ -41,6 +41,29 @@ import {
   sortEmployeeAvailabilityRowsByDaysLeft,
 } from "../../utils/helper/employeeAvailabilityHelper";
 import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
+import { handleGuardSiteChangeForChat } from "../../utils/helper/chatSiteChangeHelper";
+import { io } from "../../server";
+
+const syncGuardSiteAndStopChats = async (
+  guardUserId: string,
+  newSiteManagementId: string | mongoose.Types.ObjectId
+) => {
+  const guard = await Guard.findOne({ user: guardUserId }).select("siteManagementId").lean();
+  const previousSiteId = guard?.siteManagementId ? String(guard.siteManagementId) : null;
+  const newSiteId = String(newSiteManagementId);
+  if (previousSiteId === newSiteId) return;
+
+  await Guard.findOneAndUpdate(
+    { user: guardUserId },
+    { $set: { siteManagementId: newSiteManagementId } }
+  );
+  await handleGuardSiteChangeForChat({
+    guardUserId: String(guardUserId),
+    previousSiteId,
+    newSiteId,
+    io,
+  });
+};
 
 const toUtcStartOfLocalDay = (dateValue: string | Date, timezone: string) =>
   moment.tz(dateValue, timezone).startOf("day").utc().toDate();
@@ -111,9 +134,9 @@ async function createScheduling(req: Request, res: Response) {
 
     // Keep primary site in sync when schedule starts today (compare in company TZ)
     if (schedulingDate.isSame(today, "day")) {
-      await Guard.findOneAndUpdate(
-        { user: scheduling.guardId },
-        { $set: { siteManagementId: scheduling.siteManagementId } }
+      await syncGuardSiteAndStopChats(
+        scheduling.guardId.toString(),
+        String(scheduling.siteManagementId)
       );
     }
     // Update daily attendance records

@@ -7,13 +7,18 @@ import mongoose from "mongoose";
 import { checkValidPhoneNumber } from "../../utils/helper/commonHelper";
 import { generateOtpToken } from "../../utils/helper/otpHelper";
 import { checkAvailable, getCompanyAttendanceTimezone, getCompanyId, checkGuardPendingRequests, checkSitePendingRequests } from "../../utils/helper/userHelper";
-import { tokenVerificationType } from "../../utils/enum";
+import {
+    AccountDeleteRequestStatus,
+    ChatStopReason,
+    NotificationType,
+    tokenVerificationType,
+    UserType,
+} from "../../utils/enum";
 import { ChangeCredentialPayload, UserPayload } from "../../utils/interface/user";
 import redisClient, {
     invalidateAllUserTokens,
     safeDecrement,
 } from "../../utils/helper/redisHelper";
-import { UserType } from "../../utils/enum";
 import { Company } from "../../models/companyModel";
 import { Guard } from "../../models/guardModel";
 import { Salary } from "../../models/salaryModel";
@@ -22,7 +27,6 @@ import { getUnreadNotificationCount } from "../../utils/helper/notificationHelpe
 import { emitForceLogout } from "../../utils/helper/socketHelper";
 import faceRecognitionService from "../../services/faceRecognitionService";
 import { AccountDeleteRequest } from "../../models/accountDeleteRequestModel";
-import { AccountDeleteRequestStatus, NotificationType } from "../../utils/enum";
 import { sendNotification } from "../notification/notificationController";
 import { assertGuardHasNoPendingRequests } from "../../services/guardDeleteValidationService";
 import {
@@ -30,6 +34,8 @@ import {
     getSiteSupervisorUserIdsForSite,
 } from "../../utils/helper/siteSupervisorHelper";
 import { softDeleteGraceConfigsForOwner } from "../../services/graceConfigService";
+import { handleUserLifecycleStopForChat } from "../../utils/helper/chatSiteChangeHelper";
+import { io } from "../../server";
 // Get user profile
 async function getProfile(req: Request, res: Response) {
     try {
@@ -783,6 +789,11 @@ async function accountDeleteRequestApprovalReject(req: Request, res: Response) {
                 }
 
                 if (targetUser._id) {
+                    await handleUserLifecycleStopForChat({
+                        userId: targetUser._id.toString(),
+                        stopReason: ChatStopReason.USER_DELETED,
+                        io,
+                    });
                     emitForceLogout(targetUser._id.toString());
                     await invalidateAllUserTokens(targetUser._id.toString());
 

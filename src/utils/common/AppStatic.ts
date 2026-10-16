@@ -80,6 +80,8 @@ const modelConstants = {
   AttendanceGraceConfigModel: "AttendanceGraceConfig",
   GuardGroupModel: "GuardGroup",
   GuardGroupMemberModel: "GuardGroupMember",
+  InboxModel: "Inbox",
+  ChatModel: "Chat",
 };
 
 export default { modelConstants };

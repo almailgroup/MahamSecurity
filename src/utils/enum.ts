@@ -62,9 +62,24 @@ export enum MessageType {
   TEXT = 1,
   IMAGE = 2,
   VIDEO = 3,
-  PDF = 4,
-  ATTACHMENT = 4,
+  AUDIO = 4,
+  /** Mixed / more than one attachment in a single message */
+  MULTIPLE = 5,
 }
+
+/** Why a peer chat conversation was stopped. */
+export enum ChatStopReason {
+  GUARD_SITE_CHANGED = "GUARD_SITE_CHANGED",
+  /** Site Supervisor removed from a Site Management assignment. */
+  SITE_SUPERVISOR_UNASSIGNED = "SITE_SUPERVISOR_UNASSIGNED",
+  /** Participant account deactivated. */
+  USER_DEACTIVATED = "USER_DEACTIVATED",
+  /** Participant account deleted. */
+  USER_DELETED = "USER_DELETED",
+}
+
+/** Default minutes a sender may edit their own chat message. */
+export const DEFAULT_CHAT_MESSAGE_EDIT_WINDOW_MINUTES = 15;
 
 export enum SupportTicketStatus {
   CLOSE = 0,

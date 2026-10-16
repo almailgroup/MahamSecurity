@@ -15,7 +15,7 @@ import { throwError } from "../../utils/handler/errorHandler";
 import { User } from "../../models/userModel";
 import { Task } from "../../models/taskModel";
 import { ScheduledTask } from "../../models/scheduledTaskModel";
-import { Days, SettingType, UserType, TaskActiveStatus } from "../../utils/enum";
+import { ChatStopReason, Days, SettingType, UserType, TaskActiveStatus } from "../../utils/enum";
 import { UserPayload } from "../../utils/interface/user";
 import mongoose, { Types } from "mongoose";
 import { isEmpty } from "lodash";
@@ -29,6 +29,8 @@ import { AvailabilitySetting } from "../../models/availabilitySettingModel";
 import { sendEmailAndPwdUser } from "../../email";
 import { CompnaySetting } from "../../models/SettingModel";
 import { createDefaultCompanyRoles } from "../../utils/helper/roleHelper";
+import { handleUserLifecycleStopForChat } from "../../utils/helper/chatSiteChangeHelper";
+import { io } from "../../server";
 dotenv.config();
 
 // Create Company
@@ -418,8 +420,13 @@ export const deleteCompany = async (req: Request, res: Response) => {
             }
         );
 
-        // Invalidate tokens and emit logout
+        // Stop chats + invalidate tokens and emit logout
         const promises = relatedUsers.map(async (user) => {
+            await handleUserLifecycleStopForChat({
+                userId: user._id.toString(),
+                stopReason: ChatStopReason.USER_DELETED,
+                io,
+            });
             await emitForceLogout(user._id.toString(), "Your company account has been deactivated");
             await invalidateAllUserTokens(user._id.toString());
         });
@@ -499,8 +506,13 @@ export const updateCompanyStatus = async (req: Request, res: Response) => {
                 isDeleted: 0,
             }).select("_id");
 
-            // Invalidate tokens and emit logout
+            // Stop chats + invalidate tokens and emit logout
             const promises = relatedUsers.map(async (user) => {
+                await handleUserLifecycleStopForChat({
+                    userId: user._id.toString(),
+                    stopReason: ChatStopReason.USER_DEACTIVATED,
+                    io,
+                });
                 await emitForceLogout(user._id.toString(), "Your company account has been deactivated");
                 await invalidateAllUserTokens(user._id.toString());
             });

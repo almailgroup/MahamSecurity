@@ -14,7 +14,7 @@ import {
     prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
 import { throwError } from "../../utils/handler/errorHandler";
-import { UserType } from "../../utils/enum";
+import { ChatStopReason, UserType } from "../../utils/enum";
 import { Company } from "../../models/companyModel";
 import { sendEmailAndPwdUser } from "../../email";
 import { UserPayload } from "../../utils/interface/user";
@@ -31,6 +31,13 @@ import {
     generateUniqueSupervisorNumber,
     supervisorNumberExistsInCompany,
 } from "../../utils/helper/siteSupervisorHelper";
+import {
+    handleSiteSupervisorReassignedForChat,
+    handleSiteSupervisorUnassignedForChat,
+    handleUserLifecycleStopForChat,
+    handleUserReactivatedForChat,
+} from "../../utils/helper/chatSiteChangeHelper";
+import { io } from "../../server";
 
 const optionalTrimmed = (value: unknown): string | null => {
     if (typeof value !== "string") return null;
@@ -496,9 +503,14 @@ async function updateSiteSupervisor(req: Request, res: Response) {
 
         const attendanceTz = await getCompanyAttendanceTimezone(companyId.toString());
         const existingProfile = await SiteSupervisor.findOne({ user: userId })
-            .select("supervisorNumber")
+            .select("supervisorNumber siteManagementIds")
             .session(session)
             .lean();
+        const previousSiteIds = (existingProfile?.siteManagementIds ?? []).map((id) => String(id));
+        const nextSiteIds = toSiteObjectIds(body.siteManagementIds).map((id) => String(id));
+        const removedSiteIds = previousSiteIds.filter((id) => !nextSiteIds.includes(id));
+        const addedSiteIds = nextSiteIds.filter((id) => !previousSiteIds.includes(id));
+
         const supervisorNumber = await resolveSupervisorNumber(companyId, body.supervisorNumber, {
             excludeUserId: userId.toString(),
             existingNumber: existingProfile?.supervisorNumber,
@@ -516,6 +528,21 @@ async function updateSiteSupervisor(req: Request, res: Response) {
         );
 
         await session.commitTransaction();
+
+        if (removedSiteIds.length) {
+            await handleSiteSupervisorUnassignedForChat({
+                siteSupervisorUserId: userId.toString(),
+                removedSiteManagementIds: removedSiteIds,
+                io,
+            });
+        }
+        if (addedSiteIds.length) {
+            await handleSiteSupervisorReassignedForChat({
+                siteSupervisorUserId: userId.toString(),
+                addedSiteManagementIds: addedSiteIds,
+                io,
+            });
+        }
 
         if ((email ?? null) !== (originalEmail ?? null) || (mobile ?? null) !== (originalMobile ?? null)) {
             await invalidateAllUserTokens(userId.toString());
@@ -545,6 +572,11 @@ async function deleteSiteSupervisor(req: Request, res: Response) {
         user.isDeleted = 1;
         await user.save();
 
+        await handleUserLifecycleStopForChat({
+            userId,
+            stopReason: ChatStopReason.USER_DELETED,
+            io,
+        });
         await emitForceLogout(userId, "Your account has been deactivated");
         await invalidateAllUserTokens(userId);
 
@@ -570,8 +602,15 @@ async function updateSiteSupervisorStatus(req: Request, res: Response) {
         await user.save();
 
         if (newStatus === 2) {
+            await handleUserLifecycleStopForChat({
+                userId,
+                stopReason: ChatStopReason.USER_DEACTIVATED,
+                io,
+            });
             await emitForceLogout(userId, "Your account has been deactivated");
             await invalidateAllUserTokens(userId);
+        } else if (newStatus === 1) {
+            await handleUserReactivatedForChat({ userId, io });
         }
 
         return await prepareSuccessResponse(

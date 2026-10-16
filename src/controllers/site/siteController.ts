@@ -1,5 +1,10 @@
 import { Request, Response } from "express";
-import { UserType } from "../../utils/enum";
+import { ChatStopReason, UserType } from "../../utils/enum";
+import {
+    handleUserLifecycleStopForChat,
+    handleUserReactivatedForChat,
+} from "../../utils/helper/chatSiteChangeHelper";
+import { io } from "../../server";
 import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
 import {
@@ -473,6 +478,11 @@ async function deleteSite(req: Request, res: Response) {
         });
 
         site.isDeleted = 1;
+        await handleUserLifecycleStopForChat({
+            userId: siteId.toString(),
+            stopReason: ChatStopReason.USER_DELETED,
+            io,
+        });
         await emitForceLogout(siteId.toString(), "Your account has been deactivated");
         await invalidateAllUserTokens(siteId.toString());
 
@@ -565,6 +575,11 @@ async function updateSiteStatus(req: Request, res: Response) {
             //     return throwError("site.Cannot_deactivate_site_with_active_shifts", StatusCodes.BAD_REQUEST);
             // }
 
+            await handleUserLifecycleStopForChat({
+                userId: siteId,
+                stopReason: ChatStopReason.USER_DEACTIVATED,
+                io,
+            });
             // Invalidate tokens and emit logout
             await emitForceLogout(siteId, "Your account has been deactivated");
             await invalidateAllUserTokens(siteId);
@@ -574,6 +589,10 @@ async function updateSiteStatus(req: Request, res: Response) {
 
         site.isActive = newStatus;
         await site.save();
+
+        if (newStatus === 1) {
+            await handleUserReactivatedForChat({ userId: siteId, io });
+        }
 
         const message =
             newStatus === 1 ? "site.Site_activated_successfully" : "site.Site_deactivated_successfully";

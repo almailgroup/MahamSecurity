@@ -10,7 +10,13 @@ import {
 } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
-import { UserType, NotificationType, SettingType } from "../../utils/enum";
+import { UserType, NotificationType, SettingType, ChatStopReason } from "../../utils/enum";
+import {
+  handleGuardSiteChangeForChat,
+  handleUserLifecycleStopForChat,
+  handleUserReactivatedForChat,
+} from "../../utils/helper/chatSiteChangeHelper";
+import { io } from "../../server";
 import { createAssignmentFromPolicy, hasPendingLeaves } from "../../services/guardLeavePolicyService";
 import { assertGuardHasNoPendingRequests } from "../../services/guardDeleteValidationService";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
@@ -1390,6 +1396,21 @@ async function updateGuard(req: Request, res: Response) {
 
     await session.commitTransaction();
 
+    if (siteManagementId !== undefined) {
+      const previousSiteId = existingGuardProfile?.siteManagementId
+        ? String(existingGuardProfile.siteManagementId)
+        : null;
+      const newSiteId = siteManagementId ? String(siteManagementId) : null;
+      if (previousSiteId !== newSiteId) {
+        await handleGuardSiteChangeForChat({
+          guardUserId: String(guardId),
+          previousSiteId,
+          newSiteId,
+          io,
+        });
+      }
+    }
+
     const mobileChanged = resolvedMobile !== (originalMobile || null);
     const emailChanged = resolvedEmail !== (originalEmail || null);
 
@@ -1456,7 +1477,11 @@ async function deleteGuard(req: Request, res: Response) {
 
     guard.isDeleted = 1;
 
-
+    await handleUserLifecycleStopForChat({
+      userId: String(guardId),
+      stopReason: ChatStopReason.USER_DELETED,
+      io,
+    });
     // Invalidate tokens and emit logout
     await emitForceLogout(guardId, "Your account has been deactivated");
     await invalidateAllUserTokens(guardId);
@@ -1510,6 +1535,11 @@ async function updateGaurdStatus(req: Request, res: Response) {
 
       await assertGuardHasNoPendingRequests(guardId, companyIdFromUser, "deactivate");
 
+      await handleUserLifecycleStopForChat({
+        userId: String(guardId),
+        stopReason: ChatStopReason.USER_DEACTIVATED,
+        io,
+      });
       // Invalidate tokens and emit logout
       await emitForceLogout(guardId, "Your account has been deactivated");
       await invalidateAllUserTokens(guardId);
@@ -1520,6 +1550,10 @@ async function updateGaurdStatus(req: Request, res: Response) {
     // Update status
     guard.isActive = newStatus;
     await guard.save();
+
+    if (newStatus === 1) {
+      await handleUserReactivatedForChat({ userId: String(guardId), io });
+    }
 
     // Update daily attendance records for the guard
     await updateDailyAttendanceForGuardStatus(

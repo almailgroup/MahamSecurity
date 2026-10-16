@@ -16,12 +16,17 @@ import {
 } from "../../utils/handler/responseHandler";
 import { User } from "../../models/userModel";
 import { UserPayload } from "../../utils/interface/user";
-import { RolePermissionType, UserType } from "../../utils/enum";
+import { ChatStopReason, RolePermissionType, UserType } from "../../utils/enum";
 import bcrypt from "bcrypt";
 import mongoose from "mongoose";
 import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
 import { emitForceLogout, emitRoleUpdated } from "../../utils/helper/socketHelper";
 import { propagateRoleTemplateToAllCompanies } from "../../utils/helper/roleHelper";
+import {
+  handleUserLifecycleStopForChat,
+  handleUserReactivatedForChat,
+} from "../../utils/helper/chatSiteChangeHelper";
+import { io } from "../../server";
 
 export async function getUserId(req: Request) {
   const { userType } = req.user as UserPayload;
@@ -561,6 +566,11 @@ export const deleteSubAdmin = async (req: Request, res: Response) => {
     // Perform soft delete
     user.isDeleted = 1;
 
+    await handleUserLifecycleStopForChat({
+      userId: id.toString(),
+      stopReason: ChatStopReason.USER_DELETED,
+      io,
+    });
     // Invalidate tokens and emit logout
     await emitForceLogout(id.toString(), "Your account has been deactivated");
     await invalidateAllUserTokens(id.toString());
@@ -616,9 +626,16 @@ export const updateSubAdminStatus = async (req: Request, res: Response) => {
     user.isActive = newStatus;
     await user.save();
     if (newStatus === 2) {
+      await handleUserLifecycleStopForChat({
+        userId: id,
+        stopReason: ChatStopReason.USER_DEACTIVATED,
+        io,
+      });
       // Invalidate tokens and emit logout
       await emitForceLogout(id, "Your account has been deactivated");
       await invalidateAllUserTokens(id);
+    } else if (newStatus === 1) {
+      await handleUserReactivatedForChat({ userId: id, io });
     }
     // Log the activity
     // await adminActivity(

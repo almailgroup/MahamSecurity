@@ -491,6 +491,7 @@
     "checkInTime_required": "وقت تسجيل الدخول مطلوب",
     "checkout_after_checkin": "وقت تسجيل الخروج لازم يكون بعد تسجيل الدخول",
     "message_required": "الرسالة مطلوبة",
+    "msg_too_long": "لا يمكن أن تتجاوز الرسالة 2000 حرف.",
     "message_too_short": "الرسالة لازم تكون حرفين على الأقل",
     "rejectionReason_required": "سبب الرفض مطلوب",
     "rejectionReason_invalid": "سبب الرفض لازم يكون نص",
@@ -2036,7 +2037,9 @@
     "grace_source_site": "موقع",
     "grace_source_site_named": "{{name}} (موقع)",
     "grace_source_company": "الافتراضي للشركة",
-    "grace_source_default": "الافتراضي للنظام"
+    "grace_source_default": "الافتراضي للنظام",
+    "chatMessageEditWindowMinutes_min": "يجب أن تكون نافذة تعديل رسالة الدردشة دقيقة واحدة على الأقل.",
+    "chatMessageEditWindowMinutes_max": "لا يمكن أن تتجاوز نافذة تعديل رسالة الدردشة 10080 دقيقة (7 أيام)."
   },
   "guard_group": {
     "created": "تم إنشاء مجموعة الحراس بنجاح.",
@@ -2468,5 +2471,20 @@
     "from_guard_mismatch": "الأصل ليس لدى الموظف المحدد حالياً.",
     "guards_different_site": "يجب أن ينتمي كلا الموظفين إلى نفس الموقع.",
     "line_ids_invalid": "واحد أو أكثر من بنود التعيين غير صالح."
+  },
+  "chat": {
+    "not_allowed": "غير مسموح لك بالدردشة مع هذا المستخدم.",
+    "conversation_not_found": "المحادثة غير موجودة.",
+    "conversation_stopped": "هذه المحادثة لم تعد متاحة للمراسلة.",
+    "message_required": "نص الرسالة أو الوسائط مطلوب.",
+    "msg_too_long": "لا يمكن أن تتجاوز الرسالة 2000 حرف.",
+    "invalid_msg_type": "نوع الرسالة غير صالح.",
+    "message_not_found": "الرسالة غير موجودة.",
+    "edit_window_expired": "انتهت مهلة تعديل هذه الرسالة.",
+    "edit_text_only": "يمكن تعديل الرسائل النصية فقط.",
+    "common_id_required": "معرّف المحادثة مطلوب.",
+    "peer_required": "يرجى اختيار مستخدم للدردشة معه.",
+    "invalid_payload": "بيانات الدردشة غير صالحة.",
+    "error": "حدث خطأ في الدردشة."
   }
 }
