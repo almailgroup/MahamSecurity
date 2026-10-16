@@ -317,7 +317,7 @@
     "select_leave_policy": "விடுப்புக் கொள்கையைத் தேர்ந்தெடு",
     "search_leave_policy": "விடுப்புக் கொள்கையைத் தேடு...",
     "leave_policy_required": "விடுப்புக் கொள்கை தேவை",
-    "prerequisites_missing_title": "பணியாளரை இன்னும் சேர்க்க முடியாது",
+    "prerequisites_missing_title": "நீங்கள் இன்னும் ஒரு பணியாளரைச் சேர்க்க முடியாது.",
     "prerequisites_missing_employee_type": "குறைந்தது ஒரு பணியாளர் வகையாவது முதலில் உருவாக்கப்பட வேண்டும்.",
     "prerequisites_missing_site": "குறைந்தது ஒரு தளமாவது முதலில் உருவாக்கப்பட வேண்டும்.",
     "prerequisites_missing_leave_policy": "குறைந்தது ஒரு விடுப்புக் கொள்கையாவது முதலில் உருவாக்கப்பட வேண்டும்.",

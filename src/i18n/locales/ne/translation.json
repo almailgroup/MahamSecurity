@@ -317,7 +317,7 @@
     "select_leave_policy": "बिदा नीति छान्नुहोस्",
     "search_leave_policy": "बिदा नीति खोज्नुहोस्...",
     "leave_policy_required": "बिदा नीति आवश्यक छ",
-    "prerequisites_missing_title": "कर्मचारी अझै थप्न सकिँदैन",
+    "prerequisites_missing_title": "तपाईं अहिले कर्मचारी थप्न सक्नुहुन्न।",
     "prerequisites_missing_employee_type": "कम्तिमा एउटा कर्मचारी प्रकार पहिले बनाउनुपर्छ।",
     "prerequisites_missing_site": "कम्तिमा एउटा साइट पहिले बनाउनुपर्छ।",
     "prerequisites_missing_leave_policy": "कम्तिमा एउटा बिदा नीति पहिले बनाउनुपर्छ।",

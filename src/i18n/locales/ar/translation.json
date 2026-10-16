@@ -309,7 +309,7 @@
     "select_leave_policy": "اختر سياسة الإجازة",
     "search_leave_policy": "ابحث عن سياسة الإجازة...",
     "leave_policy_required": "سياسة الإجازة مطلوبة",
-    "prerequisites_missing_title": "لا يمكن إضافة موظف بعد",
+    "prerequisites_missing_title": "لا يمكنك إضافة موظف بعد.",
     "prerequisites_missing_employee_type": "يجب إنشاء نوع موظف واحد على الأقل أولاً.",
     "prerequisites_missing_site": "يجب إنشاء موقع واحد على الأقل أولاً.",
     "prerequisites_missing_leave_policy": "يجب إنشاء سياسة إجازة واحدة على الأقل أولاً.",

@@ -317,7 +317,7 @@
     "select_leave_policy": "Select Leave Policy",
     "search_leave_policy": "Search leave policy...",
     "leave_policy_required": "Leave policy is required",
-    "prerequisites_missing_title": "Cannot add employee yet",
+    "prerequisites_missing_title": "You cannot add an employee yet.",
     "prerequisites_missing_employee_type": "At least one Employee Type must be created first.",
     "prerequisites_missing_site": "At least one Site must be created first.",
     "prerequisites_missing_leave_policy": "At least one Leave Policy must be created first.",
