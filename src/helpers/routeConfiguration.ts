@@ -490,6 +490,19 @@ export const routeArray = [
       userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
+      routeName: "/inbox",
+      permissionName: [],
+      userType: [
+         UserType.ADMIN,
+         UserType.SUB_ADMIN,
+         UserType.COMPANY,
+         UserType.COMPANY_ROLE,
+         UserType.GUARD,
+         UserType.SITE_MANAGEMENT,
+         UserType.SITE_SUPERVISOR,
+      ],
+   },
+   {
       routeName: "/sos",
       permissionName: [{ admin: ["admin_sos_list"] }, { company: ["sos_list"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT],
