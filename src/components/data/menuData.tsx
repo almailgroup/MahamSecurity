@@ -1996,6 +1996,7 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("/complain") &&
                 !pathname.includes("/complain/details"),
               icon: <SchedulingIcon className="size-5" />,
+              badgeCount: pendingComplaintsMenuCount,
               submenus: [
                 {
                   href: `/${lng}/${webUser}/complain/site`,
@@ -2004,16 +2005,19 @@ export function useMenuList(pathname: string): Group[] {
                     pathname.includes("/complain/site") &&
                     !pathname.includes("/complain/site-supervisor") &&
                     !pathname.includes("/complain/site-management"),
+                  badgeCount: pendingSiteManagementComplaints,
                 },
                 {
                   href: `/${lng}/${webUser}/complain/site-supervisor`,
                   label: t("site.site_supervisor") || "Site Supervisor",
                   active: pathname.includes("/complain/site-supervisor"),
+                  badgeCount: pendingSiteSupervisorComplaints,
                 },
                 {
                   href: `/${lng}/${webUser}/complain/guard`,
                   label: t("guard_module.guard") || t("complain.guard_complain"),
                   active: pathname.includes("/complain/guard"),
+                  badgeCount: pendingEmployeeComplaints,
                 },
               ],
             },
@@ -2198,6 +2202,7 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("/complain") &&
                 !pathname.includes("/complain/details"),
               icon: <SchedulingIcon className="size-5" />,
+              badgeCount: pendingComplaintsMenuCount,
               submenus: [],
             },
           ],
