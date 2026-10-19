@@ -3,6 +3,11 @@
 import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
 import { ExportFormat } from "@/actions/clientCommon";
+import {
+  SelfieReminderReviewAction,
+  SelfieReminderReviewDecision,
+  SelfieReminderTargetType,
+} from "@/helpers/selfieReminderTypes";
 
 export interface DataResponse {
   data?: any;
@@ -20,13 +25,47 @@ export interface MissedSelfieListParams {
   search?: string;
   fromDate?: string;
   toDate?: string;
+  listType?: "sent" | "review" | "missed" | "resolved" | "all";
 }
 
-export async function sendSelfieReminderApi(guardId: string) {
+export async function getCheckedInGuardsForSelfieReminderApi() {
   try {
-    const response = await createAxiosPrivate().post(ADMIN_API_URL.sendSelfieReminder, {
-      guardId,
-    });
+    const response = await createAxiosPrivate().get(
+      ADMIN_API_URL.selfieReminderCheckedInGuards
+    );
+    return response.data as DataResponse;
+  } catch (error: any) {
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
+  }
+}
+
+export async function sendSelfieReminderApi(
+  payload: { guardId: string } | {
+    targetType: SelfieReminderTargetType;
+    targetId?: string;
+    siteIds?: string[];
+    guardIds?: string[];
+    groupIds?: string[];
+  }
+) {
+  try {
+    const body =
+      "guardId" in payload
+        ? { guardId: payload.guardId }
+        : {
+            targetType: payload.targetType,
+            targetId: payload.targetId,
+            siteIds: payload.siteIds,
+            guardIds: payload.guardIds,
+            groupIds: payload.groupIds,
+          };
+    const response = await createAxiosPrivate().post(ADMIN_API_URL.sendSelfieReminder, body);
     return response.data as DataResponse;
   } catch (error: any) {
     return JSON.parse(
@@ -72,5 +111,49 @@ export async function exportMissedSelfieRemindersApi(
       status: 2,
       errorCode: error?.response?.status,
     };
+  }
+}
+
+export async function reviewSelfieReminderApi(
+  reminderId: string,
+  payload: {
+    decision: SelfieReminderReviewDecision;
+    reviewAction?: SelfieReminderReviewAction | null;
+    reviewNotes?: string;
+    penaltyOptionId?: string;
+    penaltyAmount?: number;
+  }
+) {
+  try {
+    const response = await createAxiosPrivate().post(
+      `${ADMIN_API_URL.reviewSelfieReminder}/${reminderId}/review`,
+      payload
+    );
+    return response.data as DataResponse;
+  } catch (error: any) {
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
+  }
+}
+
+export async function getSelfieReminderActionHistoryApi(reminderId: string) {
+  try {
+    const response = await createAxiosPrivate().get(
+      `${ADMIN_API_URL.reviewSelfieReminder}/${reminderId}/action-history`
+    );
+    return response.data as DataResponse;
+  } catch (error: any) {
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
   }
 }

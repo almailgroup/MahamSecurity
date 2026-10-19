@@ -33,17 +33,6 @@ const DialogContent = React.forwardRef<
    React.ElementRef<typeof DialogPrimitive.Content>,
    React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { closeIconClassName?: any; closeButton?: any }
 >(({ className, children, closeIconClassName, closeButton, onPointerDownOutside, onInteractOutside, ...props }, ref) => {
-   const isPortaledSelectInteraction = (event: { target: EventTarget | null }) => {
-      const target = event.target as HTMLElement | null;
-      if (!target?.closest) return false;
-      return Boolean(
-         target.closest("[data-radix-select-content]") ||
-            target.closest("[data-radix-popper-content-wrapper]") ||
-            target.closest("[data-multi-select-content]") ||
-            target.closest("[role='listbox']")
-      );
-   };
-
    return (
    <DialogPortal>
       <DialogOverlay />
@@ -54,16 +43,15 @@ const DialogContent = React.forwardRef<
             className
          )}
           onPointerDownOutside={(event) => {
-            // Allow Radix Select (portaled) item clicks inside dialogs.
-            if (!isPortaledSelectInteraction(event)) {
-               event.preventDefault();
-            }
+            // Always prevent dialog dismiss on outside pointer events.
+            // Portaled Select menus render outside Dialog content; skipping
+            // preventDefault here closes the dialog and blocks option selection.
+            event.preventDefault();
             onPointerDownOutside?.(event);
          }}
          onInteractOutside={(event) => {
-            if (!isPortaledSelectInteraction(event)) {
-               event.preventDefault();
-            }
+            // Same as pointerDownOutside — keep dialog open (incl. Select menus).
+            event.preventDefault();
             onInteractOutside?.(event);
          }}
          {...props}

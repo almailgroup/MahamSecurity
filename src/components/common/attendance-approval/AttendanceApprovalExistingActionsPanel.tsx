@@ -152,7 +152,7 @@ export default function AttendanceApprovalExistingActionsPanel({
                                 <Badge
                                     variant={getAttendanceApprovalTypeBadgeVariant(item.type)}
                                     size="sm"
-                                    className="shrink-0 text-xs font-medium"
+                                    className="shrink-0 whitespace-nowrap text-xs font-medium"
                                 >
                                     {getAttendanceApprovalTypeLabel(t, item.type)}
                                 </Badge>
@@ -208,7 +208,7 @@ export default function AttendanceApprovalExistingActionsPanel({
                             <th className="w-[4rem] px-3 py-2 text-left font-medium">
                                 {t("general_module.id")}
                             </th>
-                            <th className="min-w-[8rem] px-3 py-2 text-left font-medium">
+                            <th className="min-w-[9.5rem] px-3 py-2 text-left font-medium whitespace-nowrap">
                                 {t("attendance.approval_type")}
                             </th>
                             <th className="min-w-[9rem] px-3 py-2 text-left font-medium whitespace-nowrap">
@@ -235,11 +235,11 @@ export default function AttendanceApprovalExistingActionsPanel({
                                     {item.requestNumber ??
                                         (Number(item.requestLabel.match(/\d+/)?.[0]) || 1)}
                                 </td>
-                                <td className="px-3 py-2 align-top break-words">
+                                <td className="px-3 py-2 align-top whitespace-nowrap">
                                     <Badge
                                         variant={getAttendanceApprovalTypeBadgeVariant(item.type)}
                                         size="sm"
-                                        className="shrink-0 text-xs font-medium"
+                                        className="inline-flex shrink-0 whitespace-nowrap text-xs font-medium"
                                     >
                                         {getAttendanceApprovalTypeLabel(t, item.type)}
                                     </Badge>

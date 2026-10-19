@@ -9,6 +9,8 @@ export interface SiteOverride {
     selfieReminderEnabled?: boolean | null;
     selfieReminderCount?: number | null;
     selfieActionTimeoutMinutes?: number | null;
+    selfieWarningUploadMinutes?: number | null;
+    selfieReminderResendCooldownMinutes?: number | null;
 }
 
 export interface SelfieReminderSettingData {
@@ -16,6 +18,8 @@ export interface SelfieReminderSettingData {
         selfieReminderEnabled: boolean;
         selfieReminderCount: number;
         selfieActionTimeoutMinutes: number;
+        selfieWarningUploadMinutes: number;
+        selfieReminderResendCooldownMinutes: number;
     };
     siteOverrides: SiteOverride[];
     sites: { _id: string; name: string }[];
@@ -25,6 +29,8 @@ export interface UpdateSelfieReminderPayload {
     selfieReminderEnabled: boolean;
     selfieReminderCount: number;
     selfieActionTimeoutMinutes: number;
+    selfieWarningUploadMinutes: number;
+    selfieReminderResendCooldownMinutes: number;
     siteOverrides: SiteOverride[];
 }
 

@@ -43,6 +43,8 @@ export interface ShiftActionConflictItem {
     companyApprovedAt?: string | null;
     scheduledTime?: string | null;
     actualTime?: string | null;
+    /** Unified history: attendance late CI/early CO vs missed selfie */
+    sourceModule?: "attendance" | "selfie";
 }
 
 export interface ShiftActionContextPayload {

@@ -38,6 +38,8 @@ export interface PenaltyListParams {
   siteSupervisorId?: string;
   fromDate?: string;
   toDate?: string;
+  /** `standard` (default) | `selfie` — scopes Penalties vs Selfie tabs */
+  source?: "standard" | "selfie";
 }
 
 export async function createPenaltyApi(payload: PenaltyPayload) {

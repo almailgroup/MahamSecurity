@@ -8,10 +8,17 @@ export function isCheckOutApprovalType(type?: number | null): boolean {
   return type === AttendanceApprovalType.EARLY_CHECK_OUT;
 }
 
+export function isMissedSelfieHistoryType(type?: number | null): boolean {
+  return type === AttendanceApprovalType.MISSED_SELFIE;
+}
+
 export function getAttendanceApprovalTypeLabel(
   t: (key: string) => string,
   type?: number | null
 ): string {
+  if (isMissedSelfieHistoryType(type)) {
+    return t("attendance.approval_type_missed_selfie");
+  }
   if (isCheckOutApprovalType(type)) {
     return t("attendance.approval_type_early_checkout");
   }
@@ -30,6 +37,9 @@ export function getAttendanceApprovalActualTimeLabel(
   t: (key: string) => string,
   type?: number | null
 ): string {
+  if (isMissedSelfieHistoryType(type)) {
+    return t("selfie_reminder.missed_selfie_deadline");
+  }
   if (isCheckOutApprovalType(type)) {
     return t("attendance.check_out_time");
   }

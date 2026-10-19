@@ -84,6 +84,8 @@ export type ManualEntryShiftContextPayload = {
     displayableExistingActions?: ManualEntryShiftRequestAction[];
     requestActionHistory?: ManualEntryHistoryItem[];
     shiftActionHistoryByRequest?: ManualEntryHistoryGroup[];
+    /** Same-day late CI / early CO + missed selfie actions (Existing Actions Found). */
+    attendanceShiftContext?: import("@/actions/attendanceApprovalAction").ShiftActionContextPayload | null;
 };
 
 export type ManualEntryHistoryItem = {

@@ -62,11 +62,14 @@ export enum NotificationType {
     PEER_VERIFICATION_ASSIGNED = 55,
     PEER_VERIFICATION_VERIFIED = 56,
     PEER_VERIFICATION_FAILED = 57,
+    SELFIE_REMINDER_WARNING = 58,
 }
 
 export enum AttendanceApprovalType {
     LATE_CHECK_IN = 1,
     EARLY_CHECK_OUT = 2,
+    /** Display-only for unified shift history (not stored on approvals). */
+    MISSED_SELFIE = 3,
 }
 
 export enum AttendanceApprovalStatus {

@@ -186,8 +186,10 @@ const ADMIN_API_URL = {
 
    // selfie reminders
    sendSelfieReminder: path(BASE_URL, "/selfie-reminders/send"),
+   selfieReminderCheckedInGuards: path(BASE_URL, "/selfie-reminders/checked-in-guards"),
    missedSelfieReminders: path(BASE_URL, "/selfie-reminders/missed"),
    exportMissedSelfieReminders: path(BASE_URL, "/selfie-reminders/missed/export"),
+   reviewSelfieReminder: path(BASE_URL, "/selfie-reminders"),
 
    peerVerifications: path(BASE_URL, "/peer-verifications"),
    peerVerificationSites: path(BASE_URL, "/peer-verifications/sites"),

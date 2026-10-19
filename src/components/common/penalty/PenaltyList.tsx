@@ -116,9 +116,23 @@ const PenaltyList = ({ t, lng }: Props) => {
             [adminData?._id, canViewAttendance, showCompanyReviewPendingCounts]
         ),
         async () => {
-            const [penaltiesRes, attendanceRes, manualRes] = await Promise.all([
+            const [penaltiesRes, selfiePenaltiesRes, attendanceRes, manualRes] =
+                await Promise.all([
                 showCompanyReviewPendingCounts
-                    ? getPenaltiesApi({ page: 1, limit: 1, status: "PENDING" })
+                    ? getPenaltiesApi({
+                          page: 1,
+                          limit: 1,
+                          status: "PENDING",
+                          source: "standard",
+                      })
+                    : Promise.resolve(null),
+                showCompanyReviewPendingCounts
+                    ? getPenaltiesApi({
+                          page: 1,
+                          limit: 1,
+                          status: "PENDING",
+                          source: "selfie",
+                      })
                     : Promise.resolve(null),
                 canViewAttendance
                     ? attendanceApprovalList({
@@ -143,6 +157,10 @@ const PenaltyList = ({ t, lng }: Props) => {
                     !penaltiesRes || penaltiesRes?.status === 2
                         ? 0
                         : Number(penaltiesRes?.meta?.total ?? 0),
+                selfie:
+                    !selfiePenaltiesRes || selfiePenaltiesRes?.status === 2
+                        ? 0
+                        : Number(selfiePenaltiesRes?.meta?.total ?? 0),
                 attendance:
                     !attendanceRes || attendanceRes?.status === 2
                         ? 0
@@ -160,6 +178,7 @@ const PenaltyList = ({ t, lng }: Props) => {
     );
 
     const pendingPenalties = Number(tabPendingCounts?.penalties ?? 0);
+    const pendingSelfiePenalties = Number(tabPendingCounts?.selfie ?? 0);
     const pendingAttendanceApprovals = Number(tabPendingCounts?.attendance ?? 0);
     const pendingManualEntries = Number(tabPendingCounts?.manual ?? 0);
 
@@ -236,10 +255,14 @@ const PenaltyList = ({ t, lng }: Props) => {
     );
     
     // Tab 1 Query
+    const penaltyListSource: "standard" | "selfie" =
+        activeTab === "selfie" ? "selfie" : "standard";
+
     const { data: listData, isFetching, refetch } = useQuery(
         useMemo(
             () => [
                 "penaltiesList",
+                penaltyListSource,
                 currentPage,
                 limit,
                 searchText,
@@ -249,7 +272,17 @@ const PenaltyList = ({ t, lng }: Props) => {
                 startDate,
                 endDate,
             ],
-            [currentPage, limit, searchText, statusFilter, siteId, siteSupervisorId, startDate, endDate]
+            [
+                penaltyListSource,
+                currentPage,
+                limit,
+                searchText,
+                statusFilter,
+                siteId,
+                siteSupervisorId,
+                startDate,
+                endDate,
+            ]
         ),
         async () => {
             const formattedFromDate = startDate
@@ -268,9 +301,14 @@ const PenaltyList = ({ t, lng }: Props) => {
                 siteSupervisorId: siteSupervisorId || undefined,
                 fromDate: formattedFromDate,
                 toDate: formattedToDate,
+                source: penaltyListSource,
             });
         },
-        { keepPreviousData: true, refetchOnWindowFocus: false }
+        {
+            keepPreviousData: true,
+            refetchOnWindowFocus: false,
+            enabled: activeTab === "standard" || activeTab === "selfie",
+        }
     );
 
 
@@ -384,6 +422,7 @@ const PenaltyList = ({ t, lng }: Props) => {
                     toDate: endDate
                         ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD")
                         : undefined,
+                    source: penaltyListSource,
                 },
                 exportType
             );
@@ -649,17 +688,28 @@ const PenaltyList = ({ t, lng }: Props) => {
 
     return (
         <div className="space-y-6">
-            <Tabs value={activeTab} onValueChange={(val) => { setActiveTab(val); }} className="space-y-6">
+            <Tabs
+                value={activeTab}
+                onValueChange={(val) => {
+                    setActiveTab(val);
+                    setCurrentPage(1);
+                }}
+                className="space-y-6"
+            >
                 <TabsList
                     className={`grid w-full ${
                         canViewAttendance
-                            ? "grid-cols-2 sm:grid-cols-4 max-w-[880px]"
-                            : "grid-cols-2 max-w-[420px]"
+                            ? "grid-cols-2 sm:grid-cols-5 max-w-[1100px]"
+                            : "grid-cols-3 max-w-[620px]"
                     }`}
                 >
                     <TabsTrigger value="standard" className="gap-0">
                         {t("penalty.penalties") || "Penalties"}
                         <TabPendingBadge count={pendingPenalties} />
+                    </TabsTrigger>
+                    <TabsTrigger value="selfie" className="gap-0">
+                        {t("penalty.selfie_penalties") || "Selfie"}
+                        <TabPendingBadge count={pendingSelfiePenalties} />
                     </TabsTrigger>
                     <TabsTrigger value="task" className="gap-0">
                         {t("penalty.task_penalties") || "Task Penalties"}
@@ -678,7 +728,8 @@ const PenaltyList = ({ t, lng }: Props) => {
                     )}
                 </TabsList>
 
-                <TabsContent value="standard" className="mt-0">
+                {(activeTab === "standard" || activeTab === "selfie") && (
+                    <div className="mt-0">
                     <DataTable
                         columns={columns}
                         data={listData?.data || []}
@@ -723,8 +774,10 @@ const PenaltyList = ({ t, lng }: Props) => {
                                         </Button>
                                     </>
                                 )}
-                                {(userType === UserType.COMPANY ||
-                                    (userType === UserType.COMPANY_ROLE && permissions.includes("penalty_add"))) && (
+                                {activeTab === "standard" &&
+                                    (userType === UserType.COMPANY ||
+                                        (userType === UserType.COMPANY_ROLE &&
+                                            permissions.includes("penalty_add"))) && (
                                     <Button
                                         onClick={() => setIsIssueModalOpen(true)}
                                         className="flex items-center gap-1.5"
@@ -861,7 +914,8 @@ const PenaltyList = ({ t, lng }: Props) => {
                             </>
                         }
                     />
-                </TabsContent>
+                    </div>
+                )}
 
                 <TabsContent value="task" className="mt-0">
                     <TaskPenaltyList t={t} lng={lng} />

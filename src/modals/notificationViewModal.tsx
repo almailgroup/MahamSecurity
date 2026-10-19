@@ -1,6 +1,6 @@
 "use client";
 import moment from "moment";
-import { FC } from "react";
+import { FC, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -51,7 +51,6 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
    const notificationType = resolveNotificationTypes(notificationData);
    const statusCode = notificationData?.taskStatus || notificationData?.scheduledTask?.status;
    const statusText = taskStatusMap[statusCode] || "Updated";
-
    const ComplainStatusMap: Record<number, string> = {
       1: t("complaint_status.in_progress"),
       2: t("complaint_status.resolved"),
@@ -541,6 +540,18 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
       </>
    );
 
+   const renderSelfieReminderContent = () => (
+      <>
+         {renderGenericNotificationContent()}
+         {adminData?.userType === UserType.GUARD ? (
+            <p className="text-sm text-muted-foreground pt-2">
+               {t("selfie_reminder.warning_upload_with_reason") ||
+                  t("selfie_reminder.warning_message")}
+            </p>
+         ) : null}
+      </>
+   );
+
    const renderIncidentReportContent = () => {
       const report = getIncidentReportData() || {};
       const title = report.title || report.subject || "-";
@@ -646,6 +657,8 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             return t("notification.support_ticket_reminder_details");
          case NotificationType.SELFIE_REMINDER:
             return t("notification.selfie_reminder_details");
+         case NotificationType.SELFIE_REMINDER_WARNING:
+            return t("notification.selfie_reminder_warning_details");
          case NotificationType.PEER_VERIFICATION_ASSIGNED:
          case NotificationType.PEER_VERIFICATION_VERIFIED:
          case NotificationType.PEER_VERIFICATION_FAILED:
@@ -724,6 +737,8 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
          case NotificationType.SUPPORT_TICKET_CLOSED:
             return renderSupportTicketClosedContent();
          case NotificationType.SELFIE_REMINDER:
+         case NotificationType.SELFIE_REMINDER_WARNING:
+            return renderSelfieReminderContent();
          case NotificationType.PEER_VERIFICATION_ASSIGNED:
          case NotificationType.PEER_VERIFICATION_VERIFIED:
          case NotificationType.PEER_VERIFICATION_FAILED:
@@ -755,6 +770,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
    useHeadlessDialogEscapeClose(open, close);
 
    return (
+   <>
       <Dialog
          open={open}
          onOpenChange={v => {
@@ -780,6 +796,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             </div>
          </DialogContent>
       </Dialog>
+   </>
    );
 };
 

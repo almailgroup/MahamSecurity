@@ -49,7 +49,12 @@ const isValidActionTimeout = (value: unknown): boolean => {
 type FieldErrors = {
     companyCount?: string;
     companyTimeout?: string;
-    sites: Record<string, { count?: string; timeout?: string }>;
+    companyWarning?: string;
+    companyCooldown?: string;
+    sites: Record<
+        string,
+        { count?: string; timeout?: string; warning?: string; cooldown?: string }
+    >;
 };
 
 const SelfieReminderSettings = ({
@@ -65,6 +70,8 @@ const SelfieReminderSettings = ({
     const [enabled, setEnabled] = useState(false);
     const [count, setCount] = useState(0);
     const [timeout, setTimeout] = useState(15);
+    const [warningUpload, setWarningUpload] = useState(15);
+    const [resendCooldown, setResendCooldown] = useState(30);
     const [siteOverrides, setSiteOverrides] = useState<SiteOverride[]>([]);
     const [btnLoading, setBtnLoading] = useState(false);
     const [isDirty, setIsDirty] = useState(false);
@@ -76,6 +83,12 @@ const SelfieReminderSettings = ({
     const timeoutRequiredMsg =
         t("selfie_reminder_setting.timeout_required_when_enabled") ||
         "Action timeout is required (minimum 3 minutes).";
+    const warningRequiredMsg =
+        t("selfie_reminder_setting.warning_upload_required_when_enabled") ||
+        "Warning upload time is required (minimum 3 minutes).";
+    const cooldownRequiredMsg =
+        t("selfie_reminder_setting.resend_cooldown_required_when_enabled") ||
+        "Resend wait time is required (minimum 1 minute).";
 
     const { data, isFetching } = useQuery(
         useMemo(() => ["selfieReminderSettings"], []),
@@ -94,6 +107,10 @@ const SelfieReminderSettings = ({
                     setEnabled(result.companyDefaults.selfieReminderEnabled);
                     setCount(result.companyDefaults.selfieReminderCount);
                     setTimeout(result.companyDefaults.selfieActionTimeoutMinutes);
+                    setWarningUpload(result.companyDefaults.selfieWarningUploadMinutes ?? 15);
+                    setResendCooldown(
+                        result.companyDefaults.selfieReminderResendCooldownMinutes ?? 30
+                    );
                     setSiteOverrides(result.siteOverrides || []);
                     setIsDirty(false);
                 }
@@ -154,12 +171,21 @@ const SelfieReminderSettings = ({
                 nextErrors.companyTimeout = timeoutRequiredMsg;
                 hasError = true;
             }
+            if (!isValidActionTimeout(warningUpload)) {
+                nextErrors.companyWarning = warningRequiredMsg;
+                hasError = true;
+            }
+            const cooldownN = Number(resendCooldown);
+            if (!Number.isInteger(cooldownN) || cooldownN < 1 || cooldownN > 1440) {
+                nextErrors.companyCooldown = cooldownRequiredMsg;
+                hasError = true;
+            }
         }
 
         for (const override of siteOverrides) {
             if (!override.selfieReminderEnabled) continue;
 
-            const siteErr: { count?: string; timeout?: string } = {};
+            const siteErr: { count?: string; timeout?: string; warning?: string; cooldown?: string } = {};
             if (!isValidReminderCount(override.selfieReminderCount)) {
                 siteErr.count = countRequiredMsg;
                 hasError = true;
@@ -168,7 +194,16 @@ const SelfieReminderSettings = ({
                 siteErr.timeout = timeoutRequiredMsg;
                 hasError = true;
             }
-            if (siteErr.count || siteErr.timeout) {
+            if (!isValidActionTimeout(override.selfieWarningUploadMinutes)) {
+                siteErr.warning = warningRequiredMsg;
+                hasError = true;
+            }
+            const siteCooldown = Number(override.selfieReminderResendCooldownMinutes);
+            if (!Number.isInteger(siteCooldown) || siteCooldown < 1 || siteCooldown > 1440) {
+                siteErr.cooldown = cooldownRequiredMsg;
+                hasError = true;
+            }
+            if (siteErr.count || siteErr.timeout || siteErr.warning || siteErr.cooldown) {
                 nextErrors.sites[override.siteId] = siteErr;
             }
         }
@@ -188,11 +223,23 @@ const SelfieReminderSettings = ({
             : Number(timeout) > 0
               ? Number(timeout)
               : 15;
+        const payloadWarning = enabled
+            ? Number(warningUpload)
+            : Number(warningUpload) > 0
+              ? Number(warningUpload)
+              : 15;
+        const payloadCooldown = enabled
+            ? Number(resendCooldown)
+            : Number(resendCooldown) > 0
+              ? Number(resendCooldown)
+              : 30;
 
         await saveMutation({
             selfieReminderEnabled: enabled,
             selfieReminderCount: payloadCount,
             selfieActionTimeoutMinutes: payloadTimeout,
+            selfieWarningUploadMinutes: payloadWarning,
+            selfieReminderResendCooldownMinutes: payloadCooldown,
             siteOverrides: siteOverrides.map((o) => {
                 const siteEnabled = o.selfieReminderEnabled === true;
                 return {
@@ -206,6 +253,16 @@ const SelfieReminderSettings = ({
                         : Number(o.selfieActionTimeoutMinutes) > 0
                           ? o.selfieActionTimeoutMinutes
                           : 15,
+                    selfieWarningUploadMinutes: siteEnabled
+                        ? o.selfieWarningUploadMinutes
+                        : Number(o.selfieWarningUploadMinutes) > 0
+                          ? o.selfieWarningUploadMinutes
+                          : 15,
+                    selfieReminderResendCooldownMinutes: siteEnabled
+                        ? o.selfieReminderResendCooldownMinutes
+                        : Number(o.selfieReminderResendCooldownMinutes) > 0
+                          ? o.selfieReminderResendCooldownMinutes
+                          : 30,
                 };
             }),
         });
@@ -213,12 +270,15 @@ const SelfieReminderSettings = ({
 
     const markDirty = () => setIsDirty(true);
 
-    const clearSiteFieldError = (siteId: string, field: "count" | "timeout") => {
+    const clearSiteFieldError = (
+        siteId: string,
+        field: "count" | "timeout" | "warning" | "cooldown"
+    ) => {
         setFieldErrors((prev) => {
             const site = { ...(prev.sites[siteId] || {}) };
             delete site[field];
             const sites = { ...prev.sites };
-            if (!site.count && !site.timeout) delete sites[siteId];
+            if (!site.count && !site.timeout && !site.warning && !site.cooldown) delete sites[siteId];
             else sites[siteId] = site;
             return { ...prev, sites };
         });
@@ -235,6 +295,8 @@ const SelfieReminderSettings = ({
                 selfieReminderEnabled: enabled,
                 selfieReminderCount: count,
                 selfieActionTimeoutMinutes: timeout,
+                selfieWarningUploadMinutes: warningUpload,
+                selfieReminderResendCooldownMinutes: resendCooldown,
             },
         ]);
         markDirty();
@@ -322,6 +384,8 @@ const SelfieReminderSettings = ({
                                                         ...prev,
                                                         companyCount: undefined,
                                                         companyTimeout: undefined,
+                                                        companyWarning: undefined,
+                                                        companyCooldown: undefined,
                                                     }));
                                                 }
                                                 markDirty();
@@ -392,6 +456,70 @@ const SelfieReminderSettings = ({
                                             ) : (
                                                 <p className="text-xs text-gray-500 mt-1">
                                                     {t("selfie_reminder_setting.timeout_note")}
+                                                </p>
+                                            )}
+                                        </div>
+                                        <div>
+                                            <label className="block text-md font-medium mb-2">
+                                                {t("selfie_reminder_setting.warning_upload")}
+                                            </label>
+                                            <Input
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={3}
+                                                placeholder={t("selfie_reminder_setting.enter_warning_upload")}
+                                                value={warningUpload || ""}
+                                                onChange={(e) => {
+                                                    const val = e.target.value;
+                                                    if (/^\d*$/.test(val)) {
+                                                        setWarningUpload(val === "" ? 0 : parseInt(val, 10));
+                                                        setFieldErrors((prev) => ({
+                                                            ...prev,
+                                                            companyWarning: undefined,
+                                                        }));
+                                                        markDirty();
+                                                    }
+                                                }}
+                                                disabled={!canUpdate}
+                                            />
+                                            {fieldErrors.companyWarning ? (
+                                                <p className="text-red-600 text-sm mt-1">{fieldErrors.companyWarning}</p>
+                                            ) : (
+                                                <p className="text-xs text-gray-500 mt-1">
+                                                    {t("selfie_reminder_setting.warning_upload_note")}
+                                                </p>
+                                            )}
+                                        </div>
+                                        <div>
+                                            <label className="block text-md font-medium mb-2">
+                                                {t("selfie_reminder_setting.resend_cooldown")}
+                                            </label>
+                                            <Input
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={4}
+                                                placeholder={t("selfie_reminder_setting.enter_resend_cooldown")}
+                                                value={resendCooldown || ""}
+                                                onChange={(e) => {
+                                                    const val = e.target.value;
+                                                    if (/^\d*$/.test(val)) {
+                                                        setResendCooldown(val === "" ? 0 : parseInt(val, 10));
+                                                        setFieldErrors((prev) => ({
+                                                            ...prev,
+                                                            companyCooldown: undefined,
+                                                        }));
+                                                        markDirty();
+                                                    }
+                                                }}
+                                                disabled={!canUpdate}
+                                            />
+                                            {fieldErrors.companyCooldown ? (
+                                                <p className="text-red-600 text-sm mt-1">{fieldErrors.companyCooldown}</p>
+                                            ) : (
+                                                <p className="text-xs text-gray-500 mt-1">
+                                                    {t("selfie_reminder_setting.resend_cooldown_note")}
                                                 </p>
                                             )}
                                         </div>
@@ -548,6 +676,66 @@ const SelfieReminderSettings = ({
                                                             {fieldErrors.sites[override.siteId]?.timeout && (
                                                                 <p className="text-red-600 text-sm mt-1">
                                                                     {fieldErrors.sites[override.siteId]?.timeout}
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                        <div>
+                                                            <label className="block text-sm font-medium mb-1">
+                                                                {t("selfie_reminder_setting.warning_upload")}
+                                                            </label>
+                                                            <Input
+                                                                type="text"
+                                                                inputMode="numeric"
+                                                                pattern="\d*"
+                                                                maxLength={3}
+                                                                placeholder={t("selfie_reminder_setting.enter_warning_upload")}
+                                                                value={override.selfieWarningUploadMinutes ?? ""}
+                                                                onChange={(e) => {
+                                                                    const val = e.target.value;
+                                                                    if (/^\d*$/.test(val)) {
+                                                                        updateSiteOverride(
+                                                                            override.siteId,
+                                                                            "selfieWarningUploadMinutes",
+                                                                            val === "" ? null : parseInt(val, 10)
+                                                                        );
+                                                                        clearSiteFieldError(override.siteId, "warning");
+                                                                    }
+                                                                }}
+                                                                disabled={!canUpdate}
+                                                            />
+                                                            {fieldErrors.sites[override.siteId]?.warning && (
+                                                                <p className="text-red-600 text-sm mt-1">
+                                                                    {fieldErrors.sites[override.siteId]?.warning}
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                        <div>
+                                                            <label className="block text-sm font-medium mb-1">
+                                                                {t("selfie_reminder_setting.resend_cooldown")}
+                                                            </label>
+                                                            <Input
+                                                                type="text"
+                                                                inputMode="numeric"
+                                                                pattern="\d*"
+                                                                maxLength={4}
+                                                                placeholder={t("selfie_reminder_setting.enter_resend_cooldown")}
+                                                                value={override.selfieReminderResendCooldownMinutes ?? ""}
+                                                                onChange={(e) => {
+                                                                    const val = e.target.value;
+                                                                    if (/^\d*$/.test(val)) {
+                                                                        updateSiteOverride(
+                                                                            override.siteId,
+                                                                            "selfieReminderResendCooldownMinutes",
+                                                                            val === "" ? null : parseInt(val, 10)
+                                                                        );
+                                                                        clearSiteFieldError(override.siteId, "cooldown");
+                                                                    }
+                                                                }}
+                                                                disabled={!canUpdate}
+                                                            />
+                                                            {fieldErrors.sites[override.siteId]?.cooldown && (
+                                                                <p className="text-red-600 text-sm mt-1">
+                                                                    {fieldErrors.sites[override.siteId]?.cooldown}
                                                                 </p>
                                                             )}
                                                         </div>

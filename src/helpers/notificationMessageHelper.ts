@@ -384,6 +384,14 @@ export function resolveNotificationDescription(
             return translateNotification("notification.selfieReminder", { sender: senderName }, lng);
         }
 
+        case NotificationType.SELFIE_REMINDER_WARNING: {
+            return translateNotification(
+                "notification.selfieReminderWarning",
+                { sender: senderName },
+                lng
+            );
+        }
+
         case NotificationType.COMPLAIN_REPLY: {
             return translateNotification(
                 "notification.complainReply",
