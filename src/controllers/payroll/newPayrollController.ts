@@ -36,6 +36,7 @@ import { Penalty } from "../../models/penaltyModel";
 import { Salary } from "../../models/salaryModel";
 import { ScheduledTask } from "../../models/scheduledTaskModel";
 import {
+  computeMonthlyNetPay,
   formatSalaryResponse,
   getMonthlyAttendanceSummaryData,
   updateSalaryRecord,
@@ -489,6 +490,7 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
           salaryReleasedBy: "$releasedBy",
           salaryStatus: "$status",
           bonus: { $ifNull: ["$bonus", 0] },
+          bonusNote: { $ifNull: ["$bonusNote", ""] },
           notes: { $ifNull: ["$notes", ""] },
         },
       },
@@ -757,6 +759,7 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
           salaryReleasedBy: "$salaryReleasedBy",
           salaryStatus: "$status",
           bonus: "$bonus",
+          bonusNote: { $ifNull: ["$bonusNote", ""] },
           notes: "$notes",
           isEligibleForSalary: {
             $cond: {
@@ -1011,7 +1014,13 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
                       salaryData: {
                         overtimeMinutes: "$overtimeMinutes",
                         bonus: "$bonus",
+                        bonusNote: { $ifNull: ["$bonusNote", ""] },
+                        presentDaysWage: { $ifNull: ["$presentDaysWage", 0] },
+                        overtimeAmount: { $ifNull: ["$overtimeAmount", 0] },
+                        leaveDeductions: { $ifNull: ["$leaveDeductions", 0] },
+                        absentDeductions: { $ifNull: ["$absentDeductions", 0] },
                         penaltyDeductions: "$penaltyDeductions",
+                        taxAmount: { $ifNull: ["$taxAmount", 0] },
                         isSalaryGiven: "$isSalaryGiven",
                         isEmailSent: "$isEmailSent",
                         bankDetails: "$bankDetails",
@@ -1462,7 +1471,7 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
     const { guards, month, year } = req.body;
     const results = [];
 
-    for (const { id: guardId, bonus = 0, penaltyDeductions = 0 } of guards) {
+    for (const { id: guardId, bonus = 0, penaltyDeductions = 0, bonusNote = "" } of guards) {
       try {
         const guardDetails: any = await findCompanyGuardById(guardId, companyId);
         const guardName = guardDetails?.user?.name || "Unknown";
@@ -1474,6 +1483,10 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
           });
           continue;
         }
+
+        const roundedBonus = Number(Number(bonus).toFixed(2));
+        const roundedPenalty = Number(Number(penaltyDeductions).toFixed(2));
+        const note = roundedBonus > 0 ? String(bonusNote).trim() : "";
 
         // Fetch existing salary or initialize
         const existingSalary = await Salary.findOne({
@@ -1487,7 +1500,7 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
         if (existingSalary) {
           const { status, isSalaryGiven } = existingSalary;
 
-          if (status === SalaryStatus.RELEASED && isSalaryGiven) {
+          if (status === SalaryStatus.RELEASED || isSalaryGiven) {
             results.push({
               guardId,
               name: guardName,
@@ -1496,27 +1509,36 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
             continue;
           }
 
-          if (status === SalaryStatus.PENDING && !isSalaryGiven) {
-            if (existingSalary.bonus !== bonus) {
-              existingSalary.bonus = bonus;
-              existingSalary.isBonusUpdate = true;
-            }
-            if (existingSalary.penaltyDeductions !== penaltyDeductions) {
-              existingSalary.penaltyDeductions = penaltyDeductions;
-              existingSalary.isPenaltyUpdate = true;
-            }
-            await existingSalary.save();
-          }
+          existingSalary.bonus = roundedBonus;
+          existingSalary.bonusNote = note;
+          existingSalary.penaltyDeductions = roundedPenalty;
+          existingSalary.finalSalary = computeMonthlyNetPay({
+            presentDaysWage: existingSalary.presentDaysWage,
+            overtimeAmount: existingSalary.overtimeAmount,
+            bonus: roundedBonus,
+            leaveDeductions: existingSalary.leaveDeductions,
+            absentDeductions: existingSalary.absentDeductions,
+            penaltyDeductions: roundedPenalty,
+            taxAmount: existingSalary.taxAmount,
+          });
+          existingSalary.isBonusUpdate = false;
+          existingSalary.isPenaltyUpdate = false;
+          await existingSalary.save();
         } else {
           await Salary.create({
             guard: guardId,
             company: companyId,
             month,
             year,
-            bonus,
-            penaltyDeductions,
-            isBonusUpdate: bonus > 0,
-            isPenaltyUpdate: penaltyDeductions > 0,
+            bonus: roundedBonus,
+            bonusNote: note,
+            penaltyDeductions: roundedPenalty,
+            finalSalary: computeMonthlyNetPay({
+              bonus: roundedBonus,
+              penaltyDeductions: roundedPenalty,
+            }),
+            isBonusUpdate: false,
+            isPenaltyUpdate: false,
             status: SalaryStatus.PENDING,
             isSalaryGiven: false,
           });
@@ -2207,9 +2229,18 @@ const calculateSalaryForGuards = async (req: Request, res: Response) => {
         // Reuse early fetched salary record
 
         const bonus = salaryRecord?.bonus || 0;
+        const bonusNote = salaryRecord?.bonusNote || "";
         const penaltyDeductions = salaryRecord?.penaltyDeductions || 0;
 
-        const finalSalary = baseNetWage + bonus - leaveDeduction - absentDeduction - penaltyDeductions;
+        const finalSalary = computeMonthlyNetPay({
+          presentDaysWage: baseNetWage,
+          overtimeAmount: 0,
+          bonus,
+          leaveDeductions: leaveDeduction,
+          absentDeductions: absentDeduction,
+          penaltyDeductions,
+          taxAmount: salaryRecord?.taxAmount || 0,
+        });
 
         const salaryFields = {
           guard: guard._id,
@@ -2236,8 +2267,9 @@ const calculateSalaryForGuards = async (req: Request, res: Response) => {
           penaltyDeductions: penaltyDeductions,
           bankDetails: settingToUse.bankDetails || {},
           bonus: bonus,
-          taxAmount: 0,
-          finalSalary: finalSalary > 0 ? finalSalary : 0,
+          bonusNote,
+          taxAmount: salaryRecord?.taxAmount || 0,
+          finalSalary,
           status: salaryRecord?.status ?? SalaryStatus.PENDING,
           isSalaryGiven: salaryRecord?.isSalaryGiven ?? false,
           isEmailSent: salaryRecord?.isEmailSent ?? false,

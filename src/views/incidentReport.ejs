@@ -163,7 +163,7 @@
   </div>
 
   <%
-    let colsCount = 6;
+    let colsCount = 7;
     if (showGuardNameCol) colsCount++;
     if (showSiteNameCol) colsCount++;
     if (showSiteStatusCol) colsCount++;
@@ -171,7 +171,8 @@
     let guardNameWidth = showGuardNameCol ? 12 : 0;
     let siteNameWidth = showSiteNameCol ? 12 : 0;
     let siteStatusWidth = showSiteStatusCol ? 5 : 0;
-    let fixedWidth = 4 + 10 + 10 + 5 + guardNameWidth + siteNameWidth + siteStatusWidth;
+    let assignedToWidth = 12;
+    let fixedWidth = 4 + 10 + 10 + 5 + assignedToWidth + guardNameWidth + siteNameWidth + siteStatusWidth;
     let remainingWidth = 100 - fixedWidth;
     let subjectWidth = Math.round(remainingWidth * 0.4);
     let descriptionWidth = remainingWidth - subjectWidth;
@@ -190,6 +191,7 @@
         <% if (showSiteNameCol) { %>
           <th style="width: 12%;"><%= labels.siteName %></th>
         <% } %>
+        <th style="width: 12%;"><%= labels.assignedTo %></th>
         <th style="width: 10%;"><%= labels.createdAt %></th>
         <% if (showSiteStatusCol) { %>
           <th style="width: 5%; text-align: center;"><%= labels.siteStatus %></th>
@@ -211,6 +213,7 @@
             <% if (showSiteNameCol) { %>
               <td><%= r.siteName %></td>
             <% } %>
+            <td><%= r.assignedTo %></td>
             <td class="nowrap-col"><%= r.createdAt %></td>
             <% if (showSiteStatusCol) { %>
               <td style="text-align: center;">
