@@ -2155,7 +2155,7 @@ export const assignIncidentReport = async (req: Request, res: Response) => {
 
         return await prepareSuccessResponse(StatusCodes.OK, req, res, isReassignment ? "incident.Incident_reassigned_successfully" : "incident.Incident_assigned_successfully", incident);
     } catch (error: any) {
-        console.error(error);
+        console.error("error in assign incident report", error);
         return await prepareErrorResponse(req, res, error?.message || "error.internal_server_error", error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR);
     }
 };
