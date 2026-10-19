@@ -451,6 +451,7 @@ export const sendPayslipByEmail = async (payload: ReleaseSalaryPayload) => {
 export interface GuardPaymentItem {
   id: string;
   bonus?: number;
+  bonusNote?: string;
   penaltyDeductions?: number;
 }
 export interface updateBonusOvertimePayload {

@@ -565,6 +565,12 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                                 <span>{t("salary.bonus")}:</span>
                                 <span>{formatAppCurrency((paySlipData?.bonus ?? 0).toFixed(2))}</span>
                               </div>
+                              {paySlipData?.bonusNote ? (
+                                <div className="flex justify-between gap-4">
+                                  <span>{t("salary.bonus_note")}:</span>
+                                  <span className="text-end">{paySlipData.bonusNote}</span>
+                                </div>
+                              ) : null}
                               {(Number(paySlipData?.payrollSummary?.penaltyDeductions) || 0) > 0 && (
                                 <div className="flex justify-between">
                                   <span>{t("salary.penalty")}:</span>

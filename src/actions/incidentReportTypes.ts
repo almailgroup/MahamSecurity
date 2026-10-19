@@ -51,6 +51,8 @@ export interface IncidentReportPayload {
     subject?: string;
     assignedTo?: string[];
     assignedToRoleId?: string;
+    assignedToRoleData?: { _id?: string; roleName?: string } | null;
+    assignedToUsers?: { _id?: string; name?: string }[];
     description?: string;
     incidentTypeId?:
         | string

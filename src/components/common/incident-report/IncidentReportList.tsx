@@ -98,9 +98,6 @@ const IncidentReportViewDetails = ({
     companyId?: string;
 }) => {
     const companyLastResponse = resolveIncidentReportResponse(report, "company");
-    const statusInfo = companyLastResponse?.action
-        ? getIncidentReportStatusInfo(companyLastResponse.action, t)
-        : getIncidentReportStatusInfo(report.siteStatus ?? report.status, t);
     const title = report.title || report.subject || "-";
     const [showFullDescription, setShowFullDescription] = useState(false);
     const employeeName = report.guard?.name || (typeof report.guardId === "object" ? report.guardId?.name : undefined) || report.user?.name || "-";
@@ -306,7 +303,21 @@ const IncidentReportViewDetails = ({
                         </span>
                         <div>
                             <p className="text-xs text-muted-foreground">{t("general_module.status")}</p>
-                            <Badge variant={statusInfo.variants as any} className="mt-0.5">{statusInfo.label}</Badge>
+                            <IncidentStatusBadge
+                                status={companyLastResponse?.action ?? report.siteStatus ?? report.status}
+                                t={t}
+                            />
+                        </div>
+                    </div>
+                    <div className="flex items-start gap-3 sm:col-span-2">
+                        <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                            <UserPlus className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                        </span>
+                        <div className="min-w-0">
+                            <p className="text-xs text-muted-foreground">{t("ticket.assigned_to")}</p>
+                            <p className="text-sm font-semibold break-words">
+                                {getIncidentAssignedToLabel(report)}
+                            </p>
                         </div>
                     </div>
 
@@ -470,6 +481,56 @@ const handleIncidentReportListApiError = (response: any, t: (key: string) => str
     }
 
     handleApiError(response);
+};
+
+const isIncidentAlreadyAssigned = (report: IncidentReportPayload) => {
+    if (Array.isArray(report.assignedTo) && report.assignedTo.length > 0) return true;
+    return Boolean(report.assignedToRoleId);
+};
+
+const IncidentStatusBadge = ({
+    status,
+    t,
+}: {
+    status: IncidentReportStatus | string | number | undefined;
+    t: (key: string) => string;
+}) => {
+    const statusInfo = getIncidentReportStatusInfo(status, t);
+    return (
+        <Badge variant={statusInfo.variants as any} className="whitespace-nowrap">
+            {statusInfo.label}
+        </Badge>
+    );
+};
+
+const getIncidentAssignedToLabel = (report: IncidentReportPayload) => {
+    const roleName = report.assignedToRoleData?.roleName?.trim();
+    const userNames = (report.assignedToUsers ?? [])
+        .map((user) => user?.name?.trim())
+        .filter(Boolean)
+        .join(", ");
+    if (roleName && userNames) return `${roleName} - ${userNames}`;
+    if (roleName) return roleName;
+    if (userNames) return userNames;
+    return "-";
+};
+
+const isIncidentAssignedToCurrentUser = (
+    report: IncidentReportPayload,
+    userId?: string,
+    roleId?: string
+) => {
+    const currentUserId = String(userId ?? "");
+    const assigneeIds = (report.assignedTo ?? []).map((id) =>
+        String(typeof id === "object" && id ? (id as { _id?: string })._id ?? id : id)
+    );
+    if (currentUserId && assigneeIds.includes(currentUserId)) return true;
+
+    const currentRoleId = String(roleId ?? "");
+    const assignedRoleId = report.assignedToRoleId ? String(report.assignedToRoleId) : "";
+    return Boolean(
+        !assigneeIds.length && currentRoleId && assignedRoleId && currentRoleId === assignedRoleId
+    );
 };
 
 const IncidentReportList = ({
@@ -1050,6 +1111,15 @@ const IncidentReportList = ({
             },
         },
         {
+            accessorKey: "assignedTo",
+            header: t("ticket.assigned_to"),
+            cell: ({ row }) => {
+                const value = getIncidentAssignedToLabel(row.original);
+                const truncated = value.length > 30 ? `${value.slice(0, 30)}...` : value;
+                return <div title={value}>{truncated}</div>;
+            },
+        },
+        {
             accessorKey: "createdAt",
             header: t("ticket.created_at"),
             cell: ({ row }) => {
@@ -1065,11 +1135,7 @@ const IncidentReportList = ({
                     header: t("incident_report.site_status"),
                     enableSorting: true,
                     cell: ({ row }: { row: { original: IncidentReportPayload } }) => {
-                        const statusInfo = getIncidentReportStatusInfo(
-                            row.original.siteStatus ?? IncidentReportStatus.PENDING,
-                            t
-                        );
-                        return <Badge variant={statusInfo.variants as any}>{statusInfo.label}</Badge>;
+                        return <IncidentStatusBadge status={row.original.siteStatus ?? IncidentReportStatus.PENDING} t={t} />;
                     },
                 } as ColumnDef<IncidentReportPayload>,
             ]
@@ -1084,11 +1150,7 @@ const IncidentReportList = ({
             enableSorting: true,
             cell: ({ row }) => {
                 const last = resolveIncidentReportResponse(row.original, "company");
-                const statusInfo = getIncidentReportStatusInfo(
-                    last?.action ?? IncidentReportStatus.PENDING,
-                    t
-                );
-                return <Badge variant={statusInfo.variants as any}>{statusInfo.label}</Badge>;
+                return <IncidentStatusBadge status={last?.action ?? IncidentReportStatus.PENDING} t={t} />;
             },
         },
         {
@@ -1103,7 +1165,15 @@ const IncidentReportList = ({
                 const isResponseClosedForOwner = isSiteUser
                     ? isSiteResponseClosed(row.original)
                     : isCompanyResponseClosed(row.original);
-                const canManageResponse = canManageIncidentReportResponse(row.original) && !companyHasActed && !isResponseClosedForOwner;
+                const canRespondToAssignedIncident =
+                    isSiteUser ||
+                    !isIncidentAlreadyAssigned(row.original) ||
+                    isIncidentAssignedToCurrentUser(
+                        row.original,
+                        adminData?._id,
+                        (adminData as { roleId?: string } | undefined)?.roleId
+                    );
+                const canManageResponse = canManageIncidentReportResponse(row.original) && !companyHasActed && !isResponseClosedForOwner && canRespondToAssignedIncident;
                 const canEdit = canEditSiteIncidentReport({
                     report: row.original,
                     ...permissionContext,
@@ -1131,6 +1201,8 @@ const IncidentReportList = ({
                                 </TooltipContent>
                             </Tooltip>
                             {!isSiteUser &&
+                                !isIncidentAlreadyAssigned(row.original) &&
+                                !isCompanyResponseClosed(row.original) &&
                                 ([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY].includes(adminData?.userType) ||
                                     ([UserType.COMPANY_ROLE].includes(adminData?.userType) && permissions.includes("incident_report_assign"))) && (
                                 <Tooltip>

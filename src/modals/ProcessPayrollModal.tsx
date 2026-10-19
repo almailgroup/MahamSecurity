@@ -488,16 +488,16 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
                      <X className="h-4 w-4" />
                   </Button>
                </CardHeader>
-               <div className="flex-1 overflow-auto p-4 xl:p-6">
-                  <Card className="mb-4">
-                     <div className="flex gap-2 justify-between items-center p-4 xl:px-6">
-                        <div className="flex items-center gap-2">
+               <div className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-4 xl:p-6">
+                  <Card className="mb-4 min-w-0">
+                     <div className="flex flex-col gap-3 p-4 xl:px-6 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+                        <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:items-center lg:w-auto">
                            <SearchInput
                               placeholder={t("common.search")}
                               value={searchText}
                               onChange={setSearchText}
                               onSearch={handleSearch}
-                              className="w-60"
+                              className="w-full sm:w-60"
                               onClear={() => {
                                  setSearchText("");
                                  setCurrentPage(1);
@@ -513,7 +513,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
                                  setCurrentPage(1);
                               }}
                            >
-                              <SelectTrigger className="w-[180px] h-10">
+                              <SelectTrigger className="h-10 w-full sm:w-[180px]">
                                  <SelectValue placeholder={t("payroll.employee_type") || "Employee Type"} />
                               </SelectTrigger>
                               <SelectContent>
@@ -529,11 +529,12 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
                            </Select>
                         </div>
 
-                        <div className="flex gap-2">
+                        <div className="flex w-full flex-wrap gap-2 lg:w-auto lg:justify-end">
                            {/* {selectedRows.size > 0 && ( */}
                            <>
                               <Button
                                  size="sm"
+                                 className="shrink-0"
                                  onClick={handleReleasePayslips}
                                  variant="default"
                                  disabled={!hasUnreleasedPayslips}
@@ -542,6 +543,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
                               </Button>
                               <Button
                                  size="sm"
+                                 className="shrink-0"
                                  onClick={handleEmailSend}
                                  variant="default"
                                  disabled={!hasUnsentEmails}
@@ -553,6 +555,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
                            {guardData && guardData.length > 0 && (
                               <Button
                                  size="sm"
+                                 className="shrink-0"
                                  variant="default"
                                  onClick={handleDownloadExcel}
                                  disabled={btnLoading}
@@ -576,7 +579,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
                                  <Loading2 />
                               ) : (
                                  <>
-                                    <div className="max-h-[calc(100vh-250px)] xl:max-h-[calc(100vh-300px)] overflow-y-auto">
+                                    <div className="max-h-[calc(100vh-320px)] overflow-auto xl:max-h-[calc(100vh-360px)]">
                                        <Table>
                                           <THead>
                                              <TR>
@@ -670,7 +673,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
                               )}
                            </div>
                            {guardData && guardData.length > 0 && (
-                              <div className="flex items-center justify-between px-4 py-2 border-t">
+                              <div className="flex flex-col gap-3 border-t px-4 py-2 sm:flex-row sm:items-center sm:justify-between">
                                  <div className="flex items-center gap-2">
                                     <span className="text-sm text-gray-600">
                                        {t("common.rows_per_page") || "Rows per page"}:
