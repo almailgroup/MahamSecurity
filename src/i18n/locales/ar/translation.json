@@ -1461,6 +1461,8 @@
     "Salary_updated_successfully": "تم تحديث الراتب بنجاح",
     "Salary_updated_successfully_bulk": "تم تحديث رواتب كل الموظفين بنجاح",
     "Salary_already_released": "الراتب مصروف مسبقاً",
+    "bonus_note_required": "الملاحظة مطلوبة عندما تكون المكافأة أكبر من 0.",
+    "bonus_note_max": "لا يمكن أن تتجاوز ملاحظة المكافأة 200 حرفاً.",
     "overtime_bonus_updated_successfully": "تم تحديث الوقت الإضافي والمكافأة بنجاح",
     "email_sent_sucessfully": "تم إرسال الإيميل بنجاح",
     "pdf": {
@@ -1486,6 +1488,7 @@
       "present_days_wage": "أجر أيام الحضور",
       "overtime_amount": "مبلغ العمل الإضافي",
       "bonus": "مكافأة",
+      "bonus_note": "ملاحظة المكافأة",
       "penalty": "غرامة",
       "unpaid_leave_cut": "خصم الإجازة غير المدفوعة",
       "payable_salary": "الراتب المستحق",

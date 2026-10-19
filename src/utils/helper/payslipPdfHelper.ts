@@ -31,6 +31,7 @@ export type PayslipPdfLabels = {
   presentDaysWage: string;
   overtimeAmount: string;
   bonus: string;
+  bonusNote: string;
   penalty: string;
   unpaidLeaveCut: string;
   payableSalary: string;
@@ -94,6 +95,7 @@ export const preparePayslipPdfI18n = (
     presentDaysWage: t("salary.pdf.present_days_wage"),
     overtimeAmount: t("salary.pdf.overtime_amount"),
     bonus: t("salary.pdf.bonus"),
+    bonusNote: t("salary.pdf.bonus_note"),
     penalty: t("salary.pdf.penalty"),
     unpaidLeaveCut: t("salary.pdf.unpaid_leave_cut"),
     payableSalary: t("salary.pdf.payable_salary"),

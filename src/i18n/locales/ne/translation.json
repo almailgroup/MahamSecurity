@@ -1461,6 +1461,8 @@
     "Salary_updated_successfully": "तलब अद्यावधिक गरियो।",
     "Salary_updated_successfully_bulk": "सबै कर्मचारीहरूको तलब अद्यावधिक गरियो।",
     "Salary_already_released": "तलब अघि नै जारी भइसकेको छ।",
+    "bonus_note_required": "बोनस ० भन्दा बढी हुँदा नोट आवश्यक छ।",
+    "bonus_note_max": "बोनस नोट २०० वर्णभन्दा बढी हुन सक्दैन।",
     "overtime_bonus_updated_successfully": "ओभरटाइम र बोनस अद्यावधिक गरियो।",
     "email_sent_sucessfully": "ईमेल सफलतापूर्वक पठाइयो।",
     "pdf": {
@@ -1486,6 +1488,7 @@
       "present_days_wage": "उपस्थित दिनको ज्याला",
       "overtime_amount": "ओभरटाइम रकम",
       "bonus": "बोनस",
+      "bonus_note": "बोनस नोट",
       "penalty": "जरिवाना",
       "unpaid_leave_cut": "बिना तलब बिदा कटौती",
       "payable_salary": "भुक्तानी योग्य तलब",

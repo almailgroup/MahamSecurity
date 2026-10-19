@@ -1461,6 +1461,8 @@
     "Salary_updated_successfully": "சம்பளம் புதுப்பிக்கப்பட்டது.",
     "Salary_updated_successfully_bulk": "அனைத்து பணியாளர்களுக்கும் சம்பளம் புதுப்பிக்கப்பட்டது.",
     "Salary_already_released": "சம்பளம் ஏற்கனவே வழங்கப்பட்டுவிட்டது.",
+    "bonus_note_required": "போனஸ் 0-ஐ விட அதிகமாக இருக்கும்போது குறிப்பு தேவை.",
+    "bonus_note_max": "போனஸ் குறிப்பு 200 எழுத்துகளை மீறக்கூடாது.",
     "overtime_bonus_updated_successfully": "கூடுதல் நேர சம்பளம் மற்றும் போனஸ் புதுப்பிக்கப்பட்டன.",
     "email_sent_sucessfully": "மின்னஞ்சல் வெற்றிகரமாக அனுப்பப்பட்டது.",
     "pdf": {
@@ -1486,6 +1488,7 @@
       "present_days_wage": "வந்திருந்த நாட்களின் கூலி",
       "overtime_amount": "கூடுதல் நேரத் தொகை",
       "bonus": "ஊக்கத்தொகை",
+      "bonus_note": "போனஸ் குறிப்பு",
       "penalty": "அபராதம்",
       "unpaid_leave_cut": "சம்பளமில்லா விடுப்பு பிடித்தம்",
       "payable_salary": "செலுத்தத்தக்க சம்பளம்",

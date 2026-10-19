@@ -16,6 +16,27 @@ import moment from "moment";
 import { calculateTax } from "./commonHelper";
 import { Salary } from "../../models/salaryModel";
 
+/** Net pay for one guard-month. Bonus is added; absences and penalties stay on their own lines. */
+export const computeMonthlyNetPay = (input: {
+    presentDaysWage?: number;
+    overtimeAmount?: number;
+    bonus?: number;
+    leaveDeductions?: number;
+    absentDeductions?: number;
+    penaltyDeductions?: number;
+    taxAmount?: number;
+}): number => {
+    const net =
+        Number(input.presentDaysWage ?? 0) +
+        Number(input.overtimeAmount ?? 0) +
+        Number(input.bonus ?? 0) -
+        Number(input.leaveDeductions ?? 0) -
+        Number(input.absentDeductions ?? 0) -
+        Number(input.penaltyDeductions ?? 0) -
+        Number(input.taxAmount ?? 0);
+    return net > 0 ? Number(net.toFixed(2)) : 0;
+};
+
 // Monthly Attendance Summury
 export const getMonthlyAttendanceSummaryData = async (
     companyId: string,
@@ -1183,6 +1204,7 @@ export const formatSalaryResponse = (
         releasedBy,
         status,
         bonus = 0,
+        bonusNote = "",
         notes = "",
     } = salary;
 
@@ -1259,6 +1281,7 @@ export const formatSalaryResponse = (
         salaryReleasedBy: releasedBy,
         salaryStatus: status,
         bonus,
+        bonusNote,
         notes,
         isEligibleForSalary: true,
     };

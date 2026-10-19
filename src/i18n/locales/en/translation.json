@@ -1461,6 +1461,8 @@
     "Salary_updated_successfully": "Salary updated successfully.",
     "Salary_updated_successfully_bulk": "Salary updated successfully for all employees.",
     "Salary_already_released": "Salary already released.",
+    "bonus_note_required": "A note is required when the bonus is greater than 0.",
+    "bonus_note_max": "Bonus note cannot exceed 200 characters.",
     "overtime_bonus_updated_successfully": "Overtime and bonus updated successfully.",
     "email_sent_sucessfully": "Email Sent sucessfully.",
     "pdf": {
@@ -1486,6 +1488,7 @@
       "present_days_wage": "Present Days Wage",
       "overtime_amount": "Overtime Amount",
       "bonus": "Bonus",
+      "bonus_note": "Bonus note",
       "penalty": "Penalty",
       "unpaid_leave_cut": "Unpaid Leave Cut",
       "payable_salary": "Payable Salary",

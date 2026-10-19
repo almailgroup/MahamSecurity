@@ -36,6 +36,7 @@ export interface ISalary extends Document {
   penaltyDeductions: number;
   bankDetails: BankDetails;
   bonus: number;
+  bonusNote?: string;
   taxAmount: number;
   finalSalary: number;
   status: SalaryStatus; // 0: Pending, 1: Released
@@ -215,6 +216,12 @@ const salarySchema = new Schema(
       type: Number,
       default: 0,
       set: roundTo2,
+    },
+    bonusNote: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 200,
     },
     finalSalary: {
       type: Number,

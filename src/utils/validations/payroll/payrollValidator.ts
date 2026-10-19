@@ -148,11 +148,31 @@ const updateOvertimeBonusValidator = (req: Request) =>
       })
       .min(1, req.t("validation.year_must_be_positive")),
     guards: z
-      .array(z.object({
-        id: objectIdValidator(req, "guardId"),
-        bonus: z.number().min(0).optional(),
-        penaltyDeductions: z.number().min(0).optional(),
-      }), { required_error: req.t("guard.guardId_must_be_array") }),
+      .array(
+        z
+          .object({
+            id: objectIdValidator(req, "guardId"),
+            bonus: z.number().min(0).optional(),
+            penaltyDeductions: z.number().min(0).optional(),
+            bonusNote: z
+              .string()
+              .trim()
+              .max(200, req.t("salary.bonus_note_max"))
+              .optional(),
+          })
+          .superRefine((guard, ctx) => {
+            const bonus = Number(guard.bonus ?? 0);
+            const note = (guard.bonusNote ?? "").trim();
+            if (bonus > 0 && note.length < 2) {
+              ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: req.t("salary.bonus_note_required"),
+                path: ["bonusNote"],
+              });
+            }
+          }),
+        { required_error: req.t("guard.guardId_must_be_array") }
+      ),
   });
 
 const calculateSalaryValidator = (req: Request) =>
