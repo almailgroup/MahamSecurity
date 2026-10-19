@@ -2,7 +2,8 @@ import mongoose, { Types } from "mongoose";
 import { Inbox } from "../models/inboxModel";
 import { Chat, ChatMediaItem, ChatMessageData } from "../models/chatModel";
 import { User } from "../models/userModel";
-import { MessageType, UserType } from "../utils/enum";
+import { MessageType, NotificationType, UserType } from "../utils/enum";
+import { firebaseNotification } from "../utils/helper/notificationHelper";
 import {
     buildChatCommonId,
     ensureDualInboxRows,
@@ -64,31 +65,84 @@ export const getContacts = async (
 
     const total = filtered.length;
     const data = filtered.slice((page - 1) * limit, page * limit);
-    return { data, meta: { total, page, limit } };
+    return { data, meta: { total, page, limit }, search: opts.search?.trim() || "" };
+};
+
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const chatPushBody = (msg: string, msgType: number) => {
+    if (msgType === MessageType.LOCATION) return "Location";
+    if (msgType === MessageType.IMAGE) return "Photo";
+    if (msgType === MessageType.VIDEO) return "Video";
+    if (msgType === MessageType.AUDIO) return "Audio";
+    if (msgType === MessageType.MULTIPLE) return "Media";
+    const text = msg.trim();
+    if (!text) return "New message";
+    return text.length > 120 ? `${text.slice(0, 117)}...` : text;
+};
+
+const sendChatPush = async (params: {
+    recipientId: string;
+    senderId: string;
+    senderName: string;
+    commonId: string;
+    messageId: string;
+    msg: string;
+    msgType: number;
+}) => {
+    try {
+        await firebaseNotification(
+            params.senderName || "New message",
+            chatPushBody(params.msg, params.msgType),
+            {
+                notificationType: NotificationType.CHAT_MESSAGE,
+                userId: params.recipientId,
+                senderId: params.senderId,
+                commonId: params.commonId,
+                messageId: params.messageId,
+                msgType: params.msgType,
+            },
+            params.recipientId,
+            undefined,
+            undefined
+        );
+    } catch (error) {
+        console.error("Failed to send chat push notification:", error);
+    }
 };
 
 export const getInbox = async (
     actor: ChatActor,
-    opts: { page?: number; limit?: number }
+    opts: { page?: number; limit?: number; search?: string }
 ) => {
     const page = opts.page && opts.page > 0 ? opts.page : 1;
     const limit = opts.limit && opts.limit > 0 ? opts.limit : 20;
     const skip = (page - 1) * limit;
     const fromId = new Types.ObjectId(actor._id);
+    const search = opts.search?.trim() || "";
+    const listMatch: Record<string, unknown> = {
+        from: fromId,
+        deletedAt: null,
+    };
+
+    if (search) {
+        const rx = { $regex: escapeRegex(search), $options: "i" };
+        const peers = await User.find({
+            isDeleted: 0,
+            $or: [{ name: rx }, { email: rx }, { mobile: rx }],
+        })
+            .select("_id")
+            .lean();
+        listMatch.to = { $in: peers.map((peer) => peer._id) };
+    }
 
     const [rows, total, unreadAgg] = await Promise.all([
-        Inbox.find({
-            from: fromId,
-            deletedAt: null,
-        })
+        Inbox.find(listMatch)
             .sort({ updatedAt: -1 })
             .skip(skip)
             .limit(limit)
             .lean(),
-        Inbox.countDocuments({
-            from: fromId,
-            deletedAt: null,
-        }),
+        Inbox.countDocuments(listMatch),
         Inbox.aggregate<{ total: number }>([
             { $match: { from: fromId, deletedAt: null } },
             { $group: { _id: null, total: { $sum: "$unreadCount" } } },
@@ -120,7 +174,7 @@ export const getInbox = async (
     );
 
     const unreadTotal = Number(unreadAgg?.[0]?.total) || 0;
-    return { data, meta: { total, page, limit, unreadTotal } };
+    return { data, meta: { total, page, limit, unreadTotal }, search };
 };
 
 export const openConversation = async (actor: ChatActor, peerId: string) => {
@@ -231,7 +285,7 @@ export const sendMessage = async (
     opts: {
         to: string;
         commonId?: string;
-        messageData: ChatMessageData;
+        messageData: ChatMessageData & { latitude?: number | null; longitude?: number | null };
         replyMsgId?: string | null;
     }
 ) => {
@@ -272,7 +326,21 @@ export const sendMessage = async (
     if (msg.length > CHAT_MESSAGE_MAX_LENGTH) {
         throw Object.assign(new Error("chat.msg_too_long"), { code: "chat.msg_too_long" });
     }
-    if (!msg && media.length === 0) {
+    const latitude = Number(opts.messageData?.latitude);
+    const longitude = Number(opts.messageData?.longitude);
+    const isLocation = msgType === MessageType.LOCATION;
+    if (
+        isLocation &&
+        (!Number.isFinite(latitude) ||
+            !Number.isFinite(longitude) ||
+            latitude < -90 ||
+            latitude > 90 ||
+            longitude < -180 ||
+            longitude > 180)
+    ) {
+        throw Object.assign(new Error("chat.invalid_payload"), { code: "chat.invalid_payload" });
+    }
+    if (!isLocation && !msg && media.length === 0) {
         throw Object.assign(new Error("chat.message_required"), { code: "chat.message_required" });
     }
     if (
@@ -282,6 +350,7 @@ export const sendMessage = async (
             MessageType.VIDEO,
             MessageType.AUDIO,
             MessageType.MULTIPLE,
+            MessageType.LOCATION,
         ].includes(msgType)
     ) {
         throw Object.assign(new Error("chat.invalid_msg_type"), { code: "chat.invalid_msg_type" });
@@ -321,6 +390,8 @@ export const sendMessage = async (
                 msg,
                 msgType,
                 media: media as ChatMediaItem[],
+                latitude: isLocation ? latitude : null,
+                longitude: isLocation ? longitude : null,
             },
             isDeleted: false,
             editAt: null,
@@ -345,6 +416,17 @@ export const sendMessage = async (
         commonId,
         from: new Types.ObjectId(peerId),
     }).lean();
+
+    const sender = await User.findById(actor._id).select("name").lean();
+    await sendChatPush({
+        recipientId: peerId,
+        senderId: String(actor._id),
+        senderName: sender?.name || "New message",
+        commonId,
+        messageId: String(message._id),
+        msg,
+        msgType,
+    });
 
     const plain = message.toObject();
     return {
@@ -468,7 +550,7 @@ export const markRead = async (actor: ChatActor, commonId: string) => {
     const updated = await Inbox.findOneAndUpdate(
         { commonId, from: new Types.ObjectId(actor._id) },
         { $set: { unreadCount: 0, readAt: new Date() } },
-        { new: true }
+        { new: true, timestamps: false }
     ).lean();
     if (!updated) {
         throw Object.assign(new Error("chat.conversation_not_found"), {

@@ -13,6 +13,8 @@ export interface ChatMessageData {
     msg: string;
     msgType: number;
     media: ChatMediaItem[];
+    latitude?: number | null;
+    longitude?: number | null;
 }
 
 export interface ChatReplySnapshot {
@@ -49,6 +51,8 @@ const ChatMessageDataSchema = new Schema<ChatMessageData>(
         msg: { type: String, default: "" },
         msgType: { type: Number, enum: MessageType, required: true },
         media: { type: [ChatMediaSchema], default: [] },
+        latitude: { type: Number, default: null },
+        longitude: { type: Number, default: null },
     },
     { _id: false }
 );

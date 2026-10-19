@@ -65,6 +65,7 @@ export enum MessageType {
   AUDIO = 4,
   /** Mixed / more than one attachment in a single message */
   MULTIPLE = 5,
+  LOCATION = 6,
 }
 
 /** Why a peer chat conversation was stopped. */
@@ -170,6 +171,8 @@ export enum NotificationType {
   PEER_VERIFICATION_VERIFIED = 56,
   PEER_VERIFICATION_FAILED = 57,
   SELFIE_REMINDER_WARNING = 58,
+  /** Push only. Chat messages are not written to the notification collection. */
+  CHAT_MESSAGE = 59,
 }
 
 export enum AttendanceApprovalType {
