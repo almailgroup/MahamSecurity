@@ -243,6 +243,7 @@ export default {
   // selfie reminder validator
   sendSelfieReminderValidator: selfieReminderValidator.sendSelfieReminderValidator,
   uploadSelfieReminderValidator: selfieReminderValidator.uploadSelfieReminderValidator,
+  reviewSelfieReminderValidator: selfieReminderValidator.reviewSelfieReminderValidator,
   assignPeerVerificationValidator: peerVerificationValidator.assignPeerVerificationValidator,
   reassignPeerVerificationValidator: peerVerificationValidator.reassignPeerVerificationValidator,
   closePeerVerificationValidator: peerVerificationValidator.closePeerVerificationValidator,

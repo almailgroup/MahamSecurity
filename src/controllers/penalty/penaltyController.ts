@@ -13,7 +13,14 @@ import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
 import { Salary } from "../../models/salaryModel";
 import { ScheduledTask } from "../../models/scheduledTaskModel";
-import { ExportFormat, UserType, SalaryStatus, PenaltyStatus, NotificationType } from "../../utils/enum";
+import {
+  ExportFormat,
+  UserType,
+  PenaltyStatus,
+  PenaltySource,
+  NotificationType,
+} from "../../utils/enum";
+import { SelfieReminderRequest } from "../../models/selfieReminderRequestModel";
 import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
 import { sendNotification } from "../notification/notificationController";
 import { sendNotificationToCompanyAndSupervisors } from "../../utils/helper/notificationHelper";
@@ -305,6 +312,7 @@ export const createPenalty = async (req: Request, res: Response) => {
       companyId: resolvedCompanyId,
       siteManagementId,
       inspectionId: inspectionId || undefined,
+      source: inspectionId ? PenaltySource.INSPECTION : PenaltySource.MANUAL,
       comments: trimmedComments,
       penaltyOptionId: penaltyOption._id,
       sitePenaltyAmount,
@@ -381,11 +389,38 @@ export const getPenalties = async (req: Request, res: Response) => {
     const siteId = req.query.siteId as string;
     const fromDate = req.query.fromDate as string;
     const toDate = req.query.toDate as string;
+    const sourceParam = String(req.query.source || "")
+      .trim()
+      .toLowerCase();
 
     const query: any = {
       // Hide legacy task-linked Penalty rows (field removed from schema; may still exist in DB).
       scheduledTaskId: { $not: { $type: "objectId" } },
     };
+
+    // Selfie vs standard penalty lists (include legacy selfie rows via reminder.penaltyId)
+    const selfieLinkedIds = await SelfieReminderRequest.distinct("penaltyId", {
+      companyId: resolvedCompanyId,
+      isDeleted: 0,
+      penaltyId: { $ne: null },
+    });
+    const selfieIdList = (selfieLinkedIds || []).filter(Boolean);
+
+    if (
+      sourceParam === "selfie" ||
+      sourceParam === String(PenaltySource.SELFIE_REMINDER)
+    ) {
+      query.$or = [
+        { source: PenaltySource.SELFIE_REMINDER },
+        ...(selfieIdList.length ? [{ _id: { $in: selfieIdList } }] : []),
+      ];
+    } else {
+      // Default / standard: exclude selfie-origin penalties
+      query.source = { $ne: PenaltySource.SELFIE_REMINDER };
+      if (selfieIdList.length) {
+        query._id = { $nin: selfieIdList };
+      }
+    }
 
     // Apply role-based scoping
     if (loggedInUser.userType === UserType.GUARD) {

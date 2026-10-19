@@ -6,6 +6,10 @@ import { Shifting } from "../../models/shiftingModel";
 import { User } from "../../models/userModel";
 import { ManualEntryActionType, ManualEntryRequestStatus, ManualEntrySource } from "../enum";
 import { resolveAttendanceZone } from "./attendanceDateHelper";
+import {
+  buildShiftActionContextByKeys,
+  type ShiftActionContext,
+} from "./attendanceShiftActionHistoryHelper";
 import { getCompanyAttendanceTimezone } from "./userHelper";
 import { formatAppCurrency } from "../constants/currencyConstants";
 
@@ -46,6 +50,8 @@ export type ManualEntryShiftContext = {
   displayableExistingActions: ManualEntryShiftRequestAction[];
   requestActionHistory?: ManualEntryHistoryItem[];
   shiftActionHistoryByRequest?: ManualEntryHistoryGroup[];
+  /** Late CI / early CO + missed selfie Existing Actions for the same shift day. */
+  attendanceShiftContext?: ShiftActionContext | null;
 };
 
 export type ManualEntryHistoryItem = {
@@ -660,6 +666,20 @@ export async function buildManualEntryShiftContextForDay(params: {
     latestAppliedRequest
   );
 
+  let attendanceShiftContext: ShiftActionContext | null = null;
+  try {
+    attendanceShiftContext = await buildShiftActionContextByKeys({
+      guardId: params.guardId,
+      schedulingId: params.schedulingId,
+      companyId: params.companyId,
+      startOfDay,
+      endOfDay,
+      guardName: guard?.name,
+    });
+  } catch (error) {
+    console.error("Failed to load attendance/selfie actions for manual entry:", error);
+  }
+
   return {
     guardId: String(params.guardId),
     guardName: guard?.name,
@@ -670,6 +690,7 @@ export async function buildManualEntryShiftContextForDay(params: {
     displayableExistingActions,
     requestActionHistory: history.requestActionHistory,
     shiftActionHistoryByRequest: history.shiftActionHistoryByRequest,
+    attendanceShiftContext,
   };
 }
 

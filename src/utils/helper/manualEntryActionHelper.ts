@@ -821,6 +821,14 @@ async function stampManualEntryOnDaily(params: {
     params.dailyAttendance.type = DailyAttendanceType.MANUAL;
     params.dailyAttendance.hasApprovalRejection = false;
     params.dailyAttendance.approvalRejectionActionType = null;
+    params.dailyAttendance.dayFinalActionSource = null;
+    params.dailyAttendance.dayFinalActionAt = null;
+    params.dailyAttendance.dayFinalActionType = null;
+    params.dailyAttendance.dayFinalActionPenaltyAmount = null;
+    params.dailyAttendance.dayFinalActionApprovalId = null;
+    params.dailyAttendance.dayFinalActionApprovalType = null;
+    params.dailyAttendance.dayFinalActionSelfieReminderId = null;
+    params.dailyAttendance.dayFinalActionPenaltyId = null;
   }
 
   if (params.manualEntryRequestId) {

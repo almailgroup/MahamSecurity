@@ -681,6 +681,28 @@ export const sendNotification = async (data: any) => {
       break;
     }
 
+    case NotificationType.SELFIE_REMINDER_WARNING:
+    case 58: {
+      title = "Selfie Reminder Warning";
+      body =
+        message ||
+        "Your attendance for today may be at risk if you do not confirm your presence. Upload a geotagged selfie or submit a reason.";
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.SELFIE_REMINDER_WARNING ?? 58,
+        attendanceId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
+        selfieReminderId,
+      });
+      break;
+    }
+
     case NotificationType.ATTENDANCE_APPROVAL_REQUEST: {
       const resolvedType = await resolveAttendanceApprovalType(approvalType, attendanceId);
       const guardName = senderData?.name || "A guard";

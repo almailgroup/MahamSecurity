@@ -215,7 +215,10 @@ const notificationSchema = new Schema<INotification>(
     },
     notificationType: {
       type: Number,
-      enum: NotificationType,
+      // Numeric-only values so TS reverse-mapped string keys never confuse mongoose
+      enum: Object.values(NotificationType).filter(
+        (v): v is number => typeof v === "number"
+      ),
     },
     userType: {
       type: Number,

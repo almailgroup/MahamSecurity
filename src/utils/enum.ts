@@ -169,6 +169,7 @@ export enum NotificationType {
   PEER_VERIFICATION_ASSIGNED = 55,
   PEER_VERIFICATION_VERIFIED = 56,
   PEER_VERIFICATION_FAILED = 57,
+  SELFIE_REMINDER_WARNING = 58,
 }
 
 export enum AttendanceApprovalType {
@@ -216,6 +217,20 @@ export enum AttendanceShiftHistoryEventType {
   APPROVED = 1,
   SHIFT_REJECTED = 2,
   SHIFT_ACTION_UPDATED = 3,
+}
+
+/** Source of the day-level Final action (approval reject vs selfie review). */
+export enum DayFinalActionSource {
+  APPROVAL_REJECTION = 1,
+  SELFIE_REVIEW = 2,
+}
+
+/** Audit event types for selfie reminder review action history. */
+export enum SelfieReminderHistoryEventType {
+  APPROVED = 1,
+  REJECTED = 2,
+  ACTION_UPDATED = 3,
+  SUPERSEDED = 4,
 }
 
 export enum TaskType {
@@ -459,6 +474,13 @@ export enum PenaltyStatus {
   REJECTED = 3,
 }
 
+/** Origin of a Penalty document (standard list vs selfie tab). */
+export enum PenaltySource {
+  MANUAL = 1,
+  SELFIE_REMINDER = 2,
+  INSPECTION = 3,
+}
+
 /** Decision for incomplete guard task penalty (salary-release / incomplete actions). */
 export enum IncompleteTaskPenaltyDecision {
   APPLIED = 1,
@@ -475,6 +497,9 @@ export enum SelfieReminderStatus {
   SENT = 2,
   RESPONDED = 3,
   MISSED = 4,
+  WARNING = 5,
+  REASON_SUBMITTED = 6,
+  RESOLVED = 7,
 }
 
 export enum SelfieReminderSource {
@@ -484,6 +509,25 @@ export enum SelfieReminderSource {
 
 export enum SelfieReminderActionStatus {
   PENDING = 1,
+  RESOLVED = 2,
+}
+
+export enum SelfieReminderTargetType {
+  GUARD = 1,
+  GUARD_GROUP = 2,
+  SITE = 3,
+  SITES = 4,
+}
+
+export enum SelfieReminderReviewDecision {
+  ACCEPTED = 1,
+  REJECTED = 2,
+}
+
+export enum SelfieReminderReviewAction {
+  ABSENT = 1,
+  HALF_DAY = 2,
+  PENALTY = 3,
 }
 
 export enum PeerVerificationStatus {

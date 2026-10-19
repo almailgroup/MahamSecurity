@@ -248,18 +248,70 @@ const countPendingMissedSelfieActions = async (
   userType: number,
   userId: unknown
 ): Promise<number> => {
-  const match: Record<string, unknown> = {
-    companyId: new mongoose.Types.ObjectId(String(companyId)),
-    isDeleted: 0,
-    status: SelfieReminderStatus.MISSED,
-    actionStatus: SelfieReminderActionStatus.PENDING,
-  };
-
-  if (isSiteDashboardUser(userType)) {
-    match.siteId = new mongoose.Types.ObjectId(String(userId));
+  // Site management is view-only — no actionable badge.
+  if (userType === UserType.SITE_MANAGEMENT) {
+    return 0;
   }
 
-  return SelfieReminderRequest.countDocuments(match);
+  const actorId = new mongoose.Types.ObjectId(String(userId));
+  const baseMatch: Record<string, unknown> = {
+    companyId: new mongoose.Types.ObjectId(String(companyId)),
+    isDeleted: 0,
+    status: {
+      $in: [SelfieReminderStatus.MISSED, SelfieReminderStatus.REASON_SUBMITTED],
+    },
+  };
+
+  const pendingOrMissing = (field: string) => ({
+    $or: [
+      { [field]: AttendanceApprovalStatus.PENDING },
+      { [field]: null },
+      { [field]: { $exists: false } },
+    ],
+  });
+  const actionStillOpen = {
+    $or: [
+      { actionStatus: SelfieReminderActionStatus.PENDING },
+      { actionStatus: null },
+      { actionStatus: { $exists: false } },
+    ],
+  };
+
+  if (userType === UserType.SITE_SUPERVISOR) {
+    const { getSiteSupervisorAssignedSiteIds } = await import(
+      "../utils/helper/siteSupervisorHelper"
+    );
+    const siteIds = await getSiteSupervisorAssignedSiteIds(String(userId), String(companyId));
+    if (!siteIds.length) return 0;
+    // Supervisor may act only on reminders they sent, while both sides still pending.
+    return SelfieReminderRequest.countDocuments({
+      ...baseMatch,
+      siteId: { $in: siteIds.map((id) => new mongoose.Types.ObjectId(String(id))) },
+      requestedBy: actorId,
+      $and: [
+        {
+          $or: [
+            { requestedByUserType: UserType.SITE_SUPERVISOR },
+            { requestedByUserType: null },
+            { requestedByUserType: { $exists: false } },
+          ],
+        },
+        pendingOrMissing("siteStatus"),
+        pendingOrMissing("companyStatus"),
+        actionStillOpen,
+      ],
+    });
+  }
+
+  if (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) {
+    // Company finalizes all pending reviewable reminders (including supervisor-sent).
+    return SelfieReminderRequest.countDocuments({
+      ...baseMatch,
+      $and: [pendingOrMissing("companyStatus"), actionStillOpen],
+    });
+  }
+
+  return 0;
 };
 
 const countPendingPenalties = async (

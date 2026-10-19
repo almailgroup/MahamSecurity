@@ -3,17 +3,27 @@ import mongoose from "mongoose";
 import type { ShiftWindow } from "./attendanceGraceHelper";
 import { AttendanceApproval } from "../../models/attendanceApprovalModel";
 import { AttendanceShiftActionHistory } from "../../models/attendanceShiftActionHistoryModel";
+import { Penalty } from "../../models/penaltyModel";
 import { Scheduling } from "../../models/schedulingModel";
+import { SelfieReminderActionHistory } from "../../models/selfieReminderActionHistoryModel";
+import { SelfieReminderRequest } from "../../models/selfieReminderRequestModel";
 import { Shifting } from "../../models/shiftingModel";
 import { User } from "../../models/userModel";
 import {
   AttendanceApprovalStatus,
   AttendanceRejectionActionType,
   AttendanceShiftHistoryEventType,
+  SelfieReminderHistoryEventType,
+  SelfieReminderReviewAction,
+  SelfieReminderReviewDecision,
 } from "../enum";
 import { isCheckOutApprovalType } from "./attendanceApprovalTypeHelper";
 import { hydrateApprovalActorStatuses } from "./attendanceApprovalStatusHelper";
 import { formatAppCurrency } from "../constants/currencyConstants";
+import { mapSelfieActionToRejectionType } from "./dayFinalActionHelper";
+
+/** Synthetic type for unified Existing Actions (not stored on AttendanceApproval). */
+export const SHIFT_HISTORY_TYPE_MISSED_SELFIE = 3;
 
 export type ShiftActionConflict = {
   approvalRequestId: string;
@@ -33,6 +43,8 @@ export type ShiftActionConflict = {
   companyApprovedAt?: Date | null;
   scheduledTime?: Date | null;
   actualTime?: Date | null;
+  /** attendance = late CI / early CO; selfie = missed selfie review */
+  sourceModule?: "attendance" | "selfie";
 };
 
 export type ShiftActionContext = {
@@ -238,25 +250,185 @@ function getPerformerUserType(
   return performerMap.get(String(id))?.userType ?? null;
 }
 
-export async function buildShiftActionContext(
-  triggerApproval: mongoose.HydratedDocument<any>,
-  startOfDay: Date,
-  endOfDay: Date,
-  options?: { guardName?: string; shiftWindow?: ShiftWindow | null }
-): Promise<ShiftActionContext> {
+function renumberShiftActions(actions: ShiftActionConflict[]): ShiftActionConflict[] {
+  const sorted = [...actions].sort((a, b) => {
+    const aTime = a.performedAt ? new Date(a.performedAt).getTime() : 0;
+    const bTime = b.performedAt ? new Date(b.performedAt).getTime() : 0;
+    if (aTime !== bTime) return aTime - bTime;
+    return String(a.approvalRequestId).localeCompare(String(b.approvalRequestId));
+  });
+  return sorted.map((item, index) => ({
+    ...item,
+    requestNumber: requestOrdinalNumber(index),
+    requestLabel:
+      item.sourceModule === "selfie"
+        ? `Selfie ${requestOrdinalNumber(index)}`
+        : requestOrdinalLabel(index),
+  }));
+}
+
+async function listSelfieExistingShiftActions(params: {
+  companyId: mongoose.Types.ObjectId | string;
+  guardId: mongoose.Types.ObjectId | string;
+  schedulingId: mongoose.Types.ObjectId | string;
+  shiftDate: Date;
+  excludeReminderId?: string | mongoose.Types.ObjectId | null;
+}): Promise<ShiftActionConflict[]> {
+  const companyId = new mongoose.Types.ObjectId(String(params.companyId));
+  const guardId = new mongoose.Types.ObjectId(String(params.guardId));
+  const schedulingId = new mongoose.Types.ObjectId(String(params.schedulingId));
+
+  const historyMatch: Record<string, unknown> = {
+    companyId,
+    guardId,
+    schedulingId,
+    shiftDate: params.shiftDate,
+    isDeleted: 0,
+    eventType: {
+      $in: [
+        SelfieReminderHistoryEventType.APPROVED,
+        SelfieReminderHistoryEventType.REJECTED,
+        SelfieReminderHistoryEventType.ACTION_UPDATED,
+      ],
+    },
+  };
+  if (params.excludeReminderId) {
+    historyMatch.selfieReminderId = {
+      $ne: new mongoose.Types.ObjectId(String(params.excludeReminderId)),
+    };
+  }
+
+  const historyRows = await SelfieReminderActionHistory.find(historyMatch)
+    .sort({ performedAt: 1 })
+    .lean();
+  if (!historyRows.length) return [];
+
+  const latestByReminder = new Map<string, (typeof historyRows)[number]>();
+  for (const row of historyRows) {
+    latestByReminder.set(String(row.selfieReminderId), row);
+  }
+
+  const reminderIds = [...latestByReminder.keys()].map(
+    (id) => new mongoose.Types.ObjectId(id)
+  );
+  const reminders = await SelfieReminderRequest.find({
+    _id: { $in: reminderIds },
+    companyId,
+    isDeleted: 0,
+    reviewDecision: {
+      $in: [
+        SelfieReminderReviewDecision.ACCEPTED,
+        SelfieReminderReviewDecision.REJECTED,
+      ],
+    },
+  }).lean();
+  if (!reminders.length) return [];
+
+  const performerIds = reminders
+    .map((r) => r.reviewedBy)
+    .filter((id): id is mongoose.Types.ObjectId => id != null);
+  for (const row of latestByReminder.values()) {
+    if (row.performedBy) performerIds.push(row.performedBy as mongoose.Types.ObjectId);
+  }
+  const performerMap = await resolvePerformers(performerIds);
+
+  const penaltyIds = reminders
+    .map((r) => r.penaltyId)
+    .filter((id): id is mongoose.Types.ObjectId => id != null);
+  const penalties = penaltyIds.length
+    ? await Penalty.find({ _id: { $in: penaltyIds } })
+        .select("_id companyPenaltyAmount sitePenaltyAmount")
+        .lean()
+    : [];
+  const penaltyAmountById = new Map(
+    penalties.map((p) => [
+      String(p._id),
+      Number(p.companyPenaltyAmount ?? p.sitePenaltyAmount ?? 0) || 0,
+    ])
+  );
+
+  return reminders.map((reminder) => {
+    const reminderId = String(reminder._id);
+    const latest = latestByReminder.get(reminderId);
+    const isApproved =
+      Number(reminder.reviewDecision) === SelfieReminderReviewDecision.ACCEPTED;
+    const reviewAction =
+      reminder.reviewAction != null ? Number(reminder.reviewAction) : null;
+    const rejectionActionType =
+      !isApproved && reviewAction != null
+        ? mapSelfieActionToRejectionType(reviewAction as SelfieReminderReviewAction)
+        : null;
+    const historyPenalty =
+      latest?.newPenaltyAmount != null ? Number(latest.newPenaltyAmount) : null;
+    const penaltyAmount = isApproved
+      ? null
+      : historyPenalty != null && historyPenalty > 0
+        ? historyPenalty
+        : reminder.penaltyId
+          ? penaltyAmountById.get(String(reminder.penaltyId)) ?? null
+          : null;
+    const status = isApproved
+      ? AttendanceApprovalStatus.APPROVED
+      : AttendanceApprovalStatus.REJECTED;
+    const performerId =
+      reminder.reviewedBy ?? (latest?.performedBy as mongoose.Types.ObjectId | undefined);
+
+    return {
+      approvalRequestId: reminderId,
+      requestLabel: "Selfie",
+      requestNumber: 0,
+      actionLabel: formatApprovalRequestActionLabel({
+        companyStatus: status,
+        status,
+        rejectionActionType,
+        penaltyAmount,
+      }),
+      performedByName: performerId
+        ? getPerformerName(performerMap, performerId)
+        : undefined,
+      performedByUserType: performerId
+        ? getPerformerUserType(performerMap, performerId)
+        : null,
+      performedAt: reminder.reviewedAt ?? latest?.performedAt,
+      status,
+      companyStatus: status,
+      siteStatus: status,
+      type: SHIFT_HISTORY_TYPE_MISSED_SELFIE,
+      rejectionActionType,
+      penaltyAmount,
+      siteApprovedAt: null as Date | null,
+      companyApprovedAt: isApproved ? reminder.reviewedAt ?? null : null,
+      scheduledTime: reminder.scheduledAt ?? reminder.sentAt ?? null,
+      actualTime: reminder.deadlineAt ?? reminder.sentAt ?? null,
+      sourceModule: "selfie" as const,
+    };
+  });
+}
+
+export async function buildShiftActionContextByKeys(params: {
+  guardId: mongoose.Types.ObjectId | string;
+  schedulingId: mongoose.Types.ObjectId | string;
+  companyId: mongoose.Types.ObjectId | string;
+  startOfDay: Date;
+  endOfDay: Date;
+  excludeApprovalRequestId?: string | null;
+  excludeSelfieReminderId?: string | null;
+  guardName?: string;
+  shiftWindow?: ShiftWindow | null;
+}): Promise<ShiftActionContext> {
   const approvals = await findShiftApprovalsForDay(
-    triggerApproval.guardId,
-    triggerApproval.schedulingId,
-    triggerApproval.companyId,
-    startOfDay,
-    endOfDay,
-    options?.shiftWindow
+    params.guardId,
+    params.schedulingId,
+    params.companyId,
+    params.startOfDay,
+    params.endOfDay,
+    params.shiftWindow
   );
 
   const historyRows = await AttendanceShiftActionHistory.find({
-    guardId: triggerApproval.guardId,
-    schedulingId: triggerApproval.schedulingId,
-    shiftDate: startOfDay,
+    guardId: params.guardId,
+    schedulingId: params.schedulingId,
+    shiftDate: params.startOfDay,
     isDeleted: 0,
   })
     .sort({ performedAt: 1 })
@@ -282,7 +454,6 @@ export async function buildShiftActionContext(
   }
 
   const performerMap = await resolvePerformers(performerIds);
-
   const approvalById = new Map(approvals.map((approval) => [String(approval._id), approval]));
 
   const enrichWithCompanyActionMeta = (item: ShiftActionConflict): ShiftActionConflict => {
@@ -382,12 +553,18 @@ export async function buildShiftActionContext(
       companyApprovedAt: approval.companyApprovedAt ?? null,
       scheduledTime: approval.scheduledTime ?? null,
       actualTime: approval.actualTime ?? null,
+      sourceModule: "attendance" as const,
     };
   });
 
-  const displayableExistingActions = existingRequestActions
+  const attendanceDisplayable = existingRequestActions
     .filter((item, index) => {
-      if (item.approvalRequestId === String(triggerApproval._id)) return false;
+      if (
+        params.excludeApprovalRequestId &&
+        item.approvalRequestId === String(params.excludeApprovalRequestId)
+      ) {
+        return false;
+      }
       const approval = approvals[index];
       return (
         item.status === AttendanceApprovalStatus.APPROVED ||
@@ -401,8 +578,26 @@ export async function buildShiftActionContext(
     })
     .map(enrichWithCompanyActionMeta);
 
+  let selfieDisplayable: ShiftActionConflict[] = [];
+  try {
+    selfieDisplayable = await listSelfieExistingShiftActions({
+      companyId: params.companyId,
+      guardId: params.guardId,
+      schedulingId: params.schedulingId,
+      shiftDate: params.startOfDay,
+      excludeReminderId: params.excludeSelfieReminderId,
+    });
+  } catch (error) {
+    console.error("Failed to load selfie actions for shift context:", error);
+  }
+
+  const displayableExistingActions = renumberShiftActions([
+    ...attendanceDisplayable,
+    ...selfieDisplayable,
+  ]);
+
   const scheduling = await Scheduling.findOne({
-    _id: triggerApproval.schedulingId
+    _id: params.schedulingId,
   })
     .select("shiftId")
     .lean();
@@ -424,15 +619,33 @@ export async function buildShiftActionContext(
     : null;
 
   return {
-    guardId: String(triggerApproval.guardId),
-    guardName: options?.guardName,
-    shiftDate: startOfDay,
+    guardId: String(params.guardId),
+    guardName: params.guardName,
+    shiftDate: params.startOfDay,
     shiftName,
-    schedulingId: String(triggerApproval.schedulingId),
+    schedulingId: String(params.schedulingId),
     existingRequestActions,
     displayableExistingActions,
     warningMessageKey,
   };
+}
+
+export async function buildShiftActionContext(
+  triggerApproval: mongoose.HydratedDocument<any>,
+  startOfDay: Date,
+  endOfDay: Date,
+  options?: { guardName?: string; shiftWindow?: ShiftWindow | null }
+): Promise<ShiftActionContext> {
+  return buildShiftActionContextByKeys({
+    guardId: triggerApproval.guardId,
+    schedulingId: triggerApproval.schedulingId,
+    companyId: triggerApproval.companyId,
+    startOfDay,
+    endOfDay,
+    excludeApprovalRequestId: String(triggerApproval._id),
+    guardName: options?.guardName,
+    shiftWindow: options?.shiftWindow,
+  });
 }
 
 function collapseToLatestHistoryPerTarget<
