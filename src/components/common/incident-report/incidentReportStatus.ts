@@ -296,7 +296,7 @@ export const canViewIncidentReportList = ({
  * Can the current user add or edit an incident report response?
  * - COMPANY: always yes
  * - SITE_SUPERVISOR: yes (site response owner)
- * - SITE_MANAGEMENT: view-only (no response add/edit)
+ * - SITE_MANAGEMENT: only for incidents the company assigned to them (checked per row)
  * - COMPANY_ROLE: only if they have "incident_report_add_edit_responce" permission
  */
 export const canAddEditIncidentReportResponse = ({
