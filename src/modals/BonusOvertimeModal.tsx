@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -17,10 +17,11 @@ import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCel
 import { handleApiError } from "@/lib/validation";
 import { toast } from "react-toastify";
 import { useFormik, FormikProvider } from "formik";
-import { Loader, X } from "lucide-react";
+import { AlertCircle, Loader, X } from "lucide-react";
 import { SearchInput } from "@/components/ui/search-input";
 import moment from "moment";
 import { formatYear } from "@/utils/numeralUtils";
+import { formatAppCurrency } from "@/constants/currency";
 
 interface BonusModalProps {
    isOpen: boolean;
@@ -32,20 +33,52 @@ interface BonusModalProps {
 
 interface GuardBonusOvertime {
    id: string;
-   bonus: number;
-   penaltyDeductions: number;
+   bonus: number | string;
+   bonusNote: string;
+   penaltyDeductions: number | string;
 }
+
+interface BonusNoteIssue {
+   id: string;
+   name: string;
+   email: string;
+}
+
+const computeNetPay = (guard: any, bonus: number | string, penalty: number | string) => {
+   const wage = Number(guard?.salaryData?.presentDaysWage || 0);
+   const overtime = Number(guard?.salaryData?.overtimeAmount || 0);
+   const leave = Number(guard?.salaryData?.leaveDeductions || 0);
+   const absent = Number(guard?.salaryData?.absentDeductions || 0);
+   const tax = Number(guard?.salaryData?.taxAmount || 0);
+   const net =
+      wage + overtime + Number(bonus || 0) - leave - absent - Number(penalty || 0) - tax;
+   return net > 0 ? net : 0;
+};
+
+const toAmount = (value: number | string | null | undefined) =>
+   Number(value === "" || value == null ? 0 : value) || 0;
 
 
 
 const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, selectedYear, selectedMonth, t }) => {
    const [searchText, setSearchText] = useState("");
+   const searchTextRef = useRef("");
+   searchTextRef.current = searchText;
    const [currentPage, setCurrentPage] = useState(1);
-   const [limit, setLimit] = useState(10);
+   const [limit, setLimit] = useState(3);
    const [total, setTotal] = useState(0);
    const [selected, setSelected] = useState<string[]>([]);
+   const selectedRef = useRef<string[]>([]);
+   selectedRef.current = selected;
    const [selectAll, setSelectAll] = useState(false);
    const [btnLoading, setBtnLoading] = useState(false);
+   const [bonusNoteIssues, setBonusNoteIssues] = useState<BonusNoteIssue[]>([]);
+   const [highlightedGuardId, setHighlightedGuardId] = useState<string | null>(null);
+   const pendingFocusIdRef = useRef<string | null>(null);
+   const guardInfoCacheRef = useRef<Record<string, { name: string; email: string }>>({});
+   // Keep edits across pagination/search (Formik reinitializes per page).
+   const draftsRef = useRef<Record<string, GuardBonusOvertime>>({});
+   const originalsRef = useRef<Record<string, GuardBonusOvertime>>({});
 
    // Fetch guard list
    const {
@@ -59,7 +92,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
       ),
       async () => {
          const params = {
-            search: searchText,
+            search: searchTextRef.current,
             page: currentPage,
             limit,
             month: selectedMonth,
@@ -76,6 +109,16 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
       }
    );
 
+   useEffect(() => {
+      if (!guardData?.length) return;
+      guardData.forEach((guard: any) => {
+         guardInfoCacheRef.current[guard._id] = {
+            name: guard?.name || "",
+            email: guard?.email || "",
+         };
+      });
+   }, [guardData]);
+
    const isEnablePayslip = guardData?.filter((data: any) => data.payslipReleased == false);
 
    const { mutateAsync: updateBonusOvertimeApi } = useMutation(
@@ -90,9 +133,19 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
             } else {
                const message = data?.message;
                toast.success(message);
-               refetch();
+               draftsRef.current = {};
+               originalsRef.current = {};
+               searchTextRef.current = "";
+               setSearchText("");
+               setCurrentPage(1);
                setSelected([]);
                setSelectAll(false);
+               setBonusNoteIssues([]);
+               setHighlightedGuardId(null);
+               pendingFocusIdRef.current = null;
+               setTimeout(() => {
+                  refetch();
+               }, 0);
             }
             setBtnLoading(false);
          },
@@ -103,17 +156,27 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
       }
    );
 
-   // Initialize form with guard data
+   // Initialize form with guard data (overlay any drafts from other pages)
    const initialValues = useMemo(() => {
       const guardValues: { [key: string]: GuardBonusOvertime } = {};
 
       if (guardData && guardData.length > 0) {
          guardData.forEach((guard: any) => {
-            guardValues[guard._id] = {
-               id: guard._id,
+            const id = guard._id as string;
+            const fromApi: GuardBonusOvertime = {
+               id,
                bonus: guard?.salaryData?.bonus || 0,
+               bonusNote: guard?.salaryData?.bonusNote || "",
                penaltyDeductions: guard?.salaryData?.penaltyDeductions || 0,
             };
+
+            if (!originalsRef.current[id]) {
+               originalsRef.current[id] = { ...fromApi };
+            }
+
+            guardValues[id] = draftsRef.current[id]
+               ? { ...fromApi, ...draftsRef.current[id], id }
+               : fromApi;
          });
       }
 
@@ -124,31 +187,97 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
       enableReinitialize: true,
       initialValues,
       validateOnBlur: false,
-      onSubmit: async (values) => {
+      validateOnChange: false,
+      onSubmit: async (values, helpers) => {
          setBtnLoading(true);
          try {
-            // Filter only selected guards and prepare payload
-            const selectedGuardData = selected
+            const selectedIds = selectedRef.current;
+            if (!selectedIds.length) {
+               toast.error(t("payroll.select_at_least_one_employee") || "Please select at least one employee.");
+               setBtnLoading(false);
+               return;
+            }
+
+            // Prefer draft cache so edits from other pages are included.
+            Object.entries(values).forEach(([guardId, row]) => {
+               if (row) draftsRef.current[guardId] = row as GuardBonusOvertime;
+            });
+
+            const changedGuards = selectedIds
                .map((guardId) => {
-                  const guardData = values[guardId];
-                  if (!guardData) return null;
+                  const row = draftsRef.current[guardId] || values[guardId];
+                  const original = originalsRef.current[guardId];
+                  if (!row || !original) return null;
 
-                  const payload: any = {
-                     id: guardData.id,
-                     bonus: +guardData.bonus || 0,
-                     penaltyDeductions: +guardData.penaltyDeductions || 0,
+                  const bonus = toAmount(row?.bonus);
+                  const penaltyDeductions = toAmount(row?.penaltyDeductions);
+                  const bonusNote = bonus > 0 ? String(row?.bonusNote || "").trim() : "";
+
+                  const originalBonus = toAmount(original?.bonus);
+                  const originalPenalty = toAmount(original?.penaltyDeductions);
+                  const originalNote =
+                     originalBonus > 0 ? String(original?.bonusNote || "").trim() : "";
+
+                  const hasChanged =
+                     bonus !== originalBonus ||
+                     penaltyDeductions !== originalPenalty ||
+                     bonusNote !== originalNote;
+
+                  if (!hasChanged) return null;
+
+                  return {
+                     id: row?.id || guardId,
+                     bonus,
+                     bonusNote,
+                     penaltyDeductions,
                   };
-
-                  return payload;
                })
-               .filter(Boolean);
+               .filter(Boolean) as {
+               id: string;
+               bonus: number;
+               bonusNote: string;
+               penaltyDeductions: number;
+            }[];
 
-            const payload = {
+            if (!changedGuards.length) {
+               toast.info(
+                  t("bank_details.nothing_changed") || "Nothing has changed."
+               );
+               setBtnLoading(false);
+               return;
+            }
+
+            // Note is required only when bonus amount is greater than 0 (all selected rows).
+            const missingNoteGuards = changedGuards.filter(
+               (g) => g.bonus > 0 && g.bonusNote.length < 2
+            );
+            if (missingNoteGuards.length) {
+               const noteErrors: Record<string, { bonusNote: string }> = {};
+               const message = t("bank_details.bonus_note_required");
+               const issues: BonusNoteIssue[] = missingNoteGuards.map((g) => {
+                  noteErrors[g.id] = { bonusNote: message };
+                  const cached = guardInfoCacheRef.current[g.id];
+                  const fromPage = guardData?.find((row: any) => row._id === g.id);
+                  return {
+                     id: g.id,
+                     name: fromPage?.name || cached?.name || g.id,
+                     email: fromPage?.email || cached?.email || "",
+                  };
+               });
+               helpers.setErrors(noteErrors);
+               setBonusNoteIssues(issues);
+               setBtnLoading(false);
+               return;
+            }
+
+            helpers.setErrors({});
+            setBonusNoteIssues([]);
+            setHighlightedGuardId(null);
+            await updateBonusOvertimeApi({
                month: selectedMonth,
                year: selectedYear,
-               guards: selectedGuardData,
-            };
-            await updateBonusOvertimeApi(payload);
+               guards: changedGuards,
+            });
          } catch (error) {
             setBtnLoading(false);
          }
@@ -156,6 +285,81 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
    });
 
    const { handleSubmit, setFieldError, setFieldValue, values, errors, resetForm, setErrors } = formik;
+
+   // Persist current-page edits so they survive page / limit / search changes.
+   useEffect(() => {
+      Object.entries(values || {}).forEach(([guardId, row]) => {
+         if (row) {
+            draftsRef.current[guardId] = row as GuardBonusOvertime;
+         }
+      });
+   }, [values]);
+
+   const clearBonusNoteIssue = (guardId: string) => {
+      setBonusNoteIssues((prev) => prev.filter((issue) => issue.id !== guardId));
+      if (highlightedGuardId === guardId) {
+         setHighlightedGuardId(null);
+      }
+      const nextErrors = { ...(errors as Record<string, unknown>) };
+      if (nextErrors[guardId]) {
+         delete nextErrors[guardId];
+         setErrors(nextErrors as Record<string, { bonusNote?: string }>);
+      }
+   };
+
+   const scrollToGuardRow = (guardId: string) => {
+      const row = document.querySelector(`[data-guard-row="${guardId}"]`) as HTMLElement | null;
+      if (!row) return false;
+      row.scrollIntoView({ behavior: "smooth", block: "center" });
+      setHighlightedGuardId(guardId);
+      const message = t("bank_details.bonus_note_required");
+      setErrors({
+         ...(errors as Record<string, { bonusNote?: string }>),
+         [guardId]: { bonusNote: message },
+      });
+      return true;
+   };
+
+   const goToBonusNoteIssue = (issue: BonusNoteIssue) => {
+      if (scrollToGuardRow(issue.id)) return;
+
+      const term = issue.email || issue.name;
+      pendingFocusIdRef.current = issue.id;
+      searchTextRef.current = term;
+      setSearchText(term);
+      setCurrentPage(1);
+      setTimeout(() => {
+         refetch();
+      }, 0);
+   };
+
+   // After page/search load: restore inline errors + scroll to pending employee
+   useEffect(() => {
+      if (!isOpen || !guardData?.length) return;
+
+      const message = t("bank_details.bonus_note_required");
+      const visibleIssues = bonusNoteIssues.filter((issue) =>
+         guardData.some((guard: any) => guard._id === issue.id)
+      );
+      if (visibleIssues.length) {
+         const nextErrors: Record<string, { bonusNote: string }> = {
+            ...(errors as Record<string, { bonusNote: string }>),
+         };
+         visibleIssues.forEach((issue) => {
+            nextErrors[issue.id] = { bonusNote: message };
+         });
+         setErrors(nextErrors);
+      }
+
+      const pendingId = pendingFocusIdRef.current;
+      if (pendingId && guardData.some((guard: any) => guard._id === pendingId)) {
+         pendingFocusIdRef.current = null;
+         requestAnimationFrame(() => {
+            scrollToGuardRow(pendingId);
+         });
+      }
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-run when list page changes
+   }, [guardData, isOpen]);
 
    // Helper function to check if field should be disabled
    const isFieldDisabled = (guardId: string) => {
@@ -170,15 +374,26 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
    const totalPages = useMemo(() => Math.ceil(total / limit), [total, limit]);
 
    const handlePageChange = (page: number) => {
+      // Flush current page edits before swapping list data.
+      Object.entries(formik.values || {}).forEach(([guardId, row]) => {
+         if (row) draftsRef.current[guardId] = row as GuardBonusOvertime;
+      });
       setCurrentPage(page);
    };
 
-   const handleLimitChange = (limit: Number) => {
-      setLimit(+limit);
+   const handleLimitChange = (nextLimit: Number) => {
+      Object.entries(formik.values || {}).forEach(([guardId, row]) => {
+         if (row) draftsRef.current[guardId] = row as GuardBonusOvertime;
+      });
+      setLimit(+nextLimit);
+      setCurrentPage(1);
    };
 
    // Handle search
    const handleSearchTransaction = () => {
+      Object.entries(formik.values || {}).forEach(([guardId, row]) => {
+         if (row) draftsRef.current[guardId] = row as GuardBonusOvertime;
+      });
       setCurrentPage(1);
       refetch();
    };
@@ -218,11 +433,18 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
          setErrors(newErrors);
 
          // Reset the form values for this guard to their original state
+         const original = originalsRef.current[id];
          const guard = guardData?.find((g: any) => g._id === id);
-         if (guard) {
-            setFieldValue(`${id}.bonus`, guard?.salaryData?.bonus || "");
-            setFieldValue(`${id}.penaltyDeductions`, guard?.salaryData?.penaltyDeductions || 0);
-         }
+         const resetRow: GuardBonusOvertime = original || {
+            id,
+            bonus: guard?.salaryData?.bonus || "",
+            bonusNote: guard?.salaryData?.bonusNote || "",
+            penaltyDeductions: guard?.salaryData?.penaltyDeductions || 0,
+         };
+         setFieldValue(`${id}.bonus`, resetRow.bonus);
+         setFieldValue(`${id}.bonusNote`, resetRow.bonusNote);
+         setFieldValue(`${id}.penaltyDeductions`, resetRow.penaltyDeductions);
+         draftsRef.current[id] = { ...resetRow, id };
 
          // Trigger validation for remaining selected items to ensure consistency
          setTimeout(() => {
@@ -269,8 +491,14 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
       setSelected([]);
       setSelectAll(false);
       setBtnLoading(false);
+      searchTextRef.current = "";
       setSearchText("");
       setCurrentPage(1);
+      setBonusNoteIssues([]);
+      setHighlightedGuardId(null);
+      pendingFocusIdRef.current = null;
+      draftsRef.current = {};
+      originalsRef.current = {};
    };
 
    useHeadlessDialogEscapeClose(isOpen, handleClose);
@@ -300,39 +528,81 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
 
                   <div className="p-4 xl:p-6">
                      <Card className="">
-                        <div className="flex gap-2 p-4 xl:px-6 justify-between items-center">
-                           <div className="flex items-center gap-2">
-                              {selected?.length > 0 && (
+                        <div className="flex flex-col gap-2 p-4 xl:px-6">
+                           <p className="text-xs text-gray-500">{t("bank_details.net_pay_hint")}</p>
+                           <div className="flex gap-2 justify-between items-center">
+                              <div className="flex items-center gap-2 py-2">
                                  <FormikProvider value={formik}>
-                                    <Button
-                                       size="sm"
-                                       // disabled={selected.length === 0 || btnLoading}
-                                       disabled={btnLoading}
-                                       onClick={() => handleSubmit()}
-                                       type="button"
-                                    >
-                                       {btnLoading ? <Loader className="w-4 h-4 animate-spin mr-2" /> : null}
-                                       {t("auth.save") || "Save"}
-                                    </Button>
+                                    {selected?.length > 0 && (
+                                       <Button
+                                          size="sm"
+                                          disabled={btnLoading}
+                                          onClick={() => handleSubmit()}
+                                          type="button"
+                                       >
+                                          {btnLoading ? <Loader className="w-4 h-4 animate-spin mr-2" /> : null}
+                                          {t("auth.save") || "Save"}
+                                       </Button>
+                                    )}
                                  </FormikProvider>
-                              )}
+                              </div>
+                              <div className="flex items-center gap-2 py-2">
+                                 <SearchInput
+                                    placeholder={t("common.search")}
+                                    value={searchText}
+                                    onChange={setSearchText}
+                                    onSearch={handleSearchTransaction}
+                                    className="w-60"
+                                    onClear={() => {
+                                       searchTextRef.current = "";
+                                       setSearchText("");
+                                       setCurrentPage(1);
+                                       setTimeout(() => {
+                                          refetch();
+                                       }, 0);
+                                    }}
+                                 />
+                              </div>
                            </div>
-                           <div className="flex items-center gap-2 py-2">
-                              <SearchInput
-                                 placeholder={t("common.search")}
-                                 value={searchText}
-                                 onChange={setSearchText}
-                                 onSearch={handleSearchTransaction}
-                                 className="w-60"
-                                 onClear={() => {
-                                    setSearchText("");
-                                    setCurrentPage(1);
-                                    setTimeout(() => {
-                                       refetch();
-                                    }, 0);
-                                 }}
-                              />
-                           </div>
+                           {bonusNoteIssues.length > 0 && (
+                              <div className="flex items-start gap-2 p-3 border border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400 rounded-md text-sm">
+                                 <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+                                 <div className="flex-1 min-w-0">
+                                    <p className="font-medium">
+                                       {(
+                                          t("bank_details.bonus_note_issues_summary") ||
+                                          "{{count}} employee(s) need a bonus note. Click a name to go there:"
+                                       ).replace("{{count}}", String(bonusNoteIssues.length))}
+                                    </p>
+                                    <div className="mt-1.5 flex flex-wrap gap-x-2 gap-y-1">
+                                       {bonusNoteIssues.map((issue, index) => (
+                                          <React.Fragment key={issue.id}>
+                                             {index > 0 ? (
+                                                <span className="text-red-500/50 select-none">·</span>
+                                             ) : null}
+                                             <button
+                                                type="button"
+                                                onClick={() => goToBonusNoteIssue(issue)}
+                                                className="underline underline-offset-2 hover:no-underline font-medium text-left"
+                                             >
+                                                {issue.name}
+                                             </button>
+                                          </React.Fragment>
+                                       ))}
+                                    </div>
+                                 </div>
+                                 <button
+                                    type="button"
+                                    onClick={() => {
+                                       setBonusNoteIssues([]);
+                                       setHighlightedGuardId(null);
+                                    }}
+                                    className="shrink-0 text-xs underline underline-offset-2 hover:no-underline"
+                                 >
+                                    {t("bank_details.bonus_note_issues_dismiss") || "Dismiss"}
+                                 </button>
+                              </div>
+                           )}
                         </div>
 
                         <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0 overflow-auto">
@@ -343,24 +613,25 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                                  ) : (
                                     <FormikProvider value={formik}>
                                        <div className="max-h-[calc(100vh-250px)] xl:max-h-[calc(100vh-300px)] overflow-y-auto">
-                                          <Table>
+                                          <Table className="table-fixed w-full">
                                              <THead>
                                                 <TR>
                                                    {guardData &&
                                                       guardData.length > 0 &&
                                                       isEnablePayslip.length > 0 && (
-                                                         <TH>
+                                                         <TH className="w-10 px-4 align-middle">
                                                             <Checkbox
                                                                checked={selectAll}
                                                                onCheckedChange={handleSelectAll}
-                                                               className="ml-1.5"
                                                             />
                                                          </TH>
                                                       )}
-                                                   <TH>{t("guard_module.guard_name") || "Guard Name"}</TH>
-                                                   <TH>{t("guard_module.guard_email") || "Email"}</TH>
-                                                   <TH>{t("payroll.bonus")}</TH>
-                                                   <TH>{t("payroll.penalty_deductions")}</TH>
+                                                   <TH className="w-[16%] px-4">{t("guard_module.guard_name") || "Guard Name"}</TH>
+                                                   <TH className="w-[18%] px-4">{t("guard_module.guard_email") || "Email"}</TH>
+                                                   <TH className="w-[12%] px-4">{t("payroll.bonus")}</TH>
+                                                   <TH className="w-[22%] px-4">{t("bank_details.bonus_note")}</TH>
+                                                   <TH className="w-[14%] px-4">{t("payroll.penalty_deductions")}</TH>
+                                                   <TH className="w-[12%] px-4">{t("bank_details.net_pay")}</TH>
                                                 </TR>
                                              </THead>
                                              <TBody>
@@ -370,77 +641,141 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                                                       const guardValues = values[guard._id] || {};
                                                       const payslipReleased = guard.payslipReleased || false; // Get from API data
                                                       const isDisabled = isFieldDisabled(guard._id);
+                                                      const bonusNoteError = (
+                                                         errors as Record<string, { bonusNote?: string }>
+                                                      )?.[guard._id]?.bonusNote;
 
                                                       return (
                                                          <TR
                                                             key={guard._id}
-                                                            className={
+                                                            data-guard-row={guard._id}
+                                                            className={[
                                                                payslipReleased
                                                                   ? "bg-gray-50 dark:bg-gray-800/50"
-                                                                  : ""
-                                                            }
+                                                                  : "",
+                                                               highlightedGuardId === guard._id
+                                                                  ? "ring-2 ring-red-400/70 bg-red-500/5"
+                                                                  : "",
+                                                            ]
+                                                               .filter(Boolean)
+                                                               .join(" ")}
                                                          >
                                                             {guardData &&
                                                                guardData.length > 0 &&
                                                                isEnablePayslip.length > 0 && (
-                                                                  <TD>
-                                                                     {guard.payslipReleased == false ? (
-                                                                        <Checkbox
-                                                                           checked={isSelected}
-                                                                           onCheckedChange={(checked) =>
-                                                                              handleSelectOne(guard._id, !!checked)
-                                                                           }
-                                                                           disabled={payslipReleased}
-                                                                           className={
-                                                                              payslipReleased ? "opacity-50" : ""
-                                                                           }
-                                                                        />
-                                                                     ) : null}
+                                                                  <TD className="align-top px-4">
+                                                                     <div className="h-10 flex items-center">
+                                                                        {guard.payslipReleased == false ? (
+                                                                           <Checkbox
+                                                                              checked={isSelected}
+                                                                              onCheckedChange={(checked) =>
+                                                                                 handleSelectOne(guard._id, !!checked)
+                                                                              }
+                                                                              disabled={payslipReleased}
+                                                                              className={
+                                                                                 payslipReleased ? "opacity-50" : ""
+                                                                              }
+                                                                           />
+                                                                        ) : null}
+                                                                     </div>
                                                                   </TD>
                                                                )}
 
-                                                            <TD className={`max-w-0 align-top ${payslipReleased ? "text-gray-500" : ""}`}>
-                                                               <TableTruncatedCell value={guard?.name} />
+                                                            <TD
+                                                               className={`align-top px-4 max-w-0 ${
+                                                                  payslipReleased ? "text-gray-500" : ""
+                                                               }`}
+                                                            >
+                                                               <div className="h-10 flex items-center min-w-0">
+                                                                  <TableTruncatedCell value={guard?.name} />
+                                                               </div>
                                                             </TD>
-                                                            <TD className={`max-w-0 align-top ${payslipReleased ? "text-gray-500" : ""}`}>
-                                                               <TableTruncatedCell value={guard?.email} />
-                                                            </TD>
-
-                                                            <TD>
-                                                               <div>
-                                                                  <Input
-                                                                     type="text"
-                                                                     value={guardValues.bonus || ""}
-                                                                     onChange={(e) =>
-                                                                        handleFieldChange(
-                                                                           guard._id,
-                                                                           "bonus",
-                                                                           e.target.value
-                                                                        )
-                                                                     }
-                                                                     placeholder={t("bank_details.enter_bonus")}
-                                                                     disabled={isDisabled}
-                                                                     className={`${isDisabled ? "opacity-50" : ""}`}
-                                                                  />
+                                                            <TD
+                                                               className={`align-top px-4 max-w-0 ${
+                                                                  payslipReleased ? "text-gray-500" : ""
+                                                               }`}
+                                                            >
+                                                               <div className="h-10 flex items-center min-w-0">
+                                                                  <TableTruncatedCell value={guard?.email} />
                                                                </div>
                                                             </TD>
 
-                                                            <TD>
-                                                               <div>
+                                                            <TD className="align-top px-4">
+                                                               <Input
+                                                                  type="text"
+                                                                  value={guardValues.bonus || ""}
+                                                                  onChange={(e) =>
+                                                                     handleFieldChange(
+                                                                        guard._id,
+                                                                        "bonus",
+                                                                        e.target.value
+                                                                     )
+                                                                  }
+                                                                  placeholder={t("bank_details.enter_bonus")}
+                                                                  disabled={isDisabled}
+                                                                  className={`w-full ${isDisabled ? "opacity-50" : ""}`}
+                                                               />
+                                                            </TD>
+
+                                                            <TD className="align-top px-4">
+                                                               <div className="w-full">
                                                                   <Input
                                                                      type="text"
-                                                                     value={guardValues.penaltyDeductions || ""}
-                                                                     onChange={(e) =>
-                                                                        handleFieldChange(
-                                                                           guard._id,
-                                                                           "penaltyDeductions",
-                                                                           e.target.value
-                                                                        )
-                                                                     }
-                                                                     placeholder={t("payroll.penalty_deductions")}
+                                                                     value={guardValues.bonusNote || ""}
+                                                                     maxLength={200}
+                                                                     onChange={(e) => {
+                                                                        const nextNote = e.target.value;
+                                                                        setFieldValue(
+                                                                           `${guard._id}.bonusNote`,
+                                                                           nextNote
+                                                                        );
+                                                                        const bonusAmount = toAmount(
+                                                                           values[guard._id]?.bonus
+                                                                        );
+                                                                        if (
+                                                                           bonusAmount > 0 &&
+                                                                           nextNote.trim().length >= 2
+                                                                        ) {
+                                                                           clearBonusNoteIssue(guard._id);
+                                                                        }
+                                                                     }}
+                                                                     placeholder={t("bank_details.enter_bonus_note")}
                                                                      disabled={isDisabled}
-                                                                     className={`${isDisabled ? "opacity-50" : ""}`}
+                                                                     className={`w-full ${isDisabled ? "opacity-50" : ""}`}
                                                                   />
+                                                                  <p
+                                                                     className={`text-xs mt-1 min-h-4 ${
+                                                                        bonusNoteError
+                                                                           ? "text-red-600"
+                                                                           : "text-transparent"
+                                                                     }`}
+                                                                  >
+                                                                     {bonusNoteError || "\u00A0"}
+                                                                  </p>
+                                                               </div>
+                                                            </TD>
+
+                                                            <TD className="align-top px-4">
+                                                               <div className="h-10 flex items-center text-sm text-muted-foreground tabular-nums">
+                                                                  {formatAppCurrency(
+                                                                     Number(
+                                                                        guardValues.penaltyDeductions === "" ||
+                                                                           guardValues.penaltyDeductions == null
+                                                                           ? 0
+                                                                           : guardValues.penaltyDeductions
+                                                                     ).toFixed(2)
+                                                                  )}
+                                                               </div>
+                                                            </TD>
+                                                            <TD className="align-top px-4 whitespace-nowrap">
+                                                               <div className="h-10 flex items-center tabular-nums">
+                                                                  {formatAppCurrency(
+                                                                     computeNetPay(
+                                                                        guard,
+                                                                        guardValues.bonus,
+                                                                        guardValues.penaltyDeductions
+                                                                     ).toFixed(2)
+                                                                  )}
                                                                </div>
                                                             </TD>
                                                          </TR>
@@ -448,7 +783,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                                                    })
                                                 ) : (
                                                    <TR>
-                                                      <TD colSpan={6} className="h-24 text-center">
+                                                      <TD colSpan={8} className="h-24 text-center">
                                                          {t("common.data_not_found") || "Data not found"}
                                                       </TD>
                                                    </TR>
@@ -461,19 +796,20 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                               </div>
 
                               {guardData && guardData.length > 0 && (
-                                 <div className="flex items-center justify-between px-4 py-2 border-t">
+                                 <div className="flex items-center justify-between py-3 border-t mt-2">
                                     <div className="flex items-center gap-2">
                                        <span className="text-sm text-gray-600">
                                           {t("common.rows_per_page") || "Rows per page"}
                                        </span>
                                        <Select
                                           onValueChange={(value) => handleLimitChange(Number(value))}
-                                          defaultValue={String(limit)}
+                                          value={String(limit)}
                                        >
                                           <SelectTrigger className="w-[100px]">
                                              <SelectValue placeholder={String(limit)} />
                                           </SelectTrigger>
                                           <SelectContent>
+                                             <SelectItem value="3">3</SelectItem>
                                              <SelectItem value="10">10</SelectItem>
                                              <SelectItem value="20">20</SelectItem>
                                              <SelectItem value="30">30</SelectItem>
