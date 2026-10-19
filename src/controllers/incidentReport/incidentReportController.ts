@@ -10,7 +10,7 @@ import { IncidentAssignmentHistory } from "../../models/incidentAssignmentHistor
 import "../../models/incidentTypeModel";
 import { Document as IncidentDocumentModel, UserDocumentType } from "../../models/documentModel";
 import { UserPayload } from "../../utils/interface/user";
-import { IncidentActionStatus, IncidentAssignmentAction, NotificationType, UserType, ExportFormat } from "../../utils/enum";
+import { IncidentActionStatus, IncidentAssignmentAction, IncidentAssignType, NotificationType, UserType, ExportFormat } from "../../utils/enum";
 import { sendNotification } from "../notification/notificationController";
 import { prepareErrorResponse, prepareSuccessResponse, preparePaginationResponse } from "../../utils/handler/responseHandler";
 import { throwError } from "../../utils/handler/errorHandler";
@@ -128,6 +128,7 @@ const attachIncidentAssignmentDetails = async <T extends Record<string, any>>(it
 };
 
 const formatIncidentAssignedToLabel = (report: {
+    assignType?: number | null;
     assignedToRoleData?: { roleName?: string } | null;
     assignedToUsers?: { name?: string }[];
 }) => {
@@ -136,6 +137,10 @@ const formatIncidentAssignedToLabel = (report: {
         .map((user) => user?.name?.trim())
         .filter(Boolean)
         .join(", ");
+    if (Number(report.assignType) === IncidentAssignType.SITE_MANAGEMENT) {
+        if (userNames) return `Site Management - ${userNames}`;
+        return "Site Management";
+    }
     if (roleName && userNames) return `${roleName} - ${userNames}`;
     if (roleName) return roleName;
     if (userNames) return userNames;
@@ -240,6 +245,17 @@ function isIncidentActedByCompany(incident: any): boolean {
     return incident?.status === IncidentActionStatus.CLOSE;
 }
 
+function isIncidentAssignedToSiteManagementUser(incident: any, userId: string): boolean {
+    if (Number(incident?.assignType) !== IncidentAssignType.SITE_MANAGEMENT) return false;
+    const currentUserId = String(userId);
+    const assignees = (Array.isArray(incident?.assignedTo) ? incident.assignedTo : []).map((id: any) =>
+        String(id?._id ?? id)
+    );
+    if (assignees.includes(currentUserId)) return true;
+    const siteId = incident?.siteManagementId?._id ?? incident?.siteManagementId;
+    return siteId != null && String(siteId) === currentUserId;
+}
+
 function isIncidentAssigned(incident: any): boolean {
     const assignees = Array.isArray(incident?.assignedTo) ? incident.assignedTo : [];
     return assignees.length > 0 || Boolean(incident?.assignedToRoleId);
@@ -247,6 +263,8 @@ function isIncidentAssigned(incident: any): boolean {
 
 function canCurrentUserAddCompanyResponse(incident: any, user: UserPayload): boolean {
     if (!isIncidentAssigned(incident)) return true;
+    // Handing the incident to site management does not remove the company's ability to respond.
+    if (Number(incident.assignType) === IncidentAssignType.SITE_MANAGEMENT) return true;
 
     const userId = user._id?.toString();
     const assignees = (Array.isArray(incident.assignedTo) ? incident.assignedTo : []).map((id: any) =>
@@ -462,16 +480,6 @@ export const addSiteIncidentResponse = async (req: Request, res: Response) => {
         const { incidentReportId, action, response, document } = req.body;
         const { _id: userId, userType } = req.user as UserPayload;
 
-        // Site Management is view-only for incident responses.
-        if (userType === UserType.SITE_MANAGEMENT) {
-            return await prepareErrorResponse(
-                req,
-                res,
-                "error.unauthorized",
-                StatusCodes.FORBIDDEN
-            );
-        }
-
         const { incident } = await findSiteIncidentReport(req, incidentReportId);
 
         if (!incident) {
@@ -480,6 +488,19 @@ export const addSiteIncidentResponse = async (req: Request, res: Response) => {
                 res,
                 "incident.Incident_not_found",
                 StatusCodes.NOT_FOUND
+            );
+        }
+
+        // Site management can respond only to incidents the company assigned to them.
+        if (
+            userType === UserType.SITE_MANAGEMENT &&
+            !isIncidentAssignedToSiteManagementUser(incident, userId.toString())
+        ) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "error.unauthorized",
+                StatusCodes.FORBIDDEN
             );
         }
 
@@ -552,16 +573,6 @@ export const updateSiteIncidentResponse = async (req: Request, res: Response) =>
         const { incidentReportId, action, response, document } = req.body;
         const { _id: userId, userType } = req.user as UserPayload;
 
-        // Site Management is view-only for incident responses.
-        if (userType === UserType.SITE_MANAGEMENT) {
-            return await prepareErrorResponse(
-                req,
-                res,
-                "error.unauthorized",
-                StatusCodes.FORBIDDEN
-            );
-        }
-
         const { incident } = await findSiteIncidentReport(req, incidentReportId);
 
         if (!incident) {
@@ -570,6 +581,18 @@ export const updateSiteIncidentResponse = async (req: Request, res: Response) =>
                 res,
                 "incident.Incident_not_found",
                 StatusCodes.NOT_FOUND
+            );
+        }
+
+        if (
+            userType === UserType.SITE_MANAGEMENT &&
+            !isIncidentAssignedToSiteManagementUser(incident, userId.toString())
+        ) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "error.unauthorized",
+                StatusCodes.FORBIDDEN
             );
         }
 
@@ -1957,8 +1980,71 @@ export const assignIncidentReport = async (req: Request, res: Response) => {
         }
 
         const companyObjectId = new mongoose.Types.ObjectId(companyId.toString());
+        const assignType =
+            Number(req.body.assignType) === IncidentAssignType.SITE_MANAGEMENT
+                ? IncidentAssignType.SITE_MANAGEMENT
+                : IncidentAssignType.ROLE;
         let resolvedRoleId: mongoose.Types.ObjectId | null = null;
-        if (assignToRoleId && mongoose.Types.ObjectId.isValid(assignToRoleId)) {
+        let assignToUsers: { _id: mongoose.Types.ObjectId; name?: string }[] = [];
+
+        if (assignType === IncidentAssignType.SITE_MANAGEMENT) {
+            const bodySiteId =
+                typeof req.body.assignToSiteManagementId === "string"
+                    ? req.body.assignToSiteManagementId.trim()
+                    : "";
+            const incidentSiteId = incident.siteManagementId
+                ? String(incident.siteManagementId)
+                : "";
+
+            if (bodySiteId && !mongoose.Types.ObjectId.isValid(bodySiteId)) {
+                return await prepareErrorResponse(
+                    req,
+                    res,
+                    "incident.Site_management_required",
+                    StatusCodes.BAD_REQUEST
+                );
+            }
+            if (incidentSiteId && bodySiteId && bodySiteId !== incidentSiteId) {
+                return await prepareErrorResponse(
+                    req,
+                    res,
+                    "incident.Site_management_not_found",
+                    StatusCodes.BAD_REQUEST
+                );
+            }
+
+            const targetSiteId = incidentSiteId || bodySiteId;
+            if (!targetSiteId) {
+                return await prepareErrorResponse(
+                    req,
+                    res,
+                    "incident.Site_management_required",
+                    StatusCodes.BAD_REQUEST
+                );
+            }
+
+            const siteUser = await User.findOne({
+                _id: new mongoose.Types.ObjectId(targetSiteId),
+                companyId: companyObjectId,
+                userType: UserType.SITE_MANAGEMENT,
+                isDeleted: 0,
+                isActive: 1,
+            }).select("_id name");
+
+            if (!siteUser) {
+                return await prepareErrorResponse(
+                    req,
+                    res,
+                    "incident.Site_management_not_found",
+                    StatusCodes.NOT_FOUND
+                );
+            }
+
+            if (!incident.siteManagementId) {
+                incident.siteManagementId = siteUser._id as any;
+            }
+            assignToUsers = [siteUser as { _id: mongoose.Types.ObjectId; name?: string }];
+        } else if (assignToRoleId && mongoose.Types.ObjectId.isValid(assignToRoleId)) {
             const role = await Role.findOne({
                 _id: assignToRoleId,
                 userId: companyObjectId,
@@ -1979,30 +2065,33 @@ export const assignIncidentReport = async (req: Request, res: Response) => {
             resolvedRoleId = role?._id ? (role._id as mongoose.Types.ObjectId) : null;
         }
 
-        const userQuery: Record<string, unknown> = {
-            companyId: companyObjectId,
-            isDeleted: 0,
-            isActive: 1,
-            userType: UserType.COMPANY_ROLE,
-        };
-        if (requestedUserIds.length > 0) {
-            userQuery._id = { $in: requestedUserIds.map((id) => new mongoose.Types.ObjectId(id)) };
-        } else if (resolvedRoleId) {
-            userQuery.roleId = resolvedRoleId;
-        } else {
-            return await prepareErrorResponse(req, res, "incident.Assign_to_role_required", StatusCodes.BAD_REQUEST);
-        }
-        if (resolvedRoleId && requestedUserIds.length > 0) {
-            userQuery.roleId = resolvedRoleId;
-        }
+        if (assignType === IncidentAssignType.ROLE) {
+            const userQuery: Record<string, unknown> = {
+                companyId: companyObjectId,
+                isDeleted: 0,
+                isActive: 1,
+                userType: UserType.COMPANY_ROLE,
+            };
+            if (requestedUserIds.length > 0) {
+                userQuery._id = { $in: requestedUserIds.map((id) => new mongoose.Types.ObjectId(id)) };
+            } else if (resolvedRoleId) {
+                userQuery.roleId = resolvedRoleId;
+            } else {
+                return await prepareErrorResponse(req, res, "incident.Assign_to_role_required", StatusCodes.BAD_REQUEST);
+            }
+            if (resolvedRoleId && requestedUserIds.length > 0) {
+                userQuery.roleId = resolvedRoleId;
+            }
 
-        const assignToUsers = await User.find(userQuery).select("_id name userType");
+            const roleUsers = await User.find(userQuery).select("_id name userType");
 
-        if (requestedUserIds.length > 0 && assignToUsers.length !== requestedUserIds.length) {
-            return await prepareErrorResponse(req, res, "user.User_not_found", StatusCodes.NOT_FOUND);
-        }
-        if (assignToUsers.length === 0) {
-            return await prepareErrorResponse(req, res, "incident.No_users_for_role", StatusCodes.BAD_REQUEST);
+            if (requestedUserIds.length > 0 && roleUsers.length !== requestedUserIds.length) {
+                return await prepareErrorResponse(req, res, "user.User_not_found", StatusCodes.NOT_FOUND);
+            }
+            if (roleUsers.length === 0) {
+                return await prepareErrorResponse(req, res, "incident.No_users_for_role", StatusCodes.BAD_REQUEST);
+            }
+            assignToUsers = roleUsers;
         }
 
         const assignedByUser = await User.findById(userId).select("_id name userType");
@@ -2012,7 +2101,10 @@ export const assignIncidentReport = async (req: Request, res: Response) => {
         const action = isReassignment ? IncidentAssignmentAction.REASSIGNED : IncidentAssignmentAction.ASSIGNED;
 
         incident.assignedTo = assignToUsers.map((u) => u._id) as any;
-        incident.assignedToRoleId = resolvedRoleId as any;
+        incident.assignedToRoleId = (assignType === IncidentAssignType.SITE_MANAGEMENT
+            ? null
+            : resolvedRoleId) as any;
+        incident.assignType = assignType;
         incident.incidentLastReminderAt = null;
         await incident.save();
 
@@ -2029,7 +2121,7 @@ export const assignIncidentReport = async (req: Request, res: Response) => {
             assignedTo: assignToUsers.map((u) => ({
                 user: u._id,
             })),
-            assignedToRoleId: resolvedRoleId,
+            assignedToRoleId: assignType === IncidentAssignType.SITE_MANAGEMENT ? null : resolvedRoleId,
             previousAssignee: previousAssigneeUsers.map((u: any) => ({
                 user: u._id,
             })),
@@ -2063,6 +2155,7 @@ export const assignIncidentReport = async (req: Request, res: Response) => {
 
         return await prepareSuccessResponse(StatusCodes.OK, req, res, isReassignment ? "incident.Incident_reassigned_successfully" : "incident.Incident_assigned_successfully", incident);
     } catch (error: any) {
+        console.error("error in assign incident report", error);
         return await prepareErrorResponse(req, res, error?.message || "error.internal_server_error", error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR);
     }
 };

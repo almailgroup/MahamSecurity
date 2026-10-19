@@ -2218,6 +2218,9 @@
     "Incident_cannot_be_updated_after_action_taken": "لا يمكن تحديث الحادثة بعد اتخاذ إجراء بشأنها.",
     "Incident_assigned_successfully": "تم تعيين تقرير الحادث بنجاح.",
     "Incident_reassigned_successfully": "تمت إعادة تعيين تقرير الحادث بنجاح.",
+    "Site_management_required": "يرجى اختيار إدارة الموقع.",
+    "Site_management_not_found": "لم يتم العثور على إدارة الموقع لهذه الشركة.",
+    "Invalid_assign_type": "نوع التعيين غير صالح.",
     "Incident_assignment_history_fetched_successfully": "تم جلب سجل تعيين الحادث بنجاح.",
     "export": {
       "subject": "الموضوع",

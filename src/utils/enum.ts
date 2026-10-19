@@ -374,6 +374,12 @@ export enum IncidentAssignmentAction {
   ASSIGNED = "ASSIGNED",
   REASSIGNED = "REASSIGNED",
 }
+
+/** Who a company assigns an incident to. Role uses company-role users; site management uses the site user. */
+export enum IncidentAssignType {
+  ROLE = UserType.COMPANY_ROLE,
+  SITE_MANAGEMENT = UserType.SITE_MANAGEMENT,
+}
 export enum CompanyLeaveTypeStatus {
   INACTIVE = 0,
   ACTIVE = 1,

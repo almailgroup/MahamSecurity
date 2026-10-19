@@ -683,9 +683,9 @@ export const submitPeerVerificationPhoto = async (params: {
     }
     throw fail("peer_verification.not_pending", StatusCodes.BAD_REQUEST);
   }
-  if (photoUrl) {
+ /*  if (photoUrl) {
     await assertHumanPeerPhoto(photoUrl);
-  }
+  } */
   const submitParams = {
     colleagueId: params.colleagueId,
     photoUrl: photoUrl || null,

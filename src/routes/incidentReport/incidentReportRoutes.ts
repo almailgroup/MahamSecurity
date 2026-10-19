@@ -108,7 +108,7 @@ const incidentReportRoutesArray: RouteProps[] = [
         handler: incidentReportController.addSiteIncidentResponse,
         validation: validation("addSiteIncidentResponseValidator"),
         middleware: [
-            JwtAuth([UserType.SITE_SUPERVISOR])
+            JwtAuth([UserType.SITE_SUPERVISOR, UserType.SITE_MANAGEMENT])
         ],
     },
     {
@@ -117,7 +117,7 @@ const incidentReportRoutesArray: RouteProps[] = [
         handler: incidentReportController.updateSiteIncidentResponse,
         validation: validation("updateSiteIncidentResponseValidator"),
         middleware: [
-            JwtAuth([UserType.SITE_SUPERVISOR])
+            JwtAuth([UserType.SITE_SUPERVISOR, UserType.SITE_MANAGEMENT])
         ],
     },
     {
