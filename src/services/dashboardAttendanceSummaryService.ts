@@ -114,29 +114,33 @@ const countPendingIncidentReports = async (
 
   if (userType === UserType.SITE_MANAGEMENT) {
     const userObjectId = new mongoose.Types.ObjectId(String(userId));
-    const supervisorUserIds = await getSiteSupervisorUserIdsForSite(userObjectId, companyId);
-    const scope: Record<string, unknown> = {
+    const pendingMatch = {
       ...baseMatch,
       status: IncidentActionStatus.PENDING,
-      $or: [
-        { siteManagementId: userObjectId },
-        ...(supervisorUserIds.length > 0
-          ? [{ siteSupervisorId: { $in: supervisorUserIds } }]
-          : []),
-      ],
+    };
+    // Own reports stay on this panel. Guard and supervisor reports count here only after
+    // the company assigns them to this site management.
+    const assignedToThisSite = {
+      assignType: UserType.SITE_MANAGEMENT,
+      assignedTo: userObjectId,
+      // Drop the badge once site management submits a response.
+      siteStatus: IncidentActionStatus.PENDING,
     };
     const [siteManagement, siteSupervisor, guard] = await Promise.all([
       IncidentReport.countDocuments({
-        ...scope,
+        ...pendingMatch,
         createdByType: UserType.SITE_MANAGEMENT,
+        siteManagementId: userObjectId,
       }),
       IncidentReport.countDocuments({
-        ...scope,
+        ...pendingMatch,
         createdByType: UserType.SITE_SUPERVISOR,
+        ...assignedToThisSite,
       }),
       IncidentReport.countDocuments({
-        ...scope,
+        ...pendingMatch,
         createdByType: UserType.GUARD,
+        ...assignedToThisSite,
       }),
     ]);
     return {
@@ -181,11 +185,13 @@ const countPendingIncidentReports = async (
     };
   }
 
-  if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
+  if (userType === UserType.COMPANY) {
+    // Incidents assigned to site management leave the company badge and show on that panel.
     const companyMatch = {
       ...baseMatch,
       companyId: new mongoose.Types.ObjectId(String(companyId)),
       status: IncidentActionStatus.PENDING,
+      assignType: { $ne: UserType.SITE_MANAGEMENT },
     };
     const [siteManagement, siteSupervisor, guard] = await Promise.all([
       IncidentReport.countDocuments({
@@ -198,6 +204,34 @@ const countPendingIncidentReports = async (
       }),
       IncidentReport.countDocuments({
         ...companyMatch,
+        createdByType: UserType.GUARD,
+      }),
+    ]);
+    return {
+      siteManagement,
+      siteSupervisor,
+      guard,
+    };
+  }
+
+  if (userType === UserType.COMPANY_ROLE) {
+    const roleMatch = {
+      ...baseMatch,
+      companyId: new mongoose.Types.ObjectId(String(companyId)),
+      status: IncidentActionStatus.PENDING,
+      assignedTo: new mongoose.Types.ObjectId(String(userId)),
+    };
+    const [siteManagement, siteSupervisor, guard] = await Promise.all([
+      IncidentReport.countDocuments({
+        ...roleMatch,
+        createdByType: UserType.SITE_MANAGEMENT,
+      }),
+      IncidentReport.countDocuments({
+        ...roleMatch,
+        createdByType: UserType.SITE_SUPERVISOR,
+      }),
+      IncidentReport.countDocuments({
+        ...roleMatch,
         createdByType: UserType.GUARD,
       }),
     ]);

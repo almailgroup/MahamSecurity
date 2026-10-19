@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { Request } from "express";
 import { Types } from "mongoose";
-import { IncidentActionStatus } from "../../enum";
+import { IncidentActionStatus, IncidentAssignType } from "../../enum";
 import { IncidentType } from "../../../models/incidentTypeModel";
 
 const toOptionalString = (val: unknown) => {
@@ -177,8 +177,12 @@ const assignIncidentReportValidator = (req: Request) =>
     roleCode: z.string().optional(),
     assignTo: z.string().optional(),
     assignType: z.number().optional(),
+    assignToSiteManagementId: z.string().optional(),
     assignmentNotes: z.string().trim().optional().nullable(),
   }).superRefine((data, ctx) => {
+    if (data.assignType === IncidentAssignType.SITE_MANAGEMENT) {
+      return;
+    }
     const hasUserId = Boolean(data.assignToUserId || (data.assignToUserIds && data.assignToUserIds.length > 0));
     const hasRole = Boolean(data.assignToRoleId?.trim() || data.roleCode?.trim());
     if (!hasUserId && !hasRole) {

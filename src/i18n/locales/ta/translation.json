@@ -2188,6 +2188,9 @@
     "Incident_cannot_be_updated_after_action_taken": "நடவடிக்கை எடுக்கப்பட்ட பிறகு சம்பவத்தைப் புதுப்பிக்க முடியாது",
     "Incident_assigned_successfully": "சம்பவ அறிக்கை வெற்றிகரமாக ஒதுக்கப்பட்டது.",
     "Incident_reassigned_successfully": "சம்பவ அறிக்கை வெற்றிகரமாக மீண்டும் ஒதுக்கப்பட்டது.",
+    "Site_management_required": "தள மேலாண்மையைத் தேர்ந்தெடுக்கவும்.",
+    "Site_management_not_found": "இந்த நிறுவனத்திற்கு தள மேலாண்மை கிடைக்கவில்லை.",
+    "Invalid_assign_type": "தவறான ஒதுக்கீட்டு வகை.",
     "Incident_assignment_history_fetched_successfully": "சம்பவ ஒதுக்கீட்டு வரலாறு வெற்றிகரமாக பெறப்பட்டது.",
     "export": {
       "subject": "பொருள்",

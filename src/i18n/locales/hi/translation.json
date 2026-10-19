@@ -2188,6 +2188,9 @@
     "Incident_cannot_be_updated_after_action_taken": "कार्रवाई होने के बाद घटना को अपडेट नहीं किया जा सकता।",
     "Incident_assigned_successfully": "घटना रिपोर्ट सफलतापूर्वक सौंपी गई।",
     "Incident_reassigned_successfully": "घटना रिपोर्ट सफलतापूर्वक पुनः सौंपी गई।",
+    "Site_management_required": "कृपया साइट प्रबंधन चुनें।",
+    "Site_management_not_found": "इस कंपनी के लिए साइट प्रबंधन नहीं मिला।",
+    "Invalid_assign_type": "अमान्य असाइनमेंट प्रकार।",
     "Incident_assignment_history_fetched_successfully": "घटना असाइनमेंट इतिहास सफलतापूर्वक प्राप्त किया गया।",
     "export": {
       "subject": "विषय",

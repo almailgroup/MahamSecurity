@@ -1,6 +1,6 @@
 import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-import { IncidentActionStatus, UserType } from "../utils/enum";
+import { IncidentActionStatus, IncidentAssignType, UserType } from "../utils/enum";
 
 export interface IncidentDocument {
     name: string;
@@ -44,6 +44,8 @@ export interface incidentReportModelDoc {
     };
     assignedTo?: mongoose.Schema.Types.ObjectId[];
     assignedToRoleId?: mongoose.Schema.Types.ObjectId | null;
+    /** Company role or site management. Null until the company assigns the incident. */
+    assignType?: IncidentAssignType | null;
     siteResponse?: IncidentResponseEntry[] | null;
     companyResponse?: IncidentResponseEntry[] | null;
     siteStatus: IncidentActionStatus;
@@ -155,6 +157,12 @@ const incidentReportSchema = new Schema<incidentReportModelDoc>(
         assignedToRoleId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.RoleTemplateModel,
+            default: null,
+            index: true,
+        },
+        assignType: {
+            type: Number,
+            enum: [IncidentAssignType.ROLE, IncidentAssignType.SITE_MANAGEMENT, null],
             default: null,
             index: true,
         },
