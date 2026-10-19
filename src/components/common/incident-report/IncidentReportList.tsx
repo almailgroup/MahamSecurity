@@ -78,6 +78,36 @@ interface IncidentReportListProps {
     creatorUserType?: number;
 }
 
+const latestResponseAction = (
+    report: IncidentReportPayload,
+    owner: "site" | "company"
+): string | undefined => {
+    const action = resolveIncidentReportResponse(report, owner)?.action;
+    if (action === undefined || action === null || action === "") return undefined;
+    return String(action);
+};
+
+const isAssignedToSiteManagement = (report: IncidentReportPayload) =>
+    Number(report.assignType) === UserType.SITE_MANAGEMENT;
+
+const resolveSiteIncidentStatus = (report: IncidentReportPayload): string =>
+    latestResponseAction(report, "site") || report.siteStatus || IncidentReportStatus.PENDING;
+
+/** Company status stays on the company reply. Once the incident is assigned to site management, their reply is the status shown until the company responds. */
+const resolveCompanyIncidentStatus = (report: IncidentReportPayload): string => {
+    const companyAction = latestResponseAction(report, "company");
+    if (companyAction) return companyAction;
+
+    if (isAssignedToSiteManagement(report)) {
+        const siteAction = latestResponseAction(report, "site") || report.siteStatus;
+        if (siteAction && siteAction.toLowerCase() !== IncidentReportStatus.PENDING.toLowerCase()) {
+            return siteAction;
+        }
+    }
+
+    return report.status || IncidentReportStatus.PENDING;
+};
+
 const IncidentReportViewDetails = ({
     report,
     t,
@@ -97,7 +127,6 @@ const IncidentReportViewDetails = ({
     webUser: string;
     companyId?: string;
 }) => {
-    const companyLastResponse = resolveIncidentReportResponse(report, "company");
     const title = report.title || report.subject || "-";
     const [showFullDescription, setShowFullDescription] = useState(false);
     const employeeName = report.guard?.name || (typeof report.guardId === "object" ? report.guardId?.name : undefined) || report.user?.name || "-";
@@ -304,7 +333,7 @@ const IncidentReportViewDetails = ({
                         <div>
                             <p className="text-xs text-muted-foreground">{t("general_module.status")}</p>
                             <IncidentStatusBadge
-                                status={companyLastResponse?.action ?? report.siteStatus ?? report.status}
+                                status={resolveCompanyIncidentStatus(report)}
                                 t={t}
                             />
                         </div>
@@ -316,7 +345,7 @@ const IncidentReportViewDetails = ({
                         <div className="min-w-0">
                             <p className="text-xs text-muted-foreground">{t("ticket.assigned_to")}</p>
                             <p className="text-sm font-semibold break-words">
-                                {getIncidentAssignedToLabel(report)}
+                                {getIncidentAssignedToLabel(report, t("site.site_management") || "Site Management")}
                             </p>
                         </div>
                     </div>
@@ -503,12 +532,19 @@ const IncidentStatusBadge = ({
     );
 };
 
-const getIncidentAssignedToLabel = (report: IncidentReportPayload) => {
+const getIncidentAssignedToLabel = (
+    report: IncidentReportPayload,
+    siteManagementLabel = "Site Management"
+) => {
     const roleName = report.assignedToRoleData?.roleName?.trim();
     const userNames = (report.assignedToUsers ?? [])
         .map((user) => user?.name?.trim())
         .filter(Boolean)
         .join(", ");
+    if (Number(report.assignType) === UserType.SITE_MANAGEMENT) {
+        if (userNames) return `${siteManagementLabel} - ${userNames}`;
+        return siteManagementLabel;
+    }
     if (roleName && userNames) return `${roleName} - ${userNames}`;
     if (roleName) return roleName;
     if (userNames) return userNames;
@@ -1114,7 +1150,10 @@ const IncidentReportList = ({
             accessorKey: "assignedTo",
             header: t("ticket.assigned_to"),
             cell: ({ row }) => {
-                const value = getIncidentAssignedToLabel(row.original);
+                const value = getIncidentAssignedToLabel(
+                    row.original,
+                    t("site.site_management") || "Site Management"
+                );
                 const truncated = value.length > 30 ? `${value.slice(0, 30)}...` : value;
                 return <div title={value}>{truncated}</div>;
             },
@@ -1127,30 +1166,26 @@ const IncidentReportList = ({
                 return value ? formatDateInTimezone(value, companyTimezone, "DD MMM YYYY, hh:mm A") : "-";
             },
         },
-        ...(reportType !== IncidentReportType.SITE
+        ...(reportType !== IncidentReportType.SITE || creatorUserType === UserType.SITE_SUPERVISOR
             ? [
                 {
                     id: "siteStatus",
-                    accessorFn: (row: IncidentReportPayload) => row.siteStatus ?? "",
+                    accessorFn: (row: IncidentReportPayload) => resolveSiteIncidentStatus(row),
                     header: t("incident_report.site_status"),
                     enableSorting: true,
                     cell: ({ row }: { row: { original: IncidentReportPayload } }) => {
-                        return <IncidentStatusBadge status={row.original.siteStatus ?? IncidentReportStatus.PENDING} t={t} />;
+                        return <IncidentStatusBadge status={resolveSiteIncidentStatus(row.original)} t={t} />;
                     },
                 } as ColumnDef<IncidentReportPayload>,
             ]
             : []),
         {
             id: "companyStatus",
-            accessorFn: (row) => {
-                const last = resolveIncidentReportResponse(row, "company");
-                return last?.action ?? "";
-            },
+            accessorFn: (row) => resolveCompanyIncidentStatus(row),
             header: t("incident_report.company_status"),
             enableSorting: true,
             cell: ({ row }) => {
-                const last = resolveIncidentReportResponse(row.original, "company");
-                return <IncidentStatusBadge status={last?.action ?? IncidentReportStatus.PENDING} t={t} />;
+                return <IncidentStatusBadge status={resolveCompanyIncidentStatus(row.original)} t={t} />;
             },
         },
         {
@@ -1173,7 +1208,11 @@ const IncidentReportList = ({
                         adminData?._id,
                         (adminData as { roleId?: string } | undefined)?.roleId
                     );
-                const canManageResponse = canManageIncidentReportResponse(row.original) && !companyHasActed && !isResponseClosedForOwner && canRespondToAssignedIncident;
+                const assignedToThisSiteManagement =
+                    adminData?.userType === UserType.SITE_MANAGEMENT &&
+                    Number(row.original.assignType) === UserType.SITE_MANAGEMENT &&
+                    isIncidentAssignedToCurrentUser(row.original, adminData?._id || adminData?.id);
+                const canManageResponse = canManageIncidentReportResponse(row.original) && !companyHasActed && !isResponseClosedForOwner && (canRespondToAssignedIncident || assignedToThisSiteManagement);
                 const canEdit = canEditSiteIncidentReport({
                     report: row.original,
                     ...permissionContext,
@@ -1238,7 +1277,9 @@ const IncidentReportList = ({
                                     </TooltipContent>
                                 </Tooltip>
                             )}
-                            {canManageResponse && showResponseActions && canAddEditResponse && (
+                            {canManageResponse &&
+                                (showResponseActions || assignedToThisSiteManagement) &&
+                                (canAddEditResponse || assignedToThisSiteManagement) && (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button
@@ -1502,7 +1543,7 @@ const IncidentReportList = ({
                 />
             )}
 
-            {showResponseActions && (
+            {(showResponseActions || adminData?.userType === UserType.SITE_MANAGEMENT) && (
                 <IncidentReportResponse
                     open={openResponseModal}
                     close={handleCloseResponse}
