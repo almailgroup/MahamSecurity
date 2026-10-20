@@ -3666,7 +3666,7 @@ export const penaltyOptionValidationSchema = (t: any) => {
 
 export const assignAssetsValidationSchema = (
    t: any,
-   options?: { mode?: "toSite" | "toGuard" }
+   options?: { mode?: "toSite" | "toGuard" | "toSiteThenGuard" }
 ) => {
    const mode = options?.mode || "toSite";
    return z
@@ -3682,7 +3682,7 @@ export const assignAssetsValidationSchema = (
             .nullable(),
       })
       .superRefine((data, ctx) => {
-         if (mode === "toSite") {
+         if (mode === "toSite" || mode === "toSiteThenGuard") {
             if (!data.toSiteId) {
                ctx.addIssue({
                   path: ["toSiteId"],
@@ -3690,12 +3690,15 @@ export const assignAssetsValidationSchema = (
                   message: t("asset.select_site_required"),
                });
             }
-         } else if (!data.toUserId) {
-            ctx.addIssue({
-               path: ["toUserId"],
-               code: z.ZodIssueCode.custom,
-               message: t("asset.recipient_required"),
-            });
+         }
+         if (mode === "toGuard" || mode === "toSiteThenGuard") {
+            if (!data.toUserId) {
+               ctx.addIssue({
+                  path: ["toUserId"],
+                  code: z.ZodIssueCode.custom,
+                  message: t("asset.recipient_required"),
+               });
+            }
          }
       });
 };

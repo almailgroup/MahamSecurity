@@ -62,6 +62,7 @@ const AssetsList = ({ t, lng }: Props) => {
 
   const canFilterBySite =
     !isSiteViewer &&
+    !isSiteActor &&
     (userType !== UserType.COMPANY_ROLE || permissions.includes("site_list"));
   const canAdd =
     userType === UserType.COMPANY ||
@@ -80,7 +81,10 @@ const AssetsList = ({ t, lng }: Props) => {
   const canToggleStatus =
     userType === UserType.COMPANY ||
     (userType === UserType.COMPANY_ROLE && permissions.includes("asset_update"));
-  const canReassign = isSiteActor;
+  const canReassign =
+    isSiteActor ||
+    userType === UserType.COMPANY ||
+    (userType === UserType.COMPANY_ROLE && permissions.includes("asset_assign"));
   const canView = userType !== UserType.COMPANY_ROLE || permissions.includes("asset_view");
 
   const { data: listData, isFetching } = useQuery(

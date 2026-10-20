@@ -15,40 +15,49 @@ import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClo
 import { assignAssetsValidationSchema } from "@/validation/validations";
 import { createAssetAssignmentApi, getAssetsApi } from "@/actions/assetAction";
 import { getGuardList } from "@/actions/authAction";
-import { siteSupervisorList } from "@/actions/siteSupervisorAction";
+import { sitesList } from "@/actions/siteAction";
 import { AssetAssignmentLevel, AssetStatus, UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
-
-type CompanyAssignTarget = "site" | "employee";
 
 interface Props {
   open: boolean;
   close: () => void;
   t: (key: string) => string;
-  defaultAsset?: { _id: string; name?: string; serialNumber?: string; status?: number; isActive?: number } | null;
+  defaultAsset?: {
+    _id: string;
+    name?: string;
+    serialNumber?: string;
+    status?: number;
+    isActive?: number;
+    currentSiteIds?: any[];
+  } | null;
   onSuccess?: () => void;
-  /** When set, overrides auth detection (site = assign to employee) */
+  /** When set, overrides auth detection (site supervisor assigns to an employee) */
   isSiteActor?: boolean;
 }
+
+const siteIdOf = (value: any) => {
+  if (!value) return "";
+  if (typeof value === "object") return String(value._id || "");
+  return String(value);
+};
+
+const assetSiteId = (asset: { currentSiteIds?: any[] }) => {
+  const current = Array.isArray(asset?.currentSiteIds) ? asset.currentSiteIds[0] : null;
+  return siteIdOf(current);
+};
 
 const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess, isSiteActor: isSiteActorProp }) => {
   const useStore = useAuthStore();
   const { adminData } = useStore();
   const userType = Number(adminData?.userType);
-  // Site Supervisor assigns WITH_SITE assets to employees; Site Management is view-only.
   const isSiteActor =
     typeof isSiteActorProp === "boolean"
       ? isSiteActorProp
       : userType === UserType.SITE_SUPERVISOR;
-  const [companyTarget, setCompanyTarget] = useState<CompanyAssignTarget>("site");
-  const assignToEmployee = isSiteActor || companyTarget === "employee";
-  const assignToEmployeeRef = useRef(assignToEmployee);
-  assignToEmployeeRef.current = assignToEmployee;
-  const assignLevel = assignToEmployee
-    ? AssetAssignmentLevel.SITE_TO_GUARD
-    : AssetAssignmentLevel.COMPANY_TO_SITE;
-  const sourceStatus = isSiteActor ? AssetStatus.WITH_SITE : AssetStatus.AVAILABLE;
   const [btnLoading, setBtnLoading] = useState(false);
+  const [assignTarget, setAssignTarget] = useState<"site" | "employee">("employee");
+  const assignModeRef = useRef<"toSite" | "toGuard" | "toSiteThenGuard">("toGuard");
 
   useHeadlessDialogEscapeClose(open, close);
 
@@ -63,77 +72,106 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
     validate: (values) =>
       createZodValidator(
         assignAssetsValidationSchema(t, {
-          mode: assignToEmployeeRef.current ? "toGuard" : "toSite",
+          mode: assignModeRef.current,
         })
       )(values),
     onSubmit: async () => {},
   });
 
-  const { data: assetsRes, isFetching: loadingAssets } = useQuery(
-    ["assign-asset-options", open, sourceStatus, isSiteActor],
-    async () => getAssetsApi({ page: 1, limit: 200, status: sourceStatus, isActive: 1 }),
-    { enabled: open, refetchOnWindowFocus: false }
+  const companyAssignsToEmployee = !isSiteActor && assignTarget === "employee";
+  const assignToEmployee = isSiteActor || companyAssignsToEmployee;
+  const assignMode: "toSite" | "toGuard" | "toSiteThenGuard" = isSiteActor
+    ? "toGuard"
+    : assignToEmployee
+      ? "toSiteThenGuard"
+      : "toSite";
+  assignModeRef.current = assignMode;
+
+  const { data: sitesRes, isFetching: loadingSites } = useQuery(
+    ["asset-assign-sites", open],
+    async () => sitesList({ isActive: "1", isPermission: true }),
+    { enabled: open && !isSiteActor, refetchOnWindowFocus: false }
   );
 
-  const { data: optionsRes, isFetching: loadingHolders } = useQuery(
-    ["asset-assign-options", assignToEmployee ? "guard" : "site-supervisor", open],
-    async () => {
-      if (assignToEmployee) {
-        return getGuardList({ isActive: "1", isPermission: true });
-      }
-      return siteSupervisorList({ isActive: "1", page: 1, limit: 500 });
-    },
-    { enabled: open, refetchOnWindowFocus: false }
+  const { data: assetsRes, isFetching: loadingAssets } = useQuery(
+    ["assign-asset-options", open, assignToEmployee, formik.values.toSiteId],
+    async () =>
+      getAssetsApi({
+        page: 1,
+        limit: 200,
+        status: assignToEmployee && !isSiteActor ? undefined : isSiteActor ? AssetStatus.WITH_SITE : AssetStatus.AVAILABLE,
+        isActive: 1,
+      }),
+    {
+      enabled: open && (isSiteActor || !!formik.values.toSiteId),
+      refetchOnWindowFocus: false,
+    }
+  );
+
+  const { data: guardsRes, isFetching: loadingGuards } = useQuery(
+    ["asset-assign-guards", formik.values.toSiteId, open, assignToEmployee],
+    async () =>
+      getGuardList({
+        isActive: "1",
+        isPermission: true,
+        siteId: isSiteActor ? undefined : formik.values.toSiteId,
+      }),
+    { enabled: open && assignToEmployee, refetchOnWindowFocus: false }
   );
 
   const assets = useMemo(() => {
     const rows = (assetsRes?.data || []) as any[];
-    if (
-      defaultAsset?._id &&
-      defaultAsset.isActive === 1 &&
-      defaultAsset.status === sourceStatus &&
-      !rows.some((row) => row._id === defaultAsset._id)
-    ) {
-      return [defaultAsset, ...rows];
+    const selectedSite = formik.values.toSiteId;
+    const matches = (asset: any) => {
+      if (asset.isActive === 2 || asset.isActive === 0) return false;
+      if (isSiteActor) return Number(asset.status) === AssetStatus.WITH_SITE;
+      if (!selectedSite) return false;
+      if (!assignToEmployee) return Number(asset.status) === AssetStatus.AVAILABLE;
+      return (
+        Number(asset.status) === AssetStatus.AVAILABLE ||
+        (Number(asset.status) === AssetStatus.WITH_SITE && assetSiteId(asset) === selectedSite)
+      );
+    };
+    const filtered = rows.filter(matches);
+    if (defaultAsset?._id && matches(defaultAsset) && !filtered.some((row) => row._id === defaultAsset._id)) {
+      return [defaultAsset, ...filtered];
     }
-    return rows;
-  }, [assetsRes, defaultAsset, sourceStatus]);
+    return filtered;
+  }, [assetsRes, defaultAsset, formik.values.toSiteId, isSiteActor, assignToEmployee]);
 
-  const holders = useMemo(
+  const sites = ((sitesRes?.data || []) as { _id: string; name?: string }[]).map((site) => ({
+    _id: site._id,
+    name: site.name || "-",
+  }));
+
+  const guards = useMemo(
     () =>
-      ((optionsRes?.data || []) as { _id: string; name?: string; sites?: { name?: string }[] }[]).map(
-        (row) => {
-          const siteLabel = row.sites?.map((s) => s.name).filter(Boolean).join(", ");
-          return {
-            _id: row._id,
-            name: siteLabel ? `${row.name || "-"} (${siteLabel})` : row.name || "-",
-          };
-        }
+      ((guardsRes?.data || []) as { _id: string; name?: string; assignedSite?: { name?: string } }[]).map(
+        (row) => ({
+          _id: row._id,
+          name: row.assignedSite?.name ? `${row.name || "-"} (${row.assignedSite.name})` : row.name || "-",
+        })
       ),
-    [optionsRes]
+    [guardsRes]
   );
 
   useEffect(() => {
     if (!open) return;
-    setCompanyTarget("site");
-    const canPreselect =
-      !!defaultAsset?._id &&
-      defaultAsset.isActive === 1 &&
-      defaultAsset.status === sourceStatus;
-    formik.setFieldValue("assetIds", canPreselect ? [defaultAsset._id] : []);
-    formik.setFieldValue("toSiteId", "");
+    const presetSite =
+      defaultAsset && Number(defaultAsset.status) === AssetStatus.WITH_SITE ? assetSiteId(defaultAsset) : "";
+    formik.setFieldValue("assetIds", defaultAsset?._id ? [defaultAsset._id] : []);
+    formik.setFieldValue("toSiteId", presetSite);
     formik.setFieldValue("toUserId", "");
     formik.setFieldValue("notes", "");
+    setAssignTarget("site");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, defaultAsset?._id, sourceStatus]);
+  }, [open, defaultAsset?._id]);
 
   useEffect(() => {
     if (!open || isSiteActor) return;
-    formik.setFieldValue("toSiteId", "");
     formik.setFieldValue("toUserId", "");
-    formik.setTouched({ toSiteId: false, toUserId: false, assetIds: formik.touched.assetIds });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [companyTarget]);
+  }, [formik.values.toSiteId]);
 
   const { mutateAsync: assignAssets } = useMutation(
     (payload: any) => createAssetAssignmentApi(payload),
@@ -172,7 +210,7 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
     }
     setBtnLoading(true);
     await assignAssets({
-      level: assignLevel,
+      level: assignToEmployee ? AssetAssignmentLevel.SITE_TO_GUARD : AssetAssignmentLevel.COMPANY_TO_SITE,
       toSiteId: assignToEmployee ? undefined : formik.values.toSiteId,
       toUserId: assignToEmployee ? formik.values.toUserId : undefined,
       assetIds: formik.values.assetIds,
@@ -180,9 +218,7 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
     });
   };
 
-  const dialogTitle = isSiteActor
-    ? t("asset.assign_to_employee")
-    : t("asset.assign_asset");
+  const dialogTitle = isSiteActor ? t("asset.assign_to_employee") : t("asset.assign_asset");
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && close()}>
@@ -196,22 +232,61 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
               {!isSiteActor && (
                 <div>
                   <label className="block text-sm font-medium text-foreground mb-1.5">
-                    {t("asset.assign_target")} <span className="text-red-500">*</span>
+                    {t("asset.site")} <span className="text-red-500">*</span>
                   </label>
                   <Select
-                    value={companyTarget}
-                    onValueChange={(value) => setCompanyTarget(value as CompanyAssignTarget)}
+                    value={formik.values.toSiteId || undefined}
+                    onValueChange={(value) => {
+                      formik.setFieldValue("toSiteId", value);
+                      formik.setFieldValue("toUserId", "");
+                      formik.setFieldValue("assetIds", []);
+                      setAssignTarget("site");
+                    }}
                   >
                     <SelectTrigger className="w-full h-10">
-                      <SelectValue placeholder={t("asset.assign_target_placeholder")} />
+                      <SelectValue
+                        placeholder={loadingSites ? t("common.loading") : t("asset.select_site_placeholder")}
+                      />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent showSearch searchPlaceholder={t("common.search")}>
                       <SelectGroup>
-                        <SelectItem value="site">{t("asset.assign_to_site")}</SelectItem>
-                        <SelectItem value="employee">{t("asset.assign_to_employee")}</SelectItem>
+                        {sites.map((site) => (
+                          <SelectItem key={site._id} value={site._id}>
+                            {site.name}
+                          </SelectItem>
+                        ))}
                       </SelectGroup>
                     </SelectContent>
                   </Select>
+                  {formik.touched.toSiteId && formik.errors.toSiteId && (
+                    <span className="pt-1 text-red-600 text-sm block">{formik.errors.toSiteId as string}</span>
+                  )}
+                  {formik.values.toSiteId && (
+                    <div className="pt-3">
+                      <label className="block text-sm font-medium text-foreground mb-1.5">
+                        {t("asset.assignment_level")}
+                      </label>
+                      <Select
+                        value={assignTarget}
+                        onValueChange={(value) => {
+                          const next = value === "site" ? "site" : "employee";
+                          setAssignTarget(next);
+                          if (next === "site") formik.setFieldValue("toUserId", "");
+                          formik.setFieldValue("assetIds", []);
+                        }}
+                      >
+                        <SelectTrigger className="w-full h-10">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            <SelectItem value="site">{t("asset.assign_to_site")}</SelectItem>
+                            <SelectItem value="employee">{t("asset.assign_to_employee")}</SelectItem>
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
                 </div>
               )}
               <div>
@@ -235,59 +310,37 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
                   <span className="pt-1 text-red-600 text-sm block">{formik.errors.assetIds as string}</span>
                 )}
               </div>
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">
-                  {assignToEmployee ? t("asset.select_guard") : t("asset.select_site")}{" "}
-                  <span className="text-red-500">*</span>
-                </label>
-                <Select
-                  value={assignToEmployee ? formik.values.toUserId : formik.values.toSiteId}
-                  onValueChange={(value) =>
-                    formik.setFieldValue(assignToEmployee ? "toUserId" : "toSiteId", value)
-                  }
-                >
-                  <SelectTrigger className="w-full h-10">
-                    <SelectValue
-                      placeholder={
-                        loadingHolders
-                          ? t("common.loading")
-                          : assignToEmployee
-                            ? t("asset.select_guard_placeholder")
-                            : t("asset.select_site_placeholder")
-                      }
-                    />
-                  </SelectTrigger>
-                  <SelectContent
-                    showSearch
-                    searchPlaceholder={
-                      assignToEmployee
-                        ? t("guard_module.search_employee") || t("common.search")
-                        : t("site.select_site_supervisor") || t("common.search")
-                    }
+              {assignToEmployee && (isSiteActor || !!formik.values.toSiteId) && (
+                <div>
+                  <label className="block text-sm font-medium text-foreground mb-1.5">
+                    {t("asset.select_guard")} <span className="text-red-500">*</span>
+                  </label>
+                  <Select
+                    value={formik.values.toUserId || undefined}
+                    onValueChange={(value) => formik.setFieldValue("toUserId", value)}
                   >
-                    <SelectGroup>
-                      {holders.map((holder) => (
-                        <SelectItem key={holder._id} value={holder._id}>
-                          {holder.name}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-                {assignToEmployee
-                  ? formik.touched.toUserId &&
-                    formik.errors.toUserId && (
-                      <span className="pt-1 text-red-600 text-sm block">
-                        {formik.errors.toUserId as string}
-                      </span>
-                    )
-                  : formik.touched.toSiteId &&
-                    formik.errors.toSiteId && (
-                      <span className="pt-1 text-red-600 text-sm block">
-                        {formik.errors.toSiteId as string}
-                      </span>
-                    )}
-              </div>
+                    <SelectTrigger className="w-full h-10">
+                      <SelectValue
+                        placeholder={
+                          loadingGuards ? t("common.loading") : t("asset.select_guard_placeholder")
+                        }
+                      />
+                    </SelectTrigger>
+                    <SelectContent showSearch searchPlaceholder={t("guard_module.search_employee") || t("common.search")}>
+                      <SelectGroup>
+                        {guards.map((guard) => (
+                          <SelectItem key={guard._id} value={guard._id}>
+                            {guard.name}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                  {formik.touched.toUserId && formik.errors.toUserId && (
+                    <span className="pt-1 text-red-600 text-sm block">{formik.errors.toUserId as string}</span>
+                  )}
+                </div>
+              )}
               <div>
                 <label className="block text-sm font-medium text-foreground mb-1.5">{t("asset.notes")}</label>
                 <Textarea

@@ -65,7 +65,10 @@ const AssetsDetails = ({ t, lng }: Props) => {
   const canToggleStatus =
     userType === UserType.COMPANY ||
     (userType === UserType.COMPANY_ROLE && permissions.includes("asset_update"));
-  const canReassign = isSiteActor;
+  const canReassign =
+    isSiteActor ||
+    userType === UserType.COMPANY ||
+    (userType === UserType.COMPANY_ROLE && permissions.includes("asset_assign"));
 
   const { data: assetRes, isFetching } = useQuery(
     ["assetDetails", assetId],

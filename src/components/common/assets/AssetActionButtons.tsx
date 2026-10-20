@@ -83,7 +83,7 @@ const AssetActionButtons = ({
   const yes = t("common.yes");
   const cancel = t("common.cancel");
   const isSiteActor = Number(userType) === UserType.SITE_SUPERVISOR;
-  const isGuardActor = Number(userType) === UserType.GUARD;
+  const isCompanyActor = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(Number(userType));
   const assetStatus = Number(asset?.status);
   const assignmentLevel = Number(assignment?.level);
   const batchStatus = Number(assignment?.batchStatus);
@@ -95,38 +95,36 @@ const AssetActionButtons = ({
     );
 
   const canReturn =
-    isGuardActor
-      ? hasReturnableBatch &&
-        assetStatus === AssetStatus.WITH_GUARD &&
-        assignmentLevel === AssetAssignmentLevel.SITE_TO_GUARD &&
-        asset.canReturn !== false
-      : canAssign &&
-        (isSiteActor
-          ? // Site: return employee → site pool, or return site pool → company (Available)
-            (hasReturnableBatch &&
-              assetStatus === AssetStatus.WITH_GUARD &&
-              assignmentLevel === AssetAssignmentLevel.SITE_TO_GUARD) ||
-            (assetStatus === AssetStatus.WITH_SITE &&
-              (hasReturnableBatch
-                ? assignmentLevel === AssetAssignmentLevel.COMPANY_TO_SITE
-                : (asset?.currentSiteIds?.length ?? 0) > 0))
-          : // Company/supervisor: return from site pool or from employee
-            (assetStatus === AssetStatus.WITH_SITE &&
-              (hasReturnableBatch
-                ? assignmentLevel === AssetAssignmentLevel.COMPANY_TO_SITE
-                : (asset?.currentSiteIds?.length ?? 0) > 0)) ||
-            (hasReturnableBatch &&
-              assetStatus === AssetStatus.WITH_GUARD &&
-              assignmentLevel === AssetAssignmentLevel.SITE_TO_GUARD));
+    canAssign &&
+    (isSiteActor
+      ? // Site: return employee → site pool, or return site pool → company (Available)
+        (hasReturnableBatch &&
+          assetStatus === AssetStatus.WITH_GUARD &&
+          assignmentLevel === AssetAssignmentLevel.SITE_TO_GUARD) ||
+        (assetStatus === AssetStatus.WITH_SITE &&
+          (hasReturnableBatch
+            ? assignmentLevel === AssetAssignmentLevel.COMPANY_TO_SITE
+            : (asset?.currentSiteIds?.length ?? 0) > 0))
+      : // Company: return from site pool or from employee
+        (assetStatus === AssetStatus.WITH_SITE &&
+          (hasReturnableBatch
+            ? assignmentLevel === AssetAssignmentLevel.COMPANY_TO_SITE
+            : (asset?.currentSiteIds?.length ?? 0) > 0)) ||
+        (hasReturnableBatch &&
+          assetStatus === AssetStatus.WITH_GUARD &&
+          assignmentLevel === AssetAssignmentLevel.SITE_TO_GUARD));
 
   const canAssignNow =
     canAssign &&
     asset.isActive === 1 &&
-    ((!isSiteActor && !isGuardActor && assetStatus === AssetStatus.AVAILABLE) ||
+    ((!isSiteActor &&
+      (assetStatus === AssetStatus.AVAILABLE || assetStatus === AssetStatus.WITH_SITE)) ||
       (isSiteActor && assetStatus === AssetStatus.WITH_SITE));
 
   const canReassignNow =
-    canReassign && isSiteActor && assetStatus === AssetStatus.WITH_GUARD;
+    assetStatus === AssetStatus.WITH_GUARD &&
+    canReassign &&
+    (isSiteActor || isCompanyActor);
 
   const confirmThen = async (title: string, text: string, next: () => void) => {
     if (await askConfirm(title, text, yes, cancel)) next();
@@ -226,7 +224,12 @@ const AssetActionButtons = ({
       {canReassignNow &&
         renderButton(
           t("asset.reassign_guard"),
-          () => confirmThen(t("asset.reassign_confirm_title"), t("asset.reassign_confirm_text"), onReassign),
+          () =>
+            confirmThen(
+              t("asset.reassign_confirm_title"),
+              t("asset.reassign_confirm_text"),
+              onReassign
+            ),
           <Repeat2 className="size-4" />,
           { variant: iconOnly ? "lightSecondary" : "outline" }
         )}
