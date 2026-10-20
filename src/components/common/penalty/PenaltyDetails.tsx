@@ -5,7 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeft, Loader, AlertCircle, Calendar, User, Building2, FileText, MapPin, Map as MapIcon } from "lucide-react";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "react-query";
-import { getPenaltyByIdApi, reviewPenaltyApi } from "@/actions/penaltyAction";
+import { getPenaltyByIdApi, reviewPenaltyApi, revokePenaltyApi } from "@/actions/penaltyAction";
 import { Badge } from "@/components/ui/badge";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -13,6 +13,7 @@ import { UserType, PenaltyStatus } from "@/actions/clientCommon";
 import { toast } from "react-toastify";
 import RejectPenaltyModal from "@/modals/RejectPenaltyModal";
 import ApprovePenaltyModal from "@/modals/ApprovePenaltyModal";
+import RevokePenaltyModal from "@/modals/RevokePenaltyModal";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import permissionProvider from "@/context/PermissionProvider";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
@@ -46,6 +47,7 @@ const PenaltyDetails = ({ t, lng }: Props) => {
     const [companyPenaltyAmount, setCompanyPenaltyAmount] = useState<string>("");
     const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
     const [isApproveModalOpen, setIsApproveModalOpen] = useState(false);
+    const [isRevokeModalOpen, setIsRevokeModalOpen] = useState(false);
     const [submitLoading, setSubmitLoading] = useState(false);
 
     // Fetch penalty details
@@ -130,6 +132,45 @@ const PenaltyDetails = ({ t, lng }: Props) => {
         }
     };
 
+    const { mutateAsync: revokePenalty } = useMutation(
+        async (data: { revokeReason?: string; attendanceAction?: "approve" | "keep_previous" }) => {
+            if (!penaltyId) throw new Error("Penalty ID is missing");
+            return await revokePenaltyApi(penaltyId, data);
+        },
+        {
+            onSuccess: (data) => {
+                if (data?.status === 2) {
+                    toast.error(data?.error?.error || t("common.failed"));
+                } else {
+                    toast.success(data?.message || t("penalty.revoke_success") || "Penalty revoked");
+                    queryClient.invalidateQueries(["penaltiesList"]);
+                    queryClient.invalidateQueries(["penaltyDetails", penaltyId]);
+                    queryClient.invalidateQueries(["attendance-list"]);
+                    queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+                    setIsRevokeModalOpen(false);
+                    router.push(`/${lng}/${webUser}/penalties/list`);
+                }
+                setSubmitLoading(false);
+            },
+            onError: (err: any) => {
+                toast.error(err?.message || t("common.failed"));
+                setSubmitLoading(false);
+            },
+        }
+    );
+
+    const handleRevokeSubmit = async (payload: {
+        revokeReason?: string;
+        attendanceAction?: "approve" | "keep_previous";
+    }) => {
+        setSubmitLoading(true);
+        try {
+            await revokePenalty(payload);
+        } catch {
+            setSubmitLoading(false);
+        }
+    };
+
     const getStatusBadge = (status: any) => {
         switch (status) {
             case PenaltyStatus.APPROVED:
@@ -138,6 +179,9 @@ const PenaltyDetails = ({ t, lng }: Props) => {
             case PenaltyStatus.REJECTED:
             case "REJECTED":
                 return <Badge variant="lightDanger" className="px-3 py-1 text-sm font-semibold">{t("penalty.rejected") || "Rejected"}</Badge>;
+            case PenaltyStatus.REVOKED:
+            case "REVOKED":
+                return <Badge variant="lightWarning" className="px-3 py-1 text-sm font-semibold">{t("penalty.revoked") || "Revoked"}</Badge>;
             case PenaltyStatus.PENDING:
             case "PENDING":
             default:
@@ -157,6 +201,7 @@ const PenaltyDetails = ({ t, lng }: Props) => {
 
     const canView = userType !== UserType.COMPANY_ROLE || permissions.includes("penalty_view");
     const canReview = userType === UserType.COMPANY || (userType === UserType.COMPANY_ROLE && permissions.includes("penalty_review"));
+    const canRevoke = canReview;
 
     if (!canView) {
         return (
@@ -183,6 +228,8 @@ const PenaltyDetails = ({ t, lng }: Props) => {
     }
 
     const isPending = penalty.status === PenaltyStatus.PENDING || penalty.status === "PENDING";
+    const isApproved = penalty.status === PenaltyStatus.APPROVED || penalty.status === "APPROVED";
+    const isRevoked = penalty.status === PenaltyStatus.REVOKED || penalty.status === "REVOKED";
 
     // GeoJSON stores [longitude, latitude]; Google Maps expects "latitude,longitude".
     const coordinates = penalty.location?.coordinates;
@@ -215,6 +262,18 @@ const PenaltyDetails = ({ t, lng }: Props) => {
                                 disabled={submitLoading}
                             >
                                 {t("penalty.approve") || "Approve"}
+                            </Button>
+                        </div>
+                    )}
+                    {isApproved && canRevoke && (
+                        <div className="flex items-center gap-3">
+                            <Button
+                                size="sm"
+                                variant="danger"
+                                onClick={() => setIsRevokeModalOpen(true)}
+                                disabled={submitLoading}
+                            >
+                                {t("penalty.revoke") || "Revoke"}
                             </Button>
                         </div>
                     )}
@@ -378,14 +437,28 @@ const PenaltyDetails = ({ t, lng }: Props) => {
                         {/* Audit Details */}
                         {!isPending && (
                             <div className="border-t border-border pt-4 bg-muted/20 p-4 rounded-lg space-y-3">
-                                <h4 className="text-sm font-semibold text-foreground">{t("penalty.review_details") || "Review Audit Information"}</h4>
+                                <h4 className="text-sm font-semibold text-foreground">
+                                    {isRevoked
+                                        ? t("penalty.revoke_details") || "Revoke Audit Information"
+                                        : t("penalty.review_details") || "Review Audit Information"}
+                                </h4>
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                                     <div>
-                                        <span className="text-muted-foreground">{t("penalty.reviewed_by")}: </span>
+                                        <span className="text-muted-foreground">
+                                            {isRevoked
+                                                ? t("penalty.revoked_by_label") || "Revoked By"
+                                                : t("penalty.reviewed_by")}
+                                            :{" "}
+                                        </span>
                                         <span className="font-medium text-foreground">{penalty.actionByName || "-"}</span>
                                     </div>
                                     <div>
-                                        <span className="text-muted-foreground">{t("penalty.reviewed_at")}: </span>
+                                        <span className="text-muted-foreground">
+                                            {isRevoked
+                                                ? t("penalty.revoked_at") || "Revoked At"
+                                                : t("penalty.reviewed_at")}
+                                            :{" "}
+                                        </span>
                                         <span className="font-medium text-foreground">
                                             {penalty.actionAt ? formatDateInTimezone(penalty.actionAt, companyTimezone, "DD-MM-YYYY HH:mm") : "-"}
                                         </span>
@@ -394,6 +467,14 @@ const PenaltyDetails = ({ t, lng }: Props) => {
                                         <div className="md:col-span-3 border-t border-border/50 pt-2 mt-2">
                                             <span className="text-destructive font-medium">{t("penalty.reject_reason")}: </span>
                                             <p className="text-foreground mt-1 bg-destructive/5 p-3 rounded border border-destructive/10">{penalty.rejectReason}</p>
+                                        </div>
+                                    )}
+                                    {isRevoked && (
+                                        <div className="md:col-span-3 border-t border-border/50 pt-2 mt-2">
+                                            <span className="text-muted-foreground font-medium">{t("penalty.revoke_reason") || "Revoke Reason"}: </span>
+                                            <p className="text-foreground mt-1 bg-muted/50 p-3 rounded border border-border">
+                                                {penalty.revokeReason?.trim() || "-"}
+                                            </p>
                                         </div>
                                     )}
                                 </div>
@@ -418,7 +499,10 @@ const PenaltyDetails = ({ t, lng }: Props) => {
                                     {formatAmount(penalty.sitePenaltyAmount)}
                                 </div>
                             </div>
-                            {penalty.companyPenaltyAmount > 0 && penalty.status === PenaltyStatus.APPROVED &&
+                            {penalty.companyPenaltyAmount > 0 &&
+                                (penalty.status === PenaltyStatus.APPROVED ||
+                                    penalty.status === "APPROVED" ||
+                                    isRevoked) && (
                                 <div>
                                     <label className="block text-sm font-medium text-muted-foreground mb-1">
                                         {t("penalty.company_penalty_amount")}
@@ -427,9 +511,7 @@ const PenaltyDetails = ({ t, lng }: Props) => {
                                         {formatAmount(penalty.companyPenaltyAmount)}
                                     </div>
                                 </div>
-                            }
-
-
+                            )}
                         </div>
                     </div>
                 </div>
@@ -461,6 +543,13 @@ const PenaltyDetails = ({ t, lng }: Props) => {
                 close={() => setIsRejectModalOpen(false)}
                 onSubmit={handleRejectSubmit}
                 t={t}
+            />
+            <RevokePenaltyModal
+                open={isRevokeModalOpen}
+                close={() => setIsRevokeModalOpen(false)}
+                onSubmit={handleRevokeSubmit}
+                t={t}
+                isDayFinalAttendanceAction={Boolean(penalty?.isDayFinalAttendanceAction)}
             />
         </div>
     );

@@ -188,6 +188,9 @@ export function formatManualEntryRequestStatusLabel(
     if (normalized === ManualEntryRequestStatus.SUPERSEDED) {
         return translateStatusLabel(t, "attendance.manual_entry_status_superseded", "Replaced");
     }
+    if (normalized === ManualEntryRequestStatus.REVOKED) {
+        return translateStatusLabel(t, "penalty.revoked", "Revoked");
+    }
     return translateStatusLabel(t, "attendance.manual_entry_status_pending", "Pending");
 }
 
@@ -199,6 +202,7 @@ export function getManualEntryStatusBadgeVariant(
     if (normalized === ManualEntryRequestStatus.PENDING) return "lightWarning";
     if (normalized === ManualEntryRequestStatus.APPLIED) return "lightSuccess";
     if (normalized === ManualEntryRequestStatus.REJECTED) return "lightDanger";
+    if (normalized === ManualEntryRequestStatus.REVOKED) return "lightWarning";
     return "outlineSecondary";
 }
 

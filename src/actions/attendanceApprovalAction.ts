@@ -112,7 +112,9 @@ export interface AttendanceApprovalPayload {
     rejectionReason?: string | null;
     rejectionActionType?: number | null;
     penaltyAmount?: number | null;
+    penaltyOptionId?: string | { _id?: string } | null;
     rejectedAt?: string | null;
+    penaltyRevoked?: boolean;
     createdAt?: string;
     guard?: AttendanceApprovalGuard;
     sameShiftRequestSequence?: number;
@@ -214,6 +216,7 @@ export interface RejectAttendanceApprovalPayload {
     rejectionReason: string;
     rejectionActionType: number;
     penaltyAmount?: number;
+    penaltyOptionId?: string;
 }
 
 export async function rejectAttendanceApproval(payload: RejectAttendanceApprovalPayload) {
@@ -221,6 +224,30 @@ export async function rejectAttendanceApproval(payload: RejectAttendanceApproval
         const response = await createAxiosPrivate().post(ADMIN_API_URL.attendanceApprovalReject, payload);
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+export interface RevokeAttendanceApprovalPenaltyPayload {
+    approvalRequestId: string;
+    revokeReason?: string | null;
+    attendanceAction?: "approve" | "keep_previous" | null;
+}
+
+export async function revokeAttendanceApprovalPenalty(payload: RevokeAttendanceApprovalPenaltyPayload) {
+    try {
+        const response = await createAxiosPrivate().post(
+            ADMIN_API_URL.attendanceApprovalRevokePenalty,
+            payload
+        );
+        return response.data as DataResponse;
     } catch (error: any) {
         return JSON.parse(
             JSON.stringify({

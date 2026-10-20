@@ -177,10 +177,12 @@ const ADMIN_API_URL = {
    attendanceApprovalDetail: path(BASE_URL, "/attendance/approval/detail"),
    attendanceApprovalApprove: path(BASE_URL, "/attendance/approval/approve"),
    attendanceApprovalReject: path(BASE_URL, "/attendance/approval/reject"),
+   attendanceApprovalRevokePenalty: path(BASE_URL, "/attendance/approval/revoke-penalty"),
    manualEntryList: path(BASE_URL, "/attendance/manual/list"),
    manualEntryDetail: path(BASE_URL, "/attendance/manual/detail"),
    manualEntryShiftContext: path(BASE_URL, "/attendance/manual/shift-context"),
    manualEntryApprove: path(BASE_URL, "/attendance/manual/approve"),
+   manualEntryRevokePenalty: path(BASE_URL, "/attendance/manual/revoke-penalty"),
    manualEntryReject: path(BASE_URL, "/attendance/manual/reject"),
    manualEntryCancel: path(BASE_URL, "/attendance/manual/cancel"),
 
@@ -234,6 +236,7 @@ const ADMIN_API_URL = {
    exportTaskSummary: path(BASE_URL, "/task/export-task-summary"),
    exportScheduledTaskDetail: path(BASE_URL, "/task/export-scheduled-task-detail"),
    incompleteTaskPenaltyList: path(BASE_URL, "/task/incomplete-task-penalties"),
+   revokeIncompleteTaskPenalty: path(BASE_URL, "/task/incomplete-task-penalties/revoke"),
 
    // Role
    roleList: path(BASE_URL, "/role/list"),

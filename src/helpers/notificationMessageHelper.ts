@@ -673,6 +673,25 @@ export function resolveNotificationDescription(
             );
         }
 
+        case NotificationType.PENALTY_REVOKED: {
+            const penaltyGuardName =
+                (notification?.guardDetails as { name?: string } | undefined)?.name ||
+                (notification?.guard as { name?: string } | undefined)?.name ||
+                senderName;
+            const revokeReason =
+                (notification?.penalty as { revokeReason?: string } | undefined)?.revokeReason?.trim() ||
+                (notification?.rejectReason as string | undefined)?.trim() ||
+                "";
+            const reasonSuffix = revokeReason
+                ? translateNotification("notification.penaltyRevokedReasonSuffix", { reason: revokeReason }, lng)
+                : "";
+            return translateNotification(
+                "notification.penaltyRevoked",
+                { guard: penaltyGuardName, sender: senderName, reasonSuffix },
+                lng
+            );
+        }
+
         case NotificationType.ACCOUNT_DELETE_REQUEST: {
             const requestedGuardName =
                 (notification?.guardDetails as { name?: string } | undefined)?.name ||

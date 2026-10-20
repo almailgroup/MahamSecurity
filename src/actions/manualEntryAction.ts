@@ -304,3 +304,28 @@ export async function cancelManualEntryRequest(requestId: string) {
         );
     }
 }
+
+export async function revokeManualEntryPenalty(
+    requestId: string,
+    payload: {
+        revokeReason?: string | null;
+        attendanceAction?: "approve" | "keep_previous" | null;
+    } = {}
+) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.manualEntryRevokePenalty, {
+            requestId,
+            revokeReason: payload.revokeReason,
+            attendanceAction: payload.attendanceAction,
+        });
+        return response.data as DataResponse;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}

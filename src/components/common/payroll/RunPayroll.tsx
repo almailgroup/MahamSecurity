@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from "@headlessui/react";
-import { ArrowLeft, Briefcase, ChevronsUpDownIcon, CircleCheck, List, UserPlus } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Briefcase, ChevronsUpDownIcon, CircleCheck, List, UserPlus } from "lucide-react";
 import moment from "moment";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ProcessPayrollModal from "@/modals/ProcessPayrollModal";
@@ -13,6 +13,7 @@ import { dashboardSummuryPayload, monthlyPayrollStatus } from "@/actions/payroll
 import BonusOvertimeModal from "@/modals/BonusOvertimeModal";
 import ReviewAllGuardModal from "@/modals/ReviewAllGuardModal";
 import BulkLeaveApproveRejectModal from "@/modals/BulkLeaveApproveRejectModal";
+import PayrollPenaltyListModal from "@/modals/PayrollPenaltyListModal";
 import Loading2 from "../loader2";
 import { getProfile } from "@/actions/authAction";
 import { handleApiError } from "@/lib/validation";
@@ -96,6 +97,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     const [reviewAllGuardModalOpen, setReviewAllGuardModalOpen] = useState(false);
     const currentMonthData = months[selectedMonthIndex];
     const [leaveModalOpen, setLeaveModalOpen] = useState(false);
+    const [penaltyModalOpen, setPenaltyModalOpen] = useState(false);
     const [salaryUpdateAt, setSalaryUpdateAt] = useState("");
     const currentMonthIndex = currentMonthData?.month + 1;
     const prevSelectedMonth = useRef<{ month: number; year: number } | null>(null);
@@ -147,6 +149,10 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
 
     const handleLeaveDetails = () => {
         setLeaveModalOpen(true);
+    };
+
+    const handlePenaltyList = () => {
+        setPenaltyModalOpen(true);
     };
 
     // Fetch guard list
@@ -438,7 +444,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                             </Button> */}
                                             </div>
                                             <TooltipProvider>
-                                                <div className="grid xl:grid-cols-3 lg:grid-cols-1 md:grid-cols-2 grid-cols-1 gap-2.5">
+                                                <div className="grid xl:grid-cols-4 lg:grid-cols-2 md:grid-cols-2 grid-cols-1 gap-2.5">
                                                     {[
                                                         {
                                                             icon: <List className="w-4 h-4 text-teal-600" />,
@@ -464,6 +470,15 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                             title: t("payroll.bonus_overtime"),
                                                             onClick: handleBonusOvertime,
                                                             disabled: [PayrollStatus.CURRENT, PayrollStatus.UPCOMING].includes(
+                                                                currentMonthData?.status || ""
+                                                            ),
+                                                        },
+                                                        {
+                                                            icon: <AlertTriangle className="w-4 h-4 text-amber-600" />,
+                                                            bg: "bg-amber-100 dark:bg-amber-900/50",
+                                                            title: t("payroll.penalty_list"),
+                                                            onClick: handlePenaltyList,
+                                                            disabled: [PayrollStatus.UPCOMING].includes(
                                                                 currentMonthData?.status || ""
                                                             ),
                                                         },
@@ -674,6 +689,14 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
             <BulkLeaveApproveRejectModal
                 isOpen={leaveModalOpen}
                 onClose={() => setLeaveModalOpen(false)}
+                selectedYear={selectedYear}
+                selectedMonth={currentMonthIndex}
+                t={t}
+            />
+
+            <PayrollPenaltyListModal
+                isOpen={penaltyModalOpen}
+                onClose={() => setPenaltyModalOpen(false)}
                 selectedYear={selectedYear}
                 selectedMonth={currentMonthIndex}
                 t={t}

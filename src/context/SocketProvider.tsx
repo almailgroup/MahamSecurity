@@ -22,6 +22,7 @@ const PENALTY_NOTIFICATION_TYPES = new Set([
    NotificationType.PENALTY_ISSUED,
    NotificationType.PENALTY_APPROVED,
    NotificationType.PENALTY_REJECTED,
+   NotificationType.PENALTY_REVOKED,
 ]);
 
 const MANUAL_ENTRY_NOTIFICATION_TYPES = new Set([

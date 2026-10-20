@@ -9,7 +9,7 @@ import { PenaltyAmountInput } from "@/components/common/penalty/PenaltyAmountInp
 import { getApprovalActorStatus } from "@/helpers/attendanceApprovalStatusHelper";
 import { sanitizePenaltyAmountInput } from "@/helpers/penaltyAmountInputHelper";
 import { cn } from "@/lib/utils";
-import { FC, useState } from "react";
+import { FC, useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useQueryClient } from "react-query";
@@ -17,6 +17,14 @@ import { toast } from "react-toastify";
 import { CalendarClock, Banknote, Info, Loader, UserX, Image as ImageIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 import SelfiePreviewModal from "@/components/common/attendance/SelfiePreviewModal";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
@@ -26,12 +34,15 @@ import {
     RejectAttendanceApprovalPayload,
     getAttendanceApprovalDetail,
 } from "@/actions/attendanceApprovalAction";
+import { getActivePenaltyOptionsApi } from "@/actions/penaltyOptionAction";
 import { loadApprovalShiftContext } from "@/helpers/attendanceApprovalActionUiHelper";
 import { AttendanceApprovalStatus, AttendanceRejectionActionType } from "@/actions/clientCommon";
 import { attendanceApprovalRejectValidationSchema } from "@/validation/validations";
 import { getAttendanceApprovalTypeLabel, getAttendanceApprovalActualTimeLabel, getAttendanceApprovalTypeBadgeVariant } from "@/helpers/attendanceApprovalTypeHelper";
 import { formatAttendanceCheckInOutDateTime } from "@/helpers/timezoneHelper";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
+import { getLocalizedText } from "@/utils/multiLangUtils";
+import { useParams } from "next/navigation";
 
 function isValidRejectionActionType(actionType?: number | null): boolean {
     return (
@@ -74,6 +85,12 @@ const rejectionActionOptions = [
     },
 ] as const;
 
+type PenaltyOptionRow = {
+    _id: string;
+    title?: any;
+    amount?: number | null;
+};
+
 const AttendanceApprovalRejectModal: FC<Props> = ({
     open,
     close,
@@ -83,6 +100,8 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
     t,
 }) => {
     const queryClient = useQueryClient();
+    const params = useParams() as { lng?: string };
+    const lng = params?.lng || "en";
     const [btnLoading, setBtnLoading] = useState(false);
     const [selfieModalImage, setSelfieModalImage] = useState("");
 
@@ -111,6 +130,24 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
         actorStatuses?.siteStatus === AttendanceApprovalStatus.REJECTED &&
         actorStatuses?.companyStatus === AttendanceApprovalStatus.PENDING &&
         resolvedEditData?.rejectionActionType != null;
+
+    const { data: penaltyOptions = [], isLoading: penaltyOptionsLoading } = useQuery(
+        ["activePenaltyOptionsForAttendanceReject", open],
+        async () => {
+            const response = await getActivePenaltyOptionsApi();
+            if (response?.status === 2) {
+                handleApiError(response);
+                return [];
+            }
+            return Array.isArray(response?.data)
+                ? (response.data as PenaltyOptionRow[])
+                : [];
+        },
+        {
+            enabled: open,
+            staleTime: 60_000,
+        }
+    );
 
     const getSiteRejectionActionLabel = () => {
         if (!resolvedEditData?.rejectionActionType) return null;
@@ -142,6 +179,12 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
             rejectionActionType: isValidRejectionActionType(resolvedEditData?.rejectionActionType)
                 ? resolvedEditData!.rejectionActionType!
                 : AttendanceRejectionActionType.PENALTY_DEDUCTION,
+            penaltyOptionId:
+                typeof resolvedEditData?.penaltyOptionId === "string"
+                    ? resolvedEditData.penaltyOptionId
+                    : resolvedEditData?.penaltyOptionId?._id
+                      ? String(resolvedEditData.penaltyOptionId._id)
+                      : "",
             penaltyAmount: resolvedEditData?.penaltyAmount
                 ? String(resolvedEditData.penaltyAmount)
                 : "",
@@ -159,6 +202,7 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
 
                 if (values.rejectionActionType === AttendanceRejectionActionType.PENALTY_DEDUCTION) {
                     payload.penaltyAmount = Number(values.penaltyAmount);
+                    payload.penaltyOptionId = values.penaltyOptionId;
                 }
 
                 const response = await rejectAttendanceApproval(payload);
@@ -191,6 +235,41 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
     const { handleSubmit, resetForm, getFieldProps, setFieldError, values, setFieldValue } = formik;
 
     useHeadlessDialogEscapeClose(open, handleClose);
+
+    const handleRejectionActionChange = (value: string) => {
+        const nextType = Number(value);
+        setFieldValue("rejectionActionType", nextType);
+        if (nextType !== AttendanceRejectionActionType.PENALTY_DEDUCTION) {
+            setFieldValue("penaltyOptionId", "");
+            setFieldValue("penaltyAmount", "");
+        }
+    };
+
+    const handlePenaltyOptionChange = (optionId: string) => {
+        const selected = penaltyOptions.find((opt) => String(opt._id) === String(optionId));
+        const hasPresetAmount =
+            !!(selected && selected.amount != null && Number(selected.amount) > 0);
+        setFieldValue("penaltyOptionId", optionId);
+        if (hasPresetAmount) {
+            setFieldValue("penaltyAmount", String(Number(selected!.amount)));
+        }
+    };
+
+    const penaltyOptionSelectItems = useMemo(
+        () =>
+            penaltyOptions.map((option) => {
+                const label = getLocalizedText(option.title, lng) || "-";
+                const amountSuffix =
+                    option.amount != null && Number(option.amount) > 0
+                        ? ` (${Number(option.amount).toFixed(2)})`
+                        : "";
+                return {
+                    value: String(option._id),
+                    label: `${label}${amountSuffix}`,
+                };
+            }),
+        [penaltyOptions, lng]
+    );
 
     const getSelfieUrl = (data: AttendanceApprovalPayload | null) => {
         if (!data) return "";
@@ -333,9 +412,7 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
                                 </Label>
                                 <RadioGroup
                                     value={String(values.rejectionActionType)}
-                                    onValueChange={(value) =>
-                                        setFieldValue("rejectionActionType", Number(value))
-                                    }
+                                    onValueChange={handleRejectionActionChange}
                                     className="grid grid-cols-1 gap-3 sm:grid-cols-3"
                                 >
                                     {rejectionActionOptions.map(({ value, id, labelKey, Icon }) => {
@@ -383,28 +460,67 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
                             </div>
 
                             {values.rejectionActionType === AttendanceRejectionActionType.PENALTY_DEDUCTION && (
-                                <div className="space-y-2">
-                                    <Label htmlFor="penaltyAmount" className="text-base font-semibold">
-                                        {t("attendance.approval_penalty_amount")}{" "}
-                                        <span className="text-red-600">*</span>
-                                    </Label>
-                                    <PenaltyAmountInput
-                                        id="penaltyAmount"
-                                        placeholder={t("attendance.approval_enter_penalty_amount")}
-                                        value={values.penaltyAmount}
-                                        onChange={(event) =>
-                                            setFieldValue(
-                                                "penaltyAmount",
-                                                sanitizePenaltyAmountInput(event.target.value)
-                                            )
-                                        }
-                                        onBlur={getFieldProps("penaltyAmount").onBlur}
-                                    />
-                                    <ErrorMessage
-                                        name="penaltyAmount"
-                                        component="span"
-                                        className="pt-1 text-red-600 text-sm"
-                                    />
+                                <div className="space-y-4">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="penaltyOptionId" className="text-base font-semibold">
+                                            {t("penalty.penalty_option") || "Penalty Option"}{" "}
+                                            <span className="text-red-600">*</span>
+                                        </Label>
+                                        <Select
+                                            value={values.penaltyOptionId || undefined}
+                                            onValueChange={handlePenaltyOptionChange}
+                                            disabled={penaltyOptionsLoading}
+                                        >
+                                            <SelectTrigger id="penaltyOptionId" className="w-full h-10">
+                                                <SelectValue
+                                                    placeholder={
+                                                        penaltyOptionsLoading
+                                                            ? t("common.loading") || "Loading..."
+                                                            : t("penalty.select_penalty_option") ||
+                                                              "Select penalty option"
+                                                    }
+                                                />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectGroup>
+                                                    {penaltyOptionSelectItems.map((option) => (
+                                                        <SelectItem key={option.value} value={option.value}>
+                                                            {option.label}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectGroup>
+                                            </SelectContent>
+                                        </Select>
+                                        <ErrorMessage
+                                            name="penaltyOptionId"
+                                            component="span"
+                                            className="pt-1 text-red-600 text-sm"
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="penaltyAmount" className="text-base font-semibold">
+                                            {t("attendance.approval_penalty_amount")}{" "}
+                                            <span className="text-red-600">*</span>
+                                        </Label>
+                                        <PenaltyAmountInput
+                                            id="penaltyAmount"
+                                            placeholder={t("attendance.approval_enter_penalty_amount")}
+                                            value={values.penaltyAmount}
+                                            onChange={(event) =>
+                                                setFieldValue(
+                                                    "penaltyAmount",
+                                                    sanitizePenaltyAmountInput(event.target.value)
+                                                )
+                                            }
+                                            onBlur={getFieldProps("penaltyAmount").onBlur}
+                                            disabled={!values.penaltyOptionId}
+                                        />
+                                        <ErrorMessage
+                                            name="penaltyAmount"
+                                            component="span"
+                                            className="pt-1 text-red-600 text-sm"
+                                        />
+                                    </div>
                                 </div>
                             )}
 

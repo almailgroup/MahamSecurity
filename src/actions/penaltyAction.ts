@@ -28,6 +28,11 @@ export interface ReviewPenaltyPayload {
   rejectReason?: string | null;
 }
 
+export interface RevokePenaltyPayload {
+  revokeReason?: string | null;
+  attendanceAction?: "approve" | "keep_previous" | null;
+}
+
 export interface PenaltyListParams {
   page?: number;
   limit?: number;
@@ -128,6 +133,24 @@ export async function reviewPenaltyApi(id: string, payload: ReviewPenaltyPayload
   try {
     const response = await createAxiosPrivate().patch(
       `${ADMIN_API_URL.reviewPenalty}/${id}/review`,
+      payload
+    );
+    return response.data as DataResponse;
+  } catch (error: any) {
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
+  }
+}
+
+export async function revokePenaltyApi(id: string, payload: RevokePenaltyPayload = {}) {
+  try {
+    const response = await createAxiosPrivate().patch(
+      `${ADMIN_API_URL.reviewPenalty}/${id}/revoke`,
       payload
     );
     return response.data as DataResponse;

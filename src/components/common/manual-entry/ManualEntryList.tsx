@@ -1,7 +1,12 @@
 "use client";
 
-import { manualEntryList, cancelManualEntryRequest, ManualEntryRequestPayload } from "@/actions/manualEntryAction";
-import { ManualEntryRequestStatus, UserType } from "@/actions/clientCommon";
+import {
+    manualEntryList,
+    cancelManualEntryRequest,
+    revokeManualEntryPenalty,
+    ManualEntryRequestPayload,
+} from "@/actions/manualEntryAction";
+import { ManualEntryActionType, ManualEntryRequestStatus, UserType } from "@/actions/clientCommon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/common/tables/DataTable";
@@ -26,13 +31,14 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { canReviewManualEntries } from "@/helpers/attendanceManualApprovalHelper";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Check, X, Ban, Eye } from "lucide-react";
+import { Check, X, Ban, Eye, Undo2 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useQuery, useQueryClient } from "react-query";
+import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
 import ManualEntryRejectModal from "@/modals/ManualEntryRejectModal";
 import ManualEntryApproveModal from "@/modals/ManualEntryApproveModal";
+import RevokePenaltyModal from "@/modals/RevokePenaltyModal";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { sitesList } from "@/actions/siteAction";
@@ -63,10 +69,14 @@ export default function ManualEntryList({
     t,
     lng,
     hasPenalty,
+    revocableOnly = false,
+    lockedDateRange = null,
 }: {
     t: (key: string) => string;
     lng: string;
     hasPenalty?: string;
+    revocableOnly?: boolean;
+    lockedDateRange?: { from: Date; to: Date } | null;
 }) {
     const searchParams = useSearchParams();
     const params = useParams() as { webUser?: string };
@@ -75,30 +85,79 @@ export default function ManualEntryList({
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
     const [searchText, setSearchText] = useState("");
-    const [statusFilter, setStatusFilter] = useState(
-        () => searchParams?.get("status") ?? "all"
+    const [statusFilter, setStatusFilter] = useState(() =>
+        revocableOnly
+            ? String(ManualEntryRequestStatus.APPLIED)
+            : searchParams?.get("status") ?? "all"
     );
+    const effectiveStatusFilter = revocableOnly
+        ? String(ManualEntryRequestStatus.APPLIED)
+        : statusFilter;
     const [siteFilterId, setSiteFilterId] = useState("");
     const [siteSupervisorFilterId, setSiteSupervisorFilterId] = useState("");
     const [createdStartDate, setCreatedStartDate] = useState<Date | null>(() => {
+        if (lockedDateRange?.from) return lockedDateRange.from;
         const fromDate = searchParams?.get("fromDate");
         return fromDate ? parseYmdToLocalDate(fromDate) : null;
     });
     const [createdEndDate, setCreatedEndDate] = useState<Date | null>(() => {
+        if (lockedDateRange?.to) return lockedDateRange.to;
         const toDate = searchParams?.get("toDate");
         return toDate ? parseYmdToLocalDate(toDate) : null;
     });
+    const effectiveCreatedStartDate = lockedDateRange?.from ?? createdStartDate;
+    const effectiveCreatedEndDate = lockedDateRange?.to ?? createdEndDate;
     const [rejectModalOpen, setRejectModalOpen] = useState(false);
     const [rejectRow, setRejectRow] = useState<ManualEntryRequestPayload | null>(null);
     const [approveModalOpen, setApproveModalOpen] = useState(false);
     const [approveRow, setApproveRow] = useState<ManualEntryRequestPayload | null>(null);
+    const [revokeRow, setRevokeRow] = useState<ManualEntryRequestPayload | null>(null);
     const { navigateTo } = useAppNavigation();
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
+    const queryClient = useQueryClient();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
     const companyId = resolveCompanyIdForDetailLink(adminData);
     const canApprove = canReviewManualEntries(adminData?.userType, permissions);
+    const canRevokePenalty =
+        adminData?.userType === UserType.COMPANY ||
+        (adminData?.userType === UserType.COMPANY_ROLE && permissions.includes("penalty_review"));
+
+    const canRevokeRow = (row: ManualEntryRequestPayload) => {
+        if (!canRevokePenalty) return false;
+        if (Number(row.status) !== ManualEntryRequestStatus.APPLIED) return false;
+        const action = Number(row.appliedActionType ?? row.actionType);
+        return action === ManualEntryActionType.PENALTY_DEDUCTION;
+    };
+
+    const { mutateAsync: revokePenaltyMutation } = useMutation(
+        async (payload: {
+            requestId: string;
+            revokeReason?: string;
+            attendanceAction?: "approve" | "keep_previous";
+        }) =>
+            revokeManualEntryPenalty(payload.requestId, {
+                revokeReason: payload.revokeReason,
+                attendanceAction: payload.attendanceAction,
+            }),
+        {
+            onSuccess: (data) => {
+                if (data?.status === 2) {
+                    toast.error((data as any)?.error?.error || t("common.failed"));
+                    return;
+                }
+                toast.success(data?.message || t("penalty.revoke_success") || "Penalty revoked");
+                setRevokeRow(null);
+                queryClient.invalidateQueries(["manual-entry-list"]);
+                queryClient.invalidateQueries(["attendance-list"]);
+                queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+            },
+            onError: (error: any) => {
+                toast.error(error?.message || t("common.failed"));
+            },
+        }
+    );
     // Site management: list + detail only (no cancel)
     const canCancel = false;
     const isSiteLogin =
@@ -109,7 +168,6 @@ export default function ManualEntryList({
         (adminData?.userType !== UserType.COMPANY_ROLE ||
             permissions.includes("site_list") ||
             permissions.includes("site_supervisor_list"));
-    const queryClient = useQueryClient();
 
     const handleSetCreatedStartDate = (date: Date | null) => {
         setCreatedStartDate(date);
@@ -121,11 +179,11 @@ export default function ManualEntryList({
         setCurrentPage(1);
     };
 
-    const createdFromParam = createdStartDate
-        ? formatDateInTimezone(createdStartDate, companyTimezone, "YYYY-MM-DD")
+    const createdFromParam = effectiveCreatedStartDate
+        ? formatDateInTimezone(effectiveCreatedStartDate, companyTimezone, "YYYY-MM-DD")
         : undefined;
-    const createdToParam = createdEndDate
-        ? formatDateInTimezone(createdEndDate, companyTimezone, "YYYY-MM-DD")
+    const createdToParam = effectiveCreatedEndDate
+        ? formatDateInTimezone(effectiveCreatedEndDate, companyTimezone, "YYYY-MM-DD")
         : undefined;
 
     const { data: siteManagementData } = useQuery(
@@ -167,23 +225,25 @@ export default function ManualEntryList({
                 currentPage,
                 limit,
                 searchText,
-                statusFilter,
+                effectiveStatusFilter,
                 createdFromParam,
                 createdToParam,
                 hasPenalty,
                 siteFilterId,
                 siteSupervisorFilterId,
+                revocableOnly,
             ],
             [
                 currentPage,
                 limit,
                 searchText,
-                statusFilter,
+                effectiveStatusFilter,
                 createdFromParam,
                 createdToParam,
                 hasPenalty,
                 siteFilterId,
                 siteSupervisorFilterId,
+                revocableOnly,
             ]
         ),
         async () => {
@@ -191,7 +251,7 @@ export default function ManualEntryList({
                 page: currentPage,
                 limit,
                 search: searchText.trim() || undefined,
-                status: statusFilter === "all" ? undefined : Number(statusFilter),
+                status: effectiveStatusFilter === "all" ? undefined : Number(effectiveStatusFilter),
                 fromDate: createdFromParam,
                 toDate: createdToParam,
                 hasPenalty,
@@ -499,6 +559,17 @@ export default function ManualEntryList({
                             <Ban className="size-4" />
                         </Button>
                     )}
+                    {canRevokeRow(row.original) && (
+                        <Button
+                            size="sm"
+                            variant="lightDanger"
+                            className="size-8 px-2"
+                            onClick={() => setRevokeRow(row.original)}
+                            title={t("penalty.revoke") || "Revoke"}
+                        >
+                            <Undo2 className="size-4" />
+                        </Button>
+                    )}
                 </div>
             ),
         },
@@ -526,23 +597,26 @@ export default function ManualEntryList({
                 loadingComponent={<Loading />}
                 inlineHeaderFilters
                 headerDatePicker={
-                    <DatePickerRange
-                        className="!px-0 w-full"
-                        noMaxDate
-                        startDate={createdStartDate}
-                        endDate={createdEndDate}
-                        setStartDate={handleSetCreatedStartDate}
-                        setEndDate={handleSetCreatedEndDate}
-                        timezone={companyTimezone}
-                    />
+                    lockedDateRange ? undefined : (
+                        <DatePickerRange
+                            className="!px-0 w-full"
+                            noMaxDate
+                            startDate={createdStartDate}
+                            endDate={createdEndDate}
+                            setStartDate={handleSetCreatedStartDate}
+                            setEndDate={handleSetCreatedEndDate}
+                            timezone={companyTimezone}
+                        />
+                    )
                 }
                 headerFilters={
                     <>
-                        {renderStatusFilterSelect(
-                            statusFilter,
-                            setStatusFilter,
-                            "general_module.status"
-                        )}
+                        {!revocableOnly &&
+                            renderStatusFilterSelect(
+                                statusFilter,
+                                setStatusFilter,
+                                "general_module.status"
+                            )}
                         {showSiteFilters && (
                             <>
                                 <Select
@@ -619,6 +693,20 @@ export default function ManualEntryList({
                 }
             />
 
+            <RevokePenaltyModal
+                open={Boolean(revokeRow)}
+                close={() => setRevokeRow(null)}
+                t={t}
+                isDayFinalAttendanceAction
+                onSubmit={async (payload) => {
+                    if (!revokeRow?._id) return;
+                    await revokePenaltyMutation({
+                        requestId: revokeRow._id,
+                        revokeReason: payload.revokeReason,
+                        attendanceAction: payload.attendanceAction,
+                    });
+                }}
+            />
             <ManualEntryApproveModal
                 open={approveModalOpen}
                 close={() => {

@@ -63,6 +63,7 @@ export enum NotificationType {
     PEER_VERIFICATION_VERIFIED = 56,
     PEER_VERIFICATION_FAILED = 57,
     SELFIE_REMINDER_WARNING = 58,
+    PENALTY_REVOKED = 60,
 }
 
 export enum AttendanceApprovalType {
@@ -114,6 +115,7 @@ export enum ManualEntryRequestStatus {
     REJECTED = 3,
     CANCELLED = 4,
     SUPERSEDED = 5,
+    REVOKED = 6,
 }
 
 export enum ManualEntrySource {
@@ -233,6 +235,7 @@ export enum TaskApprovedStatus {
 export enum IncompleteTaskPenaltyDecision {
   APPLIED = 1,
   WAIVED = 2,
+  REVOKED = 3,
 }
 
 /** The `type` field for the guard task update API.
@@ -250,6 +253,7 @@ export enum PenaltyStatus {
     PENDING = 1,
     APPROVED = 2,
     REJECTED = 3,
+    REVOKED = 4,
 }
 
 export enum ExportFormat {
