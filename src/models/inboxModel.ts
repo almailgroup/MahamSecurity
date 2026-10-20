@@ -10,7 +10,7 @@ export interface InboxDoc {
     deletedAt: Date | null;
     readAt: Date | null;
     unreadCount: number;
-    /** Site Management id for Guard↔SM/SS scoped threads. */
+    /** Site Management id for Guard↔SM/SS and SS↔SS shared-site scoped threads. */
     contextSiteId: mongoose.Types.ObjectId | null;
     isStopped: boolean;
     stoppedAt: Date | null;

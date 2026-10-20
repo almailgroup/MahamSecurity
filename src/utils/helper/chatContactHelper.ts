@@ -104,6 +104,63 @@ async function companyScopedUsers(
     return User.find(match).select(baseUserSelect).sort({ name: 1 }).lean();
 }
 
+/** Shared Site Management ids between two site supervisors (stable sorted strings). */
+export const getSharedSiteIdsBetweenSupervisors = async (
+    supervisorUserIdA: string,
+    supervisorUserIdB: string,
+    companyId?: string | null
+): Promise<string[]> => {
+    const [sitesA, sitesB] = await Promise.all([
+        getSiteSupervisorAssignedSiteIds(supervisorUserIdA, companyId),
+        getSiteSupervisorAssignedSiteIds(supervisorUserIdB, companyId),
+    ]);
+    const setB = new Set(sitesB.map((id) => String(id)));
+    return sitesA
+        .map((id) => String(id))
+        .filter((id) => setB.has(id))
+        .sort();
+};
+
+/**
+ * Resolve a Site Management id for SS↔SS scoping (one shared assigned site),
+ * or null when they do not share any site.
+ */
+export const resolveSsSsContextSiteId = async (
+    userA: { _id: string; userType: number },
+    userB: { _id: string; userType: number },
+    companyId?: string | null
+): Promise<string | null> => {
+    if (
+        userA.userType !== UserType.SITE_SUPERVISOR ||
+        userB.userType !== UserType.SITE_SUPERVISOR
+    ) {
+        return null;
+    }
+    const shared = await getSharedSiteIdsBetweenSupervisors(userA._id, userB._id, companyId);
+    return shared[0] ?? null;
+};
+
+/** Peer site supervisor user ids that share at least one assigned site with me. */
+export const getPeerSiteSupervisorIdsOnSharedSites = async (
+    meId: string,
+    companyId: string,
+    siteIds: Types.ObjectId[]
+): Promise<Types.ObjectId[]> => {
+    if (!siteIds.length) return [];
+    const { SiteSupervisor } = await import("../../models/siteSupervisorModel");
+    const profiles = await SiteSupervisor.find({
+        companyId: new Types.ObjectId(companyId),
+        siteManagementIds: { $in: siteIds },
+        user: { $ne: new Types.ObjectId(meId) },
+    })
+        .select("user")
+        .lean();
+    const peerIdSet = new Set(
+        profiles.map((p) => String(p.user)).filter((id) => Types.ObjectId.isValid(id))
+    );
+    return [...peerIdSet].map((id) => new Types.ObjectId(id));
+};
+
 /** Resolve Site Management id for Guard↔SM/SS scoping, or null if not applicable. */
 export const resolveGuardSmSsContextSiteId = async (
     userA: { _id: string; userType: number },
@@ -153,12 +210,27 @@ export const canUsersChat = async (
     const found = contacts.find((c) => c._id === String(peer._id));
     if (!found) return { allowed: false };
 
-    const contextSiteId = await resolveGuardSmSsContextSiteId(
-        { _id: String(me._id), userType: me.userType },
-        { _id: String(peer._id), userType: peer.userType }
-    );
-    // Guard↔SM/SS must have a valid site context
+    const meRef = { _id: String(me._id), userType: me.userType };
+    const peerRef = { _id: String(peer._id), userType: peer.userType };
+
+    const isSsSs =
+        me.userType === UserType.SITE_SUPERVISOR && peer.userType === UserType.SITE_SUPERVISOR;
+    const companyIdForSs =
+        me.userType === UserType.COMPANY
+            ? String(me._id)
+            : me.companyId
+              ? String(me.companyId)
+              : peer.companyId
+                ? String(peer.companyId)
+                : null;
+
+    const contextSiteId = isSsSs
+        ? await resolveSsSsContextSiteId(meRef, peerRef, companyIdForSs)
+        : await resolveGuardSmSsContextSiteId(meRef, peerRef);
+
+    // Guard↔SM/SS and SS↔SS must have a valid shared site context
     const needsSite =
+        isSsSs ||
         (me.userType === UserType.GUARD &&
             [UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR].includes(peer.userType)) ||
         (peer.userType === UserType.GUARD &&
@@ -279,6 +351,11 @@ export const listChatContactUsers = async (
             ? await Guard.find({ siteManagementId: { $in: siteIds } }).select("user").lean()
             : [];
         const guardIds = guards.map((g) => new Types.ObjectId(String(g.user)));
+        const peerSupervisorIds = await getPeerSiteSupervisorIdsOnSharedSites(
+            meId,
+            companyId,
+            siteIds
+        );
         const or: Record<string, unknown>[] = [
             { _id: new Types.ObjectId(companyId), userType: UserType.COMPANY },
             {
@@ -290,6 +367,12 @@ export const listChatContactUsers = async (
             or.push({ _id: { $in: siteIds }, userType: UserType.SITE_MANAGEMENT });
         }
         if (guardIds.length) or.push({ _id: { $in: guardIds }, userType: UserType.GUARD });
+        if (peerSupervisorIds.length) {
+            or.push({
+                _id: { $in: peerSupervisorIds },
+                userType: UserType.SITE_SUPERVISOR,
+            });
+        }
         const match: Record<string, unknown> = {
             isDeleted: 0,
             isActive: 1,
