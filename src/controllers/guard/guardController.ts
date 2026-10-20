@@ -460,6 +460,13 @@ async function getAllGuards(req: Request, res: Response) {
         siteScopeIds = [new Types.ObjectId(String(userId))];
       } else {
         siteScopeIds = await getSiteSupervisorAssignedSiteIds(userId, companyId);
+        if (
+          siteIdParam &&
+          Types.ObjectId.isValid(siteIdParam) &&
+          siteScopeIds.some((id) => String(id) === siteIdParam)
+        ) {
+          siteScopeIds = [new Types.ObjectId(siteIdParam)];
+        }
       }
 
       // Include primary site assignment AND employees scheduled to these sites

@@ -156,7 +156,6 @@ const userModelSchema = new Schema<userModelDoc>(
     qrKey: {
       type: String,
       default: null,
-      sparse: true,   // sparse index: only indexes documents where qrKey is not null
     },
     qrGeneratedAt: {
       type: Date,

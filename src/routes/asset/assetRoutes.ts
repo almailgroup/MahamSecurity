@@ -11,6 +11,7 @@ import {
   deleteAsset,
   getAssetById,
   getAssets,
+  getHandoverGuards,
   reassignGuard,
   returnAssetById,
   updateAsset,
@@ -30,6 +31,7 @@ const companySupervisorSiteRead = [
   ...companySupervisorSite,
   UserType.SITE_MANAGEMENT,
 ];
+const assetReaders = [...companySupervisorSiteRead, UserType.GUARD];
 
 const assetRoutesArray: RouteProps[] = [
   {
@@ -47,7 +49,7 @@ const assetRoutesArray: RouteProps[] = [
     path: "/categories",
     handler: getAssetCategories,
     middleware: [
-      JwtAuth(companySupervisorSiteRead),
+      JwtAuth(assetReaders),
       checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["asset_category_list", "asset_list", "asset_add"] }, true),
     ],
   },
@@ -85,9 +87,15 @@ const assetRoutesArray: RouteProps[] = [
     path: "/",
     handler: getAssets,
     middleware: [
-      JwtAuth(companySupervisorSiteRead),
+      JwtAuth(assetReaders),
       checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["asset_list"] }),
     ],
+  },
+  {
+    method: "get",
+    path: "/handover-guards",
+    handler: getHandoverGuards,
+    middleware: [JwtAuth([UserType.GUARD])],
   },
   {
     method: "post",
@@ -115,7 +123,7 @@ const assetRoutesArray: RouteProps[] = [
     handler: reassignGuard,
     validation: validation("reassignGuardValidator"),
     middleware: [
-      JwtAuth(companySupervisorSite),
+      JwtAuth([...companySupervisorSite, UserType.GUARD]),
       checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["asset_assign"] }),
     ],
   },
@@ -124,7 +132,7 @@ const assetRoutesArray: RouteProps[] = [
     path: "/:id",
     handler: getAssetById,
     middleware: [
-      JwtAuth(companySupervisorSiteRead),
+      JwtAuth(assetReaders),
       checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["asset_view"] }),
     ],
   },
