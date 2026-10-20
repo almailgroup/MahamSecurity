@@ -146,9 +146,13 @@ export default {
   manualAttendanceTimesValidator: attendanceValidator.manualAttendanceTimesValidator,
   approveAttendanceApprovalValidator: attendanceApprovalValidator.approveAttendanceApprovalValidator,
   rejectAttendanceApprovalValidator: attendanceApprovalValidator.rejectAttendanceApprovalValidator,
+  revokeAttendanceApprovalPenaltyValidator:
+    attendanceApprovalValidator.revokeAttendanceApprovalPenaltyValidator,
   approveManualEntryRequestValidator: manualEntryValidator.approveManualEntryRequestValidator,
   rejectManualEntryRequestValidator: manualEntryValidator.rejectManualEntryRequestValidator,
   cancelManualEntryRequestValidator: manualEntryValidator.cancelManualEntryRequestValidator,
+  revokeManualEntryPenaltyValidator: manualEntryValidator.revokeManualEntryPenaltyValidator,
+  revokeIncompleteTaskPenaltyValidator: penaltyValidator.revokeIncompleteTaskPenaltyValidator,
 
   //holiday validator
   holidaySettingValidator: holidaySettingValidator.holidaySettingValidator,
@@ -239,10 +243,12 @@ export default {
   // penalty validator
   createPenaltyValidator: penaltyValidator.createPenaltyValidator,
   reviewPenaltyValidator: penaltyValidator.reviewPenaltyValidator,
+  revokePenaltyValidator: penaltyValidator.revokePenaltyValidator,
 
   // selfie reminder validator
   sendSelfieReminderValidator: selfieReminderValidator.sendSelfieReminderValidator,
   uploadSelfieReminderValidator: selfieReminderValidator.uploadSelfieReminderValidator,
+  reviewSelfieReminderValidator: selfieReminderValidator.reviewSelfieReminderValidator,
   assignPeerVerificationValidator: peerVerificationValidator.assignPeerVerificationValidator,
   reassignPeerVerificationValidator: peerVerificationValidator.reassignPeerVerificationValidator,
   closePeerVerificationValidator: peerVerificationValidator.closePeerVerificationValidator,

@@ -20,7 +20,10 @@ import {
   UserType,
 } from "../../utils/enum";
 import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
-import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
+import {
+  companyLocalDayBoundsFromInstant,
+  resolveAttendanceZone,
+} from "../../utils/helper/attendanceDateHelper";
 import {
   isCompanySideAttendanceActor,
   isSiteSideAttendanceActor,
@@ -44,6 +47,7 @@ import {
 import { buildApprovalActorUserLookupStages } from "../../utils/helper/approvalActorUserLookupHelper";
 import { removePenaltyFromSalary } from "../../utils/helper/attendanceApprovalRejectionHelper";
 import { clearDailyAttendanceRejectionAction, isDailyAttendanceRejectionLocked } from "../../utils/helper/dailyAttendanceApprovalActionHelper";
+import { approveAttendanceAfterApprovalPenaltyRevoke } from "../../utils/helper/dayFinalActionHelper";
 import {
   buildShiftActionContext,
   listShiftActionHistory,
@@ -153,6 +157,7 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
     const hasPenalty = req.query.hasPenalty === "true";
     if (hasPenalty) {
       match.rejectionActionType = AttendanceRejectionActionType.PENALTY_DEDUCTION;
+      match.penaltyRevoked = { $ne: true };
     }
 
     if (userType === UserType.GUARD) {
@@ -829,6 +834,7 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
       rejectionReason,
       rejectionActionType,
       penaltyAmount,
+      penaltyOptionId,
     } = req.body;
 
     if (![UserType.SITE_SUPERVISOR, UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
@@ -905,6 +911,10 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
         actionType === AttendanceRejectionActionType.PENALTY_DEDUCTION
           ? Number(penaltyAmount)
           : undefined,
+      penaltyOptionId:
+        actionType === AttendanceRejectionActionType.PENALTY_DEDUCTION && penaltyOptionId
+          ? String(penaltyOptionId)
+          : null,
     };
 
     if (userType === UserType.SITE_SUPERVISOR) {
@@ -920,6 +930,12 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
           ? Number(penaltyAmount) > 0
             ? Number(penaltyAmount)
             : null
+          : null;
+      approval.penaltyOptionId =
+        actionType === AttendanceRejectionActionType.PENALTY_DEDUCTION &&
+        penaltyOptionId &&
+        mongoose.Types.ObjectId.isValid(String(penaltyOptionId))
+          ? new mongoose.Types.ObjectId(String(penaltyOptionId))
           : null;
       syncApprovalDocumentStatuses(approval);
       await approval.save();
@@ -994,9 +1010,121 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
   }
 };
 
+const revokeAttendanceApprovalPenalty = async (req: Request, res: Response) => {
+  try {
+    const { approvalRequestId, revokeReason, attendanceAction } = req.body as {
+      approvalRequestId?: string;
+      revokeReason?: string | null;
+      attendanceAction?: "approve" | "keep_previous" | null;
+    };
+    const companyId = await getCompanyId(req);
+    const { userType, _id: actorId } = req.user as UserPayload;
+
+    if (![UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
+      return prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
+    }
+
+    if (!approvalRequestId || !mongoose.Types.ObjectId.isValid(approvalRequestId)) {
+      return prepareErrorResponse(req, res, "attendance.Approval_request_not_found", StatusCodes.BAD_REQUEST);
+    }
+
+    const approval = await AttendanceApproval.findOne({
+      _id: approvalRequestId,
+      companyId,
+      isDeleted: 0,
+    });
+    if (!approval) {
+      return prepareErrorResponse(req, res, "attendance.Approval_request_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const actorMeta = hydrateApprovalActorStatuses(approval);
+    if (actorMeta.companyStatus !== AttendanceApprovalStatus.REJECTED) {
+      return prepareErrorResponse(req, res, "penalty.only_rejected_penalty_can_revoke", StatusCodes.BAD_REQUEST);
+    }
+    if (Number(approval.rejectionActionType) !== AttendanceRejectionActionType.PENALTY_DEDUCTION) {
+      return prepareErrorResponse(req, res, "penalty.only_penalty_rejection_can_revoke", StatusCodes.BAD_REQUEST);
+    }
+
+    const penaltyAmount = Number(approval.penaltyAmount ?? 0);
+
+    const { startOfDay } = await companyLocalDayBoundsFromInstant(
+      approval.companyId,
+      approval.actualTime || approval.scheduledTime
+    );
+
+    // Already revoked but stamp left behind (e.g. keep_previous) — clear attendance display.
+    if (approval.penaltyRevoked) {
+      const cleared = await approveAttendanceAfterApprovalPenaltyRevoke({
+        approvalId: approval._id,
+        performedBy: actorId,
+      });
+      if (cleared) {
+        return prepareSuccessResponse(
+          StatusCodes.OK,
+          req,
+          res,
+          "penalty.revoked",
+          attachApprovalStatusMeta(approval.toObject())
+        );
+      }
+      return prepareErrorResponse(req, res, "penalty.already_revoked", StatusCodes.BAD_REQUEST);
+    }
+
+    if (penaltyAmount > 0) {
+      try {
+        await removePenaltyFromSalary(
+          approval.guardId,
+          approval.companyId,
+          startOfDay,
+          penaltyAmount
+        );
+      } catch (error: any) {
+        const msg = error?.message || "penalty.cannot_revoke_released_salary";
+        return prepareErrorResponse(
+          req,
+          res,
+          msg.startsWith("attendance.") || msg.startsWith("penalty.")
+            ? msg
+            : "penalty.cannot_revoke_released_salary",
+          StatusCodes.BAD_REQUEST
+        );
+      }
+    }
+
+    // Always clear day-final penalty stamp so User Attendance no longer shows the deduction
+    // (includes legacy stamps without dayFinalActionApprovalId; salary already removed above).
+    await approveAttendanceAfterApprovalPenaltyRevoke({
+      approvalId: approval._id,
+      performedBy: actorId,
+    });
+
+    approval.penaltyRevoked = true;
+    approval.penaltyRevokedBy = new mongoose.Types.ObjectId(String(actorId));
+    approval.penaltyRevokedAt = new Date();
+    approval.penaltyRevokeReason = revokeReason?.trim() || null;
+    await approval.save();
+
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "penalty.revoked",
+      attachApprovalStatusMeta(approval.toObject())
+    );
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 export default {
   listAttendanceApprovals,
   getAttendanceApprovalDetail,
   approveAttendanceApproval,
   rejectAttendanceApproval,
+  revokeAttendanceApprovalPenalty,
 };

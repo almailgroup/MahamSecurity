@@ -9,11 +9,15 @@ import path from "path";
 import { StatusCodes } from "http-status-codes";
 import moment from "moment-timezone";
 import { SelfieReminderRequest } from "../../models/selfieReminderRequestModel";
+import { Attendance } from "../../models/attendanceModel";
 import { User } from "../../models/userModel";
 import {
   ExportFormat,
   SelfieReminderActionStatus,
+  SelfieReminderReviewAction,
+  SelfieReminderReviewDecision,
   SelfieReminderStatus,
+  SelfieReminderTargetType,
   UserType,
 } from "../../utils/enum";
 import {
@@ -22,7 +26,23 @@ import {
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
 import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
-import { createManualSelfieReminder } from "../../utils/helper/selfieReminderHelper";
+import {
+  clearSelfieReminderOnRespond,
+  ensureSelfieReminderWarningNotification,
+  isSelfieShiftCompleted,
+  listCheckedInGuardsForSelfieReminder,
+  reviewSelfieReminder,
+  sendSelfieRemindersByTarget,
+} from "../../utils/helper/selfieReminderHelper";
+import { attachSelfieReminderStatusMeta } from "../../utils/helper/selfieReminderApprovalStatusHelper";
+import {
+  listSelfieReminderActionHistory,
+  listSelfieReminderActionHistoryForShift,
+} from "../../utils/helper/selfieReminderActionHistoryHelper";
+import {
+  buildShiftActionContextByKeys,
+  listShiftActionHistoryGroupedByRequest,
+} from "../../utils/helper/attendanceShiftActionHistoryHelper";
 import { calculateDistanceInKm } from "../../utils/helper/distanceHelper";
 import {
   normalizeCompanyLocalDayEndToStoredInstant,
@@ -32,35 +52,81 @@ import {
 import { localizeExportDigits } from "../../utils/helper/attendanceExportHelper";
 import { verifyAttendanceProfileFace } from "../../utils/helper/attendanceProfileFaceHelper";
 
+const parseTargetType = (raw: unknown): SelfieReminderTargetType | null => {
+  const n = Number(raw);
+  if (
+    [
+      SelfieReminderTargetType.GUARD,
+      SelfieReminderTargetType.GUARD_GROUP,
+      SelfieReminderTargetType.SITE,
+      SelfieReminderTargetType.SITES,
+    ].includes(n)
+  ) {
+    return n as SelfieReminderTargetType;
+  }
+  // Backward compat: body.guardId only
+  return null;
+};
+
+export const listCheckedInGuardsForReminder = async (req: Request, res: Response) => {
+  try {
+    const companyId = await getCompanyId(req);
+    const guards = await listCheckedInGuardsForSelfieReminder({
+      companyId: String(companyId),
+      actorUserType: Number(req.user.userType),
+      actorId: String(req.user._id),
+    });
+    return prepareSuccessResponse(StatusCodes.OK, req, res, undefined, guards);
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 export const sendManualSelfieReminder = async (req: Request, res: Response) => {
   try {
     const companyId = await getCompanyId(req);
-    const guardId = String(req.body.guardId || req.params.guardId || "");
+    let targetType = parseTargetType(req.body.targetType);
+    let targetId = req.body.targetId ? String(req.body.targetId) : null;
+    const siteIds = Array.isArray(req.body.siteIds)
+      ? req.body.siteIds.map(String)
+      : null;
+    const guardIds = Array.isArray(req.body.guardIds)
+      ? req.body.guardIds.map(String)
+      : null;
+    const groupIds = Array.isArray(req.body.groupIds)
+      ? req.body.groupIds.map(String)
+      : null;
 
-    if (!guardId || !mongoose.Types.ObjectId.isValid(guardId)) {
+    // Legacy single-guard payload
+    if (!targetType && req.body.guardId) {
+      targetType = SelfieReminderTargetType.GUARD;
+      targetId = String(req.body.guardId);
+    }
+
+    if (!targetType) {
       return prepareErrorResponse(
         req,
         res,
-        "validation.invalid_id",
+        "selfie_reminder.invalid_target_type",
         StatusCodes.BAD_REQUEST
       );
     }
 
-    const guardUser = await User.findOne({
-      _id: guardId,
-      userType: UserType.GUARD,
-      isDeleted: 0,
-      companyId,
-    }).select("_id");
-
-    if (!guardUser) {
-      return prepareErrorResponse(req, res, "guard.guard_not_found", StatusCodes.NOT_FOUND);
-    }
-
-    const result = await createManualSelfieReminder({
-      guardId,
+    const result = await sendSelfieRemindersByTarget({
       companyId: String(companyId),
-      senderCompanyId: String(req.user._id),
+      senderId: String(req.user._id),
+      actorUserType: Number(req.user.userType),
+      actorId: String(req.user._id),
+      targetType,
+      targetId,
+      siteIds,
+      guardIds,
+      groupIds,
     });
 
     return prepareSuccessResponse(
@@ -83,7 +149,7 @@ export const sendManualSelfieReminder = async (req: Request, res: Response) => {
 export const uploadSelfieReminderImage = async (req: Request, res: Response) => {
   try {
     const userId = req.user._id.toString();
-    const { selfieReminderId, selfieImage, coordinates } = req.body;
+    const { selfieReminderId, selfieImage, coordinates, reason } = req.body;
     const longitude = Number(coordinates?.[0]);
     const latitude = Number(coordinates?.[1]);
 
@@ -125,8 +191,70 @@ export const uploadSelfieReminderImage = async (req: Request, res: Response) => 
       );
     }
 
-    if (row.status !== SelfieReminderStatus.SENT) {
-      if (row.status === SelfieReminderStatus.MISSED) {
+    if (row.status === SelfieReminderStatus.RESPONDED) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "selfie_reminder.already_uploaded",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    if (
+      row.status === SelfieReminderStatus.REASON_SUBMITTED ||
+      row.status === SelfieReminderStatus.RESOLVED ||
+      row.status === SelfieReminderStatus.PENDING
+    ) {
+      return prepareErrorResponse(
+        req,
+        res,
+        row.status === SelfieReminderStatus.PENDING
+          ? "selfie_reminder.not_ready_for_upload"
+          : "selfie_reminder.upload_window_expired",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    const timeoutMinutes =
+      row.warningGraceMinutes && row.warningGraceMinutes > 0
+        ? row.warningGraceMinutes
+        : row.actionTimeoutMinutes && row.actionTimeoutMinutes > 0
+          ? row.actionTimeoutMinutes
+          : 15;
+    const now = new Date();
+    const firstDeadline = row.deadlineAt ? new Date(row.deadlineAt) : null;
+
+    // Warning grace end = stored graceDeadlineAt, else firstDeadline + timeout
+    // (second 15-minute window after the reminder deadline).
+    const resolveGraceDeadline = (): Date | null => {
+      if (row.graceDeadlineAt) return new Date(row.graceDeadlineAt);
+      if (row.warningAt) {
+        return new Date(
+          new Date(row.warningAt).getTime() + timeoutMinutes * 60 * 1000
+        );
+      }
+      if (firstDeadline) {
+        return new Date(firstDeadline.getTime() + timeoutMinutes * 60 * 1000);
+      }
+      return null;
+    };
+
+    // After first deadline: move/revive into WARNING while grace is still open.
+    if (
+      firstDeadline &&
+      now > firstDeadline &&
+      (row.status === SelfieReminderStatus.SENT ||
+        row.status === SelfieReminderStatus.WARNING ||
+        row.status === SelfieReminderStatus.MISSED)
+    ) {
+      const graceDeadlineAt = resolveGraceDeadline();
+      if (!graceDeadlineAt || now > graceDeadlineAt) {
+        if (row.status !== SelfieReminderStatus.MISSED) {
+          row.status = SelfieReminderStatus.MISSED;
+          row.actionStatus = SelfieReminderActionStatus.PENDING;
+          if (graceDeadlineAt) row.graceDeadlineAt = graceDeadlineAt;
+          await row.save();
+        }
         return prepareErrorResponse(
           req,
           res,
@@ -134,32 +262,86 @@ export const uploadSelfieReminderImage = async (req: Request, res: Response) => 
           StatusCodes.BAD_REQUEST
         );
       }
-      if (row.status === SelfieReminderStatus.RESPONDED) {
-        return prepareErrorResponse(
-          req,
-          res,
-          "selfie_reminder.already_uploaded",
-          StatusCodes.BAD_REQUEST
-        );
+
+      if (row.status !== SelfieReminderStatus.WARNING) {
+        row.status = SelfieReminderStatus.WARNING;
+        row.warningAt = row.warningAt || firstDeadline;
+        row.graceDeadlineAt = graceDeadlineAt;
+        row.actionStatus = SelfieReminderActionStatus.PENDING;
+        await row.save();
+        try {
+          await ensureSelfieReminderWarningNotification(row);
+        } catch (error) {
+          console.error(
+            `Failed to send selfie warning on upload path ${row._id}:`,
+            error
+          );
+        }
+      } else if (!row.graceDeadlineAt) {
+        row.graceDeadlineAt = graceDeadlineAt;
+        await row.save();
       }
-      return prepareErrorResponse(
-        req,
-        res,
-        "selfie_reminder.not_ready_for_upload",
-        StatusCodes.BAD_REQUEST
-      );
     }
 
-    if (row.deadlineAt && new Date() > new Date(row.deadlineAt)) {
-      row.status = SelfieReminderStatus.MISSED;
-      row.actionStatus = SelfieReminderActionStatus.PENDING;
-      await row.save();
+    const uploadAllowed =
+      row.status === SelfieReminderStatus.SENT ||
+      row.status === SelfieReminderStatus.WARNING;
+
+    if (!uploadAllowed) {
       return prepareErrorResponse(
         req,
         res,
         "selfie_reminder.upload_window_expired",
         StatusCodes.BAD_REQUEST
       );
+    }
+
+    // After warning: guard must provide a reason along with the selfie.
+    const warningActive =
+      row.status === SelfieReminderStatus.WARNING || Boolean(row.warningAt);
+    const trimmedReason = String(reason || "").trim();
+    if (warningActive) {
+      if (trimmedReason.length < 5) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "selfie_reminder.warning_reason_required",
+          StatusCodes.BAD_REQUEST
+        );
+      }
+    }
+
+    // Not checked out but shift already ended → block upload (same rule as send).
+    if (row.attendanceId) {
+      const attendance = await Attendance.findOne({
+        _id: row.attendanceId,
+        isDeleted: 0,
+      })
+        .select("checkIn checkOut")
+        .lean();
+      if (attendance?.checkIn && !attendance.checkOut) {
+        const shiftDone = await isSelfieShiftCompleted({
+          companyId: row.companyId,
+          shiftId: row.shiftId,
+          checkIn: attendance.checkIn,
+        });
+        if (shiftDone) {
+          if (
+            row.status === SelfieReminderStatus.SENT ||
+            row.status === SelfieReminderStatus.WARNING
+          ) {
+            row.status = SelfieReminderStatus.MISSED;
+            row.actionStatus = SelfieReminderActionStatus.PENDING;
+            await row.save();
+          }
+          return prepareErrorResponse(
+            req,
+            res,
+            "selfie_reminder.shift_already_completed",
+            StatusCodes.BAD_REQUEST
+          );
+        }
+      }
     }
 
     const site = await User.findOne({ _id: row.siteId, isDeleted: 0 })
@@ -225,8 +407,19 @@ export const uploadSelfieReminderImage = async (req: Request, res: Response) => 
     row.selfieLongitude = profileVerification.selfie.longitude;
     row.selfieUploadedAt = uploadedAt;
     row.withinGeofence = true;
-    row.status = SelfieReminderStatus.RESPONDED;
-    await row.save();
+
+    if (warningActive && trimmedReason) {
+      // After warning: selfie + reason need company/sender review (Needs review tab).
+      row.guardReason = trimmedReason;
+      row.reasonSubmittedAt = uploadedAt;
+      row.status = SelfieReminderStatus.REASON_SUBMITTED;
+      row.actionStatus = SelfieReminderActionStatus.PENDING;
+      await row.save();
+    } else {
+      // Before warning: on-time selfie clears the reminder (no review).
+      await clearSelfieReminderOnRespond(row);
+      await row.save();
+    }
 
     return prepareSuccessResponse(
       StatusCodes.OK,
@@ -238,7 +431,193 @@ export const uploadSelfieReminderImage = async (req: Request, res: Response) => 
         dailyAttendanceId: row.dailyAttendanceId,
         selfieImageUrl: row.selfieImageUrl,
         selfieUploadedAt: row.selfieUploadedAt,
+        guardReason: row.guardReason ?? null,
+        status: row.status,
+        actionStatus: row.actionStatus,
       }
+    );
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+export const getSelfieReminderActionHistoryHandler = async (
+  req: Request,
+  res: Response
+) => {
+  try {
+    const companyId = await getCompanyId(req);
+    const reminderId = String(req.params.id || "");
+    if (!reminderId || !mongoose.Types.ObjectId.isValid(reminderId)) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "selfie_reminder.not_found",
+        StatusCodes.NOT_FOUND
+      );
+    }
+
+    const reminder = await SelfieReminderRequest.findOne({
+      _id: reminderId,
+      companyId,
+      isDeleted: 0,
+    })
+      .select(
+        "_id guardId siteId schedulingId attendanceId sentAt scheduledAt companyId"
+      )
+      .lean();
+
+    if (!reminder) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "selfie_reminder.not_found",
+        StatusCodes.NOT_FOUND
+      );
+    }
+
+    const history = await listSelfieReminderActionHistory({
+      selfieReminderId: reminderId,
+      companyId: String(companyId),
+    });
+
+    let attendanceShiftHistoryByRequest: any[] = [];
+    let relatedSelfieHistory: any[] = [];
+    let shiftContext: Awaited<ReturnType<typeof buildShiftActionContextByKeys>> | null =
+      null;
+    const companyTimezone = await getCompanyAttendanceTimezone(String(companyId));
+    const zone = resolveAttendanceZone(companyTimezone);
+    const dayRef = moment.tz(
+      reminder.sentAt || reminder.scheduledAt || new Date(),
+      zone
+    );
+    const startOfDay = dayRef.clone().startOf("day").toDate();
+    const endOfDay = dayRef.clone().endOf("day").toDate();
+
+    if (reminder.guardId && reminder.schedulingId) {
+      try {
+        const guard = await User.findById(reminder.guardId).select("name").lean();
+        shiftContext = await buildShiftActionContextByKeys({
+          guardId: reminder.guardId,
+          schedulingId: reminder.schedulingId,
+          companyId: String(companyId),
+          startOfDay,
+          endOfDay,
+          excludeSelfieReminderId: reminderId,
+          guardName: guard?.name,
+        });
+      } catch (error) {
+        console.error("Failed to build unified shift context for selfie:", error);
+      }
+
+      try {
+        attendanceShiftHistoryByRequest = await listShiftActionHistoryGroupedByRequest({
+          guardId: reminder.guardId,
+          schedulingId: reminder.schedulingId,
+          companyId: String(companyId),
+          shiftDate: startOfDay,
+          endOfDay,
+        });
+      } catch (error) {
+        console.error("Failed to load attendance shift history for selfie:", error);
+      }
+
+      try {
+        relatedSelfieHistory = await listSelfieReminderActionHistoryForShift({
+          companyId: String(companyId),
+          guardId: reminder.guardId,
+          schedulingId: reminder.schedulingId,
+          shiftDate: startOfDay,
+          excludeReminderId: reminderId,
+        });
+      } catch (error) {
+        console.error("Failed to load related selfie history:", error);
+      }
+    }
+
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "selfie_reminder.action_history_fetched",
+      {
+        history,
+        relatedSelfieHistory,
+        attendanceShiftHistoryByRequest,
+        shiftContext: shiftContext ?? {
+          guardId: reminder.guardId ? String(reminder.guardId) : null,
+          siteId: reminder.siteId ? String(reminder.siteId) : null,
+          schedulingId: reminder.schedulingId
+            ? String(reminder.schedulingId)
+            : null,
+          attendanceId: reminder.attendanceId
+            ? String(reminder.attendanceId)
+            : null,
+          shiftDate: startOfDay,
+          displayableExistingActions: [],
+        },
+      }
+    );
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+export const reviewSelfieReminderHandler = async (req: Request, res: Response) => {
+  try {
+    const companyId = await getCompanyId(req);
+    const reminderId = String(req.params.id || "");
+    const decision = Number(req.body.decision);
+    const reviewAction =
+      req.body.reviewAction !== undefined && req.body.reviewAction !== null
+        ? Number(req.body.reviewAction)
+        : null;
+
+    if (
+      ![
+        SelfieReminderReviewDecision.ACCEPTED,
+        SelfieReminderReviewDecision.REJECTED,
+      ].includes(decision)
+    ) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "selfie_reminder.invalid_review_decision",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    const result = await reviewSelfieReminder({
+      reminderId,
+      companyId: String(companyId),
+      actorId: String(req.user._id),
+      actorUserType: Number(req.user.userType),
+      decision: decision as SelfieReminderReviewDecision,
+      reviewAction: reviewAction as SelfieReminderReviewAction | null,
+      reviewNotes: req.body.reviewNotes ? String(req.body.reviewNotes) : null,
+      penaltyOptionId: req.body.penaltyOptionId ? String(req.body.penaltyOptionId) : null,
+      penaltyAmount:
+        req.body.penaltyAmount !== undefined && req.body.penaltyAmount !== null
+          ? Number(req.body.penaltyAmount)
+          : null,
+    });
+
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "selfie_reminder.reviewed_successfully",
+      result
     );
   } catch (error: any) {
     return prepareErrorResponse(
@@ -264,16 +643,56 @@ export const listMissedSelfieReminders = async (req: Request, res: Response) => 
     const search = String(req.query.search || "").trim();
     const fromDate = req.query.fromDate ? String(req.query.fromDate) : null;
     const toDate = req.query.toDate ? String(req.query.toDate) : null;
+    const listType = String(req.query.listType || "missed").toLowerCase();
 
     const match: Record<string, any> = {
       companyId: new mongoose.Types.ObjectId(String(companyId)),
       isDeleted: 0,
-      status: SelfieReminderStatus.MISSED,
-      actionStatus: SelfieReminderActionStatus.PENDING,
     };
 
-    if (req.user.userType === UserType.SITE_SUPERVISOR) {
-      match.siteId = new mongoose.Types.ObjectId(String(req.user._id));
+    if (listType === "sent") {
+      // Active sent reminders awaiting selfie / still in warning window
+      match.status = {
+        $in: [SelfieReminderStatus.SENT, SelfieReminderStatus.WARNING],
+      };
+      match.sentAt = { $ne: null };
+    } else if (listType === "review") {
+      match.status = SelfieReminderStatus.REASON_SUBMITTED;
+      match.actionStatus = SelfieReminderActionStatus.PENDING;
+    } else if (listType === "resolved") {
+      match.status = SelfieReminderStatus.RESOLVED;
+    } else if (listType === "all") {
+      match.status = {
+        $in: [
+          SelfieReminderStatus.SENT,
+          SelfieReminderStatus.WARNING,
+          SelfieReminderStatus.REASON_SUBMITTED,
+          SelfieReminderStatus.MISSED,
+          SelfieReminderStatus.RESOLVED,
+        ],
+      };
+    } else {
+      // missed (default) — includes legacy MISSED + pending action
+      match.status = SelfieReminderStatus.MISSED;
+      match.actionStatus = SelfieReminderActionStatus.PENDING;
+    }
+
+    if (
+      req.user.userType === UserType.SITE_SUPERVISOR ||
+      req.user.userType === UserType.SITE_MANAGEMENT
+    ) {
+      if (req.user.userType === UserType.SITE_MANAGEMENT) {
+        match.siteId = new mongoose.Types.ObjectId(String(req.user._id));
+      } else {
+        const { getSiteSupervisorAssignedSiteIds } = await import(
+          "../../utils/helper/siteSupervisorHelper"
+        );
+        const siteIds = await getSiteSupervisorAssignedSiteIds(
+          String(req.user._id),
+          String(companyId)
+        );
+        match.siteId = { $in: siteIds.map((id) => new mongoose.Types.ObjectId(String(id))) };
+      }
     } else if (siteIdFilter && mongoose.Types.ObjectId.isValid(siteIdFilter)) {
       match.siteId = new mongoose.Types.ObjectId(siteIdFilter);
     }
@@ -317,6 +736,15 @@ export const listMissedSelfieReminders = async (req: Request, res: Response) => 
       },
       {
         $lookup: {
+          from: "users",
+          localField: "requestedBy",
+          foreignField: "_id",
+          as: "requestedByUser",
+          pipeline: [{ $project: { name: 1, userType: 1 } }],
+        },
+      },
+      {
+        $lookup: {
           from: "shiftings",
           localField: "shiftId",
           foreignField: "_id",
@@ -325,19 +753,63 @@ export const listMissedSelfieReminders = async (req: Request, res: Response) => 
         },
       },
       {
+        $lookup: {
+          from: "penalties",
+          localField: "penaltyId",
+          foreignField: "_id",
+          as: "penalty",
+          pipeline: [
+            {
+              $project: {
+                sitePenaltyAmount: 1,
+                companyPenaltyAmount: 1,
+                penaltyOptionId: 1,
+                status: 1,
+              },
+            },
+          ],
+        },
+      },
+      {
         $project: {
           dailyAttendanceId: 1,
           attendanceId: 1,
+          guardId: 1,
+          siteId: 1,
+          schedulingId: 1,
           scheduledAt: 1,
           sentAt: 1,
           deadlineAt: 1,
+          warningAt: 1,
+          graceDeadlineAt: 1,
+          reasonSubmittedAt: 1,
+          reviewedAt: 1,
+          guardReason: 1,
+          reviewDecision: 1,
+          reviewAction: 1,
+          reviewNotes: 1,
+          siteReviewDecision: 1,
+          siteReviewAction: 1,
+          siteReviewNotes: 1,
+          siteStatus: 1,
+          companyStatus: 1,
+          siteReviewedBy: 1,
+          siteReviewedAt: 1,
+          companyReviewedBy: 1,
+          companyReviewedAt: 1,
+          requestedByUserType: 1,
+          penaltyId: 1,
           status: 1,
           actionStatus: 1,
           source: 1,
+          requestedBy: 1,
+          targetType: 1,
           selfieImageUrl: 1,
           guard: { $arrayElemAt: ["$guard", 0] },
           site: { $arrayElemAt: ["$site", 0] },
+          requestedByUser: { $arrayElemAt: ["$requestedByUser", 0] },
           shift: { $arrayElemAt: ["$shift", 0] },
+          penalty: { $arrayElemAt: ["$penalty", 0] },
           createdAt: 1,
         },
       },
@@ -359,7 +831,9 @@ export const listMissedSelfieReminders = async (req: Request, res: Response) => 
     });
 
     const result = await SelfieReminderRequest.aggregate(pipeline);
-    const data = result[0]?.data || [];
+    const data = (result[0]?.data || []).map((row: Record<string, unknown>) =>
+      attachSelfieReminderStatusMeta(row)
+    );
     const total = result[0]?.total[0]?.count || 0;
 
     return preparePaginationResponse(StatusCodes.OK, req, res, data, {

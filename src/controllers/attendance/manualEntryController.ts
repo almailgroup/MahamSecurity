@@ -28,6 +28,7 @@ import {
   revertManualEntryRequestEffects,
   resolveAppliedManualEntryFields,
   createManualEntryRequestRecord,
+  revokeAppliedManualEntryPenalty,
   softDeleteAttendanceRecord,
   submitSiteAttendanceDeleteRequest,
   submitSiteAttendanceEditRequest,
@@ -1324,6 +1325,43 @@ const submitManualAttendanceTimes = async (req: Request, res: Response) => {
   }
 };
 
+const revokeManualEntryPenalty = async (req: Request, res: Response) => {
+  try {
+    const { requestId, revokeReason, attendanceAction } = req.body as {
+      requestId?: string;
+      revokeReason?: string | null;
+      attendanceAction?: "approve" | "keep_previous" | null;
+    };
+    const companyId = String(await getCompanyId(req));
+    const { userType, _id: actorId } = req.user as UserPayload;
+
+    if (![UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
+      return prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
+    }
+    if (!requestId || !mongoose.Types.ObjectId.isValid(requestId)) {
+      return prepareErrorResponse(req, res, "attendance.manual_entry_not_found", StatusCodes.BAD_REQUEST);
+    }
+
+    const { request } = await revokeAppliedManualEntryPenalty({
+      requestId,
+      companyId,
+      revokedBy: actorId,
+      revokedByUserType: userType,
+      revokeReason,
+      attendanceAction,
+    });
+
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "penalty.revoked", request);
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 export default {
   listManualEntryRequests,
   getManualEntryRequestDetail,
@@ -1335,4 +1373,5 @@ export default {
   cancelManualEntryRequest,
   approveManualEntryRequest,
   rejectManualEntryRequest,
+  revokeManualEntryPenalty,
 };

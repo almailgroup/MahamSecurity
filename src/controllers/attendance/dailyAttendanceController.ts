@@ -26,6 +26,8 @@ import {
 import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
 import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 import { alignDailyAttendanceListRow } from "../../utils/helper/dailyAttendanceHelper";
+import { clearStaleRevokedApprovalPenaltyStamps } from "../../utils/helper/dayFinalActionHelper";
+import { clearStaleRevokedManualEntryPenaltyStamps } from "../../utils/helper/manualEntryActionHelper";
 import { buildIsWeekOffDateFromGuardStage } from "../../utils/helper/weekoffPlanHelper";
 import { UserPayload } from "../../utils/interface/user";
 import {
@@ -75,6 +77,21 @@ const fetchDailyAttendanceListRows = async (
   const startDate = fromDate
     ? moment.tz(moment(fromDate).format("YYYY-MM-DD"), "YYYY-MM-DD", tz).startOf("day").toDate()
     : moment.tz(moment(endDate).valueOf(), tz).subtract(30, "days").startOf("day").toDate();
+
+  // Drop day-final penalty badges for approvals / manual entries already revoked.
+  const staleGuardId = guardId && Types.ObjectId.isValid(guardId) ? guardId : null;
+  await clearStaleRevokedApprovalPenaltyStamps({
+    companyId,
+    guardId: staleGuardId,
+    startOfDay: startDate,
+    endOfDay: endDate,
+  });
+  await clearStaleRevokedManualEntryPenaltyStamps({
+    companyId,
+    guardId: staleGuardId,
+    startOfDay: startDate,
+    endOfDay: endDate,
+  });
 
   const matchStage: any = {
     companyId: new Types.ObjectId(companyId),
@@ -302,6 +319,11 @@ const fetchDailyAttendanceListRows = async (
         notes: 1,
         hasApprovalRejection: 1,
         approvalRejectionActionType: 1,
+        dayFinalActionSource: 1,
+        dayFinalActionAt: 1,
+        dayFinalActionType: 1,
+        dayFinalActionPenaltyAmount: 1,
+        dayFinalActionApprovalType: 1,
         hasManualEntryAction: 1,
         manualEntryActionType: 1,
         manualEntryPenaltyAmount: 1,
@@ -833,6 +855,11 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
           notes: 1,
           hasApprovalRejection: 1,
           approvalRejectionActionType: 1,
+          dayFinalActionSource: 1,
+          dayFinalActionAt: 1,
+          dayFinalActionType: 1,
+          dayFinalActionPenaltyAmount: 1,
+          dayFinalActionApprovalType: 1,
           hasManualEntryAction: 1,
           manualEntryActionType: 1,
           manualEntryPenaltyAmount: 1,

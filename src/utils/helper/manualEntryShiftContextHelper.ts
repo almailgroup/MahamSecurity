@@ -6,6 +6,10 @@ import { Shifting } from "../../models/shiftingModel";
 import { User } from "../../models/userModel";
 import { ManualEntryActionType, ManualEntryRequestStatus, ManualEntrySource } from "../enum";
 import { resolveAttendanceZone } from "./attendanceDateHelper";
+import {
+  buildShiftActionContextByKeys,
+  type ShiftActionContext,
+} from "./attendanceShiftActionHistoryHelper";
 import { getCompanyAttendanceTimezone } from "./userHelper";
 import { formatAppCurrency } from "../constants/currencyConstants";
 
@@ -46,6 +50,8 @@ export type ManualEntryShiftContext = {
   displayableExistingActions: ManualEntryShiftRequestAction[];
   requestActionHistory?: ManualEntryHistoryItem[];
   shiftActionHistoryByRequest?: ManualEntryHistoryGroup[];
+  /** Late CI / early CO + missed selfie Existing Actions for the same shift day. */
+  attendanceShiftContext?: ShiftActionContext | null;
 };
 
 export type ManualEntryHistoryItem = {
@@ -266,6 +272,15 @@ function resolveManualEntryRequestPerformedMeta(
   performerMap: Map<string, PerformerInfo>,
   status: ManualEntryRequestStatus
 ): { performedByName?: string; performedByUserType?: number | null; performedAt?: Date } {
+  if (status === ManualEntryRequestStatus.REVOKED) {
+    const revokedById = request.revokedBy ?? request.appliedBy;
+    return {
+      performedAt: request.revokedAt ?? request.updatedAt ?? request.appliedAt ?? request.createdAt,
+      performedByName: getPerformerName(performerMap, revokedById, "Company"),
+      performedByUserType: getPerformerUserType(performerMap, revokedById),
+    };
+  }
+
   if (request.rejectedAt) {
     return {
       performedAt: request.rejectedAt,
@@ -342,6 +357,7 @@ function buildHistoryEntriesForRequest(
   const requestLabel = requestOrdinalLabel(index);
   const requestNumber = index + 1;
   const actionLabel = formatManualEntryActionTypeOnly(request);
+  const status = Number(request.status);
   const entries: ManualEntryHistoryItem[] = [];
 
   const submitLabel =
@@ -361,57 +377,92 @@ function buildHistoryEntriesForRequest(
     newActionLabel: submitLabel,
   });
 
-  if (request.source === ManualEntrySource.COMPANY_DIRECT) {
-    return entries;
+  if (request.source !== ManualEntrySource.COMPANY_DIRECT) {
+    // Applied or later revoked: keep the company-approval step in history.
+    if (
+      (status === ManualEntryRequestStatus.APPLIED ||
+        status === ManualEntryRequestStatus.REVOKED ||
+        status === ManualEntryRequestStatus.SUPERSEDED) &&
+      request.appliedAt
+    ) {
+      const appliedLabel = formatManualEntryActionTypeOnly({
+        actionType: request.actionType,
+        appliedActionType: request.appliedActionType,
+        checkInTime: request.checkInTime,
+        checkOutTime: request.checkOutTime,
+        penaltyAmount: request.penaltyAmount,
+        appliedCheckInTime: request.appliedCheckInTime,
+        appliedCheckOutTime: request.appliedCheckOutTime,
+        appliedPenaltyAmount: request.appliedPenaltyAmount,
+        useAppliedFields: true,
+      });
+      entries.push({
+        _id: `${requestId}-applied`,
+        manualEntryRequestId: requestId,
+        requestLabel,
+        requestNumber,
+        performedAt: request.appliedAt,
+        performedByName: getPerformerName(performerMap, request.appliedBy, "Company"),
+        performedByUserType: getPerformerUserType(performerMap, request.appliedBy),
+        previousActionLabel: "Waiting for company approval",
+        newActionLabel: `Company approved: ${appliedLabel}`,
+      });
+    } else if (status === ManualEntryRequestStatus.REJECTED && request.rejectedAt) {
+      entries.push({
+        _id: `${requestId}-rejected`,
+        manualEntryRequestId: requestId,
+        requestLabel,
+        requestNumber,
+        performedAt: request.rejectedAt,
+        performedByName: getPerformerName(performerMap, request.rejectedBy, "Company"),
+        performedByUserType: getPerformerUserType(performerMap, request.rejectedBy),
+        previousActionLabel: "Waiting for company approval",
+        newActionLabel: "Company rejected",
+        remark: request.rejectionReason ?? null,
+      });
+    } else if (status === ManualEntryRequestStatus.CANCELLED) {
+      entries.push({
+        _id: `${requestId}-cancelled`,
+        manualEntryRequestId: requestId,
+        requestLabel,
+        requestNumber,
+        performedAt: request.updatedAt ?? request.createdAt ?? new Date(),
+        performedByName: getPerformerName(performerMap, request.requestedBy, "Site"),
+        performedByUserType: getPerformerUserType(performerMap, request.requestedBy),
+        previousActionLabel: "Waiting for company approval",
+        newActionLabel: "Cancelled by site",
+      });
+    }
   }
 
-  if (request.status === ManualEntryRequestStatus.APPLIED && request.appliedAt) {
-    const appliedLabel = formatManualEntryActionTypeOnly({
-      actionType: request.actionType,
-      appliedActionType: request.appliedActionType,
-      checkInTime: request.checkInTime,
-      checkOutTime: request.checkOutTime,
-      penaltyAmount: request.penaltyAmount,
-      appliedCheckInTime: request.appliedCheckInTime,
-      appliedCheckOutTime: request.appliedCheckOutTime,
-      appliedPenaltyAmount: request.appliedPenaltyAmount,
-      useAppliedFields: true,
-    });
+  if (status === ManualEntryRequestStatus.REVOKED) {
+    const previousLabel =
+      entries.length > 0 ? entries[entries.length - 1].newActionLabel : actionLabel;
+    const revokeFollowUp =
+      request.revokeAttendanceAction === "keep_previous"
+        ? " (kept previous attendance action)"
+        : request.revokeAttendanceAction === "approve"
+          ? " (approved attendance)"
+          : "";
+    // Prefer dedicated revoke fields; fall back for rows revoked before those fields existed.
+    const revokedById = request.revokedBy ?? request.appliedBy;
+    const revokedAt =
+      request.revokedAt ?? request.updatedAt ?? request.appliedAt ?? new Date();
+    const revokeRemark =
+      request.revokeReason ??
+      (request.revokedAt ? null : request.reason) ??
+      null;
     entries.push({
-      _id: `${requestId}-applied`,
+      _id: `${requestId}-revoked`,
       manualEntryRequestId: requestId,
       requestLabel,
       requestNumber,
-      performedAt: request.appliedAt,
-      performedByName: getPerformerName(performerMap, request.appliedBy, "Company"),
-      performedByUserType: getPerformerUserType(performerMap, request.appliedBy),
-      previousActionLabel: "Waiting for company approval",
-      newActionLabel: `Company approved: ${appliedLabel}`,
-    });
-  } else if (request.status === ManualEntryRequestStatus.REJECTED && request.rejectedAt) {
-    entries.push({
-      _id: `${requestId}-rejected`,
-      manualEntryRequestId: requestId,
-      requestLabel,
-      requestNumber,
-      performedAt: request.rejectedAt,
-      performedByName: getPerformerName(performerMap, request.rejectedBy, "Company"),
-      performedByUserType: getPerformerUserType(performerMap, request.rejectedBy),
-      previousActionLabel: "Waiting for company approval",
-      newActionLabel: "Company rejected",
-      remark: request.rejectionReason ?? null,
-    });
-  } else if (request.status === ManualEntryRequestStatus.CANCELLED) {
-    entries.push({
-      _id: `${requestId}-cancelled`,
-      manualEntryRequestId: requestId,
-      requestLabel,
-      requestNumber,
-      performedAt: request.updatedAt ?? request.createdAt ?? new Date(),
-      performedByName: getPerformerName(performerMap, request.requestedBy, "Site"),
-      performedByUserType: getPerformerUserType(performerMap, request.requestedBy),
-      previousActionLabel: "Waiting for company approval",
-      newActionLabel: "Cancelled by site",
+      performedAt: revokedAt,
+      performedByName: getPerformerName(performerMap, revokedById, "Company"),
+      performedByUserType: getPerformerUserType(performerMap, revokedById),
+      previousActionLabel: previousLabel,
+      newActionLabel: `Company revoked penalty${revokeFollowUp}`,
+      remark: revokeRemark,
     });
   }
 
@@ -545,7 +596,10 @@ export async function buildManualEntryShiftContextForDay(params: {
   }
 
   const latestAppliedRequest = [...requests]
-    .filter((request) => Boolean(request.appliedAt))
+    .filter(
+      (request) =>
+        Number(request.status) === ManualEntryRequestStatus.APPLIED && Boolean(request.appliedAt)
+    )
     .sort((a, b) => {
       const appliedDiff =
         new Date(b.appliedAt ?? 0).getTime() - new Date(a.appliedAt ?? 0).getTime();
@@ -560,6 +614,7 @@ export async function buildManualEntryShiftContextForDay(params: {
     if (statusValue === ManualEntryRequestStatus.REJECTED) return ManualEntryRequestStatus.REJECTED;
     if (statusValue === ManualEntryRequestStatus.CANCELLED) return ManualEntryRequestStatus.CANCELLED;
     if (statusValue === ManualEntryRequestStatus.SUPERSEDED) return ManualEntryRequestStatus.SUPERSEDED;
+    if (statusValue === ManualEntryRequestStatus.REVOKED) return ManualEntryRequestStatus.REVOKED;
     return ManualEntryRequestStatus.PENDING;
   };
 
@@ -572,6 +627,10 @@ export async function buildManualEntryShiftContextForDay(params: {
 
     if (status === ManualEntryRequestStatus.REJECTED) {
       return ManualEntryRequestStatus.REJECTED;
+    }
+
+    if (status === ManualEntryRequestStatus.REVOKED) {
+      return ManualEntryRequestStatus.REVOKED;
     }
 
     if (status === ManualEntryRequestStatus.PENDING && !request.appliedAt) {
@@ -598,7 +657,12 @@ export async function buildManualEntryShiftContextForDay(params: {
   };
 
   const performerMap = await resolvePerformers(
-    requests.flatMap((request) => [request.requestedBy, request.appliedBy, request.rejectedBy])
+    requests.flatMap((request) => [
+      request.requestedBy,
+      request.appliedBy,
+      request.rejectedBy,
+      request.revokedBy,
+    ])
   );
 
   const dayRequests: ManualEntryShiftRequestAction[] = requests.map((request, index) => {
@@ -660,6 +724,20 @@ export async function buildManualEntryShiftContextForDay(params: {
     latestAppliedRequest
   );
 
+  let attendanceShiftContext: ShiftActionContext | null = null;
+  try {
+    attendanceShiftContext = await buildShiftActionContextByKeys({
+      guardId: params.guardId,
+      schedulingId: params.schedulingId,
+      companyId: params.companyId,
+      startOfDay,
+      endOfDay,
+      guardName: guard?.name,
+    });
+  } catch (error) {
+    console.error("Failed to load attendance/selfie actions for manual entry:", error);
+  }
+
   return {
     guardId: String(params.guardId),
     guardName: guard?.name,
@@ -670,6 +748,7 @@ export async function buildManualEntryShiftContextForDay(params: {
     displayableExistingActions,
     requestActionHistory: history.requestActionHistory,
     shiftActionHistoryByRequest: history.shiftActionHistoryByRequest,
+    attendanceShiftContext,
   };
 }
 

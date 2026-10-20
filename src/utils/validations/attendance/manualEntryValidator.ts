@@ -64,8 +64,22 @@ const cancelManualEntryRequestValidator = (req: Request) =>
     requestId: objectIdValidator(req, "requestId"),
   });
 
+const revokeManualEntryPenaltyValidator = (req: Request) =>
+  z.object({
+    requestId: objectIdValidator(req, "requestId"),
+    revokeReason: z
+      .string({ required_error: req.t("penalty.revoke_reason_required") })
+      .trim()
+      .min(1, req.t("penalty.revoke_reason_required")),
+    attendanceAction: z
+      .union([z.literal("approve"), z.literal("keep_previous")])
+      .optional()
+      .nullable(),
+  });
+
 export default {
   approveManualEntryRequestValidator,
   rejectManualEntryRequestValidator,
   cancelManualEntryRequestValidator,
+  revokeManualEntryPenaltyValidator,
 };

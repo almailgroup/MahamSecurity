@@ -59,8 +59,22 @@ const messageDataSchema = z
             })
         ),
         media: z.array(mediaItemSchema).optional(),
+        latitude: z.number().finite().optional(),
+        longitude: z.number().finite().optional(),
     })
     .superRefine((data, ctx) => {
+        if (data.msgType === MessageType.LOCATION) {
+            const lat = data.latitude;
+            const lng = data.longitude;
+            if (lat == null || lng == null || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+                ctx.addIssue({
+                    code: z.ZodIssueCode.custom,
+                    message: "chat.invalid_payload",
+                    path: ["latitude"],
+                });
+            }
+            return;
+        }
         const hasText = Boolean(data.msg?.trim());
         const hasMedia = Array.isArray(data.media) && data.media.length > 0;
         if (!hasText && !hasMedia) {
@@ -74,6 +88,7 @@ const messageDataSchema = z
 
 export const chatGetContactsSchema = paginationSchema;
 export const chatGetInboxSchema = z.object({
+    search: z.string().optional(),
     page: z.preprocess(
         toOptionalPositiveInt,
         z.number().int().positive().optional()
@@ -83,21 +98,6 @@ export const chatGetInboxSchema = z.object({
         z.number().int().positive().max(100).optional()
     ),
 });
-
-export const chatOpenConversationSchema = z
-    .object({
-        to: objectIdString.optional(),
-        peerId: objectIdString.optional(),
-    })
-    .superRefine((data, ctx) => {
-        if (!data.to && !data.peerId) {
-            ctx.addIssue({
-                code: z.ZodIssueCode.custom,
-                message: "chat.peer_required",
-                path: ["to"],
-            });
-        }
-    });
 
 export const chatCommonIdSchema = z.object({
     commonId: z.string().min(1, { message: "chat.common_id_required" }),
@@ -164,7 +164,6 @@ export function parseChatPayload<S extends z.ZodTypeAny>(
 export default {
     chatGetContactsSchema,
     chatGetInboxSchema,
-    chatOpenConversationSchema,
     chatCommonIdSchema,
     chatGetMessagesSchema,
     chatSendSchema,

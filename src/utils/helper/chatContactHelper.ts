@@ -21,6 +21,25 @@ export const isChatCapableUserType = (userType: number) => CHAT_CAPABLE_TYPES.in
 
 const baseUserSelect = "_id name email mobile profileImage userType companyId isActive";
 
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const searchRegex = (search?: string) => {
+    const term = search?.trim();
+    if (!term) return null;
+    return { $regex: escapeRegex(term), $options: "i" };
+};
+
+const matchesSearchText = (
+    user: { name?: string; email?: string; mobile?: string },
+    search?: string
+) => {
+    const term = search?.trim().toLowerCase();
+    if (!term) return true;
+    return [user.name, user.email, user.mobile].some((value) =>
+        String(value ?? "").toLowerCase().includes(term)
+    );
+};
+
 const toContact = (u: {
     _id: Types.ObjectId;
     name?: string;
@@ -72,8 +91,8 @@ async function companyScopedUsers(
         match.companyId = new Types.ObjectId(companyId);
     }
 
-    if (search?.trim()) {
-        const rx = { $regex: search.trim(), $options: "i" };
+    const rx = searchRegex(search);
+    if (rx) {
         const searchOr = [{ name: rx }, { email: rx }, { mobile: rx }];
         if (match.$and) {
             (match.$and as unknown[]).push({ $or: searchOr });
@@ -212,8 +231,8 @@ export const listChatContactUsers = async (
         if (peerIdOnly) {
             match._id = new Types.ObjectId(peerIdOnly);
         }
-        if (search?.trim()) {
-            const rx = { $regex: search.trim(), $options: "i" };
+        const rx = searchRegex(search);
+        if (rx) {
             match.$and = [{ $or: or }, { $or: [{ name: rx }, { email: rx }, { mobile: rx }] }];
             delete match.$or;
         }
@@ -246,8 +265,8 @@ export const listChatContactUsers = async (
             $or: or,
         };
         if (peerIdOnly) match._id = new Types.ObjectId(peerIdOnly);
-        if (search?.trim()) {
-            const rx = { $regex: search.trim(), $options: "i" };
+        const rx = searchRegex(search);
+        if (rx) {
             match.$and = [{ $or: or }, { $or: [{ name: rx }, { email: rx }, { mobile: rx }] }];
             delete match.$or;
         }
@@ -278,8 +297,8 @@ export const listChatContactUsers = async (
             $or: or,
         };
         if (peerIdOnly) match._id = new Types.ObjectId(peerIdOnly);
-        if (search?.trim()) {
-            const rx = { $regex: search.trim(), $options: "i" };
+        const rx = searchRegex(search);
+        if (rx) {
             match.$and = [{ $or: or }, { $or: [{ name: rx }, { email: rx }, { mobile: rx }] }];
             delete match.$or;
         }
@@ -308,17 +327,21 @@ export const listChatContactUsers = async (
             })
                 .select(baseUserSelect)
                 .lean();
-            if (companyUser) users = [...users, companyUser] as any;
+            if (companyUser && matchesSearchText(companyUser, search)) {
+                users = [...users, companyUser] as any;
+            }
         }
-        // Admin / sub-admin globally
-        const admins = await User.find({
+        const adminMatch: Record<string, unknown> = {
             userType: { $in: [UserType.ADMIN, UserType.SUB_ADMIN] },
             isDeleted: 0,
             isActive: 1,
             _id: { $ne: new Types.ObjectId(meId) },
-        })
-            .select(baseUserSelect)
-            .lean();
+        };
+        const adminRx = searchRegex(search);
+        if (adminRx) {
+            adminMatch.$or = [{ name: adminRx }, { email: adminRx }, { mobile: adminRx }];
+        }
+        const admins = await User.find(adminMatch).select(baseUserSelect).lean();
         users = [...users, ...admins] as any;
         if (peerIdOnly) {
             users = (users as any[]).filter((u) => String(u._id) === peerIdOnly) as any;
@@ -336,8 +359,8 @@ export const listChatContactUsers = async (
             },
         };
         if (peerIdOnly) match._id = new Types.ObjectId(peerIdOnly);
-        if (search?.trim()) {
-            const rx = { $regex: search.trim(), $options: "i" };
+        const rx = searchRegex(search);
+        if (rx) {
             match.$or = [{ name: rx }, { email: rx }, { mobile: rx }];
         }
         users = await User.find(match).select(baseUserSelect).sort({ name: 1 }).lean();

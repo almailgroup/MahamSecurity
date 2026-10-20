@@ -74,7 +74,11 @@ import {
   isOpenTaskStatus,
   isPastDeadline,
 } from "../../utils/helper/taskDeadlineHelper";
-import { attachIncompletePenaltyLockMeta, listIncompleteTaskPenalties } from "../../utils/helper/incompleteTaskPenaltyHelper";
+import {
+  attachIncompletePenaltyLockMeta,
+  listIncompleteTaskPenalties,
+  revokeIncompleteTaskPenaltyOnTask,
+} from "../../utils/helper/incompleteTaskPenaltyHelper";
 import { getGuardUserIdsAssignedToSite } from "../../utils/helper/leaveListFilterHelper";
 
 // Helper function to schedule immediate task if needed
@@ -3638,7 +3642,8 @@ export const getIncompleteTaskPenaltyList = async (req: Request, res: Response) 
       const n = Number(decisionRaw);
       if (
         n === IncompleteTaskPenaltyDecision.APPLIED ||
-        n === IncompleteTaskPenaltyDecision.WAIVED
+        n === IncompleteTaskPenaltyDecision.WAIVED ||
+        n === IncompleteTaskPenaltyDecision.REVOKED
       ) {
         decision = n;
       }
@@ -3678,6 +3683,49 @@ export const getIncompleteTaskPenaltyList = async (req: Request, res: Response) 
   }
 };
 
+export const revokeIncompleteTaskPenalty = async (req: Request, res: Response) => {
+  try {
+    const { scheduledTaskId, revokeReason } = req.body as {
+      scheduledTaskId?: string;
+      revokeReason?: string | null;
+    };
+    const { _id: userId, userType } = req.user as UserPayload;
+    const companyId: any = await getCompanyId(req);
+
+    if (![UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
+      return prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
+    }
+    if (!scheduledTaskId || !mongoose.Types.ObjectId.isValid(scheduledTaskId)) {
+      return prepareErrorResponse(req, res, "task.not_found", StatusCodes.BAD_REQUEST);
+    }
+
+    const scheduledTask = await ScheduledTask.findOne({
+      _id: scheduledTaskId,
+      companyId,
+      isDeleted: 0,
+    });
+    if (!scheduledTask) {
+      return prepareErrorResponse(req, res, "task.not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const result = await revokeIncompleteTaskPenaltyOnTask({
+      scheduledTask,
+      companyId,
+      decidedBy: userId,
+      revokeReason,
+    });
+
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "penalty.revoked", result);
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 export default {
   createAndUpdateTask,
   getTask,
@@ -3693,4 +3741,5 @@ export default {
   exportTaskSummary,
   exportScheduledTaskDetail,
   getIncompleteTaskPenaltyList,
+  revokeIncompleteTaskPenalty,
 };

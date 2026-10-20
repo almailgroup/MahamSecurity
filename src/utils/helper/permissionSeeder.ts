@@ -69,6 +69,25 @@ const peerVerificationPermission = (
   ur: { showName: showName.ur, moduleName: PEER_VERIFICATION_MODULE.ur },
 });
 
+const MISSED_SELFIE_MODULE = {
+  en: "Missed Selfie Actions",
+  ar: "إجراءات السيلفي الفائتة",
+  hi: "छूटी सेल्फी कार्रवाइयाँ",
+  ur: "چھوٹی سیلفی کارروائیاں",
+};
+
+const missedSelfiePermission = (
+  permissionName: string,
+  showName: { en: string; ar: string; hi: string; ur: string }
+): PermissionSeed => ({
+  permissionName,
+  type: RolePermissionType.COMPANY,
+  en: { showName: showName.en, moduleName: MISSED_SELFIE_MODULE.en },
+  ar: { showName: showName.ar, moduleName: MISSED_SELFIE_MODULE.ar },
+  hi: { showName: showName.hi, moduleName: MISSED_SELFIE_MODULE.hi },
+  ur: { showName: showName.ur, moduleName: MISSED_SELFIE_MODULE.ur },
+});
+
 const PERMISSION_SEEDS: PermissionSeed[] = [
   settingsPermission("grace_setting_view", {
     en: "View Grace Settings",
@@ -141,6 +160,18 @@ const PERMISSION_SEEDS: PermissionSeed[] = [
     ar: "إغلاق التحقق من الزميل",
     hi: "पीयर वेरिफिकेशन बंद करें",
     ur: "پیئر تصدیق بند کریں",
+  }),
+  missedSelfiePermission("missed_selfie_list", {
+    en: "Missed Selfie Actions List",
+    ar: "قائمة إجراءات السيلفي الفائتة",
+    hi: "छूटी सेल्फी कार्रवाइयाँ सूची",
+    ur: "چھوٹی سیلفی کارروائیوں کی فہرست",
+  }),
+  missedSelfiePermission("missed_selfie_send", {
+    en: "Send Selfie Reminder",
+    ar: "إرسال تذكير السيلفي",
+    hi: "सेल्फी अनुस्मारक भेजें",
+    ur: "سیلفی یاد دہانی بھیجیں",
   }),
   siteSupervisorPermission("site_supervisor_changes_password", {
     en: "Change Site Supervisor Password",

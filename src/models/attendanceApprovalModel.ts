@@ -27,7 +27,13 @@ export interface attendanceApprovalModelDoc {
   rejectionReason?: string | null;
   rejectionActionType?: AttendanceRejectionActionType | null;
   penaltyAmount?: number | null;
+  penaltyOptionId?: mongoose.Types.ObjectId | null;
   rejectedAt?: Date | null;
+  /** True after company revokes a PENALTY_DEDUCTION rejection. */
+  penaltyRevoked?: boolean;
+  penaltyRevokedBy?: mongoose.Types.ObjectId | null;
+  penaltyRevokedAt?: Date | null;
+  penaltyRevokeReason?: string | null;
   isDeleted: number;
 }
 
@@ -101,7 +107,20 @@ const attendanceApprovalSchema = new Schema<attendanceApprovalModelDoc>(
       default: null,
     },
     penaltyAmount: { type: Number, default: null },
+    penaltyOptionId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.PenaltyOptionModel,
+      default: null,
+    },
     rejectedAt: { type: Date, default: null },
+    penaltyRevoked: { type: Boolean, default: false },
+    penaltyRevokedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.UserModel,
+      default: null,
+    },
+    penaltyRevokedAt: { type: Date, default: null },
+    penaltyRevokeReason: { type: String, default: null },
     isDeleted: { type: Number, default: 0 },
   },
   { timestamps: true }

@@ -13,7 +13,14 @@ import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
 import { Salary } from "../../models/salaryModel";
 import { ScheduledTask } from "../../models/scheduledTaskModel";
-import { ExportFormat, UserType, SalaryStatus, PenaltyStatus, NotificationType } from "../../utils/enum";
+import {
+  ExportFormat,
+  UserType,
+  PenaltyStatus,
+  PenaltySource,
+  NotificationType,
+} from "../../utils/enum";
+import { SelfieReminderRequest } from "../../models/selfieReminderRequestModel";
 import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
 import { sendNotification } from "../notification/notificationController";
 import { sendNotificationToCompanyAndSupervisors } from "../../utils/helper/notificationHelper";
@@ -37,10 +44,32 @@ import {
 } from "../../utils/helper/incompleteTaskPenaltyHelper";
 import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 import { PenaltyOption } from "../../models/penaltyOptionModel";
+import { DailyAttendance } from "../../models/dailyAttendanceModel";
+import {
+  approveAttendanceAfterPenaltyRevoke,
+  isPenaltyDayFinalAttendanceAction,
+} from "../../utils/helper/dayFinalActionHelper";
 
 /** Site portal login or site supervisor — scoped by siteManagementId. */
 const isSitePenaltyActor = (userType: UserType) =>
   userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR;
+
+async function mapDayFinalAttendanceFlags(
+  penaltyIds: mongoose.Types.ObjectId[]
+): Promise<Set<string>> {
+  if (!penaltyIds.length) return new Set();
+  const linked = await DailyAttendance.find({
+    dayFinalActionPenaltyId: { $in: penaltyIds },
+    isDeleted: 0,
+  })
+    .select("dayFinalActionPenaltyId")
+    .lean();
+  return new Set(
+    linked
+      .map((row: any) => String(row.dayFinalActionPenaltyId))
+      .filter(Boolean)
+  );
+}
 
 const resolvePenaltySalaryMonthYear = (penaltyDate: Date, timezone: string) => {
   const zone = resolveAttendanceZone(timezone);
@@ -305,6 +334,7 @@ export const createPenalty = async (req: Request, res: Response) => {
       companyId: resolvedCompanyId,
       siteManagementId,
       inspectionId: inspectionId || undefined,
+      source: inspectionId ? PenaltySource.INSPECTION : PenaltySource.MANUAL,
       comments: trimmedComments,
       penaltyOptionId: penaltyOption._id,
       sitePenaltyAmount,
@@ -381,11 +411,38 @@ export const getPenalties = async (req: Request, res: Response) => {
     const siteId = req.query.siteId as string;
     const fromDate = req.query.fromDate as string;
     const toDate = req.query.toDate as string;
+    const sourceParam = String(req.query.source || "")
+      .trim()
+      .toLowerCase();
 
     const query: any = {
       // Hide legacy task-linked Penalty rows (field removed from schema; may still exist in DB).
       scheduledTaskId: { $not: { $type: "objectId" } },
     };
+
+    // Selfie vs standard penalty lists (include legacy selfie rows via reminder.penaltyId)
+    const selfieLinkedIds = await SelfieReminderRequest.distinct("penaltyId", {
+      companyId: resolvedCompanyId,
+      isDeleted: 0,
+      penaltyId: { $ne: null },
+    });
+    const selfieIdList = (selfieLinkedIds || []).filter(Boolean);
+
+    if (
+      sourceParam === "selfie" ||
+      sourceParam === String(PenaltySource.SELFIE_REMINDER)
+    ) {
+      query.$or = [
+        { source: PenaltySource.SELFIE_REMINDER },
+        ...(selfieIdList.length ? [{ _id: { $in: selfieIdList } }] : []),
+      ];
+    } else {
+      // Default / standard: exclude selfie-origin penalties
+      query.source = { $ne: PenaltySource.SELFIE_REMINDER };
+      if (selfieIdList.length) {
+        query._id = { $nin: selfieIdList };
+      }
+    }
 
     // Apply role-based scoping
     if (loggedInUser.userType === UserType.GUARD) {
@@ -410,6 +467,7 @@ export const getPenalties = async (req: Request, res: Response) => {
         if (status === "PENDING") query.status = PenaltyStatus.PENDING;
         else if (status === "APPROVED") query.status = PenaltyStatus.APPROVED;
         else if (status === "REJECTED") query.status = PenaltyStatus.REJECTED;
+        else if (status === "REVOKED") query.status = PenaltyStatus.REVOKED;
       }
     }
 
@@ -540,6 +598,10 @@ export const getPenalties = async (req: Request, res: Response) => {
       Penalty.countDocuments(query),
     ]);
 
+    const dayFinalPenaltyIds = await mapDayFinalAttendanceFlags(
+      penalties.map((item: any) => item._id)
+    );
+
     const formattedPenalties = penalties.map((item: any) => ({
       ...item,
       guardName: item.guardId?.name || null,
@@ -547,6 +609,7 @@ export const getPenalties = async (req: Request, res: Response) => {
       companyName: item.companyId?.companyName || item.companyId?.name || null,
       actionByName: item.actionBy?.name || null,
       createdByName: item.createdBy?.name || item.siteManagementId?.name || null,
+      isDayFinalAttendanceAction: dayFinalPenaltyIds.has(String(item._id)),
     }));
 
     const meta = {
@@ -648,6 +711,7 @@ export const exportPenalties = async (req: Request, res: Response) => {
     const statusLabel = (status: number) => {
       if (status === PenaltyStatus.APPROVED) return t("penalty.export.approved");
       if (status === PenaltyStatus.REJECTED) return t("penalty.export.rejected");
+      if (status === PenaltyStatus.REVOKED) return t("penalty.export.revoked");
       return t("penalty.export.pending");
     };
     const rows = penalties.map((penalty, index) => ({
@@ -885,6 +949,8 @@ export const getPenaltyById = async (req: Request, res: Response) => {
       return await prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
     }
 
+    const isDayFinalAttendanceAction = await isPenaltyDayFinalAttendanceAction(penalty._id);
+
     const formattedPenalty = {
       ...penalty,
       guardName: penalty.guardId?.name || null,
@@ -892,6 +958,7 @@ export const getPenaltyById = async (req: Request, res: Response) => {
       companyName: penalty.companyId?.companyName || penalty.companyId?.name || null,
       actionByName: penalty.actionBy?.name || null,
       createdByName: penalty.createdBy?.name || penalty.siteManagementId?.name || null,
+      isDayFinalAttendanceAction,
     };
 
     return await prepareSuccessResponse(
@@ -1018,6 +1085,130 @@ export const reviewPenalty = async (req: Request, res: Response) => {
       "penalty.reviewed",
       penalty
     );
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+// PATCH /penalties/:id/revoke — company / company role only
+export const revokePenalty = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params as any;
+    const { revokeReason, attendanceAction } = req.body as {
+      revokeReason?: string | null;
+      attendanceAction?: "approve" | "keep_previous" | null;
+    };
+    const loggedInUser = req.user;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return await prepareErrorResponse(req, res, "penalty.not_found", StatusCodes.BAD_REQUEST);
+    }
+
+    const penalty = await Penalty.findById(id);
+    if (!penalty) {
+      return await prepareErrorResponse(req, res, "penalty.not_found", StatusCodes.NOT_FOUND);
+    }
+
+    if (penalty.status !== PenaltyStatus.APPROVED) {
+      return await prepareErrorResponse(req, res, "penalty.only_approved_can_revoke", StatusCodes.BAD_REQUEST);
+    }
+
+    const resolvedCompanyId = await getCompanyId(req);
+    if (String(penalty.companyId) !== String(resolvedCompanyId)) {
+      return await prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
+    }
+
+    const finalAmount = Number(
+      penalty.companyPenaltyAmount != null ? penalty.companyPenaltyAmount : penalty.sitePenaltyAmount
+    );
+    const penaltyDate = new Date(penalty.date || penalty.createdAt);
+    const companyTimezone = await getCompanyAttendanceTimezone(String(penalty.companyId));
+    const { month, year } = resolvePenaltySalaryMonthYear(penaltyDate, companyTimezone);
+
+    const salary = await Salary.findOne({
+      guard: penalty.guardId,
+      company: penalty.companyId,
+      month,
+      year,
+      isDeleted: 0,
+    });
+
+    if (salary?.isSalaryGiven) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "penalty.cannot_revoke_released_salary",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    const isDayFinalAttendanceAction = await isPenaltyDayFinalAttendanceAction(penalty._id);
+    if (isDayFinalAttendanceAction && !attendanceAction) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "penalty.attendance_action_required",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    if (salary && finalAmount > 0) {
+      salary.penaltyDeductions = Number(
+        Math.max(0, (salary.penaltyDeductions ?? 0) - finalAmount).toFixed(2)
+      );
+      salary.isPenaltyUpdate = true;
+      const basePay =
+        (salary.presentDaysWage ?? 0) +
+        (salary.overtimeAmount ?? 0) +
+        (salary.bonus ?? 0) -
+        (salary.leaveDeductions ?? 0) -
+        salary.penaltyDeductions;
+      salary.finalSalary = basePay > 0 ? Number(basePay.toFixed(2)) : 0;
+      await salary.save();
+    }
+
+    penalty.status = PenaltyStatus.REVOKED;
+    penalty.revokeReason = revokeReason?.trim() || null;
+    penalty.actionBy = loggedInUser._id;
+    penalty.actionAt = new Date();
+    await penalty.save();
+
+    // Always clear the User Attendance day-final badge after salary revoke.
+    // "approve" restores hours via clear helper; "keep_previous" also drops the stamp
+    // so a revoked penalty is not still shown as "DEDUCT PENALTY FROM SALARY".
+    if (isDayFinalAttendanceAction) {
+      await approveAttendanceAfterPenaltyRevoke({
+        penaltyId: penalty._id,
+        performedBy: loggedInUser._id,
+      });
+    }
+
+    try {
+      const guardUser = await User.findById(penalty.guardId).select("name").lean();
+      await sendNotification({
+        senderId: loggedInUser._id,
+        recipientId: penalty.siteManagementId,
+        notificationType: NotificationType.PENALTY_REVOKED,
+        guardId: penalty.guardId,
+        siteManagementId: penalty.siteManagementId,
+        penaltyId: penalty._id,
+        guardName: guardUser?.name || "guard",
+        companyPenaltyAmount: penalty.companyPenaltyAmount,
+        rejectionReason: penalty.revokeReason,
+      });
+    } catch (notifError) {
+      console.error("Failed to send penalty revoke notification:", notifError);
+    }
+
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "penalty.revoked", {
+      ...penalty.toObject(),
+      isDayFinalAttendanceAction: false,
+    });
   } catch (error: any) {
     return await prepareErrorResponse(
       req,

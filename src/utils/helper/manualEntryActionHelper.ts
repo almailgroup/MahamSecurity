@@ -630,6 +630,430 @@ export async function restoreManualEntrySessionsMatchingRequest(params: {
   }
 }
 
+/** True when this applied penalty manual entry is the active day stamp on User Attendance. */
+export async function isManualEntryDayFinalAttendanceAction(params: {
+  requestId: string | mongoose.Types.ObjectId;
+  companyId: string;
+  guardId: string | mongoose.Types.ObjectId;
+  date: Date | string;
+}): Promise<boolean> {
+  const companyTz = await getCompanyAttendanceTimezone(params.companyId);
+  const zone = resolveAttendanceZone(companyTz);
+  const baseDateStr = calendarDateKeyInZone(params.date, zone);
+  const startOfDay = moment.tz(baseDateStr, zone).startOf("day").toDate();
+  const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
+
+  const daily = await DailyAttendance.findOne({
+    guardId: params.guardId,
+    companyId: params.companyId,
+    date: { $gte: startOfDay, $lte: endOfDay },
+    isDeleted: 0,
+    hasManualEntryAction: true,
+    manualEntryActionType: ManualEntryActionType.PENALTY_DEDUCTION,
+  })
+    .select("manualEntryRequestId")
+    .lean();
+  if (!daily) return false;
+  if (!daily.manualEntryRequestId) return true;
+  return String(daily.manualEntryRequestId) === String(params.requestId);
+}
+
+/**
+ * Clear manual-entry penalty badge from daily attendance but keep check-in/out sessions.
+ * Used when revoke chooses "approve this attendance".
+ */
+async function clearManualEntryPenaltyStampKeepSessions(params: {
+  dailyAttendance: mongoose.HydratedDocument<any>;
+}): Promise<void> {
+  const daily = params.dailyAttendance;
+  daily.hasManualEntryAction = false;
+  daily.manualEntryActionType = null;
+  daily.manualEntryPenaltyAmount = null;
+  daily.manualEntryAppliedBy = null;
+  daily.manualEntryAppliedAt = null;
+  daily.manualEntryRequestId = null;
+  if (typeof daily.calculateAndUpdateHours === "function") {
+    await daily.calculateAndUpdateHours();
+  }
+  if (!Array.isArray(daily.attendanceIds)) {
+    daily.attendanceIds = [];
+  }
+  await daily.save();
+}
+
+async function findPreviousSupersededManualEntry(params: {
+  guardId: string | mongoose.Types.ObjectId;
+  companyId: string | mongoose.Types.ObjectId;
+  startOfDay: Date;
+  endOfDay: Date;
+  excludeRequestId: string | mongoose.Types.ObjectId;
+}) {
+  return ManualEntryRequest.findOne({
+    guardId: params.guardId,
+    companyId: params.companyId,
+    date: { $gte: params.startOfDay, $lte: params.endOfDay },
+    status: ManualEntryRequestStatus.SUPERSEDED,
+    isDeleted: 0,
+    _id: { $ne: params.excludeRequestId },
+  }).sort({ appliedAt: -1, createdAt: -1 });
+}
+
+/**
+ * Re-apply the most recent SUPERSEDED manual entry for the day (e.g. half day)
+ * after a later penalty entry was revoked with keep_previous.
+ */
+async function restorePreviousSupersededManualEntry(params: {
+  previous: mongoose.HydratedDocument<ManualEntryRequestDoc>;
+  companyId: string;
+  actorId: string | mongoose.Types.ObjectId;
+  actorUserType: UserType;
+}): Promise<void> {
+  const previous = params.previous;
+  const appliedFields = await resolveAppliedManualEntryFields({
+    request: previous,
+    appliedActionType: previous.appliedActionType ?? previous.actionType,
+    appliedCheckInTime: previous.appliedCheckInTime ?? previous.checkInTime,
+    appliedCheckOutTime: previous.appliedCheckOutTime ?? previous.checkOutTime,
+    appliedPenaltyAmount: previous.appliedPenaltyAmount ?? previous.penaltyAmount,
+  });
+
+  const applyResult = await applyManualEntryAction({
+    guardId: String(previous.guardId),
+    schedulingId: String(previous.schedulingId),
+    companyId: params.companyId,
+    siteManagementId: String(previous.siteManagementId),
+    date: previous.date,
+    actionType: appliedFields.appliedActionType,
+    checkInTime: appliedFields.appliedCheckInTime,
+    checkOutTime: appliedFields.appliedCheckOutTime,
+    penaltyAmount: appliedFields.appliedPenaltyAmount,
+    reason: previous.reason,
+    actorId: String(params.actorId),
+    actorUserType: params.actorUserType,
+    source: previous.source,
+    manualEntryRequestId: previous._id,
+    attendanceId: null,
+  });
+
+  previous.status = ManualEntryRequestStatus.APPLIED;
+  previous.attendanceId = applyResult.attendanceId;
+  previous.appliedActionType = appliedFields.appliedActionType;
+  previous.appliedCheckInTime = appliedFields.appliedCheckInTime;
+  previous.appliedCheckOutTime = appliedFields.appliedCheckOutTime;
+  previous.appliedPenaltyAmount = appliedFields.appliedPenaltyAmount;
+  previous.appliedBy = new mongoose.Types.ObjectId(String(params.actorId)) as any;
+  previous.appliedAt = new Date();
+  await previous.save();
+}
+
+/**
+ * Company revoke of an APPLIED penalty manual entry.
+ * - approve: remove salary + clear badge; keep this entry's session times
+ * - keep_previous: remove salary, remove this entry's sessions, restore the prior
+ *   SUPERSEDED day action (e.g. half day) on User Attendance
+ */
+export async function revokeAppliedManualEntryPenalty(params: {
+  requestId: string | mongoose.Types.ObjectId;
+  companyId: string;
+  revokedBy: string | mongoose.Types.ObjectId;
+  revokedByUserType: UserType;
+  revokeReason?: string | null;
+  attendanceAction?: "approve" | "keep_previous" | null;
+}): Promise<{ request: any; isDayFinalAttendanceAction: boolean }> {
+  const request = await ManualEntryRequest.findOne({
+    _id: params.requestId,
+    companyId: params.companyId,
+    isDeleted: 0,
+  });
+  if (!request) {
+    const err = new Error("attendance.manual_entry_not_found");
+    (err as any).statusCode = StatusCodes.NOT_FOUND;
+    throw err;
+  }
+  if (Number(request.status) !== ManualEntryRequestStatus.APPLIED) {
+    const err = new Error("penalty.only_applied_manual_can_revoke");
+    (err as any).statusCode = StatusCodes.BAD_REQUEST;
+    throw err;
+  }
+  const appliedType = Number(request.appliedActionType ?? request.actionType);
+  if (appliedType !== ManualEntryActionType.PENALTY_DEDUCTION) {
+    const err = new Error("penalty.only_penalty_manual_can_revoke");
+    (err as any).statusCode = StatusCodes.BAD_REQUEST;
+    throw err;
+  }
+
+  const companyTz = await getCompanyAttendanceTimezone(params.companyId);
+  const zone = resolveAttendanceZone(companyTz);
+  const baseDateStr = calendarDateKeyInZone(request.date, zone);
+  const startOfDay = moment.tz(baseDateStr, zone).startOf("day").toDate();
+  const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
+
+  const dailyAttendance = await DailyAttendance.findOne({
+    guardId: request.guardId,
+    companyId: params.companyId,
+    date: { $gte: startOfDay, $lte: endOfDay },
+    isDeleted: 0,
+    hasManualEntryAction: true,
+    manualEntryActionType: ManualEntryActionType.PENALTY_DEDUCTION,
+  });
+
+  const isDayFinal =
+    Boolean(dailyAttendance) &&
+    (!dailyAttendance!.manualEntryRequestId ||
+      String(dailyAttendance!.manualEntryRequestId) === String(request._id));
+  if (isDayFinal && !params.attendanceAction) {
+    const err = new Error("penalty.attendance_action_required");
+    (err as any).statusCode = StatusCodes.BAD_REQUEST;
+    throw err;
+  }
+
+  const attendanceAction = params.attendanceAction ?? null;
+  const previousSuperseded =
+    isDayFinal && attendanceAction === "keep_previous"
+      ? await findPreviousSupersededManualEntry({
+          guardId: request.guardId,
+          companyId: params.companyId,
+          startOfDay,
+          endOfDay,
+          excludeRequestId: request._id,
+        })
+      : null;
+
+  const penaltyAmount = Number(request.appliedPenaltyAmount ?? request.penaltyAmount ?? 0);
+  if (penaltyAmount > 0) {
+    await removePenaltyFromSalary(
+      request.guardId,
+      params.companyId,
+      startOfDay,
+      penaltyAmount
+    );
+  }
+
+  if (isDayFinal && dailyAttendance) {
+    if (attendanceAction === "keep_previous") {
+      // Drop this penalty entry's sessions so the previous action can be restored cleanly.
+      if (request.attendanceId) {
+        const linkedAttendance = await Attendance.findOne({
+          _id: request.attendanceId,
+          isDeleted: 0,
+        });
+        if (linkedAttendance) {
+          await softDeleteAttendanceRecord(linkedAttendance);
+        }
+      }
+      await removeManualEntrySessionsMatchingRequest({
+        request: {
+          guardId: request.guardId,
+          schedulingId: request.schedulingId,
+          date: request.date,
+          actionType: appliedType,
+          checkInTime: request.appliedCheckInTime ?? request.checkInTime,
+          checkOutTime: request.appliedCheckOutTime ?? request.checkOutTime,
+        },
+        companyId: params.companyId,
+      });
+      await clearManualEntryPenaltyStampKeepSessions({ dailyAttendance });
+    } else {
+      // approve: clear badge only; keep session times as normal attendance
+      await clearManualEntryPenaltyStampKeepSessions({ dailyAttendance });
+    }
+  }
+
+  request.status = ManualEntryRequestStatus.REVOKED;
+  request.revokeAttendanceAction = attendanceAction;
+  request.revokedBy = new mongoose.Types.ObjectId(String(params.revokedBy)) as any;
+  request.revokedAt = new Date();
+  request.revokeReason = params.revokeReason?.trim() || null;
+  await request.save();
+
+  if (previousSuperseded) {
+    await restorePreviousSupersededManualEntry({
+      previous: previousSuperseded,
+      companyId: params.companyId,
+      actorId: params.revokedBy,
+      actorUserType: params.revokedByUserType,
+    });
+  }
+
+  return { request, isDayFinalAttendanceAction: false };
+}
+
+/**
+ * Clears User Attendance manual-entry penalty badges that still point at revoked requests
+ * (e.g. older revoke with keep_previous left the stamp). Safe to call before list/detail.
+ */
+export async function clearStaleRevokedManualEntryPenaltyStamps(params: {
+  companyId: string | mongoose.Types.ObjectId;
+  guardId?: string | mongoose.Types.ObjectId | null;
+  startOfDay?: Date | null;
+  endOfDay?: Date | null;
+}): Promise<number> {
+  const match: Record<string, unknown> = {
+    companyId: params.companyId,
+    isDeleted: 0,
+    hasManualEntryAction: true,
+    manualEntryActionType: ManualEntryActionType.PENALTY_DEDUCTION,
+  };
+  if (params.guardId) {
+    match.guardId = params.guardId;
+  }
+  if (params.startOfDay && params.endOfDay) {
+    match.date = { $gte: params.startOfDay, $lte: params.endOfDay };
+  }
+
+  const dailies = await DailyAttendance.find(match);
+  if (!dailies.length) return 0;
+
+  const requestIds = dailies
+    .map((row) => row.manualEntryRequestId)
+    .filter(Boolean);
+  const inactiveLinkedIds = new Set<string>();
+  if (requestIds.length) {
+    const linkedRequests = await ManualEntryRequest.find({
+      _id: { $in: requestIds },
+      isDeleted: 0,
+      status: { $ne: ManualEntryRequestStatus.APPLIED },
+    })
+      .select("_id")
+      .lean();
+    for (const row of linkedRequests) {
+      inactiveLinkedIds.add(String(row._id));
+    }
+  }
+
+  let cleared = 0;
+  for (const daily of dailies) {
+    const linkedId = daily.manualEntryRequestId
+      ? String(daily.manualEntryRequestId)
+      : "";
+
+    if (linkedId && inactiveLinkedIds.has(linkedId)) {
+      await clearManualEntryPenaltyStampKeepSessions({ dailyAttendance: daily });
+      cleared += 1;
+      continue;
+    }
+
+    // Legacy stamp without request id: clear only when no APPLIED penalty entry remains that day.
+    if (!linkedId) {
+      const companyTz = await getCompanyAttendanceTimezone(String(daily.companyId));
+      const zone = resolveAttendanceZone(companyTz);
+      const baseDateStr = calendarDateKeyInZone(daily.date, zone);
+      const startOfDay = moment.tz(baseDateStr, zone).startOf("day").toDate();
+      const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
+      const appliedStillExists = await ManualEntryRequest.exists({
+        companyId: daily.companyId,
+        guardId: daily.guardId,
+        isDeleted: 0,
+        status: ManualEntryRequestStatus.APPLIED,
+        $or: [
+          { appliedActionType: ManualEntryActionType.PENALTY_DEDUCTION },
+          { actionType: ManualEntryActionType.PENALTY_DEDUCTION },
+        ],
+        date: { $gte: startOfDay, $lte: endOfDay },
+      });
+      if (appliedStillExists) continue;
+
+      const revokedForDay = await ManualEntryRequest.exists({
+        companyId: daily.companyId,
+        guardId: daily.guardId,
+        isDeleted: 0,
+        status: ManualEntryRequestStatus.REVOKED,
+        $or: [
+          { appliedActionType: ManualEntryActionType.PENALTY_DEDUCTION },
+          { actionType: ManualEntryActionType.PENALTY_DEDUCTION },
+        ],
+        date: { $gte: startOfDay, $lte: endOfDay },
+      });
+      if (revokedForDay) {
+        await clearManualEntryPenaltyStampKeepSessions({ dailyAttendance: daily });
+        cleared += 1;
+      }
+    }
+  }
+
+  // Finish keep_previous restores that cleared the stamp but did not re-apply prior action.
+  await repairKeepPreviousManualEntryRestores(params);
+
+  return cleared;
+}
+
+/**
+ * If a penalty was revoked with keep_previous but the prior SUPERSEDED action was not
+ * restored (e.g. interrupted revoke), re-apply it onto User Attendance.
+ */
+async function repairKeepPreviousManualEntryRestores(params: {
+  companyId: string | mongoose.Types.ObjectId;
+  guardId?: string | mongoose.Types.ObjectId | null;
+  startOfDay?: Date | null;
+  endOfDay?: Date | null;
+}): Promise<void> {
+  const match: Record<string, unknown> = {
+    companyId: params.companyId,
+    isDeleted: 0,
+    status: ManualEntryRequestStatus.REVOKED,
+    // keep_previous restores prior action; null covers older revokes before the flag existed
+    revokeAttendanceAction: { $in: ["keep_previous", null] },
+    $or: [
+      { appliedActionType: ManualEntryActionType.PENALTY_DEDUCTION },
+      { actionType: ManualEntryActionType.PENALTY_DEDUCTION },
+    ],
+  };
+  if (params.guardId) match.guardId = params.guardId;
+  if (params.startOfDay && params.endOfDay) {
+    match.date = { $gte: params.startOfDay, $lte: params.endOfDay };
+  }
+
+  const revokedRows = await ManualEntryRequest.find(match)
+    .sort({ appliedAt: -1, createdAt: -1 })
+    .limit(50);
+  if (!revokedRows.length) return;
+
+  for (const revoked of revokedRows) {
+    const companyTz = await getCompanyAttendanceTimezone(String(revoked.companyId));
+    const zone = resolveAttendanceZone(companyTz);
+    const baseDateStr = calendarDateKeyInZone(revoked.date, zone);
+    const startOfDay = moment.tz(baseDateStr, zone).startOf("day").toDate();
+    const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
+
+    const appliedExists = await ManualEntryRequest.exists({
+      companyId: revoked.companyId,
+      guardId: revoked.guardId,
+      date: { $gte: startOfDay, $lte: endOfDay },
+      status: ManualEntryRequestStatus.APPLIED,
+      isDeleted: 0,
+    });
+    if (appliedExists) continue;
+
+    const daily = await DailyAttendance.findOne({
+      guardId: revoked.guardId,
+      companyId: revoked.companyId,
+      date: { $gte: startOfDay, $lte: endOfDay },
+      isDeleted: 0,
+    });
+    if (daily?.hasManualEntryAction) continue;
+
+    const previous = await findPreviousSupersededManualEntry({
+      guardId: revoked.guardId,
+      companyId: revoked.companyId,
+      startOfDay,
+      endOfDay,
+      excludeRequestId: revoked._id,
+    });
+    if (!previous) continue;
+
+    try {
+      await restorePreviousSupersededManualEntry({
+        previous,
+        companyId: String(revoked.companyId),
+        actorId: revoked.appliedBy || revoked.requestedBy,
+        actorUserType: UserType.COMPANY,
+      });
+    } catch (error) {
+      console.error("Failed to repair keep_previous manual entry restore:", error);
+    }
+  }
+}
+
 async function revertAppliedManualEntryOnDaily(params: {
   dailyAttendance: mongoose.HydratedDocument<any>;
   request: ManualEntryRequestRevertRef;
@@ -821,6 +1245,14 @@ async function stampManualEntryOnDaily(params: {
     params.dailyAttendance.type = DailyAttendanceType.MANUAL;
     params.dailyAttendance.hasApprovalRejection = false;
     params.dailyAttendance.approvalRejectionActionType = null;
+    params.dailyAttendance.dayFinalActionSource = null;
+    params.dailyAttendance.dayFinalActionAt = null;
+    params.dailyAttendance.dayFinalActionType = null;
+    params.dailyAttendance.dayFinalActionPenaltyAmount = null;
+    params.dailyAttendance.dayFinalActionApprovalId = null;
+    params.dailyAttendance.dayFinalActionApprovalType = null;
+    params.dailyAttendance.dayFinalActionSelfieReminderId = null;
+    params.dailyAttendance.dayFinalActionPenaltyId = null;
   }
 
   if (params.manualEntryRequestId) {

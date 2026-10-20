@@ -11,6 +11,7 @@ import {
   getPenaltyById,
   getPenaltySalaryLimitByGuard,
   reviewPenalty,
+  revokePenalty,
 } from "../../controllers/penalty/penaltyController";
 
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
@@ -117,6 +118,18 @@ const penaltyRoutesArray: RouteProps[] = [
     path: "/:id/review",
     handler: reviewPenalty,
     validation: validation("reviewPenaltyValidator"),
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({
+        [UserType.COMPANY_ROLE]: ["penalty_review"],
+      }),
+    ],
+  },
+  {
+    method: "patch",
+    path: "/:id/revoke",
+    handler: revokePenalty,
+    validation: validation("revokePenaltyValidator"),
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
       checkUserPermissionMiddleware({

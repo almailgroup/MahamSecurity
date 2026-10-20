@@ -1,18 +1,23 @@
 import mongoose, { Schema, Document } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-import { PenaltyStatus } from "../utils/enum";
+import { PenaltySource, PenaltyStatus } from "../utils/enum";
 
 export interface IPenalty extends Document {
   guardId: mongoose.Types.ObjectId;
   companyId: mongoose.Types.ObjectId;
   siteManagementId: mongoose.Types.ObjectId;
   inspectionId?: mongoose.Types.ObjectId | null;
+  /** Links back to selfie reminder when source is SELFIE_REMINDER. */
+  selfieReminderId?: mongoose.Types.ObjectId | null;
+  /** Where this penalty was created from. */
+  source?: PenaltySource | null;
   comments?: string | null;
   sitePenaltyAmount: number;
   penaltyOptionId?: mongoose.Types.ObjectId | null;
   companyPenaltyAmount?: number | null;
   status: PenaltyStatus;
   rejectReason?: string | null;
+  revokeReason?: string | null;
   actionBy?: mongoose.Types.ObjectId | null;
   actionAt?: Date | null;
   createdBy?: mongoose.Types.ObjectId | null;
@@ -54,6 +59,20 @@ const penaltySchema = new Schema<IPenalty>(
       required: false,
       default: null,
     },
+    selfieReminderId: {
+      type: Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.SelfieReminderRequestModel,
+      required: false,
+      default: null,
+      index: true,
+    },
+    source: {
+      type: Number,
+      enum: PenaltySource,
+      required: false,
+      default: PenaltySource.MANUAL,
+      index: true,
+    },
     comments: {
       type: String,
       required: false,
@@ -77,11 +96,21 @@ const penaltySchema = new Schema<IPenalty>(
     },
     status: {
       type: Number,
-      enum: [PenaltyStatus.PENDING, PenaltyStatus.APPROVED, PenaltyStatus.REJECTED],
+      enum: [
+        PenaltyStatus.PENDING,
+        PenaltyStatus.APPROVED,
+        PenaltyStatus.REJECTED,
+        PenaltyStatus.REVOKED,
+      ],
       default: PenaltyStatus.PENDING,
       required: true,
     },
     rejectReason: {
+      type: String,
+      required: false,
+      default: null,
+    },
+    revokeReason: {
       type: String,
       required: false,
       default: null,

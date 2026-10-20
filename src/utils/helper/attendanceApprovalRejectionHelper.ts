@@ -20,6 +20,7 @@ import { assertPenaltyAmountWithinSalaryLimit } from "./penaltySalaryLimitHelper
 export type RejectionActionInput = {
   actionType: AttendanceRejectionActionType;
   penaltyAmount?: number;
+  penaltyOptionId?: string | mongoose.Types.ObjectId | null;
 };
 
 export async function getGuardPerDayWage(

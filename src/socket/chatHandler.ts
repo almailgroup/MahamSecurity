@@ -12,7 +12,6 @@ import {
     chatGetContactsSchema,
     chatGetInboxSchema,
     chatGetMessagesSchema,
-    chatOpenConversationSchema,
     chatReplySchema,
     chatSendSchema,
     parseChatPayload,
@@ -145,36 +144,6 @@ export const chatHandler = (userId: string, io: Server, client: Socket) => {
         }
     });
 
-    client.on("chatOpenConversation", async (data: unknown) => {
-        try {
-            const actor = await loadActor(userId);
-            if (!actor) {
-                emitError(client, "chatOpenConversation", "chat.not_allowed");
-                return;
-            }
-            const parsed = parseChatPayload(chatOpenConversationSchema, data);
-            if (parsed.success === false) {
-                emitError(client, "chatOpenConversation", parsed.error);
-                return;
-            }
-            const peerId = parsed.data.to || parsed.data.peerId!;
-            const result = await chatService.openConversation(actor, peerId);
-            client.emit("chatConversationOpened", result);
-            if (result.peerInbox) {
-                io.to(chatUserRoom(peerId)).emit("chatInboxUpdated", {
-                    inbox: result.peerInbox,
-                    peer: {
-                        _id: actor._id,
-                        userType: actor.userType,
-                    },
-                    commonId: result.commonId,
-                });
-            }
-        } catch (err) {
-            emitError(client, "chatOpenConversation", errorCode(err));
-        }
-    });
-
     client.on("chatGetMessages", async (data: unknown) => {
         try {
             const actor = await loadActor(userId);
@@ -218,6 +187,8 @@ export const chatHandler = (userId: string, io: Server, client: Socket) => {
                     msg: messageData.msg ?? "",
                     msgType: messageData.msgType,
                     media: (messageData.media ?? []) as ChatMediaItem[],
+                    latitude: messageData.latitude,
+                    longitude: messageData.longitude,
                 },
                 replyMsgId,
             });
@@ -278,6 +249,8 @@ export const chatHandler = (userId: string, io: Server, client: Socket) => {
                     msg: messageData.msg ?? "",
                     msgType: messageData.msgType,
                     media: (messageData.media ?? []) as ChatMediaItem[],
+                    latitude: messageData.latitude,
+                    longitude: messageData.longitude,
                 },
                 replyMsgId,
             });
