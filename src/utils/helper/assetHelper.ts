@@ -55,7 +55,12 @@ export function canUpdateAssetStatus(userType: number) {
 }
 
 export function canReassignGuard(userType: number) {
-  return userType === UserType.SITE_SUPERVISOR;
+  return [
+    UserType.COMPANY,
+    UserType.COMPANY_ROLE,
+    UserType.SITE_SUPERVISOR,
+    UserType.GUARD,
+  ].includes(userType);
 }
 
 export function normalizeAssetPhotos(photos: any[] | null | undefined) {
@@ -261,7 +266,7 @@ export async function getSiteGuardUserIds(
 ) {
   const guards = await Guard.find({
     companyId,
-    siteId,
+    siteManagementId: siteId,
   }).select("user");
   return guards.map((g) => g.user);
 }
@@ -279,6 +284,18 @@ export async function getGuardProfile(
   if (!guardUser) return null;
   const profile = await Guard.findOne({ user: guardUserId });
   return { guardUser, profile };
+}
+
+/** Active Site Management user the company can pin or assign an asset to. */
+export async function getSiteManagementUser(siteId: ObjectIdLike, companyId: ObjectIdLike) {
+  if (!mongoose.Types.ObjectId.isValid(String(siteId))) return null;
+  return User.findOne({
+    _id: siteId,
+    userType: UserType.SITE_MANAGEMENT,
+    companyId,
+    isDeleted: 0,
+    isActive: 1,
+  });
 }
 
 /** Site Supervisor user company assigns assets to (WITH_SITE at their assigned site). */
