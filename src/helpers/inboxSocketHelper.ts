@@ -32,6 +32,8 @@ export type ChatMessageData = {
         thumbnail?: string | null;
         caption?: string;
     }>;
+    latitude?: number | null;
+    longitude?: number | null;
 };
 
 export type ChatReplyPreview = {

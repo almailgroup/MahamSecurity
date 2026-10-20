@@ -27,6 +27,7 @@ import { cancelManualEntryRequest } from "@/actions/manualEntryAction";
 import { useQueryClient } from "react-query";
 import {
   AttendanceApprovalStatus,
+  AttendanceApprovalType,
   AttendanceRejectionActionType,
   DailyAttendanceStatus,
   ManualEntryActionType,
@@ -66,6 +67,11 @@ export interface AttendanceData {
   autoAttendanceStatus: number;
   hasApprovalRejection?: boolean;
   approvalRejectionActionType?: number | null;
+  dayFinalActionSource?: number | null;
+  dayFinalActionAt?: string | null;
+  dayFinalActionType?: number | null;
+  dayFinalActionPenaltyAmount?: number | null;
+  dayFinalActionApprovalType?: number | null;
   hasManualEntryAction?: boolean;
   manualEntryActionType?: number | null;
   manualEntryPenaltyAmount?: number | null;
@@ -342,21 +348,34 @@ type RecordApprovalBadgeKey =
 function resolveDayLevelApprovalRejectionBadge(
   attendanceData: Pick<
     AttendanceData,
-    "hasApprovalRejection" | "approvalRejectionActionType" | "attendances"
+    | "hasApprovalRejection"
+    | "approvalRejectionActionType"
+    | "dayFinalActionType"
+    | "dayFinalActionPenaltyAmount"
+    | "attendances"
   >
 ): RecordApprovalBadgeKey | null {
-  if (!attendanceData.hasApprovalRejection || attendanceData.approvalRejectionActionType == null) {
+  const actionType =
+    attendanceData.dayFinalActionType ??
+    (attendanceData.hasApprovalRejection
+      ? attendanceData.approvalRejectionActionType
+      : null);
+
+  if (actionType == null) {
     return null;
   }
 
-  const actionType = attendanceData.approvalRejectionActionType;
-
   if (actionType === AttendanceRejectionActionType.PENALTY_DEDUCTION) {
-    let maxPenalty: number | null = null;
-    for (const attendance of attendanceData.attendances ?? []) {
-      for (const amount of [attendance.checkInPenaltyAmount, attendance.checkOutPenaltyAmount]) {
-        if (amount != null && (maxPenalty == null || amount > maxPenalty)) {
-          maxPenalty = amount;
+    let maxPenalty: number | null =
+      attendanceData.dayFinalActionPenaltyAmount != null
+        ? Number(attendanceData.dayFinalActionPenaltyAmount)
+        : null;
+    if (maxPenalty == null) {
+      for (const attendance of attendanceData.attendances ?? []) {
+        for (const amount of [attendance.checkInPenaltyAmount, attendance.checkOutPenaltyAmount]) {
+          if (amount != null && (maxPenalty == null || amount > maxPenalty)) {
+            maxPenalty = amount;
+          }
         }
       }
     }
@@ -516,6 +535,49 @@ const renderRecordApprovalBadge = (
   );
 };
 
+/** 1 = approval rejection, 2 = selfie review (matches backend DayFinalActionSource). */
+const DAY_FINAL_ACTION_SOURCE_APPROVAL = 1;
+const DAY_FINAL_ACTION_SOURCE_SELFIE = 2;
+
+function resolveDayFinalActionSourceLabel(
+  attendanceData: AttendanceData,
+  t: (key: string) => string
+): string | null {
+  if (attendanceData.hasManualEntryAction) {
+    const actionType = attendanceData.manualEntryActionType;
+    const hasManualBadge =
+      actionType === ManualEntryActionType.PENALTY_DEDUCTION ||
+      actionType === ManualEntryActionType.HALF_DAY ||
+      actionType === ManualEntryActionType.ABSENT;
+    return hasManualBadge ? t("attendance.day_final_action_source_manual") : null;
+  }
+
+  const hasFinal =
+    attendanceData.dayFinalActionType != null ||
+    (attendanceData.hasApprovalRejection &&
+      attendanceData.approvalRejectionActionType != null);
+  if (!hasFinal) return null;
+
+  if (Number(attendanceData.dayFinalActionSource) === DAY_FINAL_ACTION_SOURCE_SELFIE) {
+    return t("attendance.day_final_action_source_missed_selfie");
+  }
+
+  if (
+    Number(attendanceData.dayFinalActionSource) === DAY_FINAL_ACTION_SOURCE_APPROVAL ||
+    attendanceData.hasApprovalRejection
+  ) {
+    if (
+      Number(attendanceData.dayFinalActionApprovalType) ===
+      AttendanceApprovalType.EARLY_CHECK_OUT
+    ) {
+      return t("attendance.day_final_action_source_early_checkout");
+    }
+    return t("attendance.day_final_action_source_late_checkin");
+  }
+
+  return null;
+}
+
 const renderDayFinalActionChip = (
   attendanceData: AttendanceData,
   t: (key: string) => string
@@ -614,8 +676,18 @@ const AttendanceDayBadges = ({
 }) => {
   const chips: React.ReactNode[] = [];
   const finalActionChip = renderDayFinalActionChip(attendanceData, t);
+  const finalActionSourceLabel = resolveDayFinalActionSourceLabel(attendanceData, t);
   if (finalActionChip) {
-    chips.push(<span key="final-action">{finalActionChip}</span>);
+    chips.push(
+      <span key="final-action" className="inline-flex max-w-full flex-col items-center gap-0.5">
+        {finalActionChip}
+        {finalActionSourceLabel ? (
+          <span className="max-w-[140px] truncate text-[9px] font-medium uppercase tracking-wide text-muted-foreground">
+            {finalActionSourceLabel}
+          </span>
+        ) : null}
+      </span>
+    );
   }
 
   const manualPendingCount = getPendingManualEntryRequests(attendanceData).length;
@@ -692,6 +764,7 @@ const AttendanceDayManagePanel = ({
   t: (key: string) => string;
 }) => {
   const finalActionChip = renderDayFinalActionChip(attendanceData, t);
+  const finalActionSourceLabel = resolveDayFinalActionSourceLabel(attendanceData, t);
   const hasPendingItems =
     manualPendingCount > 0 ||
     approvalScopeCounts.sitePending > 0 ||
@@ -708,8 +781,17 @@ const AttendanceDayManagePanel = ({
       </p>
 
       {finalActionChip && (
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs text-muted-foreground">{t("attendance.day_final_action")}</span>
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex flex-col gap-0.5">
+            <span className="text-xs text-muted-foreground">
+              {t("attendance.day_final_action")}
+            </span>
+            {finalActionSourceLabel ? (
+              <span className="text-[11px] text-muted-foreground/90">
+                {finalActionSourceLabel}
+              </span>
+            ) : null}
+          </div>
           <div className="flex flex-wrap justify-end gap-1">{finalActionChip}</div>
         </div>
       )}

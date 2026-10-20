@@ -1,11 +1,12 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import DatePickerRange from "@/components/ui/DatePicker";
-import { Check, EyeIcon, X } from "lucide-react";
+import { Check, EyeIcon, Undo2, X } from "lucide-react";
 import { useMemo, useState, useEffect, useRef } from "react";
-import { useQuery } from "react-query";
+import { useMutation, useQuery, useQueryClient } from "react-query";
 import Loading from "../loader";
 import Swal from "sweetalert2";
+import { toast } from "react-toastify";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
@@ -19,9 +20,14 @@ import { Badge } from "@/components/ui/badge";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { attendanceApprovalList, AttendanceApprovalPayload } from "@/actions/attendanceApprovalAction";
+import {
+    attendanceApprovalList,
+    AttendanceApprovalPayload,
+    revokeAttendanceApprovalPenalty,
+} from "@/actions/attendanceApprovalAction";
 import AttendanceApprovalApproveModal from "@/modals/AttendanceApprovalApproveModal";
 import AttendanceApprovalRejectModal from "@/modals/AttendanceApprovalRejectModal";
+import RevokePenaltyModal from "@/modals/RevokePenaltyModal";
 import {
     AttendanceApprovalStatus,
     AttendanceApprovalType,
@@ -48,10 +54,14 @@ const AttendanceApprovalList = ({
     t,
     lng,
     hasPenalty,
+    revocableOnly = false,
+    lockedDateRange = null,
 }: {
     t: (key: string) => string;
     lng: string;
     hasPenalty?: string;
+    revocableOnly?: boolean;
+    lockedDateRange?: { from: Date; to: Date } | null;
 }) => {
     const searchParams = useSearchParams();
     const params = useParams() as { webUser?: string };
@@ -64,17 +74,26 @@ const AttendanceApprovalList = ({
     const [openApproveModal, setOpenApproveModal] = useState(false);
     const [editData, setEditData] = useState<AttendanceApprovalPayload | null>(null);
     const [approveData, setApproveData] = useState<AttendanceApprovalPayload | null>(null);
+    const [revokeData, setRevokeData] = useState<AttendanceApprovalPayload | null>(null);
+    const queryClient = useQueryClient();
     const statusFromUrl = searchParams?.get("status")?.trim();
     const siteStatusFromUrl = searchParams?.get("siteStatus")?.trim();
     const companyStatusFromUrl = searchParams?.get("companyStatus")?.trim();
     const typeFromUrl = searchParams?.get("type")?.trim();
-    const [filterOption, setFilterOption] = useState("all");
+    const revocableStatus = String(AttendanceApprovalStatus.REJECTED);
+    const [filterOption, setFilterOption] = useState(revocableOnly ? revocableStatus : "all");
     const [siteFilterOption, setSiteFilterOption] = useState("all");
-    const [companyFilterOption, setCompanyFilterOption] = useState("all");
+    const [companyFilterOption, setCompanyFilterOption] = useState(
+        revocableOnly ? revocableStatus : "all"
+    );
     const [typeFilterOption, setTypeFilterOption] = useState("all");
     const urlFiltersApplied = useRef(false);
-    const [startDate, setStartDate] = useState<Date | null>(null);
-    const [endDate, setEndDate] = useState<Date | null>(null);
+    const effectiveFilterOption = revocableOnly ? revocableStatus : filterOption;
+    const effectiveCompanyFilterOption = revocableOnly ? revocableStatus : companyFilterOption;
+    const [startDate, setStartDate] = useState<Date | null>(lockedDateRange?.from ?? null);
+    const [endDate, setEndDate] = useState<Date | null>(lockedDateRange?.to ?? null);
+    const effectiveStartDate = lockedDateRange?.from ?? startDate;
+    const effectiveEndDate = lockedDateRange?.to ?? endDate;
     const router = useRouter();
     const { navigateTo } = useAppNavigation();
     const useStore = useAuthStore();
@@ -85,19 +104,21 @@ const AttendanceApprovalList = ({
     const isCompanyView = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData?.userType);
 
     const resolveSiteStatusFilter = () => {
+        if (revocableOnly) return undefined;
         if (isCompanyView && siteFilterOption !== "all") return siteFilterOption;
-        if (!isCompanyView && filterOption !== "all") return filterOption;
+        if (!isCompanyView && effectiveFilterOption !== "all") return effectiveFilterOption;
         return undefined;
     };
 
     const resolveCompanyStatusFilter = () => {
-        if (isCompanyView && filterOption !== "all") return filterOption;
-        if (!isCompanyView && companyFilterOption !== "all") return companyFilterOption;
+        if (revocableOnly) return revocableStatus;
+        if (isCompanyView && effectiveFilterOption !== "all") return effectiveFilterOption;
+        if (!isCompanyView && effectiveCompanyFilterOption !== "all") return effectiveCompanyFilterOption;
         return undefined;
     };
 
     useEffect(() => {
-        if (!adminData?.userType || urlFiltersApplied.current) return;
+        if (revocableOnly || !adminData?.userType || urlFiltersApplied.current) return;
         if (!statusFromUrl && !siteStatusFromUrl && !companyStatusFromUrl && !typeFromUrl) return;
 
         urlFiltersApplied.current = true;
@@ -123,6 +144,7 @@ const AttendanceApprovalList = ({
         siteStatusFromUrl,
         companyStatusFromUrl,
         typeFromUrl,
+        revocableOnly,
     ]);
 
     const handleSetStartDate = (date: Date | null) => {
@@ -142,15 +164,28 @@ const AttendanceApprovalList = ({
                 currentPage,
                 limit,
                 searchText,
-                filterOption,
+                effectiveFilterOption,
                 siteFilterOption,
-                companyFilterOption,
+                effectiveCompanyFilterOption,
                 typeFilterOption,
-                startDate,
-                endDate,
+                effectiveStartDate,
+                effectiveEndDate,
                 hasPenalty,
+                revocableOnly,
             ],
-            [currentPage, limit, searchText, filterOption, siteFilterOption, companyFilterOption, typeFilterOption, startDate, endDate, hasPenalty]
+            [
+                currentPage,
+                limit,
+                searchText,
+                effectiveFilterOption,
+                siteFilterOption,
+                effectiveCompanyFilterOption,
+                typeFilterOption,
+                effectiveStartDate,
+                effectiveEndDate,
+                hasPenalty,
+                revocableOnly,
+            ]
         ),
         async () => {
             const siteStatus = resolveSiteStatusFilter();
@@ -163,11 +198,11 @@ const AttendanceApprovalList = ({
                 companyStatus: !isCompanyView ? companyStatus : undefined,
                 type: typeFilterOption !== "all" ? typeFilterOption : undefined,
                 search: searchText.trim() || undefined,
-                fromDate: startDate
-                    ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
+                fromDate: effectiveStartDate
+                    ? formatDateInTimezone(effectiveStartDate, companyTimezone, "YYYY-MM-DD")
                     : undefined,
-                toDate: endDate
-                    ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD")
+                toDate: effectiveEndDate
+                    ? formatDateInTimezone(effectiveEndDate, companyTimezone, "YYYY-MM-DD")
                     : undefined,
                 hasPenalty,
             });
@@ -235,6 +270,43 @@ const AttendanceApprovalList = ({
         if (adminData?.userType === UserType.SITE_MANAGEMENT) return true;
         return canAddAttendanceApprovals(adminData?.userType, permissions);
     };
+
+    const canRevokePenalty =
+        adminData?.userType === UserType.COMPANY ||
+        (adminData?.userType === UserType.COMPANY_ROLE && permissions.includes("penalty_review"));
+
+    const canRevokeRow = (row: AttendanceApprovalPayload) => {
+        if (!canRevokePenalty || row.penaltyRevoked) return false;
+        const { companyStatus } = getApprovalActorStatus(row);
+        return (
+            companyStatus === AttendanceApprovalStatus.REJECTED &&
+            Number(row.rejectionActionType) === AttendanceRejectionActionType.PENALTY_DEDUCTION
+        );
+    };
+
+    const { mutateAsync: revokePenaltyMutation } = useMutation(
+        async (payload: {
+            approvalRequestId: string;
+            revokeReason?: string;
+            attendanceAction?: "approve" | "keep_previous";
+        }) => revokeAttendanceApprovalPenalty(payload),
+        {
+            onSuccess: (data) => {
+                if (data?.status === 2) {
+                    toast.error((data as any)?.error?.error || t("common.failed"));
+                    return;
+                }
+                toast.success(data?.message || t("penalty.revoke_success") || "Penalty revoked");
+                setRevokeData(null);
+                queryClient.invalidateQueries(["attendance-approval-list"]);
+                queryClient.invalidateQueries(["attendance-list"]);
+                refetch();
+            },
+            onError: (error: any) => {
+                toast.error(error?.message || t("common.failed"));
+            },
+        }
+    );
 
     const handleApprove = (data: AttendanceApprovalPayload) => {
         if (!checkGuardStatus(data)) return;
@@ -490,6 +562,23 @@ const AttendanceApprovalList = ({
                                 </Tooltip>
                             </>
                         )}
+
+                        {canRevokeRow(row.original) && (
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        size="icon-sm"
+                                        variant="lightDanger"
+                                        onClick={() => setRevokeData(row.original)}
+                                    >
+                                        <Undo2 size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("penalty.revoke") || "Revoke"}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        )}
                     </div>
                 </TooltipProvider>
             ),
@@ -518,18 +607,22 @@ const AttendanceApprovalList = ({
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
                 headerDatePicker={
-                    <DatePickerRange
-                        className="!px-0 w-full"
-                        noMaxDate={true}
-                        startDate={startDate}
-                        endDate={endDate}
-                        setStartDate={handleSetStartDate}
-                        setEndDate={handleSetEndDate}
-                        timezone={companyTimezone}
-                    />
+                    lockedDateRange ? undefined : (
+                        <DatePickerRange
+                            className="!px-0 w-full"
+                            noMaxDate={true}
+                            startDate={startDate}
+                            endDate={endDate}
+                            setStartDate={handleSetStartDate}
+                            setEndDate={handleSetEndDate}
+                            timezone={companyTimezone}
+                        />
+                    )
                 }
                 headerFilters={
-                    isCompanyView ? (
+                    revocableOnly ? (
+                        renderTypeFilterSelect()
+                    ) : isCompanyView ? (
                         <>
                             {renderTypeFilterSelect()}
                             {renderStatusFilterSelect(
@@ -580,6 +673,20 @@ const AttendanceApprovalList = ({
                     t={t}
                 />
             )}
+            <RevokePenaltyModal
+                open={Boolean(revokeData)}
+                close={() => setRevokeData(null)}
+                t={t}
+                isDayFinalAttendanceAction
+                onSubmit={async (payload) => {
+                    if (!revokeData?._id) return;
+                    await revokePenaltyMutation({
+                        approvalRequestId: revokeData._id,
+                        revokeReason: payload.revokeReason,
+                        attendanceAction: payload.attendanceAction,
+                    });
+                }}
+            />
         </>
         </TooltipProvider>
     );

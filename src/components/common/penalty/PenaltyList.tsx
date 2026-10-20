@@ -3,12 +3,13 @@
 import { Button } from "@/components/ui/button";
 import DatePickerRange from "@/components/ui/DatePicker";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { EyeIcon, Check, Download, X, NotebookTabs } from "lucide-react";
+import { EyeIcon, Check, Download, X, NotebookTabs, Undo2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "react-query";
-import { exportPenaltiesApi, getPenaltiesApi, reviewPenaltyApi } from "@/actions/penaltyAction";
+import { exportPenaltiesApi, getPenaltiesApi, reviewPenaltyApi, revokePenaltyApi } from "@/actions/penaltyAction";
 import RejectPenaltyModal from "@/modals/RejectPenaltyModal";
 import ApprovePenaltyModal from "@/modals/ApprovePenaltyModal";
+import RevokePenaltyModal from "@/modals/RevokePenaltyModal";
 import { toast } from "react-toastify";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
@@ -40,6 +41,10 @@ import moment from "moment";
 interface Props {
     t: (key: string, options?: any) => string;
     lng: string;
+    /** Payroll modal: only rows that still allow revoke */
+    revocableOnly?: boolean;
+    /** Payroll modal: lock list to selected payroll month */
+    lockedDateRange?: { from: Date; to: Date } | null;
 }
 
 const formatAmount = (amount: number | null | undefined): string => {
@@ -69,7 +74,7 @@ const resolveEntityId = (value: unknown): string => {
     return String(value);
 };
 
-const PenaltyList = ({ t, lng }: Props) => {
+const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null }: Props) => {
     const router = useRouter();
     const params = useParams() as { webUser: string };
     const { webUser } = params;
@@ -85,12 +90,14 @@ const PenaltyList = ({ t, lng }: Props) => {
     const { navigateTo } = useAppNavigation();
     const searchParams = useSearchParams();
     const statusFromQuery = String(searchParams?.get("status") || "").toUpperCase();
-    const initialStatusFilter =
-        statusFromQuery === "PENDING" ||
-        statusFromQuery === "APPROVED" ||
-        statusFromQuery === "REJECTED"
-            ? statusFromQuery
-            : "ALL";
+    const initialStatusFilter = revocableOnly
+        ? "APPROVED"
+        : statusFromQuery === "PENDING" ||
+            statusFromQuery === "APPROVED" ||
+            statusFromQuery === "REJECTED" ||
+            statusFromQuery === "REVOKED"
+          ? statusFromQuery
+          : "ALL";
 
     const canViewAttendance =
         userType === UserType.COMPANY ||
@@ -104,7 +111,14 @@ const PenaltyList = ({ t, lng }: Props) => {
     const [activeTab, setActiveTab] = useState("standard");
     const queryClient = useQueryClient();
 
-    // Pending-only counts for each tab (attendance/manual scoped to penalty-linked rows)
+    const lockedFromDate = lockedDateRange?.from
+        ? formatDateInTimezone(lockedDateRange.from, companyTimezone, "YYYY-MM-DD")
+        : undefined;
+    const lockedToDate = lockedDateRange?.to
+        ? formatDateInTimezone(lockedDateRange.to, companyTimezone, "YYYY-MM-DD")
+        : undefined;
+
+    // Tab badge counts: pending review, or revocable rows when opened from payroll
     const { data: tabPendingCounts } = useQuery(
         useMemo(
             () => [
@@ -112,28 +126,65 @@ const PenaltyList = ({ t, lng }: Props) => {
                 adminData?._id,
                 canViewAttendance,
                 showCompanyReviewPendingCounts,
+                revocableOnly,
+                lockedFromDate,
+                lockedToDate,
             ],
-            [adminData?._id, canViewAttendance, showCompanyReviewPendingCounts]
+            [
+                adminData?._id,
+                canViewAttendance,
+                showCompanyReviewPendingCounts,
+                revocableOnly,
+                lockedFromDate,
+                lockedToDate,
+            ]
         ),
         async () => {
-            const [penaltiesRes, attendanceRes, manualRes] = await Promise.all([
+            const penaltyStatus = revocableOnly ? "APPROVED" : "PENDING";
+            const [penaltiesRes, selfiePenaltiesRes, attendanceRes, manualRes] =
+                await Promise.all([
                 showCompanyReviewPendingCounts
-                    ? getPenaltiesApi({ page: 1, limit: 1, status: "PENDING" })
+                    ? getPenaltiesApi({
+                          page: 1,
+                          limit: 1,
+                          status: penaltyStatus,
+                          source: "standard",
+                          fromDate: lockedFromDate,
+                          toDate: lockedToDate,
+                      })
+                    : Promise.resolve(null),
+                showCompanyReviewPendingCounts
+                    ? getPenaltiesApi({
+                          page: 1,
+                          limit: 1,
+                          status: penaltyStatus,
+                          source: "selfie",
+                          fromDate: lockedFromDate,
+                          toDate: lockedToDate,
+                      })
                     : Promise.resolve(null),
                 canViewAttendance
                     ? attendanceApprovalList({
                           page: 1,
                           limit: 1,
-                          status: String(AttendanceApprovalStatus.PENDING),
+                          status: revocableOnly
+                              ? String(AttendanceApprovalStatus.REJECTED)
+                              : String(AttendanceApprovalStatus.PENDING),
                           hasPenalty: "true",
+                          fromDate: lockedFromDate,
+                          toDate: lockedToDate,
                       })
                     : Promise.resolve(null),
                 showCompanyReviewPendingCounts && canViewAttendance
                     ? manualEntryList({
                           page: 1,
                           limit: 1,
-                          status: ManualEntryRequestStatus.PENDING,
+                          status: revocableOnly
+                              ? ManualEntryRequestStatus.APPLIED
+                              : ManualEntryRequestStatus.PENDING,
                           hasPenalty: "true",
+                          fromDate: lockedFromDate,
+                          toDate: lockedToDate,
                       })
                     : Promise.resolve(null),
             ]);
@@ -143,6 +194,10 @@ const PenaltyList = ({ t, lng }: Props) => {
                     !penaltiesRes || penaltiesRes?.status === 2
                         ? 0
                         : Number(penaltiesRes?.meta?.total ?? 0),
+                selfie:
+                    !selfiePenaltiesRes || selfiePenaltiesRes?.status === 2
+                        ? 0
+                        : Number(selfiePenaltiesRes?.meta?.total ?? 0),
                 attendance:
                     !attendanceRes || attendanceRes?.status === 2
                         ? 0
@@ -160,6 +215,7 @@ const PenaltyList = ({ t, lng }: Props) => {
     );
 
     const pendingPenalties = Number(tabPendingCounts?.penalties ?? 0);
+    const pendingSelfiePenalties = Number(tabPendingCounts?.selfie ?? 0);
     const pendingAttendanceApprovals = Number(tabPendingCounts?.attendance ?? 0);
     const pendingManualEntries = Number(tabPendingCounts?.manual ?? 0);
 
@@ -170,10 +226,13 @@ const PenaltyList = ({ t, lng }: Props) => {
     const [limit, setLimit] = useState(10);
     const [searchText, setSearchText] = useState("");
     const [statusFilter, setStatusFilter] = useState(initialStatusFilter);
+    const effectiveStatusFilter = revocableOnly ? "APPROVED" : statusFilter;
     const [siteId, setSiteId] = useState("");
     const [siteSupervisorId, setSiteSupervisorId] = useState("");
-    const [startDate, setStartDate] = useState<Date | null>(null);
-    const [endDate, setEndDate] = useState<Date | null>(null);
+    const [startDate, setStartDate] = useState<Date | null>(lockedDateRange?.from ?? null);
+    const [endDate, setEndDate] = useState<Date | null>(lockedDateRange?.to ?? null);
+    const effectiveStartDate = lockedDateRange?.from ?? startDate;
+    const effectiveEndDate = lockedDateRange?.to ?? endDate;
     const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
     const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
@@ -181,6 +240,9 @@ const PenaltyList = ({ t, lng }: Props) => {
     const [rejectModalOpen, setRejectModalOpen] = useState(false);
     const [rejectPenaltyId, setRejectPenaltyId] = useState<string | null>(null);
     const [approveModalOpen, setApproveModalOpen] = useState(false);
+    const [revokeModalOpen, setRevokeModalOpen] = useState(false);
+    const [revokePenaltyId, setRevokePenaltyId] = useState<string | null>(null);
+    const [revokeIsDayFinal, setRevokeIsDayFinal] = useState(false);
     const [approvePenaltyId, setApprovePenaltyId] = useState<string | null>(null);
     const [approveAmount, setApproveAmount] = useState<number | null>(null);
     const [approveComment, setApproveComment] = useState<string | null>(null);
@@ -236,41 +298,62 @@ const PenaltyList = ({ t, lng }: Props) => {
     );
     
     // Tab 1 Query
+    const penaltyListSource: "standard" | "selfie" =
+        activeTab === "selfie" ? "selfie" : "standard";
+
     const { data: listData, isFetching, refetch } = useQuery(
         useMemo(
             () => [
                 "penaltiesList",
+                penaltyListSource,
                 currentPage,
                 limit,
                 searchText,
-                statusFilter,
+                effectiveStatusFilter,
                 siteId,
                 siteSupervisorId,
-                startDate,
-                endDate,
+                effectiveStartDate,
+                effectiveEndDate,
+                revocableOnly,
             ],
-            [currentPage, limit, searchText, statusFilter, siteId, siteSupervisorId, startDate, endDate]
+            [
+                penaltyListSource,
+                currentPage,
+                limit,
+                searchText,
+                effectiveStatusFilter,
+                siteId,
+                siteSupervisorId,
+                effectiveStartDate,
+                effectiveEndDate,
+                revocableOnly,
+            ]
         ),
         async () => {
-            const formattedFromDate = startDate
-                ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
+            const formattedFromDate = effectiveStartDate
+                ? formatDateInTimezone(effectiveStartDate, companyTimezone, "YYYY-MM-DD")
                 : undefined;
-            const formattedToDate = endDate
-                ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD")
+            const formattedToDate = effectiveEndDate
+                ? formatDateInTimezone(effectiveEndDate, companyTimezone, "YYYY-MM-DD")
                 : undefined;
 
             return await getPenaltiesApi({
                 page: currentPage,
                 limit: limit,
                 search: searchText.trim() || undefined,
-                status: statusFilter === "ALL" ? undefined : statusFilter,
+                status: effectiveStatusFilter === "ALL" ? undefined : effectiveStatusFilter,
                 siteId: siteId || undefined,
                 siteSupervisorId: siteSupervisorId || undefined,
                 fromDate: formattedFromDate,
                 toDate: formattedToDate,
+                source: penaltyListSource,
             });
         },
-        { keepPreviousData: true, refetchOnWindowFocus: false }
+        {
+            keepPreviousData: true,
+            refetchOnWindowFocus: false,
+            enabled: activeTab === "standard" || activeTab === "selfie",
+        }
     );
 
 
@@ -346,6 +429,52 @@ const PenaltyList = ({ t, lng }: Props) => {
         await rejectPenalty({ id: rejectPenaltyId, rejectReason: reason });
     };
 
+    const { mutateAsync: revokePenalty } = useMutation(
+        async (payload: {
+            id: string;
+            revokeReason?: string;
+            attendanceAction?: "approve" | "keep_previous";
+        }) => {
+            return await revokePenaltyApi(payload.id, {
+                revokeReason: payload.revokeReason,
+                attendanceAction: payload.attendanceAction,
+            });
+        },
+        {
+            onSuccess: (data) => {
+                if (data?.status === 2) {
+                    toast.error(data?.error?.error || t("common.failed"));
+                    return;
+                }
+                toast.success(data?.message || t("penalty.revoke_success") || "Penalty revoked");
+                queryClient.invalidateQueries(["penaltiesList"]);
+                queryClient.invalidateQueries(["attendance-list"]);
+                queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+                queryClient.invalidateQueries(["penalty-tabs-pending-counts"]);
+                setRevokeModalOpen(false);
+                setRevokePenaltyId(null);
+                setRevokeIsDayFinal(false);
+            },
+            onError: (error: any) => {
+                toast.error(error?.message || t("common.failed"));
+            },
+        }
+    );
+
+    const handleOpenRevokeModal = (id: string, isDayFinalAttendanceAction?: boolean) => {
+        setRevokePenaltyId(id);
+        setRevokeIsDayFinal(Boolean(isDayFinalAttendanceAction));
+        setRevokeModalOpen(true);
+    };
+
+    const handleRevokeSubmit = async (payload: {
+        revokeReason?: string;
+        attendanceAction?: "approve" | "keep_previous";
+    }) => {
+        if (!revokePenaltyId) return;
+        await revokePenalty({ id: revokePenaltyId, ...payload });
+    };
+
     const handleOpenApproveModal = (
         id: string,
         companyPenaltyAmount: number | null,
@@ -375,15 +504,16 @@ const PenaltyList = ({ t, lng }: Props) => {
             const response = await exportPenaltiesApi(
                 {
                     search: searchText.trim() || undefined,
-                    status: statusFilter === "ALL" ? undefined : statusFilter,
+                    status: effectiveStatusFilter === "ALL" ? undefined : effectiveStatusFilter,
                     siteId: siteId || undefined,
                     siteSupervisorId: siteSupervisorId || undefined,
-                    fromDate: startDate
-                        ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
+                    fromDate: effectiveStartDate
+                        ? formatDateInTimezone(effectiveStartDate, companyTimezone, "YYYY-MM-DD")
                         : undefined,
-                    toDate: endDate
-                        ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD")
+                    toDate: effectiveEndDate
+                        ? formatDateInTimezone(effectiveEndDate, companyTimezone, "YYYY-MM-DD")
                         : undefined,
+                    source: penaltyListSource,
                 },
                 exportType
             );
@@ -440,6 +570,13 @@ const PenaltyList = ({ t, lng }: Props) => {
                 badge = <Badge variant="lightDanger">{t("penalty.rejected") || "Rejected"}</Badge>;
                 if (actionByName) {
                     tooltipText = t("leave.rejected_by_company", { name: actionByName });
+                }
+                break;
+            case PenaltyStatus.REVOKED:
+            case "REVOKED":
+                badge = <Badge variant="lightWarning">{t("penalty.revoked") || "Revoked"}</Badge>;
+                if (actionByName) {
+                    tooltipText = t("penalty.revoked_by", { name: actionByName }) || `Revoked by ${actionByName}`;
                 }
                 break;
             case PenaltyStatus.PENDING:
@@ -569,8 +706,10 @@ const PenaltyList = ({ t, lng }: Props) => {
                 header: t("general_module.action") || "Action",
                 cell: ({ row }) => {
                     const isPending = row.original.status === PenaltyStatus.PENDING || row.original.status === "PENDING";
+                    const isApproved = row.original.status === PenaltyStatus.APPROVED || row.original.status === "APPROVED";
                     const canView = userType !== UserType.COMPANY_ROLE || permissions.includes("penalty_view");
                     const canReview = userType === UserType.COMPANY || (userType === UserType.COMPANY_ROLE && permissions.includes("penalty_review"));
+                    const canRevoke = canReview;
 
                     return (
                         <TooltipProvider>
@@ -633,6 +772,28 @@ const PenaltyList = ({ t, lng }: Props) => {
                                         </Tooltip>
                                     </>
                                 )}
+
+                                {canRevoke && isApproved && (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button
+                                                size="icon-sm"
+                                                variant="lightDanger"
+                                                onClick={() =>
+                                                    handleOpenRevokeModal(
+                                                        row.original._id,
+                                                        row.original.isDayFinalAttendanceAction
+                                                    )
+                                                }
+                                            >
+                                                <Undo2 size={18} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("penalty.revoke") || "Revoke"}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )}
                             </div>
                         </TooltipProvider>
                     );
@@ -649,17 +810,28 @@ const PenaltyList = ({ t, lng }: Props) => {
 
     return (
         <div className="space-y-6">
-            <Tabs value={activeTab} onValueChange={(val) => { setActiveTab(val); }} className="space-y-6">
+            <Tabs
+                value={activeTab}
+                onValueChange={(val) => {
+                    setActiveTab(val);
+                    setCurrentPage(1);
+                }}
+                className="space-y-6"
+            >
                 <TabsList
                     className={`grid w-full ${
                         canViewAttendance
-                            ? "grid-cols-2 sm:grid-cols-4 max-w-[880px]"
-                            : "grid-cols-2 max-w-[420px]"
+                            ? "grid-cols-2 sm:grid-cols-5 max-w-[1100px]"
+                            : "grid-cols-3 max-w-[620px]"
                     }`}
                 >
                     <TabsTrigger value="standard" className="gap-0">
                         {t("penalty.penalties") || "Penalties"}
                         <TabPendingBadge count={pendingPenalties} />
+                    </TabsTrigger>
+                    <TabsTrigger value="selfie" className="gap-0">
+                        {t("penalty.selfie_penalties") || "Selfie"}
+                        <TabPendingBadge count={pendingSelfiePenalties} />
                     </TabsTrigger>
                     <TabsTrigger value="task" className="gap-0">
                         {t("penalty.task_penalties") || "Task Penalties"}
@@ -678,7 +850,8 @@ const PenaltyList = ({ t, lng }: Props) => {
                     )}
                 </TabsList>
 
-                <TabsContent value="standard" className="mt-0">
+                {(activeTab === "standard" || activeTab === "selfie") && (
+                    <div className="mt-0">
                     <DataTable
                         columns={columns}
                         data={listData?.data || []}
@@ -723,8 +896,11 @@ const PenaltyList = ({ t, lng }: Props) => {
                                         </Button>
                                     </>
                                 )}
-                                {(userType === UserType.COMPANY ||
-                                    (userType === UserType.COMPANY_ROLE && permissions.includes("penalty_add"))) && (
+                                {!revocableOnly &&
+                                    activeTab === "standard" &&
+                                    (userType === UserType.COMPANY ||
+                                        (userType === UserType.COMPANY_ROLE &&
+                                            permissions.includes("penalty_add"))) && (
                                     <Button
                                         onClick={() => setIsIssueModalOpen(true)}
                                         className="flex items-center gap-1.5"
@@ -736,15 +912,17 @@ const PenaltyList = ({ t, lng }: Props) => {
                             </div>
                         }
                         headerDatePicker={
-                            <DatePickerRange
-                                className="!px-0 w-full"
-                                noMaxDate
-                                startDate={startDate}
-                                endDate={endDate}
-                                setStartDate={(d) => { setStartDate(d); setCurrentPage(1); }}
-                                setEndDate={(d) => { setEndDate(d); setCurrentPage(1); }}
-                                timezone={companyTimezone}
-                            />
+                            lockedDateRange ? undefined : (
+                                <DatePickerRange
+                                    className="!px-0 w-full"
+                                    noMaxDate
+                                    startDate={startDate}
+                                    endDate={endDate}
+                                    setStartDate={(d) => { setStartDate(d); setCurrentPage(1); }}
+                                    setEndDate={(d) => { setEndDate(d); setCurrentPage(1); }}
+                                    timezone={companyTimezone}
+                                />
+                            )
                         }
                         headerFilters={
                             <>
@@ -841,40 +1019,61 @@ const PenaltyList = ({ t, lng }: Props) => {
                                         </Select>
                                     </>
                                 )}
-                                <Select
-                                    value={statusFilter === "ALL" ? "" : statusFilter}
-                                    onValueChange={(val) => {
-                                        setStatusFilter(!val || val === "ALL" || val === " " ? "ALL" : val);
-                                        setCurrentPage(1);
-                                    }}
-                                >
-                                    <SelectTrigger className="w-[180px] h-9 shrink-0">
-                                        <SelectValue placeholder={t("common.select_status") || "Select Status"} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="ALL">{t("common.all") || "All"}</SelectItem>
-                                        <SelectItem value="PENDING">{t("penalty.pending") || "Pending"}</SelectItem>
-                                        <SelectItem value="APPROVED">{t("penalty.approved") || "Approved"}</SelectItem>
-                                        <SelectItem value="REJECTED">{t("penalty.rejected") || "Rejected"}</SelectItem>
-                                    </SelectContent>
-                                </Select>
+                                {!revocableOnly && (
+                                    <Select
+                                        value={statusFilter === "ALL" ? "" : statusFilter}
+                                        onValueChange={(val) => {
+                                            setStatusFilter(!val || val === "ALL" || val === " " ? "ALL" : val);
+                                            setCurrentPage(1);
+                                        }}
+                                    >
+                                        <SelectTrigger className="w-[180px] h-9 shrink-0">
+                                            <SelectValue placeholder={t("common.select_status") || "Select Status"} />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="ALL">{t("common.all") || "All"}</SelectItem>
+                                            <SelectItem value="PENDING">{t("penalty.pending") || "Pending"}</SelectItem>
+                                            <SelectItem value="APPROVED">{t("penalty.approved") || "Approved"}</SelectItem>
+                                            <SelectItem value="REJECTED">{t("penalty.rejected") || "Rejected"}</SelectItem>
+                                            <SelectItem value="REVOKED">{t("penalty.revoked") || "Revoked"}</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                )}
                             </>
                         }
                     />
-                </TabsContent>
+                    </div>
+                )}
 
                 <TabsContent value="task" className="mt-0">
-                    <TaskPenaltyList t={t} lng={lng} />
+                    <TaskPenaltyList
+                        t={t}
+                        lng={lng}
+                        revocableOnly={revocableOnly}
+                        lockedDateRange={lockedDateRange}
+                    />
                 </TabsContent>
 
                 {canViewAttendance && (
                     <>
                         <TabsContent value="attendance" className="mt-0">
-                            <AttendanceApprovalList t={t} lng={lng} hasPenalty="true" />
+                            <AttendanceApprovalList
+                                t={t}
+                                lng={lng}
+                                hasPenalty="true"
+                                revocableOnly={revocableOnly}
+                                lockedDateRange={lockedDateRange}
+                            />
                         </TabsContent>
 
                         <TabsContent value="manual" className="mt-0">
-                            <ManualEntryList t={t} lng={lng} hasPenalty="true" />
+                            <ManualEntryList
+                                t={t}
+                                lng={lng}
+                                hasPenalty="true"
+                                revocableOnly={revocableOnly}
+                                lockedDateRange={lockedDateRange}
+                            />
                         </TabsContent>
                     </>
                 )}
@@ -919,6 +1118,17 @@ const PenaltyList = ({ t, lng }: Props) => {
                 }}
                 onSubmit={handleRejectSubmit}
                 t={t}
+            />
+            <RevokePenaltyModal
+                open={revokeModalOpen}
+                close={() => {
+                    setRevokeModalOpen(false);
+                    setRevokePenaltyId(null);
+                    setRevokeIsDayFinal(false);
+                }}
+                onSubmit={handleRevokeSubmit}
+                t={t}
+                isDayFinalAttendanceAction={revokeIsDayFinal}
             />
         </div>
     );

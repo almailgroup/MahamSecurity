@@ -1922,10 +1922,18 @@ export const attendanceApprovalRejectValidationSchema = (t: any) => {
             .refine((val) => [1, 2, 3].includes(val), {
                message: t("attendance.approval_rejection_action_invalid"),
             }),
+         penaltyOptionId: z.string().optional(),
          penaltyAmount: z.string().optional(),
       })
       .superRefine((data, ctx) => {
          if (data.rejectionActionType === 3) {
+            if (!(data.penaltyOptionId ?? "").trim()) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: t("penalty.penalty_option_required") || "Penalty option is required.",
+                  path: ["penaltyOptionId"],
+               });
+            }
             const amount = (data.penaltyAmount ?? "").trim();
             if (!amount) {
                ctx.addIssue({

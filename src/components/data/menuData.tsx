@@ -71,6 +71,7 @@ export function useMenuList(pathname: string): Group[] {
     UserType.COMPANY,
     UserType.COMPANY_ROLE,
     UserType.SITE_MANAGEMENT,
+    UserType.SITE_SUPERVISOR,
     UserType.ADMIN,
     UserType.SUB_ADMIN,
   ].includes(Number(adminData?.userType));
@@ -134,10 +135,12 @@ export function useMenuList(pathname: string): Group[] {
   const pendingManualEntries = canActOnManualEntries
     ? Number(pendingSummary?.pendingManualEntries ?? 0)
     : 0;
-  const pendingMissedSelfieActions = Number(pendingSummary?.pendingMissedSelfieActions ?? 0);
   const pendingLeaveRequests = Number(pendingSummary?.pendingLeaveRequests ?? 0);
-  // Site management: Employee Requests are view-only — hide actionable pending badges
+  // Site management: Employee Requests / missed selfie are view-only — hide actionable badges
   const isSiteManagementUser = adminData?.userType === UserType.SITE_MANAGEMENT;
+  const pendingMissedSelfieActions = isSiteManagementUser
+    ? 0
+    : Number(pendingSummary?.pendingMissedSelfieActions ?? 0);
   const pendingProfileRequests = isSiteManagementUser
     ? 0
     : Number(pendingSummary?.pendingProfileRequests ?? 0);
@@ -403,8 +406,11 @@ export function useMenuList(pathname: string): Group[] {
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("asset_category_list"));
   const cmpMissedSelfieList =
-    [UserType.COMPANY /*, UserType.SITE_MANAGEMENT */].includes(adminData.userType) || // TODO: Uncomment SITES when site side is enabled
-    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("missed_selfie_list"));
+    [UserType.COMPANY, UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR].includes(
+      adminData.userType
+    ) ||
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
+      permissions.includes("missed_selfie_list"));
   const cmpPeerVerificationList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
@@ -1914,19 +1920,19 @@ export function useMenuList(pathname: string): Group[] {
             },
           ],
         },
-        // TODO: Uncomment when site side selfie reminder is enabled
-        // {
-        //   groupLabel: "",
-        //   menus: [
-        //     {
-        //       href: `${webUser}/selfie-reminders/missed`,
-        //       label: t("selfie_reminder.missed_selfie_actions"),
-        //       active: pathname.includes("selfie-reminders"),
-        //       icon: <Camera className="size-5" />,
-        //       submenus: [],
-        //     },
-        //   ],
-        // },
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/selfie-reminders/missed`,
+              label: t("selfie_reminder.missed_selfie_actions"),
+              active: pathname.includes("selfie-reminders"),
+              icon: <Camera className="size-5" />,
+              badgeCount: pendingMissedSelfieActions,
+              submenus: [],
+            },
+          ],
+        },
         {
           groupLabel: "",
           menus: [

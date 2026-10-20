@@ -1,6 +1,7 @@
 "use client";
 
 import type { ManualEntryHistoryGroup, ManualEntryShiftContextPayload } from "@/actions/manualEntryAction";
+import AttendanceApprovalExistingActionsSection from "@/components/common/attendance-approval/AttendanceApprovalExistingActionsSection";
 import ManualEntryShiftHistoryAccordion from "@/components/common/manual-entry/ManualEntryShiftHistoryAccordion";
 import ManualEntryShiftRequestsPanel from "@/components/common/manual-entry/ManualEntryShiftRequestsPanel";
 import {
@@ -19,11 +20,12 @@ type Props = {
     currentRequestId?: string;
     companyTimezone: string;
     guardNameFallback?: string;
-    t: (key: string) => string;
+    t: (key: string, options?: Record<string, unknown>) => string;
     panelVariant?: "default" | "highlight";
     helpTextKey?: string;
     compactHistory?: boolean;
     showActionHistory?: boolean;
+    showAttendanceSelfieActions?: boolean;
     collapseRequestsPanel?: boolean;
     requestsPanelDefaultOpen?: boolean;
     collapseHistoryPanel?: boolean;
@@ -41,6 +43,7 @@ export default function ManualEntryShiftDetailSections({
     helpTextKey,
     compactHistory = false,
     showActionHistory = true,
+    showAttendanceSelfieActions = true,
     collapseRequestsPanel = false,
     requestsPanelDefaultOpen = true,
     collapseHistoryPanel = false,
@@ -74,6 +77,18 @@ export default function ManualEntryShiftDetailSections({
 
     return (
         <div className="space-y-4">
+            {showAttendanceSelfieActions ? (
+                <AttendanceApprovalExistingActionsSection
+                    isLoading={false}
+                    shiftContext={shiftContext?.attendanceShiftContext ?? null}
+                    companyTimezone={companyTimezone}
+                    guardNameFallback={guardNameFallback}
+                    t={t}
+                    variant={panelVariant === "highlight" ? "highlight" : "default"}
+                    collapsible={collapseRequestsPanel}
+                    defaultOpen={false}
+                />
+            ) : null}
             {shiftContext && (
                 <ManualEntryShiftRequestsPanel
                     shiftContext={shiftContext}

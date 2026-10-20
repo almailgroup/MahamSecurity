@@ -384,6 +384,14 @@ export function resolveNotificationDescription(
             return translateNotification("notification.selfieReminder", { sender: senderName }, lng);
         }
 
+        case NotificationType.SELFIE_REMINDER_WARNING: {
+            return translateNotification(
+                "notification.selfieReminderWarning",
+                { sender: senderName },
+                lng
+            );
+        }
+
         case NotificationType.COMPLAIN_REPLY: {
             return translateNotification(
                 "notification.complainReply",
@@ -660,6 +668,25 @@ export function resolveNotificationDescription(
                 : "";
             return translateNotification(
                 "notification.penaltyRejected",
+                { guard: penaltyGuardName, sender: senderName, reasonSuffix },
+                lng
+            );
+        }
+
+        case NotificationType.PENALTY_REVOKED: {
+            const penaltyGuardName =
+                (notification?.guardDetails as { name?: string } | undefined)?.name ||
+                (notification?.guard as { name?: string } | undefined)?.name ||
+                senderName;
+            const revokeReason =
+                (notification?.penalty as { revokeReason?: string } | undefined)?.revokeReason?.trim() ||
+                (notification?.rejectReason as string | undefined)?.trim() ||
+                "";
+            const reasonSuffix = revokeReason
+                ? translateNotification("notification.penaltyRevokedReasonSuffix", { reason: revokeReason }, lng)
+                : "";
+            return translateNotification(
+                "notification.penaltyRevoked",
                 { guard: penaltyGuardName, sender: senderName, reasonSuffix },
                 lng
             );

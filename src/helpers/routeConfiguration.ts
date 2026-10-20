@@ -640,7 +640,12 @@ export const routeArray = [
    {
       routeName: "/selfie-reminders/missed",
       permissionName: [{ company: ["missed_selfie_list"] }],
-      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT],
+      userType: [
+         UserType.COMPANY,
+         UserType.COMPANY_ROLE,
+         UserType.SITE_MANAGEMENT,
+         UserType.SITE_SUPERVISOR,
+      ],
    },
    {
       routeName: "/peer-verifications",

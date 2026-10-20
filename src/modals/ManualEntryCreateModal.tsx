@@ -17,6 +17,7 @@ import {
     type ManualEntryShiftContextPayload,
 } from "@/actions/manualEntryAction";
 import { ManualEntryActionType, UserType } from "@/actions/clientCommon";
+import AttendanceApprovalExistingActionsSection from "@/components/common/attendance-approval/AttendanceApprovalExistingActionsSection";
 import ManualEntryShiftRequestsPanel from "@/components/common/manual-entry/ManualEntryShiftRequestsPanel";
 import { PenaltyAmountInput } from "@/components/common/penalty/PenaltyAmountInput";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -40,7 +41,7 @@ interface Props {
     close: () => void;
     editData: AttendanceData | null;
     companyTimezone?: string;
-    t: (key: string) => string;
+    t: (key: string, options?: Record<string, unknown>) => string;
     lng: string;
 }
 
@@ -324,11 +325,21 @@ const ManualEntryCreateModal: FC<Props> = ({ open, close, editData, companyTimez
                         <p className="text-sm text-red-500">{errors.form}</p>
                     )}
 
-                    {isShiftContextLoading && (
-                        <div className="flex items-center justify-center py-2">
-                            <Loader className="size-4 animate-spin text-muted-foreground" />
-                        </div>
-                    )}
+                    <AttendanceApprovalExistingActionsSection
+                        key={
+                            shiftContextQueryKey
+                                ? shiftContextQueryKey.join(":")
+                                : "manual-entry-attendance-selfie"
+                        }
+                        isLoading={isShiftContextLoading}
+                        shiftContext={shiftContext?.attendanceShiftContext ?? null}
+                        companyTimezone={companyTimezone || resolvedTimezone}
+                        guardNameFallback={editData?.guard?.name}
+                        t={t}
+                        variant="highlight"
+                        collapsible
+                        defaultOpen={false}
+                    />
 
                     {!isShiftContextLoading && hasSameDayRequests && shiftContext && (
                         <ManualEntryShiftRequestsPanel

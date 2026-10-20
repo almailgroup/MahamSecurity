@@ -301,7 +301,7 @@ const GuardList = ({
     };
 
     const { mutateAsync: sendSelfieReminder } = useMutation(
-        async (guardId: string) => sendSelfieReminderApi(guardId),
+        async (guardId: string) => sendSelfieReminderApi({ guardId }),
         {
             onSuccess: (response) => {
                 if (response?.status == 2) {

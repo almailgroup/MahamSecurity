@@ -3,16 +3,15 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import moment from "moment-timezone";
-import { Download } from "lucide-react";
+import { Camera, Check, Download, EyeIcon, History, Image as ImageIcon, X } from "lucide-react";
 import { toast } from "react-toastify";
 import {
   exportMissedSelfieRemindersApi,
   getMissedSelfieRemindersApi,
 } from "@/actions/selfieReminderAction";
 import { sitesList } from "@/actions/siteAction";
-import { ExportFormat, UserType } from "@/actions/clientCommon";
+import { AttendanceApprovalStatus, ExportFormat, UserType } from "@/actions/clientCommon";
 import { handleApiError } from "@/lib/validation";
-import Loading from "@/components/common/loader";
 import { DataTable } from "@/components/common/tables/DataTable";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
@@ -25,7 +24,16 @@ import {
   resolveEntityId,
 } from "@/components/common/EntityDetailLink";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import {
+  canUserActOnSelfieReminder,
+  getSelfieReminderActorStatus,
+} from "@/helpers/selfieReminderApprovalStatusHelper";
+import {
+  getActorStatusLabel,
+  getActorStatusVariant,
+} from "@/helpers/attendanceApprovalStatusHelper";
 import { SearchInput } from "@/components/ui/search-input";
 import {
   Select,
@@ -35,17 +43,77 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { formatLocalizedShiftLabel } from "@/helpers/shiftNameHelper";
+import SelfiePreviewModal from "@/components/common/attendance/SelfiePreviewModal";
+import SendSelfieReminderModal from "./SendSelfieReminderModal";
+import ReviewSelfieReminderModal from "./ReviewSelfieReminderModal";
+import {
+  SelfieReminderReviewAction,
+  SelfieReminderReviewDecision,
+} from "@/helpers/selfieReminderTypes";
+
+const BASE_IMAGE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL || "";
+
+const resolveSelfieImageUrl = (url?: string | null) => {
+  if (!url) return "";
+  const trimmed = String(url).trim();
+  if (!trimmed) return "";
+  if (/^(https?:\/\/|data:|blob:)/i.test(trimmed)) return trimmed;
+  if (!BASE_IMAGE_URL) return trimmed;
+  return `${BASE_IMAGE_URL.replace(/\/$/, "")}/${trimmed.replace(/^\//, "")}`;
+};
 
 type MissedSelfieRow = {
   _id: string;
   sentAt?: string;
   deadlineAt?: string;
+  warningAt?: string;
+  graceDeadlineAt?: string;
+  reviewedAt?: string;
+  guardReason?: string | null;
+  selfieImageUrl?: string | null;
+  reviewDecision?: number | null;
+  reviewAction?: number | null;
+  reviewNotes?: string | null;
+  siteReviewDecision?: number | null;
+  siteReviewAction?: number | null;
+  siteReviewNotes?: string | null;
+  siteStatus?: number | null;
+  companyStatus?: number | null;
+  siteReviewedBy?: string | null;
+  companyReviewedBy?: string | null;
+  requestedByUserType?: number | null;
+  penaltyId?: string | null;
+  penalty?: {
+    sitePenaltyAmount?: number | null;
+    companyPenaltyAmount?: number | null;
+  } | null;
+  status?: number;
+  actionStatus?: number;
+  source?: number;
+  requestedBy?: string | null;
   guard?: { name?: string };
   site?: { name?: string };
+  requestedByUser?: { name?: string; userType?: number } | null;
   shift?: { shiftName?: string; startTime?: string; endTime?: string };
 };
+
+const SELFIE_REMINDER_SOURCE_SCHEDULED = 1;
+
+type ListTab = "sent" | "review" | "missed" | "resolved";
+
+const STATUS_SENT = 2;
+const STATUS_WARNING = 5;
+const STATUS_REASON = 6;
+const STATUS_MISSED = 4;
+const STATUS_RESOLVED = 7;
 
 const MissedSelfieList = ({
   t,
@@ -56,6 +124,7 @@ const MissedSelfieList = ({
 }) => {
   const useStore = useAuthStore();
   const { adminData } = useStore();
+  const { permissions = [] } = permissionProvider();
   const userType = Number(adminData?.userType);
   const params = useParams() as { webUser?: string };
   const webUser = params?.webUser || "";
@@ -68,11 +137,38 @@ const MissedSelfieList = ({
   const [siteFilter, setSiteFilter] = useState("");
   const [startDate, setStartDate] = useState<Date | null>(null);
   const [endDate, setEndDate] = useState<Date | null>(null);
+  /** Default to Needs review — matches sidebar badge (pending actions). */
+  const [listTab, setListTab] = useState<ListTab>("review");
+  const [sendOpen, setSendOpen] = useState(false);
+  const [reviewRow, setReviewRow] = useState<MissedSelfieRow | null>(null);
+  const [reviewMode, setReviewMode] = useState<"accept" | "reject" | "apply" | "history">(
+    "apply"
+  );
+  const [previewSelfieUrl, setPreviewSelfieUrl] = useState("");
+  const [previewSelfieAlt, setPreviewSelfieAlt] = useState("");
   const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const tz = adminData?.attendanceTimezone || moment.tz.guess();
 
   const showSiteFilter = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType);
+  /** Site management: view list/details only — no send / approve / reject. */
+  const canTakeSelfieActions = [
+    UserType.COMPANY,
+    UserType.COMPANY_ROLE,
+    UserType.SITE_SUPERVISOR,
+  ].includes(userType);
+  const canSend =
+    userType === UserType.COMPANY ||
+    userType === UserType.SITE_SUPERVISOR ||
+    (userType === UserType.COMPANY_ROLE &&
+      permissions.includes("missed_selfie_send"));
+  const currentUserId = String(adminData?._id || (adminData as { id?: string } | null)?.id || "");
+
+  /** Company final; supervisor advisory only when they sent the reminder. */
+  const canActOnReminder = (row: MissedSelfieRow) => {
+    if (!canTakeSelfieActions) return false;
+    return canUserActOnSelfieReminder(row, userType, currentUserId);
+  };
 
   const formattedFromDate = startDate
     ? formatDateInTimezone(startDate, tz, "YYYY-MM-DD")
@@ -84,9 +180,14 @@ const MissedSelfieList = ({
   const { data: siteOptions = [], isLoading: isSiteOptionsLoading } = useQuery(
     useMemo(() => ["sitesForMissedSelfieFilter", userType], [userType]),
     async () => {
-      const response = await sitesList({ page: 1, limit: 500 });
+      const response = await sitesList({
+        page: 1,
+        limit: 500,
+        // Filter dropdown only — do not require site_list for missed-selfie access
+        isPermission: true,
+      });
       if (response?.status === 2) {
-        handleApiError(response);
+        // Avoid redirecting to permission_denied for optional filter data
         return [];
       }
       return (response.data as { _id: string; name: string }[]) ?? [];
@@ -98,10 +199,16 @@ const MissedSelfieList = ({
     }
   );
 
-  const { data = [], isLoading, isFetching } = useQuery(
+  const {
+    data = [],
+    isLoading,
+    isFetching,
+    refetch,
+  } = useQuery(
     useMemo(
       () => [
         "missedSelfieReminders",
+        listTab,
         currentPage,
         limit,
         searchText,
@@ -109,7 +216,7 @@ const MissedSelfieList = ({
         startDate,
         endDate,
       ],
-      [currentPage, limit, searchText, siteFilter, startDate, endDate]
+      [listTab, currentPage, limit, searchText, siteFilter, startDate, endDate]
     ),
     async () => {
       const response = await getMissedSelfieRemindersApi({
@@ -119,6 +226,7 @@ const MissedSelfieList = ({
         siteId: siteFilter.trim() || undefined,
         fromDate: formattedFromDate,
         toDate: formattedToDate,
+        listType: listTab,
       });
       if (response?.status === 2) {
         handleApiError(response);
@@ -155,6 +263,7 @@ const MissedSelfieList = ({
           siteId: siteFilter.trim() || undefined,
           fromDate: formattedFromDate,
           toDate: formattedToDate,
+          listType: listTab,
         },
         exportType
       );
@@ -191,6 +300,38 @@ const MissedSelfieList = ({
     } finally {
       isExcel ? setIsDownloadingExcel(false) : setIsDownloadingPdf(false);
     }
+  };
+
+  const statusLabel = (status?: number) => {
+    if (status === STATUS_SENT) return t("selfie_reminder.status_sent");
+    if (status === STATUS_WARNING) return t("selfie_reminder.status_warning");
+    if (status === STATUS_REASON) return t("selfie_reminder.status_reason_review");
+    if (status === STATUS_RESOLVED) return t("selfie_reminder.status_resolved");
+    if (status === STATUS_MISSED) return t("selfie_reminder.status_missed");
+    return t("selfie_reminder.missed_selfie_status_pending");
+  };
+
+  const decisionLabel = (decision?: number | null) => {
+    if (decision === SelfieReminderReviewDecision.ACCEPTED) {
+      return t("selfie_reminder.approve");
+    }
+    if (decision === SelfieReminderReviewDecision.REJECTED) {
+      return t("selfie_reminder.reject");
+    }
+    return "-";
+  };
+
+  const reviewActionLabel = (action?: number | null) => {
+    if (action === SelfieReminderReviewAction.ABSENT) {
+      return t("selfie_reminder.action_absent");
+    }
+    if (action === SelfieReminderReviewAction.HALF_DAY) {
+      return t("selfie_reminder.action_half_day");
+    }
+    if (action === SelfieReminderReviewAction.PENALTY) {
+      return t("selfie_reminder.action_penalty");
+    }
+    return "-";
   };
 
   const columns: ColumnDef<MissedSelfieRow>[] = useMemo(
@@ -231,6 +372,22 @@ const MissedSelfieList = ({
         ),
       },
       {
+        id: "sentBy",
+        header: t("selfie_reminder.sent_by"),
+        cell: ({ row }) => {
+          const senderName = row.original.requestedByUser?.name?.trim();
+          if (senderName) return <span className="text-sm">{senderName}</span>;
+          if (Number(row.original.source) === SELFIE_REMINDER_SOURCE_SCHEDULED) {
+            return (
+              <span className="text-sm text-muted-foreground">
+                {t("selfie_reminder.sent_by_system")}
+              </span>
+            );
+          }
+          return "-";
+        },
+      },
+      {
         id: "shift",
         header: t("selfie_reminder.missed_selfie_shift"),
         cell: ({ row }) => {
@@ -250,132 +407,458 @@ const MissedSelfieList = ({
             : "-",
       },
       {
-        accessorKey: "deadlineAt",
+        id: "deadlineAt",
         header: t("selfie_reminder.missed_selfie_deadline"),
-        cell: ({ row }) =>
-          row.original.deadlineAt
-            ? formatDateInTimezone(row.original.deadlineAt, tz, "MMM DD, YYYY HH:mm")
-            : "-",
+        cell: ({ row }) => {
+          // After warning, show grace end (2nd window); otherwise first deadline.
+          const endAt =
+            row.original.graceDeadlineAt || row.original.deadlineAt;
+          return endAt
+            ? formatDateInTimezone(endAt, tz, "MMM DD, YYYY HH:mm")
+            : "-";
+        },
       },
+      ...(listTab === "review"
+        ? [
+            {
+              id: "guardReason",
+              header: t("selfie_reminder.guard_reason"),
+              cell: ({ row }: { row: { original: MissedSelfieRow } }) => (
+                <span className="text-sm line-clamp-2 max-w-[220px]">
+                  {row.original.guardReason || "-"}
+                </span>
+              ),
+            } as ColumnDef<MissedSelfieRow>,
+            {
+              id: "selfieImage",
+              header: t("selfie_reminder.uploaded_selfie"),
+              cell: ({ row }: { row: { original: MissedSelfieRow } }) => {
+                const imageUrl = resolveSelfieImageUrl(row.original.selfieImageUrl);
+                if (!imageUrl) return "-";
+                return (
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          variant="lightPrimary"
+                          onClick={() => {
+                            setPreviewSelfieUrl(imageUrl);
+                            setPreviewSelfieAlt(row.original.guard?.name || "Selfie");
+                          }}
+                        >
+                          <ImageIcon size={18} />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>{t("selfie_reminder.view_uploaded_selfie")}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                );
+              },
+            } as ColumnDef<MissedSelfieRow>,
+          ]
+        : []),
       {
         id: "status",
         header: t("attendance.attendance_status"),
-        cell: () => (
-          <Badge variant="secondary">{t("selfie_reminder.missed_selfie_status_pending")}</Badge>
+        cell: ({ row }) => (
+          <Badge variant="secondary">{statusLabel(row.original.status)}</Badge>
         ),
       },
+      ...(listTab === "review" || listTab === "missed" || listTab === "resolved"
+        ? [
+            {
+              id: "siteStatus",
+              header: t("attendance.approval_site_status"),
+              cell: ({ row }: { row: { original: MissedSelfieRow } }) => {
+                const { siteStatus, companyStatus } = getSelfieReminderActorStatus(
+                  row.original
+                );
+                const recommended =
+                  siteStatus === AttendanceApprovalStatus.REJECTED &&
+                  companyStatus === AttendanceApprovalStatus.PENDING;
+                return (
+                  <div className="flex flex-col gap-1">
+                    <Badge variant={getActorStatusVariant(siteStatus) as any}>
+                      {getActorStatusLabel(siteStatus, t)}
+                    </Badge>
+                    {recommended ? (
+                      <span className="text-[11px] text-muted-foreground">
+                        {t("selfie_reminder.site_recommendation") || "Recommendation"}
+                      </span>
+                    ) : null}
+                  </div>
+                );
+              },
+            } as ColumnDef<MissedSelfieRow>,
+            {
+              id: "companyStatus",
+              header: t("attendance.approval_company_status"),
+              cell: ({ row }: { row: { original: MissedSelfieRow } }) => {
+                const { companyStatus } = getSelfieReminderActorStatus(row.original);
+                return (
+                  <Badge variant={getActorStatusVariant(companyStatus) as any}>
+                    {getActorStatusLabel(companyStatus, t)}
+                  </Badge>
+                );
+              },
+            } as ColumnDef<MissedSelfieRow>,
+          ]
+        : []),
+      ...(listTab === "resolved"
+        ? [
+            {
+              id: "reviewDecision",
+              header: t("selfie_reminder.decision"),
+              cell: ({ row }: { row: { original: MissedSelfieRow } }) => (
+                <Badge variant="secondary">
+                  {decisionLabel(row.original.reviewDecision)}
+                </Badge>
+              ),
+            } as ColumnDef<MissedSelfieRow>,
+            {
+              id: "reviewAction",
+              header: t("selfie_reminder.review_action"),
+              cell: ({ row }: { row: { original: MissedSelfieRow } }) => (
+                <span className="text-sm">
+                  {row.original.reviewDecision ===
+                  SelfieReminderReviewDecision.REJECTED
+                    ? reviewActionLabel(row.original.reviewAction)
+                    : "-"}
+                </span>
+              ),
+            } as ColumnDef<MissedSelfieRow>,
+            {
+              id: "penaltyAmount",
+              header: t("selfie_reminder.penalty_amount"),
+              cell: ({ row }: { row: { original: MissedSelfieRow } }) => {
+                const isPenalty =
+                  row.original.reviewDecision ===
+                    SelfieReminderReviewDecision.REJECTED &&
+                  row.original.reviewAction === SelfieReminderReviewAction.PENALTY;
+                if (!isPenalty) return <span className="text-sm">-</span>;
+                const amount =
+                  row.original.penalty?.sitePenaltyAmount ??
+                  row.original.penalty?.companyPenaltyAmount;
+                return (
+                  <span className="text-sm">
+                    {amount != null && Number(amount) > 0
+                      ? Number(amount).toFixed(2)
+                      : "-"}
+                  </span>
+                );
+              },
+            } as ColumnDef<MissedSelfieRow>,
+            {
+              id: "reviewNotes",
+              header: t("selfie_reminder.review_notes"),
+              cell: ({ row }: { row: { original: MissedSelfieRow } }) => (
+                <span className="text-sm line-clamp-2 max-w-[220px]">
+                  {row.original.reviewNotes || "-"}
+                </span>
+              ),
+            } as ColumnDef<MissedSelfieRow>,
+            {
+              id: "reviewedAt",
+              header: t("selfie_reminder.reviewed_at"),
+              cell: ({ row }: { row: { original: MissedSelfieRow } }) =>
+                row.original.reviewedAt
+                  ? formatDateInTimezone(
+                      row.original.reviewedAt,
+                      tz,
+                      "MMM DD, YYYY HH:mm"
+                    )
+                  : "-",
+            } as ColumnDef<MissedSelfieRow>,
+          ]
+        : []),
+      ...(listTab === "review" || listTab === "missed" || listTab === "resolved"
+        ? [
+            {
+              id: "actions",
+              header: t("common.actions"),
+              cell: ({ row }: { row: { original: MissedSelfieRow } }) => (
+                <TooltipProvider>
+                  <div className="flex items-center gap-2">
+                    {listTab === "resolved" ? (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            size="icon-sm"
+                            variant="lightPrimary"
+                            onClick={() => {
+                              setReviewRow(row.original);
+                              setReviewMode("history");
+                            }}
+                          >
+                            <History size={20} />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>{t("selfie_reminder.action_history")}</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    ) : null}
+
+                    {listTab === "review" || listTab === "missed" ? (
+                      <>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              size="icon-sm"
+                              variant="lightPrimary"
+                              onClick={() => {
+                                setReviewRow(row.original);
+                                setReviewMode("history");
+                              }}
+                            >
+                              <EyeIcon size={20} />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>{t("general_module.view") || t("common.view") || "View"}</p>
+                          </TooltipContent>
+                        </Tooltip>
+                        {canActOnReminder(row.original) ? (
+                          <>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  size="icon-sm"
+                                  variant="lightSuccess"
+                                  onClick={() => {
+                                    setReviewRow(row.original);
+                                    setReviewMode("accept");
+                                  }}
+                                >
+                                  <Check size={20} />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>
+                                  {t("general_module.approved") ||
+                                    t("selfie_reminder.approve")}
+                                </p>
+                              </TooltipContent>
+                            </Tooltip>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  size="icon-sm"
+                                  variant="lightDanger"
+                                  onClick={() => {
+                                    setReviewRow(row.original);
+                                    setReviewMode("reject");
+                                  }}
+                                >
+                                  <X size={20} />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>
+                                  {t("general_module.rejected") ||
+                                    t("selfie_reminder.reject")}
+                                </p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </>
+                        ) : null}
+                      </>
+                    ) : null}
+                  </div>
+                </TooltipProvider>
+              ),
+            } as ColumnDef<MissedSelfieRow>,
+          ]
+        : []),
     ],
-    [t, lng, limit, currentPage, tz, webUser, companyId]
+    [
+      t,
+      lng,
+      limit,
+      currentPage,
+      tz,
+      webUser,
+      companyId,
+      listTab,
+      canTakeSelfieActions,
+      currentUserId,
+      userType,
+    ]
   );
 
-  if (isLoading && !data.length) return <Loading />;
-
   return (
-    <DataTable
-      columns={columns}
-      data={data}
-      totalCount={total}
-      currentPage={currentPage}
-      limit={limit}
-      totalPages={Math.ceil(total / limit) || 1}
-      onPageChange={setCurrentPage}
-      handleLimitChange={(l) => {
-        setLimit(l);
-        setCurrentPage(1);
-      }}
-      showCheckbox={false}
-      showPagination={true}
-      isLoading={isFetching}
-      inlineHeaderFilters
-      headerActions={
-        total > 0 ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handleExport(ExportFormat.EXCEL)}
-              disabled={isDownloadingExcel}
-            >
-              <Download className="mr-2 h-4 w-4" />
-              {isDownloadingExcel
-                ? t("common.downloading") || "Downloading..."
-                : t("common.export_excel") || "Export Excel"}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handleExport(ExportFormat.PDF)}
-              disabled={isDownloadingPdf}
-            >
-              <Download className="mr-2 h-4 w-4" />
-              {isDownloadingPdf
-                ? t("common.downloading") || "Downloading..."
-                : t("common.export_pdf") || "Export PDF"}
-            </Button>
-          </div>
-        ) : null
-      }
-      headerFilters={
-        <div className="flex flex-wrap items-center gap-3">
-          <SearchInput
-            placeholder={t("common.search")}
-            value={searchInputValue}
-            onChange={setSearchInputValue}
-            onSearch={submitSearch}
-            onClear={handleClearSearch}
-            className="w-[260px] shrink-0"
-          />
-          {showSiteFilter ? (
-            <Select
-              value={siteFilter}
-              onValueChange={(value) => {
-                setSiteFilter(value === " " || value === "all" ? "" : value.trim());
-                setCurrentPage(1);
-              }}
-              disabled={isSiteOptionsLoading}
-            >
-              <SelectTrigger
-                className="input-class text-muted h-10 w-[220px] shrink-0"
-                title={t("guard_module.select_site") || "Select Site Management"}
+    <>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        {(
+          [
+            ["sent", t("selfie_reminder.tab_sent")],
+            ["review", t("selfie_reminder.tab_review")],
+            ["missed", t("selfie_reminder.tab_missed")],
+            ["resolved", t("selfie_reminder.tab_resolved")],
+          ] as const
+        ).map(([key, label]) => (
+          <Button
+            key={key}
+            size="sm"
+            variant={listTab === key ? "default" : "outline"}
+            onClick={() => {
+              setListTab(key);
+              setCurrentPage(1);
+            }}
+          >
+            {label}
+          </Button>
+        ))}
+        {canSend ? (
+          <Button size="sm" className="ms-auto" onClick={() => setSendOpen(true)}>
+            <Camera className="mr-2 h-4 w-4" />
+            {t("selfie_reminder.send_reminder")}
+          </Button>
+        ) : null}
+      </div>
+
+      <DataTable
+        columns={columns}
+        data={data}
+        totalCount={total}
+        currentPage={currentPage}
+        limit={limit}
+        totalPages={Math.ceil(total / limit) || 1}
+        onPageChange={setCurrentPage}
+        handleLimitChange={(l) => {
+          setLimit(l);
+          setCurrentPage(1);
+        }}
+        showCheckbox={false}
+        showPagination={true}
+        isLoading={isLoading || isFetching}
+        inlineHeaderFilters
+        headerActions={
+          total > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleExport(ExportFormat.EXCEL)}
+                disabled={isDownloadingExcel}
               >
-                <SelectValue placeholder={t("guard_module.select_site") || "Select Site Management"} />
-              </SelectTrigger>
-              <SelectContent
-                className="z-50"
-                showSearch={true}
-                searchPlaceholder={t("guard_module.search_site") || "Search site..."}
+                <Download className="mr-2 h-4 w-4" />
+                {isDownloadingExcel
+                  ? t("common.downloading") || "Downloading..."
+                  : t("common.export_excel") || "Export Excel"}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleExport(ExportFormat.PDF)}
+                disabled={isDownloadingPdf}
               >
-                <SelectGroup>
-                  <SelectItem value=" ">{t("common.all") || "All"}</SelectItem>
-                  {siteOptions.map((site) => (
-                    <SelectItem key={site._id} value={site._id}>
-                      {site.name}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          ) : null}
-          <div className="w-[220px] shrink-0">
-            <DatePickerRange
-              className="!px-0 w-full"
-              noMaxDate={false}
-              startDate={startDate}
-              endDate={endDate}
-              setStartDate={(d) => {
-                setStartDate(d);
-                setCurrentPage(1);
-              }}
-              setEndDate={(d) => {
-                setEndDate(d);
-                setCurrentPage(1);
-              }}
-              timezone={tz}
+                <Download className="mr-2 h-4 w-4" />
+                {isDownloadingPdf
+                  ? t("common.downloading") || "Downloading..."
+                  : t("common.export_pdf") || "Export PDF"}
+              </Button>
+            </div>
+          ) : null
+        }
+        headerFilters={
+          <div className="flex flex-wrap items-center gap-3">
+            <SearchInput
+              placeholder={t("common.search")}
+              value={searchInputValue}
+              onChange={setSearchInputValue}
+              onSearch={submitSearch}
+              onClear={handleClearSearch}
+              className="w-[260px] shrink-0"
             />
+            {showSiteFilter ? (
+              <Select
+                value={siteFilter}
+                onValueChange={(value) => {
+                  setSiteFilter(value === " " || value === "all" ? "" : value.trim());
+                  setCurrentPage(1);
+                }}
+                disabled={isSiteOptionsLoading}
+              >
+                <SelectTrigger
+                  className="input-class text-muted h-10 w-[220px] shrink-0"
+                  title={t("guard_module.select_site") || "Select Site Management"}
+                >
+                  <SelectValue
+                    placeholder={t("guard_module.select_site") || "Select Site Management"}
+                  />
+                </SelectTrigger>
+                <SelectContent
+                  className="z-50"
+                  showSearch={true}
+                  searchPlaceholder={t("guard_module.search_site") || "Search site..."}
+                >
+                  <SelectGroup>
+                    <SelectItem value=" ">{t("common.all") || "All"}</SelectItem>
+                    {siteOptions.map((site) => (
+                      <SelectItem key={site._id} value={site._id}>
+                        {site.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            ) : null}
+            <div className="w-[220px] shrink-0">
+              <DatePickerRange
+                className="!px-0 w-full"
+                noMaxDate={false}
+                startDate={startDate}
+                endDate={endDate}
+                setStartDate={(d) => {
+                  setStartDate(d);
+                  setCurrentPage(1);
+                }}
+                setEndDate={(d) => {
+                  setEndDate(d);
+                  setCurrentPage(1);
+                }}
+                timezone={tz}
+              />
+            </div>
           </div>
-        </div>
-      }
-    />
+        }
+      />
+
+      <SendSelfieReminderModal
+        open={sendOpen}
+        onClose={() => setSendOpen(false)}
+        onSent={() => {
+          setListTab("sent");
+          setCurrentPage(1);
+          refetch();
+        }}
+        t={t}
+      />
+      <ReviewSelfieReminderModal
+        open={Boolean(reviewRow)}
+        row={reviewRow}
+        mode={reviewMode}
+        onClose={() => setReviewRow(null)}
+        onDone={() => refetch()}
+        t={t}
+      />
+      {previewSelfieUrl ? (
+        <SelfiePreviewModal
+          imageUrl={previewSelfieUrl}
+          imageAlt={previewSelfieAlt}
+          closeLabel={t("common.close")}
+          onClose={() => {
+            setPreviewSelfieUrl("");
+            setPreviewSelfieAlt("");
+          }}
+        />
+      ) : null}
+    </>
   );
 };
 

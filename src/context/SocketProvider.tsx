@@ -22,6 +22,7 @@ const PENALTY_NOTIFICATION_TYPES = new Set([
    NotificationType.PENALTY_ISSUED,
    NotificationType.PENALTY_APPROVED,
    NotificationType.PENALTY_REJECTED,
+   NotificationType.PENALTY_REVOKED,
 ]);
 
 const MANUAL_ENTRY_NOTIFICATION_TYPES = new Set([
@@ -32,6 +33,7 @@ const MANUAL_ENTRY_NOTIFICATION_TYPES = new Set([
 
 const MISSED_SELFIE_NOTIFICATION_TYPES = new Set([
    NotificationType.SELFIE_REMINDER,
+   NotificationType.SELFIE_REMINDER_WARNING,
 ]);
 
 const PEER_VERIFICATION_NOTIFICATION_TYPES = new Set([

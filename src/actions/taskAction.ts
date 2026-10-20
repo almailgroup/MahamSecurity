@@ -366,3 +366,24 @@ export async function getIncompleteTaskPenaltyListApi(params: incompleteTaskPena
     }
 }
 
+export async function revokeIncompleteTaskPenaltyApi(payload: {
+    scheduledTaskId: string;
+    revokeReason?: string | null;
+}) {
+    try {
+        const response = await createAxiosPrivate().post(
+            ADMIN_API_URL.revokeIncompleteTaskPenalty,
+            payload
+        );
+        return response.data as DataResponse;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+

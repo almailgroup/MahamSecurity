@@ -24,11 +24,13 @@ import {
     Reply,
     X,
     Plus,
+    MapPin,
     Loader,
     FileAudio,
     ArrowLeft,
 } from "lucide-react";
 import { toast } from "react-toastify";
+import ChatLocationMapModal, { ChatLocationPreview } from "@/modals/ChatLocationMapModal";
 import Swal from "sweetalert2";
 import { UserType } from "@/actions/clientCommon";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
@@ -45,7 +47,7 @@ const MAX_VIDEO_SIZE = 30 * 1024 * 1024;
 const MAX_AUDIO_SIZE = 15 * 1024 * 1024;
 const IMAGE_BASE = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL || "";
 
-const MSG_TYPE = { TEXT: 1, IMAGE: 2, VIDEO: 3, AUDIO: 4, MULTIPLE: 5 } as const;
+const MSG_TYPE = { TEXT: 1, IMAGE: 2, VIDEO: 3, AUDIO: 4, MULTIPLE: 5, LOCATION: 6 } as const;
 
 type PendingMedia = {
     localUrl: string;
@@ -115,15 +117,55 @@ const getChatRoleLabel = (
     }
 };
 
-const formatChatDisplayName = (
-    name: string | undefined,
-    userType: number | undefined,
+const CHAT_ROLE_GROUP_ORDER = [
+    UserType.ADMIN,
+    UserType.SUB_ADMIN,
+    UserType.COMPANY,
+    UserType.COMPANY_ROLE,
+    UserType.SITE_MANAGEMENT,
+    UserType.SITE_SUPERVISOR,
+    UserType.GUARD,
+];
+
+const groupByChatRole = <T,>(
+    items: T[],
+    getUserType: (item: T) => number | undefined,
     t: (key: string, options?: Record<string, unknown>) => string
 ) => {
-    const role = getChatRoleLabel(userType, t);
-    const displayName = name || t("inbox.unknown") || "Unknown";
-    return role ? `${displayName} (${role})` : displayName;
+    const buckets = new Map<number, T[]>();
+    const other: T[] = [];
+    for (const item of items) {
+        const userType = Number(getUserType(item));
+        if (!CHAT_ROLE_GROUP_ORDER.includes(userType)) {
+            other.push(item);
+            continue;
+        }
+        const rows = buckets.get(userType) || [];
+        rows.push(item);
+        buckets.set(userType, rows);
+    }
+    const groups = CHAT_ROLE_GROUP_ORDER.filter((userType) => buckets.has(userType)).map(
+        (userType) => ({
+            key: String(userType),
+            label: getChatRoleLabel(userType, t),
+            items: buckets.get(userType) || [],
+        })
+    );
+    if (other.length) {
+        groups.push({
+            key: "other",
+            label: t("inbox.unknown") || "Unknown",
+            items: other,
+        });
+    }
+    return groups;
 };
+
+const formatChatDisplayName = (
+    name: string | undefined,
+    _userType: number | undefined,
+    t: (key: string, options?: Record<string, unknown>) => string
+) => name || t("inbox.unknown") || "Unknown";
 
 const STOP_REASON = {
     GUARD_SITE_CHANGED: "GUARD_SITE_CHANGED",
@@ -204,7 +246,9 @@ export default function InboxPage({ t }: Props) {
     const [threads, setThreads] = useState<InboxThread[]>([]);
     const [contacts, setContacts] = useState<InboxContact[]>([]);
     const [contactSearch, setContactSearch] = useState("");
+    const [inboxSearch, setInboxSearch] = useState("");
     const [showContacts, setShowContacts] = useState(false);
+    const [draftPeer, setDraftPeer] = useState<InboxContact | null>(null);
     const [activeCommonId, setActiveCommonId] = useState<string | null>(null);
     const [activePeer, setActivePeer] = useState<InboxContact | null>(null);
     const [isStopped, setIsStopped] = useState(false);
@@ -216,6 +260,9 @@ export default function InboxPage({ t }: Props) {
     const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
     const [pendingMedia, setPendingMedia] = useState<PendingMedia[]>([]);
     const [uploading, setUploading] = useState(false);
+    const [sharingLocation, setSharingLocation] = useState(false);
+    const [locationMapOpen, setLocationMapOpen] = useState(false);
+    const [locationPoint, setLocationPoint] = useState<{ lat: number; lng: number } | null>(null);
     const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const messageRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -223,12 +270,17 @@ export default function InboxPage({ t }: Props) {
     const messagesEndRef = useRef<HTMLDivElement | null>(null);
     const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const activeCommonIdRef = useRef<string | null>(null);
+    const activePeerRef = useRef<InboxContact | null>(null);
+    const draftPeerRef = useRef<InboxContact | null>(null);
     const messagesRef = useRef<ChatMessage[]>([]);
     const forceScrollBottomRef = useRef(false);
     const contactSearchRef = useRef("");
+    const inboxSearchRef = useRef("");
     const showContactsRef = useRef(false);
 
     activeCommonIdRef.current = activeCommonId;
+    activePeerRef.current = activePeer;
+    draftPeerRef.current = draftPeer;
     messagesRef.current = messages;
     contactSearchRef.current = contactSearch;
     showContactsRef.current = showContacts;
@@ -254,9 +306,18 @@ export default function InboxPage({ t }: Props) {
         });
     }, []);
 
-    const loadInbox = useCallback(() => {
-        emitChat(chatClient, "chatGetInbox", { page: 1, limit: 50 });
-    }, [chatClient]);
+    const loadInbox = useCallback(
+        (search?: string) => {
+            const term = (search !== undefined ? search : inboxSearchRef.current).trim();
+            inboxSearchRef.current = term;
+            emitChat(chatClient, "chatGetInbox", {
+                search: term || undefined,
+                page: 1,
+                limit: 50,
+            });
+        },
+        [chatClient]
+    );
 
     const clearPendingMedia = useCallback(() => {
         setPendingMedia((prev) => {
@@ -301,8 +362,10 @@ export default function InboxPage({ t }: Props) {
 
     const loadContacts = useCallback(
         (search?: string) => {
+            const term = search?.trim() || "";
+            contactSearchRef.current = term;
             emitChat(chatClient, "chatGetContacts", {
-                search: search || undefined,
+                search: term || undefined,
                 page: 1,
                 limit: 50,
             });
@@ -315,7 +378,9 @@ export default function InboxPage({ t }: Props) {
         if (!chatClient || !connected) return;
 
         const offs = [
-            onChat(chatClient, "chatInbox", (payload: { data?: InboxThread[] }) => {
+            onChat(chatClient, "chatInbox", (payload: { data?: InboxThread[]; search?: string }) => {
+                const incoming = (payload?.search ?? "").trim();
+                if (incoming !== inboxSearchRef.current.trim()) return;
                 const activeId = activeCommonIdRef.current;
                 const rows = payload?.data || [];
                 // Active open chat is treated as read in the UI
@@ -338,38 +403,11 @@ export default function InboxPage({ t }: Props) {
                     }
                 }
             }),
-            onChat(chatClient, "chatContacts", (payload: { data?: InboxContact[] }) => {
+            onChat(chatClient, "chatContacts", (payload: { data?: InboxContact[]; search?: string }) => {
+                const incoming = (payload?.search ?? "").trim();
+                if (incoming !== contactSearchRef.current.trim()) return;
                 setContacts(payload?.data || []);
             }),
-            onChat(
-                chatClient,
-                "chatConversationOpened",
-                (payload: {
-                    commonId: string;
-                    peer: InboxContact;
-                    isStopped?: boolean;
-                    stopReason?: string | null;
-                }) => {
-                    setActiveCommonId(payload.commonId);
-                    setActivePeer(payload.peer);
-                    setIsStopped(Boolean(payload.isStopped));
-                    setStopReason(payload.stopReason || null);
-                    // Drop from New chat immediately; conversation now lives under Conversations
-                    if (payload.peer?._id) {
-                        setContacts((prev) => prev.filter((c) => c._id !== payload.peer._id));
-                    }
-                    emitChat(chatClient, "joinChat", { commonId: payload.commonId });
-                    emitChat(chatClient, "chatGetMessages", {
-                        commonId: payload.commonId,
-                        page: 1,
-                        limit: 50,
-                    });
-                    emitChat(chatClient, "chatRead", { commonId: payload.commonId });
-                    loadInbox();
-                    loadContacts(contactSearchRef.current);
-                    setShowContacts(false);
-                }
-            ),
             onChat(
                 chatClient,
                 "chatMessages",
@@ -403,7 +441,29 @@ export default function InboxPage({ t }: Props) {
             ),
             onChat(chatClient, "chatMessage", (message: ChatMessage) => {
                 if (!message?.commonId || message.isDeleted) return;
-                const isActive = activeCommonIdRef.current === message.commonId;
+                const peer = draftPeerRef.current;
+                const peerId = peer?._id;
+                const openedFromDraft =
+                    Boolean(peer) &&
+                    Boolean(peerId) &&
+                    (String(message.from) === peerId || String(message.to) === peerId) &&
+                    (String(message.from) === myId || String(message.to) === myId);
+                if (openedFromDraft && peer) {
+                    activeCommonIdRef.current = message.commonId;
+                    activePeerRef.current = peer;
+                    draftPeerRef.current = null;
+                    setActiveCommonId(message.commonId);
+                    setActivePeer(peer);
+                    setDraftPeer(null);
+                    setShowContacts(false);
+                    setMessages([message]);
+                    setIsStopped(false);
+                    setStopReason(null);
+                    emitChat(chatClient, "joinChat", { commonId: message.commonId });
+                    setContacts((prev) => prev.filter((c) => c._id !== peerId));
+                }
+                const isActive =
+                    !openedFromDraft && activeCommonIdRef.current === message.commonId;
                 setMessages((prev) => {
                     if (!isActive) return prev;
                     if (prev.some((m) => m._id === message._id)) {
@@ -567,17 +627,19 @@ export default function InboxPage({ t }: Props) {
     };
 
     const startWithContact = (contact: InboxContact) => {
-        // Show peer (incl. email) immediately; server confirms via chatConversationOpened
-        setActivePeer(contact);
+        if (activeCommonId) {
+            emitChat(chatClient, "leaveChat", { commonId: activeCommonId });
+        }
+        setActiveCommonId(null);
+        setActivePeer(null);
+        setMessages([]);
+        setEditingId(null);
+        setReplyTo(null);
+        setDraft("");
         setIsStopped(false);
         setStopReason(null);
-        setMessages([]);
-        setShowContacts(false);
-        // Optimistic: hide from New chat as soon as conversation is started
-        setContacts((prev) => prev.filter((c) => c._id !== contact._id));
         clearPendingMedia();
-        forceScrollBottomRef.current = true;
-        emitChat(chatClient, "chatOpenConversation", { to: contact._id });
+        setDraftPeer(contact);
     };
 
     const handlePickFiles = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -657,7 +719,8 @@ export default function InboxPage({ t }: Props) {
 
     const sendOrEdit = () => {
         const text = draft.trim();
-        if (!activePeer || isStopped || uploading) return;
+        const peer = activePeer || draftPeer;
+        if (!peer || isStopped || uploading) return;
 
         if (editingId) {
             if (!text) return;
@@ -697,7 +760,7 @@ export default function InboxPage({ t }: Props) {
 
         forceScrollBottomRef.current = true;
         emitChat(chatClient, replyTo ? "chatReply" : "chatSend", {
-            to: activePeer._id,
+            to: peer._id,
             commonId: activeCommonId || undefined,
             messageData: { msg: text, msgType, media },
             ...(replyTo ? { replyMsgId: replyTo._id } : {}),
@@ -705,6 +768,59 @@ export default function InboxPage({ t }: Props) {
         setReplyTo(null);
         setDraft("");
         clearPendingMedia();
+    };
+
+    const closeLocationMap = () => {
+        setLocationMapOpen(false);
+        setLocationPoint(null);
+        setSharingLocation(false);
+    };
+
+    const shareLocation = () => {
+        const peer = activePeer || draftPeer;
+        if (!peer || isStopped || uploading || sharingLocation || editingId) return;
+        if (!navigator.geolocation) {
+            toast.error(t("inbox.location_unavailable") || "Location is not available on this device.");
+            return;
+        }
+        setLocationPoint(null);
+        setLocationMapOpen(true);
+        setSharingLocation(true);
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                setSharingLocation(false);
+                setLocationPoint({
+                    lat: position.coords.latitude,
+                    lng: position.coords.longitude,
+                });
+            },
+            () => {
+                setSharingLocation(false);
+                setLocationMapOpen(false);
+                toast.error(
+                    t("inbox.location_unavailable") || "Location is not available on this device."
+                );
+            },
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+        );
+    };
+
+    const submitSharedLocation = () => {
+        const peer = activePeer || draftPeer;
+        if (!peer || !locationPoint) return;
+        forceScrollBottomRef.current = true;
+        emitChat(chatClient, "chatSend", {
+            to: peer._id,
+            commonId: activeCommonId || undefined,
+            messageData: {
+                msg: "",
+                msgType: MSG_TYPE.LOCATION,
+                media: [],
+                latitude: locationPoint.lat,
+                longitude: locationPoint.lng,
+            },
+        });
+        closeLocationMap();
     };
 
     const canEditMessage = (message: ChatMessage) => {
@@ -722,8 +838,18 @@ export default function InboxPage({ t }: Props) {
         return null;
     }, [connected, t]);
 
+    const contactGroups = useMemo(
+        () => groupByChatRole(contacts, (contact) => contact.userType, t),
+        [contacts, t]
+    );
+    const threadGroups = useMemo(
+        () => groupByChatRole(threads, (thread) => thread.peer?.userType, t),
+        [threads, t]
+    );
+
     // Mobile: list OR chat (not both). Desktop: side-by-side.
-    const mobileShowChat = Boolean(activePeer);
+    const panelPeer = activePeer || draftPeer;
+    const mobileShowChat = Boolean(panelPeer);
 
     return (
         <div className="flex h-[calc(100dvh-9rem)] min-h-[360px] overflow-hidden rounded-lg border border-border bg-card sm:h-[calc(100vh-10rem)] sm:min-h-[480px]">
@@ -748,6 +874,7 @@ export default function InboxPage({ t }: Props) {
                             if (showContacts) {
                                 setShowContacts(false);
                                 setContactSearch("");
+                                setDraftPeer(null);
                                 return;
                             }
                             setShowContacts(true);
@@ -774,12 +901,20 @@ export default function InboxPage({ t }: Props) {
                                 }}
                             />
                         </div>
-                        <div className="flex-1 space-y-1 overflow-y-auto">
-                            {contacts.map((c) => (
+                        <div className="flex-1 space-y-2 overflow-y-auto">
+                            {contactGroups.map((group) => (
+                                <div key={group.key} className="space-y-1">
+                                    <p className="px-3 pt-1 text-xs font-semibold text-foreground/50">
+                                        {group.label}
+                                    </p>
+                                    {group.items.map((c) => (
                                 <button
                                     key={c._id}
                                     type="button"
-                                    className="flex w-full flex-col rounded-md px-3 py-2 text-left hover:bg-foreground/10 focus-visible:bg-foreground/10"
+                                    className={cn(
+                                        "flex w-full flex-col rounded-md px-3 py-2 text-left hover:bg-foreground/10 focus-visible:bg-foreground/10",
+                                        draftPeer?._id === c._id && "bg-foreground/10"
+                                    )}
                                     onClick={() => startWithContact(c)}
                                 >
                                     <span className="text-sm font-medium">
@@ -789,6 +924,8 @@ export default function InboxPage({ t }: Props) {
                                         {c.email || c.mobile || ""}
                                     </span>
                                 </button>
+                                    ))}
+                                </div>
                             ))}
                             {!contacts.length && (
                                 <p className="p-3 text-sm text-foreground/60">
@@ -798,8 +935,26 @@ export default function InboxPage({ t }: Props) {
                         </div>
                     </div>
                 ) : (
-                    <div className="flex-1 space-y-1 overflow-y-auto p-2">
-                        {threads.map((thread) => (
+                    <div className="flex flex-1 flex-col overflow-hidden p-2">
+                        <div className="relative mb-2">
+                            <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input
+                                className="pl-8"
+                                placeholder={t("inbox.search_conversations") || "Search conversations"}
+                                value={inboxSearch}
+                                onChange={(e) => {
+                                    setInboxSearch(e.target.value);
+                                    loadInbox(e.target.value);
+                                }}
+                            />
+                        </div>
+                        <div className="flex-1 space-y-2 overflow-y-auto">
+                        {threadGroups.map((group) => (
+                            <div key={group.key} className="space-y-1">
+                                <p className="px-3 pt-1 text-xs font-semibold text-foreground/50">
+                                    {group.label}
+                                </p>
+                        {group.items.map((thread) => (
                             <button
                                 key={thread.commonId}
                                 type="button"
@@ -832,7 +987,10 @@ export default function InboxPage({ t }: Props) {
                                               thread.peer?.userType,
                                               t
                                           )
-                                        : thread.lastMessage?.messageData?.msg ||
+                                        : Number(thread.lastMessage?.messageData?.msgType) ===
+                                            MSG_TYPE.LOCATION
+                                          ? t("inbox.location") || "Location"
+                                          : thread.lastMessage?.messageData?.msg ||
                                           (thread.lastMessage?.messageData?.media?.length
                                               ? t("inbox.media") || "Media"
                                               : thread.peer?.email ||
@@ -841,11 +999,16 @@ export default function InboxPage({ t }: Props) {
                                 </span>
                             </button>
                         ))}
+                            </div>
+                        ))}
                         {!threads.length && (
                             <p className="p-3 text-sm text-foreground/60">
-                                {t("inbox.no_conversations") || "No conversations yet"}
+                                {inboxSearch.trim()
+                                    ? t("inbox.no_conversation_results") || "No conversations found"
+                                    : t("inbox.no_conversations") || "No conversations yet"}
                             </p>
                         )}
+                        </div>
                     </div>
                 )}
             </aside>
@@ -856,7 +1019,7 @@ export default function InboxPage({ t }: Props) {
                     mobileShowChat ? "flex" : "hidden md:flex"
                 )}
             >
-                {!activeCommonId || !activePeer ? (
+                {!panelPeer ? (
                     <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 text-center text-foreground/60">
                         <MessageSquare className="h-10 w-10 opacity-40" />
                         <p>{connectionLabel || t("inbox.select_conversation") || "Select a conversation"}</p>
@@ -870,6 +1033,12 @@ export default function InboxPage({ t }: Props) {
                                 variant="ghost"
                                 className="mt-0.5 shrink-0 md:hidden"
                                 onClick={() => {
+                                    if (!activeCommonId && draftPeer) {
+                                        setDraftPeer(null);
+                                        setDraft("");
+                                        clearPendingMedia();
+                                        return;
+                                    }
                                     closeActiveChat();
                                     setShowContacts(false);
                                 }}
@@ -879,11 +1048,11 @@ export default function InboxPage({ t }: Props) {
                             </Button>
                             <div className="min-w-0 flex-1">
                                 <div className="truncate text-sm font-medium sm:text-base">
-                                    {formatChatDisplayName(activePeer.name, activePeer.userType, t)}
+                                    {formatChatDisplayName(panelPeer.name, panelPeer.userType, t)}
                                 </div>
-                                {(activePeer.email || activePeer.mobile) && (
+                                {(panelPeer.email || panelPeer.mobile) && (
                                     <p className="truncate text-xs text-foreground/60">
-                                        {activePeer.email || activePeer.mobile}
+                                        {panelPeer.email || panelPeer.mobile}
                                     </p>
                                 )}
                             </div>
@@ -918,6 +1087,7 @@ export default function InboxPage({ t }: Props) {
                                     {t("inbox.clear") || "Clear"}
                                 </Button>
                                 )}
+                                {activeCommonId && (
                                 <Button
                                     type="button"
                                     size="sm"
@@ -953,6 +1123,7 @@ export default function InboxPage({ t }: Props) {
                                 >
                                     {t("inbox.delete_chat") || "Delete"}
                                 </Button>
+                                )}
                             </div>
                         </div>
                         <div
@@ -1020,7 +1191,9 @@ export default function InboxPage({ t }: Props) {
                                             Number(replyData?.msgType)
                                         );
                                     const replyPreviewText =
-                                        replyData?.msg ||
+                                        Number(replyData?.msgType) === MSG_TYPE.LOCATION
+                                            ? t("inbox.location") || "Location"
+                                            : replyData?.msg ||
                                         (replyMedia
                                             ? replyIsImage
                                                 ? t("inbox.photo") || "Photo"
@@ -1222,6 +1395,14 @@ export default function InboxPage({ t }: Props) {
                                                         })}
                                                     </div>
                                                 )}
+                                                {Number(message.messageData?.msgType) === MSG_TYPE.LOCATION &&
+                                                    message.messageData?.latitude != null &&
+                                                    message.messageData?.longitude != null && (
+                                                    <ChatLocationPreview
+                                                        lat={Number(message.messageData.latitude)}
+                                                        lng={Number(message.messageData.longitude)}
+                                                    />
+                                                )}
                                                 {!!message.messageData?.msg && (
                                                     <div className="whitespace-pre-wrap break-words">
                                                         {message.messageData.msg}
@@ -1256,7 +1437,7 @@ export default function InboxPage({ t }: Props) {
                                     {getStoppedConversationMessage(
                                         stopReason,
                                         myUserType,
-                                        activePeer?.userType,
+                                        panelPeer?.userType,
                                         t
                                     )}
                                 </p>
@@ -1312,7 +1493,9 @@ export default function InboxPage({ t }: Props) {
                                                 {t("inbox.reply") || "Reply"}
                                             </div>
                                             <div className="truncate text-foreground/60">
-                                                {replyTo.messageData?.msg ||
+                                                {Number(replyTo.messageData?.msgType) === MSG_TYPE.LOCATION
+                                                    ? t("inbox.location") || "Location"
+                                                    : replyTo.messageData?.msg ||
                                                     (replyTo.messageData?.media?.length
                                                         ? isImagePath(
                                                               replyTo.messageData.media[0]?.name ||
@@ -1405,6 +1588,21 @@ export default function InboxPage({ t }: Props) {
                                         <Plus className="h-4 w-4" />
                                     )}
                                 </Button>
+                                <Button
+                                    type="button"
+                                    size="icon-lg"
+                                    variant="lightPrimary"
+                                    className="shrink-0 rounded-xl"
+                                    disabled={uploading || sharingLocation || Boolean(editingId)}
+                                    onClick={shareLocation}
+                                    aria-label={t("inbox.share_location") || "Share location"}
+                                >
+                                    {sharingLocation ? (
+                                        <Loader className="h-4 w-4 animate-spin" />
+                                    ) : (
+                                        <MapPin className="h-4 w-4" />
+                                    )}
+                                </Button>
                                 <Textarea
                                     value={draft}
                                     disabled={uploading}
@@ -1441,6 +1639,14 @@ export default function InboxPage({ t }: Props) {
                     </>
                 )}
             </section>
+            <ChatLocationMapModal
+                open={locationMapOpen}
+                loading={sharingLocation}
+                position={locationPoint}
+                onClose={closeLocationMap}
+                onSubmit={submitSharedLocation}
+                t={t}
+            />
         </div>
     );
 }

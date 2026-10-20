@@ -84,6 +84,8 @@ export type ManualEntryShiftContextPayload = {
     displayableExistingActions?: ManualEntryShiftRequestAction[];
     requestActionHistory?: ManualEntryHistoryItem[];
     shiftActionHistoryByRequest?: ManualEntryHistoryGroup[];
+    /** Same-day late CI / early CO + missed selfie actions (Existing Actions Found). */
+    attendanceShiftContext?: import("@/actions/attendanceApprovalAction").ShiftActionContextPayload | null;
 };
 
 export type ManualEntryHistoryItem = {
@@ -291,6 +293,31 @@ export async function rejectManualEntryRequest(requestId: string, rejectionReaso
 export async function cancelManualEntryRequest(requestId: string) {
     try {
         const response = await createAxiosPrivate().post(ADMIN_API_URL.manualEntryCancel, { requestId });
+        return response.data as DataResponse;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+export async function revokeManualEntryPenalty(
+    requestId: string,
+    payload: {
+        revokeReason?: string | null;
+        attendanceAction?: "approve" | "keep_previous" | null;
+    } = {}
+) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.manualEntryRevokePenalty, {
+            requestId,
+            revokeReason: payload.revokeReason,
+            attendanceAction: payload.attendanceAction,
+        });
         return response.data as DataResponse;
     } catch (error: any) {
         return JSON.parse(
