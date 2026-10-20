@@ -98,6 +98,14 @@ const AssetFormModal: FC<Props> = ({ open, close, t, editData, onSuccess }) => {
     description: "",
   };
 
+  const formValuesFromEdit = (data: any) => ({
+    name: data?.name || "",
+    serialNumber: data?.serialNumber || "",
+    category: resolveCategoryId(data?.category),
+    condition: data?.condition ?? AssetCondition.GOOD,
+    description: data?.description || "",
+  });
+
   const resetPhotos = () => {
     setPhotos((prev) => {
       prev.forEach((photo) => {
@@ -109,13 +117,7 @@ const AssetFormModal: FC<Props> = ({ open, close, t, editData, onSuccess }) => {
 
   const formik = useFormik({
     enableReinitialize: true,
-    initialValues: {
-      name: editData?.name || "",
-      serialNumber: editData?.serialNumber || "",
-      category: resolveCategoryId(editData?.category),
-      condition: editData?.condition ?? AssetCondition.GOOD,
-      description: editData?.description || "",
-    },
+    initialValues: editData ? formValuesFromEdit(editData) : emptyValues,
     validate: createZodValidator(createAssetValidationSchema(t)),
     onSubmit: async (values) => {
       setBtnLoading(true);
@@ -177,15 +179,7 @@ const AssetFormModal: FC<Props> = ({ open, close, t, editData, onSuccess }) => {
 
   const handleClose = () => {
     formik.resetForm({
-      values: editData
-        ? {
-            name: editData?.name || "",
-            serialNumber: editData?.serialNumber || "",
-            category: resolveCategoryId(editData?.category),
-            condition: editData?.condition ?? AssetCondition.GOOD,
-            description: editData?.description || "",
-          }
-        : emptyValues,
+      values: editData ? formValuesFromEdit(editData) : emptyValues,
     });
     resetPhotos();
     setBtnLoading(false);

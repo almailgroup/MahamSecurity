@@ -51,9 +51,15 @@ const ReassignGuardModal: FC<Props> = ({ open, close, t, asset, onSuccess }) => 
     { enabled: open && !!asset?._id, refetchOnWindowFocus: false }
   );
 
-  const guards = ((guardsRes?.data || []) as { _id: string; name: string }[]).filter(
-    (guard) => guard._id !== asset?.currentGuardId
-  );
+  const guards = ((guardsRes?.data || []) as {
+    _id: string;
+    name: string;
+    assignedSite?: { _id?: string };
+  }[]).filter((guard) => {
+    if (guard._id === asset?.currentGuardId) return false;
+    if (!primarySiteId || !guard.assignedSite?._id) return true;
+    return String(guard.assignedSite._id) === String(primarySiteId);
+  });
 
   useEffect(() => {
     if (open) {

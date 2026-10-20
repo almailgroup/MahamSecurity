@@ -8,14 +8,6 @@ import { Loader } from "lucide-react";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { handleApiError } from "@/lib/validation";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { returnAssetByIdApi } from "@/actions/assetAction";
@@ -34,7 +26,6 @@ interface Props {
 
 const ReturnAssetModal: FC<Props> = ({ open, close, t, asset, userType, onSuccess }) => {
   const [btnLoading, setBtnLoading] = useState(false);
-  const isGuardActor = Number(userType) === UserType.GUARD;
   const isSiteActor = Number(userType) === UserType.SITE_SUPERVISOR;
   const isWithSite = Number(asset?.status) === AssetStatus.WITH_SITE;
   useHeadlessDialogEscapeClose(open, close);
@@ -43,7 +34,6 @@ const ReturnAssetModal: FC<Props> = ({ open, close, t, asset, userType, onSucces
     enableReinitialize: true,
     initialValues: {
       notes: "",
-      returnTo: "company" as "company" | "site",
     },
     onSubmit: async () => {},
   });
@@ -51,7 +41,7 @@ const ReturnAssetModal: FC<Props> = ({ open, close, t, asset, userType, onSucces
   useEffect(() => {
     if (open) {
       formik.resetForm({
-        values: { notes: "", returnTo: "company" },
+        values: { notes: "" },
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -88,7 +78,6 @@ const ReturnAssetModal: FC<Props> = ({ open, close, t, asset, userType, onSucces
     setBtnLoading(true);
     await returnAsset({
       notes: notes || null,
-      ...(isGuardActor ? { returnTo: formik.values.returnTo } : {}),
     });
   };
 
@@ -101,40 +90,15 @@ const ReturnAssetModal: FC<Props> = ({ open, close, t, asset, userType, onSucces
         <div className="dialog-body">
           <FormikProvider value={formik}>
             <div className="px-6 pt-5 pb-4 space-y-4">
-              {!isGuardActor && (
-                <p className="text-sm text-muted-foreground">
-                  {isSiteActor && !isWithSite
-                    ? t("asset.return_to_site_confirm")
-                    : t("asset.return_confirm_text")}
-                </p>
-              )}
+              <p className="text-sm text-muted-foreground">
+                {isSiteActor && !isWithSite
+                  ? t("asset.return_to_site_confirm")
+                  : t("asset.return_confirm_text")}
+              </p>
               {asset?.name && (
                 <p className="text-sm text-muted-foreground">
                   {t("asset.name")}: <span className="text-foreground font-medium">{asset.name}</span>
                 </p>
-              )}
-              {isGuardActor && (
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-1.5">
-                    {t("asset.return_target_title")} <span className="text-red-500">*</span>
-                  </label>
-                  <Select
-                    value={formik.values.returnTo}
-                    onValueChange={(value) =>
-                      formik.setFieldValue("returnTo", value as "company" | "site")
-                    }
-                  >
-                    <SelectTrigger className="w-full h-10">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectGroup>
-                        <SelectItem value="company">{t("asset.return_to_company")}</SelectItem>
-                        <SelectItem value="site">{t("asset.return_to_site")}</SelectItem>
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
-                </div>
               )}
               <div>
                 <label className="block text-sm font-medium text-foreground mb-1.5">
