@@ -264,6 +264,12 @@ export async function applyApprovalRequestAction(params: {
           ? resolvedPenaltyAmount
           : null
         : null;
+    approval.penaltyOptionId =
+      input.actionType === AttendanceRejectionActionType.PENALTY_DEDUCTION &&
+      isTrigger &&
+      input.penaltyOptionId
+        ? new mongoose.Types.ObjectId(String(input.penaltyOptionId))
+        : null;
 
     syncApprovalDocumentStatuses(approval);
     await approval.save();

@@ -196,7 +196,30 @@ export const reviewPenaltyValidator = (req: Request) =>
       }
     });
 
+export const revokePenaltyValidator = (req: Request) =>
+  z.object({
+    revokeReason: z
+      .string({ required_error: req.t("penalty.revoke_reason_required") })
+      .trim()
+      .min(1, req.t("penalty.revoke_reason_required")),
+    attendanceAction: z
+      .union([z.literal("approve"), z.literal("keep_previous")])
+      .optional()
+      .nullable(),
+  });
+
+export const revokeIncompleteTaskPenaltyValidator = (req: Request) =>
+  z.object({
+    scheduledTaskId: z.string().min(1, req.t("task.not_found")),
+    revokeReason: z
+      .string({ required_error: req.t("penalty.revoke_reason_required") })
+      .trim()
+      .min(1, req.t("penalty.revoke_reason_required")),
+  });
+
 export default {
   createPenaltyValidator,
   reviewPenaltyValidator,
+  revokePenaltyValidator,
+  revokeIncompleteTaskPenaltyValidator,
 };

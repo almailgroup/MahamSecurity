@@ -130,6 +130,18 @@ const attendanceRoutesArray: RouteProps[] = [
     middleware: [JwtAuth([UserType.SITE_SUPERVISOR])],
   },
   {
+    method: "post",
+    path: "/manual/revoke-penalty",
+    handler: manualEntryController.revokeManualEntryPenalty,
+    validation: validation("revokeManualEntryPenaltyValidator"),
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({
+        [UserType.COMPANY_ROLE]: ["penalty_review"],
+      }),
+    ],
+  },
+  {
     method: "get",
     path: "/running",
     handler: attendanceController.getRunningAttendance,

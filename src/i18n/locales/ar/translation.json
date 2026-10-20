@@ -2256,7 +2256,11 @@
     },
     "type_required": "نوع الحادث مطلوب.",
     "type_invalid": "نوع الحادث غير صالح.",
-    "type_not_found": "نوع الحادث غير موجود أو غير نشط."
+    "type_not_found": "نوع الحادث غير موجود أو غير نشط.",
+    "Assigned_role_response_only": "هذه الحادثة معيّنة. يمكن للدور المعيّن فقط إضافة رد.",
+    "Assign_to_role_required": "يرجى اختيار دور.",
+    "No_users_for_role": "لا يوجد مستخدمون لهذا الدور. يرجى اختيار دور آخر أو إضافة مستخدم لهذا الدور.",
+    "Invalid_assigned_role": "الدور المحدد غير صالح."
   },
   "incident_type": {
     "title_required": "اسم نوع الحادث مطلوب.",
@@ -2339,11 +2343,15 @@
     "reject_reason_required": "سبب الرفض مطلوب.",
     "not_found": "طلب الغرامة غير موجود.",
     "already_reviewed": "بمجرد مراجعة طلب الغرامة، لا يمكن مراجعته مرة أخرى.",
+    "only_approved_can_revoke": "يمكن إلغاء الغرامة المعتمدة فقط.",
+    "attendance_action_required": "هذه الغرامة مرتبطة بالحضور. اختر الموافقة على الحضور أو الإبقاء على الإجراء السابق.",
     "created": "تم إصدار طلب الغرامة بنجاح.",
     "reviewed": "تمت مراجعة طلب الغرامة بنجاح.",
+    "revoked": "تم إلغاء طلب الغرامة بنجاح.",
     "list_retrieved": "تم استرداد قائمة الغرامات بنجاح.",
     "details_retrieved": "تم استرداد تفاصيل الغرامة بنجاح.",
     "cannot_review_released_salary": "لا يمكن الموافقة على الغرامة، تم بالفعل إصدار الراتب للشهر والسنة المحددين.",
+    "cannot_revoke_released_salary": "لا يمكن إلغاء الغرامة، تم بالفعل إصدار الراتب للشهر والسنة المحددين.",
     "already_applied_for_task": "تم تطبيق غرامة بالفعل على هذه المهمة.",
     "already_decided_for_task": "تم حفظ قرار الغرامة بالفعل لهذه المهمة غير المكتملة.",
     "only_guard_incomplete_task": "غرامة المهام غير المكتملة تنطبق فقط على مهام الموظفين.",
@@ -2373,13 +2381,21 @@
       "pending": "قيد الانتظار",
       "approved": "موافق عليه",
       "rejected": "مرفوض",
+      "revoked": "ملغى",
       "no_records": "لم يتم العثور على سجلات جزاءات",
       "invalid_export_type": "نوع التصدير غير صالح"
     },
     "salary_required": "يرجى إضافة تفاصيل الراتب أولاً قبل اتخاذ إجراء الغرامة.",
     "amount_exceeds_daily_salary": "لا يمكن أن يتجاوز مبلغ الغرامة الراتب الشهري للموظف.",
     "amount_exceeds_monthly_salary": "لا يمكن أن يتجاوز مبلغ الغرامة الراتب الشهري للموظف.",
-    "salary_limit_retrieved": "تم استرداد حد راتب الغرامة بنجاح."
+    "salary_limit_retrieved": "تم استرداد حد راتب الغرامة بنجاح.",
+    "only_rejected_penalty_can_revoke": "يمكن إلغاء الحضور المرفوض من الشركة مع غرامة فقط.",
+    "only_penalty_rejection_can_revoke": "يمكن إلغاء رفض الحضور مع خصم الغرامة فقط.",
+    "only_applied_manual_can_revoke": "يمكن إلغاء إدخال الحضور اليدوي المطبق فقط.",
+    "only_penalty_manual_can_revoke": "يمكن إلغاء إدخالات الحضور اليدوي مع خصم الغرامة فقط.",
+    "only_applied_task_can_revoke": "يمكن إلغاء غرامة المهمة المطبقة فقط.",
+    "already_revoked": "تم إلغاء هذه الغرامة بالفعل.",
+    "revoke_reason_required": "سبب الإلغاء مطلوب."
   },
   "guard_module": {
     "no_leave_balances_found": "لم يتم العثور على أرصدة إجازات.",

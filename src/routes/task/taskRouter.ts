@@ -120,6 +120,16 @@ const taskRoutesArray: RouteProps[] = [
             checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["penalty_list"] }),
         ],
     },
+    {
+        method: "post",
+        path: "/incomplete-task-penalties/revoke",
+        handler: taskController.revokeIncompleteTaskPenalty,
+        validation: validation("revokeIncompleteTaskPenaltyValidator"),
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["penalty_review"] }),
+        ],
+    },
 ];
 
 const router = Router();

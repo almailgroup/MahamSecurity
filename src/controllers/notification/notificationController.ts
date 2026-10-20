@@ -1131,6 +1131,28 @@ export const sendNotification = async (data: any) => {
       break;
     }
 
+    case NotificationType.PENALTY_REVOKED: {
+      title = "Penalty Request Revoked";
+      body = `The penalty request for ${data?.guardName || "guard"} has been REVOKED.${
+        rejectionReason ? ` Reason: ${rejectionReason}.` : ""
+      }`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.PENALTY_REVOKED,
+        guardId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
+        penaltyId,
+        rejectionReason,
+      });
+      break;
+    }
+
     case NotificationType.ANNOUNCEMENT_CREATED: {
       title = "New Announcement";
       body = `${senderData?.name} has posted a new announcement: "${message}".`;

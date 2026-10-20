@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { Attendance } from "../../models/attendanceModel";
 import { AttendanceApproval } from "../../models/attendanceApprovalModel";
+import { DailyAttendance } from "../../models/dailyAttendanceModel";
 import { Penalty } from "../../models/penaltyModel";
 import {
   AttendanceApprovalType,
@@ -13,6 +14,7 @@ import {
   SelfieReminderReviewAction,
   SelfieReminderReviewDecision,
 } from "../enum";
+import { companyLocalDayBoundsFromInstant } from "./attendanceDateHelper";
 import { removePenaltyFromSalary } from "./attendanceApprovalRejectionHelper";
 import { findDailyAttendanceForDay } from "./dailyAttendanceApprovalActionHelper";
 import { recordSelfieReminderActionHistory } from "./selfieReminderActionHistoryHelper";
@@ -184,6 +186,235 @@ export async function clearSelfieSourcedDayFinalAction(params: {
     startOfDay: params.startOfDay,
     endOfDay: params.endOfDay,
   });
+}
+
+/** True when this penalty is the active day-final stamp on a daily attendance row. */
+export async function isPenaltyDayFinalAttendanceAction(
+  penaltyId: string | mongoose.Types.ObjectId
+): Promise<boolean> {
+  const linked = await DailyAttendance.exists({
+    dayFinalActionPenaltyId: penaltyId,
+    isDeleted: 0,
+  });
+  return Boolean(linked);
+}
+
+/**
+ * After a penalty salary revoke: clear day-final stamp and restore present/hours.
+ * Does not touch salary or the penalty document (already revoked).
+ */
+export async function approveAttendanceAfterPenaltyRevoke(params: {
+  penaltyId: string | mongoose.Types.ObjectId;
+  performedBy?: string | mongoose.Types.ObjectId | null;
+}): Promise<boolean> {
+  const daily = await DailyAttendance.findOne({
+    dayFinalActionPenaltyId: params.penaltyId,
+    isDeleted: 0,
+  });
+  if (!daily) return false;
+  return clearDayFinalStampAfterSalaryRevoke({
+    daily,
+    performedBy: params.performedBy,
+  });
+}
+
+/** True when this approval is the active day-final stamp on a daily attendance row. */
+export async function isApprovalDayFinalAttendanceAction(
+  approvalId: string | mongoose.Types.ObjectId
+): Promise<boolean> {
+  const linked = await DailyAttendance.exists({
+    dayFinalActionApprovalId: approvalId,
+    isDeleted: 0,
+  });
+  return Boolean(linked);
+}
+
+const isPenaltyDayFinalStamp = (daily: {
+  dayFinalActionType?: number | null;
+  hasApprovalRejection?: boolean;
+  approvalRejectionActionType?: number | null;
+}): boolean => {
+  if (Number(daily.dayFinalActionType) === AttendanceRejectionActionType.PENALTY_DEDUCTION) {
+    return true;
+  }
+  return (
+    daily.hasApprovalRejection === true &&
+    Number(daily.approvalRejectionActionType) ===
+      AttendanceRejectionActionType.PENALTY_DEDUCTION
+  );
+};
+
+/**
+ * After an approval/manual salary revoke: clear day-final stamp and restore present/hours.
+ * Does not touch salary (already removed by revoke).
+ * Falls back to the approval's calendar day when dayFinalActionApprovalId was never stamped.
+ */
+export async function approveAttendanceAfterApprovalPenaltyRevoke(params: {
+  approvalId: string | mongoose.Types.ObjectId;
+  performedBy?: string | mongoose.Types.ObjectId | null;
+}): Promise<boolean> {
+  let daily = await DailyAttendance.findOne({
+    dayFinalActionApprovalId: params.approvalId,
+    isDeleted: 0,
+  });
+
+  if (!daily) {
+    const approval = await AttendanceApproval.findById(params.approvalId)
+      .select("guardId companyId actualTime scheduledTime")
+      .lean();
+    if (!approval) return false;
+
+    const { startOfDay, endOfDay } = await companyLocalDayBoundsFromInstant(
+      approval.companyId,
+      approval.actualTime || approval.scheduledTime || new Date()
+    );
+    const candidate = await findDailyAttendanceForDay({
+      guardId: approval.guardId,
+      companyId: approval.companyId,
+      startOfDay,
+      endOfDay,
+    });
+    if (!candidate || !isPenaltyDayFinalStamp(candidate)) return false;
+
+    const linkedApprovalId = candidate.dayFinalActionApprovalId
+      ? String(candidate.dayFinalActionApprovalId)
+      : "";
+    // Clear only when this approval owns the stamp, or legacy stamp has no approval link.
+    if (linkedApprovalId && linkedApprovalId !== String(params.approvalId)) {
+      return false;
+    }
+    daily = candidate;
+  }
+
+  return clearDayFinalStampAfterSalaryRevoke({
+    daily,
+    performedBy: params.performedBy,
+  });
+}
+
+/**
+ * Clears day-final penalty badges that still point at approvals whose penalty was revoked
+ * (e.g. older revoke with keep_previous left the stamp). Safe to call before list/detail.
+ */
+export async function clearStaleRevokedApprovalPenaltyStamps(params: {
+  companyId: string | mongoose.Types.ObjectId;
+  guardId?: string | mongoose.Types.ObjectId | null;
+  startOfDay?: Date | null;
+  endOfDay?: Date | null;
+}): Promise<number> {
+  const match: Record<string, unknown> = {
+    companyId: params.companyId,
+    isDeleted: 0,
+    $or: [
+      { dayFinalActionType: AttendanceRejectionActionType.PENALTY_DEDUCTION },
+      {
+        hasApprovalRejection: true,
+        approvalRejectionActionType: AttendanceRejectionActionType.PENALTY_DEDUCTION,
+      },
+    ],
+  };
+  if (params.guardId) {
+    match.guardId = params.guardId;
+  }
+  if (params.startOfDay && params.endOfDay) {
+    match.date = { $gte: params.startOfDay, $lte: params.endOfDay };
+  }
+
+  // Load full docs — pre-save needs attendanceIds/scheduleId when we clear + save.
+  const dailies = await DailyAttendance.find(match);
+  if (!dailies.length) return 0;
+
+  const linkedApprovalIds = dailies
+    .map((row) => row.dayFinalActionApprovalId)
+    .filter(Boolean);
+  const revokedById = new Set<string>();
+  if (linkedApprovalIds.length) {
+    const revokedLinked = await AttendanceApproval.find({
+      _id: { $in: linkedApprovalIds },
+      penaltyRevoked: true,
+    })
+      .select("_id")
+      .lean();
+    for (const row of revokedLinked) {
+      revokedById.add(String(row._id));
+    }
+  }
+
+  let cleared = 0;
+  for (const daily of dailies) {
+    const linkedId = daily.dayFinalActionApprovalId
+      ? String(daily.dayFinalActionApprovalId)
+      : "";
+
+    if (linkedId && revokedById.has(linkedId)) {
+      const didClear = await clearDayFinalStampAfterSalaryRevoke({ daily });
+      if (didClear) cleared += 1;
+      continue;
+    }
+
+    // Legacy stamp without approval id: clear when a revoked penalty approval exists that day.
+    if (!linkedId) {
+      const { startOfDay, endOfDay } = await companyLocalDayBoundsFromInstant(
+        daily.companyId,
+        daily.date
+      );
+      const revokedForDay = await AttendanceApproval.exists({
+        companyId: daily.companyId,
+        guardId: daily.guardId,
+        isDeleted: 0,
+        penaltyRevoked: true,
+        rejectionActionType: AttendanceRejectionActionType.PENALTY_DEDUCTION,
+        $or: [
+          { actualTime: { $gte: startOfDay, $lte: endOfDay } },
+          { scheduledTime: { $gte: startOfDay, $lte: endOfDay } },
+        ],
+      });
+      if (revokedForDay) {
+        const didClear = await clearDayFinalStampAfterSalaryRevoke({ daily });
+        if (didClear) cleared += 1;
+      }
+    }
+  }
+  return cleared;
+}
+
+async function clearDayFinalStampAfterSalaryRevoke(params: {
+  daily: mongoose.HydratedDocument<any>;
+  performedBy?: string | mongoose.Types.ObjectId | null;
+}): Promise<boolean> {
+  const { daily } = params;
+  const { startOfDay, endOfDay } = await companyLocalDayBoundsFromInstant(
+    daily.companyId,
+    daily.date
+  );
+
+  const actionType = Number(
+    daily.dayFinalActionType ?? daily.approvalRejectionActionType
+  );
+  const source = Number(daily.dayFinalActionSource);
+
+  if (source === DayFinalActionSource.SELFIE_REVIEW) {
+    await recordSelfieSupersededHistory({
+      daily,
+      startOfDay,
+      performedBy: params.performedBy,
+    });
+  }
+
+  if (
+    actionType === AttendanceRejectionActionType.FULL_DAY_ABSENT ||
+    actionType === AttendanceRejectionActionType.HALF_DAY_LEAVE ||
+    actionType === AttendanceRejectionActionType.PENALTY_DEDUCTION
+  ) {
+    await restoreDayHoursAfterAction(daily, startOfDay, endOfDay);
+  }
+
+  clearDayFinalStampFields(daily);
+  if (!Array.isArray(daily.attendanceIds)) {
+    daily.attendanceIds = [];
+  }
+  await daily.save();
+  return true;
 }
 
 type StampRefs = {

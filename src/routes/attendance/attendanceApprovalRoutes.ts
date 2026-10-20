@@ -60,6 +60,18 @@ const attendanceApprovalRoutesArray: RouteProps[] = [
     validation: validation("rejectAttendanceApprovalValidator"),
     middleware: attendanceApprovalActionMiddleware,
   },
+  {
+    method: "post",
+    path: "/revoke-penalty",
+    handler: attendanceApprovalController.revokeAttendanceApprovalPenalty,
+    validation: validation("revokeAttendanceApprovalPenaltyValidator"),
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({
+        [UserType.COMPANY_ROLE]: ["penalty_review"],
+      }),
+    ],
+  },
 ];
 
 const router = Router();

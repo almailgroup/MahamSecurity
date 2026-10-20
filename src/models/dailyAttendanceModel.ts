@@ -339,7 +339,7 @@ dailyAttendanceSchema.methods.calculateAndUpdateHours = async function (): Promi
 
 // Pre-save middleware to calculate minutes
 dailyAttendanceSchema.pre("save", async function (next) {
-  if (this.attendanceIds.length > 0 || this.scheduleId) {
+  if ((this.attendanceIds?.length ?? 0) > 0 || this.scheduleId) {
     await this.calculateAndUpdateHours();
   }
 

@@ -173,6 +173,7 @@ export enum NotificationType {
   SELFIE_REMINDER_WARNING = 58,
   /** Push only. Chat messages are not written to the notification collection. */
   CHAT_MESSAGE = 59,
+  PENALTY_REVOKED = 60,
 }
 
 export enum AttendanceApprovalType {
@@ -208,6 +209,7 @@ export enum ManualEntryRequestStatus {
   REJECTED = 3,
   CANCELLED = 4,
   SUPERSEDED = 5,
+  REVOKED = 6,
 }
 
 export enum ManualEntrySource {
@@ -481,6 +483,7 @@ export enum PenaltyStatus {
   PENDING = 1,
   APPROVED = 2,
   REJECTED = 3,
+  REVOKED = 4,
 }
 
 /** Origin of a Penalty document (standard list vs selfie tab). */
@@ -494,6 +497,7 @@ export enum PenaltySource {
 export enum IncompleteTaskPenaltyDecision {
   APPLIED = 1,
   WAIVED = 2,
+  REVOKED = 3,
 }
 
 export enum ExportFormat {

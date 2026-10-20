@@ -30,7 +30,8 @@ export function hasIncompletePenaltyDecision(task: {
   const decision = Number(task?.incompletePenaltyDecision);
   return (
     decision === IncompleteTaskPenaltyDecision.APPLIED ||
-    decision === IncompleteTaskPenaltyDecision.WAIVED
+    decision === IncompleteTaskPenaltyDecision.WAIVED ||
+    decision === IncompleteTaskPenaltyDecision.REVOKED
   );
 }
 
@@ -328,6 +329,70 @@ export async function applyIncompleteTaskPenaltyOnTask(options: {
   };
 }
 
+/** Undo an APPLIED incomplete-task penalty (salary reverse + mark REVOKED). */
+export async function revokeIncompleteTaskPenaltyOnTask(options: {
+  scheduledTask: any;
+  companyId: string | mongoose.Types.ObjectId;
+  decidedBy: string | mongoose.Types.ObjectId;
+  revokeReason?: string | null;
+  timezone?: string;
+}): Promise<{ scheduledTaskId: string; amount: number }> {
+  const { scheduledTask, companyId, decidedBy, revokeReason } = options;
+  const decision = Number(scheduledTask.incompletePenaltyDecision);
+  if (decision !== IncompleteTaskPenaltyDecision.APPLIED) {
+    const err = new Error("penalty.only_applied_task_can_revoke");
+    (err as any).statusCode = StatusCodes.BAD_REQUEST;
+    throw err;
+  }
+
+  const amount = Number(scheduledTask.incompletePenaltyAmount ?? 0);
+  const timezone =
+    options.timezone ||
+    (await getCompanyAttendanceTimezone(String(companyId))) ||
+    "UTC";
+  const zone = resolveAttendanceZone(timezone);
+  const local = moment.tz(scheduledTask.startDate || scheduledTask.endDate, zone);
+  const month = local.month() + 1;
+  const year = local.year();
+  const guardId = String(scheduledTask.guardId?._id || scheduledTask.guardId);
+
+  const salary = await Salary.findOne({
+    guard: guardId,
+    company: companyId,
+    month,
+    year,
+    isDeleted: 0,
+  });
+
+  if (salary?.isSalaryGiven) {
+    const err = new Error("penalty.cannot_revoke_released_salary");
+    (err as any).statusCode = StatusCodes.BAD_REQUEST;
+    throw err;
+  }
+
+  if (salary && amount > 0) {
+    salary.penaltyDeductions = Number(
+      Math.max(0, (salary.penaltyDeductions ?? 0) - amount).toFixed(2)
+    );
+    salary.isPenaltyUpdate = true;
+    await salary.save();
+  }
+
+  await ScheduledTask.updateOne(
+    { _id: scheduledTask._id, isDeleted: 0 },
+    {
+      $set: {
+        incompletePenaltyDecision: IncompleteTaskPenaltyDecision.REVOKED,
+        incompletePenaltyComments: revokeReason?.trim() || scheduledTask.incompletePenaltyComments || null,
+        incompletePenaltyDecidedAt: new Date(),
+        incompletePenaltyDecidedBy: decidedBy,
+      },
+    }
+  );
+
+  return { scheduledTaskId: String(scheduledTask._id), amount };
+}
+
 /** Enrich list rows with salary-release / decision lock flags (task fields only). */
 export async function attachIncompletePenaltyLockMeta(
   tasks: any[],
@@ -432,6 +497,7 @@ export async function listIncompleteTaskPenalties(options: {
           : [
               IncompleteTaskPenaltyDecision.APPLIED,
               IncompleteTaskPenaltyDecision.WAIVED,
+              IncompleteTaskPenaltyDecision.REVOKED,
             ],
     },
   };

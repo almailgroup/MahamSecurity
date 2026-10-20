@@ -17,6 +17,7 @@ export interface IPenalty extends Document {
   companyPenaltyAmount?: number | null;
   status: PenaltyStatus;
   rejectReason?: string | null;
+  revokeReason?: string | null;
   actionBy?: mongoose.Types.ObjectId | null;
   actionAt?: Date | null;
   createdBy?: mongoose.Types.ObjectId | null;
@@ -95,11 +96,21 @@ const penaltySchema = new Schema<IPenalty>(
     },
     status: {
       type: Number,
-      enum: [PenaltyStatus.PENDING, PenaltyStatus.APPROVED, PenaltyStatus.REJECTED],
+      enum: [
+        PenaltyStatus.PENDING,
+        PenaltyStatus.APPROVED,
+        PenaltyStatus.REJECTED,
+        PenaltyStatus.REVOKED,
+      ],
       default: PenaltyStatus.PENDING,
       required: true,
     },
     rejectReason: {
+      type: String,
+      required: false,
+      default: null,
+    },
+    revokeReason: {
       type: String,
       required: false,
       default: null,
