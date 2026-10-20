@@ -4379,6 +4379,7 @@
     "stop_guard_site_changed_self": "तपाईं अब यस साइटमा तोकिएको हुनुहुन्न। सन्देश उपलब्ध छैन।",
     "stop_supervisor_unassigned": "यो सुपरभाइजर अब यस साइटको भाग होइनन्।",
     "stop_supervisor_unassigned_self": "तपाईं अब यस साइटको भाग हुनुहुन्न।",
+    "stop_supervisor_shared_site": "तपाईंले अब यस सुपरभाइजरसँग साझा तोकिएको साइट राख्नुहुन्न।",
     "stop_user_deactivated": "यो प्रयोगकर्ता निष्क्रिय गरिएको छ। सन्देश उपलब्ध छैन।",
     "stop_user_deleted": "यो प्रयोगकर्ता मेटिएको छ। सन्देश उपलब्ध छैन।",
     "message_deleted": "सन्देश मेटियो",

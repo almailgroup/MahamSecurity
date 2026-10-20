@@ -4379,6 +4379,7 @@
     "stop_guard_site_changed_self": "لم تعد معيّنًا لهذا الموقع. المراسلة لم تعد متاحة.",
     "stop_supervisor_unassigned": "هذا المشرف لم يعد جزءًا من هذا الموقع.",
     "stop_supervisor_unassigned_self": "لم تعد جزءًا من هذا الموقع.",
+    "stop_supervisor_shared_site": "لم تعد تشارك موقعًا معينًا مع هذا المشرف.",
     "stop_user_deactivated": "تم إلغاء تفعيل هذا المستخدم. المراسلة لم تعد متاحة.",
     "stop_user_deleted": "تم حذف هذا المستخدم. المراسلة لم تعد متاحة.",
     "message_deleted": "تم حذف الرسالة",

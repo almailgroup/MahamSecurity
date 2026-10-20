@@ -4383,6 +4383,7 @@
     "stop_guard_site_changed_self": "You are no longer assigned to this site. Messaging is no longer available.",
     "stop_supervisor_unassigned": "This supervisor is no longer part of this site.",
     "stop_supervisor_unassigned_self": "You are no longer part of this site.",
+    "stop_supervisor_shared_site": "You no longer share an assigned site with this supervisor.",
     "stop_user_deactivated": "This user has been deactivated. Messaging is no longer available.",
     "stop_user_deleted": "This user has been deleted. Messaging is no longer available.",
     "message_deleted": "Message deleted",

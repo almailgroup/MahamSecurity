@@ -6,6 +6,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
     ChatMessage,
     InboxContact,
@@ -63,6 +64,41 @@ const mediaUrl = (path?: string | null) => {
         return path;
     }
     return `${IMAGE_BASE.replace(/\/$/, "")}/${path.replace(/^\//, "")}`;
+};
+
+const getInitials = (name?: string | null) => {
+    const parts = String(name || "")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+    if (!parts.length) return "?";
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+};
+
+const ChatPeerAvatar = ({
+    name,
+    profileImage,
+    className,
+}: {
+    name?: string | null;
+    profileImage?: string | null;
+    className?: string;
+}) => {
+    const src = mediaUrl(profileImage);
+    return (
+        <Avatar
+            className={cn(
+                "h-9 w-9 shrink-0 border border-border bg-muted ring-1 ring-foreground/20",
+                className
+            )}
+        >
+            {src ? <AvatarImage src={src} alt={name || ""} /> : null}
+            <AvatarFallback className="bg-muted text-xs font-semibold text-foreground">
+                {getInitials(name)}
+            </AvatarFallback>
+        </Avatar>
+    );
 };
 
 const detectKind = (file: File): PendingMedia["kind"] | null => {
@@ -184,6 +220,15 @@ const getStoppedConversationMessage = (
     const reason = stopReason || STOP_REASON.GUARD_SITE_CHANGED;
 
     if (reason === STOP_REASON.SITE_SUPERVISOR_UNASSIGNED) {
+        if (
+            myUserType === UserType.SITE_SUPERVISOR &&
+            peerUserType === UserType.SITE_SUPERVISOR
+        ) {
+            return (
+                t("inbox.stop_supervisor_shared_site") ||
+                "You no longer share an assigned site with this supervisor."
+            );
+        }
         if (myUserType === UserType.SITE_SUPERVISOR) {
             return (
                 t("inbox.stop_supervisor_unassigned_self") ||
@@ -912,16 +957,19 @@ export default function InboxPage({ t }: Props) {
                                     key={c._id}
                                     type="button"
                                     className={cn(
-                                        "flex w-full flex-col rounded-md px-3 py-2 text-left hover:bg-foreground/10 focus-visible:bg-foreground/10",
+                                        "flex w-full items-center gap-3 rounded-md px-3 py-2 text-left hover:bg-foreground/10 focus-visible:bg-foreground/10",
                                         draftPeer?._id === c._id && "bg-foreground/10"
                                     )}
                                     onClick={() => startWithContact(c)}
                                 >
-                                    <span className="text-sm font-medium">
-                                        {formatChatDisplayName(c.name, c.userType, t)}
-                                    </span>
-                                    <span className="text-xs text-foreground/60">
-                                        {c.email || c.mobile || ""}
+                                    <ChatPeerAvatar name={c.name} profileImage={c.profileImage} />
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block truncate text-sm font-medium">
+                                            {formatChatDisplayName(c.name, c.userType, t)}
+                                        </span>
+                                        <span className="block truncate text-xs text-foreground/60">
+                                            {c.email || c.mobile || ""}
+                                        </span>
                                     </span>
                                 </button>
                                     ))}
@@ -959,43 +1007,49 @@ export default function InboxPage({ t }: Props) {
                                 key={thread.commonId}
                                 type="button"
                                 className={cn(
-                                    "flex w-full flex-col rounded-md px-3 py-2 text-left hover:bg-foreground/10",
+                                    "flex w-full items-center gap-3 rounded-md px-3 py-2 text-left hover:bg-foreground/10",
                                     activeCommonId === thread.commonId && "bg-foreground/10"
                                 )}
                                 onClick={() => openThread(thread)}
                             >
-                                <div className="flex items-center justify-between gap-2">
-                                    <span className="truncate text-sm font-medium">
-                                        {formatChatDisplayName(
-                                            thread.peer?.name,
-                                            thread.peer?.userType,
-                                            t
-                                        )}
-                                    </span>
-                                    {(thread.unreadCount || 0) > 0 &&
-                                        thread.commonId !== activeCommonId && (
-                                        <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] text-primary-foreground">
-                                            {thread.unreadCount}
+                                <ChatPeerAvatar
+                                    name={thread.peer?.name}
+                                    profileImage={thread.peer?.profileImage}
+                                />
+                                <span className="min-w-0 flex-1">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="truncate text-sm font-medium">
+                                            {formatChatDisplayName(
+                                                thread.peer?.name,
+                                                thread.peer?.userType,
+                                                t
+                                            )}
                                         </span>
-                                    )}
-                                </div>
-                                <span className="truncate text-xs text-foreground/60">
-                                    {thread.isStopped
-                                        ? getStoppedConversationMessage(
-                                              thread.stopReason,
-                                              myUserType,
-                                              thread.peer?.userType,
-                                              t
-                                          )
-                                        : Number(thread.lastMessage?.messageData?.msgType) ===
-                                            MSG_TYPE.LOCATION
-                                          ? t("inbox.location") || "Location"
-                                          : thread.lastMessage?.messageData?.msg ||
-                                          (thread.lastMessage?.messageData?.media?.length
-                                              ? t("inbox.media") || "Media"
-                                              : thread.peer?.email ||
-                                                thread.peer?.mobile ||
-                                                "")}
+                                        {(thread.unreadCount || 0) > 0 &&
+                                            thread.commonId !== activeCommonId && (
+                                            <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] text-primary-foreground">
+                                                {thread.unreadCount}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <span className="block truncate text-xs text-foreground/60">
+                                        {thread.isStopped
+                                            ? getStoppedConversationMessage(
+                                                  thread.stopReason,
+                                                  myUserType,
+                                                  thread.peer?.userType,
+                                                  t
+                                              )
+                                            : Number(thread.lastMessage?.messageData?.msgType) ===
+                                                MSG_TYPE.LOCATION
+                                              ? t("inbox.location") || "Location"
+                                              : thread.lastMessage?.messageData?.msg ||
+                                              (thread.lastMessage?.messageData?.media?.length
+                                                  ? t("inbox.media") || "Media"
+                                                  : thread.peer?.email ||
+                                                    thread.peer?.mobile ||
+                                                    "")}
+                                    </span>
                                 </span>
                             </button>
                         ))}
@@ -1046,6 +1100,11 @@ export default function InboxPage({ t }: Props) {
                             >
                                 <ArrowLeft className="h-5 w-5 rtl:rotate-180" />
                             </Button>
+                            <ChatPeerAvatar
+                                name={panelPeer.name}
+                                profileImage={panelPeer.profileImage}
+                                className="mt-0.5 h-10 w-10"
+                            />
                             <div className="min-w-0 flex-1">
                                 <div className="truncate text-sm font-medium sm:text-base">
                                     {formatChatDisplayName(panelPeer.name, panelPeer.userType, t)}

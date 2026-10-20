@@ -4379,6 +4379,7 @@
     "stop_guard_site_changed_self": "آپ اب اس سائٹ پر تعینات نہیں ہیں۔ پیغام رسانی دستیاب نہیں۔",
     "stop_supervisor_unassigned": "یہ سپروائزر اب اس سائٹ کا حصہ نہیں۔",
     "stop_supervisor_unassigned_self": "آپ اب اس سائٹ کا حصہ نہیں ہیں۔",
+    "stop_supervisor_shared_site": "اب آپ اس سپروائزر کے ساتھ کوئی مشترکہ تفویض شدہ سائٹ نہیں رکھتے۔",
     "stop_user_deactivated": "اس صارف کو غیر فعال کر دیا گیا ہے۔ پیغام رسانی دستیاب نہیں۔",
     "stop_user_deleted": "اس صارف کو حذف کر دیا گیا ہے۔ پیغام رسانی دستیاب نہیں۔",
     "message_deleted": "پیغام حذف کر دیا گیا",
