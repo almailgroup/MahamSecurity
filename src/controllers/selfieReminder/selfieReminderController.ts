@@ -150,6 +150,10 @@ export const uploadSelfieReminderImage = async (req: Request, res: Response) => 
   try {
     const userId = req.user._id.toString();
     const { selfieReminderId, selfieImage, coordinates, reason } = req.body;
+    const trimmedSelfie = String(selfieImage || "").trim();
+    const trimmedReason = String(reason || "").trim();
+    const hasSelfie = Boolean(trimmedSelfie);
+    const hasReason = trimmedReason.length >= 5;
     const longitude = Number(coordinates?.[0]);
     const latitude = Number(coordinates?.[1]);
 
@@ -158,20 +162,6 @@ export const uploadSelfieReminderImage = async (req: Request, res: Response) => 
         req,
         res,
         "validation.invalid_id",
-        StatusCodes.BAD_REQUEST
-      );
-    }
-
-    if (
-      !Array.isArray(coordinates) ||
-      coordinates.length !== 2 ||
-      !Number.isFinite(longitude) ||
-      !Number.isFinite(latitude)
-    ) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "validation.coordinates_array_invalid",
         StatusCodes.BAD_REQUEST
       );
     }
@@ -296,19 +286,26 @@ export const uploadSelfieReminderImage = async (req: Request, res: Response) => 
       );
     }
 
-    // After warning: guard must provide a reason along with the selfie.
     const warningActive =
       row.status === SelfieReminderStatus.WARNING || Boolean(row.warningAt);
-    const trimmedReason = String(reason || "").trim();
+
+    // Before warning: selfie required. After warning: selfie OR reason (min 5 chars).
     if (warningActive) {
-      if (trimmedReason.length < 5) {
+      if (!hasSelfie && !hasReason) {
         return prepareErrorResponse(
           req,
           res,
-          "selfie_reminder.warning_reason_required",
+          "selfie_reminder.warning_selfie_or_reason_required",
           StatusCodes.BAD_REQUEST
         );
       }
+    } else if (!hasSelfie) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "validation.image_required",
+        StatusCodes.BAD_REQUEST
+      );
     }
 
     // Not checked out but shift already ended → block upload (same rule as send).
@@ -344,74 +341,92 @@ export const uploadSelfieReminderImage = async (req: Request, res: Response) => 
       }
     }
 
-    const site = await User.findOne({ _id: row.siteId, isDeleted: 0 })
-      .select("location allowedRadius")
-      .lean();
-
-    const siteCoordinates = site?.location?.coordinates;
-    const siteAllowedRadius = site?.allowedRadius;
-    if (
-      !siteCoordinates ||
-      !Array.isArray(siteCoordinates) ||
-      siteCoordinates.length !== 2 ||
-      siteAllowedRadius === null ||
-      siteAllowedRadius === undefined
-    ) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "attendance.Site_location_or_allowed_radius_not_configured",
-        StatusCodes.BAD_REQUEST
-      );
-    }
-
-    const distanceInKm = calculateDistanceInKm(
-      Number(latitude),
-      Number(longitude),
-      Number(siteCoordinates[1]),
-      Number(siteCoordinates[0])
-    );
-
-    if (distanceInKm > Number(siteAllowedRadius)) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "attendance.Not_in_site_location",
-        StatusCodes.BAD_REQUEST
-      );
-    }
-
     const companyTz = await getCompanyAttendanceTimezone(String(row.companyId));
-    const profileVerification = await verifyAttendanceProfileFace(
-      userId,
-      String(selfieImage).trim(),
-      Number(latitude),
-      Number(longitude),
-      companyTz,
-      "attendance.Profile_image_required_before_checkin"
-    );
-    if (profileVerification.ok === false) {
-      return prepareErrorResponse(
-        req,
-        res,
-        profileVerification.messageKey,
-        StatusCodes.BAD_REQUEST
-      );
-    }
-
     const zone = resolveAttendanceZone(companyTz);
     const uploadedAt = moment.tz(zone).utc().toDate();
 
-    row.selfieImageUrl = profileVerification.selfie.imageUrl;
-    row.selfieLatitude = profileVerification.selfie.latitude;
-    row.selfieLongitude = profileVerification.selfie.longitude;
-    row.selfieUploadedAt = uploadedAt;
-    row.withinGeofence = true;
+    if (hasSelfie) {
+      if (
+        !Array.isArray(coordinates) ||
+        coordinates.length !== 2 ||
+        !Number.isFinite(longitude) ||
+        !Number.isFinite(latitude)
+      ) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "validation.coordinates_array_invalid",
+          StatusCodes.BAD_REQUEST
+        );
+      }
 
-    if (warningActive && trimmedReason) {
-      // After warning: selfie + reason need company/sender review (Needs review tab).
-      row.guardReason = trimmedReason;
-      row.reasonSubmittedAt = uploadedAt;
+      const site = await User.findOne({ _id: row.siteId, isDeleted: 0 })
+        .select("location allowedRadius")
+        .lean();
+
+      const siteCoordinates = site?.location?.coordinates;
+      const siteAllowedRadius = site?.allowedRadius;
+      if (
+        !siteCoordinates ||
+        !Array.isArray(siteCoordinates) ||
+        siteCoordinates.length !== 2 ||
+        siteAllowedRadius === null ||
+        siteAllowedRadius === undefined
+      ) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "attendance.Site_location_or_allowed_radius_not_configured",
+          StatusCodes.BAD_REQUEST
+        );
+      }
+
+      const distanceInKm = calculateDistanceInKm(
+        Number(latitude),
+        Number(longitude),
+        Number(siteCoordinates[1]),
+        Number(siteCoordinates[0])
+      );
+
+      if (distanceInKm > Number(siteAllowedRadius)) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "attendance.Not_in_site_location",
+          StatusCodes.BAD_REQUEST
+        );
+      }
+
+      const profileVerification = await verifyAttendanceProfileFace(
+        userId,
+        trimmedSelfie,
+        Number(latitude),
+        Number(longitude),
+        companyTz,
+        "attendance.Profile_image_required_before_checkin"
+      );
+      if (profileVerification.ok === false) {
+        return prepareErrorResponse(
+          req,
+          res,
+          profileVerification.messageKey,
+          StatusCodes.BAD_REQUEST
+        );
+      }
+
+      row.selfieImageUrl = profileVerification.selfie.imageUrl;
+      row.selfieLatitude = profileVerification.selfie.latitude;
+      row.selfieLongitude = profileVerification.selfie.longitude;
+      row.selfieUploadedAt = uploadedAt;
+      row.withinGeofence = true;
+    }
+
+    if (warningActive) {
+      // After warning: selfie and/or reason → needs review.
+      if (hasReason) {
+        row.guardReason = trimmedReason;
+        row.reasonSubmittedAt = uploadedAt;
+      }
       row.status = SelfieReminderStatus.REASON_SUBMITTED;
       row.actionStatus = SelfieReminderActionStatus.PENDING;
       await row.save();
@@ -429,8 +444,8 @@ export const uploadSelfieReminderImage = async (req: Request, res: Response) => 
       {
         selfieReminderId: row._id,
         dailyAttendanceId: row.dailyAttendanceId,
-        selfieImageUrl: row.selfieImageUrl,
-        selfieUploadedAt: row.selfieUploadedAt,
+        selfieImageUrl: row.selfieImageUrl ?? null,
+        selfieUploadedAt: row.selfieUploadedAt ?? null,
         guardReason: row.guardReason ?? null,
         status: row.status,
         actionStatus: row.actionStatus,

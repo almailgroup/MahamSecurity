@@ -2146,6 +2146,7 @@
     "reason_max_length": "Reason is too long.",
     "reason_not_allowed": "Reason can only be submitted after the warning window starts.",
     "warning_reason_required": "A reason is required when uploading a selfie after the warning notification (minimum 5 characters).",
+    "warning_selfie_or_reason_required": "After the warning, provide a selfie or a reason (minimum 5 characters).",
     "reason_submitted": "Reason submitted successfully.",
     "not_ready_for_review": "This selfie reminder is not ready for review.",
     "already_resolved": "This selfie reminder has already been resolved.",
