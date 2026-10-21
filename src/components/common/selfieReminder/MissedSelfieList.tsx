@@ -107,9 +107,10 @@ type MissedSelfieRow = {
 
 const SELFIE_REMINDER_SOURCE_SCHEDULED = 1;
 
-type ListTab = "sent" | "review" | "missed" | "resolved";
+type ListTab = "sent" | "responded" | "review" | "missed" | "resolved";
 
 const STATUS_SENT = 2;
+const STATUS_RESPONDED = 3;
 const STATUS_WARNING = 5;
 const STATUS_REASON = 6;
 const STATUS_MISSED = 4;
@@ -304,6 +305,7 @@ const MissedSelfieList = ({
 
   const statusLabel = (status?: number) => {
     if (status === STATUS_SENT) return t("selfie_reminder.status_sent");
+    if (status === STATUS_RESPONDED) return t("selfie_reminder.status_responded");
     if (status === STATUS_WARNING) return t("selfie_reminder.status_warning");
     if (status === STATUS_REASON) return t("selfie_reminder.status_reason_review");
     if (status === STATUS_RESOLVED) return t("selfie_reminder.status_resolved");
@@ -429,6 +431,10 @@ const MissedSelfieList = ({
                 </span>
               ),
             } as ColumnDef<MissedSelfieRow>,
+          ]
+        : []),
+      ...(listTab === "review" || listTab === "responded"
+        ? [
             {
               id: "selfieImage",
               header: t("selfie_reminder.uploaded_selfie"),
@@ -575,7 +581,10 @@ const MissedSelfieList = ({
             } as ColumnDef<MissedSelfieRow>,
           ]
         : []),
-      ...(listTab === "review" || listTab === "missed" || listTab === "resolved"
+      ...(listTab === "responded" ||
+      listTab === "review" ||
+      listTab === "missed" ||
+      listTab === "resolved"
         ? [
             {
               id: "actions",
@@ -583,7 +592,7 @@ const MissedSelfieList = ({
               cell: ({ row }: { row: { original: MissedSelfieRow } }) => (
                 <TooltipProvider>
                   <div className="flex items-center gap-2">
-                    {listTab === "resolved" ? (
+                    {listTab === "resolved" || listTab === "responded" ? (
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Button
@@ -594,11 +603,15 @@ const MissedSelfieList = ({
                               setReviewMode("history");
                             }}
                           >
-                            <History size={20} />
+                            {listTab === "responded" ? <EyeIcon size={20} /> : <History size={20} />}
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent>
-                          <p>{t("selfie_reminder.action_history")}</p>
+                          <p>
+                            {listTab === "responded"
+                              ? t("selfie_reminder.view_details") || t("selfie_reminder.action_history")
+                              : t("selfie_reminder.action_history")}
+                          </p>
                         </TooltipContent>
                       </Tooltip>
                     ) : null}
@@ -696,6 +709,7 @@ const MissedSelfieList = ({
         {(
           [
             ["sent", t("selfie_reminder.tab_sent")],
+            ["responded", t("selfie_reminder.tab_responded")],
             ["review", t("selfie_reminder.tab_review")],
             ["missed", t("selfie_reminder.tab_missed")],
             ["resolved", t("selfie_reminder.tab_resolved")],
