@@ -656,6 +656,9 @@ export const listMissedSelfieReminders = async (req: Request, res: Response) => 
         $in: [SelfieReminderStatus.SENT, SelfieReminderStatus.WARNING],
       };
       match.sentAt = { $ne: null };
+    } else if (listType === "responded") {
+      // On-time selfie before the first deadline (auto-cleared, no review)
+      match.status = SelfieReminderStatus.RESPONDED;
     } else if (listType === "review") {
       match.status = SelfieReminderStatus.REASON_SUBMITTED;
       match.actionStatus = SelfieReminderActionStatus.PENDING;
@@ -666,6 +669,7 @@ export const listMissedSelfieReminders = async (req: Request, res: Response) => 
         $in: [
           SelfieReminderStatus.SENT,
           SelfieReminderStatus.WARNING,
+          SelfieReminderStatus.RESPONDED,
           SelfieReminderStatus.REASON_SUBMITTED,
           SelfieReminderStatus.MISSED,
           SelfieReminderStatus.RESOLVED,

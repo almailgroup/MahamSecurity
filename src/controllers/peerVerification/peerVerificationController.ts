@@ -371,6 +371,7 @@ export const reassignPeerVerification = async (req: Request, res: Response) => {
       guardId: String(existing.guardId),
       colleagueIds,
       companyId: String(companyId),
+      siteId: String(existing.siteId),
     });
 
     const eligible = await listColleaguesAtSite({

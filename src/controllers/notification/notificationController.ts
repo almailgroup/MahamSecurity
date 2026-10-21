@@ -109,6 +109,7 @@ export const sendNotification = async (data: any) => {
     peerVerificationId,
     announcementId,
     policyId,
+    deliveryId,
   } = data;
   let title = data.title || "";
   let body = "";
@@ -1244,6 +1245,41 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.DOCUMENT_EXPIRED_REMINDER,
         guardId,
         documentName: data.documentName,
+      });
+      break;
+    }
+
+    case NotificationType.DELIVERY_SUBMITTED:
+    case NotificationType.DELIVERY_EXPECTED:
+    case NotificationType.DELIVERY_ACCEPTED:
+    case NotificationType.DELIVERY_REMINDER:
+    case NotificationType.DELIVERY_RECEIVED:
+    case NotificationType.DELIVERY_APPROVED:
+    case NotificationType.DELIVERY_CLOSED:
+    case NotificationType.DELIVERY_ASSIGNED: {
+      const deliveryTitles: Record<number, string> = {
+        [NotificationType.DELIVERY_SUBMITTED]: "Delivery received",
+        [NotificationType.DELIVERY_EXPECTED]: "Expected delivery",
+        [NotificationType.DELIVERY_ACCEPTED]: "Delivery accepted",
+        [NotificationType.DELIVERY_REMINDER]: "Delivery reminder",
+        [NotificationType.DELIVERY_RECEIVED]: "Delivery received",
+        [NotificationType.DELIVERY_APPROVED]: "Delivery approved",
+        [NotificationType.DELIVERY_CLOSED]: "Delivery closed",
+        [NotificationType.DELIVERY_ASSIGNED]: "Delivery assigned",
+      };
+      title = data.title || deliveryTitles[Number(notificationType)] || "Delivery";
+      body = message || title;
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: Number(notificationType),
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
+        guardId,
+        deliveryId,
       });
       break;
     }

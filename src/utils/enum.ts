@@ -182,6 +182,14 @@ export enum NotificationType {
   /** Push only. Chat messages are not written to the notification collection. */
   CHAT_MESSAGE = 59,
   PENALTY_REVOKED = 60,
+  DELIVERY_SUBMITTED = 61,
+  DELIVERY_EXPECTED = 62,
+  DELIVERY_ACCEPTED = 63,
+  DELIVERY_REMINDER = 64,
+  DELIVERY_RECEIVED = 65,
+  DELIVERY_APPROVED = 66,
+  DELIVERY_CLOSED = 67,
+  DELIVERY_ASSIGNED = 68,
 }
 
 export enum AttendanceApprovalType {
@@ -393,6 +401,30 @@ export enum IncidentAssignType {
   ROLE = UserType.COMPANY_ROLE,
   SITE_MANAGEMENT = UserType.SITE_MANAGEMENT,
 }
+
+export enum DeliveryOrigin {
+  WALK_IN = 1,
+  EXPECTED = 2,
+}
+
+export enum DeliveryStatus {
+  WAITING_FOR_GUARD = 1,
+  EXPECTED = 2,
+  RECEIVED = 3,
+  APPROVED = 4,
+  CLOSED = 5
+}
+
+export enum DeliveryActivityAction {
+  CREATED = 1,
+  ACCEPTED = 2,
+  REMINDED = 3,
+  RECEIVED = 4,
+  APPROVED = 5,
+  CLOSED = 6,
+  ASSIGNED = 7
+}
+
 export enum CompanyLeaveTypeStatus {
   INACTIVE = 0,
   ACTIVE = 1,

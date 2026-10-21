@@ -77,9 +77,42 @@ export const isDuplicateKeyError = (error: unknown) => {
   return candidate?.code === 11000 || candidate?.cause?.code === 11000;
 };
 
-const RECENT_SCHEDULE_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
-
 const toObjectId = (id: string) => new mongoose.Types.ObjectId(id);
+
+/** User ids with an open check-in on a schedule that is active right now at this site. */
+const findCheckedInUserIdsAtSite = async (params: {
+  companyId: string;
+  siteId: string;
+  excludeUserId?: string;
+}) => {
+  const now = new Date();
+  const schedules = await Scheduling.find({
+    companyId: params.companyId,
+    siteManagementId: params.siteId,
+    isDeleted: 0,
+    isCancel: { $ne: 2 },
+    fromDate: { $lte: now },
+    toDate: { $gte: now },
+  })
+    .select("_id")
+    .lean();
+  if (!schedules.length) return [] as string[];
+
+  const match: Record<string, unknown> = {
+    isDeleted: 0,
+    checkIn: { $ne: null },
+    checkOut: null,
+    schedulingId: { $in: schedules.map((row) => row._id) },
+  };
+  if (params.excludeUserId) {
+    match.userId = { $ne: params.excludeUserId };
+  }
+
+  const attendances = await Attendance.find(match).select("userId").lean();
+  return Array.from(
+    new Set(attendances.map((row) => String(row.userId)).filter(Boolean))
+  );
+};
 
 export const resolvePeerVerificationSiteScope = async (
   req: Request
@@ -278,47 +311,21 @@ export const listColleaguesAtSite = async (params: {
   companyId: string;
   siteId: string;
   siteScope: mongoose.Types.ObjectId[] | null;
+  /** When already loaded for this site, skips a second check-in query. */
+  checkedInUserIds?: string[];
 }) => {
   assertSiteInScope(params.siteId, params.siteScope);
 
-  const profilePeers = await Guard.find({
-    companyId: params.companyId,
-    siteManagementId: params.siteId,
-    user: { $ne: params.guardId },
-  })
-    .select("user")
-    .lean();
-
-  const siteSchedules = await Scheduling.find({
-    companyId: params.companyId,
-    siteManagementId: params.siteId,
-    isDeleted: 0,
-    isCancel: { $ne: 2 },
-    toDate: { $gte: new Date(Date.now() - RECENT_SCHEDULE_WINDOW_MS) },
-  })
-    .select("_id")
-    .lean();
-
-  const scheduleIds = siteSchedules.map((row) => row._id);
-  const openAttendances = scheduleIds.length
-    ? await Attendance.find({
-        isDeleted: 0,
-        checkIn: { $ne: null },
-        checkOut: null,
-        userId: { $ne: params.guardId },
-        schedulingId: { $in: scheduleIds },
-      })
-        .select("userId")
-        .lean()
-    : [];
-  const onDutyIds = openAttendances.map((row) => String(row.userId));
-
-  const candidateIds = Array.from(
-    new Set([
-      ...profilePeers.map((row) => String(row.user)),
-      ...onDutyIds,
-    ])
-  ).filter((id) => id && id !== String(params.guardId));
+  const checkedInUserIds =
+    params.checkedInUserIds ||
+    (await findCheckedInUserIdsAtSite({
+      companyId: params.companyId,
+      siteId: params.siteId,
+    }));
+  const candidateIds = checkedInUserIds.filter((id) => id && id !== String(params.guardId));
+  if (!candidateIds.length) {
+    return { siteId: params.siteId, colleagues: [] as { _id: string; name: string }[] };
+  }
 
   const colleagues = await User.find({
     _id: { $in: candidateIds },
@@ -398,6 +405,7 @@ export const assertPeerAssignmentAvailability = async (params: {
   guardId: string;
   colleagueIds: string[];
   companyId: string;
+  siteId: string;
 }) => {
   const { onLeave, onWeekOff } = await findLeaveAndWeekOffUserIds(
     [params.guardId, ...params.colleagueIds],
@@ -416,6 +424,17 @@ export const assertPeerAssignmentAvailability = async (params: {
   if (params.colleagueIds.some((id) => onWeekOff.has(String(id)))) {
     throw fail("peer_verification.colleague_on_weekoff", StatusCodes.BAD_REQUEST);
   }
+
+  const checkedInColleagueIds = new Set(
+    await findCheckedInUserIdsAtSite({
+      companyId: params.companyId,
+      siteId: params.siteId,
+      excludeUserId: params.guardId,
+    })
+  );
+  if (params.colleagueIds.some((id) => !checkedInColleagueIds.has(String(id)))) {
+    throw fail("peer_verification.colleague_not_checked_in", StatusCodes.BAD_REQUEST);
+  }
 };
 
 export const listEligibleColleagueUsers = async (params: {
@@ -424,10 +443,26 @@ export const listEligibleColleagueUsers = async (params: {
   siteScope: mongoose.Types.ObjectId[] | null;
   siteId?: string;
 }) => {
-  const context = await loadCheckedInGuard(params.guardId, params.companyId);
-  if (params.siteId && String(context.siteId) !== String(params.siteId)) {
-    throw fail("peer_verification.guard_not_at_site", StatusCodes.BAD_REQUEST);
+  // Site already chosen in the assign form: one check-in query, no full guard attendance load.
+  if (params.siteId) {
+    assertSiteInScope(params.siteId, params.siteScope);
+    const checkedInUserIds = await findCheckedInUserIdsAtSite({
+      companyId: params.companyId,
+      siteId: params.siteId,
+    });
+    if (!checkedInUserIds.includes(String(params.guardId))) {
+      throw fail("peer_verification.guard_not_checked_in", StatusCodes.BAD_REQUEST);
+    }
+    return listColleaguesAtSite({
+      guardId: params.guardId,
+      companyId: params.companyId,
+      siteId: params.siteId,
+      siteScope: params.siteScope,
+      checkedInUserIds,
+    });
   }
+
+  const context = await loadCheckedInGuard(params.guardId, params.companyId);
   return listColleaguesAtSite({
     guardId: params.guardId,
     companyId: params.companyId,
@@ -472,26 +507,10 @@ export const listCheckedInGuardsAtSite = async (params: {
     throw fail("site.Site_not_found", StatusCodes.NOT_FOUND);
   }
 
-  const schedules = await Scheduling.find({
+  const userIds = await findCheckedInUserIdsAtSite({
     companyId: params.companyId,
-    siteManagementId: params.siteId,
-    isDeleted: 0,
-    isCancel: { $ne: 2 },
-  })
-    .select("_id")
-    .lean();
-  const scheduleIds = schedules.map((row) => row._id);
-  const attendances = scheduleIds.length
-    ? await Attendance.find({
-        isDeleted: 0,
-        checkIn: { $ne: null },
-        checkOut: null,
-        schedulingId: { $in: scheduleIds },
-      })
-        .select("userId")
-        .lean()
-    : [];
-  const userIds = Array.from(new Set(attendances.map((row) => String(row.userId)).filter(Boolean)));
+    siteId: params.siteId,
+  });
   if (!userIds.length) return [];
 
   const guards = await User.find({
@@ -539,6 +558,7 @@ export const createPeerVerificationRequest = async (params: {
     guardId: params.guardId,
     colleagueIds: uniqueColleagueIds,
     companyId: params.companyId,
+    siteId: params.siteId,
   });
 
   const existing = await PeerVerification.findOne({

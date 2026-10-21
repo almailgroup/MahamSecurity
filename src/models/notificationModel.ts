@@ -63,6 +63,7 @@ export interface INotification {
   peerVerificationId?: string | mongoose.ObjectId;
   announcementId?: string | mongoose.ObjectId;
   policyId?: string | mongoose.ObjectId;
+  deliveryId?: string | mongoose.ObjectId;
   documentName?: String;
   taskStatus?: number;
   complainStatus?: number;
@@ -200,6 +201,10 @@ const notificationSchema = new Schema<INotification>(
     policyId: {
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.PolicyModel,
+    },
+    deliveryId: {
+      type: mongoose.Types.ObjectId,
+      ref: AppStatic.modelConstants.DeliveryModel,
     },
     documentName: {
       type: String,
