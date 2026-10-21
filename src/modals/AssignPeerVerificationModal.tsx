@@ -54,6 +54,7 @@ const AssignPeerVerificationModal = ({
   const [selected, setSelected] = useState<string[]>([]);
   const [deadlineMinutes, setDeadlineMinutes] = useState("30");
   const [submitting, setSubmitting] = useState(false);
+  const [colleaguesError, setColleaguesError] = useState("");
 
   const lockedGuard = Boolean(presetGuard?.id) && !reassignId;
 
@@ -63,6 +64,7 @@ const AssignPeerVerificationModal = ({
     setGuardId(presetGuard?.id || "");
     setSelected([]);
     setDeadlineMinutes("30");
+    setColleaguesError("");
   }, [open, presetGuard?.id, reassignId]);
 
   const { data: sites = [] } = useQuery(
@@ -133,24 +135,51 @@ const AssignPeerVerificationModal = ({
     { enabled: open && !!guardId && (!!reassignId || !!siteId || lockedGuard) }
   );
   const colleagues = colleagueLookup?.colleagues || [];
+  const selectedColleagueIds = selected.filter((id) =>
+    colleagues.some((colleague) => colleague._id === id)
+  );
+  const canAssign =
+    Boolean(guardId) &&
+    selectedColleagueIds.length > 0 &&
+    deadlineValid &&
+    Boolean(reassignId || siteId);
 
   useEffect(() => {
     if (!open || !lockedGuard || !colleagueLookup?.siteId) return;
     setSiteId(colleagueLookup.siteId);
   }, [open, lockedGuard, colleagueLookup?.siteId]);
 
+  const colleagueIdsKey = colleagues.map((colleague) => colleague._id).join(",");
+  useEffect(() => {
+    const allowed = new Set(colleagueIdsKey ? colleagueIdsKey.split(",") : []);
+    setSelected((current) => {
+      const next = current.filter((id) => allowed.has(id));
+      if (next.length === current.length && next.every((id, index) => id === current[index])) {
+        return current;
+      }
+      return next;
+    });
+  }, [colleagueIdsKey]);
+
   const submit = async () => {
-    if (!guardId || selected.length === 0 || !deadlineValid || (!reassignId && !siteId)) return;
+    if (!guardId || (!reassignId && !siteId) || !deadlineValid) return;
+    if (selectedColleagueIds.length === 0) {
+      const message = t("peer_verification.colleagues_required");
+      setColleaguesError(message);
+      toast.error(message);
+      return;
+    }
+    setColleaguesError("");
     setSubmitting(true);
     const response = reassignId
       ? await reassignPeerVerificationApi(reassignId, {
-          colleagueIds: selected,
+          colleagueIds: selectedColleagueIds,
           deadlineMinutes: parsedMinutes,
         })
       : await assignPeerVerificationApi({
           siteId,
           guardId,
-          colleagueIds: selected,
+          colleagueIds: selectedColleagueIds,
           deadlineMinutes: parsedMinutes,
         });
     setSubmitting(false);
@@ -266,13 +295,20 @@ const AssignPeerVerificationModal = ({
                     _id: colleague._id,
                     title: colleague.name,
                   }))}
-                  value={selected}
-                  onChange={setSelected}
+                  value={selectedColleagueIds}
+                  onChange={(value) => {
+                    setSelected(value);
+                    if (value.length > 0) setColleaguesError("");
+                  }}
                   placeholder={t("peer_verification.select_colleagues")}
                   disabled={submitting}
+                  className={colleaguesError ? "border-red-500" : undefined}
                 />
               </div>
             )}
+            {colleaguesError ? (
+              <p className="mt-1 text-sm text-destructive">{colleaguesError}</p>
+            ) : null}
           </div>
           <div>
             <Label htmlFor="peer-deadline">{t("peer_verification.deadline_minutes")}</Label>
@@ -294,10 +330,7 @@ const AssignPeerVerificationModal = ({
           <Button variant="outline" onClick={onClose} disabled={submitting}>
             {t("common.cancel") || "Cancel"}
           </Button>
-          <Button
-            onClick={submit}
-            disabled={submitting || !guardId || selected.length === 0 || !deadlineValid || (!reassignId && !siteId)}
-          >
+          <Button onClick={submit} disabled={submitting || !canAssign}>
             {t("peer_verification.submit")}
           </Button>
         </DialogFooter>
