@@ -52,6 +52,8 @@ import incidentTypeValidator from "./incidentType/incidentTypeValidator";
 import penaltyOptionValidator from "./penalty/penaltyOptionValidator";
 import graceConfigValidator from "./setting/graceConfigValidator";
 import guardGroupValidator from "./guard/guardGroupValidator";
+import deliveryValidator from "./delivery/deliveryValidator";
+import deliveryTypeValidator from "./delivery/deliveryTypeValidator";
 
 export default {
   // Policy template validator
@@ -281,4 +283,14 @@ export default {
   updateGuardGroupValidator: guardGroupValidator.updateGuardGroupValidator,
   updateGuardGroupMembersValidator: guardGroupValidator.updateGuardGroupMembersValidator,
   addGuardGroupMemberValidator: guardGroupValidator.addGuardGroupMemberValidator,
+
+  createDeliveryTypeValidator: deliveryTypeValidator.createDeliveryTypeValidator,
+  updateDeliveryTypeValidator: deliveryTypeValidator.updateDeliveryTypeValidator,
+  toggleDeliveryTypeStatusValidator: deliveryTypeValidator.toggleDeliveryTypeStatusValidator,
+  createDeliveryValidator: deliveryValidator.createDeliveryValidator,
+  acceptDeliveryValidator: deliveryValidator.acceptDeliveryValidator,
+  receivedDeliveryValidator: deliveryValidator.receivedDeliveryValidator,
+  reviewDeliveryValidator: deliveryValidator.reviewDeliveryValidator,
+  closeDeliveryValidator: deliveryValidator.closeDeliveryValidator,
+  assignDeliveryValidator: deliveryValidator.assignDeliveryValidator,
 };

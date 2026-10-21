@@ -19,6 +19,8 @@ import { buildStoredImagePath, isS3StorageEnabled, uploadLocalFileToS3, getUploa
 import sharp from "sharp";
 import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { logger } from "../../utils/logger";
+import { UserType } from "../enum";
+import { getCompanyId } from "./userHelper";
 
 const ffmpeg = require("fluent-ffmpeg");
 let ffmpegPath = ENV.FFMPEG_PATH || "/usr/bin/ffmpeg";
@@ -433,6 +435,15 @@ export const getUploadSignedUrl = async (req: Request, res: Response) => {
             return await prepareErrorResponse(req, res, "error.Missing_required_parameters", StatusCodes.BAD_REQUEST);
         }
 
+        const companyScoped = [
+            UserType.COMPANY,
+            UserType.COMPANY_ROLE,
+            UserType.SITE_MANAGEMENT,
+            UserType.SITE_SUPERVISOR,
+            UserType.GUARD,
+        ].includes(Number(req.user?.userType));
+        const companyId = companyScoped ? String(await getCompanyId(req)) : "";
+
         const results = [];
         for (const file of files) {
             const { fileType: fType, fileSize: fSize, fileName: fName, folderName: fFolder, privateBucket: fPrivate } = file;
@@ -444,7 +455,8 @@ export const getUploadSignedUrl = async (req: Request, res: Response) => {
                 fileSize: fSize,
                 fileName: fName,
                 folderName: fFolder,
-                privateBucket: fPrivate
+                privateBucket: fPrivate,
+                companyId,
             });
             results.push(data);
         }

@@ -53,6 +53,7 @@ import policyTemplateRouter from "./policyTemplate/policyTemplateRouter";
 import policyRouter from "./policy/policyRouter";
 import graceConfigRoutes from "./setting/graceConfigRoutes";
 import guardGroupRoutes from "./guard/guardGroupRoutes";
+import deliveryRoutes from "./delivery/deliveryRoutes";
 import JwtAuth from "../middlewares/jwtAuth";
 import { UserType } from "../utils/enum";
 import decryptedData from "../middlewares/secure/decryptData";
@@ -113,5 +114,6 @@ router.use("/send-email", sendEmailRoutes);
 router.use("/policies", policyRouter);
 router.use("/grace-config", graceConfigRoutes);
 router.use("/guard-groups", guardGroupRoutes);
+router.use("/delivery", deliveryRoutes);
 
 export default router;
