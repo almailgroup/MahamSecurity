@@ -32,7 +32,7 @@ const SiteTable = ({ t, tableClass, lng }: SiteTableProps) => {
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
 
-    const { data: siteData, isFetching } = useQuery(
+    const { data: siteData, isLoading: isListLoading } = useQuery(
         useMemo(() => ["SiteList", currentPage, limit], [currentPage, limit]),
         async () => {
             const isPermission = true;
@@ -98,7 +98,7 @@ const SiteTable = ({ t, tableClass, lng }: SiteTableProps) => {
                 data={siteData || []}
                 showCheckbox={false}
                 showPagination={false}
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 loadingComponent={<Loading />}
             />
         </>

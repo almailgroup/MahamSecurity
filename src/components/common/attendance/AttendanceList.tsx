@@ -386,7 +386,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
 
   const {
     data: attendanceList,
-    isFetching,
+    isLoading,
     refetch,
   } = useQuery(
     useMemo(
@@ -740,7 +740,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
 
                 {/* Table Body */}
                 <div className="flex-grow">
-                  {isFetching ? (
+                  {isLoading ? (
                     <div className="flex justify-center items-center py-10">
                       <Loading2 />
                     </div>

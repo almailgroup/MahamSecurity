@@ -32,7 +32,7 @@ const GuardTable = ({ t, tableClass, lng }: GuardTableProps) => {
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     // Create query key for react-query
-    const { data: guardData, isFetching } = useQuery(
+    const { data: guardData, isLoading: isListLoading } = useQuery(
         useMemo(() => ["guardListList", currentPage, limit], [currentPage, limit]),
         async () => {
             const isPermission = true;
@@ -101,7 +101,7 @@ const GuardTable = ({ t, tableClass, lng }: GuardTableProps) => {
                 data={guardData || []}
                 showCheckbox={false}
                 showPagination={false}
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 loadingComponent={<Loading />}
             />
         </>

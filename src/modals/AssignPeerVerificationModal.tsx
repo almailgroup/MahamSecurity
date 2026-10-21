@@ -110,7 +110,7 @@ const AssignPeerVerificationModal = ({
   const deadlineValid =
     Number.isInteger(parsedMinutes) && parsedMinutes >= 5 && parsedMinutes <= 240;
 
-  const { data: colleagueLookup, isFetching } = useQuery(
+  const { data: colleagueLookup, isLoading } = useQuery(
     ["peerVerificationColleagues", guardId, reassignId || "", lockedGuard ? "" : siteId],
     async () => {
       const response = await getPeerVerificationColleaguesApi(
@@ -282,7 +282,7 @@ const AssignPeerVerificationModal = ({
                   ? t("peer_verification.select_guard")
                   : t("peer_verification.select_site")}
               </p>
-            ) : isFetching ? (
+            ) : isLoading ? (
               <p className="mt-2 text-sm text-muted-foreground">{t("common.loading") || "Loading..."}</p>
             ) : colleagueLookup?.errorText ? (
               <p className="mt-2 text-sm text-muted-foreground">{colleagueLookup.errorText}</p>

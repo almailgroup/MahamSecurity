@@ -133,7 +133,7 @@ const ComplainList = ({
 
     const {
         data: listData,
-        isFetching,
+        isLoading: isListLoading,
         refetch,
     } = useQuery(
         useMemo(
@@ -876,7 +876,7 @@ const ComplainList = ({
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 loadingComponent={<Loading />}
                 headerDatePicker={
                     <DatePickerRange

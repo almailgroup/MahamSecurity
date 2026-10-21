@@ -157,7 +157,7 @@ const AttendanceApprovalList = ({
         setCurrentPage(1);
     };
 
-    const { data: listData, isFetching, refetch } = useQuery(
+    const { data: listData, isLoading: isListLoading, refetch } = useQuery(
         useMemo(
             () => [
                 "attendance-approval-list",
@@ -604,7 +604,7 @@ const AttendanceApprovalList = ({
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 loadingComponent={<Loading />}
                 headerDatePicker={
                     lockedDateRange ? undefined : (

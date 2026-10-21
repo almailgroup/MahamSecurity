@@ -108,7 +108,7 @@ const PolicyCreateList = ({ t, lng }: { t: (key: string) => string; lng: string 
 
     const listType = isViewOnly ? "assigned" : "created";
 
-    const { data: policyData, isFetching } = useQuery(
+    const { data: policyData, isLoading: isListLoading } = useQuery(
         useMemo(
             () => ["policy-create-list", searchText, currentPage, limit, listType, visibleToFilter, statusFilter],
             [searchText, currentPage, limit, listType, visibleToFilter, statusFilter]
@@ -382,7 +382,7 @@ const PolicyCreateList = ({ t, lng }: { t: (key: string) => string; lng: string 
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 loadingComponent={<Loading />}
                 headerFilters={
                     isManagementUser ? (

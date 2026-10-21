@@ -54,7 +54,7 @@ const GuardDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string 
     const { adminData } = useStore();
     const queryClient = useQueryClient();
 
-    const { data: guardDetailsData, isFetching } = useQuery(
+    const { data: guardDetailsData, isLoading: isListLoading } = useQuery(
         useMemo(
             () => ["taskdetails-list", companyId, searchText, currentPage, limit, statusFilter],
             [companyId, searchText, currentPage, limit, statusFilter]
@@ -214,7 +214,7 @@ const GuardDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string 
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 loadingComponent={<Loading />}
                 headerActions={
                     <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>

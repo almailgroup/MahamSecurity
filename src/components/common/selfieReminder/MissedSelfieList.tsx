@@ -203,7 +203,6 @@ const MissedSelfieList = ({
   const {
     data = [],
     isLoading,
-    isFetching,
     refetch,
   } = useQuery(
     useMemo(
@@ -749,7 +748,7 @@ const MissedSelfieList = ({
         }}
         showCheckbox={false}
         showPagination={true}
-        isLoading={isLoading || isFetching}
+        isLoading={isLoading}
         inlineHeaderFilters
         headerActions={
           total > 0 ? (

@@ -864,7 +864,7 @@ const IncidentReportList = ({
 
     const {
         data: listData,
-        isFetching,
+        isLoading: isListLoading,
         isError,
         refetch,
     } = useQuery(
@@ -920,6 +920,8 @@ const IncidentReportList = ({
             enabled: !!contextId,
             refetchOnWindowFocus: false,
             keepPreviousData: true,
+            // Avoid endless retry loops when the API fails intermittently.
+            retry: 1,
         }
     );
 
@@ -1357,7 +1359,7 @@ const IncidentReportList = ({
 
     return (
         <>
-            {isFetching && !listData ? (
+            {isListLoading ? (
                 <Loading />
             ) : (
                 <DataTable
@@ -1375,11 +1377,13 @@ const IncidentReportList = ({
                     handleLimitChange={handleLimitChange}
                     showCheckbox={false}
                     showPagination
-                    isLoading={isFetching}
+                    isLoading={isListLoading}
                     loadingComponent={<Loading />}
                     emptyState={
                         <div className="py-10 text-center text-muted-foreground">
-                            {isError ? t("incident_report.load_failed") : t("incident_report.no_reports_found")}
+                            {isError
+                                ? t("incident_report.load_failed")
+                                : t("incident_report.no_reports_found")}
                         </div>
                     }
                     headerFilters={

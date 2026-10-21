@@ -102,7 +102,7 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
 
     const listType = isViewOnly ? "assigned" : "created";
 
-    const { data: newsData, isFetching } = useQuery(
+    const { data: newsData, isLoading: isListLoading } = useQuery(
         useMemo(
             () => ["news-create-list", searchText, currentPage, limit, listType, visibleToFilter, statusFilter],
             [searchText, currentPage, limit, listType, visibleToFilter, statusFilter]
@@ -365,7 +365,7 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 loadingComponent={<Loading />}
                 headerFilters={
                     isManagementUser ? (

@@ -67,7 +67,7 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
    // Fetch guard list
    const {
       data: guardData,
-      isFetching,
+      isLoading,
       refetch,
    } = useQuery(
       useMemo(
@@ -599,7 +599,7 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                         <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
                            <div className="w-full">
                               <div className="mb-4">
-                                 {isFetching ? (
+                                 {isLoading ? (
                                     <Loading2 />
                                  ) : (
                                     <FormikProvider value={formik}>

@@ -25,7 +25,7 @@ const DeliveryTypeList = ({ t, lng }: { t: (key: string) => string; lng: string 
     const [limit, setLimit] = useState(10);
     const [statusFilter, setStatusFilter] = useState("");
 
-    const { data: listData, isFetching, refetch } = useQuery(
+    const { data: listData, isLoading: isListLoading, refetch } = useQuery(
         ["deliveryTypeList", searchText, currentPage, limit, statusFilter],
         async () => {
             const response = await listDeliveryTypes({
@@ -138,7 +138,7 @@ const DeliveryTypeList = ({ t, lng }: { t: (key: string) => string; lng: string 
                 }}
                 showCheckbox={false}
                 showPagination
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 loadingComponent={<Loading />}
                 headerFilters={
                     <Select

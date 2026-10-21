@@ -201,7 +201,6 @@ const GuardList = ({
     const {
         data: guardData,
         isLoading,
-        isFetching,
         refetch,
     } = useQuery(
         useMemo(
@@ -886,7 +885,7 @@ const GuardList = ({
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isLoading || isFetching}
+                isLoading={isLoading}
                 loadingComponent={<Loading />}
                 headerDatePicker={
                     <SearchInput

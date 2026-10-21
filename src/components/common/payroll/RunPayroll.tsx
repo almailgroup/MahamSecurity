@@ -161,7 +161,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
         [selectedMonthIndex, selectedYear]
     );
 
-    const { isFetching, refetch: fetchDashboardSummury } = useQuery(
+    const { isLoading, refetch: fetchDashboardSummury } = useQuery(
         queryKey,
         async () => {
             const params = {
@@ -180,7 +180,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     );
 
     // Payroll monthly status
-    const { isFetching: isMonthlyStatusFetching } = useQuery(
+    const { isLoading: isMonthlyStatusLoading } = useQuery(
         ["payroll-monthly-status", selectedYear],
         async () => {
             const response = await monthlyPayrollStatus({ year: selectedYear });
@@ -234,7 +234,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     return (
         <>
             <Card className="">
-                {isMonthlyStatusFetching || isFetching ? (
+                {isMonthlyStatusLoading || isLoading ? (
                     <Loading2 />
                 ) : (
                     <CardContent className="dark:bg-card rounded-lg">

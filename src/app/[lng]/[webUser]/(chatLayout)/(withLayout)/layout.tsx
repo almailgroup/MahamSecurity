@@ -1,3 +1,4 @@
+import { AppShell } from "@/components/layout/AppShell";
 import Footer from "@/components/layout/Footer";
 import Main from "@/components/layout/Main";
 import Sidebar from "@/components/layout/Sidebar";
@@ -12,7 +13,9 @@ function Layout({ children }: layoutProps) {
         <div className="main-wrapper">
             <div className="main-layout-wrapper">
                 <Sidebar />
-                <Main>{children}</Main>
+                <Main>
+                    <AppShell>{children}</AppShell>
+                </Main>
                 <Footer />
             </div>
         </div>

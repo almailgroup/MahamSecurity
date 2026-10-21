@@ -21,7 +21,7 @@ type Props = {
 const ComplainHistoryModal: FC<Props> = ({ open, close, complainId, complainSubject, t }) => {
    useHeadlessDialogEscapeClose(open, close);
 
-   const { data, isFetching, isError } = useQuery(
+   const { data, isLoading, isError } = useQuery(
       useMemo(() => ["complain-history", complainId], [complainId]),
       async () => {
          const response = await complainDetails(complainId);
@@ -97,7 +97,7 @@ const ComplainHistoryModal: FC<Props> = ({ open, close, complainId, complainSubj
                ) : null}
             </DialogHeader>
             <div className="px-6 py-4">
-               {isFetching ? (
+               {isLoading ? (
                   <ModalLoader />
                ) : isError ? (
                   <p className="py-8 text-center text-sm text-red-600">

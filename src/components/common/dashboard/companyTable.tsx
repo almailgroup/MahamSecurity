@@ -37,7 +37,7 @@ const CompanyTable = ({ t, tableClass, lng }: CompanyTableProps) => {
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
 
     // Create query key for react-query
-    const { data: companyData, isFetching } = useQuery(
+    const { data: companyData, isLoading: isListLoading } = useQuery(
         useMemo(() => ["companyList", currentPage, limit], [currentPage, limit]),
         async () => {
             const isPermission = true;
@@ -140,7 +140,7 @@ const CompanyTable = ({ t, tableClass, lng }: CompanyTableProps) => {
                 data={companyData || []}
                 showCheckbox={false}
                 showPagination={false}
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 loadingComponent={<Loading />}
             />
 

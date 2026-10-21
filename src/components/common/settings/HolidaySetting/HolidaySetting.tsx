@@ -320,7 +320,7 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
     );
 
     const {
-        isFetching,
+        isLoading,
         refetch,
     } = useQuery(
         ["getCompanyHolidaySettingsApi"],
@@ -384,7 +384,7 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
     return (
         <>
             <Card>
-                {isFetching ? (
+                {isLoading ? (
                     <Loading2 />
                 ) : (
                     <CardContent>

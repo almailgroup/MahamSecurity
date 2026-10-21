@@ -347,7 +347,7 @@ export default function NotesList({
             ? adminData?.companyId || adminData?.company?._id || userId
             : undefined;
 
-    const { data: listData, isFetching, isError, refetch } = useQuery(
+    const { data: listData, isLoading: isListLoading, isError, refetch } = useQuery(
         useMemo(
             () => ["notes-list", noteApiUserType, currentPage, limit, searchText],
             [noteApiUserType, currentPage, limit, searchText]
@@ -546,7 +546,7 @@ export default function NotesList({
 
     return (
         <>
-            {isFetching && !listData ? (
+            {isListLoading ? (
                 <Loading />
             ) : (
                 <DataTable
@@ -569,7 +569,7 @@ export default function NotesList({
                     }}
                     showCheckbox={false}
                     showPagination
-                    isLoading={isFetching}
+                    isLoading={isListLoading}
                     loadingComponent={<Loading />}
                     emptyState={
                         <div className="py-10 text-center text-muted-foreground">

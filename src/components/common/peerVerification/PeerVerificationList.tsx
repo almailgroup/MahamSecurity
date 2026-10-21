@@ -161,7 +161,7 @@ const PeerVerificationList = ({
     { enabled: showSiteFilter && !!adminData, staleTime: 60_000, refetchOnWindowFocus: false }
   );
 
-  const { data = [], isLoading, isFetching } = useQuery(
+  const { data = [], isLoading, isLoading: isListLoading } = useQuery(
     ["peerVerifications", currentPage, limit, searchText, siteFilter, statusFilter, startDate, endDate],
     async () => {
       const response = await getPeerVerificationsApi({
@@ -348,7 +348,7 @@ const PeerVerificationList = ({
         }}
         showCheckbox={false}
         showPagination
-        isLoading={isFetching}
+        isLoading={isListLoading}
         inlineHeaderFilters
         headerActions={
           canAssignPeerVerification ? (

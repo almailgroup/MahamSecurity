@@ -58,7 +58,7 @@ const dotColor = (action: string): string => {
 const SupportTicketHistoryModal: FC<Props> = ({ open, close, ticketId, ticketSubject, t }) => {
     useHeadlessDialogEscapeClose(open, close);
 
-    const { data, isFetching, isError } = useQuery(
+    const { data, isLoading, isError } = useQuery(
         useMemo(() => ["support-ticket-history", ticketId], [ticketId]),
         async () => {
             const response = await fetchEscalationHistory(ticketId);
@@ -152,7 +152,7 @@ const SupportTicketHistoryModal: FC<Props> = ({ open, close, ticketId, ticketSub
                     ) : null}
                 </DialogHeader>
                 <div className="px-6 py-4">
-                    {isFetching ? (
+                    {isLoading ? (
                         <ModalLoader />
                     ) : isError ? (
                         <p className="py-8 text-center text-sm text-red-600">

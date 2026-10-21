@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
     type ColumnDef,
     type ColumnFiltersState,
@@ -83,6 +83,15 @@ export function DataTable<TData, TValue>({
     const [rowSelection, setRowSelection] = useState({});
     const [searchValue, setSearchValue] = useState("");
     const [internalPageSize, setInternalPageSize] = useState(limit);
+    // After the first settled load, never replace the table with a blocking spinner again
+    // (lists often pass isFetching; a hung refetch used to leave the UI stuck).
+    const hasLoadedOnceRef = useRef(false);
+    if (!isLoading) {
+        hasLoadedOnceRef.current = true;
+    }
+    const showBlockingLoader = Boolean(
+        isLoading && loadingComponent && !hasLoadedOnceRef.current
+    );
 
     const params = useParams() as { lng: string };
     const { lng } = params;
@@ -250,7 +259,7 @@ export function DataTable<TData, TValue>({
             <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
                 <div className="w-full">
                     <div className={cn("mb-4", tableClass)}>
-                        {isLoading && loadingComponent ? (
+                        {showBlockingLoader ? (
                             loadingComponent
                         ) : (
                             <Table>

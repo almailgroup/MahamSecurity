@@ -90,7 +90,7 @@ const SelfieReminderSettings = ({
         t("selfie_reminder_setting.resend_cooldown_required_when_enabled") ||
         "Resend wait time is required (minimum 1 minute).";
 
-    const { data, isFetching } = useQuery(
+    const { data, isLoading } = useQuery(
         useMemo(() => ["selfieReminderSettings"], []),
         async () => {
             const response = await getSelfieReminderSetting();
@@ -351,7 +351,7 @@ const SelfieReminderSettings = ({
     return (
         <div className="flex justify-start">
             <div className="w-full max-w-5xl space-y-6">
-                {isFetching ? (
+                {isLoading ? (
                     <Card>
                         <Loading2 />
                     </Card>

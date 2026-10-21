@@ -83,7 +83,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
    // Fetch guard list
    const {
       data: guardData,
-      isFetching,
+      isLoading,
       refetch,
    } = useQuery(
       useMemo(
@@ -608,7 +608,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                         <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0 overflow-auto">
                            <div className="w-full">
                               <div className="mb-4">
-                                 {isFetching ? (
+                                 {isLoading ? (
                                     <Loading2 />
                                  ) : (
                                     <FormikProvider value={formik}>

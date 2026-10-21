@@ -75,6 +75,7 @@ export const createAxiosPrivate = (): AxiosInstance => {
          lang: preferredLanguage,
       },
       withCredentials: true,
+      timeout: 60_000,
    });
 
    axiosPrivate.interceptors.request.use(
@@ -118,6 +119,7 @@ export const createAxiosPrivate = (): AxiosInstance => {
                return Promise.reject(error);
             }
             if (status === 401 && !prevRequest.retry) {
+               prevRequest.retry = true;
                const tokenData: any = await refreshSessionToken();
                if (tokenData?.accessToken) {
                   prevRequest.headers = prevRequest.headers || {};

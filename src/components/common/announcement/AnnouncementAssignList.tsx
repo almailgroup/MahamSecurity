@@ -162,7 +162,7 @@ const AnnouncementAssignList = ({ t, lng }: { t: (key: string) => string; lng: s
         };
     }, [connected, chatClient, queryClient]);
 
-    const { data: announcementData, isFetching } = useQuery(
+    const { data: announcementData, isLoading: isListLoading } = useQuery(
         useMemo(
             () => ["announcement-assign-list", committedSearch, currentPage, limit],
             [committedSearch, currentPage, limit]
@@ -210,7 +210,7 @@ const AnnouncementAssignList = ({ t, lng }: { t: (key: string) => string; lng: s
                     t={t}
                     companyTimezone={companyTimezone}
                     onView={handleViewData}
-                    isLoading={isFetching}
+                    isLoading={isListLoading}
                     lng={lng}
                 />
                 {total > limit && (

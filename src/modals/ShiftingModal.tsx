@@ -73,7 +73,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t, lng }) => {
       }
    );
 
-   // const { refetch: listSiteIsFetching, isFetching } = useQuery(
+   // const { refetch: listSiteIsFetching, isLoading: isListLoading, isFetching } = useQuery(
    //     useMemo(() => ["siteList", currentPage, limit], [currentPage, limit]),
    //     async () => {
    //         setIsLoadingMore(currentPage > 1);

@@ -180,7 +180,7 @@ const NewsAssignList = ({ t, lng }: { t: (key: string) => string; lng: string })
 
 
 
-    const { data: newsData, isFetching } = useQuery(
+    const { data: newsData, isLoading: isListLoading } = useQuery(
         useMemo(
             () => ["news-assign-list", committedSearch, currentPage, limit],
             [committedSearch, currentPage, limit]
@@ -268,7 +268,7 @@ const NewsAssignList = ({ t, lng }: { t: (key: string) => string; lng: string })
                     onDelete={handleDelete}
                     canEdit={canEdit}
                     canDelete={canDelete}
-                    isLoading={isFetching}
+                    isLoading={isListLoading}
                     lng={lng}
                 />
                 {total > limit && (

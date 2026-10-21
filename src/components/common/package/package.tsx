@@ -44,7 +44,7 @@ const PackageList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
     // Create query key for react-query
     const {
         data: packageData,
-        isFetching,
+        isLoading: isListLoading,
         refetch,
     } = useQuery(
         useMemo(
@@ -253,7 +253,7 @@ const PackageList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 loadingComponent={<Loading />}
                 // headerFilters={
                 //     <Select

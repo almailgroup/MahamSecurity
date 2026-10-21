@@ -48,7 +48,7 @@ const IncidentTypeList = ({ t, lng }: Props) => {
     ([UserType.SUB_ADMIN].includes(adminData.userType) &&
       permissions.includes("admin_incident_type_update"));
 
-  const { data: listData, isFetching, refetch } = useQuery(
+  const { data: listData, isLoading: isListLoading, refetch } = useQuery(
     ["incidentTypeList", searchText, currentPage, limit, statusFilter],
     async () => {
       const response = await getIncidentTypesApi({
@@ -175,7 +175,7 @@ const IncidentTypeList = ({ t, lng }: Props) => {
         }}
         showCheckbox={false}
         showPagination={true}
-        isLoading={isFetching}
+        isLoading={isListLoading}
         loadingComponent={<Loading />}
         headerFilters={
           <Select

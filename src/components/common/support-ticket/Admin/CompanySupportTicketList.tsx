@@ -57,8 +57,8 @@ const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: str
 
     const {
         data: listData,
-        isFetching,
-    } = useQuery(
+        isLoading: isListLoading,
+            } = useQuery(
         useMemo(
             () => ["company-ticket-list", currentPage, limit, searchText, filterOption, reviewStatusFilter, userOption, startDate, endDate],
             [currentPage, limit, searchText, filterOption, reviewStatusFilter, userOption, startDate, endDate]
@@ -292,7 +292,7 @@ const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: str
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 loadingComponent={<Loading />}
                 headerDatePicker={
                     <DatePickerRange

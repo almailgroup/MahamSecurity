@@ -258,7 +258,7 @@ export default function AdminFeedbackList({
     const [viewFeedback, setViewFeedback] = useState<FeedbackItem | null>(null);
     const [openViewModal, setOpenViewModal] = useState(false);
 
-    const { data: listData, isFetching, isError } = useQuery(
+    const { data: listData, isLoading: isListLoading, isError } = useQuery(
         useMemo(
             () => ["admin-feedback-list", feedbackApiUserType, currentPage, limit, searchText, topicFilter, ratingFilter],
             [feedbackApiUserType, currentPage, limit, searchText, topicFilter, ratingFilter]
@@ -378,7 +378,7 @@ export default function AdminFeedbackList({
 
     return (
         <>
-            {isFetching && !listData ? (
+            {isListLoading ? (
                 <Loading />
             ) : (
                 <DataTable
@@ -401,7 +401,7 @@ export default function AdminFeedbackList({
                     }}
                     showCheckbox={false}
                     showPagination
-                    isLoading={isFetching}
+                    isLoading={isListLoading}
                     loadingComponent={<Loading />}
                     headerFilters={
                         <>

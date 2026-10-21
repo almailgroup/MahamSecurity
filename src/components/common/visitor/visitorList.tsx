@@ -160,7 +160,7 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
 
   const {
     data: listData,
-    isFetching,
+    isLoading: isListLoading,
     refetch,
   } = useQuery(
     useMemo(
@@ -387,7 +387,7 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
         handleLimitChange={handleLimitChange}
         showCheckbox={false}
         showPagination={true}
-        isLoading={isFetching}
+        isLoading={isListLoading}
         loadingComponent={<Loading />}
         headerFilters={
           <>

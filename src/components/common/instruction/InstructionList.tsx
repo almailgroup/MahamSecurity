@@ -53,8 +53,8 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string; lng: string }
 
     const {
         data: instructionData,
-        isFetching,
-        isLoading,
+        isLoading: isListLoading,
+                isLoading,
         refetch,
     } = useQuery(
         useMemo(
@@ -399,7 +399,7 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string; lng: string }
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 loadingComponent={<Loading />}
                 // headerFilters={
                 //     < Select

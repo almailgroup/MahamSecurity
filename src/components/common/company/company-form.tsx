@@ -63,7 +63,7 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string; webUser:
     // Create query key for react-query
     const {
         data: companyData,
-        isFetching,
+        isLoading: isListLoading,
         refetch,
     } = useQuery(
         useMemo(
@@ -463,7 +463,7 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string; webUser:
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 loadingComponent={<Loading />}
                 headerFilters={
                     <Select

@@ -218,7 +218,7 @@ export default function ManualEntryList({
         { enabled: showSiteFilters, refetchOnWindowFocus: false }
     );
 
-    const { data: listData, isFetching } = useQuery(
+    const { data: listData, isLoading: isListLoading } = useQuery(
         useMemo(
             () => [
                 "manual-entry-list",
@@ -593,7 +593,7 @@ export default function ManualEntryList({
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 loadingComponent={<Loading />}
                 inlineHeaderFilters
                 headerDatePicker={
