@@ -16,8 +16,8 @@ import AssignAssetsModal from "@/modals/AssignAssetsModal";
 import ReassignGuardModal from "@/modals/ReassignGuardModal";
 import ReturnAssetModal from "@/modals/ReturnAssetModal";
 import AssetActionButtons from "./AssetActionButtons";
+import AssetHistoryTimeline from "./AssetHistoryTimeline";
 import {
-  actionLabel,
   assetImageUrl,
   assignmentLevelLabel,
   categoryLabel,
@@ -221,26 +221,11 @@ const AssetsDetails = ({ t, lng }: Props) => {
 
         <div className="bg-card border border-border rounded-xl p-6">
           <h3 className="font-semibold mb-4">{t("asset.history")}</h3>
-          <div className="space-y-3 max-h-[520px] overflow-y-auto">
-            {(asset.history || []).length === 0 && (
-              <p className="text-sm text-muted-foreground">{t("asset.no_history")}</p>
-            )}
-            {(asset.history || []).map((item: any) => (
-              <div key={item._id} className="border border-border rounded-lg p-3">
-                <p className="font-medium">{actionLabel(t, item.action)}</p>
-                <p className="text-xs text-muted-foreground">
-                  {formatDateInTimezone(item.createdAt, companyTimezone, "DD-MM-YYYY HH:mm")}
-                </p>
-                <p className="text-sm mt-1">
-                  {item.actorName || "-"}
-                  {item.toGuardName || item.toSupervisorName
-                    ? ` → ${item.toGuardName || item.toSupervisorName}`
-                    : ""}
-                </p>
-                {item.notes && <p className="text-sm text-muted-foreground mt-1">{item.notes}</p>}
-              </div>
-            ))}
-          </div>
+          <AssetHistoryTimeline
+            entries={asset.history || []}
+            t={t}
+            className="max-h-[520px] overflow-y-auto pe-1"
+          />
         </div>
       </div>
 

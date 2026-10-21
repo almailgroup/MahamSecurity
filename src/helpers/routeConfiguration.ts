@@ -672,4 +672,14 @@ export const routeArray = [
       permissionName: [{ company: ["asset_category_list"] }],
       userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
+   {
+      routeName: "/delivery/types",
+      permissionName: [],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
+   },
+   {
+      routeName: "/delivery",
+      permissionName: [],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT],
+   },
 ];
