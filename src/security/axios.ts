@@ -400,6 +400,16 @@ const ADMIN_API_URL = {
    assignIncidentReport: path(BASE_URL, "/incident-report/assign-incident-report"),
    getIncidentAssignmentHistory: path(BASE_URL, "/incident-report/incident-assignment-history"),
 
+   deliveryTypes: path(BASE_URL, "/delivery/types"),
+   deliveryTypeStatus: path(BASE_URL, "/delivery/types/status"),
+   deliveryList: path(BASE_URL, "/delivery/list"),
+   deliveryDetails: path(BASE_URL, "/delivery/details"),
+   deliveryCreate: path(BASE_URL, "/delivery/create"),
+   deliveryAccept: path(BASE_URL, "/delivery/accept"),
+   deliveryReceived: path(BASE_URL, "/delivery/received"),
+   deliveryReview: path(BASE_URL, "/delivery/review"),
+   deliveryClose: path(BASE_URL, "/delivery/close"),
+
    // Send Notification
    sendNotificationList: path(BASE_URL, "/send-notification/list"),
    sendNotificationSend: path(BASE_URL, "/send-notification/send"),

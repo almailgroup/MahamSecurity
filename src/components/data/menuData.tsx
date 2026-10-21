@@ -1152,6 +1152,34 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
+    ...([UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData.userType)
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "",
+              label: t("delivery.menu"),
+              active: pathname.includes("/delivery"),
+              icon: <Package className="size-5" />,
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/delivery`,
+                  label: t("delivery.menu"),
+                  active: pathname.includes("/delivery") && !pathname.includes("/delivery/types"),
+                },
+                {
+                  href: `/${lng}/${webUser}/delivery/types`,
+                  label: t("delivery.types"),
+                  active: pathname.includes("/delivery/types"),
+                },
+              ],
+            },
+          ],
+        },
+      ]
+      : []),
+
     ...(cmpVisitorList
       ? [
         {
@@ -2023,6 +2051,18 @@ export function useMenuList(pathname: string): Group[] {
                   badgeCount: pendingSiteSupervisorIncidentReports,
                 },
               ],
+            },
+          ],
+        },
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/delivery`,
+              label: t("delivery.menu"),
+              active: pathname.includes("/delivery"),
+              icon: <Package className="size-5" />,
+              submenus: [],
             },
           ],
         },

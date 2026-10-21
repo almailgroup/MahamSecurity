@@ -3604,6 +3604,29 @@ export const assetCategoryValidationSchema = (t: any) =>
          }),
    });
 
+const deliveryTypeNamePattern = new RegExp("^(?=.*\\p{L})[\\p{L}\\p{N}][\\p{L}\\p{N} ._-]*$", "u");
+
+export const deliveryTypeValidationSchema = (t: any) => {
+   const namePattern = (message: string) =>
+      z
+         .string({ required_error: message })
+         .trim()
+         .min(2, { message: t("delivery.type_name_min") })
+         .max(50, { message: t("delivery.type_name_max") })
+         .refine((value) => deliveryTypeNamePattern.test(value), {
+            message: t("delivery.type_name_format"),
+         });
+
+   return z.object({
+      title: z.object({
+         en: namePattern(t("delivery.type_name_required_en")),
+         hi: namePattern(t("delivery.type_name_required_hi")),
+         ar: namePattern(t("delivery.type_name_required_ar")),
+         ur: namePattern(t("delivery.type_name_required_ur")),
+      }),
+   });
+};
+
 export const incidentTypeValidationSchema = (t: any) => {
    const namePattern = (message: string) =>
       z

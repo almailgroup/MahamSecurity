@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Eye, Plus, UserPlus } from "lucide-react";
+import { Eye, History, Plus, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -24,6 +24,7 @@ import AssetFormModal from "@/modals/AssetFormModal";
 import AssignAssetsModal from "@/modals/AssignAssetsModal";
 import ReassignGuardModal from "@/modals/ReassignGuardModal";
 import ReturnAssetModal from "@/modals/ReturnAssetModal";
+import AssetHistoryModal from "@/modals/AssetHistoryModal";
 import AssetActionButtons from "./AssetActionButtons";
 import { categoryLabel, conditionLabel, statusBadgeVariant, statusLabel } from "./assetPresentation";
 
@@ -59,6 +60,7 @@ const AssetsList = ({ t, lng }: Props) => {
   const [reassignAsset, setReassignAsset] = useState<any | null>(null);
   const [returnOpen, setReturnOpen] = useState(false);
   const [returnAsset, setReturnAsset] = useState<any | null>(null);
+  const [historyAsset, setHistoryAsset] = useState<any | null>(null);
 
   const canFilterBySite =
     !isSiteViewer &&
@@ -243,6 +245,14 @@ const AssetsList = ({ t, lng }: Props) => {
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent>{t("asset.view_details")}</TooltipContent>
+                  </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button size="icon-sm" variant="lightPrimary" onClick={() => setHistoryAsset(asset)}>
+                        <History className="size-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>{t("asset.history")}</TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
               )}
@@ -453,6 +463,15 @@ const AssetsList = ({ t, lng }: Props) => {
         userType={userType}
         onSuccess={refresh}
       />
+      {historyAsset && (
+        <AssetHistoryModal
+          open
+          close={() => setHistoryAsset(null)}
+          assetId={historyAsset._id}
+          assetName={historyAsset.name || ""}
+          t={t}
+        />
+      )}
     </>
   );
 };
