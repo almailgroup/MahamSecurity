@@ -66,6 +66,14 @@ export enum MessageType {
   /** Mixed / more than one attachment in a single message */
   MULTIPLE = 5,
   LOCATION = 6,
+  /** Group membership events (added / removed / left). Not user-sendable. */
+  SYSTEM = 7,
+}
+
+/** Peer chat vs group chat (Inbox / Chat). */
+export enum ConversationType {
+  DIRECT = "direct",
+  GROUP = "group",
 }
 
 /** Why a peer chat conversation was stopped. */

@@ -1,14 +1,45 @@
 import { Types } from "mongoose";
+import { Server } from "socket.io";
 import { AdminSetting } from "../../models/adminSettingModel";
 import { Inbox } from "../../models/inboxModel";
 import { ChatDoc } from "../../models/chatModel";
 import { User } from "../../models/userModel";
 import {
     ChatStopReason,
+    ConversationType,
     DEFAULT_CHAT_MESSAGE_EDIT_WINDOW_MINUTES,
     UserType,
 } from "../enum";
 export const chatUserRoom = (userId: string | Types.ObjectId) => `user:${String(userId)}`;
+
+const isGroupInboxCommonId = (commonId?: string | null) =>
+    Boolean(commonId && String(commonId).startsWith("group_"));
+
+/** Join all active sockets for a user into a conversation/group room. */
+export const joinUserSocketsToRoom = async (
+    io: Server,
+    userId: string | Types.ObjectId,
+    room: string
+) => {
+    try {
+        await io.in(chatUserRoom(userId)).socketsJoin(room);
+    } catch (error) {
+        console.error("joinUserSocketsToRoom failed:", error);
+    }
+};
+
+/** Leave a conversation/group room for all of a user's active sockets. */
+export const leaveUserSocketsFromRoom = async (
+    io: Server,
+    userId: string | Types.ObjectId,
+    room: string
+) => {
+    try {
+        await io.in(chatUserRoom(userId)).socketsLeave(room);
+    } catch (error) {
+        console.error("leaveUserSocketsFromRoom failed:", error);
+    }
+};
 
 /** Stable conversation id regardless of who starts. */
 export const buildChatCommonId = (
@@ -263,8 +294,32 @@ export const stopAllConversationsForUser = async (params: {
     }).lean();
 
     if (!rows.length) return [];
-    const commonIds = [...new Set(rows.map((r) => r.commonId))];
-    return stopInboxCommonIds(commonIds, params.stopReason, rows);
+
+    // Groups: only remove this user's membership — do not stop the group for everyone.
+    const groupRows = rows.filter(
+        (r) =>
+            r.conversationType === ConversationType.GROUP ||
+            isGroupInboxCommonId(r.commonId)
+    );
+    if (groupRows.length) {
+        const now = new Date();
+        await Inbox.updateMany(
+            {
+                _id: { $in: groupRows.map((r) => r._id) },
+                from: new Types.ObjectId(userId),
+            },
+            { $set: { deletedAt: now, unreadCount: 0 } }
+        );
+    }
+
+    const directRows = rows.filter(
+        (r) =>
+            r.conversationType !== ConversationType.GROUP &&
+            !isGroupInboxCommonId(r.commonId)
+    );
+    if (!directRows.length) return [];
+    const commonIds = [...new Set(directRows.map((r) => r.commonId))];
+    return stopInboxCommonIds(commonIds, params.stopReason, directRows);
 };
 
 const RESUMABLE_STOP_REASONS = new Set<string>([
@@ -440,6 +495,7 @@ export const reconcileInboxStopIfNeeded = async (params: {
         commonId: string;
         from: Types.ObjectId | string;
         to: Types.ObjectId | string;
+        conversationType?: string | null;
         isStopped?: boolean;
         stopReason?: string | null;
         contextSiteId?: Types.ObjectId | string | null;
@@ -451,6 +507,25 @@ export const reconcileInboxStopIfNeeded = async (params: {
     justStopped: boolean;
     justResumed: boolean;
 }> => {
+    // Group threads are not peer-stoppable; clear any legacy stop flags.
+    if (
+        params.inbox.conversationType === ConversationType.GROUP ||
+        isGroupInboxCommonId(params.inbox.commonId)
+    ) {
+        if (params.inbox.isStopped) {
+            await Inbox.updateMany(
+                { commonId: params.inbox.commonId },
+                { $set: { isStopped: false, stoppedAt: null, stopReason: null } }
+            );
+        }
+        return {
+            isStopped: false,
+            stopReason: null,
+            justStopped: false,
+            justResumed: Boolean(params.inbox.isStopped),
+        };
+    }
+
     const currentStopped = Boolean(params.inbox.isStopped);
     const currentReason = params.inbox.stopReason ? String(params.inbox.stopReason) : null;
 
@@ -636,6 +711,7 @@ export const ensureDualInboxRows = async (params: {
                 $set: {
                     to: new Types.ObjectId(side.to),
                     companyId: companyObjectId,
+                    conversationType: "direct",
                     ...(contextSiteId ? { contextSiteId } : {}),
                     deletedAt: null,
                 },
@@ -648,6 +724,7 @@ export const ensureDualInboxRows = async (params: {
                     isStopped: false,
                     stoppedAt: null,
                     stopReason: null,
+                    conversationType: "direct",
                     ...(contextSiteId ? {} : { contextSiteId: null }),
                 },
             },

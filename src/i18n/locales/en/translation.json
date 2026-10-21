@@ -2538,6 +2538,17 @@
     "common_id_required": "Conversation id is required.",
     "peer_required": "Please select a user to chat with.",
     "invalid_payload": "Invalid chat payload.",
-    "error": "Something went wrong with chat."
+    "error": "Something went wrong with chat.",
+    "group_name_required": "Group name is required.",
+    "group_name_min": "Group name must be at least 3 characters.",
+    "group_name_max": "Group name must be at most 100 characters.",
+    "group_min_members": "Add at least one member besides yourself.",
+    "group_member_not_eligible": "One or more selected members are not eligible for this group.",
+    "group_create_not_allowed": "You are not allowed to create a group.",
+    "group_not_found": "Group not found.",
+    "group_not_member": "You are not a member of this group.",
+    "group_not_admin": "Only the group creator can manage members.",
+    "group_admin_cannot_leave": "Group creators cannot leave. Delete the group instead.",
+    "group_cannot_remove_admin": "You cannot remove the group creator."
   }
 }
