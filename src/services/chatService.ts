@@ -36,6 +36,7 @@ import {
     validateGroupMemberIds,
 } from "../utils/helper/chatGroupHelper";
 import { CHAT_MESSAGE_MAX_LENGTH } from "../utils/validations/chat/chatValidator";
+import { deleteImageS3BucketHelper, isS3StorageEnabled } from "../utils/helper/s3StorageHelper";
 
 export { getActiveGroupCommonIdsForUser };
 
@@ -1442,17 +1443,86 @@ export const leaveGroup = async (actor: ChatActor, commonId: string) => {
     };
 };
 
+const addStoredUploadKey = (keys: Set<string>, value: unknown) => {
+    if (typeof value !== "string") return;
+    const key = value.trim().split("?")[0].replace(/^\/+/, "");
+    if (!key || key.includes("..") || /^(https?:|blob:|file:)/i.test(key)) return;
+    keys.add(key);
+};
+
+/** `chat/{id}/file.webp` -> `chat/{id}/thumbnail/file.webp`. */
+const siblingThumbnailKey = (s3Key: string) => {
+    if (!s3Key || s3Key.includes("/thumbnail/")) return null;
+    if (!/\.(jpe?g|png|gif|webp|bmp|heic|mp4|webm|mov|mkv|avi)$/i.test(s3Key)) return null;
+    const parts = s3Key.split("/").filter(Boolean);
+    const file = parts.pop();
+    if (!file) return null;
+    const dot = file.lastIndexOf(".");
+    const base = dot > 0 ? file.slice(0, dot) : file;
+    const parent = parts.filter((part) => part !== "thumbnail").join("/");
+    return parent ? `${parent}/thumbnail/${base}.webp` : `thumbnail/${base}.webp`;
+};
+
+const collectMediaKeys = (keys: Set<string>, media: unknown) => {
+    if (!Array.isArray(media)) return;
+    for (const item of media) {
+        if (!item || typeof item !== "object") continue;
+        const record = item as { media?: unknown; thumbnail?: unknown };
+        addStoredUploadKey(keys, record.media);
+        addStoredUploadKey(keys, record.thumbnail);
+        if (typeof record.media === "string") {
+            const thumb = siblingThumbnailKey(record.media.trim().split("?")[0].replace(/^\/+/, ""));
+            if (thumb) keys.add(thumb);
+        }
+    }
+};
+
+const collectGroupUploadKeys = async (commonId: string, groupImage?: string | null) => {
+    const keys = new Set<string>();
+    addStoredUploadKey(keys, groupImage);
+    if (typeof groupImage === "string") {
+        const thumb = siblingThumbnailKey(groupImage.trim().split("?")[0].replace(/^\/+/, ""));
+        if (thumb) keys.add(thumb);
+    }
+    const messages = await Chat.find({ commonId }).select("messageData.media replyMsg").lean();
+    for (const message of messages) {
+        collectMediaKeys(keys, message.messageData?.media);
+        const reply = message.replyMsg as { messageData?: { media?: unknown } } | null;
+        collectMediaKeys(keys, reply?.messageData?.media);
+    }
+    return [...keys];
+};
+
+const deleteStoredUploads = async (fileKeys: string[]) => {
+    if (!fileKeys.length || !isS3StorageEnabled()) return;
+    const chunkSize = 25;
+    for (let index = 0; index < fileKeys.length; index += chunkSize) {
+        const chunk = fileKeys.slice(index, index + chunkSize);
+        await Promise.all(
+            chunk.map(async (fileKey) => {
+                try {
+                    await deleteImageS3BucketHelper({ fileKey });
+                } catch (error) {
+                    console.error("[deleteGroup] Failed to delete S3 object:", fileKey, error);
+                }
+            })
+        );
+    }
+};
+
 export const deleteGroup = async (actor: ChatActor, commonId: string) => {
     const group = await loadGroupByCommonId(commonId);
     await assertGroupAdminMember(actor, group);
 
     const memberIds = await getActiveGroupMemberIds(group._id);
+    const uploadKeys = await collectGroupUploadKeys(commonId, group.image);
     const now = new Date();
     await ChatGroup.updateOne({ _id: group._id }, { $set: { isDeleted: true } });
     await Inbox.updateMany(
         { commonId, conversationType: ConversationType.GROUP },
         { $set: { deletedAt: now, unreadCount: 0 } }
     );
+    await deleteStoredUploads(uploadKeys);
 
     return {
         commonId,
