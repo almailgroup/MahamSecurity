@@ -233,10 +233,18 @@ async function updateShifting(req: Request, res: Response) {
     }
 
     // Update only provided fields
-    if (shiftName) existingShift.shiftName = shiftName.trim();
     if (startTime) existingShift.startTime = startTime;
     if (endTime) existingShift.endTime = endTime;
     if (description !== undefined) existingShift.description = description;
+
+    const standardNames = ["Morning", "Afternoon", "Evening"];
+    const wasCustom = !standardNames.includes(String(existingShift.shiftName || "").trim());
+    if (wasCustom) {
+      // Keep Custom name in sync with times (never rename to Morning/Afternoon/Evening here)
+      existingShift.shiftName = `Custom ${existingShift.startTime}-${existingShift.endTime}`;
+    } else if (shiftName) {
+      existingShift.shiftName = shiftName.trim();
+    }
 
     await existingShift.save();
 

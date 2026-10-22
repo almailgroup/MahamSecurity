@@ -119,6 +119,7 @@ export default {
   // scheduling validator
   schedulingValidator: schedulingValidator.schedulingValidator,
   updateSchedulingValidator: schedulingValidator.updateSchedulingValidator,
+  changePeriodSchedulingValidator: schedulingValidator.changePeriodSchedulingValidator,
 
   //leave policy validator
   leavePolicyValidator: leavePolicyValidator.leavePolicyValidator,
