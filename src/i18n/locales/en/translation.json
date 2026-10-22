@@ -1023,7 +1023,16 @@
     "Cannot_update_running_scheduling": "You can change only instructions and todate because this schedule is already in progress (the employee has checked in).",
     "Cannot_reactivate_cancelled_scheduling": "Cannot reactivate schedule once it is canceled.",
     "Cannot_delete_started_scheduling": "Cannot delete a schedule that has already started.",
-    "Cannot_update_cancelled_scheduling": "Cannot edit a cancelled schedule."
+    "Cannot_update_cancelled_scheduling": "Cannot edit a cancelled schedule.",
+    "Period_changed": "Schedule period updated successfully.",
+    "Period_partial": "Schedule period updated for some employees. Check details for failures.",
+    "Period_change_failed": "Could not update schedule period for any selected employee.",
+    "No_schedule_to_change": "No active schedule found for this employee in the selected date range.",
+    "Multiple_schedules_overlap_period": "Multiple schedules overlap this period for the employee. Resolve them first.",
+    "Cannot_change_past_period": "Cannot change a schedule period that starts in the past.",
+    "Cannot_change_period_with_checkin": "Cannot change today's schedule period because the employee has already checked in.",
+    "Cannot_change_started_scheduling": "Cannot change a schedule that has already started.",
+    "Cannot_change_to_past_time": "Cannot change the schedule to a past time."
   },
   "leavePolicy": {
     "Leave_policy_created": "Leave policy has been successfully added.",

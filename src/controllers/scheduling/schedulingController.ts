@@ -42,6 +42,7 @@ import {
 } from "../../utils/helper/employeeAvailabilityHelper";
 import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 import { handleGuardSiteChangeForChat } from "../../utils/helper/chatSiteChangeHelper";
+import { resolveShiftForTimes } from "../../utils/helper/shiftResolveHelper";
 import { io } from "../../server";
 
 const syncGuardSiteAndStopChats = async (
@@ -1526,6 +1527,367 @@ async function getEmployeeAvailability(req: Request, res: Response) {
   }
 }
 
+/**
+ * Change schedule for a mid-range period across one or more guards.
+ * Derives site from overlapping schedule; find-or-creates Custom shift by times; auto-splits ranges.
+ */
+async function changePeriodScheduling(req: Request, res: Response) {
+  try {
+    const companyId: any = await getCompanyId(req);
+    const companyTimezone = await getCompanyAttendanceTimezone(companyId);
+    const { _id: assignedBy, userType } = req.user as UserPayload;
+    const {
+      guardIds,
+      fromDate,
+      toDate,
+      startTime,
+      endTime,
+      instructions,
+      schedulingId: bodySchedulingId,
+      siteId: bodySiteId,
+      siteManagementId: bodySiteManagementId,
+    } = req.body as {
+      guardIds: string[];
+      fromDate: string;
+      toDate: string;
+      startTime: string;
+      endTime: string;
+      instructions?: string[];
+      schedulingId?: string;
+      siteId?: string;
+      siteManagementId?: string;
+    };
+    const requestedMidSiteId = (bodySiteManagementId || bodySiteId || "").trim();
+    const requestedSchedulingId = (bodySchedulingId || "").trim();
+    const normalizeHm = (time: string): string | null => {
+      const match = String(time || "")
+        .trim()
+        .match(/^(\d{1,2}):(\d{2})/);
+      if (!match) return null;
+      const h = Number(match[1]);
+      const m = Number(match[2]);
+      if (Number.isNaN(h) || Number.isNaN(m) || h > 23 || m > 59) return null;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    };
+
+    if (requestedMidSiteId) {
+      const site = await findActiveUserByCompany(
+        requestedMidSiteId,
+        companyId,
+        UserType.SITE_MANAGEMENT
+      );
+      if (!site) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const utcPeriodFrom = toUtcStartOfLocalDay(fromDate, companyTimezone);
+    const utcPeriodTo = toUtcEndOfLocalDay(toDate, companyTimezone);
+    if (utcPeriodFrom > utcPeriodTo) {
+      return throwError("scheduling.FromDate_must_be_less_than_ToDate", StatusCodes.BAD_REQUEST);
+    }
+
+    const todayLocal = moment.tz(companyTimezone).startOf("day");
+    const periodFromLocal = moment.tz(fromDate, companyTimezone).startOf("day");
+    const periodToLocal = moment.tz(toDate, companyTimezone).startOf("day");
+    if (periodFromLocal.isBefore(todayLocal, "day")) {
+      return throwError("scheduling.Cannot_change_past_period", StatusCodes.BAD_REQUEST);
+    }
+
+    const toMinutes = (t: string) => {
+      const [h, m] = t.split(":").map(Number);
+      return h * 60 + m;
+    };
+    if (toMinutes(startTime) >= toMinutes(endTime)) {
+      return throwError("validation.start_must_be_less_than_end", StatusCodes.BAD_REQUEST);
+    }
+
+    // Today within period: block if the selected new start time is already in the past
+    if (periodFromLocal.isSameOrBefore(todayLocal, "day") && periodToLocal.isSameOrAfter(todayLocal, "day")) {
+      const newStartHm = normalizeHm(startTime);
+      if (newStartHm) {
+        const newStartDateTime = moment.tz(
+          `${todayLocal.format("YYYY-MM-DD")} ${newStartHm}`,
+          "YYYY-MM-DD HH:mm",
+          companyTimezone
+        );
+        if (moment.tz(companyTimezone).isAfter(newStartDateTime)) {
+          return throwError("scheduling.Cannot_change_to_past_time", StatusCodes.BAD_REQUEST);
+        }
+      }
+    }
+
+    const dayBeforePeriodEnd = toUtcEndOfLocalDay(
+      periodFromLocal.clone().subtract(1, "day").format("YYYY-MM-DD"),
+      companyTimezone
+    );
+    const dayAfterPeriodStart = toUtcStartOfLocalDay(
+      periodToLocal.clone().add(1, "day").format("YYYY-MM-DD"),
+      companyTimezone
+    );
+
+    const shiftCache = new Map<string, Types.ObjectId>();
+    const results: { guardId: string; success: boolean; error?: string }[] = [];
+    let successCount = 0;
+
+    for (const guardId of guardIds) {
+      try {
+        const guard = await findActiveUserByCompany(guardId, companyId, UserType.GUARD);
+        if (!guard) {
+          results.push({ guardId, success: false, error: "guard.guard_not_found" });
+          continue;
+        }
+
+        let overlapping: any[] = [];
+        if (requestedSchedulingId && Types.ObjectId.isValid(requestedSchedulingId)) {
+          const targeted = await Scheduling.findOne({
+            _id: new Types.ObjectId(requestedSchedulingId),
+            companyId: new Types.ObjectId(companyId),
+            guardId: new Types.ObjectId(guardId),
+            isDeleted: 0,
+            isCancel: 1,
+            fromDate: { $lte: utcPeriodTo },
+            toDate: { $gte: utcPeriodFrom },
+          });
+          if (targeted) overlapping = [targeted];
+        } else {
+          overlapping = await Scheduling.find({
+            companyId: new Types.ObjectId(companyId),
+            guardId: new Types.ObjectId(guardId),
+            isDeleted: 0,
+            isCancel: 1,
+            fromDate: { $lte: utcPeriodTo },
+            toDate: { $gte: utcPeriodFrom },
+          });
+        }
+
+        if (!overlapping.length) {
+          results.push({ guardId, success: false, error: "scheduling.No_schedule_to_change" });
+          continue;
+        }
+
+        if (overlapping.length > 1) {
+          results.push({
+            guardId,
+            success: false,
+            error: "scheduling.Multiple_schedules_overlap_period",
+          });
+          continue;
+        }
+
+        const original = overlapping[0];
+        const originalFrom = original.fromDate;
+        const originalTo = original.toDate;
+        const scheduleStartLocal = moment(originalFrom).tz(companyTimezone).startOf("day");
+        // Block past schedules; for today, only block after the current shift start time
+        if (scheduleStartLocal.isBefore(todayLocal, "day")) {
+          results.push({
+            guardId,
+            success: false,
+            error: "scheduling.Cannot_change_started_scheduling",
+          });
+          continue;
+        }
+        if (scheduleStartLocal.isSame(todayLocal, "day")) {
+          const currentShift = await Shifting.findById(original.shiftId).select("startTime").lean();
+          const shiftStartHm = normalizeHm((currentShift as any)?.startTime || "");
+          if (shiftStartHm) {
+            const shiftStartDateTime = moment.tz(
+              `${todayLocal.format("YYYY-MM-DD")} ${shiftStartHm}`,
+              "YYYY-MM-DD HH:mm",
+              companyTimezone
+            );
+            if (
+              shiftStartDateTime.isValid() &&
+              moment.tz(companyTimezone).isSameOrAfter(shiftStartDateTime)
+            ) {
+              results.push({
+                guardId,
+                success: false,
+                error: "scheduling.Cannot_change_started_scheduling",
+              });
+              continue;
+            }
+          }
+        }
+
+        const originalSiteId = String(original.siteManagementId);
+        // Mid period can move to another site; left/right pieces keep original site
+        const midSiteId = requestedMidSiteId || originalSiteId;
+        const siteChanged = midSiteId !== originalSiteId;
+        const originalShiftId = new Types.ObjectId(String(original.shiftId));
+        const originalInstructions = Array.isArray(original.instructions)
+          ? original.instructions.map((id: any) => String(id))
+          : [];
+
+        // Instructions are site-scoped — do not carry them to a different site
+        const midInstructions =
+          instructions && Array.isArray(instructions) && instructions.length > 0
+            ? instructions
+            : siteChanged
+              ? []
+              : originalInstructions;
+
+        if (midInstructions.length) {
+          await validateInstructions(midInstructions, midSiteId);
+        }
+
+        const cacheKey = `${midSiteId}|${startTime}|${endTime}`;
+        let newShiftId = shiftCache.get(cacheKey);
+        if (!newShiftId) {
+          newShiftId = await resolveShiftForTimes({
+            companyId,
+            siteManagementId: midSiteId,
+            createdBy: assignedBy,
+            startTime,
+            endTime,
+          });
+          shiftCache.set(cacheKey, newShiftId);
+        }
+
+        const origFromLocal = moment(originalFrom).tz(companyTimezone).startOf("day");
+        const origToLocal = moment(originalTo).tz(companyTimezone).startOf("day");
+        const hasLeft = origFromLocal.isBefore(periodFromLocal, "day");
+        const hasRight = origToLocal.isAfter(periodToLocal, "day");
+
+        let midScheduleId: string;
+
+        if (!hasLeft && !hasRight) {
+          // Exact coverage: replace shift/site on the same row
+          (original as any).shiftId = newShiftId;
+          (original as any).siteManagementId = midSiteId;
+          if (siteChanged || midInstructions.length) {
+            original.instructions = midInstructions as any;
+          }
+          await original.save();
+          midScheduleId = String(original._id);
+        } else if (hasLeft && hasRight) {
+          original.toDate = dayBeforePeriodEnd;
+          await original.save();
+
+          await Scheduling.create({
+            companyId,
+            shiftId: originalShiftId,
+            guardId,
+            siteManagementId: originalSiteId,
+            assignedBy,
+            fromDate: dayAfterPeriodStart,
+            toDate: originalTo,
+            instructions: originalInstructions,
+          });
+
+          const midRow = await Scheduling.create({
+            companyId,
+            shiftId: newShiftId,
+            guardId,
+            siteManagementId: midSiteId,
+            assignedBy,
+            fromDate: utcPeriodFrom,
+            toDate: utcPeriodTo,
+            instructions: midInstructions,
+          });
+          midScheduleId = String(midRow._id);
+        } else if (hasLeft) {
+          original.toDate = dayBeforePeriodEnd;
+          await original.save();
+
+          const midRow = await Scheduling.create({
+            companyId,
+            shiftId: newShiftId,
+            guardId,
+            siteManagementId: midSiteId,
+            assignedBy,
+            fromDate: utcPeriodFrom,
+            toDate: utcPeriodTo,
+            instructions: midInstructions,
+          });
+          midScheduleId = String(midRow._id);
+        } else {
+          // Period starts at schedule start; shrink original into middle, add right
+          original.toDate = utcPeriodTo;
+          (original as any).shiftId = newShiftId;
+          (original as any).siteManagementId = midSiteId;
+          if (siteChanged || midInstructions.length) {
+            original.instructions = midInstructions as any;
+          }
+          await original.save();
+          midScheduleId = String(original._id);
+
+          await Scheduling.create({
+            companyId,
+            shiftId: originalShiftId,
+            guardId,
+            siteManagementId: originalSiteId,
+            assignedBy,
+            fromDate: dayAfterPeriodStart,
+            toDate: originalTo,
+            instructions: originalInstructions,
+          });
+        }
+
+        if (periodFromLocal.isSame(todayLocal, "day")) {
+          await syncGuardSiteAndStopChats(guardId, midSiteId);
+        }
+
+        await updateDailyAttendanceForSchedule(
+          companyId,
+          guardId,
+          midScheduleId,
+          utcPeriodFrom,
+          utcPeriodTo
+        );
+
+        await Promise.all([
+          sendSchedulingNotification({
+            senderId: assignedBy.toString(),
+            recipientId: guardId,
+            senderType: userType,
+            recipientType: UserType.GUARD,
+            scheduling: { _id: midScheduleId } as any,
+          }),
+          sendSchedulingNotification({
+            senderId: assignedBy.toString(),
+            recipientId: midSiteId,
+            senderType: userType,
+            recipientType: UserType.SITE_MANAGEMENT,
+            scheduling: { _id: midScheduleId } as any,
+          }),
+        ]);
+
+        results.push({ guardId, success: true });
+        successCount += 1;
+      } catch (guardError: any) {
+        results.push({
+          guardId,
+          success: false,
+          error: guardError?.message || "error.internal_server_error",
+        });
+      }
+    }
+
+    if (successCount === 0) {
+      const firstError = results.find((r) => r.error)?.error || "scheduling.Period_change_failed";
+      return throwError(firstError, StatusCodes.BAD_REQUEST);
+    }
+
+    const messageKey =
+      successCount === guardIds.length
+        ? "scheduling.Period_changed"
+        : "scheduling.Period_partial";
+
+    return prepareSuccessResponse(StatusCodes.OK, req, res, messageKey, {
+      successCount,
+      total: guardIds.length,
+      results,
+    });
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
 export default {
   createScheduling,
   getAllScheduling,
@@ -1535,4 +1897,5 @@ export default {
   deleteScheduling,
   getRunningScheduleDetails,
   getEmployeeAvailability,
+  changePeriodScheduling,
 };

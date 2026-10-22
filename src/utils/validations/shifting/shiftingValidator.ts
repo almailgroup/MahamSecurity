@@ -14,7 +14,7 @@ const baseShiftingSchema = (req: Request) =>
       })
       .min(2, req.t("validation.shift_name_min_length"))
       .max(55, req.t("validation.shift_name_max_length"))
-      .regex(/^[a-zA-Z0-9\s_-]+$/, {
+      .regex(/^[a-zA-Z0-9\s:_().-]+$/, {
         message: req.t("validation.shift_name_format"),
       })
     .transform((val) => val.trim()),

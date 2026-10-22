@@ -59,6 +59,18 @@ const schedulingRoutesArray: RouteProps[] = [
     ],
   },
   {
+    method: "post",
+    path: "/change-period",
+    handler: schedulingController.changePeriodScheduling,
+    validation: validation("changePeriodSchedulingValidator"),
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({
+        [UserType.COMPANY_ROLE]: ["scheduling_list", "scheduling_update"],
+      }),
+    ],
+  },
+  {
     method: "patch",
     path: "/cancel-scheduling",
     handler: schedulingController.cancelScheduling,

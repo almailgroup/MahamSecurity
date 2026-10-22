@@ -1023,7 +1023,16 @@
     "Cannot_update_running_scheduling": "آپ صرف ہدایات اور تاریخ کو تبدیل کر سکتے ہیں کیونکہ یہ شیڈول پہلے سے جاری ہے (ملازم نے چیک ان کیا ہے)۔",
     "Cannot_reactivate_cancelled_scheduling": "ایک بار منسوخ ہونے کے بعد شیڈول دوبارہ فعال نہیں کیا جا سکتا۔",
     "Cannot_delete_started_scheduling": "پہلے سے شروع ہونے والے شیڈول کو حذف نہیں کیا جا سکتا۔",
-    "Cannot_update_cancelled_scheduling": "منسوخ شدہ شیڈول میں ترمیم نہیں کی جا سکتی۔"
+    "Cannot_update_cancelled_scheduling": "منسوخ شدہ شیڈول میں ترمیم نہیں کی جا سکتی۔",
+    "Period_changed": "شیڈول مدت کامیابی سے اپ ڈیٹ ہو گئی۔",
+    "Period_partial": "کچھ ملازمین کے لیے شیڈول مدت اپ ڈیٹ ہوئی۔ ناکامیوں کی تفصیل دیکھیں۔",
+    "Period_change_failed": "منتخب کسی بھی ملازم کے لیے شیڈول مدت اپ ڈیٹ نہیں ہو سکی۔",
+    "No_schedule_to_change": "منتخب تاریخ کی حد میں اس ملازم کا کوئی فعال شیڈول نہیں ملا۔",
+    "Multiple_schedules_overlap_period": "اس مدت پر ملازم کے متعدد شیڈول اوورلیپ ہیں۔ پہلے انہیں حل کریں۔",
+    "Cannot_change_past_period": "ماضی میں شروع ہونے والی شیڈول مدت تبدیل نہیں کی جا سکتی۔",
+    "Cannot_change_period_with_checkin": "آج کی شیڈول مدت تبدیل نہیں کی جا سکتی کیونکہ ملازم پہلے ہی چیک اِن کر چکا ہے۔",
+    "Cannot_change_started_scheduling": "پہلے سے شروع ہونے والے شیڈول کو تبدیل نہیں کیا جا سکتا۔",
+    "Cannot_change_to_past_time": "شیڈول کو گزشتہ وقت میں تبدیل نہیں کیا جا سکتا۔"
   },
   "leavePolicy": {
     "Leave_policy_created": "چھٹی کی پالیسی کامیابی کے ساتھ شامل کر دی گئی ہے۔",

@@ -1023,7 +1023,16 @@
     "Cannot_update_running_scheduling": "تقدر تغيّر التعليمات وتاريخ النهاية فقط لأن الجدول جاري",
     "Cannot_reactivate_cancelled_scheduling": "لا يمكن إعادة تفعيل الجدول بعد إلغائه.",
     "Cannot_delete_started_scheduling": "لا يمكن حذف جدول بدأ بالفعل.",
-    "Cannot_update_cancelled_scheduling": "لا يمكن تعديل جدول ملغى."
+    "Cannot_update_cancelled_scheduling": "لا يمكن تعديل جدول ملغى.",
+    "Period_changed": "تم تحديث فترة الجدول بنجاح.",
+    "Period_partial": "تم تحديث فترة الجدول لبعض الموظفين. راجع التفاصيل للفشل.",
+    "Period_change_failed": "تعذر تحديث فترة الجدول لأي موظف محدد.",
+    "No_schedule_to_change": "لا يوجد جدول نشط لهذا الموظف في نطاق التواريخ المحدد.",
+    "Multiple_schedules_overlap_period": "عدة جداول تتداخل مع هذه الفترة لهذا الموظف. حلها أولاً.",
+    "Cannot_change_past_period": "لا يمكن تغيير فترة جدول تبدأ في الماضي.",
+    "Cannot_change_period_with_checkin": "لا يمكن تغيير فترة جدول اليوم لأن الموظف قد سجّل الحضور بالفعل.",
+    "Cannot_change_started_scheduling": "لا يمكن تغيير جدول بدأ بالفعل.",
+    "Cannot_change_to_past_time": "لا يمكن تغيير الجدول إلى وقت مضى."
   },
   "leavePolicy": {
     "Leave_policy_created": "تمت إضافة سياسة الإجازات بنجاح",
