@@ -711,7 +711,7 @@ export const ensureDualInboxRows = async (params: {
                 $set: {
                     to: new Types.ObjectId(side.to),
                     companyId: companyObjectId,
-                    conversationType: "direct",
+                    conversationType: ConversationType.DIRECT,
                     ...(contextSiteId ? { contextSiteId } : {}),
                     deletedAt: null,
                 },
@@ -724,7 +724,6 @@ export const ensureDualInboxRows = async (params: {
                     isStopped: false,
                     stoppedAt: null,
                     stopReason: null,
-                    conversationType: "direct",
                     ...(contextSiteId ? {} : { contextSiteId: null }),
                 },
             },
