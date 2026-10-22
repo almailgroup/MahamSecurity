@@ -519,6 +519,17 @@ export const deleteS3File = async (req: Request, res: Response) => {
 const IMAGE_WIDTH = 1200;
 const IMAGE_HEIGHT = 1200;
 
+/** Keep the thumbnail beside its original, inside that folder's `thumbnail` directory. */
+const buildThumbnailKey = (s3Key: string) => {
+    const parts = s3Key.replace(/^\/+|\/+$/g, "").split("/").filter(Boolean);
+    const originalFilename = parts[parts.length - 1] || "file";
+    const baseName = path.basename(originalFilename, path.extname(originalFilename));
+    const thumbnailFilename = `${baseName}.webp`;
+    const parent = parts.slice(0, -1).filter((part) => part !== "thumbnail").join("/");
+    const thumbnailKey = parent ? `${parent}/thumbnail/${thumbnailFilename}` : `thumbnail/${thumbnailFilename}`;
+    return { thumbnailKey, thumbnailFilename };
+};
+
 export const generateS3Thumbnail = async (req: Request, res: Response): Promise<void> => {
     try {
         const { s3Key } = req.body as { s3Key?: string };
@@ -536,38 +547,9 @@ export const generateS3Thumbnail = async (req: Request, res: Response): Promise<
             return;
         }
 
-        // Parse key structure dynamically to support both single folder and nested folders
-        const parts = s3Key.replace(/^\/+|\/+$/g, "").split("/");
-        let type = "images";
-        let originalFilename = "";
-        let thumbnailKey = "";
-        let thumbnailFilename = "";
-
-        if (parts.length >= 2) {
-            originalFilename = parts[parts.length - 1];
-            const ext = path.extname(originalFilename);
-            const baseName = path.basename(originalFilename, ext);
-            const timestamp = Date.now();
-            thumbnailFilename = `${baseName}-${timestamp}${ext}`;
-
-            if (parts[0] === "images" && parts.length >= 3) {
-                // images/{type}/{filename} -> images/{type}/thumbnails/{thumbnailFilename}
-                type = parts[1];
-                thumbnailKey = `images/${type}/thumbnails/${thumbnailFilename}`;
-            } else {
-                // {folder}/{filename} -> {folder}/thumbnails/{thumbnailFilename}
-                type = parts[0];
-                thumbnailKey = `${type}/thumbnails/${thumbnailFilename}`;
-            }
-        } else {
-            // single filename without directories -> thumbnails/{thumbnailFilename}
-            originalFilename = parts[0];
-            const ext = path.extname(originalFilename);
-            const baseName = path.basename(originalFilename, ext);
-            const timestamp = Date.now();
-            thumbnailFilename = `${baseName}-${timestamp}${ext}`;
-            thumbnailKey = `thumbnails/${thumbnailFilename}`;
-        }
+        // Original: {folder}/{ownerId}/{file}.webp
+        // Thumbnail: {folder}/{ownerId}/thumbnail/{file}.webp
+        const { thumbnailKey, thumbnailFilename } = buildThumbnailKey(s3Key);
 
         // 1️⃣ Download original file from S3
         const getObject = await getS3Client().send(
