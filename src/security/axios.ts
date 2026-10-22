@@ -111,6 +111,7 @@ const ADMIN_API_URL = {
    employeeAvailability: path(BASE_URL, "/scheduling/employee-availability"),
    addScheduling: path(BASE_URL, "/scheduling/add-scheduling"),
    editScheduling: path(BASE_URL, "/scheduling/update-scheduling"),
+   changeSchedulePeriod: path(BASE_URL, "/scheduling/change-period"),
    cancelScheduling: path(BASE_URL, "/scheduling/cancel-scheduling"),
    deleteScheduling: path(BASE_URL, "/scheduling/delete-scheduling"),
    siteSchedulingList: path(BASE_URL, "/scheduling/assigned-schedules"),

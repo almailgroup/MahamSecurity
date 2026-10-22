@@ -39,6 +39,17 @@ interface Props {
    lng: string;
 }
 
+const STANDARD_SHIFT_NAMES = ["Morning", "Afternoon", "Evening"] as const;
+
+const buildCustomShiftName = (startTime: string, endTime: string) =>
+   `Custom ${startTime}-${endTime}`;
+
+const isCustomShiftName = (name?: string | null) => {
+   const trimmed = String(name || "").trim();
+   if (!trimmed) return false;
+   return !STANDARD_SHIFT_NAMES.includes(trimmed as (typeof STANDARD_SHIFT_NAMES)[number]);
+};
+
 const ShiftingModal: FC<Props> = ({ open, close, editData, t, lng }) => {
    const queryClient = useQueryClient();
    const [btnLoading, setBtnLoading] = useState(false);
@@ -52,6 +63,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t, lng }) => {
    const schemaAdd = shiftingAddValidationSchema(t);
    const schemaEdit = shiftingEditValidationSchema(t);
    const schema = editData ? schemaEdit : schemaAdd;
+   const editingCustomShift = !!editData && isCustomShiftName(editData.shiftName);
 
    const {
       data: siteData,
@@ -194,11 +206,15 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t, lng }) => {
       validate: createZodValidator(schema),
       onSubmit: async (values) => {
          setBtnLoading(true);
+         const payload = { ...values };
+         if (editData && isCustomShiftName(editData.shiftName)) {
+            payload.shiftName = buildCustomShiftName(values.startTime, values.endTime);
+         }
          if (editData) {
-            await editShiftingApi(values);
+            await editShiftingApi(payload);
             setBtnLoading(false);
          } else {
-            await addShiftingApi(values);
+            await addShiftingApi(payload);
          }
       },
    });
@@ -334,23 +350,36 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t, lng }) => {
                                  <span className="text-red-600">*</span>
                               </label>
 
-                              <Select
-                                 value={getFieldProps("shiftName").value}
-                                 onValueChange={(value) => {
-                                    setFieldValue("shiftName", value);
-                                 }}
-                              >
-                                 <SelectTrigger className="input-class h-10 text-sm">
-                                    <SelectValue placeholder={t("shifting.select_shift_name")} />
-                                 </SelectTrigger>
-                                 <SelectContent>
-                                    <SelectGroup>
-                                       <SelectItem value="Morning">{t("shifting.morning")}</SelectItem>
-                                       <SelectItem value="Afternoon">{t("shifting.afternoon")}</SelectItem>
-                                       <SelectItem value="Evening">{t("shifting.evening")}</SelectItem>
-                                    </SelectGroup>
-                                 </SelectContent>
-                              </Select>
+                              {editingCustomShift ? (
+                                 <div className="flex h-10 w-full min-w-0 items-center rounded-md border border-input bg-muted/30 px-3 input-class">
+                                    <TableTruncatedCell
+                                       value={
+                                          values.startTime && values.endTime
+                                             ? buildCustomShiftName(values.startTime, values.endTime)
+                                             : values.shiftName || editData?.shiftName
+                                       }
+                                       className="text-sm"
+                                    />
+                                 </div>
+                              ) : (
+                                 <Select
+                                    value={getFieldProps("shiftName").value}
+                                    onValueChange={(value) => {
+                                       setFieldValue("shiftName", value);
+                                    }}
+                                 >
+                                    <SelectTrigger className="input-class h-10 text-sm">
+                                       <SelectValue placeholder={t("shifting.select_shift_name")} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                       <SelectGroup>
+                                          <SelectItem value="Morning">{t("shifting.morning")}</SelectItem>
+                                          <SelectItem value="Afternoon">{t("shifting.afternoon")}</SelectItem>
+                                          <SelectItem value="Evening">{t("shifting.evening")}</SelectItem>
+                                       </SelectGroup>
+                                    </SelectContent>
+                                 </Select>
+                              )}
                               <ErrorMessage
                                  name="shiftName"
                                  component="span"
@@ -365,7 +394,12 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t, lng }) => {
                               <TimeInput
                                  // label={t("shifting.start_time")}
                                  value={values.startTime}
-                                 onChange={(value) => setFieldValue("startTime", value)}
+                                 onChange={(value) => {
+                                    setFieldValue("startTime", value);
+                                    if (editingCustomShift && value && values.endTime) {
+                                       setFieldValue("shiftName", buildCustomShiftName(value, values.endTime));
+                                    }
+                                 }}
                                  placeholder={t("shifting.select_start_time")}
                                  t={t}
                                  lng={lng}
@@ -384,7 +418,12 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t, lng }) => {
                               <TimeInput
                                  // label={t("shifting.end_time")}
                                  value={values.endTime}
-                                 onChange={(value) => setFieldValue("endTime", value)}
+                                 onChange={(value) => {
+                                    setFieldValue("endTime", value);
+                                    if (editingCustomShift && values.startTime && value) {
+                                       setFieldValue("shiftName", buildCustomShiftName(values.startTime, value));
+                                    }
+                                 }}
                                  placeholder={t("shifting.select_end_time")}
                                  t={t}
                                  lng={lng}

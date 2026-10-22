@@ -717,6 +717,14 @@
     "scheduling": "तालिका (Scheduling)",
     "scheduling_list": "तालिका सूची",
     "add_scheduling": "तालिका थप्नुहोस्",
+    "change_period": "अवधि परिवर्तन गर्नुहोस्",
+    "change_period_within_hint": "त्यस अवधिको समय मात्र अद्यावधिक गर्न यस तालिका दायरा भित्र मिति छान्नुहोस्।",
+    "Period_must_be_within_schedule": "मिति चयनित तालिका दायरा भित्र हुनुपर्छ।",
+    "Period_changed": "तालिका अवधि सफलतापूर्वक अद्यावधिक भयो।",
+    "Period_partial": "केही कर्मचारीका लागि तालिका अवधि अद्यावधिक भयो।",
+    "Cannot_change_past_period": "विगतमा सुरु हुने तालिका अवधि परिवर्तन गर्न सकिँदैन।",
+    "Cannot_change_started_scheduling": "पहिले नै सुरु भइसकेको तालिका परिवर्तन गर्न सकिँदैन।",
+    "Cannot_change_to_past_time": "तालिका विगतको समयमा परिवर्तन गर्न सकिँदैन।",
     "edit_scheduling": "तालिका सम्पादन गर्नुहोस्",
     "from_date": "सुरु मिति",
     "to_date": "समाप्ति मिति",
@@ -2350,7 +2358,11 @@
     "password_requirements": "पासवर्ड ८-२० अक्षरको हुनुपर्छ",
     "confirm_password_required": "पुष्टिकरण पासवर्ड आवश्यक छ",
     "confirm_password_mismatch": "पासवर्डहरू मिलेनन्",
-    "message_too_long": "सन्देश धेरै लामो छ"
+    "message_too_long": "सन्देश धेरै लामो छ",
+    "from_date_required": "सुरु मिति आवश्यक छ",
+    "to_date_required": "अन्त्य मिति आवश्यक छ",
+    "from_must_be_less_than_to": "सुरु मिति अन्त्य मितिभन्दा पहिले हुनुपर्छ",
+    "start_must_be_less_than_end": "सुरु समय अन्त्य समयभन्दा पहिले हुनुपर्छ"
   },
   "notification": {
     "sos_details": "SOS संकट सूचना विवरण",
@@ -3658,7 +3670,8 @@
     "camera_required": "प्रत्यक्ष क्यामेरा आवश्यक छ। क्यामेरा खोलेर अहिले फोटो खिच्नुहोस्।",
     "all_statuses": "सबै स्थिति",
     "all_sites": "सबै साइट",
-    "search_guard": "नामबाट गार्ड खोज्नुहोस्"
+    "search_guard": "नामबाट गार्ड खोज्नुहोस्",
+    "colleagues_required": "कम्तीमा एक सहकर्मी चयन गर्नुहोस्।"
   },
   "selfie_reminder": {
     "missed_selfie_actions": "छुटिएका सेल्फी कारबाहीहरू",
@@ -3742,7 +3755,9 @@
     "warning_reason_required": "चेतावनी पछि सेल्फी अपलोड गर्दा कारण आवश्यक छ (कम्तीमा ५ अक्षर)।",
     "uploaded_selfie": "अपलोड गरिएको सेल्फी",
     "view_uploaded_selfie": "अपलोड गरिएको सेल्फी हेर्नुहोस्",
-    "reason_submitted": "कारण सफलतापूर्वक पेश गरियो।"
+    "reason_submitted": "कारण सफलतापूर्वक पेश गरियो।",
+    "tab_responded": "समयमै",
+    "status_responded": "समयमै"
   },
   "penalty": {
     "penalty": "जरिवाना",
@@ -4537,6 +4552,33 @@
     "action_rejected": "अस्वीकृत",
     "action_closed": "बन्द",
     "action_resent": "फेरि पठाइयो",
-    "action_released": "कर्मचारीहरूलाई फर्काइयो"
+    "action_released": "कर्मचारीहरूलाई फर्काइयो",
+    "select_type": "प्रकार चयन गर्नुहोस्",
+    "types": "प्रकारहरू",
+    "add_type": "प्रकार थप्नुहोस्",
+    "edit_type": "प्रकार सम्पादन गर्नुहोस्",
+    "type_name": "प्रकारको नाम",
+    "enter_type": "प्रकारको नाम प्रविष्ट गर्नुहोस्",
+    "all_languages_required": "सबै भाषाहरू आवश्यक छन्",
+    "type_required": "एक प्रकार चयन गर्नुहोस्।",
+    "type_name_required": "प्रकारको नाम आवश्यक छ",
+    "type_name_required_en": "प्रकारको नाम (अंग्रेजी) आवश्यक छ",
+    "type_name_required_hi": "प्रकारको नाम (हिन्दी) आवश्यक छ",
+    "type_name_required_ar": "प्रकारको नाम (अरबी) आवश्यक छ",
+    "type_name_required_ur": "प्रकारको नाम (उर्दू) आवश्यक छ",
+    "type_name_min": "प्रकारको नाम कम्तीमा २ अक्षरको हुनुपर्छ",
+    "type_name_max": "प्रकारको नाम ५० अक्षरभन्दा बढी हुन सक्दैन",
+    "type_name_format": "प्रकारको नाममा अक्षर हुनुपर्छ र संख्या, खाली स्थान तथा . - _ हुन सक्छन्",
+    "type_saved": "डेलिभरी प्रकार बचत भयो।",
+    "type_status_title": "के तपाईं निश्चित हुनुहुन्छ?",
+    "type_status_text": "तपाईं चाहनुहुन्छ",
+    "history": "इतिहास",
+    "no_history": "अहिलेसम्म कुनै इतिहास छैन।",
+    "proof_hint": "टिप्पणी वा फोटो वा फाइल आवश्यक छ।",
+    "file_too_large": "प्रत्येक फाइल ५ MB वा सोभन्दा सानो हुनुपर्छ।",
+    "too_many_files": "तपाईं बढीमा ५ फाइल थप्न सक्नुहुन्छ।",
+    "file_type_invalid": "PNG, JPG, WEBP, PDF, DOC वा DOCX फाइल प्रयोग गर्नुहोस्।",
+    "expected_clock_required": "समय छान्नुहोस्।",
+    "action_assigned": "अर्को गार्डलाई असाइन गरियो"
   }
 }

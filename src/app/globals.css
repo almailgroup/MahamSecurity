@@ -436,12 +436,21 @@ div:where(.swal2-container) div:where(.swal2-popup) {
   color: hsl(var(--primary-foreground)) !important;
 }
 
-.custome-datepicker-calendar [data-today="true"]:not([data-selected="true"]) button {
+.custome-datepicker-calendar [data-today="true"]:not([data-selected="true"]):not([data-disabled="true"]) button {
   color: hsl(var(--primary)) !important;
   background-color: hsl(var(--primary) / 0.15) !important;
   border-color: transparent !important;
   border-radius: 9999px;
   font-weight: 700;
+}
+
+.custome-datepicker-calendar [data-disabled="true"] button,
+.custome-datepicker-calendar button:disabled {
+  opacity: 0.35 !important;
+  color: hsl(var(--muted-foreground)) !important;
+  background-color: transparent !important;
+  cursor: not-allowed !important;
+  pointer-events: none !important;
 }
 
 /* Keep day cells transparent so button styles show through */

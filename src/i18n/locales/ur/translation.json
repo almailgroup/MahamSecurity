@@ -717,6 +717,14 @@
     "scheduling": "شیڈولنگ",
     "scheduling_list": "شیڈولنگ لسٹ",
     "add_scheduling": "شیڈولنگ شامل کریں۔",
+    "change_period": "مدت تبدیل کریں",
+    "change_period_within_hint": "صرف اس مدت کے اوقات اپ ڈیٹ کرنے کے لیے اس شیڈول کی حد کے اندر تاریخیں منتخب کریں۔",
+    "Period_must_be_within_schedule": "تاریخ منتخب شیڈول کی حد کے اندر ہونی چاہیے۔",
+    "Period_changed": "شیڈول مدت کامیابی سے اپ ڈیٹ ہو گئی۔",
+    "Period_partial": "کچھ ملازمین کے لیے شیڈول مدت اپ ڈیٹ ہوئی۔",
+    "Cannot_change_past_period": "ماضی میں شروع ہونے والی شیڈول مدت تبدیل نہیں کی جا سکتی۔",
+    "Cannot_change_started_scheduling": "پہلے سے شروع ہونے والے شیڈول کو تبدیل نہیں کیا جا سکتا۔",
+    "Cannot_change_to_past_time": "شیڈول کو گزشتہ وقت میں تبدیل نہیں کیا جا سکتا۔",
     "edit_scheduling": "شیڈولنگ میں ترمیم کریں۔",
     "from_date": "تاریخ سے",
     "to_date": "آج تک",
@@ -2492,7 +2500,11 @@
     "password_requirements": "پاس ورڈ 8-20 حروف کا ہونا چاہیے جس میں بڑے اور چھوٹے حروف، عدد اور خاص حرف شامل ہوں",
     "confirm_password_required": "تصدیق پاس ورڈ درکار ہے",
     "confirm_password_mismatch": "پاس ورڈ مماثل نہیں ہیں",
-    "message_too_long": "پیغام بہت لمبا ہے"
+    "message_too_long": "پیغام بہت لمبا ہے",
+    "from_date_required": "شروع کی تاریخ درکار ہے",
+    "to_date_required": "اختتامی تاریخ درکار ہے",
+    "from_must_be_less_than_to": "شروع کی تاریخ اختتامی تاریخ سے پہلے ہونی چاہیے",
+    "start_must_be_less_than_end": "شروع کا وقت اختتامی وقت سے پہلے ہونا چاہیے"
   },
   "notification": {
     "sos_details": "SOS الرٹ کی تفصیلات",
@@ -3800,7 +3812,8 @@
     "camera_required": "براہ راست کیمرہ ضروری ہے۔ کیمرہ کھولیں اور ابھی تصویر لیں۔",
     "all_statuses": "تمام حیثیتیں",
     "all_sites": "تمام سائٹس",
-    "search_guard": "نام سے گارڈ تلاش کریں"
+    "search_guard": "نام سے گارڈ تلاش کریں",
+    "colleagues_required": "کم از کم ایک ساتھی منتخب کریں۔"
   },
   "selfie_reminder": {
     "missed_selfie_actions": "چھوٹی سیلفی کارروائیاں",
@@ -3884,7 +3897,9 @@
     "warning_reason_required": "انتباہ کے بعد سیلفی اپ لوڈ کرتے وقت وجہ درکار ہے (کم از کم 5 حروف)۔",
     "uploaded_selfie": "اپ لوڈ شدہ سیلفی",
     "view_uploaded_selfie": "اپ لوڈ شدہ سیلفی دیکھیں",
-    "reason_submitted": "وجہ کامیابی سے جمع کر دی گئی۔"
+    "reason_submitted": "وجہ کامیابی سے جمع کر دی گئی۔",
+    "tab_responded": "وقت پر",
+    "status_responded": "وقت پر"
   },
   "penalty": {
     "penalty": "جرمانہ",
@@ -4537,6 +4552,33 @@
     "action_rejected": "مسترد",
     "action_closed": "بند",
     "action_resent": "دوبارہ بھیجی گئی",
-    "action_released": "ملازمین کو واپس کی گئی"
+    "action_released": "ملازمین کو واپس کی گئی",
+    "select_type": "قسم منتخب کریں",
+    "types": "اقسام",
+    "add_type": "قسم شامل کریں",
+    "edit_type": "قسم میں ترمیم کریں",
+    "type_name": "قسم کا نام",
+    "enter_type": "قسم کا نام درج کریں",
+    "all_languages_required": "تمام زبانیں درکار ہیں",
+    "type_required": "ایک قسم منتخب کریں۔",
+    "type_name_required": "قسم کا نام درکار ہے",
+    "type_name_required_en": "قسم کا نام (انگریزی) درکار ہے",
+    "type_name_required_hi": "قسم کا نام (ہندی) درکار ہے",
+    "type_name_required_ar": "قسم کا نام (عربی) درکار ہے",
+    "type_name_required_ur": "قسم کا نام (اردو) درکار ہے",
+    "type_name_min": "قسم کا نام کم از کم 2 حروف کا ہونا چاہیے",
+    "type_name_max": "قسم کا نام 50 حروف سے زیادہ نہیں ہو سکتا",
+    "type_name_format": "قسم کے نام میں حرف ہونا چاہیے اور اس میں اعداد، خالی جگہیں اور . - _ ہو سکتے ہیں",
+    "type_saved": "ڈیلیوری قسم محفوظ ہو گئی۔",
+    "type_status_title": "کیا آپ یقینی ہیں؟",
+    "type_status_text": "آپ چاہتے ہیں",
+    "history": "تاریخ",
+    "no_history": "ابھی تک کوئی تاریخ نہیں۔",
+    "proof_hint": "تبصرہ یا تصویر یا فائل درکار ہے۔",
+    "file_too_large": "ہر فائل 5 MB یا اس سے چھوٹی ہونی چاہیے۔",
+    "too_many_files": "آپ زیادہ سے زیادہ 5 فائلیں شامل کر سکتے ہیں۔",
+    "file_type_invalid": "PNG، JPG، WEBP، PDF، DOC یا DOCX فائل استعمال کریں۔",
+    "expected_clock_required": "وقت منتخب کریں۔",
+    "action_assigned": "کسی دوسرے گارڈ کو تفویض کیا گیا"
   }
 }

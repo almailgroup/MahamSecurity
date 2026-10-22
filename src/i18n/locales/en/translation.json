@@ -717,6 +717,14 @@
     "scheduling": "Scheduling",
     "scheduling_list": "Scheduling List",
     "add_scheduling": "Add Scheduling",
+    "change_period": "Change Period",
+    "change_period_within_hint": "Choose dates within this schedule range to update times for that period only.",
+    "Period_must_be_within_schedule": "Date must be within the selected schedule range.",
+    "Period_changed": "Schedule period updated successfully.",
+    "Period_partial": "Schedule period updated for some employees. Check details for failures.",
+    "Cannot_change_past_period": "Cannot change a schedule period that starts in the past.",
+    "Cannot_change_started_scheduling": "Cannot change a schedule that has already started.",
+    "Cannot_change_to_past_time": "Cannot change the schedule to a past time.",
     "edit_scheduling": "Edit Scheduling",
     "from_date": "From Date",
     "to_date": "To Date",
@@ -2563,7 +2571,11 @@
     "password_requirements": "Password must be 8-20 characters with uppercase, lowercase, number, and special character",
     "confirm_password_required": "Confirm password is required",
     "confirm_password_mismatch": "Passwords do not match",
-    "message_too_long": "Message is too long"
+    "message_too_long": "Message is too long",
+    "from_date_required": "From date is required",
+    "to_date_required": "To date is required",
+    "from_must_be_less_than_to": "From date must be before to date",
+    "start_must_be_less_than_end": "Start time must be before end time"
   },
   "notification": {
     "sos_details": "SOS Alert Details",

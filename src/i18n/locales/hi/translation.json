@@ -717,6 +717,14 @@
     "scheduling": "निर्धारण",
     "scheduling_list": "शेड्यूलिंग सूची",
     "add_scheduling": "शेड्यूलिंग जोड़ें",
+    "change_period": "अवधि बदलें",
+    "change_period_within_hint": "केवल उस अवधि के समय अपडेट करने के लिए इस शेड्यूल सीमा के भीतर तिथियाँ चुनें।",
+    "Period_must_be_within_schedule": "तिथि चयनित शेड्यूल सीमा के भीतर होनी चाहिए।",
+    "Period_changed": "शेड्यूल अवधि सफलतापूर्वक अपडेट की गई।",
+    "Period_partial": "कुछ कर्मचारियों के लिए शेड्यूल अवधि अपडेट हुई।",
+    "Cannot_change_past_period": "भूतकाल में शुरू होने वाली शेड्यूल अवधि नहीं बदली जा सकती।",
+    "Cannot_change_started_scheduling": "पहले से शुरू हो चुके शेड्यूल को बदला नहीं जा सकता।",
+    "Cannot_change_to_past_time": "शेड्यूल को बीते समय में नहीं बदला जा सकता।",
     "edit_scheduling": "शेड्यूलिंग संपादित करें",
     "from_date": "की तिथि से",
     "to_date": "तारीख तक",
@@ -2563,7 +2571,11 @@
     "password_requirements": "पासवर्ड 8-20 अक्षरों का होना चाहिए जिसमें बड़े अक्षर, छोटे अक्षर, संख्या और विशेष अक्षर शामिल हों",
     "confirm_password_required": "पुष्टि पासवर्ड आवश्यक है",
     "confirm_password_mismatch": "पासवर्ड मेल नहीं खाते",
-    "message_too_long": "संदेश बहुत लंबा है"
+    "message_too_long": "संदेश बहुत लंबा है",
+    "from_date_required": "प्रारंभ तिथि आवश्यक है",
+    "to_date_required": "समाप्ति तिथि आवश्यक है",
+    "from_must_be_less_than_to": "प्रारंभ तिथि समाप्ति तिथि से पहले होनी चाहिए",
+    "start_must_be_less_than_end": "प्रारंभ समय समाप्ति समय से पहले होना चाहिए"
   },
   "notification": {
     "sos_details": "एसओएस अलर्ट विवरण",
@@ -3871,7 +3883,8 @@
     "camera_required": "लाइव कैमरा आवश्यक है। कैमरा खोलें और अभी फोटो लें।",
     "all_statuses": "सभी स्थितियाँ",
     "all_sites": "सभी साइटें",
-    "search_guard": "नाम से गार्ड खोजें"
+    "search_guard": "नाम से गार्ड खोजें",
+    "colleagues_required": "कम से कम एक सहकर्मी चुनें।"
   },
   "selfie_reminder": {
     "missed_selfie_actions": "छूटी सेल्फी कार्रवाइयाँ",
@@ -3955,7 +3968,9 @@
     "warning_reason_required": "चेतावनी के बाद सेल्फी अपलोड करते समय कारण आवश्यक है (कम से कम 5 अक्षर)।",
     "uploaded_selfie": "अपलोड की गई सेल्फी",
     "view_uploaded_selfie": "अपलोड की गई सेल्फी देखें",
-    "reason_submitted": "कारण सफलतापूर्वक जमा किया गया।"
+    "reason_submitted": "कारण सफलतापूर्वक जमा किया गया।",
+    "tab_responded": "समय पर",
+    "status_responded": "समय पर"
   },
   "penalty": {
     "penalty": "जुर्माना",
@@ -4537,6 +4552,33 @@
     "action_rejected": "अस्वीकृत",
     "action_closed": "बंद",
     "action_resent": "फिर से भेजा गया",
-    "action_released": "कर्मचारियों को लौटाया गया"
+    "action_released": "कर्मचारियों को लौटाया गया",
+    "select_type": "प्रकार चुनें",
+    "types": "प्रकार",
+    "add_type": "प्रकार जोड़ें",
+    "edit_type": "प्रकार संपादित करें",
+    "type_name": "प्रकार का नाम",
+    "enter_type": "प्रकार का नाम दर्ज करें",
+    "all_languages_required": "सभी भाषाएँ आवश्यक हैं",
+    "type_required": "एक प्रकार चुनें।",
+    "type_name_required": "प्रकार का नाम आवश्यक है",
+    "type_name_required_en": "प्रकार का नाम (अंग्रेज़ी) आवश्यक है",
+    "type_name_required_hi": "प्रकार का नाम (हिंदी) आवश्यक है",
+    "type_name_required_ar": "प्रकार का नाम (अरबी) आवश्यक है",
+    "type_name_required_ur": "प्रकार का नाम (उर्दू) आवश्यक है",
+    "type_name_min": "प्रकार का नाम कम से कम 2 अक्षर का होना चाहिए",
+    "type_name_max": "प्रकार का नाम 50 अक्षरों से अधिक नहीं हो सकता",
+    "type_name_format": "प्रकार के नाम में अक्षर होना चाहिए और उसमें संख्याएँ, रिक्त स्थान तथा . - _ हो सकते हैं",
+    "type_saved": "डिलीवरी प्रकार सहेजा गया।",
+    "type_status_title": "क्या आप सुनिश्चित हैं?",
+    "type_status_text": "आप चाहते हैं",
+    "history": "इतिहास",
+    "no_history": "अभी तक कोई इतिहास नहीं।",
+    "proof_hint": "टिप्पणी या फ़ोटो या फ़ाइल आवश्यक है।",
+    "file_too_large": "प्रत्येक फ़ाइल 5 MB या उससे छोटी होनी चाहिए।",
+    "too_many_files": "आप अधिकतम 5 फ़ाइलें जोड़ सकते हैं।",
+    "file_type_invalid": "PNG, JPG, WEBP, PDF, DOC या DOCX फ़ाइल उपयोग करें।",
+    "expected_clock_required": "समय चुनें।",
+    "action_assigned": "किसी अन्य गार्ड को असाइन किया गया"
   }
 }

@@ -717,6 +717,14 @@
     "scheduling": "الجدولة",
     "scheduling_list": "قائمة الجدولة",
     "add_scheduling": "إضافة جدول",
+    "change_period": "تغيير الفترة",
+    "change_period_within_hint": "اختر تواريخاً ضمن نطاق هذا الجدول لتحديث الأوقات لتلك الفترة فقط.",
+    "Period_must_be_within_schedule": "يجب أن يكون التاريخ ضمن نطاق الجدول المحدد.",
+    "Period_changed": "تم تحديث فترة الجدول بنجاح.",
+    "Period_partial": "تم تحديث فترة الجدول لبعض الموظفين.",
+    "Cannot_change_past_period": "لا يمكن تغيير فترة جدول تبدأ في الماضي.",
+    "Cannot_change_started_scheduling": "لا يمكن تغيير جدول بدأ بالفعل.",
+    "Cannot_change_to_past_time": "لا يمكن تغيير الجدول إلى وقت مضى.",
     "edit_scheduling": "تحرير الجدول",
     "from_date": "من التاريخ",
     "to_date": "إلى التاريخ",
@@ -2492,7 +2500,11 @@
     "password_requirements": "يجب أن تكون كلمة المرور من 8-20 حرفًا وتحتوي على أحرف كبيرة وصغيرة ورقم ورمز خاص",
     "confirm_password_required": "تأكيد كلمة المرور مطلوب",
     "confirm_password_mismatch": "كلمات المرور غير متطابقة",
-    "message_too_long": "الرسالة طويلة جدًا"
+    "message_too_long": "الرسالة طويلة جدًا",
+    "from_date_required": "تاريخ البداية مطلوب",
+    "to_date_required": "تاريخ النهاية مطلوب",
+    "from_must_be_less_than_to": "يجب أن يكون تاريخ البداية قبل تاريخ النهاية",
+    "start_must_be_less_than_end": "يجب أن يكون وقت البداية قبل وقت النهاية"
   },
   "notification": {
     "sos_details": "تفاصيل تنبيه الطوارئ",
@@ -3800,7 +3812,8 @@
     "camera_required": "الكاميرا المباشرة مطلوبة. افتح الكاميرا والتقط الصورة الآن.",
     "all_statuses": "كل الحالات",
     "all_sites": "كل المواقع",
-    "search_guard": "ابحث عن الحارس بالاسم"
+    "search_guard": "ابحث عن الحارس بالاسم",
+    "colleagues_required": "حدد زميلاً واحداً على الأقل."
   },
   "selfie_reminder": {
     "missed_selfie_actions": "إجراءات السيلفي الفائتة",
@@ -3884,7 +3897,9 @@
     "warning_reason_required": "يجب إدخال سبب عند رفع السيلفي بعد إشعار التحذير (5 أحرف على الأقل).",
     "uploaded_selfie": "السيلفي المرفوع",
     "view_uploaded_selfie": "عرض السيلفي المرفوع",
-    "reason_submitted": "تم تقديم السبب بنجاح."
+    "reason_submitted": "تم تقديم السبب بنجاح.",
+    "tab_responded": "في الوقت",
+    "status_responded": "في الوقت"
   },
   "penalty": {
     "penalty": "غرامة",
@@ -4537,6 +4552,33 @@
     "action_rejected": "تم الرفض",
     "action_closed": "تم الإغلاق",
     "action_resent": "أُعيد الإرسال",
-    "action_released": "أُعيد إلى الموظفين"
+    "action_released": "أُعيد إلى الموظفين",
+    "select_type": "اختر النوع",
+    "types": "الأنواع",
+    "add_type": "إضافة نوع",
+    "edit_type": "تعديل النوع",
+    "type_name": "اسم النوع",
+    "enter_type": "أدخل اسم النوع",
+    "all_languages_required": "جميع اللغات مطلوبة",
+    "type_required": "اختر نوعاً.",
+    "type_name_required": "اسم النوع مطلوب",
+    "type_name_required_en": "اسم النوع (الإنجليزية) مطلوب",
+    "type_name_required_hi": "اسم النوع (الهندية) مطلوب",
+    "type_name_required_ar": "اسم النوع (العربية) مطلوب",
+    "type_name_required_ur": "اسم النوع (الأردية) مطلوب",
+    "type_name_min": "يجب أن يكون اسم النوع حرفين على الأقل",
+    "type_name_max": "لا يمكن أن يتجاوز اسم النوع 50 حرفاً",
+    "type_name_format": "يجب أن يتضمن اسم النوع حرفاً ويمكن أن يحتوي على أرقام ومسافات و . - _",
+    "type_saved": "تم حفظ نوع التسليم.",
+    "type_status_title": "هل أنت متأكد؟",
+    "type_status_text": "تريد",
+    "history": "السجل",
+    "no_history": "لا يوجد سجل بعد.",
+    "proof_hint": "مطلوب تعليق أو صورة أو ملف.",
+    "file_too_large": "يجب أن يكون كل ملف 5 ميغابايت أو أصغر.",
+    "too_many_files": "يمكنك إضافة ما يصل إلى 5 ملفات.",
+    "file_type_invalid": "استخدم ملف PNG أو JPG أو WEBP أو PDF أو DOC أو DOCX.",
+    "expected_clock_required": "اختر وقتاً.",
+    "action_assigned": "تم تعيينه لحارس آخر"
   }
 }
