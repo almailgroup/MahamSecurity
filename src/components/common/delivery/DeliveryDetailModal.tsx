@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { closeDelivery } from "@/actions/deliveryAction";
+import { closeDelivery, reviewDelivery } from "@/actions/deliveryAction";
 import {
     DeliveryOrigin,
     DeliveryRecord,
@@ -23,7 +23,7 @@ const whenLabel = (value: string | null | undefined, timezone?: string) => {
     return formatted === "-" ? "" : formatted;
 };
 
-type Mode = "close" | null;
+type Mode = "approve" | "close" | null;
 
 export default function DeliveryDetailModal({
     open,
@@ -52,15 +52,21 @@ export default function DeliveryDetailModal({
     if (!delivery) return null;
 
     const isClient = userType === UserType.SITE_MANAGEMENT;
+    const canApprove = isClient && delivery.status === DeliveryStatus.RECEIVED;
+    const canClose =
+        isClient &&
+        (delivery.status === DeliveryStatus.RECEIVED ||
+            delivery.status === DeliveryStatus.APPROVED);
     const statusLabel: Record<number, string> = {
         [DeliveryStatus.WAITING_FOR_GUARD]: t("delivery.status_waiting"),
         [DeliveryStatus.EXPECTED]: t("delivery.status_expected"),
         [DeliveryStatus.RECEIVED]: t("delivery.status_received"),
         [DeliveryStatus.APPROVED]: t("delivery.status_approved"),
-        [DeliveryStatus.CLOSED]: t("delivery.status_closed"),
+        [DeliveryStatus.COMPLETED]: t("delivery.status_closed"),
     };
     const chooseMode = (next: Mode) => {
         setMode(next);
+        setComment("");
         setFieldError({});
     };
 
@@ -72,18 +78,25 @@ export default function DeliveryDetailModal({
 
     const submit = async () => {
         if (!mode) return;
-        const next: { comment?: string } = {};
-        if (!comment.trim()) {
-            next.comment = t("delivery.handling_comment_required");
-        }
-        if (next.comment) {
-            setFieldError(next);
+        const trimmed = comment.trim();
+        if (mode === "approve" && !trimmed) {
+            setFieldError({ comment: t("delivery.handling_comment_required") });
             return;
         }
         setFieldError({});
         setSaving(true);
         try {
-            const response: any = await closeDelivery({ deliveryId: delivery._id, comment: comment.trim() });
+            const response: any =
+                mode === "approve"
+                    ? await reviewDelivery({
+                          deliveryId: delivery._id,
+                          action: "approve",
+                          comment: trimmed,
+                      })
+                    : await closeDelivery({
+                          deliveryId: delivery._id,
+                          comment: trimmed || undefined,
+                      });
             if (response?.status === 2) {
                 toast.error(deliveryErrorMessage(response, t("delivery.failed")));
                 return;
@@ -112,88 +125,137 @@ export default function DeliveryDetailModal({
                     <DialogTitle>{t("delivery.details")}</DialogTitle>
                 </DialogHeader>
                 <div className="dialog-body max-h-[70vh] overflow-y-auto">
-                <div className="flex flex-col gap-3 px-6 py-5 text-sm">
-                    <p>
-                        <span className="text-muted-foreground">{t("delivery.status")}: </span>
-                        {statusLabel[delivery.status] || t("delivery.status")}
-                    </p>
-                    <p>
-                        <span className="text-muted-foreground">{t("delivery.origin")}: </span>
-                        {delivery.origin === DeliveryOrigin.WALK_IN
-                            ? t("delivery.walk_in")
-                            : t("delivery.expected")}
-                    </p>
-                    <p>
-                        <span className="text-muted-foreground">{t("delivery.kind")}: </span>
-                        {deliveryTypeTitle(delivery.deliveryType, lng) || "—"}
-                    </p>
-                    <p>
-                        <span className="text-muted-foreground">{t("delivery.site")}: </span>
-                        {personName(delivery.siteManagementId) || "—"}
-                    </p>
-                    <p>
-                        <span className="text-muted-foreground">{t("delivery.guard")}: </span>
-                        {personName(delivery.guardId) || "—"}
-                    </p>
-                    {delivery.expectedAt && (
+                    <div className="flex flex-col gap-3 px-6 py-5 text-sm">
                         <p>
-                            <span className="text-muted-foreground">{t("delivery.expected_time")}: </span>
-                            {whenLabel(delivery.expectedAt, companyTimezone)}
+                            <span className="text-muted-foreground">{t("delivery.status")}: </span>
+                            {statusLabel[delivery.status] || t("delivery.status")}
                         </p>
-                    )}
-                    {delivery.comment && (
-                        <p className="whitespace-pre-wrap">
-                            <span className="text-muted-foreground">{t("delivery.comment")}: </span>
-                            {delivery.comment}
+                        <p>
+                            <span className="text-muted-foreground">{t("delivery.origin")}: </span>
+                            {delivery.origin === DeliveryOrigin.WALK_IN
+                                ? t("delivery.walk_in")
+                                : t("delivery.expected")}
                         </p>
-                    )}
-                    <div className="border-t border-border pt-4">
-                        <h3 className="mb-4 text-sm font-semibold">{t("delivery.history")}</h3>
-                        <DeliveryHistoryTimeline
-                            entries={delivery.activities || []}
-                            t={t}
-                            companyTimezone={companyTimezone}
-                            originalComment={delivery.comment}
-                        />
-                    </div>
-
-                {mode && (
-                    <div className="flex flex-col gap-3 border-t pt-3">
-                        <div className="flex flex-col gap-2">
-                            <Label>
-                                {t("delivery.handling_comment")}
-                                <span className="text-red-500 ms-1">*</span>
-                            </Label>
-                            <Textarea
-                                value={comment}
-                                maxLength={2000}
-                                className={fieldError.comment ? "border-red-500" : ""}
-                                onChange={(event) => {
-                                    setComment(event.target.value);
-                                    if (event.target.value.trim()) {
-                                        setFieldError((current) => ({ ...current, comment: undefined }));
-                                    }
-                                }}
+                        <p>
+                            <span className="text-muted-foreground">{t("delivery.kind")}: </span>
+                            {deliveryTypeTitle(delivery.deliveryType, lng) || "—"}
+                        </p>
+                        <p>
+                            <span className="text-muted-foreground">{t("delivery.site")}: </span>
+                            {personName(delivery.siteManagementId) || "—"}
+                        </p>
+                        <p>
+                            <span className="text-muted-foreground">{t("delivery.guard")}: </span>
+                            {personName(delivery.guardId) || "—"}
+                        </p>
+                        {delivery.expectedAt && (
+                            <p>
+                                <span className="text-muted-foreground">
+                                    {t("delivery.expected_time")}:{" "}
+                                </span>
+                                {whenLabel(delivery.expectedAt, companyTimezone)}
+                            </p>
+                        )}
+                        {delivery.comment && (
+                            <p className="whitespace-pre-wrap">
+                                <span className="text-muted-foreground">{t("delivery.comment")}: </span>
+                                {delivery.comment}
+                            </p>
+                        )}
+                        <div className="border-t border-border pt-4">
+                            <h3 className="mb-4 text-sm font-semibold">{t("delivery.history")}</h3>
+                            <DeliveryHistoryTimeline
+                                entries={delivery.activities || []}
+                                t={t}
+                                companyTimezone={companyTimezone}
+                                originalComment={delivery.comment}
                             />
-                            {fieldError.comment && (
-                                <span className="text-sm text-red-600">{fieldError.comment}</span>
-                            )}
                         </div>
+
+                        {mode === "approve" && (
+                            <div className="flex flex-col gap-3 border-t pt-3">
+                                <div className="flex flex-col gap-2">
+                                    <Label>
+                                        {t("delivery.handling_comment")}
+                                        <span className="text-red-500 ms-1">*</span>
+                                    </Label>
+                                    <Textarea
+                                        value={comment}
+                                        maxLength={2000}
+                                        placeholder={t("delivery.handling_comment_placeholder")}
+                                        className={fieldError.comment ? "border-red-500" : ""}
+                                        onChange={(event) => {
+                                            setComment(event.target.value);
+                                            if (event.target.value.trim()) {
+                                                setFieldError((current) => ({
+                                                    ...current,
+                                                    comment: undefined,
+                                                }));
+                                            }
+                                        }}
+                                    />
+                                    {fieldError.comment && (
+                                        <span className="text-sm text-red-600">
+                                            {fieldError.comment}
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                        {mode === "close" && (
+                            <div className="flex flex-col gap-3 border-t pt-3">
+                                <div className="flex flex-col gap-2">
+                                    <Label>{t("delivery.comment")}</Label>
+                                    <Textarea
+                                        value={comment}
+                                        maxLength={2000}
+                                        onChange={(event) => setComment(event.target.value)}
+                                    />
+                                </div>
+                            </div>
+                        )}
                     </div>
-                )}
-                </div>
                 </div>
 
                 <DialogFooter>
-                    {isClient &&
-                        (delivery.status === DeliveryStatus.RECEIVED ||
-                            delivery.status === DeliveryStatus.APPROVED) && (
-                        <Button type="button" onClick={() => chooseMode("close")}>{t("delivery.close")}</Button>
-                    )}
-                    {mode && (
-                        <Button type="button" onClick={submit} disabled={saving}>
-                            {saving ? t("delivery.saving") : t("delivery.save")}
-                        </Button>
+                    {mode ? (
+                        <>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={resetAction}
+                                disabled={saving}
+                            >
+                                {t("delivery.cancel")}
+                            </Button>
+                            <Button type="button" onClick={submit} disabled={saving}>
+                                {saving
+                                    ? t("delivery.saving")
+                                    : mode === "approve"
+                                      ? t("delivery.approve")
+                                      : t("delivery.save")}
+                            </Button>
+                        </>
+                    ) : (
+                        <>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => onOpenChange(false)}
+                            >
+                                {t("delivery.done")}
+                            </Button>
+                            {canApprove && (
+                                <Button type="button" onClick={() => chooseMode("approve")}>
+                                    {t("delivery.approve")}
+                                </Button>
+                            )}
+                            {canClose && (
+                                <Button type="button" onClick={() => chooseMode("close")}>
+                                    {t("delivery.close")}
+                                </Button>
+                            )}
+                        </>
                     )}
                 </DialogFooter>
             </DialogContent>
