@@ -13,7 +13,6 @@ import { getAssetByIdApi } from "@/actions/assetAction";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import AssetFormModal from "@/modals/AssetFormModal";
 import AssignAssetsModal from "@/modals/AssignAssetsModal";
-import ReassignGuardModal from "@/modals/ReassignGuardModal";
 import ReturnAssetModal from "@/modals/ReturnAssetModal";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 import AssetActionButtons from "./AssetActionButtons";
@@ -48,7 +47,7 @@ const AssetsDetails = ({ t, lng }: Props) => {
 
   const [formOpen, setFormOpen] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
-  const [reassignOpen, setReassignOpen] = useState(false);
+  const [assignMode, setAssignMode] = useState<"assign" | "reassign">("assign");
   const [returnOpen, setReturnOpen] = useState(false);
   const [imagePreviewModal, setImagePreviewModal] = useState(false);
   const [imagePreviewLink, setImagePreviewLink] = useState("");
@@ -129,8 +128,14 @@ const AssetsDetails = ({ t, lng }: Props) => {
           canDelete={canDelete}
           canReassign={canReassign}
           onEdit={() => setFormOpen(true)}
-          onAssign={() => setAssignOpen(true)}
-          onReassign={() => setReassignOpen(true)}
+          onAssign={() => {
+            setAssignMode("assign");
+            setAssignOpen(true);
+          }}
+          onReassign={() => {
+            setAssignMode("reassign");
+            setAssignOpen(true);
+          }}
           onReturn={() => setReturnOpen(true)}
           onSuccess={refresh}
           onDeleted={() => router.push(`/${lng}/${webUser}/assets/list`)}
@@ -249,13 +254,7 @@ const AssetsDetails = ({ t, lng }: Props) => {
         t={t}
         defaultAsset={asset}
         isSiteActor={isSiteActor}
-        onSuccess={refresh}
-      />
-      <ReassignGuardModal
-        open={reassignOpen}
-        close={() => setReassignOpen(false)}
-        t={t}
-        asset={asset}
+        mode={assignMode}
         onSuccess={refresh}
       />
       <ReturnAssetModal

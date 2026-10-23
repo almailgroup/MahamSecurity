@@ -45,6 +45,7 @@ export interface CreateAssignmentPayload {
   toSiteId?: string;
   assetIds: string[];
   notes?: string | null;
+  reassign?: boolean;
 }
 
 export interface AssignmentActionPayload {

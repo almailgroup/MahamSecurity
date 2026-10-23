@@ -16,6 +16,7 @@ import { assignAssetsValidationSchema } from "@/validation/validations";
 import { createAssetAssignmentApi, getAssetsApi } from "@/actions/assetAction";
 import { getGuardList } from "@/actions/authAction";
 import { sitesList } from "@/actions/siteAction";
+import { siteSupervisorList } from "@/actions/siteSupervisorAction";
 import { AssetAssignmentLevel, AssetStatus, UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 
@@ -30,10 +31,14 @@ interface Props {
     status?: number;
     isActive?: number;
     currentSiteIds?: any[];
+    currentGuardId?: any;
+    currentSupervisorId?: any;
   } | null;
   onSuccess?: () => void;
   /** When set, overrides auth detection (site supervisor assigns to an employee) */
   isSiteActor?: boolean;
+  /** Reassign uses this same form for an asset that already has a holder. */
+  mode?: "assign" | "reassign";
 }
 
 const siteIdOf = (value: any) => {
@@ -47,7 +52,15 @@ const assetSiteId = (asset: { currentSiteIds?: any[] }) => {
   return siteIdOf(current);
 };
 
-const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess, isSiteActor: isSiteActorProp }) => {
+const AssignAssetsModal: FC<Props> = ({
+  open,
+  close,
+  t,
+  defaultAsset,
+  onSuccess,
+  isSiteActor: isSiteActorProp,
+  mode = "assign",
+}) => {
   const useStore = useAuthStore();
   const { adminData } = useStore();
   const userType = Number(adminData?.userType);
@@ -55,9 +68,10 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
     typeof isSiteActorProp === "boolean"
       ? isSiteActorProp
       : userType === UserType.SITE_SUPERVISOR;
+  const isReassign = mode === "reassign";
   const [btnLoading, setBtnLoading] = useState(false);
-  const [assignTarget, setAssignTarget] = useState<"site" | "employee">("employee");
-  const assignModeRef = useRef<"toSite" | "toGuard" | "toSiteThenGuard">("toGuard");
+  const [assignTarget, setAssignTarget] = useState<"supervisor" | "employee">("supervisor");
+  const assignModeRef = useRef<"toSite" | "toGuard" | "toSiteThenGuard" | "toSupervisor">("toSupervisor");
 
   useHeadlessDialogEscapeClose(open, close);
 
@@ -80,11 +94,12 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
 
   const companyAssignsToEmployee = !isSiteActor && assignTarget === "employee";
   const assignToEmployee = isSiteActor || companyAssignsToEmployee;
-  const assignMode: "toSite" | "toGuard" | "toSiteThenGuard" = isSiteActor
+  const assignToSupervisor = !isSiteActor && assignTarget === "supervisor";
+  const assignMode: "toSite" | "toGuard" | "toSiteThenGuard" | "toSupervisor" = isSiteActor
     ? "toGuard"
     : assignToEmployee
       ? "toSiteThenGuard"
-      : "toSite";
+      : "toSupervisor";
   assignModeRef.current = assignMode;
 
   const { data: sitesRes, isFetching: loadingSites } = useQuery(
@@ -93,18 +108,35 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
     { enabled: open && !isSiteActor, refetchOnWindowFocus: false }
   );
 
+  // Company → site supervisor may only pick company-pool assets.
+  // Read the mode from the query key so a stale render cannot request every asset.
+  const assetListMode: "available" | "with-site" | "site-or-available" = isSiteActor
+    ? "with-site"
+    : assignToEmployee
+      ? "site-or-available"
+      : "available";
+
   const { data: assetsRes, isFetching: loadingAssets } = useQuery(
-    ["assign-asset-options", open, assignToEmployee, formik.values.toSiteId],
-    async () =>
-      getAssetsApi({
+    ["assign-asset-options", assetListMode, formik.values.toSiteId, open],
+    async ({ queryKey }) => {
+      const mode = queryKey[1];
+      const status =
+        mode === "with-site"
+          ? AssetStatus.WITH_SITE
+          : mode === "available"
+            ? AssetStatus.AVAILABLE
+            : undefined;
+      return getAssetsApi({
         page: 1,
         limit: 200,
-        status: assignToEmployee && !isSiteActor ? undefined : isSiteActor ? AssetStatus.WITH_SITE : AssetStatus.AVAILABLE,
+        status,
         isActive: 1,
-      }),
+      });
+    },
     {
-      enabled: open && (isSiteActor || !!formik.values.toSiteId),
+      enabled: open && !isReassign && (isSiteActor || !!formik.values.toSiteId),
       refetchOnWindowFocus: false,
+      staleTime: 0,
     }
   );
 
@@ -114,21 +146,44 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
       getGuardList({
         isActive: "1",
         isPermission: true,
-        siteId: isSiteActor ? undefined : formik.values.toSiteId,
+        siteId: isSiteActor
+          ? isReassign
+            ? assetSiteId(defaultAsset || {}) || undefined
+            : undefined
+          : formik.values.toSiteId,
       }),
     { enabled: open && assignToEmployee, refetchOnWindowFocus: false }
   );
 
+  const { data: supervisorsRes, isFetching: loadingSupervisors } = useQuery(
+    ["asset-assign-supervisors", formik.values.toSiteId, open, assignToSupervisor],
+    async () =>
+      siteSupervisorList({
+        isActive: "1",
+        siteId: formik.values.toSiteId,
+        page: 1,
+        limit: 500,
+      }),
+    { enabled: open && assignToSupervisor && !!formik.values.toSiteId, refetchOnWindowFocus: false }
+  );
+
   const assets = useMemo(() => {
-    const rows = (assetsRes?.data || []) as any[];
+    const raw = assetsRes?.data;
+    const rows = (Array.isArray(raw) ? raw : []) as any[];
     const selectedSite = formik.values.toSiteId;
+    const isAvailable = (asset: any) =>
+      Number(asset.status) === AssetStatus.AVAILABLE &&
+      !asset.currentGuardId &&
+      !asset.currentSupervisorId &&
+      !assetSiteId(asset);
     const matches = (asset: any) => {
       if (asset.isActive === 2 || asset.isActive === 0) return false;
       if (isSiteActor) return Number(asset.status) === AssetStatus.WITH_SITE;
       if (!selectedSite) return false;
-      if (!assignToEmployee) return Number(asset.status) === AssetStatus.AVAILABLE;
+      // Assign to site supervisor: company pool only. Never the full catalog.
+      if (assetListMode === "available") return isAvailable(asset);
       return (
-        Number(asset.status) === AssetStatus.AVAILABLE ||
+        isAvailable(asset) ||
         (Number(asset.status) === AssetStatus.WITH_SITE && assetSiteId(asset) === selectedSite)
       );
     };
@@ -137,7 +192,7 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
       return [defaultAsset, ...filtered];
     }
     return filtered;
-  }, [assetsRes, defaultAsset, formik.values.toSiteId, isSiteActor, assignToEmployee]);
+  }, [assetsRes, defaultAsset, formik.values.toSiteId, isSiteActor, assetListMode]);
 
   const sites = ((sitesRes?.data || []) as { _id: string; name?: string }[]).map((site) => ({
     _id: site._id,
@@ -151,21 +206,39 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
           _id: row._id,
           name: row.assignedSite?.name ? `${row.name || "-"} (${row.assignedSite.name})` : row.name || "-",
         })
-      ),
-    [guardsRes]
+      ).filter((row) => !isReassign || row._id !== siteIdOf(defaultAsset?.currentGuardId)),
+    [guardsRes, isReassign, defaultAsset]
+  );
+
+  const supervisors = useMemo(
+    () =>
+      ((supervisorsRes?.data || []) as { _id: string; name?: string; supervisorNumber?: string }[]).map(
+        (row) => ({
+          _id: row._id,
+          name: row.supervisorNumber ? `${row.name || "-"} (${row.supervisorNumber})` : row.name || "-",
+        })
+      ).filter((row) => !isReassign || row._id !== siteIdOf(defaultAsset?.currentSupervisorId)),
+    [supervisorsRes, isReassign, defaultAsset]
   );
 
   useEffect(() => {
     if (!open) return;
-    const presetSite =
-      defaultAsset && Number(defaultAsset.status) === AssetStatus.WITH_SITE ? assetSiteId(defaultAsset) : "";
+    const presetSite = isReassign
+      ? assetSiteId(defaultAsset || {})
+      : defaultAsset && Number(defaultAsset.status) === AssetStatus.WITH_SITE
+        ? assetSiteId(defaultAsset)
+        : "";
     formik.setFieldValue("assetIds", defaultAsset?._id ? [defaultAsset._id] : []);
     formik.setFieldValue("toSiteId", presetSite);
     formik.setFieldValue("toUserId", "");
     formik.setFieldValue("notes", "");
-    setAssignTarget("site");
+    setAssignTarget(
+      isReassign && (isSiteActor || Number(defaultAsset?.status) === AssetStatus.WITH_GUARD)
+        ? "employee"
+        : "supervisor"
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, defaultAsset?._id]);
+  }, [open, defaultAsset?._id, isReassign, isSiteActor]);
 
   useEffect(() => {
     if (!open || isSiteActor) return;
@@ -180,7 +253,9 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
         if (data?.status === 2) {
           handleApiError(data);
         } else {
-          toast.success(data?.message || t("asset.success_assigned"));
+          toast.success(
+          data?.message || (isReassign ? t("asset.success_reassigned") : t("asset.success_assigned"))
+        );
           onSuccess?.();
           close();
         }
@@ -203,22 +278,35 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
       });
       return;
     }
-    const selected = assets.filter((asset: any) => formik.values.assetIds.includes(asset._id));
-    if (selected.some((asset: any) => asset.isActive === 2 || asset.isActive === 0)) {
-      toast.error(t("asset.assets_inactive"));
-      return;
+    if (isReassign) {
+      if (!defaultAsset?._id) return;
+      if (defaultAsset.isActive === 2 || defaultAsset.isActive === 0) {
+        toast.error(t("asset.assets_inactive"));
+        return;
+      }
+    } else {
+      const selected = assets.filter((asset: any) => formik.values.assetIds.includes(asset._id));
+      if (selected.some((asset: any) => asset.isActive === 2 || asset.isActive === 0)) {
+        toast.error(t("asset.assets_inactive"));
+        return;
+      }
     }
     setBtnLoading(true);
     await assignAssets({
       level: assignToEmployee ? AssetAssignmentLevel.SITE_TO_GUARD : AssetAssignmentLevel.COMPANY_TO_SITE,
       toSiteId: assignToEmployee ? undefined : formik.values.toSiteId,
-      toUserId: assignToEmployee ? formik.values.toUserId : undefined,
-      assetIds: formik.values.assetIds,
+      toUserId: formik.values.toUserId || undefined,
+      assetIds: isReassign && defaultAsset?._id ? [defaultAsset._id] : formik.values.assetIds,
       notes: formik.values.notes?.trim() || null,
+      reassign: isReassign || undefined,
     });
   };
 
-  const dialogTitle = isSiteActor ? t("asset.assign_to_employee") : t("asset.assign_asset");
+  const dialogTitle = isReassign
+    ? t("asset.reassign")
+    : isSiteActor
+      ? t("asset.assign_to_employee")
+      : t("asset.assign_asset");
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && close()}>
@@ -240,8 +328,8 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
                       onValueChange={(value) => {
                         formik.setFieldValue("toSiteId", value);
                         formik.setFieldValue("toUserId", "");
-                        formik.setFieldValue("assetIds", []);
-                        setAssignTarget("site");
+                        if (!isReassign) formik.setFieldValue("assetIds", []);
+                        setAssignTarget("supervisor");
                       }}
                     >
                       <SelectTrigger className="w-full h-10">
@@ -271,10 +359,10 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
                       <Select
                         value={assignTarget}
                         onValueChange={(value) => {
-                          const next = value === "site" ? "site" : "employee";
+                          const next = value === "supervisor" ? "supervisor" : "employee";
                           setAssignTarget(next);
-                          if (next === "site") formik.setFieldValue("toUserId", "");
-                          formik.setFieldValue("assetIds", []);
+                          formik.setFieldValue("toUserId", "");
+                          if (!isReassign) formik.setFieldValue("assetIds", []);
                         }}
                       >
                         <SelectTrigger className="w-full h-10">
@@ -282,7 +370,7 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
                         </SelectTrigger>
                         <SelectContent>
                           <SelectGroup>
-                            <SelectItem value="site">{t("asset.assign_to_site")}</SelectItem>
+                            <SelectItem value="supervisor">{t("asset.assign_to_site")}</SelectItem>
                             <SelectItem value="employee">{t("asset.assign_to_employee")}</SelectItem>
                           </SelectGroup>
                         </SelectContent>
@@ -291,35 +379,44 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
                   ) : null}
                 </>
               )}
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">
-                  {t("asset.select_assets")} <span className="text-red-500">*</span>
-                </label>
-                {loadingAssets ? (
-                  <div className="flex h-10 items-center rounded-md border border-border px-3 text-sm text-muted-foreground">
-                    {t("common.loading")}
-                  </div>
-                ) : (
-                  <ModalMultiSelect
-                    options={assets.map((asset: any) => ({
-                      _id: asset._id,
-                      title: `${asset.serialNumber || ""} ${asset.name || ""}`.trim(),
-                    }))}
-                    value={formik.values.assetIds}
-                    onChange={(value) => formik.setFieldValue("assetIds", value)}
-                    placeholder={t("asset.select_assets_placeholder")}
-                    disabled={!isSiteActor && !formik.values.toSiteId}
-                  />
-                )}
-                {!loadingAssets && (isSiteActor || !!formik.values.toSiteId) && assets.length === 0 ? (
-                  <p className="pt-1 text-sm text-muted-foreground">
-                    {t("asset.no_assets_to_assign") || "No assets available to assign."}
-                  </p>
-                ) : null}
-                {formik.touched.assetIds && formik.errors.assetIds && (
-                  <span className="pt-1 text-red-600 text-sm block">{formik.errors.assetIds as string}</span>
-                )}
-              </div>
+              {assignToSupervisor && !!formik.values.toSiteId && (
+                <div>
+                  <label className="block text-sm font-medium text-foreground mb-1.5">
+                    {t("asset.select_supervisor")} <span className="text-red-500">*</span>
+                  </label>
+                  <Select
+                    value={formik.values.toUserId || undefined}
+                    onValueChange={(value) => formik.setFieldValue("toUserId", value)}
+                  >
+                    <SelectTrigger className="w-full h-10">
+                      <SelectValue
+                        placeholder={
+                          loadingSupervisors
+                            ? t("common.loading")
+                            : t("asset.select_supervisor_placeholder")
+                        }
+                      />
+                    </SelectTrigger>
+                    <SelectContent showSearch searchPlaceholder={t("common.search")}>
+                      <SelectGroup>
+                        {supervisors.map((supervisor) => (
+                          <SelectItem key={supervisor._id} value={supervisor._id}>
+                            {supervisor.name}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                  {!loadingSupervisors && supervisors.length === 0 ? (
+                    <p className="pt-1 text-sm text-muted-foreground">
+                      {t("asset.no_site_supervisors")}
+                    </p>
+                  ) : null}
+                  {formik.touched.toUserId && formik.errors.toUserId && (
+                    <span className="pt-1 text-red-600 text-sm block">{formik.errors.toUserId as string}</span>
+                  )}
+                </div>
+              )}
               {assignToEmployee && (isSiteActor || !!formik.values.toSiteId) && (
                 <div>
                   <label className="block text-sm font-medium text-foreground mb-1.5">
@@ -352,6 +449,39 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
                 </div>
               )}
               <div>
+                <label className="block text-sm font-medium text-foreground mb-1.5">
+                  {t("asset.select_assets")} {!isReassign && <span className="text-red-500">*</span>}
+                </label>
+                {isReassign ? (
+                  <div className="flex h-10 items-center rounded-md border border-border px-3 text-sm">
+                    {`${defaultAsset?.serialNumber || ""} ${defaultAsset?.name || ""}`.trim() || "-"}
+                  </div>
+                ) : loadingAssets ? (
+                  <div className="flex h-10 items-center rounded-md border border-border px-3 text-sm text-muted-foreground">
+                    {t("common.loading")}
+                  </div>
+                ) : (
+                  <ModalMultiSelect
+                    options={assets.map((asset: any) => ({
+                      _id: asset._id,
+                      title: `${asset.serialNumber || ""} ${asset.name || ""}`.trim(),
+                    }))}
+                    value={formik.values.assetIds}
+                    onChange={(value) => formik.setFieldValue("assetIds", value)}
+                    placeholder={t("asset.select_assets_placeholder")}
+                    disabled={!isSiteActor && !formik.values.toSiteId}
+                  />
+                )}
+                {!isReassign && !loadingAssets && (isSiteActor || !!formik.values.toSiteId) && assets.length === 0 ? (
+                  <p className="pt-1 text-sm text-muted-foreground">
+                    {t("asset.no_assets_to_assign") || "No assets available to assign."}
+                  </p>
+                ) : null}
+                {formik.touched.assetIds && formik.errors.assetIds && (
+                  <span className="pt-1 text-red-600 text-sm block">{formik.errors.assetIds as string}</span>
+                )}
+              </div>
+              <div>
                 <label className="block text-sm font-medium text-foreground mb-1.5">{t("asset.notes")}</label>
                 <Textarea
                   name="notes"
@@ -374,7 +504,7 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
             {t("common.cancel")}
           </Button>
           <Button type="button" onClick={handleSubmit} disabled={btnLoading}>
-            {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("asset.assign")}
+            {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : isReassign ? t("asset.reassign") : t("asset.assign")}
           </Button>
         </DialogFooter>
       </DialogContent>
