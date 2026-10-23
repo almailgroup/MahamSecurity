@@ -34,7 +34,18 @@ import {
   resolveAttendanceZone,
 } from "../../utils/helper/attendanceDateHelper";
 import { User } from "../../models/userModel";
-import { NotificationType, UserType, TaskType, TaskStatus, TaskActiveStatus, TaskPriority, TaskApprovedStatus, ExportFormat, IncompleteTaskPenaltyDecision } from "../../utils/enum";
+import {
+  NotificationType,
+  UserType,
+  TaskType,
+  TaskStatus,
+  TaskActiveStatus,
+  TaskPriority,
+  TaskApprovedStatus,
+  ExportFormat,
+  IncompleteTaskPenaltyDecision,
+  TaskSkipReason,
+} from "../../utils/enum";
 import moment from "moment-timezone";
 import {
   buildTaskDetailExportLabels,
@@ -45,7 +56,7 @@ import {
   getTaskExportApprovalStatusLabel,
   getTaskExportAssigneeTypeLabel,
   getTaskExportPriorityLabel,
-  getTaskExportScheduleStatusLabel,
+  getTaskExportStatusWithRescheduleOrigin,
   getTaskExportTypeLabel,
   localizeExportDigits,
 } from "../../utils/helper/taskExportHelper";
@@ -59,7 +70,12 @@ import { ScheduledTask } from "../../models/scheduledTaskModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { Attendance } from "../../models/attendanceModel";
 import { UserPayload } from "../../utils/interface/user";
-import { createScheduledTask, isGuardUnavailableForTaskOnDate } from "../../cronjobs/taskScheduler";
+import { createScheduledTask } from "../../cronjobs/taskScheduler";
+import {
+  getGuardTaskDayFlags,
+  hasTaskSkipReason,
+  isGuardUnavailableForTaskOnDate,
+} from "../../utils/helper/taskSkipReasonHelper";
 import { checkUserPermission, isPermission } from "../../middlewares/userPermission";
 import {
   appendTaskAttemptStatus,
@@ -1582,6 +1598,10 @@ export const getTaskDetails = async (req: Request, res: Response) => {
       match.status = {
         $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED],
       };
+      match.$and = [
+        ...(match.$and || []),
+        { $or: [{ skipReason: null }, { skipReason: { $exists: false } }] },
+      ];
     } else if (status) {
       match.status = +status;
     }
@@ -1765,6 +1785,10 @@ export const getTaskDetails = async (req: Request, res: Response) => {
           type: 1,
           attempts: 1,
           status: 1,
+          skipReason: 1,
+          halfDayLeave: 1,
+          rescheduledFromDate: 1,
+          rescheduledFromSkipReason: 1,
           isApproved: 1,
           approvedAt: 1,
           scheduleId: 1,
@@ -1928,6 +1952,10 @@ export const getScheduleTaskDetails = async (req: Request, res: Response) => {
           type: 1,
           attempts: 1,
           status: 1,
+          skipReason: 1,
+          halfDayLeave: 1,
+          rescheduledFromDate: 1,
+          rescheduledFromSkipReason: 1,
           isApproved: 1,
           approvedAt: 1,
           scheduleId: 1,
@@ -1981,6 +2009,8 @@ export const getScheduledTask = async (req: Request, res: Response) => {
       match.userType = UserType.SITE_SUPERVISOR;
     } else if (userType === UserType.GUARD) {
       match.guardId = new mongoose.Types.ObjectId(userId);
+      // Leave / holiday / week-off rows are company records — hide from the guard.
+      match.$and = [{ $or: [{ skipReason: null }, { skipReason: { $exists: false } }] }];
     }
 
     if (startDate || endDate) {
@@ -2000,6 +2030,10 @@ export const getScheduledTask = async (req: Request, res: Response) => {
       match.status = {
         $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED],
       };
+      match.$and = [
+        ...(match.$and || []),
+        { $or: [{ skipReason: null }, { skipReason: { $exists: false } }] },
+      ];
     } else if (status) {
       match.status = +status;
     }
@@ -2158,6 +2192,10 @@ export const getScheduledTask = async (req: Request, res: Response) => {
           type: 1,
           attempts: 1,
           status: 1,
+          skipReason: 1,
+          halfDayLeave: 1,
+          rescheduledFromDate: 1,
+          rescheduledFromSkipReason: 1,
           isApproved: 1,
           approvedAt: 1,
           scheduleId: 1,
@@ -2258,6 +2296,10 @@ export const updateTask = async (req: Request, res: Response) => {
 
     if (!task) {
       return prepareErrorResponse(req, res, "task.Task_Not_found", StatusCodes.NOT_FOUND);
+    }
+
+    if (hasTaskSkipReason(task)) {
+      return prepareErrorResponse(req, res, "task.cannot_update_skipped_task", StatusCodes.BAD_REQUEST);
     }
 
     const currentAttempt = getCurrentTaskAttempt(task);
@@ -2640,6 +2682,10 @@ export const deleteScheduledTask = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "task.cannot_delete_performed_task", StatusCodes.BAD_REQUEST);
     }
 
+    if (hasTaskSkipReason(task)) {
+      return prepareErrorResponse(req, res, "task.cannot_delete_skipped_task", StatusCodes.BAD_REQUEST);
+    }
+
     if (task.isDeleted === 1) {
       return prepareErrorResponse(
         req,
@@ -2671,6 +2717,7 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
     const rescheduleReason = String(req.body.rescheduleReason || "").trim();
     const rescheduleDateYmd = String(req.body.rescheduleDate || "").trim();
     const isReschedule = !!rescheduleReason;
+    const isCancelSkipped = req.body.cancelSkipped === true;
 
     const scheduledTask: any = await ScheduledTask.findOne({
       _id: scheduledTaskId,
@@ -2690,7 +2737,12 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
       timezone: attendanceZone,
     });
     const isIncompleteOpen =
-      isOpenTaskStatus(currentAttempt.status) && isPastDeadline(deadlineAt);
+      isOpenTaskStatus(currentAttempt.status) &&
+      isPastDeadline(deadlineAt) &&
+      !hasTaskSkipReason(scheduledTask);
+    const isSkippedPending =
+      hasTaskSkipReason(scheduledTask) &&
+      [TaskStatus.PENDING, TaskStatus.RESCHEDULED].includes(Number(scheduledTask.status));
 
     const canIncompleteSiteAction =
       isIncompleteOpen &&
@@ -2710,8 +2762,43 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
         UserType.SITE_SUPERVISOR,
       ].includes(actorUserType);
 
-    if (!isCreator && !(canIncompleteGuardAction || canIncompleteSiteAction)) {
+    const canManageSkippedDay =
+      isSkippedPending &&
+      (actorUserType === UserType.COMPANY ||
+        actorUserType === UserType.SITE_SUPERVISOR ||
+        (actorUserType === UserType.SITE_MANAGEMENT && isCreator) ||
+        (actorUserType === UserType.COMPANY_ROLE && isCreator) ||
+        actorUserType === UserType.SUB_ADMIN);
+
+    const canRescheduleSkippedDay =
+      isSkippedPending &&
+      [
+        UserType.COMPANY,
+        UserType.COMPANY_ROLE,
+        UserType.SUB_ADMIN,
+        UserType.SITE_MANAGEMENT,
+        UserType.SITE_SUPERVISOR,
+      ].includes(actorUserType);
+
+    if (
+      !isCreator &&
+      !(canIncompleteGuardAction || canIncompleteSiteAction) &&
+      !(isCancelSkipped && canManageSkippedDay) &&
+      !(isReschedule && canRescheduleSkippedDay)
+    ) {
       return prepareErrorResponse(req, res, "task.only_creator_can_approve", StatusCodes.FORBIDDEN);
+    }
+
+    if (isCancelSkipped) {
+      if (!canManageSkippedDay) {
+        return prepareErrorResponse(req, res, "task.cannot_cancel_skipped_task", StatusCodes.FORBIDDEN);
+      }
+      scheduledTask.status = TaskStatus.CANCELED;
+      appendTaskAttemptStatus(scheduledTask, TaskStatus.CANCELED, {
+        note: "Skipped day canceled",
+      });
+      await scheduledTask.save();
+      return prepareSuccessResponse(StatusCodes.OK, req, res, "task.scheduled_task_canceled");
     }
 
     if (isReschedule) {
@@ -2719,7 +2806,11 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
         currentAttempt.status === TaskStatus.COMPLETED &&
         scheduledTask.isApproved === TaskApprovedStatus.PENDING &&
         isCreator;
-      if (!canRescheduleCompleted && !(canIncompleteGuardAction || canIncompleteSiteAction)) {
+      if (
+        !canRescheduleCompleted &&
+        !(canIncompleteGuardAction || canIncompleteSiteAction) &&
+        !canRescheduleSkippedDay
+      ) {
         return prepareErrorResponse(req, res, "task.cannot_reschedule_task", StatusCodes.BAD_REQUEST);
       }
 
@@ -2771,11 +2862,56 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
       }
 
       createNextTaskAttempt(scheduledTask, rescheduleReason);
+      scheduledTask.rescheduledFromDate = scheduledTask.startDate;
+      scheduledTask.rescheduledFromSkipReason = hasTaskSkipReason(scheduledTask)
+        ? scheduledTask.skipReason
+        : null;
       scheduledTask.startDate = normalizeJoinDateToStoredInstant(rescheduleDateYmd, companyAttendanceTz);
       scheduledTask.endDate = normalizeCompanyLocalDayEndToStoredInstant(
         rescheduleDateYmd,
         companyAttendanceTz
       );
+
+      // Recompute leave/holiday/week-off for the new date (guard tasks only).
+      let notifyOnReschedule = true;
+      if (
+        scheduledTask.userType === UserType.GUARD &&
+        scheduledTask.guardId &&
+        companyId
+      ) {
+        const flags = await getGuardTaskDayFlags(
+          new mongoose.Types.ObjectId(String(scheduledTask.guardId)),
+          new mongoose.Types.ObjectId(String(companyId)),
+          scheduledTask.startDate,
+          companyAttendanceTz
+        );
+        scheduledTask.skipReason = flags.skipReason;
+        scheduledTask.halfDayLeave = !!flags.halfDayLeave;
+        if (flags.skipReason) {
+          notifyOnReschedule = false;
+        }
+      } else {
+        scheduledTask.skipReason = null;
+        scheduledTask.halfDayLeave = false;
+      }
+
+      await scheduledTask.save();
+
+      const recipientId =
+        scheduledTask.userType === UserType.SITE_SUPERVISOR
+          ? scheduledTask.siteSupervisorId
+          : scheduledTask.guardId;
+      if (notifyOnReschedule && recipientId) {
+        await sendNotification({
+          senderId: userId,
+          recipientId: recipientId,
+          notificationType: NotificationType.TASK_RESCHEDULED,
+          taskMongoId: scheduledTask._id,
+          scheduledTaskId: scheduledTask.taskId._id,
+        });
+      }
+
+      return prepareSuccessResponse(StatusCodes.OK, req, res, "task.scheduled_task_rescheduled");
     } else if (currentAttempt.status === TaskStatus.COMPLETED) {
       if (!isCreator) {
         return prepareErrorResponse(req, res, "task.only_creator_can_approve", StatusCodes.FORBIDDEN);
@@ -2800,27 +2936,22 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
 
     await scheduledTask.save();
 
-    const notificationType = isReschedule
-      ? NotificationType.TASK_RESCHEDULED
-      : NotificationType.TASK_APPROVED;
-    const recipientId = scheduledTask.userType === UserType.SITE_SUPERVISOR ? scheduledTask.siteSupervisorId : scheduledTask.guardId;
+    const recipientId =
+      scheduledTask.userType === UserType.SITE_SUPERVISOR
+        ? scheduledTask.siteSupervisorId
+        : scheduledTask.guardId;
 
     if (recipientId) {
       await sendNotification({
         senderId: userId,
         recipientId: recipientId,
-        notificationType: notificationType,
+        notificationType: NotificationType.TASK_APPROVED,
         taskMongoId: scheduledTask._id,
         scheduledTaskId: scheduledTask.taskId._id,
       });
     }
 
-    return prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      isReschedule ? "task.scheduled_task_rescheduled" : "task.scheduled_task_approved"
-    );
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "task.scheduled_task_approved");
   } catch (error: any) {
     return prepareErrorResponse(
       req,
@@ -3585,7 +3716,7 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
           d.guard?.name || "-",
           formatTaskExportDate(d.startDate, companyAttendanceTz, lng),
           formatTaskExportDate(d.endDate, companyAttendanceTz, lng),
-          getTaskExportScheduleStatusLabel(d.status, t),
+          getTaskExportStatusWithRescheduleOrigin(d, t, companyAttendanceTz, lng),
           completedAtLabel,
           guardNotesLabel,
           localizeExportDigits(photosCount, lng),
@@ -3617,7 +3748,7 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
           guardName: d.guard?.name || "-",
           startDate: formatTaskExportDate(d.startDate, companyAttendanceTz, lng),
           endDate: formatTaskExportDate(d.endDate, companyAttendanceTz, lng),
-          status: getTaskExportScheduleStatusLabel(d.status, t),
+          status: getTaskExportStatusWithRescheduleOrigin(d, t, companyAttendanceTz, lng),
           statusCode: d.status,
           completedAt: completedAtLabel,
           approvalStatus: getTaskExportApprovalStatusLabel(d.isApproved ?? 0, t),

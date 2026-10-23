@@ -83,17 +83,26 @@ const processTaskReminders = async () => {
     });
 
     // Pending and in-progress tasks only receive reminders within their scheduled window.
+    const skipReasonFilter = {
+      $or: [{ skipReason: null }, { skipReason: { $exists: false } }],
+    };
+
     const scheduledTasks = await ScheduledTask.find({
       type: { $in: [TaskType.DAILY, TaskType.WEEKLY, TaskType.ONE_TIME] },
       status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] },
       isDeleted: 0,
       startDate: { $lte: now },
-      $or: [
-        { endDate: { $gte: now } }, // Standard condition (sites and current day)
+      $and: [
+        skipReasonFilter,
         {
-          userType: UserType.GUARD,
-          endDate: { $gte: new Date(now.getTime() - 24 * 60 * 60 * 1000) } // 24-hour grace period for overnight shifts
-        }
+          $or: [
+            { endDate: { $gte: now } }, // Standard condition (sites and current day)
+            {
+              userType: UserType.GUARD,
+              endDate: { $gte: new Date(now.getTime() - 24 * 60 * 60 * 1000) }, // 24-hour grace period for overnight shifts
+            },
+          ],
+        },
       ],
     })
       .populate({ path: "guardId", select: "companyId" })
@@ -106,9 +115,11 @@ const processTaskReminders = async () => {
       type: { $in: [TaskType.DAILY, TaskType.WEEKLY, TaskType.ONE_TIME] },
       status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED] },
       isDeleted: 0,
-      $or: [
-        { "attempts.1": { $exists: true } },
-        { status: TaskStatus.RESCHEDULED },
+      $and: [
+        skipReasonFilter,
+        {
+          $or: [{ "attempts.1": { $exists: true } }, { status: TaskStatus.RESCHEDULED }],
+        },
       ],
     })
       .populate({ path: "guardId", select: "companyId" })

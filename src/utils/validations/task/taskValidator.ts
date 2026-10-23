@@ -286,22 +286,48 @@ export const approveScheduledTaskValidator = (req: Request) =>
                 .min(1, req.t("task.task_id_required")),
             isApproved: z
                 .nativeEnum(TaskApprovedStatus, {
-                    required_error: req.t("task.status_required"),
                     invalid_type_error: req.t("task.status_invalid"),
-                }),
+                })
+                .optional(),
             rescheduleReason: z.string().trim().optional(),
             rescheduleDate: z.string().trim().optional(),
+            cancelSkipped: z.boolean().optional(),
         })
         .superRefine((data, ctx) => {
-            const isReschedule = !!data.rescheduleReason?.trim();
+            const reason = data.rescheduleReason?.trim() || "";
+            const date = data.rescheduleDate?.trim() || "";
+            const isReschedule = reason.length > 0 || date.length > 0;
+            const isCancelSkipped = data.cancelSkipped === true;
+            if (isCancelSkipped) {
+                return;
+            }
             if (isReschedule) {
-                if (!data.rescheduleDate?.trim()) {
+                if (!reason) {
+                    ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message: req.t("task.reschedule_reason_required"),
+                        path: ["rescheduleReason"],
+                    });
+                } else if (reason.length < 10) {
+                    ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message: req.t("task.reschedule_reason_too_short"),
+                        path: ["rescheduleReason"],
+                    });
+                } else if (reason.length > 250) {
+                    ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message: req.t("task.reschedule_reason_too_long"),
+                        path: ["rescheduleReason"],
+                    });
+                }
+                if (!date) {
                     ctx.addIssue({
                         code: z.ZodIssueCode.custom,
                         message: req.t("task.reschedule_date_required"),
                         path: ["rescheduleDate"],
                     });
-                } else if (!/^\d{4}-\d{2}-\d{2}$/.test(data.rescheduleDate.trim())) {
+                } else if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
                     ctx.addIssue({
                         code: z.ZodIssueCode.custom,
                         message: req.t("task.reschedule_date_invalid"),

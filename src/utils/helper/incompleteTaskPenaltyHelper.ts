@@ -11,6 +11,7 @@ import {
   isOpenTaskStatus,
   isPastDeadline,
 } from "./taskDeadlineHelper";
+import { hasTaskSkipReason } from "./taskSkipReasonHelper";
 import {
   normalizeCompanyLocalDayEndToStoredInstant,
   normalizeJoinDateToStoredInstant,
@@ -91,6 +92,12 @@ export async function findIncompleteGuardTasksForMonth(options: {
       $in: guardIds.map((id) => new mongoose.Types.ObjectId(String(id))),
     },
     status: { $in: OPEN_STATUSES },
+    // Leave / holiday / week-off rows are company records only — never incomplete.
+    $and: [
+      {
+        $or: [{ skipReason: null }, { skipReason: { $exists: false } }],
+      },
+    ],
     startDate: {
       $gte: normalizeJoinDateToStoredInstant(monthStartYmd, timezone),
       $lte: normalizeCompanyLocalDayEndToStoredInstant(monthEndYmd, timezone),
@@ -144,6 +151,11 @@ export async function assertCanApplyIncompleteTaskPenalty(options: {
   }
   if (Number(scheduledTask.userType) !== UserType.GUARD) {
     const err = new Error("penalty.only_guard_incomplete_task");
+    (err as any).statusCode = StatusCodes.BAD_REQUEST;
+    throw err;
+  }
+  if (hasTaskSkipReason(scheduledTask)) {
+    const err = new Error("penalty.task_not_incomplete");
     (err as any).statusCode = StatusCodes.BAD_REQUEST;
     throw err;
   }

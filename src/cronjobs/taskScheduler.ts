@@ -1,20 +1,33 @@
 import { Task } from "../models/taskModel";
 import { ScheduledTask } from "../models/scheduledTaskModel";
-import { NotificationType, TaskType, UserType, TaskActiveStatus } from "../utils/enum";
+import {
+  NotificationType,
+  TaskActiveStatus,
+  TaskSkipReason,
+  TaskStatus,
+  TaskType,
+  UserType,
+} from "../utils/enum";
 import mongoose from "mongoose";
 import cron from "node-cron";
 import moment from "moment-timezone";
 import { Scheduling } from "../models/schedulingModel";
-import { TaskStatus } from "../utils/enum";
 import { User } from "../models/userModel";
 import { Company } from "../models/companyModel";
 import { sendNotification } from "../controllers/notification/notificationController";
-import { findSupervisorsByCompany, getCompanyAttendanceTimezone } from "../utils/helper/userHelper";
-import { isPermission } from "../middlewares/userPermission";
+import { getCompanyAttendanceTimezone } from "../utils/helper/userHelper";
 import { acquireLock, releaseLock } from "../utils/redisLock";
-import { HolidaySetting } from "../models/holidaySettingModel";
-import { findApprovedLeaveForGuardDate } from "../utils/helper/dailyAttendanceHelper";
-import { isGuardUserWeekoffOnDate } from "../utils/helper/weekoffPlanHelper";
+import {
+  backfillSkippedScheduledTasksForCompany,
+  getGuardTaskDayFlags,
+} from "../utils/helper/taskSkipReasonHelper";
+
+// Re-export for callers that still import day-flag helpers from the scheduler.
+export {
+  getGuardTaskDayFlags,
+  isGuardUnavailableForTaskOnDate,
+  type GuardTaskDayFlags,
+} from "../utils/helper/taskSkipReasonHelper";
 
 const TASK_SCHEDULER_CRON_LOCK_KEY = "lock:task-scheduler:cron";
 const TASK_SCHEDULER_CRON_LOCK_TTL_MS = 5 * 60 * 1000; // 5 minutes
@@ -34,28 +47,6 @@ async function scheduledTaskExists(
     isDeleted: 0,
   });
   return !!existingTask;
-}
-
-export async function isGuardUnavailableForTaskOnDate(
-  guardUserId: mongoose.Types.ObjectId,
-  companyUserId: mongoose.Types.ObjectId,
-  date: Date,
-  timezone: string
-): Promise<boolean> {
-  const startOfDay = moment.tz(moment(date).valueOf(), timezone).startOf("day").toDate();
-  const endOfDay = moment.tz(moment(date).valueOf(), timezone).endOf("day").toDate();
-
-  const [holiday, leave, onWeekoff] = await Promise.all([
-    HolidaySetting.findOne({
-      user: companyUserId,
-      date: { $gte: startOfDay, $lte: endOfDay },
-      isDeleted: 0,
-    }).lean(),
-    findApprovedLeaveForGuardDate(guardUserId, startOfDay, endOfDay),
-    isGuardUserWeekoffOnDate(guardUserId, startOfDay, timezone),
-  ]);
-
-  return !!(holiday || leave || onWeekoff);
 }
 
 // Function to create a new scheduled task
@@ -81,20 +72,24 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
     return null;
   }
 
-  if (guard.companyId) {
+  let skipReason: TaskSkipReason | null = null;
+  let halfDayLeave = false;
+  // Guard tasks only: store leave/holiday/week-off as a company record with skipReason.
+  if (!isSiteTask && guard.companyId) {
     const timezone = await getCompanyAttendanceTimezone(guard.companyId);
-    const unavailable = await isGuardUnavailableForTaskOnDate(
+    const flags = await getGuardTaskDayFlags(
       assigneeId,
       new mongoose.Types.ObjectId(String(guard.companyId)),
       startDate,
       timezone
     );
-    if (unavailable) {
+    skipReason = flags.skipReason;
+    halfDayLeave = flags.halfDayLeave;
+    if (skipReason) {
       const localDate = moment.tz(moment(startDate).valueOf(), timezone).format("YYYY-MM-DD");
       console.log(
-        `Assignee ${assigneeId} has leave, week-off, or holiday on ${localDate}. Skipping ScheduledTask creation for task ${task._id}.`
+        `Guard ${assigneeId} has skipReason=${skipReason} on ${localDate}. Creating ScheduledTask for task ${task._id} without notifying the guard.`
       );
-      return null;
     }
   }
 
@@ -112,6 +107,8 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
     // Store userType directly on the execution record (ScheduledTask) so we can query or filter by it directly without needing expensive database lookups/joins later.
     userType: task.userType || UserType.GUARD,
     status: TaskStatus.PENDING,
+    skipReason: skipReason ?? null,
+    halfDayLeave: !!halfDayLeave,
     attempts: [{
       attemptNumber: 1,
       status: TaskStatus.PENDING,
@@ -128,13 +125,15 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
 
   const senderId = task.createdBy ? task.createdBy.toString() : guard?.companyId?.toString();
 
-  // Send notification to guard / site
-  await sendNotification({
-    senderId,
-    recipientId: assigneeId?.toString(),
-    notificationType: NotificationType.TASK_SCHEDULED,
-    taskMongoId: savedTask?._id?.toString(),
-  });
+  // Skipped days are company records only — do not notify the guard.
+  if (!skipReason) {
+    await sendNotification({
+      senderId,
+      recipientId: assigneeId?.toString(),
+      notificationType: NotificationType.TASK_SCHEDULED,
+      taskMongoId: savedTask?._id?.toString(),
+    });
+  }
 
   /*
   // send notification to supervisor
@@ -293,7 +292,7 @@ async function processTasks() {
     const companies = await Company.find({
       isDeleted: 0,
       company: { $in: activeCompanyUserIds }
-    }).select("_id attendanceTimezone company lastTaskScheduleDate").lean();
+    }).select("_id attendanceTimezone company lastTaskScheduleDate taskSkipBackfillDone").lean();
 
     if (!companies.length) {
       console.log("No active companies found");
@@ -306,6 +305,21 @@ async function processTasks() {
       // Get current time in company's timezone
       const companyTime = moment.tz(timezone);
       const todayLocalDate = companyTime.format("YYYY-MM-DD");
+
+      if (!company.taskSkipBackfillDone) {
+        try {
+          const created = await backfillSkippedScheduledTasksForCompany(
+            company.company as unknown as mongoose.Types.ObjectId,
+            timezone
+          );
+          await Company.updateOne({ _id: company._id }, { $set: { taskSkipBackfillDone: true } });
+          console.log(
+            `Task skip backfill for companyUserId ${company.company}: created ${created} skipped rows`
+          );
+        } catch (error) {
+          console.error(`Task skip backfill failed for company ${company.company}:`, error);
+        }
+      }
 
       // Check if tasks have already been processed for today in this company's timezone
       if (company.lastTaskScheduleDate !== todayLocalDate) {

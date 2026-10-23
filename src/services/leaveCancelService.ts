@@ -25,6 +25,7 @@ import {
 import { isLeaveWithinCancellationWindow } from "../utils/helper/leaveCancellationWindowHelper";
 import { updateDailyAttendanceForLeave } from "../utils/helper/dailyAttendanceHelper";
 import { LeaveDurationType } from "../utils/enum";
+import { syncPendingScheduledTasksForGuardDates } from "../utils/helper/taskSkipReasonHelper";
 
 const toObjectId = (id: string | Types.ObjectId) =>
     id instanceof Types.ObjectId ? id : new Types.ObjectId(String(id));
@@ -126,6 +127,12 @@ export const cancelLeave = async (
                 zone,
                 session
             );
+            await syncPendingScheduledTasksForGuardDates({
+                guardUserId: guardId,
+                companyUserId: String(guard.companyId),
+                dates: (leave!.leaveDate || []).map((entry) => entry.date),
+                timezone: zone,
+            });
         }
     }
 

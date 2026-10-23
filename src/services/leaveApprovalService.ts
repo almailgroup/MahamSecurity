@@ -29,6 +29,7 @@ import {
     markSalaryLeaveUpdateForLeave,
     resolveGuardAttendanceZone,
 } from "./leaveSalaryGuardService";
+import { syncPendingScheduledTasksForGuardDates } from "../utils/helper/taskSkipReasonHelper";
 
 export const mapPaidTypeToLeaveType = (paidType: CompanyLeavePaidType): LeaveType =>
     paidType === CompanyLeavePaidType.PAID ? LeaveType.PAID : LeaveType.UNPAID;
@@ -334,5 +335,14 @@ export const applyCompanyApprovedLeaveSideEffects = async (
                 leaveType: leave.leaveType as LeaveType,
             }
         );
+    }
+
+    if (guardUser?.companyId) {
+        await syncPendingScheduledTasksForGuardDates({
+            guardUserId: guardId,
+            companyUserId: String(guardUser.companyId),
+            dates: (leave.leaveDate || []).map((entry) => entry.date),
+            timezone: tz,
+        });
     }
 };

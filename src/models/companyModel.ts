@@ -26,6 +26,8 @@ export interface companyModelDoc {
   attendanceTimezone?: string | null;
   lastScheduleTransferDate?: string | null;
   lastTaskScheduleDate?: string | null;
+  /** One-time backfill of leave/holiday/week-off scheduled task rows. */
+  taskSkipBackfillDone?: boolean | null;
 }
 
 const companyModelSchema = new Schema<companyModelDoc>(
@@ -73,6 +75,10 @@ const companyModelSchema = new Schema<companyModelDoc>(
       type: String,
       default: null,
       trim: true,
+    },
+    taskSkipBackfillDone: {
+      type: Boolean,
+      default: false,
     },
   },
   { timestamps: true }

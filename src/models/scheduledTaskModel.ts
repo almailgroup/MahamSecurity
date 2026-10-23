@@ -1,6 +1,13 @@
 import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-import { IncompleteTaskPenaltyDecision, TaskApprovedStatus, TaskStatus, TaskType, UserType } from "../utils/enum";
+import {
+    IncompleteTaskPenaltyDecision,
+    TaskApprovedStatus,
+    TaskSkipReason,
+    TaskStatus,
+    TaskType,
+    UserType,
+} from "../utils/enum";
 
 export interface scheduledTaskModelDoc {
     guardId?: mongoose.Types.ObjectId | null;
@@ -13,6 +20,14 @@ export interface scheduledTaskModelDoc {
     type: number;
     userType: number;
     status: TaskStatus;
+    /** Full-day leave / holiday / week-off — company record only; not worked by the guard. */
+    skipReason?: TaskSkipReason | null;
+    /** Calendar day this row occupied before the latest reschedule. */
+    rescheduledFromDate?: Date | null;
+    /** Skip reason on that previous day, when the move left a leave, holiday, or week-off. */
+    rescheduledFromSkipReason?: TaskSkipReason | null;
+    /** Informational: approved first/second-half leave. Task remains workable. */
+    halfDayLeave?: boolean;
     lastRemindedAt?: Date | null;
     isApproved: number;
     approvedAt?: Date | null;
@@ -102,6 +117,20 @@ const scheduledTaskModelSchema = new Schema<scheduledTaskModelDoc>(
             default: UserType.GUARD,
         },
         status: { type: Number, enum: TaskStatus, default: TaskStatus.PENDING },
+        skipReason: {
+            type: Number,
+            enum: [TaskSkipReason.LEAVE, TaskSkipReason.HOLIDAY, TaskSkipReason.WEEK_OFF],
+            default: null,
+            required: false,
+        },
+        rescheduledFromDate: { type: Date, default: null, required: false },
+        rescheduledFromSkipReason: {
+            type: Number,
+            enum: [TaskSkipReason.LEAVE, TaskSkipReason.HOLIDAY, TaskSkipReason.WEEK_OFF],
+            default: null,
+            required: false,
+        },
+        halfDayLeave: { type: Boolean, default: false, required: false },
         lastRemindedAt: { type: Date, default: null },
         isApproved: { type: Number, enum: TaskApprovedStatus, default: TaskApprovedStatus.PENDING },
         approvedAt: { type: Date, default: null },

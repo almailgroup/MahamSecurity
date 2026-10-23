@@ -62,6 +62,7 @@ import { Mongoose } from "mongoose";
 import { requiresCivilIdExpiryDate } from "../../utils/validations/common/commonValidator";
 import AppStatic from "../../utils/common/AppStatic";
 import { sendNotification } from "../notification/notificationController";
+import { syncFuturePendingSkippedFlagsForGuard } from "../../utils/helper/taskSkipReasonHelper";
 
 const CLEARED_SITE_FILTER_VALUES = new Set(["", "all", "null", "undefined", "none"]);
 
@@ -1373,6 +1374,13 @@ async function updateGuard(req: Request, res: Response) {
     await User.findByIdAndUpdate(guardId, { $set: userUpdateData }, { session });
     await Guard.findOneAndUpdate({ user: guardId }, { $set: guardUpdateData }, { upsert: true, session });
 
+    const weekOffChanged =
+      weekOffDays !== undefined &&
+      !areWeekOffDaysEqual(
+        normalizeWeekOffDays(weekOffDays),
+        normalizeWeekOffDays(existingGuardProfile?.weekOffDays)
+      );
+
     const existingPayroll = await PayrollSetting.findOne({
       assigneeId: guardId,
       company: companyIdFromUser,
@@ -1402,6 +1410,14 @@ async function updateGuard(req: Request, res: Response) {
     }
 
     await session.commitTransaction();
+
+    if (weekOffChanged) {
+      await syncFuturePendingSkippedFlagsForGuard({
+        guardUserId: String(guardId),
+        companyUserId: String(companyIdFromUser),
+        timezone: attendanceTz,
+      });
+    }
 
     if (siteManagementId !== undefined) {
       const previousSiteId = existingGuardProfile?.siteManagementId
