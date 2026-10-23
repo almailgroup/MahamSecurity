@@ -1,10 +1,11 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Edit, EyeIcon, KeyRound, Plus, Trash2 } from "lucide-react";
+import { Edit, EyeIcon, KeyRound, Loader, Plus, Trash2 } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import Swal from "sweetalert2";
+import { toast } from "react-toastify";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
 import Loading from "../loader";
@@ -23,6 +24,8 @@ import {
     updateSiteSupervisorStatus,
 } from "@/actions/siteSupervisorAction";
 import { sitesList } from "@/actions/siteAction";
+import { getLeavePoliciesApi } from "@/actions/companyLeavePolicyAction";
+import { LeavePolicyApplicableFor } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
 import { handleApiError } from "@/lib/validation";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
@@ -52,6 +55,7 @@ const SiteSupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string })
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
     const [selectedSupervisor, setSelectedSupervisor] = useState<{ id: string; name: string } | null>(null);
+    const [isAddBtnLoading, setIsAddBtnLoading] = useState(false);
 
     const isCompany = adminData?.userType === UserType.COMPANY;
     const isCompanyRole = adminData?.userType === UserType.COMPANY_ROLE;
@@ -116,6 +120,69 @@ const SiteSupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string })
     const handleRefreshUserData = useCallback(() => {
         queryClient.invalidateQueries(["adminProfile"]);
     }, [queryClient]);
+
+    const handleAddSiteSupervisor = async () => {
+        setIsAddBtnLoading(true);
+        try {
+            const [siteRes, leavePolicyRes] = await Promise.all([
+                sitesList({ page: 1, limit: 500, isPermission: true }),
+                getLeavePoliciesApi({
+                    page: 1,
+                    limit: 500,
+                    usableFor: LeavePolicyApplicableFor.SITE,
+                    isPermission: true,
+                }),
+            ]);
+
+            if (siteRes?.status === 2) {
+                toast.error(
+                    (typeof siteRes?.error === "string" && siteRes.error) ||
+                        siteRes?.error?.error ||
+                        t("site.prerequisites_missing_site")
+                );
+                return;
+            }
+            if (leavePolicyRes?.status === 2) {
+                toast.error(
+                    (typeof leavePolicyRes?.error === "string" && leavePolicyRes.error) ||
+                        leavePolicyRes?.error?.error ||
+                        t("site.prerequisites_missing_leave_policy")
+                );
+                return;
+            }
+
+            const sites = ((siteRes?.data ?? []) as { isActive?: number }[]).filter(
+                (item) => item.isActive !== 0
+            );
+            const leavePolicies = leavePolicyRes?.data ?? [];
+
+            const missingMessages: string[] = [];
+            if (sites.length === 0) {
+                missingMessages.push(t("site.prerequisites_missing_site"));
+            }
+            if (leavePolicies.length === 0) {
+                missingMessages.push(t("site.prerequisites_missing_leave_policy"));
+            }
+
+            if (missingMessages.length > 0) {
+                await Swal.fire({
+                    title: t("site.prerequisites_missing_title"),
+                    icon: "warning",
+                    html: `<ul style="text-align:left;margin:0;padding-left:1.25rem;">${missingMessages
+                        .map((msg) => `<li>${msg}</li>`)
+                        .join("")}</ul>`,
+                });
+                return;
+            }
+
+            navigateTo("site-supervisor/add");
+        } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : t("cms.something_went_wrong");
+            Swal.fire(t("common.error"), message, "error");
+        } finally {
+            setIsAddBtnLoading(false);
+        }
+    };
 
     const handleChangeStatus = async (supervisor: SiteSupervisor) => {
         const action = supervisor.isActive === 1 ? t("common.inactive") : t("common.active");
@@ -382,9 +449,20 @@ const SiteSupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string })
                 }
                 headerActions={
                     canAdd && (
-                        <Button type="button" onClick={() => navigateTo("site-supervisor/add")}>
-                            <Plus className="mr-2 h-4 w-4" />
-                            {t("site.add_site_supervisor")}
+                        <Button
+                            type="button"
+                            onClick={handleAddSiteSupervisor}
+                            disabled={isAddBtnLoading}
+                            aria-label={t("site.add_site_supervisor")}
+                        >
+                            {isAddBtnLoading ? (
+                                <Loader className="h-4 w-4 animate-spin" />
+                            ) : (
+                                <>
+                                    <Plus className="mr-2 h-4 w-4" />
+                                    {t("site.add_site_supervisor")}
+                                </>
+                            )}
                         </Button>
                     )
                 }

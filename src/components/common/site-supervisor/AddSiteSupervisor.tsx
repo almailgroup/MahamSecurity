@@ -370,8 +370,12 @@ const AddSiteSupervisor = ({ t, siteSupervisorId }: { t: (key: string) => string
             } = await createGuardFormValidator(validationSchema, t)(values as unknown as Record<string, unknown>);
             const errors: Record<string, string> = { ...schemaErrors };
             if (!isEdit && passwordError) errors.password = passwordError;
-            if (values.siteManagementIds.length === 0)
+            const selectedSiteIds = Array.isArray(values.siteManagementIds)
+                ? values.siteManagementIds.filter(Boolean)
+                : [];
+            if (selectedSiteIds.length === 0) {
                 errors.siteManagementIds = t("site.select_at_least_one_site");
+            }
             return normalizeGuardPairFieldErrors(errors, t);
         },
         onSubmit: async (values, helpers) => {
@@ -1009,8 +1013,17 @@ const AddSiteSupervisor = ({ t, siteSupervisorId }: { t: (key: string) => string
                                             options={siteOptions}
                                             value={values.siteManagementIds}
                                             onChange={(next) => {
-                                                setFieldValue("siteManagementIds", next, submitAttempted);
-                                                setFieldTouched("siteManagementIds", true, false);
+                                                handleGuardFieldValueChange({
+                                                    field: "siteManagementIds",
+                                                    value: next,
+                                                    setFieldValue,
+                                                    setFieldError,
+                                                    setErrors,
+                                                    errors,
+                                                    backendErrors: {},
+                                                    setFieldTouched,
+                                                    validateField,
+                                                });
                                             }}
                                             placeholder={t("site.select_sites")}
                                             className={cn(

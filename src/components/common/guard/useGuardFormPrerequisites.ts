@@ -4,6 +4,7 @@ import { useQuery } from "react-query";
 import { getGuardTypeList } from "@/actions/authAction";
 import { sitesList } from "@/actions/siteAction";
 import { getLeavePoliciesApi } from "@/actions/companyLeavePolicyAction";
+import { LeavePolicyApplicableFor } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
 import { handleApiError } from "@/lib/validation";
 
 export type GuardFormPrerequisiteKey = "employeeType" | "site" | "leavePolicy";
@@ -26,7 +27,12 @@ async function fetchGuardFormPrerequisites(): Promise<GuardFormPrerequisitesResu
     const [guardTypeRes, siteRes, leavePolicyRes] = await Promise.all([
         getGuardTypeList({ page: 1, limit: 500, isPermission: true }),
         sitesList({ page: 1, limit: 500, isPermission: true }),
-        getLeavePoliciesApi({ page: 1, limit: 500 }),
+        getLeavePoliciesApi({
+            page: 1,
+            limit: 500,
+            usableFor: LeavePolicyApplicableFor.GUARD,
+            isPermission: true,
+        }),
     ]);
 
     if (guardTypeRes?.status === 2) {

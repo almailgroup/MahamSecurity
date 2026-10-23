@@ -8,6 +8,7 @@ import { getGuardList, getGuardTypeList, deleteGuardApi, updateGuardStatusApi, s
 import { sendSelfieReminderApi } from "@/actions/selfieReminderAction";
 import { getSelfieReminderSetting } from "@/actions/selfieReminderSettingAction";
 import { getLeavePoliciesApi } from "@/actions/companyLeavePolicyAction";
+import { LeavePolicyApplicableFor } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
 import { sitesList } from "@/actions/siteAction";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -360,7 +361,12 @@ const GuardList = ({
             const [guardTypeRes, siteRes, leavePolicyRes] = await Promise.all([
                 getGuardTypeList({ page: 1, limit: 500, isPermission: true }),
                 sitesList({ page: 1, limit: 500, isPermission: true }),
-                getLeavePoliciesApi({ page: 1, limit: 500, isPermission: true }),
+                getLeavePoliciesApi({
+                    page: 1,
+                    limit: 500,
+                    usableFor: LeavePolicyApplicableFor.GUARD,
+                    isPermission: true,
+                }),
             ]);
 
             if (guardTypeRes?.status === 2) {

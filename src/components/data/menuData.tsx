@@ -3,10 +3,8 @@ import { SocketContext } from "@/context/SocketProvider";
 import { useTranslation } from "@/i18n/client";
 import { useParams, useSearchParams } from "next/navigation";
 import DashboardIcon from "../icons/sidebar/DashboardIcon";
-import GuardTypeIcon from "../icons/sidebar/GuardTypeIcon";
 import GuardIcon from "../icons/sidebar/GuardIcon";
 import SitesIcon from "../icons/sidebar/SitesIcon";
-import ShiftingIcon from "../icons/sidebar/ShiftingIcon";
 import InstructionIcon from "../icons/sidebar/InstructionIcon";
 import SchedulingIcon from "../icons/sidebar/SchedulingIcon";
 import LeavePolicyIcon from "../icons/sidebar/LeavePolicyIcon";
@@ -788,44 +786,53 @@ export function useMenuList(pathname: string): Group[] {
     //   : []),
 
     // For company and supervisor
-    ...(cmpGuardTypeList
+    ...(cmpLeavePolicyList || cmpLeaveList
       ? [
         {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/guard-type`,
-              label: t("guard_type_module.guard_type"),
-              active: pathname.includes("guard-type"),
-              icon: <GuardTypeIcon className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-      ]
-      : []),
-
-    ...(cmpGuardList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/guard/list`,
-              label: t("guard_module.guard"),
+              href: "",
+              label: t("leave_management.leave_management") || "Leave Management",
               active:
-                pathname.includes("guard/list") ||
-                pathname.includes("guard/add") ||
-                pathname.includes("guard/edit") ||
-                pathname.includes("guard/view"),
-              icon: <GuardIcon className="size-5" />,
-              submenus: [],
+                pathname.includes("/leave-policy") ||
+                (pathname.includes("/leave") && !pathname.includes("/leave-setting")),
+              icon: <LeavePolicyIcon className="size-5" />,
+              badgeCount: cmpLeaveList ? pendingLeaveRequests : undefined,
+              submenus: [
+                ...(cmpLeavePolicyList
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/leave-policy/list`,
+                      label: t("leavePolicy.leave_policy"),
+                      active:
+                        pathname.includes("/leave-policy/list") ||
+                        pathname.includes("/leave-policy/add") ||
+                        pathname.includes("/leave-policy/view"),
+                    },
+                  ]
+                  : []),
+                ...(cmpLeaveList
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/leave`,
+                      label: t("leave.leave"),
+                      active:
+                        pathname.includes("/leave") &&
+                        !pathname.includes("/leave-policy/list") &&
+                        !pathname.includes("/leave-policy/add") &&
+                        !pathname.includes("/leave-policy/view") &&
+                        !pathname.includes("/leave-setting"),
+                      badgeCount: pendingLeaveRequests,
+                    },
+                  ]
+                  : []),
+              ],
             },
           ],
         },
       ]
       : []),
-
 
     ...(cmpSiteList
       ? [
@@ -879,63 +886,41 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-    ...(cmpShiftingList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/shifting`,
-              label: t("shifting.shifting"),
-              active: pathname.includes("shifting"),
-              icon: <ShiftingIcon className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-      ]
-      : []),
-
-    ...(cmpInstructionList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/instruction`,
-              label: t("instruction.instruction"),
-              active: pathname.includes("instruction"),
-              icon: <InstructionIcon className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-      ]
-      : []),
-
-    ...(cmpSchedulingList
+    ...(cmpGuardTypeList || cmpGuardList
       ? [
         {
           groupLabel: "",
           menus: [
             {
               href: "",
-              label: t("scheduling.scheduling"),
-              active: pathname.includes("scheduling"),
-              icon: <SchedulingIcon className="size-5" />,
+              label: t("guard_module.guard"),
+              active:
+                pathname.includes("guard-type") ||
+                pathname.includes("guard/list") ||
+                pathname.includes("guard/add") ||
+                pathname.includes("guard/edit") ||
+                pathname.includes("guard/view"),
+              icon: <GuardIcon className="size-5" />,
               submenus: [
-                {
-                  href: `/${lng}/${webUser}/scheduling`,
-                  label: t("scheduling.scheduling_list"),
-                  active:
-                    pathname.includes("/scheduling") && !pathname.includes("employee-availability"),
-                },
-                ...(cmpEmployeeAvailabilityList
+                ...(cmpGuardTypeList
                   ? [
                     {
-                      href: `/${lng}/${webUser}/scheduling/employee-availability`,
-                      label: t("dashboard.guard_availability_list"),
-                      active: pathname.includes("employee-availability"),
+                      href: `/${lng}/${webUser}/guard-type`,
+                      label: t("guard_type_module.guard_type"),
+                      active: pathname.includes("guard-type"),
+                    },
+                  ]
+                  : []),
+                ...(cmpGuardList
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/guard/list`,
+                      label: t("guard_module.guard"),
+                      active:
+                        pathname.includes("guard/list") ||
+                        pathname.includes("guard/add") ||
+                        pathname.includes("guard/edit") ||
+                        pathname.includes("guard/view"),
                     },
                   ]
                   : []),
@@ -946,45 +931,56 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-    ...(cmpLeavePolicyList || cmpLeaveList
+    ...(cmpSchedulingList || cmpShiftingList || cmpInstructionList
       ? [
         {
           groupLabel: "",
           menus: [
             {
               href: "",
-              label: t("leave_management.leave_management") || "Leave Management",
+              label: t("scheduling.scheduling"),
               active:
-                pathname.includes("/leave-policy") ||
-                (pathname.includes("/leave") && !pathname.includes("/leave-setting")),
-              icon: <LeavePolicyIcon className="size-5" />,
-              badgeCount: cmpLeaveList ? pendingLeaveRequests : undefined,
+                pathname.includes("scheduling") ||
+                pathname.includes("shifting") ||
+                pathname.includes("instruction"),
+              icon: <SchedulingIcon className="size-5" />,
               submenus: [
-                ...(cmpLeavePolicyList
+                ...(cmpShiftingList
                   ? [
                     {
-                      href: `/${lng}/${webUser}/leave-policy/list`,
-                      label: t("leavePolicy.leave_policy"),
-                      active:
-                        pathname.includes("/leave-policy/list") ||
-                        pathname.includes("/leave-policy/add") ||
-                        pathname.includes("/leave-policy/view"),
+                      href: `/${lng}/${webUser}/shifting`,
+                      label: t("shifting.shifting"),
+                      active: pathname.includes("shifting"),
                     },
                   ]
                   : []),
-                ...(cmpLeaveList
+                ...(cmpInstructionList
                   ? [
                     {
-                      href: `/${lng}/${webUser}/leave`,
-                      label: t("leave.leave"),
-                      active:
-                        pathname.includes("/leave") &&
-                        !pathname.includes("/leave-policy/list") &&
-                        !pathname.includes("/leave-policy/add") &&
-                        !pathname.includes("/leave-policy/view") &&
-                        !pathname.includes("/leave-setting"),
-                      badgeCount: pendingLeaveRequests,
+                      href: `/${lng}/${webUser}/instruction`,
+                      label: t("instruction.instruction"),
+                      active: pathname.includes("instruction"),
                     },
+                  ]
+                  : []),
+                ...(cmpSchedulingList
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/scheduling`,
+                      label: t("scheduling.scheduling_list"),
+                      active:
+                        pathname.includes("/scheduling") &&
+                        !pathname.includes("employee-availability"),
+                    },
+                    ...(cmpEmployeeAvailabilityList
+                      ? [
+                        {
+                          href: `/${lng}/${webUser}/scheduling/employee-availability`,
+                          label: t("dashboard.guard_availability_list"),
+                          active: pathname.includes("employee-availability"),
+                        },
+                      ]
+                      : []),
                   ]
                   : []),
               ],
@@ -1841,40 +1837,30 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/shifting`,
-              label: t("shifting.shifting"),
-              active: pathname.includes("shifting"),
-              icon: <ShiftingIcon className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/instruction`,
-              label: t("instruction.instruction"),
-              active: pathname.includes("instruction"),
-              icon: <InstructionIcon className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-        {
-          groupLabel: "",
-          menus: [
-            {
               href: "",
               label: t("scheduling.scheduling"),
-              active: pathname.includes("scheduling"),
+              active:
+                pathname.includes("scheduling") ||
+                pathname.includes("shifting") ||
+                pathname.includes("instruction"),
               icon: <SchedulingIcon className="size-5" />,
               submenus: [
+                {
+                  href: `/${lng}/${webUser}/shifting`,
+                  label: t("shifting.shifting"),
+                  active: pathname.includes("shifting"),
+                },
+                {
+                  href: `/${lng}/${webUser}/instruction`,
+                  label: t("instruction.instruction"),
+                  active: pathname.includes("instruction"),
+                },
                 {
                   href: `/${lng}/${webUser}/scheduling`,
                   label: t("scheduling.scheduling_list"),
                   active:
-                    pathname.includes("/scheduling") && !pathname.includes("employee-availability"),
+                    pathname.includes("/scheduling") &&
+                    !pathname.includes("employee-availability"),
                 },
               ],
             },
