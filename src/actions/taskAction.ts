@@ -240,9 +240,10 @@ export async function getActiveSchedulesForGuard(guardId: string) {
 
 export interface approveScheduledTaskPayload {
     scheduledTaskId: string;
-    isApproved: number;
+    isApproved?: number;
     rescheduleReason?: string;
     rescheduleDate?: string;
+    cancelSkipped?: boolean;
 }
 
 export async function approveScheduledTaskApi(payload: approveScheduledTaskPayload) {

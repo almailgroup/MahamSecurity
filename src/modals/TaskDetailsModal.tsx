@@ -47,8 +47,14 @@ import {
    canAddPenaltyOnIncomplete,
    canAddTaskOnIncomplete,
    canRescheduleOnIncomplete,
+   hasTaskSkipReason,
    isTaskIncompleteDisplay,
 } from "@/helpers/taskIncompleteHelper";
+import {
+   getRescheduledFromLabel,
+   getTaskSkipReasonBadgeVariant,
+   getTaskSkipReasonLabel,
+} from "@/helpers/taskSkipReasonHelper";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 const todayDate = new Date().toISOString().split("T")[0];
@@ -87,6 +93,10 @@ interface TaskData {
    createdByName?: string;
    attempts?: ScheduledTaskAttempt[];
    scheduleId?: string;
+   skipReason?: number | null;
+   halfDayLeave?: boolean;
+   rescheduledFromDate?: string | Date | null;
+   rescheduledFromSkipReason?: number | null;
    schedule?: {
       _id?: string;
       fromDate?: string | Date;
@@ -148,6 +158,34 @@ const TaskDetailsModal: FC<Props> = ({
    const isTaskCreator =
       editData?.task?.createdBy?._id === adminData?._id ||
       editData?.task?.createdBy === adminData?._id;
+   const isSkippedPending =
+      hasTaskSkipReason(editData) &&
+      [TaskStatus.PENDING, TaskStatus.RESCHEDULED].includes(Number(editData?.status));
+   const canRescheduleSkipped =
+      isSkippedPending &&
+      [
+         UserType.COMPANY,
+         UserType.COMPANY_ROLE,
+         UserType.SUB_ADMIN,
+         UserType.SITE_MANAGEMENT,
+         UserType.SITE_SUPERVISOR,
+      ].includes(Number(adminData?.userType));
+   const canCancelSkipped =
+      isSkippedPending &&
+      (Number(adminData?.userType) === UserType.COMPANY ||
+         Number(adminData?.userType) === UserType.SITE_SUPERVISOR ||
+         Number(adminData?.userType) === UserType.SUB_ADMIN ||
+         (Number(adminData?.userType) === UserType.SITE_MANAGEMENT && isTaskCreator) ||
+         (Number(adminData?.userType) === UserType.COMPANY_ROLE && isTaskCreator));
+   const skipReasonLabel = getTaskSkipReasonLabel(t, editData?.skipReason);
+   const skipReasonVariant = getTaskSkipReasonBadgeVariant(editData?.skipReason);
+   const rescheduledFromLabel = getRescheduledFromLabel(
+      t,
+      editData?.rescheduledFromDate
+         ? formatDateInTimezone(editData.rescheduledFromDate, companyTimezone, "ddd DD MMM YYYY")
+         : null,
+      editData?.rescheduledFromSkipReason
+   );
    const handleAddTask = onAddTask || onIncompleteAddTask;
 
    /**
@@ -390,20 +428,40 @@ const TaskDetailsModal: FC<Props> = ({
       formik.setFieldValue("scheduledTaskDocuments", updatedDocs);
    };
 
+   const getApproveErrorMessage = (response: any, fallback: string) => {
+      if (response?.error?.error) {
+         if (typeof response.error.error === "string") return response.error.error;
+         if (typeof response.error.error === "object") {
+            return Object.values(response.error.error)[0] as string;
+         }
+      }
+      if (response?.error?.message) return response.error.message;
+      return fallback;
+   };
+
+   const handleCancelSkippedTask = async () => {
+      setBtnLoading(true);
+      try {
+         const response = await approveScheduledTaskApi({
+            scheduledTaskId: editData?._id || "",
+            cancelSkipped: true,
+         });
+         if (response.status === 2) {
+            throw new Error(getApproveErrorMessage(response, "Failed to cancel task"));
+         }
+         toast.success(t("task.scheduled_task_canceled", "Task canceled successfully"));
+         queryClient.invalidateQueries();
+         close();
+      } catch (error: any) {
+         toast.error(error?.message || t("common.something_went_wrong"));
+      } finally {
+         setBtnLoading(false);
+      }
+   };
+
    const handleApproveTask = async (isApproved: number, note?: string, dateYmd?: string) => {
       const isApproving = isApproved === TaskApprovedStatus.APPROVED;
       const isRescheduling = !!note?.trim();
-
-      const getErrorMessage = (response: any, fallback: string) => {
-         if (response?.error?.error) {
-            if (typeof response.error.error === "string") return response.error.error;
-            if (typeof response.error.error === "object") {
-               return Object.values(response.error.error)[0] as string;
-            }
-         }
-         if (response?.error?.message) return response.error.message;
-         return fallback;
-      };
 
       const runApproveApi = async () => {
          const response = await approveScheduledTaskApi({
@@ -418,7 +476,7 @@ const TaskDetailsModal: FC<Props> = ({
          });
 
          if (response.status === 2) {
-            throw new Error(getErrorMessage(response, "Failed to process task"));
+            throw new Error(getApproveErrorMessage(response, "Failed to process task"));
          }
 
          return response;
@@ -617,13 +675,22 @@ const TaskDetailsModal: FC<Props> = ({
                                        const s = selectedAttempt?.status ?? TaskStatus.PENDING;
                                        let label = t("task_status.pending");
                                        let variant = "lightWarning";
-                                       if (s === TaskStatus.IN_PROGRESS) { label = t("task_status.in_progress"); variant = "lightPrimary"; }
+                                       if (skipReasonLabel && skipReasonVariant && s === TaskStatus.PENDING) {
+                                          label = skipReasonLabel;
+                                          variant = skipReasonVariant;
+                                       } else if (editData?.halfDayLeave && s === TaskStatus.PENDING) {
+                                          label = t("task.half_day_leave", "Half-day leave");
+                                          variant = "lightWarning";
+                                       } else if (s === TaskStatus.IN_PROGRESS) { label = t("task_status.in_progress"); variant = "lightPrimary"; }
                                        else if (s === TaskStatus.COMPLETED) { label = t("task_status.complete"); variant = "lightSuccess"; }
                                        else if (s === TaskStatus.CANCELED) { label = t("task_status.canceled"); variant = "lightDanger"; }
                                        else if (s === TaskStatus.RESCHEDULED) { label = t("task.rescheduled"); variant = "lightSecondary"; }
                                        return <Badge variant={variant as any}>{label}</Badge>;
                                     })()}
                                  </span>
+                                 {rescheduledFromLabel && (
+                                    <p className="text-xs text-muted-foreground mt-1">{rescheduledFromLabel}</p>
+                                 )}
                               </div>
                               <div>
                                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
@@ -1128,7 +1195,41 @@ const TaskDetailsModal: FC<Props> = ({
                                  >
                                     {t("common.close")}
                                  </Button>
-                                 {(isIncomplete || canPenaltyIncomplete) &&
+                                 {isSkippedPending &&
+                                    selectedAttempt?.attemptNumber === latestAttempt?.attemptNumber && (
+                                    <>
+                                       {canRescheduleSkipped && (
+                                          <Button
+                                             type="button"
+                                             variant="warning"
+                                             size="sm"
+                                             disabled={btnLoading}
+                                             onClick={() => setShowRescheduleField(true)}
+                                             className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
+                                          >
+                                             {t("task.reschedule", "Reschedule")}
+                                          </Button>
+                                       )}
+                                       {canCancelSkipped && (
+                                          <Button
+                                             type="button"
+                                             variant="danger"
+                                             size="sm"
+                                             disabled={btnLoading}
+                                             onClick={handleCancelSkippedTask}
+                                             className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
+                                          >
+                                             {btnLoading ? (
+                                                <Loader className="w-4 h-4 animate-spin" />
+                                             ) : (
+                                                t("task.cancel_day", "Cancel day")
+                                             )}
+                                          </Button>
+                                       )}
+                                    </>
+                                 )}
+                                 {!isSkippedPending &&
+                                    (isIncomplete || canPenaltyIncomplete) &&
                                     selectedAttempt?.attemptNumber === latestAttempt?.attemptNumber && (
                                     <>
                                        {isIncomplete && canRescheduleIncomplete && (

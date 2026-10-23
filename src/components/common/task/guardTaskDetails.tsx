@@ -38,7 +38,13 @@ import {
     getEffectiveTaskStatus,
     canAddPenaltyOnIncomplete,
     canAddTaskOnIncomplete,
+    hasTaskSkipReason,
 } from "@/helpers/taskIncompleteHelper";
+import {
+    getRescheduledFromLabel,
+    getTaskSkipReasonBadgeVariant,
+    getTaskSkipReasonLabel,
+} from "@/helpers/taskSkipReasonHelper";
 import TaskModal from "@/modals/TaskModal";
 import IssuePenaltyModal from "@/modals/IssuePenaltyModal";
 
@@ -55,9 +61,10 @@ type task = {
     task?: any;
     userType?: number;
     status?: number;
+    skipReason?: number | null;
 };
 
-const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
+const TaskDetailsList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: string }) => {
     const { navigateTo } = useAppNavigation();
     const [searchText, setSearchText] = useState("");
     const [taskDetailsModal, setTaskDetailsModal] = useState(false);
@@ -347,11 +354,43 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
             header: t("task.status"),
             cell: ({ row }) => {
                 const data: any = row.original;
-                const effectiveStatus = getEffectiveTaskStatus(data, adminData?.userType);
+                let badge: React.ReactNode;
+                if (hasTaskSkipReason(data)) {
+                    const skipLabel = getTaskSkipReasonLabel(t, data.skipReason) || t("task_status.pending");
+                    const variant = getTaskSkipReasonBadgeVariant(data.skipReason) || "lightWarning";
+                    const label =
+                      Number(data?.status) === TaskStatus.CANCELED
+                        ? `${skipLabel} · ${t("task_status.canceled")}`
+                        : skipLabel;
+                    badge = <Badge variant={variant as BadgeProps["variant"]}>{label}</Badge>;
+                } else if (
+                  data?.halfDayLeave &&
+                  [TaskStatus.PENDING, TaskStatus.RESCHEDULED].includes(Number(data?.status))
+                ) {
+                    badge = (
+                        <Badge variant="lightWarning">{t("task.half_day_leave", "Half-day leave")}</Badge>
+                    );
+                } else {
+                    const effectiveStatus = getEffectiveTaskStatus(data, adminData?.userType);
+                    badge = (
+                        <Badge variant={(STATUS_BADGE_VARIANTS[effectiveStatus] as BadgeProps["variant"]) ?? "default"}>
+                            {STATUS_LABELS[effectiveStatus] ?? "Unknown"}
+                        </Badge>
+                    );
+                }
+                const fromLabel = getRescheduledFromLabel(
+                    t,
+                    data?.rescheduledFromDate
+                        ? formatDateInTimezone(data.rescheduledFromDate, companyTimezone, "ddd DD MMM YYYY")
+                        : null,
+                    data?.rescheduledFromSkipReason
+                );
+                if (!fromLabel) return badge;
                 return (
-                    <Badge variant={(STATUS_BADGE_VARIANTS[effectiveStatus] as BadgeProps["variant"]) ?? "default"}>
-                        {STATUS_LABELS[effectiveStatus] ?? "Unknown"}
-                    </Badge>
+                    <div className="flex max-w-[220px] flex-col items-start gap-1">
+                        {badge}
+                        <span className="text-xs leading-snug text-muted-foreground">{fromLabel}</span>
+                    </div>
                 );
             },
         },
@@ -472,7 +511,8 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                             {([UserType.COMPANY].includes(adminData.userType) ||
                                 ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                     permissions.includes("task_scheduled_delete"))) &&
-                                row.original.status === TaskActiveStatus.ACTIVE && (
+                                row.original.status === TaskActiveStatus.ACTIVE &&
+                                !hasTaskSkipReason(row.original) && (
                                     <Tooltip>
                                         <TooltipTrigger asChild>
                                             <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>

@@ -222,6 +222,13 @@ export enum TaskStatus {
   RESCHEDULED = 5
 }
 
+/** Why a scheduled guard-task day was stored without expecting work. Empty = working day. */
+export enum TaskSkipReason {
+  LEAVE = 1,
+  HOLIDAY = 2,
+  WEEK_OFF = 3,
+}
+
 export enum TaskActiveStatus {
   ACTIVE = 1,
   INACTIVE = 2,
