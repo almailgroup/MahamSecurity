@@ -68,8 +68,8 @@ const SiteDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
 
     const {
         data: siteDetailsData,
-        isFetching,
-        isLoading,
+        isLoading: isListLoading,
+                isLoading,
         refetch,
     } = useQuery(
         useMemo(
@@ -230,7 +230,7 @@ const SiteDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 loadingComponent={<Loading />}
                 headerActions={
                     <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>

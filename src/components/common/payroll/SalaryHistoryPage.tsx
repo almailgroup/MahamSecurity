@@ -30,7 +30,7 @@ const SalaryHistoryPage = ({ t }: { t: (key: string) => string }) => {
             ? companyIdRaw
             : "";
 
-    const { data, isFetching, isError, error, refetch } = useQuery(
+    const { data, isLoading: isListLoading, isError, error, refetch } = useQuery(
         useMemo(
             () => ["payroll-salary-history", guardId, companyId],
             [guardId, companyId]
@@ -96,7 +96,7 @@ const SalaryHistoryPage = ({ t }: { t: (key: string) => string }) => {
 
             <Card>
                 <CardHeader className="border-b pb-4">
-                    {isFetching && !employee ? (
+                    {isListLoading ? (
                         <div className="flex items-center gap-3">
                             <div className="size-14 animate-pulse rounded-full bg-muted" />
                             <div className="space-y-2">
@@ -147,7 +147,7 @@ const SalaryHistoryPage = ({ t }: { t: (key: string) => string }) => {
                 </CardHeader>
 
                 <CardContent className="pt-6">
-                    {isFetching && !records.length ? (
+                    {isListLoading ? (
                         <div className="flex justify-center py-16">
                             <Loading />
                         </div>

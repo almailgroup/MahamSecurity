@@ -75,7 +75,7 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
         }
     );
 
-    const { data: availabilitySettingData, isFetching } = useQuery(
+    const { data: availabilitySettingData, isLoading } = useQuery(
         useMemo(() => ["getAvailabilitySettingApi"], []),
         async () => {
             const response = await getAvailabilitySetting();
@@ -96,7 +96,7 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
     return (
         <>
             <Card>
-                {isFetching ? (
+                {isLoading ? (
                     <Loading2 />
                 ) : (
                     <CardContent>

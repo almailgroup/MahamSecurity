@@ -185,7 +185,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
         [TaskApprovedStatus.APPROVED]: "lightSuccess",
     };
 
-    const { data: taskDetailData, isFetching, refetch } = useQuery(
+    const { data: taskDetailData, isLoading: isListLoading, refetch } = useQuery(
         useMemo(
             () => ["taskdetail-list", searchText, currentPage, limit, filterOption, filterTask, filterPendingApproval, startDate, endDate],
             [searchText, currentPage, limit, filterOption, filterTask, filterPendingApproval, startDate, endDate]
@@ -473,7 +473,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 loadingComponent={<Loading />}
                 headerFilters={
                     <>

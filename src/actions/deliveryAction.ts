@@ -15,6 +15,10 @@ export async function listDeliveries(params: {
     limit?: number;
     search?: string;
     status?: string | number;
+    deliveryType?: string;
+    siteManagementId?: string;
+    fromDate?: string;
+    toDate?: string;
 }) {
     try {
         const response = await createAxiosPrivate().get(ADMIN_API_URL.deliveryList, { params });
@@ -120,7 +124,7 @@ export async function markDeliveryReceived(payload: {
 export async function reviewDelivery(payload: {
     deliveryId: string;
     action: "approve";
-    comment?: string;
+    comment: string;
 }) {
     try {
         const response = await createAxiosPrivate().post(ADMIN_API_URL.deliveryReview, payload);
@@ -130,7 +134,7 @@ export async function reviewDelivery(payload: {
     }
 }
 
-export async function closeDelivery(payload: { deliveryId: string; comment: string }) {
+export async function closeDelivery(payload: { deliveryId: string; comment?: string }) {
     try {
         const response = await createAxiosPrivate().post(ADMIN_API_URL.deliveryClose, payload);
         return response.data;

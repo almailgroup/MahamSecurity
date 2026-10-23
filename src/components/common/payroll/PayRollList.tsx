@@ -72,7 +72,7 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
     // Create query key for react-query
     const {
         data: payrollData,
-        isFetching,
+        isLoading: isListLoading,
         refetch,
     } = useQuery(
         useMemo(() => ["payrollList", currentPage, limit, searchText], [currentPage, limit, searchText]),
@@ -93,6 +93,7 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
         {
             enabled: true,
             refetchOnWindowFocus: false,
+            retry: 1,
             onSuccess: (data) => {
                 // Move setTotal to onSuccess callback
                 if (data?.meta?.total !== undefined) {
@@ -389,7 +390,7 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 loadingComponent={<Loading />}
                 // headerFilters={
                 //     <Select

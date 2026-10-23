@@ -89,7 +89,7 @@ const AssetsList = ({ t, lng }: Props) => {
     (userType === UserType.COMPANY_ROLE && permissions.includes("asset_assign"));
   const canView = userType !== UserType.COMPANY_ROLE || permissions.includes("asset_view");
 
-  const { data: listData, isFetching } = useQuery(
+  const { data: listData, isLoading: isListLoading } = useQuery(
     ["assetsList", currentPage, limit, searchText, statusFilter, categoryFilter, conditionFilter, siteId],
     async () => {
       const response = await getAssetsApi({
@@ -318,7 +318,7 @@ const AssetsList = ({ t, lng }: Props) => {
         }}
         showCheckbox={false}
         showPagination
-        isLoading={isFetching}
+        isLoading={isListLoading}
         headerActions={
           <div className="flex items-center gap-2">
             {canAssign && (

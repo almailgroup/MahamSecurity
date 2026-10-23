@@ -22,7 +22,7 @@ const IncidentReportAssignHistoryModal: FC<Props> = ({ open, close, report, t })
     const { adminData } = useStore();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
 
-    const { data: historyData, isFetching } = useQuery(
+    const { data: historyData, isLoading } = useQuery(
         ["incident-assign-history", report?._id],
         async () => {
             const response = await getIncidentAssignmentHistoryApi(report!._id as string);
@@ -51,7 +51,7 @@ const IncidentReportAssignHistoryModal: FC<Props> = ({ open, close, report, t })
                 </DialogHeader>
 
                 <div className="flex-1 overflow-y-auto custom-scrollbar px-6 py-4">
-                    {isFetching ? (
+                    {isLoading ? (
                         <ModalLoader />
                     ) : history.length === 0 ? (
                         <div className="py-10 text-center text-muted-foreground text-sm">

@@ -40,7 +40,7 @@ const ReassignGuardModal: FC<Props> = ({ open, close, t, asset, onSuccess }) => 
     onSubmit: async () => {},
   });
 
-  const { data: guardsRes, isFetching } = useQuery(
+  const { data: guardsRes, isLoading } = useQuery(
     ["reassign-guards", primarySiteId, open],
     async () =>
       getGuardList({
@@ -131,7 +131,7 @@ const ReassignGuardModal: FC<Props> = ({ open, close, t, asset, onSuccess }) => 
                   onValueChange={(value) => formik.setFieldValue("toGuardId", value)}
                 >
                   <SelectTrigger className="w-full h-10">
-                    <SelectValue placeholder={isFetching ? t("common.loading") : t("asset.select_guard_placeholder")} />
+                    <SelectValue placeholder={isLoading ? t("common.loading") : t("asset.select_guard_placeholder")} />
                   </SelectTrigger>
                   <SelectContent
                     showSearch

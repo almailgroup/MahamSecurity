@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
-import { Edit, EyeIcon, Plus, Trash2 } from "lucide-react";
+import { CalendarClock, Edit, EyeIcon, Plus, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import Loading from "../loader";
@@ -16,7 +16,11 @@ import {
 } from "@/components/common/tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
 import { handleApiError } from "@/lib/validation";
+import { toast } from "react-toastify";
 import SchedulingModal from "@/modals/SchedulingModal";
+import ChangeSchedulePeriodModal, {
+    type ChangePeriodScheduleContext,
+} from "@/modals/ChangeSchedulePeriodModal";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EmployeeSelectOption } from "@/components/common/EmployeeSelectOption";
 import {
@@ -26,7 +30,7 @@ import {
     SchedulingPayload,
     siteSchedulingList,
 } from "@/actions/schedulingAction";
-import moment from "moment";
+import moment from "moment-timezone";
 import { sitesList } from "@/actions/siteAction";
 import { getGuardList } from "@/actions/authAction";
 import DatePickerRange from "@/components/ui/DatePicker";
@@ -38,6 +42,23 @@ import { convertToEnglishNumerals, formatTableRowIndex } from "@/utils/numeralUt
 import { formatDateInTimezone, formatPickerDateAsYmd } from "@/helpers/timezoneHelper";
 import { useParams } from "next/navigation";
 
+/** Blocks Change Period after from-date day, or today once shift start time has passed. */
+const hasScheduleShiftStarted = (
+    fromDateYmd: string | null | undefined,
+    shiftStartTime: string | null | undefined,
+    todayYmd: string,
+    timezone?: string
+): boolean => {
+    if (!fromDateYmd) return true;
+    if (fromDateYmd < todayYmd) return true;
+    if (fromDateYmd > todayYmd) return false;
+    if (!shiftStartTime || !/^\d{1,2}:\d{2}/.test(shiftStartTime)) return true;
+    const tz = timezone && moment.tz.zone(timezone) ? timezone : moment.tz.guess();
+    const startHm = shiftStartTime.slice(0, 5);
+    const shiftStart = moment.tz(`${todayYmd} ${startHm}`, "YYYY-MM-DD HH:mm", tz);
+    return moment.tz(tz).isSameOrAfter(shiftStart);
+};
+
 const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
     const params = useParams() as { webUser?: string };
     const webUser = params?.webUser || "";
@@ -47,6 +68,10 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
     const [openModal, setOpenModal] = useState(false);
+    const [openChangePeriodModal, setOpenChangePeriodModal] = useState(false);
+    const [changePeriodContext, setChangePeriodContext] = useState<ChangePeriodScheduleContext | null>(
+        null
+    );
     const [editData, setEditData] = useState<SchedulingPayload | null>(null);
     const [filterOption, setFilterOption] = useState("");
     const [siteId, setSiteId] = useState<string>("");
@@ -176,6 +201,44 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     const handleEditData = (data: SchedulingPayload) => {
         setEditData(data);
         setOpenModal(true);
+    };
+
+    const handleChangePeriodForRow = (data: SchedulingPayload) => {
+        const guardId = data?.guard?._id;
+        const fromDateRaw = data?.fromDate
+            ? formatDateInTimezone(data.fromDate, companyTimezone, "YYYY-MM-DD")
+            : "";
+        const toDateRaw = data?.toDate
+            ? formatDateInTimezone(data.toDate, companyTimezone, "YYYY-MM-DD")
+            : "";
+        const fromDate = fromDateRaw && fromDateRaw !== "-" ? fromDateRaw : "";
+        const toDate = toDateRaw && toDateRaw !== "-" ? toDateRaw : "";
+        if (!guardId || !fromDate || !toDate) return;
+        const todayYmd =
+            formatDateInTimezone(new Date(), companyTimezone, "YYYY-MM-DD") ||
+            moment().format("YYYY-MM-DD");
+        if (hasScheduleShiftStarted(fromDate, data?.shift?.startTime, todayYmd, companyTimezone)) {
+            toast.error(
+                t("scheduling.Cannot_change_started_scheduling") ||
+                    "Cannot change a schedule that has already started."
+            );
+            return;
+        }
+        setChangePeriodContext({
+            schedulingId: data?._id,
+            guardId,
+            guardName: data?.guard?.name,
+            siteId: data?.site?._id || "",
+            siteName: data?.site?.name,
+            fromDate,
+            toDate,
+        });
+        setOpenChangePeriodModal(true);
+    };
+
+    const handleChangePeriodModalClose = () => {
+        setOpenChangePeriodModal(false);
+        setChangePeriodContext(null);
     };
 
     // Handle modal close
@@ -534,6 +597,20 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                     : null;
                 const canEdit = toDate && toDate > today;
                 const hasScheduleStarted = !fromDate || fromDate <= today;
+                const hasShiftStartedForChange = hasScheduleShiftStarted(
+                    fromDate,
+                    data?.shift?.startTime,
+                    today,
+                    companyTimezone
+                );
+                const canChangePeriod =
+                    !hasShiftStartedForChange &&
+                    !!toDate &&
+                    toDate >= today &&
+                    data?.isCancel === 1 &&
+                    data?.guard?.isDeleted === 0 &&
+                    data?.shift?.isDeleted === 0 &&
+                    data?.site?.isDeleted === 0;
 
                 const isCompany = adminData?.userType === UserType.COMPANY;
                 const isSupervisor = adminData?.userType === UserType.COMPANY_ROLE;
@@ -586,6 +663,24 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                         </TooltipContent>
                                     </Tooltip>
                                 )}
+
+                            {/* Change period within this schedule date range */}
+                            {canChangePeriod && canUpdate && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            size="icon-sm"
+                                            variant="lightPrimary"
+                                            onClick={() => handleChangePeriodForRow(row.original)}
+                                        >
+                                            <CalendarClock size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("scheduling.change_period")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
 
                             {/* Delete permission check */}
                             {canDelete && (
@@ -734,16 +829,47 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 headerActions={
                     adminData?.userType !== UserType.SITE_MANAGEMENT &&
                         ([UserType.COMPANY].includes(adminData.userType) ||
-                            (adminData.userType === UserType.COMPANY_ROLE && permissions.includes("scheduling_add"))) ? (
-                        <Button type="button" onClick={() => setOpenModal(true)}>
-                            <Plus className="mr-2 h-4 w-4" />
-                            {t("scheduling.add_scheduling")}
-                        </Button>
+                            (adminData.userType === UserType.COMPANY_ROLE &&
+                                (permissions.includes("scheduling_add") ||
+                                    permissions.includes("scheduling_update")))) ? (
+                        <div className="flex flex-wrap gap-2">
+                            {([UserType.COMPANY].includes(adminData.userType) ||
+                                (adminData.userType === UserType.COMPANY_ROLE &&
+                                    permissions.includes("scheduling_add"))) && (
+                                <Button type="button" onClick={() => setOpenModal(true)}>
+                                    <Plus className="mr-2 h-4 w-4" />
+                                    {t("scheduling.add_scheduling")}
+                                </Button>
+                            )}
+                            {([UserType.COMPANY].includes(adminData.userType) ||
+                                (adminData.userType === UserType.COMPANY_ROLE &&
+                                    permissions.includes("scheduling_update"))) && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => {
+                                        setChangePeriodContext(null);
+                                        setOpenChangePeriodModal(true);
+                                    }}
+                                >
+                                    {t("scheduling.change_period")}
+                                </Button>
+                            )}
+                        </div>
                     ) : null
                 }
             />
 
             {openModal && <SchedulingModal open={openModal} close={handleModalClose} editData={editData} t={t} />}
+
+            {openChangePeriodModal && (
+                <ChangeSchedulePeriodModal
+                    open={openChangePeriodModal}
+                    close={handleChangePeriodModalClose}
+                    t={t}
+                    scheduleContext={changePeriodContext}
+                />
+            )}
 
             {openViewModal && (
                 <SchedulingViewModal open={openViewModal} close={handleViewModalClose} editData={viewData} t={t} />

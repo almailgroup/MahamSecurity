@@ -1,0 +1,460 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { type FC, useEffect, useMemo, useState } from "react";
+import { useFormik, FormikProvider, ErrorMessage } from "formik";
+import { useMutation, useQuery, useQueryClient } from "react-query";
+import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
+import { toast } from "react-toastify";
+import { Loader } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { handleApiError } from "@/lib/validation";
+import { getGuardList } from "@/actions/authAction";
+import { sitesList } from "@/actions/siteAction";
+import { changeSchedulePeriod, type ChangeSchedulePeriodPayload } from "@/actions/schedulingAction";
+import { MultiSelect } from "@/components/ui/multi-select";
+import { SingleDatePicker } from "@/components/ui/CustomDatePicker";
+import TimeInput from "@/components/ui/TimeInput";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { EmployeeSelectOption } from "@/components/common/EmployeeSelectOption";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import {
+   formatPickerDateAsYmd,
+   getTimezoneTodayLocalDate,
+   parseYmdToLocalDate,
+} from "@/helpers/timezoneHelper";
+import { getCurrentDateInCompanyTimezone } from "@/lib/schedulingDateHelper";
+import { useParams } from "next/navigation";
+import moment from "moment-timezone";
+import { z } from "zod";
+
+export type ChangePeriodScheduleContext = {
+   schedulingId?: string;
+   guardId: string;
+   guardName?: string;
+   siteId?: string;
+   siteName?: string;
+   /** Existing schedule from date (YYYY-MM-DD) */
+   fromDate: string;
+   /** Existing schedule to date (YYYY-MM-DD) */
+   toDate: string;
+};
+
+interface Props {
+   open: boolean;
+   close: () => void;
+   t: (key: string, options?: Record<string, string | number>) => string;
+   /** When opened from a list row, lock guard and constrain dates to that schedule span */
+   scheduleContext?: ChangePeriodScheduleContext | null;
+}
+
+const ChangeSchedulePeriodModal: FC<Props> = ({ open, close, t, scheduleContext = null }) => {
+   const queryClient = useQueryClient();
+   const [btnLoading, setBtnLoading] = useState(false);
+   const useStore = useAuthStore();
+   const { adminData } = useStore();
+   const companyTimezone = adminData?.attendanceTimezone;
+   const params = useParams() as { lng?: string };
+   const lng = params?.lng || "en";
+
+   const todayInCompanyTz = useMemo(
+      () => getTimezoneTodayLocalDate(companyTimezone),
+      [companyTimezone]
+   );
+
+   const todayYmd = useMemo(
+      () => getCurrentDateInCompanyTimezone(companyTimezone),
+      [companyTimezone]
+   );
+
+   const periodMinYmd = useMemo(() => {
+      if (!scheduleContext?.fromDate) return todayYmd;
+      return scheduleContext.fromDate > todayYmd ? scheduleContext.fromDate : todayYmd;
+   }, [scheduleContext?.fromDate, todayYmd]);
+
+   const periodMaxYmd = useMemo(
+      () => scheduleContext?.toDate || "",
+      [scheduleContext?.toDate]
+   );
+
+   const periodMinDate = useMemo(() => {
+      const parsed = parseYmdToLocalDate(periodMinYmd);
+      if (parsed) {
+         return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+      }
+      return todayInCompanyTz
+         ? new Date(todayInCompanyTz.getFullYear(), todayInCompanyTz.getMonth(), todayInCompanyTz.getDate())
+         : undefined;
+   }, [periodMinYmd, todayInCompanyTz]);
+
+   const periodMaxDate = useMemo(() => {
+      if (!periodMaxYmd) return undefined;
+      const parsed = parseYmdToLocalDate(periodMaxYmd);
+      if (!parsed) return undefined;
+      return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+   }, [periodMaxYmd]);
+
+   const schema = useMemo(
+      () =>
+         z
+            .object({
+               siteId: z.string().min(1, t("shifting.select_site") || "Select site"),
+               guardIds: z.array(z.string()).min(1, t("scheduling.select_guard") || "Select employee"),
+               fromDate: z.string().min(1, t("validation.from_date_required") || "From date is required"),
+               toDate: z.string().min(1, t("validation.to_date_required") || "To date is required"),
+               startTime: z
+                  .string()
+                  .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, t("shifting.select_start_time") || "Select start time"),
+               endTime: z
+                  .string()
+                  .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, t("shifting.select_end_time") || "Select end time"),
+            })
+            .superRefine((data, ctx) => {
+               if (data.fromDate && data.fromDate < todayYmd) {
+                  ctx.addIssue({
+                     code: z.ZodIssueCode.custom,
+                     message: t("scheduling.Cannot_change_past_period") || "Cannot change a past period",
+                     path: ["fromDate"],
+                  });
+               }
+               if (scheduleContext) {
+                  if (data.fromDate && data.fromDate < periodMinYmd) {
+                     ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message:
+                           t("scheduling.Period_must_be_within_schedule") ||
+                           "Date must be within the selected schedule range",
+                        path: ["fromDate"],
+                     });
+                  }
+                  if (periodMaxYmd && data.fromDate && data.fromDate > periodMaxYmd) {
+                     ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message:
+                           t("scheduling.Period_must_be_within_schedule") ||
+                           "Date must be within the selected schedule range",
+                        path: ["fromDate"],
+                     });
+                  }
+                  if (periodMaxYmd && data.toDate && data.toDate > periodMaxYmd) {
+                     ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message:
+                           t("scheduling.Period_must_be_within_schedule") ||
+                           "Date must be within the selected schedule range",
+                        path: ["toDate"],
+                     });
+                  }
+               }
+               if (data.fromDate && data.toDate && data.fromDate > data.toDate) {
+                  ctx.addIssue({
+                     code: z.ZodIssueCode.custom,
+                     message: t("validation.from_must_be_less_than_to") || "From date must be before to date",
+                     path: ["toDate"],
+                  });
+               }
+               if (data.startTime && data.endTime) {
+                  const [sh, sm] = data.startTime.split(":").map(Number);
+                  const [eh, em] = data.endTime.split(":").map(Number);
+                  if (sh * 60 + sm >= eh * 60 + em) {
+                     ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message: t("validation.start_must_be_less_than_end") || "Start time must be before end time",
+                        path: ["endTime"],
+                     });
+                  }
+               }
+               // Selected start time on today must still be in the future
+               if (data.fromDate && data.fromDate === todayYmd && data.startTime) {
+                  const tz =
+                     companyTimezone && moment.tz.zone(companyTimezone)
+                        ? companyTimezone
+                        : moment.tz.guess();
+                  const startHm = data.startTime.slice(0, 5);
+                  const startAt = moment.tz(`${todayYmd} ${startHm}`, "YYYY-MM-DD HH:mm", tz);
+                  if (startAt.isValid() && moment.tz(tz).isAfter(startAt)) {
+                     ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message:
+                           t("scheduling.Cannot_change_to_past_time") ||
+                           "Cannot change the schedule to a past time.",
+                        path: ["startTime"],
+                     });
+                  }
+               }
+            }),
+      [t, todayYmd, scheduleContext, periodMinYmd, periodMaxYmd, companyTimezone]
+   );
+
+   const { data: siteOptions = [], isFetching: isSiteFetching } = useQuery(
+      ["change-period-site-list"],
+      async () => {
+         const response = await sitesList({ isActive: "1", isPermission: true });
+         if (response?.status === 2) {
+            handleApiError(response);
+            return [];
+         }
+         return Array.isArray(response?.data) ? response.data : [];
+      },
+      { enabled: open, refetchOnWindowFocus: false }
+   );
+
+   const { data: guardOptions = [] } = useQuery(
+      ["change-period-guard-list"],
+      async () => {
+         const isPermission = true;
+         const response = await getGuardList({
+            page: 1,
+            limit: 500,
+            isPermission,
+            isActive: "1",
+         });
+         if (response?.status === 2) {
+            handleApiError(response);
+            return [];
+         }
+         const rows = Array.isArray(response?.data) ? response.data : [];
+         return rows.map((g: any) => ({
+            _id: g._id,
+            title: g.name || g.email || g._id,
+         }));
+      },
+      { enabled: open && !scheduleContext, refetchOnWindowFocus: false }
+   );
+
+   const lockedGuardOptions = useMemo(() => {
+      if (!scheduleContext?.guardId) return [];
+      return [
+         {
+            _id: scheduleContext.guardId,
+            title: scheduleContext.guardName || scheduleContext.guardId,
+         },
+      ];
+   }, [scheduleContext]);
+
+   const { mutateAsync: submitChangePeriod } = useMutation(
+      async (payload: ChangeSchedulePeriodPayload) => changeSchedulePeriod(payload),
+      {
+         onSuccess: (response) => {
+            if (response?.status === 2) {
+               handleApiError(response);
+               return;
+            }
+            toast.success(response?.message || t("scheduling.Period_changed"));
+            queryClient.invalidateQueries(["scheduling-list"]);
+            queryClient.invalidateQueries(["site-scheduling-list"]);
+            close();
+         },
+         onError: (error: any) => {
+            toast.error(error?.message || t("common.something_went_wrong"));
+         },
+         onSettled: () => setBtnLoading(false),
+      }
+   );
+
+   const formik = useFormik({
+      enableReinitialize: true,
+      initialValues: {
+         siteId: scheduleContext?.siteId || "",
+         guardIds: scheduleContext?.guardId ? [scheduleContext.guardId] : ([] as string[]),
+         fromDate: "",
+         toDate: "",
+         startTime: "",
+         endTime: "",
+      },
+      validate: (values) => {
+         const result = schema.safeParse(values);
+         if (result.success) return {};
+         const errors: Record<string, string> = {};
+         for (const issue of result.error.issues) {
+            const key = String(issue.path[0] || "");
+            if (key && !errors[key]) errors[key] = issue.message;
+         }
+         return errors;
+      },
+      onSubmit: async (values) => {
+         setBtnLoading(true);
+         await submitChangePeriod({
+            guardIds: values.guardIds,
+            schedulingId: scheduleContext?.schedulingId || undefined,
+            siteId: values.siteId || undefined,
+            fromDate: values.fromDate,
+            toDate: values.toDate,
+            startTime: values.startTime,
+            endTime: values.endTime,
+         });
+      },
+   });
+
+   const { handleSubmit, values, setFieldValue, getFieldProps, resetForm } = formik;
+
+   useEffect(() => {
+      if (!open) {
+         resetForm();
+         setBtnLoading(false);
+      }
+   }, [open, resetForm]);
+
+   useHeadlessDialogEscapeClose(open, close);
+
+   const toDateMin = useMemo(() => {
+      if (values.fromDate) {
+         return parseYmdToLocalDate(values.fromDate) ?? periodMinDate;
+      }
+      return periodMinDate;
+   }, [values.fromDate, periodMinDate]);
+
+   return (
+      <Dialog
+         open={open}
+         onOpenChange={(v) => {
+            if (!v) close();
+         }}
+      >
+         <DialogContent>
+            <DialogHeader>
+               <DialogTitle>{t("scheduling.change_period")}</DialogTitle>
+            </DialogHeader>
+            <div className="dialog-body overflow-visible">
+               <FormikProvider value={formik}>
+                  <form onSubmit={handleSubmit} className="flex flex-col">
+                     <div className="px-6 pt-5 pb-4 space-y-4">
+                        {scheduleContext && (
+                           <p className="text-sm text-muted-foreground">
+                              {t("scheduling.change_period_within_hint") ||
+                                 "Choose dates within this schedule range to update times for that period only."}
+                           </p>
+                        )}
+
+                        <div>
+                           <label className="block text-sm font-medium mb-1">
+                              {t("shifting.site")}
+                              <span className="text-red-600">*</span>
+                           </label>
+                           <Select
+                              value={getFieldProps("siteId").value || ""}
+                              onValueChange={(value) => setFieldValue("siteId", value)}
+                              disabled={isSiteFetching}
+                           >
+                              <SelectTrigger className="input-class h-10 text-sm">
+                                 <SelectValue placeholder={t("shifting.select_site")} />
+                              </SelectTrigger>
+                              <SelectContent showSearch searchPlaceholder={t("shifting.search_site") || "Search..."}>
+                                 <SelectGroup>
+                                    {(siteOptions || []).map((site: any) => (
+                                       <SelectItem key={site._id} value={site._id}>
+                                          <EmployeeSelectOption name={site.name} email={site.email} />
+                                       </SelectItem>
+                                    ))}
+                                 </SelectGroup>
+                              </SelectContent>
+                           </Select>
+                           <ErrorMessage name="siteId" component="p" className="text-red-600 text-sm mt-1" />
+                        </div>
+
+                        <div>
+                           <label className="block text-sm font-medium mb-1">
+                              {t("scheduling.guard")}
+                              <span className="text-red-600">*</span>
+                           </label>
+                           <MultiSelect
+                              options={scheduleContext ? lockedGuardOptions : guardOptions}
+                              value={getFieldProps("guardIds").value || []}
+                              onChange={(value) => {
+                                 if (scheduleContext) return;
+                                 setFieldValue("guardIds", value);
+                              }}
+                              placeholder={t("scheduling.select_guard")}
+                              className="input-class"
+                              disabled={!!scheduleContext}
+                           />
+                           <ErrorMessage name="guardIds" component="p" className="text-red-600 text-sm mt-1" />
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                           <div className="min-w-0 w-full relative z-10">
+                              <label className="block text-sm font-medium mb-1">
+                                 {t("scheduling.from_date")}
+                                 <span className="text-red-600">*</span>
+                              </label>
+                              <SingleDatePicker
+                                 date={values.fromDate}
+                                 onDateChange={(date: Date | undefined) => {
+                                    const dateString = date ? formatPickerDateAsYmd(date) ?? "" : "";
+                                    setFieldValue("fromDate", dateString);
+                                    if (values.toDate && dateString && values.toDate < dateString) {
+                                       setFieldValue("toDate", "");
+                                    }
+                                 }}
+                                 placeholder={t("date_time_picker.placeholder")}
+                                 minDate={periodMinDate}
+                                 maxDate={periodMaxDate}
+                                 today={todayInCompanyTz}
+                              />
+                              <ErrorMessage name="fromDate" component="p" className="text-red-600 text-sm mt-1" />
+                           </div>
+                           <div className="min-w-0 w-full relative z-10">
+                              <label className="block text-sm font-medium mb-1">
+                                 {t("scheduling.to_date")}
+                                 <span className="text-red-600">*</span>
+                              </label>
+                              <SingleDatePicker
+                                 date={values.toDate}
+                                 onDateChange={(date: Date | undefined) => {
+                                    const dateString = date ? formatPickerDateAsYmd(date) ?? "" : "";
+                                    setFieldValue("toDate", dateString);
+                                 }}
+                                 placeholder={t("date_time_picker.placeholder")}
+                                 minDate={toDateMin}
+                                 maxDate={periodMaxDate}
+                                 today={todayInCompanyTz}
+                              />
+                              <ErrorMessage name="toDate" component="p" className="text-red-600 text-sm mt-1" />
+                           </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 relative z-0">
+                           <div className="min-w-0 w-full">
+                              <label className="block text-sm font-medium mb-1">
+                                 {t("shifting.start_time")}
+                                 <span className="text-red-600">*</span>
+                              </label>
+                              <TimeInput
+                                 value={values.startTime}
+                                 onChange={(value) => setFieldValue("startTime", value)}
+                                 placeholder={t("shifting.select_start_time")}
+                                 t={t}
+                                 lng={lng}
+                              />
+                              <ErrorMessage name="startTime" component="p" className="text-red-600 text-sm mt-1" />
+                           </div>
+                           <div className="min-w-0 w-full">
+                              <label className="block text-sm font-medium mb-1">
+                                 {t("shifting.end_time")}
+                                 <span className="text-red-600">*</span>
+                              </label>
+                              <TimeInput
+                                 value={values.endTime}
+                                 onChange={(value) => setFieldValue("endTime", value)}
+                                 placeholder={t("shifting.select_end_time")}
+                                 t={t}
+                                 lng={lng}
+                              />
+                              <ErrorMessage name="endTime" component="p" className="text-red-600 text-sm mt-1" />
+                           </div>
+                        </div>
+                     </div>
+                     <DialogFooter>
+                        <Button type="submit" disabled={btnLoading} className="w-full">
+                           {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("common.submit")}
+                        </Button>
+                     </DialogFooter>
+                  </form>
+               </FormikProvider>
+            </div>
+         </DialogContent>
+      </Dialog>
+   );
+};
+
+export default ChangeSchedulePeriodModal;

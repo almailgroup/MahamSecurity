@@ -192,3 +192,30 @@ export async function editScheduling(payload: EditSchedulingPayload) {
         );
     }
 }
+
+export interface ChangeSchedulePeriodPayload {
+    guardIds: string[];
+    schedulingId?: string;
+    siteId?: string;
+    fromDate: string;
+    toDate: string;
+    startTime: string;
+    endTime: string;
+    instructions?: string[];
+}
+
+export async function changeSchedulePeriod(payload: ChangeSchedulePeriodPayload) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.changeSchedulePeriod, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}

@@ -26,7 +26,7 @@ type Props = {
 const dotColor = (action: number) => {
     switch (action) {
         case DeliveryActivityAction.CREATED:
-        case DeliveryActivityAction.CLOSED:
+        case DeliveryActivityAction.COMPLETED:
             return "border-green-600 bg-green-100 dark:bg-green-700/30";
         case DeliveryActivityAction.ACCEPTED:
         case DeliveryActivityAction.RECEIVED:
@@ -48,7 +48,7 @@ const actionLabel = (t: (key: string) => string, action: number) => {
         [DeliveryActivityAction.REMINDED]: t("delivery.action_reminded"),
         [DeliveryActivityAction.RECEIVED]: t("delivery.action_received"),
         [DeliveryActivityAction.APPROVED]: t("delivery.action_approved"),
-        [DeliveryActivityAction.CLOSED]: t("delivery.action_closed"),
+        [DeliveryActivityAction.COMPLETED]: t("delivery.action_closed"),
         [DeliveryActivityAction.ASSIGNED]: t("delivery.action_assigned"),
     };
     return labels[action] || t("delivery.activity");

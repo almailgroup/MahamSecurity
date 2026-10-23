@@ -117,7 +117,7 @@ const AnnouncementCreateList = ({ t, lng }: { t: (key: string) => string; lng: s
 
     const listType = isViewOnly ? "assigned" : "created";
 
-    const { data: announcementData, isFetching } = useQuery(
+    const { data: announcementData, isLoading: isListLoading } = useQuery(
         useMemo(
             () => ["announcement-create-list", searchText, currentPage, limit, listType, visibleToFilter, statusFilter],
             [searchText, currentPage, limit, listType, visibleToFilter, statusFilter]
@@ -394,7 +394,7 @@ const AnnouncementCreateList = ({ t, lng }: { t: (key: string) => string; lng: s
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 loadingComponent={<Loading />}
                 headerFilters={
                     isManagementUser ? (

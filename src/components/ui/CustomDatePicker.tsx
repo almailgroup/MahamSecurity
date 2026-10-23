@@ -33,6 +33,7 @@ type SingleDatePickerProps = {
    disabledFuture?: boolean;
    /** Override "today" date for timezone-correct highlighting */
    today?: Date;
+   className?: string;
 };
 
 export function SingleDatePicker({
@@ -44,6 +45,7 @@ export function SingleDatePicker({
    maxDate,
    disabledFuture = false,
    today,
+   className,
 }: SingleDatePickerProps) {
    const params = useParams() as { lng: string; webUser: string };
    const { lng, webUser } = params;
@@ -118,6 +120,27 @@ export function SingleDatePicker({
       }
    }, [minDate, maxDate, dateObject, effectiveToday]);
 
+   const normalizedMinDate = useMemo(() => {
+      if (!minDate || Number.isNaN(minDate.getTime())) return undefined;
+      return new Date(minDate.getFullYear(), minDate.getMonth(), minDate.getDate());
+   }, [minDate]);
+
+   const normalizedMaxDate = useMemo(() => {
+      if (!maxDate || Number.isNaN(maxDate.getTime())) return undefined;
+      return new Date(maxDate.getFullYear(), maxDate.getMonth(), maxDate.getDate());
+   }, [maxDate]);
+
+   // Disabled matcher: only allow days within [minDate, maxDate] (inclusive)
+   const isDateDisabled = useMemo(() => {
+      return (day: Date) => {
+         const d = new Date(day.getFullYear(), day.getMonth(), day.getDate());
+         if (normalizedMinDate && d < normalizedMinDate) return true;
+         if (normalizedMaxDate && d > normalizedMaxDate) return true;
+         if (disabledFuture && d > effectiveToday) return true;
+         return false;
+      };
+   }, [normalizedMinDate, normalizedMaxDate, disabledFuture, effectiveToday]);
+
    // Calculate optimal calendar position
    const calculateCalendarPosition = () => {
       if (!inputRef.current) return;
@@ -136,10 +159,16 @@ export function SingleDatePicker({
       }
    };
 
-   // Recalculate position when calendar opens
+   // Recalculate position when calendar opens; prefer allowed range month
    useEffect(() => {
       if (isCalendarVisible) {
          calculateCalendarPosition();
+
+         if (dateObject && isValid(dateObject) && !isDateDisabled(dateObject)) {
+            setCalendarMonth(dateObject);
+         } else if (normalizedMinDate) {
+            setCalendarMonth(normalizedMinDate);
+         }
 
          // Also recalculate on window resize
          const handleResize = () => calculateCalendarPosition();
@@ -147,7 +176,7 @@ export function SingleDatePicker({
 
          return () => window.removeEventListener("resize", handleResize);
       }
-   }, [isCalendarVisible]);
+   }, [isCalendarVisible, dateObject, normalizedMinDate, isDateDisabled]);
 
    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const value = e.target.value;
@@ -165,16 +194,8 @@ export function SingleDatePicker({
       if (match) {
          const parsedDate = parse(match[1], "dd/MM/yyyy", new Date());
 
-         if (isValid(parsedDate)) {
-            // Check if the parsed date is within the allowed range
-            const isWithinRange =
-               (!minDate || parsedDate >= minDate) &&
-               (!maxDate || parsedDate <= maxDate) &&
-               (!disabledFuture || parsedDate <= effectiveToday);
-
-            if (isWithinRange) {
-               onDateChange(parsedDate);
-            }
+         if (isValid(parsedDate) && !isDateDisabled(parsedDate)) {
+            onDateChange(parsedDate);
          }
       }
    };
@@ -199,9 +220,13 @@ export function SingleDatePicker({
          const newIsVisible = !isCalendarVisible;
          setIsCalendarVisible(newIsVisible);
 
-         // When opening the calendar, ensure it shows the selected date's month
-         if (newIsVisible && dateObject && isValid(dateObject)) {
-            setCalendarMonth(dateObject);
+         // When opening the calendar, show selected day or the start of allowed range
+         if (newIsVisible) {
+            if (dateObject && isValid(dateObject) && !isDateDisabled(dateObject)) {
+               setCalendarMonth(dateObject);
+            } else if (normalizedMinDate) {
+               setCalendarMonth(normalizedMinDate);
+            }
          }
       }
    };
@@ -210,27 +235,6 @@ export function SingleDatePicker({
       onDateChange(undefined);
       setInputValue("");
       setIsCalendarVisible(false);
-   };
-
-   // Create disabled date matcher
-   const getDisabledDates = () => {
-      const disabledConditions = [];
-
-      if (minDate) {
-         disabledConditions.push({ before: minDate });
-      }
-
-      if (maxDate) {
-         disabledConditions.push({ after: maxDate });
-      }
-
-      if (disabledFuture) {
-         const endOfToday = new Date(effectiveToday);
-         endOfToday.setHours(23, 59, 59, 999);
-         disabledConditions.push({ after: endOfToday });
-      }
-
-      return disabledConditions;
    };
 
    useEffect(() => {
@@ -245,6 +249,20 @@ export function SingleDatePicker({
          document.removeEventListener("mousedown", handleClickOutside);
       };
    }, []);
+
+   // Close calendar on scroll so it does not float/detach inside scrollable modals
+   useEffect(() => {
+      if (!isCalendarVisible) return;
+
+      const handleScroll = (event: Event) => {
+         const target = event.target as Node | null;
+         if (target && calendarContainerRef.current?.contains(target)) return;
+         setIsCalendarVisible(false);
+      };
+
+      window.addEventListener("scroll", handleScroll, true);
+      return () => window.removeEventListener("scroll", handleScroll, true);
+   }, [isCalendarVisible]);
 
    // Dynamic classes for calendar positioning
    const getCalendarClasses = () => {
@@ -268,8 +286,8 @@ export function SingleDatePicker({
 
    const getYearOptions = () => {
       const currentYear = new Date().getFullYear();
-      const startYear = minDate ? minDate.getFullYear() : currentYear - 100;
-      const endYear = maxDate ? maxDate.getFullYear() : currentYear + 10;
+      const startYear = normalizedMinDate ? normalizedMinDate.getFullYear() : currentYear - 100;
+      const endYear = normalizedMaxDate ? normalizedMaxDate.getFullYear() : currentYear + 10;
 
       const years = [];
       for (let year = startYear; year <= endYear; year++) {
@@ -307,8 +325,7 @@ export function SingleDatePicker({
                ref={inputRef}
                placeholder={localizeDatePlaceholder(placeholder, lng)}
                disabled={disabled}
-               className={`w-full ${isRTL ? "ps-10" : "pe-10"
-                  }`}
+               className={`w-full ${isRTL ? "ps-10" : "pe-10"}${className ? ` ${className}` : ""}`}
                onClick={(e) => {
                   if (!isEditingInput && !disabled) {
                      toggleCalendar();
@@ -347,12 +364,14 @@ export function SingleDatePicker({
                               }
                            }}
                            // Use the calculated calendar month
-                           defaultMonth={calendarMonth}
+                           month={calendarMonth}
                            onMonthChange={setCalendarMonth}
-                           fromDate={minDate}
-                           toDate={maxDate}
+                           startMonth={normalizedMinDate}
+                           endMonth={normalizedMaxDate}
+                           fromDate={normalizedMinDate}
+                           toDate={normalizedMaxDate}
                            showOutsideDays={false}
-                           disabled={getDisabledDates()}
+                           disabled={isDateDisabled}
                            locale={locale}
                            formatters={formatters}
                            styles={{

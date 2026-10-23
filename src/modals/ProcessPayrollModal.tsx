@@ -94,7 +94,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
 
    const {
       data: paySlipData,
-      isFetching,
+      isLoading,
       refetch: fetchBulkMonthlySummary,
    } = useQuery(
       ["monthlySummary", selectedYear, selectedMonth],
@@ -575,7 +575,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
                      <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
                         <div className="w-full">
                            <div className="mb-4">
-                              {isFetching ? (
+                              {isLoading ? (
                                  <Loading2 />
                               ) : (
                                  <>

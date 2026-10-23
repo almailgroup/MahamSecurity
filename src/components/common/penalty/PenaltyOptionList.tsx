@@ -80,7 +80,7 @@ const PenaltyOptionList = ({ t, lng }: Props) => {
     setViewMode(false);
   };
 
-  const { data: listData, isFetching, refetch } = useQuery(
+  const { data: listData, isLoading: isListLoading, refetch } = useQuery(
     ["penaltyOptionList", searchText, currentPage, limit, statusFilter],
     async () => {
       const response = await getPenaltyOptionsApi({
@@ -224,7 +224,7 @@ const PenaltyOptionList = ({ t, lng }: Props) => {
         }}
         showCheckbox={false}
         showPagination={true}
-        isLoading={isFetching}
+        isLoading={isListLoading}
         loadingComponent={<Loading />}
         headerFilters={
           <Select

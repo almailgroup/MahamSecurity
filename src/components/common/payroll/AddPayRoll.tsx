@@ -152,7 +152,6 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
 
     const {
         data: guardData,
-        isFetching,
         isLoading,
         refetch,
     } = useQuery(
@@ -204,7 +203,7 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
 
     return (
         <>
-            {isFetching ? (
+            {isLoading ? (
                 <Loading />
             ) : (
                 <Card className="mb-6">

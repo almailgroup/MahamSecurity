@@ -32,7 +32,7 @@ const RoleList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
 
     const {
         data: listData,
-        isFetching,
+        isLoading: isListLoading,
         refetch,
     } = useQuery(
         useMemo(
@@ -270,7 +270,7 @@ const RoleList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 loadingComponent={<Loading />}
                 headerFilters={
                     <Select

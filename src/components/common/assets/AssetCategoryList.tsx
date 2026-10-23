@@ -45,7 +45,7 @@ const AssetCategoryList = ({ t, lng }: Props) => {
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("asset_category_update"));
 
-  const { data: listData, isFetching, refetch } = useQuery(
+  const { data: listData, isLoading: isListLoading, refetch } = useQuery(
     ["assetCategoryList", searchText, currentPage, limit, statusFilter],
     async () => {
       const response = await getAssetCategoriesApi({
@@ -171,7 +171,7 @@ const AssetCategoryList = ({ t, lng }: Props) => {
         }}
         showCheckbox={false}
         showPagination={true}
-        isLoading={isFetching}
+        isLoading={isListLoading}
         loadingComponent={<Loading />}
         headerFilters={
           <Select

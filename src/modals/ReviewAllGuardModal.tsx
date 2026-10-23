@@ -48,7 +48,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
 
    const {
       data: paySlipData,
-      isFetching,
+      isLoading: isListLoading,
       refetch: fetchBulkMonthlySummary,
    } = useQuery(
       ["monthlySummary", currentPage, limit, selectedYear, selectedMonth],
@@ -409,7 +409,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
                <div className="flex-1 overflow-auto">
                   {/* Data Table */}
                   <div className="p-4 xl:p-6">
-                     {isFetching ? (
+                     {isListLoading ? (
                         <Loading2 />
                      ) : (
                         <>
@@ -449,7 +449,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
                               onPageChange={handlePageChange}
                               handleLimitChange={handleLimitChange}
                               loadingComponent={<Loading />}
-                              isLoading={isFetching}
+                              isLoading={isListLoading}
                            />
                         </>
                      )}

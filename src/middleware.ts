@@ -6,7 +6,6 @@ const userSlug = ["admin", "site", "company"];
 export function middleware(request: NextRequest) {
    const pathname = request.nextUrl.pathname;
    const cookies = request.cookies;
-   console.log({ pathname });
    if (pathname === "/firebase-messaging-sw.js") {
       return NextResponse.next({ headers: {} });
    }

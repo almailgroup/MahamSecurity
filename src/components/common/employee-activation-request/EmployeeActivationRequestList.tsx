@@ -69,7 +69,7 @@ const EmployeeActivationRequestList = ({
 
     const {
         data: listData,
-        isFetching,
+        isLoading: isListLoading,
         refetch,
     } = useQuery(
         useMemo(
@@ -380,7 +380,7 @@ const EmployeeActivationRequestList = ({
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 loadingComponent={<Loading />}
             />
 

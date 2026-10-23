@@ -62,7 +62,7 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
 
     const {
         data: listData,
-        isFetching,
+        isLoading: isListLoading,
         refetch,
     } = useQuery(
         useMemo(
@@ -305,7 +305,7 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 loadingComponent={<Loading />}
                 headerDatePicker={
                     <DatePickerRange

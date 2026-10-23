@@ -80,7 +80,7 @@ const SiteSupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string })
         { enabled: canFilterBySite, refetchOnWindowFocus: false }
     );
 
-    const { data: supervisors, isFetching, refetch } = useQuery(
+    const { data: supervisors, isLoading: isListLoading, refetch } = useQuery(
         useMemo(
             () => ["SiteSupervisorList", currentPage, limit, searchText, statusFilter, siteFilterId],
             [currentPage, limit, searchText, statusFilter, siteFilterId]
@@ -314,7 +314,7 @@ const SiteSupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string })
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 loadingComponent={<Loading />}
                 headerFilters={
                     <>

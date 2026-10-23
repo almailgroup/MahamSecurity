@@ -85,7 +85,7 @@ const TaskPenaltyList = ({
         }
     );
 
-    const { data: listData, isFetching } = useQuery(
+    const { data: listData, isLoading: isListLoading } = useQuery(
         useMemo(
             () => [
                 "incomplete-task-penalty-list",
@@ -304,7 +304,7 @@ const TaskPenaltyList = ({
                 }}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 headerDatePicker={
                     lockedDateRange ? undefined : (
                         <DatePickerRange

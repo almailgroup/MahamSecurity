@@ -51,7 +51,7 @@ const TaskTable = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
 
     const {
         data: taskData,
-        isFetching,
+        isLoading: isListLoading,
         refetch,
     } = useQuery(
         useMemo(() => ["scheduled-task", currentPage, limit], [currentPage, limit]),
@@ -130,7 +130,7 @@ const TaskTable = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 data={taskData || []}
                 showCheckbox={false}
                 showPagination={false}
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 loadingComponent={<Loading />}
             />
         </>

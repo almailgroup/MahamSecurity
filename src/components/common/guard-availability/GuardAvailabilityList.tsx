@@ -36,7 +36,7 @@ const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
 
-    const { rawRows, total, isFetching, isError } = useGuardAvailabilityQuery({
+    const { rawRows, total, isLoading: isListLoading, isError } = useGuardAvailabilityQuery({
         search: searchName,
         daysLeft: daysFilter,
         page: currentPage,
@@ -99,7 +99,7 @@ const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
             handleLimitChange={handleLimitChange}
             showCheckbox={false}
             showPagination={true}
-            isLoading={isFetching}
+            isLoading={isListLoading}
             loadingComponent={<Loading />}
             headerFilters={
                 <div className="w-full">

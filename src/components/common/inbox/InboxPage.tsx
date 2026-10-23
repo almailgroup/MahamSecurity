@@ -6,17 +6,30 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+    Dialog,
+    DialogContent,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
+import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import {
     ChatMessage,
+    ChatSystemEvent,
     InboxContact,
+    InboxGroupMeta,
     InboxThread,
     emitChat,
+    isGroupThread,
     onChat,
 } from "@/helpers/inboxSocketHelper";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { cn } from "@/lib/utils";
 import {
     MessageSquare,
+    MessageSquarePlus,
     Send,
     Search,
     Pencil,
@@ -28,6 +41,13 @@ import {
     Loader,
     FileAudio,
     ArrowLeft,
+    Users,
+    UserMinus,
+    UserPlus,
+    Check,
+    Camera,
+    ImagePlus,
+    Info,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import ChatLocationMapModal, { ChatLocationPreview } from "@/modals/ChatLocationMapModal";
@@ -47,7 +67,15 @@ const MAX_VIDEO_SIZE = 30 * 1024 * 1024;
 const MAX_AUDIO_SIZE = 15 * 1024 * 1024;
 const IMAGE_BASE = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL || "";
 
-const MSG_TYPE = { TEXT: 1, IMAGE: 2, VIDEO: 3, AUDIO: 4, MULTIPLE: 5, LOCATION: 6 } as const;
+const MSG_TYPE = {
+    TEXT: 1,
+    IMAGE: 2,
+    VIDEO: 3,
+    AUDIO: 4,
+    MULTIPLE: 5,
+    LOCATION: 6,
+    SYSTEM: 7,
+} as const;
 
 type PendingMedia = {
     localUrl: string;
@@ -57,12 +85,79 @@ type PendingMedia = {
     name: string;
 };
 
+const isValidMediaPath = (path?: string | null) => {
+    const value = String(path || "").trim();
+    if (!value) return false;
+    const lower = value.toLowerCase();
+    return lower !== "null" && lower !== "undefined";
+};
+
 const mediaUrl = (path?: string | null) => {
-    if (!path) return "";
-    if (path.startsWith("http://") || path.startsWith("https://") || path.startsWith("blob:")) {
-        return path;
+    if (!isValidMediaPath(path)) return "";
+    const value = String(path).trim();
+    if (value.startsWith("http://") || value.startsWith("https://") || value.startsWith("blob:")) {
+        return value;
     }
-    return `${IMAGE_BASE.replace(/\/$/, "")}/${path.replace(/^\//, "")}`;
+    return `${IMAGE_BASE.replace(/\/$/, "")}/${value.replace(/^\//, "")}`;
+};
+
+const getInitials = (name?: string | null) => {
+    const parts = String(name || "")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+    if (!parts.length) return "?";
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+};
+
+const ChatPeerAvatar = ({
+    name,
+    profileImage,
+    className,
+    onOpen,
+}: {
+    name?: string | null;
+    profileImage?: string | null;
+    className?: string;
+    onOpen?: (src: string) => void;
+}) => {
+    const src = mediaUrl(profileImage);
+    const initials = getInitials(name);
+    const clickable = Boolean(src && onOpen);
+    return (
+        <button
+            type="button"
+            className={cn(
+                "shrink-0 rounded-full p-0",
+                clickable ? "cursor-pointer" : "cursor-default"
+            )}
+            onClick={(e) => {
+                e.stopPropagation();
+                if (src && onOpen) onOpen(src);
+            }}
+            disabled={!clickable}
+            aria-label={name || "Profile"}
+            title={clickable ? name || undefined : undefined}
+        >
+            {/* Remount only when image src changes/clears (Radix blank state). Do not key on name — that remounts every keystroke in edit modals. */}
+            <Avatar
+                key={src || "no-image"}
+                className={cn(
+                    "h-9 w-9 shrink-0 border border-border bg-muted ring-1 ring-foreground/20",
+                    className
+                )}
+            >
+                {src ? <AvatarImage src={src} alt={name || ""} /> : null}
+                <AvatarFallback
+                    delayMs={0}
+                    className="flex h-full w-full items-center justify-center bg-foreground/15 text-[10px] font-semibold leading-none text-foreground"
+                >
+                    {initials}
+                </AvatarFallback>
+            </Avatar>
+        </button>
+    );
 };
 
 const detectKind = (file: File): PendingMedia["kind"] | null => {
@@ -117,6 +212,15 @@ const getChatRoleLabel = (
     }
 };
 
+const GROUP_CREATOR_USER_TYPES = [
+    UserType.ADMIN,
+    UserType.SUB_ADMIN,
+    UserType.COMPANY,
+    UserType.COMPANY_ROLE,
+    UserType.SITE_MANAGEMENT,
+    UserType.SITE_SUPERVISOR,
+];
+
 const CHAT_ROLE_GROUP_ORDER = [
     UserType.ADMIN,
     UserType.SUB_ADMIN,
@@ -167,6 +271,55 @@ const formatChatDisplayName = (
     t: (key: string, options?: Record<string, unknown>) => string
 ) => name || t("inbox.unknown") || "Unknown";
 
+const formatSiteManagementLabel = (
+    siteManagementName: string | null | undefined,
+    t: (key: string, options?: Record<string, unknown>) => string
+) => {
+    const name = String(siteManagementName || "").trim();
+    if (!name) return "";
+    return (
+        t("inbox.site_label", { name }) ||
+        `${t("roles.site_management") || "Site"}: ${name}`
+    );
+};
+
+const formatSystemEventText = (
+    event: ChatSystemEvent | null | undefined,
+    fallbackMsg: string | undefined,
+    myId: string,
+    t: (key: string, options?: Record<string, unknown>) => string
+) => {
+    if (!event?.kind) return fallbackMsg || "";
+    const you = t("inbox.you") || "You";
+    const actorLabel =
+        String(event.actorId) === myId ? you : event.actorName?.trim() || you;
+    const targetLabels = (event.targetNames || []).map((name, idx) => {
+        const id = event.targetIds?.[idx];
+        if (id && String(id) === myId) return you;
+        return String(name || "").trim() || you;
+    });
+    if (event.kind === "member_added") {
+        return (
+            t("inbox.system_member_added", {
+                actor: actorLabel,
+                targets: targetLabels.join(", "),
+            }) || `${actorLabel} added ${targetLabels.join(", ")}`
+        );
+    }
+    if (event.kind === "member_removed") {
+        return (
+            t("inbox.system_member_removed", {
+                actor: actorLabel,
+                target: targetLabels[0] || "",
+            }) || `${actorLabel} removed ${targetLabels[0] || ""}`
+        );
+    }
+    return (
+        t("inbox.system_member_left", { actor: actorLabel }) ||
+        `${actorLabel} left`
+    );
+};
+
 const STOP_REASON = {
     GUARD_SITE_CHANGED: "GUARD_SITE_CHANGED",
     SITE_SUPERVISOR_UNASSIGNED: "SITE_SUPERVISOR_UNASSIGNED",
@@ -184,6 +337,15 @@ const getStoppedConversationMessage = (
     const reason = stopReason || STOP_REASON.GUARD_SITE_CHANGED;
 
     if (reason === STOP_REASON.SITE_SUPERVISOR_UNASSIGNED) {
+        if (
+            myUserType === UserType.SITE_SUPERVISOR &&
+            peerUserType === UserType.SITE_SUPERVISOR
+        ) {
+            return (
+                t("inbox.stop_supervisor_shared_site") ||
+                "You no longer share an assigned site with this supervisor."
+            );
+        }
         if (myUserType === UserType.SITE_SUPERVISOR) {
             return (
                 t("inbox.stop_supervisor_unassigned_self") ||
@@ -247,7 +409,37 @@ export default function InboxPage({ t }: Props) {
     const [contacts, setContacts] = useState<InboxContact[]>([]);
     const [contactSearch, setContactSearch] = useState("");
     const [inboxSearch, setInboxSearch] = useState("");
+    const [inboxFilter, setInboxFilter] = useState<"all" | "unread" | "group">("all");
     const [showContacts, setShowContacts] = useState(false);
+    const [showCreateGroup, setShowCreateGroup] = useState(false);
+    const [showEditGroup, setShowEditGroup] = useState(false);
+    const [showGroupInfo, setShowGroupInfo] = useState(false);
+    const [groupName, setGroupName] = useState("");
+    const [groupDescription, setGroupDescription] = useState("");
+    const [editGroupName, setEditGroupName] = useState("");
+    const [editGroupDescription, setEditGroupDescription] = useState("");
+    const [editGroupImage, setEditGroupImage] = useState<string | null>(null);
+    const [editGroupImageFile, setEditGroupImageFile] = useState<File | null>(null);
+    const [editGroupImageLocal, setEditGroupImageLocal] = useState<string | null>(null);
+    const [groupEligibleContacts, setGroupEligibleContacts] = useState<InboxContact[]>([]);
+    const [groupEligibleSearch, setGroupEligibleSearch] = useState("");
+    const [selectedGroupMemberIds, setSelectedGroupMemberIds] = useState<Set<string>>(
+        () => new Set()
+    );
+    const [creatingGroup, setCreatingGroup] = useState(false);
+    const [savingGroup, setSavingGroup] = useState(false);
+    const [createGroupNameError, setCreateGroupNameError] = useState("");
+    const [createGroupMembersError, setCreateGroupMembersError] = useState("");
+    const [editGroupNameError, setEditGroupNameError] = useState("");
+    const groupImageInputRef = useRef<HTMLInputElement>(null);
+    const [activeGroup, setActiveGroup] = useState<InboxGroupMeta | null>(null);
+    const [activeIsGroupAdmin, setActiveIsGroupAdmin] = useState(false);
+    const [showMembersPanel, setShowMembersPanel] = useState(false);
+    const [showAddMembersModal, setShowAddMembersModal] = useState(false);
+    const [addingGroupMembers, setAddingGroupMembers] = useState(false);
+    const [groupMembers, setGroupMembers] = useState<InboxContact[]>([]);
+    const [groupMembersLoading, setGroupMembersLoading] = useState(false);
+    const [addMemberSelection, setAddMemberSelection] = useState<Set<string>>(() => new Set());
     const [draftPeer, setDraftPeer] = useState<InboxContact | null>(null);
     const [activeCommonId, setActiveCommonId] = useState<string | null>(null);
     const [activePeer, setActivePeer] = useState<InboxContact | null>(null);
@@ -264,6 +456,7 @@ export default function InboxPage({ t }: Props) {
     const [locationMapOpen, setLocationMapOpen] = useState(false);
     const [locationPoint, setLocationPoint] = useState<{ lat: number; lng: number } | null>(null);
     const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
+    const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const messageRefs = useRef<Record<string, HTMLDivElement | null>>({});
     const messagesScrollRef = useRef<HTMLDivElement | null>(null);
@@ -277,6 +470,7 @@ export default function InboxPage({ t }: Props) {
     const contactSearchRef = useRef("");
     const inboxSearchRef = useRef("");
     const showContactsRef = useRef(false);
+    const groupEligibleSearchRef = useRef("");
 
     activeCommonIdRef.current = activeCommonId;
     activePeerRef.current = activePeer;
@@ -284,6 +478,12 @@ export default function InboxPage({ t }: Props) {
     messagesRef.current = messages;
     contactSearchRef.current = contactSearch;
     showContactsRef.current = showContacts;
+    groupEligibleSearchRef.current = groupEligibleSearch;
+
+    const canCreateGroup = useMemo(
+        () => GROUP_CREATOR_USER_TYPES.includes(myUserType),
+        [myUserType]
+    );
 
     const scrollMessagesToBottom = useCallback((smooth = true) => {
         const run = () => {
@@ -373,6 +573,46 @@ export default function InboxPage({ t }: Props) {
         [chatClient]
     );
 
+    const loadGroupEligibleContacts = useCallback(
+        (search?: string) => {
+            const term = search?.trim() || "";
+            groupEligibleSearchRef.current = term;
+            emitChat(chatClient, "chatGroupEligibleContacts", {
+                search: term || undefined,
+                page: 1,
+                limit: 50,
+            });
+        },
+        [chatClient]
+    );
+
+    const loadGroupMembers = useCallback(
+        (commonId: string) => {
+            setGroupMembersLoading(true);
+            emitChat(chatClient, "chatGetGroupMembers", { commonId });
+        },
+        [chatClient]
+    );
+
+    const closeGroupRemovedChat = useCallback(
+        (commonId?: string) => {
+            if (!commonId || activeCommonIdRef.current !== commonId) return;
+            emitChat(chatClient, "leaveChat", { commonId });
+            setActiveCommonId(null);
+            setActivePeer(null);
+            setActiveGroup(null);
+            setActiveIsGroupAdmin(false);
+            setShowMembersPanel(false);
+            setGroupMembers([]);
+            setMessages([]);
+            setEditingId(null);
+            setReplyTo(null);
+            setDraft("");
+            clearPendingMedia();
+        },
+        [chatClient, clearPendingMedia]
+    );
+
     // Register listeners first, then fetch inbox — avoid missing chatInbox if emit races ahead of .on()
     useEffect(() => {
         if (!chatClient || !connected) return;
@@ -395,14 +635,121 @@ export default function InboxPage({ t }: Props) {
                 if (activeId) {
                     const activeRow = rows.find((r) => r.commonId === activeId);
                     if (activeRow) {
-                        setIsStopped(Boolean(activeRow.isStopped));
-                        setStopReason(activeRow.stopReason || null);
+                        const groupChat = isGroupThread(activeRow);
+                        setIsStopped(groupChat ? false : Boolean(activeRow.isStopped));
+                        setStopReason(groupChat ? null : activeRow.stopReason || null);
+                        if (groupChat) {
+                            setActiveGroup(activeRow.group || null);
+                            setActiveIsGroupAdmin(Boolean(activeRow.isGroupAdmin));
+                        }
                         if ((activeRow.unreadCount || 0) > 0) {
                             emitChat(chatClient, "chatRead", { commonId: activeId });
                         }
                     }
                 }
             }),
+            onChat(
+                chatClient,
+                "chatGroupEligibleContacts",
+                (payload: { data?: InboxContact[]; search?: string }) => {
+                    const incoming = (payload?.search ?? "").trim();
+                    if (incoming !== groupEligibleSearchRef.current.trim()) return;
+                    setGroupEligibleContacts(payload?.data || []);
+                }
+            ),
+            onChat(
+                chatClient,
+                "chatGroupMembers",
+                (payload: {
+                    group?: InboxGroupMeta;
+                    members?: InboxContact[];
+                    isGroupAdmin?: boolean;
+                }) => {
+                    setGroupMembersLoading(false);
+                    if (payload?.group) setActiveGroup(payload.group);
+                    setGroupMembers(payload?.members || []);
+                    setActiveIsGroupAdmin(Boolean(payload?.isGroupAdmin));
+                }
+            ),
+            onChat(chatClient, "chatGroupCreated", () => {
+                setCreatingGroup(false);
+                setShowCreateGroup(false);
+                setGroupName("");
+                setGroupDescription("");
+                setSelectedGroupMemberIds(new Set());
+                setGroupEligibleSearch("");
+                setGroupEligibleContacts([]);
+                setCreateGroupNameError("");
+                setCreateGroupMembersError("");
+                toast.success(t("inbox.group_created") || "Group created.");
+                loadInbox();
+            }),
+            onChat(
+                chatClient,
+                "chatGroupUpdated",
+                (payload?: {
+                    group?: InboxGroupMeta;
+                    commonId?: string;
+                    saved?: boolean;
+                }) => {
+                    if (payload?.group) {
+                        const nextGroup = {
+                            ...payload.group,
+                            image: payload.group.image || null,
+                        };
+                        setActiveGroup((prev) =>
+                            prev && payload.commonId === prev.commonId
+                                ? { ...prev, ...nextGroup }
+                                : prev
+                        );
+                        setThreads((prev) =>
+                            prev.map((row) =>
+                                row.commonId === payload.commonId
+                                    ? {
+                                          ...row,
+                                          group: row.group
+                                              ? { ...row.group, ...nextGroup }
+                                              : nextGroup,
+                                      }
+                                    : row
+                            )
+                        );
+                    }
+                    if (payload?.saved) {
+                        setSavingGroup(false);
+                        setShowEditGroup(false);
+                        setEditGroupNameError("");
+                        toast.success(t("inbox.group_updated") || "Group updated.");
+                    }
+                    loadInbox();
+                }
+            ),
+            onChat(chatClient, "chatGroupDeleted", (payload?: { commonId?: string }) => {
+                closeGroupRemovedChat(payload?.commonId);
+                loadInbox();
+            }),
+            onChat(
+                chatClient,
+                "chatGroupRemoved",
+                (payload?: { commonId?: string; left?: boolean }) => {
+                    closeGroupRemovedChat(payload?.commonId);
+                    loadInbox();
+                    if (payload?.left) {
+                        toast.success(t("inbox.group_left") || "You left the group.");
+                    }
+                }
+            ),
+            onChat(
+                chatClient,
+                "chatGroupMembersUpdated",
+                (payload?: { commonId?: string }) => {
+                    loadInbox();
+                    const activeId = activeCommonIdRef.current;
+                    if (activeId && payload?.commonId === activeId) {
+                        loadGroupMembers(activeId);
+                    }
+                }
+            ),
             onChat(chatClient, "chatContacts", (payload: { data?: InboxContact[]; search?: string }) => {
                 const incoming = (payload?.search ?? "").trim();
                 if (incoming !== contactSearchRef.current.trim()) return;
@@ -424,14 +771,20 @@ export default function InboxPage({ t }: Props) {
                     if (payload?.meta?.editWindowMinutes) {
                         setEditWindowMinutes(payload.meta.editWindowMinutes);
                     }
-                    const stopped = Boolean(payload?.conversation?.isStopped);
-                    const reason = payload?.conversation?.stopReason || null;
+                    const commonId = payload?.conversation?.commonId;
+                    const groupChat = Boolean(commonId?.startsWith("group_"));
+                    const stopped = groupChat
+                        ? false
+                        : Boolean(payload?.conversation?.isStopped);
+                    const reason = groupChat
+                        ? null
+                        : payload?.conversation?.stopReason || null;
                     setIsStopped(stopped);
                     setStopReason(reason);
-                    if (stopped && payload?.conversation?.commonId) {
+                    if (stopped && commonId) {
                         setThreads((prev) =>
                             prev.map((row) =>
-                                row.commonId === payload.conversation?.commonId
+                                row.commonId === commonId
                                     ? { ...row, isStopped: true, stopReason: reason }
                                     : row
                             )
@@ -556,13 +909,43 @@ export default function InboxPage({ t }: Props) {
                 chatClient,
                 "chatError",
                 (payload: { event?: string; error?: string; message?: string }) => {
+                    setCreatingGroup(false);
+                    setSavingGroup(false);
                     const key = payload?.error || "inbox.error";
                     const translated = t(key);
-                    toast.error(
+                    const message =
                         translated !== key
                             ? translated
-                            : payload?.message || t("inbox.error") || "Chat error"
-                    );
+                            : payload?.message || t("inbox.error") || "Chat error";
+                    if (
+                        payload?.event === "chatCreateGroup" &&
+                        (key === "chat.group_name_required" ||
+                            key === "chat.group_name_min" ||
+                            key === "chat.group_name_max" ||
+                            key === "chat.group_min_members" ||
+                            key === "inbox.group_min_members")
+                    ) {
+                        if (
+                            key === "chat.group_name_required" ||
+                            key === "chat.group_name_min" ||
+                            key === "chat.group_name_max"
+                        ) {
+                            setCreateGroupNameError(message);
+                        } else {
+                            setCreateGroupMembersError(message);
+                        }
+                        return;
+                    }
+                    if (
+                        payload?.event === "chatUpdateGroup" &&
+                        (key === "chat.group_name_required" ||
+                            key === "chat.group_name_min" ||
+                            key === "chat.group_name_max")
+                    ) {
+                        setEditGroupNameError(message);
+                        return;
+                    }
+                    toast.error(message, { toastId: `chat-error-${key}` });
                 }
             ),
         ];
@@ -572,7 +955,16 @@ export default function InboxPage({ t }: Props) {
         return () => {
             offs.forEach((off) => off());
         };
-    }, [chatClient, connected, loadInbox, loadContacts, myId, t]);
+    }, [
+        chatClient,
+        connected,
+        loadInbox,
+        loadContacts,
+        loadGroupMembers,
+        closeGroupRemovedChat,
+        myId,
+        t,
+    ]);
 
     useEffect(() => {
         return () => {
@@ -588,6 +980,10 @@ export default function InboxPage({ t }: Props) {
         }
         setActiveCommonId(null);
         setActivePeer(null);
+        setActiveGroup(null);
+        setActiveIsGroupAdmin(false);
+        setShowMembersPanel(false);
+        setGroupMembers([]);
         setIsStopped(false);
         setStopReason(null);
         setMessages([]);
@@ -602,9 +998,15 @@ export default function InboxPage({ t }: Props) {
             emitChat(chatClient, "leaveChat", { commonId: activeCommonId });
         }
         setActiveCommonId(thread.commonId);
-        setActivePeer(thread.peer || null);
-        setIsStopped(Boolean(thread.isStopped));
-        setStopReason(thread.stopReason || null);
+        const groupChat = isGroupThread(thread);
+        setActivePeer(groupChat ? null : thread.peer || null);
+        setActiveGroup(groupChat ? thread.group || null : null);
+        setActiveIsGroupAdmin(Boolean(thread.isGroupAdmin));
+        setShowMembersPanel(false);
+        setGroupMembers([]);
+        // Groups ignore peer-stop flags from 1:1 chat lifecycle.
+        setIsStopped(groupChat ? false : Boolean(thread.isStopped));
+        setStopReason(groupChat ? null : thread.stopReason || null);
         setMessages([]);
         setEditingId(null);
         setReplyTo(null);
@@ -624,6 +1026,10 @@ export default function InboxPage({ t }: Props) {
             limit: 50,
         });
         emitChat(chatClient, "chatRead", { commonId: thread.commonId });
+        // Load members so sender avatars/names resolve even if message payload lacks them.
+        if (groupChat) {
+            loadGroupMembers(thread.commonId);
+        }
     };
 
     const startWithContact = (contact: InboxContact) => {
@@ -640,6 +1046,223 @@ export default function InboxPage({ t }: Props) {
         setStopReason(null);
         clearPendingMedia();
         setDraftPeer(contact);
+        setActiveGroup(null);
+        setActiveIsGroupAdmin(false);
+        setShowMembersPanel(false);
+    };
+
+    const toggleGroupMemberSelection = (contactId: string) => {
+        setSelectedGroupMemberIds((prev) => {
+            const next = new Set(prev);
+            if (next.has(contactId)) next.delete(contactId);
+            else next.add(contactId);
+            if (next.size > 0) setCreateGroupMembersError("");
+            return next;
+        });
+    };
+
+    const toggleAddMemberSelection = (contactId: string) => {
+        setAddMemberSelection((prev) => {
+            const next = new Set(prev);
+            if (next.has(contactId)) next.delete(contactId);
+            else next.add(contactId);
+            return next;
+        });
+    };
+
+    const closeCreateGroupModal = useCallback(() => {
+        setShowCreateGroup(false);
+        setGroupName("");
+        setGroupDescription("");
+        setSelectedGroupMemberIds(new Set());
+        setGroupEligibleSearch("");
+        setGroupEligibleContacts([]);
+        setCreatingGroup(false);
+        setCreateGroupNameError("");
+        setCreateGroupMembersError("");
+    }, []);
+
+    useHeadlessDialogEscapeClose(showCreateGroup, closeCreateGroupModal);
+
+    const clearEditGroupImageLocal = useCallback(() => {
+        setEditGroupImageLocal((prev) => {
+            if (prev?.startsWith("blob:")) URL.revokeObjectURL(prev);
+            return null;
+        });
+        setEditGroupImageFile(null);
+    }, []);
+
+    const closeEditGroupModal = useCallback(() => {
+        setShowEditGroup(false);
+        setEditGroupName("");
+        setEditGroupDescription("");
+        setEditGroupImage(null);
+        clearEditGroupImageLocal();
+        setEditGroupNameError("");
+        setSavingGroup(false);
+        if (groupImageInputRef.current) groupImageInputRef.current.value = "";
+    }, [clearEditGroupImageLocal]);
+
+    useHeadlessDialogEscapeClose(showEditGroup, closeEditGroupModal);
+
+    const openEditGroupModal = () => {
+        if (!activeGroup) return;
+        setEditGroupName(activeGroup.name || "");
+        setEditGroupDescription(activeGroup.description || "");
+        setEditGroupImage(activeGroup.image || null);
+        clearEditGroupImageLocal();
+        setEditGroupNameError("");
+        setSavingGroup(false);
+        setShowEditGroup(true);
+    };
+
+    const handleEditGroupImagePick = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        event.target.value = "";
+        if (!file) return;
+        if (!file.type.startsWith("image/")) {
+            toast.error(t("inbox.invalid_media_type") || "Only image files are allowed.");
+            return;
+        }
+        if (file.size > MAX_IMAGE_SIZE) {
+            toast.error(
+                t("inbox.image_too_large") ||
+                    `Image must be under ${Math.round(MAX_IMAGE_SIZE / (1024 * 1024))}MB.`
+            );
+            return;
+        }
+        clearEditGroupImageLocal();
+        setEditGroupImageFile(file);
+        setEditGroupImageLocal(URL.createObjectURL(file));
+    };
+
+    const removeEditGroupImage = () => {
+        setEditGroupImage(null);
+        clearEditGroupImageLocal();
+    };
+
+    const submitEditGroup = async () => {
+        if (!activeCommonId) return;
+        const name = editGroupName.trim();
+        if (!name) {
+            setEditGroupNameError(t("chat.group_name_required") || "Group name is required.");
+            return;
+        }
+        if (name.length < 3) {
+            setEditGroupNameError(
+                t("chat.group_name_min") || "Group name must be at least 3 characters."
+            );
+            return;
+        }
+        if (name.length > 100) {
+            setEditGroupNameError(
+                t("chat.group_name_max") || "Group name must be at most 100 characters."
+            );
+            return;
+        }
+        setEditGroupNameError("");
+        setSavingGroup(true);
+        try {
+            let imagePath: string | null = editGroupImage;
+            if (editGroupImageFile) {
+                const uploaded = await uploadS3File(editGroupImageFile, "profile");
+                imagePath =
+                    typeof uploaded === "string"
+                        ? uploaded
+                        : uploaded?.path || uploaded?.[0]?.path || null;
+            }
+            emitChat(chatClient, "chatUpdateGroup", {
+                commonId: activeCommonId,
+                name,
+                description: editGroupDescription.trim() || null,
+                image: imagePath,
+            });
+        } catch (error: any) {
+            setSavingGroup(false);
+            toast.error(
+                error?.message || t("common.failed_to_upload") || "Failed to upload image."
+            );
+        }
+    };
+
+    const openCreateGroupModal = () => {
+        setShowContacts(false);
+        setShowCreateGroup(true);
+        setGroupName("");
+        setGroupDescription("");
+        setSelectedGroupMemberIds(new Set());
+        setGroupEligibleSearch("");
+        setCreatingGroup(false);
+        setCreateGroupNameError("");
+        setCreateGroupMembersError("");
+        loadGroupEligibleContacts("");
+    };
+
+    const submitCreateGroup = () => {
+        const name = groupName.trim();
+        let hasError = false;
+        if (!name) {
+            setCreateGroupNameError(t("chat.group_name_required") || "Group name is required.");
+            hasError = true;
+        } else if (name.length < 3) {
+            setCreateGroupNameError(
+                t("chat.group_name_min") || "Group name must be at least 3 characters."
+            );
+            hasError = true;
+        } else if (name.length > 100) {
+            setCreateGroupNameError(
+                t("chat.group_name_max") || "Group name must be at most 100 characters."
+            );
+            hasError = true;
+        } else {
+            setCreateGroupNameError("");
+        }
+        if (selectedGroupMemberIds.size < 1) {
+            setCreateGroupMembersError(
+                t("inbox.group_min_members") || "Select at least one member."
+            );
+            hasError = true;
+        } else {
+            setCreateGroupMembersError("");
+        }
+        if (hasError) return;
+
+        setCreatingGroup(true);
+        emitChat(chatClient, "chatCreateGroup", {
+            name,
+            description: groupDescription.trim() || undefined,
+            memberIds: Array.from(selectedGroupMemberIds),
+        });
+    };
+
+    const closeAddMembersModal = useCallback(() => {
+        setShowAddMembersModal(false);
+        setAddMemberSelection(new Set());
+        setGroupEligibleSearch("");
+        setAddingGroupMembers(false);
+    }, []);
+
+    useHeadlessDialogEscapeClose(showAddMembersModal, closeAddMembersModal);
+
+    const openAddMembersModal = () => {
+        setAddMemberSelection(new Set());
+        setGroupEligibleSearch("");
+        setAddingGroupMembers(false);
+        setShowAddMembersModal(true);
+        loadGroupEligibleContacts("");
+    };
+
+    const submitAddGroupMembers = () => {
+        if (!activeCommonId || addMemberSelection.size < 1) return;
+        setAddingGroupMembers(true);
+        emitChat(chatClient, "chatAddGroupMembers", {
+            commonId: activeCommonId,
+            memberIds: Array.from(addMemberSelection),
+        });
+        setAddMemberSelection(new Set());
+        setShowAddMembersModal(false);
+        setAddingGroupMembers(false);
+        if (activeCommonId) loadGroupMembers(activeCommonId);
     };
 
     const handlePickFiles = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -720,7 +1343,8 @@ export default function InboxPage({ t }: Props) {
     const sendOrEdit = () => {
         const text = draft.trim();
         const peer = activePeer || draftPeer;
-        if (!peer || isStopped || uploading) return;
+        const group = activeGroup;
+        if ((!peer && !group) || isStopped || uploading) return;
 
         if (editingId) {
             if (!text) return;
@@ -758,10 +1382,11 @@ export default function InboxPage({ t }: Props) {
                   ? msgTypeFromKind(pendingMedia[0].kind)
                   : MSG_TYPE.TEXT;
 
+        const toId = group ? group._id : peer!._id;
         forceScrollBottomRef.current = true;
         emitChat(chatClient, replyTo ? "chatReply" : "chatSend", {
-            to: peer._id,
-            commonId: activeCommonId || undefined,
+            to: toId,
+            commonId: activeCommonId || group?.commonId || undefined,
             messageData: { msg: text, msgType, media },
             ...(replyTo ? { replyMsgId: replyTo._id } : {}),
         });
@@ -778,7 +1403,8 @@ export default function InboxPage({ t }: Props) {
 
     const shareLocation = () => {
         const peer = activePeer || draftPeer;
-        if (!peer || isStopped || uploading || sharingLocation || editingId) return;
+        const group = activeGroup;
+        if ((!peer && !group) || isStopped || uploading || sharingLocation || editingId) return;
         if (!navigator.geolocation) {
             toast.error(t("inbox.location_unavailable") || "Location is not available on this device.");
             return;
@@ -807,11 +1433,12 @@ export default function InboxPage({ t }: Props) {
 
     const submitSharedLocation = () => {
         const peer = activePeer || draftPeer;
-        if (!peer || !locationPoint) return;
+        const group = activeGroup;
+        if ((!peer && !group) || !locationPoint) return;
         forceScrollBottomRef.current = true;
         emitChat(chatClient, "chatSend", {
-            to: peer._id,
-            commonId: activeCommonId || undefined,
+            to: group ? group._id : peer!._id,
+            commonId: activeCommonId || group?.commonId || undefined,
             messageData: {
                 msg: "",
                 msgType: MSG_TYPE.LOCATION,
@@ -842,14 +1469,94 @@ export default function InboxPage({ t }: Props) {
         () => groupByChatRole(contacts, (contact) => contact.userType, t),
         [contacts, t]
     );
-    const threadGroups = useMemo(
-        () => groupByChatRole(threads, (thread) => thread.peer?.userType, t),
-        [threads, t]
+    const filteredThreads = useMemo(() => {
+        if (inboxFilter === "unread") {
+            return threads.filter((thread) => (thread.unreadCount || 0) > 0);
+        }
+        if (inboxFilter === "group") {
+            return threads.filter((thread) => isGroupThread(thread));
+        }
+        return threads;
+    }, [threads, inboxFilter]);
+
+    const groupThreads = useMemo(
+        () => filteredThreads.filter((thread) => isGroupThread(thread)),
+        [filteredThreads]
     );
+    const directThreads = useMemo(
+        () =>
+            inboxFilter === "group"
+                ? []
+                : filteredThreads.filter((thread) => !isGroupThread(thread)),
+        [filteredThreads, inboxFilter]
+    );
+    const threadGroups = useMemo(
+        () => groupByChatRole(directThreads, (thread) => thread.peer?.userType, t),
+        [directThreads, t]
+    );
+    const hasFilteredConversations = filteredThreads.length > 0;
+
+    const isActiveGroupAdmin = Boolean(
+        activeGroup &&
+            (activeIsGroupAdmin || String(activeGroup.createdBy) === myId)
+    );
+
+    const currentMemberIds = useMemo(
+        () => new Set(groupMembers.map((m) => String(m._id))),
+        [groupMembers]
+    );
+
+    const addMemberCandidates = useMemo(() => {
+        return groupEligibleContacts.filter((c) => !currentMemberIds.has(String(c._id)));
+    }, [groupEligibleContacts, currentMemberIds]);
+
+    const groupEligibleContactGroups = useMemo(
+        () => groupByChatRole(groupEligibleContacts, (contact) => contact.userType, t),
+        [groupEligibleContacts, t]
+    );
+
+    const addMemberCandidateGroups = useMemo(
+        () => groupByChatRole(addMemberCandidates, (contact) => contact.userType, t),
+        [addMemberCandidates, t]
+    );
+
+    const renderThreadPreview = (thread: InboxThread) => {
+        // Group chats never use 1:1 peer-stop copy (e.g. "user deleted").
+        if (thread.isStopped && !isGroupThread(thread)) {
+            return getStoppedConversationMessage(
+                thread.stopReason,
+                myUserType,
+                thread.peer?.userType,
+                t
+            );
+        }
+        if (Number(thread.lastMessage?.messageData?.msgType) === MSG_TYPE.LOCATION) {
+            return t("inbox.location") || "Location";
+        }
+        if (Number(thread.lastMessage?.messageData?.msgType) === MSG_TYPE.SYSTEM) {
+            return formatSystemEventText(
+                thread.lastMessage?.messageData?.systemEvent,
+                thread.lastMessage?.messageData?.msg,
+                myId,
+                t
+            );
+        }
+        if (thread.lastMessage?.messageData?.msg) {
+            return thread.lastMessage.messageData.msg;
+        }
+        if (thread.lastMessage?.messageData?.media?.length) {
+            return t("inbox.media") || "Media";
+        }
+        if (isGroupThread(thread)) {
+            return thread.group?.description || "";
+        }
+        return thread.peer?.email || thread.peer?.mobile || "";
+    };
 
     // Mobile: list OR chat (not both). Desktop: side-by-side.
     const panelPeer = activePeer || draftPeer;
-    const mobileShowChat = Boolean(panelPeer);
+    const isGroupChat = Boolean(activeGroup);
+    const mobileShowChat = Boolean(panelPeer || activeGroup);
 
     return (
         <div className="flex h-[calc(100dvh-9rem)] min-h-[360px] overflow-hidden rounded-lg border border-border bg-card sm:h-[calc(100vh-10rem)] sm:min-h-[480px]">
@@ -859,32 +1566,65 @@ export default function InboxPage({ t }: Props) {
                     mobileShowChat ? "hidden md:flex" : "flex"
                 )}
             >
-                <div className="flex items-center justify-between gap-2 border-b border-border p-3">
-                    <div className="min-w-0 truncate font-medium">
-                        {showContacts
-                            ? t("inbox.new_chat") || "New chat"
-                            : t("inbox.conversations") || "Conversations"}
+                <div className="space-y-2 border-b border-border p-3">
+                    <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0 font-medium leading-tight">
+                            {showContacts
+                                ? t("inbox.new_chat") || "New chat"
+                                : t("inbox.conversations") || "Conversations"}
+                        </div>
+                        {showContacts ? (
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                className="shrink-0"
+                                onClick={() => {
+                                    setShowContacts(false);
+                                    setContactSearch("");
+                                    setDraftPeer(null);
+                                }}
+                            >
+                                {t("common.back") || "Back"}
+                            </Button>
+                        ) : null}
                     </div>
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        className="shrink-0"
-                        onClick={() => {
-                            closeActiveChat();
-                            if (showContacts) {
-                                setShowContacts(false);
-                                setContactSearch("");
-                                setDraftPeer(null);
-                                return;
-                            }
-                            setShowContacts(true);
-                            loadContacts(contactSearch);
-                        }}
-                    >
-                        {showContacts
-                            ? t("common.back") || "Back"
-                            : t("inbox.new_chat") || "New chat"}
-                    </Button>
+                    {!showContacts ? (
+                        <div
+                            className={cn(
+                                "grid gap-2",
+                                canCreateGroup ? "grid-cols-2" : "grid-cols-1"
+                            )}
+                        >
+                            {canCreateGroup ? (
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="w-full px-2"
+                                    onClick={openCreateGroupModal}
+                                >
+                                    <UserPlus className="me-1.5 h-3.5 w-3.5 shrink-0" />
+                                    <span className="truncate">
+                                        {t("inbox.group_create") || "Create group"}
+                                    </span>
+                                </Button>
+                            ) : null}
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                className="w-full px-2"
+                                onClick={() => {
+                                    closeActiveChat();
+                                    setShowContacts(true);
+                                    loadContacts(contactSearch);
+                                }}
+                            >
+                                <MessageSquarePlus className="me-1.5 h-3.5 w-3.5 shrink-0" />
+                                <span className="truncate">
+                                    {t("inbox.new_chat") || "New chat"}
+                                </span>
+                            </Button>
+                        </div>
+                    ) : null}
                 </div>
 
                 {showContacts ? (
@@ -892,7 +1632,7 @@ export default function InboxPage({ t }: Props) {
                         <div className="relative mb-2">
                             <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                             <Input
-                                className="pl-8"
+                                className={cn("pl-8", contactSearch.trim() && "pr-9")}
                                 placeholder={t("inbox.search_contacts") || "Search contacts"}
                                 value={contactSearch}
                                 onChange={(e) => {
@@ -900,6 +1640,19 @@ export default function InboxPage({ t }: Props) {
                                     loadContacts(e.target.value);
                                 }}
                             />
+                            {contactSearch.trim() ? (
+                                <button
+                                    type="button"
+                                    className="absolute right-2 top-2.5 rounded-sm text-muted-foreground hover:text-foreground"
+                                    aria-label={t("common.clear") || "Clear"}
+                                    onClick={() => {
+                                        setContactSearch("");
+                                        loadContacts("");
+                                    }}
+                                >
+                                    <X className="h-4 w-4" />
+                                </button>
+                            ) : null}
                         </div>
                         <div className="flex-1 space-y-2 overflow-y-auto">
                             {contactGroups.map((group) => (
@@ -912,16 +1665,24 @@ export default function InboxPage({ t }: Props) {
                                     key={c._id}
                                     type="button"
                                     className={cn(
-                                        "flex w-full flex-col rounded-md px-3 py-2 text-left hover:bg-foreground/10 focus-visible:bg-foreground/10",
+                                        "flex w-full items-center gap-3 rounded-md px-3 py-2 text-left hover:bg-foreground/10 focus-visible:bg-foreground/10",
                                         draftPeer?._id === c._id && "bg-foreground/10"
                                     )}
                                     onClick={() => startWithContact(c)}
                                 >
-                                    <span className="text-sm font-medium">
-                                        {formatChatDisplayName(c.name, c.userType, t)}
-                                    </span>
-                                    <span className="text-xs text-foreground/60">
-                                        {c.email || c.mobile || ""}
+                                    <ChatPeerAvatar name={c.name} profileImage={c.profileImage} />
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block truncate text-sm font-medium">
+                                            {formatChatDisplayName(c.name, c.userType, t)}
+                                        </span>
+                                        {c.siteManagementName ? (
+                                            <span className="block truncate text-xs text-foreground/60">
+                                                {formatSiteManagementLabel(c.siteManagementName, t)}
+                                            </span>
+                                        ) : null}
+                                        <span className="block truncate text-xs text-foreground/60">
+                                            {c.email || c.mobile || ""}
+                                        </span>
                                     </span>
                                 </button>
                                     ))}
@@ -939,7 +1700,7 @@ export default function InboxPage({ t }: Props) {
                         <div className="relative mb-2">
                             <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                             <Input
-                                className="pl-8"
+                                className={cn("pl-8", inboxSearch.trim() && "pr-9")}
                                 placeholder={t("inbox.search_conversations") || "Search conversations"}
                                 value={inboxSearch}
                                 onChange={(e) => {
@@ -947,8 +1708,91 @@ export default function InboxPage({ t }: Props) {
                                     loadInbox(e.target.value);
                                 }}
                             />
+                            {inboxSearch.trim() ? (
+                                <button
+                                    type="button"
+                                    className="absolute right-2 top-2.5 rounded-sm text-muted-foreground hover:text-foreground"
+                                    aria-label={t("common.clear") || "Clear"}
+                                    onClick={() => {
+                                        setInboxSearch("");
+                                        loadInbox("");
+                                    }}
+                                >
+                                    <X className="h-4 w-4" />
+                                </button>
+                            ) : null}
+                        </div>
+                        <div className="mb-2 flex gap-1.5">
+                            {(
+                                [
+                                    { key: "all" as const, label: t("inbox.filter_all") || "All" },
+                                    {
+                                        key: "unread" as const,
+                                        label: t("inbox.filter_unread") || "Unread",
+                                    },
+                                    {
+                                        key: "group" as const,
+                                        label: t("inbox.filter_groups") || "Groups",
+                                    },
+                                ] as const
+                            ).map((opt) => (
+                                <button
+                                    key={opt.key}
+                                    type="button"
+                                    className={cn(
+                                        "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
+                                        inboxFilter === opt.key
+                                            ? "border-foreground bg-foreground text-background"
+                                            : "border-border bg-transparent text-foreground/80 hover:bg-foreground/10"
+                                    )}
+                                    onClick={() => setInboxFilter(opt.key)}
+                                >
+                                    {opt.label}
+                                </button>
+                            ))}
                         </div>
                         <div className="flex-1 space-y-2 overflow-y-auto">
+                        {groupThreads.length > 0 && (
+                            <div className="space-y-1">
+                                <p className="px-3 pt-1 text-xs font-semibold text-foreground/50">
+                                    {t("inbox.groups") || "Groups"}
+                                </p>
+                                {groupThreads.map((thread) => (
+                                    <button
+                                        key={thread.commonId}
+                                        type="button"
+                                        className={cn(
+                                            "flex w-full items-center gap-3 rounded-md px-3 py-2 text-left hover:bg-foreground/10",
+                                            activeCommonId === thread.commonId && "bg-foreground/10"
+                                        )}
+                                        onClick={() => openThread(thread)}
+                                    >
+                                        <ChatPeerAvatar
+                                            name={thread.group?.name}
+                                            profileImage={thread.group?.image}
+                                        />
+                                        <span className="min-w-0 flex-1">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="truncate text-sm font-medium">
+                                                    {thread.group?.name ||
+                                                        t("inbox.unknown") ||
+                                                        "Unknown"}
+                                                </span>
+                                                {(thread.unreadCount || 0) > 0 &&
+                                                    thread.commonId !== activeCommonId && (
+                                                        <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] text-primary-foreground">
+                                                            {thread.unreadCount}
+                                                        </span>
+                                                    )}
+                                            </div>
+                                            <span className="block truncate text-xs text-foreground/60">
+                                                {renderThreadPreview(thread)}
+                                            </span>
+                                        </span>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
                         {threadGroups.map((group) => (
                             <div key={group.key} className="space-y-1">
                                 <p className="px-3 pt-1 text-xs font-semibold text-foreground/50">
@@ -959,53 +1803,56 @@ export default function InboxPage({ t }: Props) {
                                 key={thread.commonId}
                                 type="button"
                                 className={cn(
-                                    "flex w-full flex-col rounded-md px-3 py-2 text-left hover:bg-foreground/10",
+                                    "flex w-full items-center gap-3 rounded-md px-3 py-2 text-left hover:bg-foreground/10",
                                     activeCommonId === thread.commonId && "bg-foreground/10"
                                 )}
                                 onClick={() => openThread(thread)}
                             >
-                                <div className="flex items-center justify-between gap-2">
-                                    <span className="truncate text-sm font-medium">
-                                        {formatChatDisplayName(
-                                            thread.peer?.name,
-                                            thread.peer?.userType,
-                                            t
-                                        )}
-                                    </span>
-                                    {(thread.unreadCount || 0) > 0 &&
-                                        thread.commonId !== activeCommonId && (
-                                        <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] text-primary-foreground">
-                                            {thread.unreadCount}
+                                <ChatPeerAvatar
+                                    name={thread.peer?.name}
+                                    profileImage={thread.peer?.profileImage}
+                                />
+                                <span className="min-w-0 flex-1">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="truncate text-sm font-medium">
+                                            {formatChatDisplayName(
+                                                thread.peer?.name,
+                                                thread.peer?.userType,
+                                                t
+                                            )}
                                         </span>
-                                    )}
-                                </div>
-                                <span className="truncate text-xs text-foreground/60">
-                                    {thread.isStopped
-                                        ? getStoppedConversationMessage(
-                                              thread.stopReason,
-                                              myUserType,
-                                              thread.peer?.userType,
-                                              t
-                                          )
-                                        : Number(thread.lastMessage?.messageData?.msgType) ===
-                                            MSG_TYPE.LOCATION
-                                          ? t("inbox.location") || "Location"
-                                          : thread.lastMessage?.messageData?.msg ||
-                                          (thread.lastMessage?.messageData?.media?.length
-                                              ? t("inbox.media") || "Media"
-                                              : thread.peer?.email ||
-                                                thread.peer?.mobile ||
-                                                "")}
+                                        {(thread.unreadCount || 0) > 0 &&
+                                            thread.commonId !== activeCommonId && (
+                                            <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] text-primary-foreground">
+                                                {thread.unreadCount}
+                                            </span>
+                                        )}
+                                    </div>
+                                    {thread.peer?.siteManagementName ? (
+                                        <span className="block truncate text-xs text-foreground/60">
+                                            {formatSiteManagementLabel(
+                                                thread.peer.siteManagementName,
+                                                t
+                                            )}
+                                        </span>
+                                    ) : null}
+                                    <span className="block truncate text-xs text-foreground/60">
+                                        {renderThreadPreview(thread)}
+                                    </span>
                                 </span>
                             </button>
                         ))}
                             </div>
                         ))}
-                        {!threads.length && (
+                        {!hasFilteredConversations && (
                             <p className="p-3 text-sm text-foreground/60">
                                 {inboxSearch.trim()
                                     ? t("inbox.no_conversation_results") || "No conversations found"
-                                    : t("inbox.no_conversations") || "No conversations yet"}
+                                    : inboxFilter === "unread"
+                                      ? t("inbox.no_unread") || "No unread conversations"
+                                      : inboxFilter === "group"
+                                        ? t("inbox.no_groups") || "No groups yet"
+                                        : t("inbox.no_conversations") || "No conversations yet"}
                             </p>
                         )}
                         </div>
@@ -1019,14 +1866,14 @@ export default function InboxPage({ t }: Props) {
                     mobileShowChat ? "flex" : "hidden md:flex"
                 )}
             >
-                {!panelPeer ? (
+                {!panelPeer && !activeGroup ? (
                     <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 text-center text-foreground/60">
                         <MessageSquare className="h-10 w-10 opacity-40" />
                         <p>{connectionLabel || t("inbox.select_conversation") || "Select a conversation"}</p>
                     </div>
                 ) : (
                     <>
-                        <div className="flex items-start gap-2 border-b border-border px-3 py-3 sm:px-4">
+                        <div className="relative flex items-start gap-2 border-b border-border px-3 py-3 sm:px-4">
                             <Button
                                 type="button"
                                 size="icon-md"
@@ -1041,22 +1888,114 @@ export default function InboxPage({ t }: Props) {
                                     }
                                     closeActiveChat();
                                     setShowContacts(false);
+                                    setShowMembersPanel(false);
                                 }}
                                 aria-label={t("common.back") || "Back"}
                             >
                                 <ArrowLeft className="h-5 w-5 rtl:rotate-180" />
                             </Button>
+                            {isGroupChat && activeCommonId ? (
+                                <button
+                                    type="button"
+                                    className="mt-0.5 shrink-0 rounded-full"
+                                    onClick={() => {
+                                        const src = mediaUrl(activeGroup?.image);
+                                        if (src) {
+                                            setAvatarPreviewUrl(src);
+                                            return;
+                                        }
+                                        setShowGroupInfo(true);
+                                        loadGroupMembers(activeCommonId);
+                                    }}
+                                    aria-label={t("inbox.group_info") || "Group info"}
+                                >
+                                    <ChatPeerAvatar
+                                        name={activeGroup?.name}
+                                        profileImage={activeGroup?.image}
+                                        className="h-10 w-10 pointer-events-none"
+                                    />
+                                </button>
+                            ) : (
+                                <ChatPeerAvatar
+                                    name={panelPeer?.name}
+                                    profileImage={panelPeer?.profileImage}
+                                    className="mt-0.5 h-10 w-10"
+                                    onOpen={setAvatarPreviewUrl}
+                                />
+                            )}
                             <div className="min-w-0 flex-1">
-                                <div className="truncate text-sm font-medium sm:text-base">
-                                    {formatChatDisplayName(panelPeer.name, panelPeer.userType, t)}
-                                </div>
-                                {(panelPeer.email || panelPeer.mobile) && (
-                                    <p className="truncate text-xs text-foreground/60">
-                                        {panelPeer.email || panelPeer.mobile}
-                                    </p>
+                                {isGroupChat && activeCommonId ? (
+                                    <div className="min-w-0">
+                                        <button
+                                            type="button"
+                                            className="block max-w-full truncate text-start text-sm font-medium hover:underline sm:text-base"
+                                            onClick={() => {
+                                                setShowGroupInfo(true);
+                                                loadGroupMembers(activeCommonId);
+                                            }}
+                                            title={t("inbox.group_info") || "Group info"}
+                                        >
+                                            {activeGroup?.name || t("inbox.unknown") || "Unknown"}
+                                        </button>
+                                        <p className="truncate text-xs text-foreground/60">
+                                            {t("inbox.group_member_count", {
+                                                count:
+                                                    activeGroup?.memberCount ??
+                                                    groupMembers.length ??
+                                                    0,
+                                            }) ||
+                                                `${activeGroup?.memberCount ?? groupMembers.length ?? 0} members`}
+                                        </p>
+                                    </div>
+                                ) : (
+                                    <>
+                                        <div className="truncate text-sm font-medium sm:text-base">
+                                            {formatChatDisplayName(
+                                                panelPeer!.name,
+                                                panelPeer!.userType,
+                                                t
+                                            )}
+                                        </div>
+                                        {(panelPeer?.email || panelPeer?.mobile) && (
+                                            <p className="truncate text-xs text-foreground/60">
+                                                {panelPeer.email || panelPeer.mobile}
+                                            </p>
+                                        )}
+                                    </>
                                 )}
                             </div>
                             <div className="flex shrink-0 flex-wrap justify-end gap-1.5 sm:gap-2">
+                                {isGroupChat && activeCommonId && (
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        className="border-border bg-transparent px-2"
+                                        onClick={() => {
+                                            setShowGroupInfo(true);
+                                            loadGroupMembers(activeCommonId);
+                                        }}
+                                        title={t("inbox.group_info") || "Group info"}
+                                        aria-label={t("inbox.group_info") || "Group info"}
+                                    >
+                                        <Info className="h-4 w-4" />
+                                    </Button>
+                                )}
+                                {isGroupChat && activeCommonId && (
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        className="border-border bg-transparent px-2 text-foreground hover:bg-foreground/10 sm:px-3"
+                                        onClick={() => {
+                                            setShowMembersPanel(true);
+                                            loadGroupMembers(activeCommonId);
+                                        }}
+                                    >
+                                        <Users className="me-1 h-3.5 w-3.5" />
+                                        {t("inbox.group_manage") || "Members"}
+                                    </Button>
+                                )}
                                 {messages.length > 0 && (
                                 <Button
                                     type="button"
@@ -1087,7 +2026,84 @@ export default function InboxPage({ t }: Props) {
                                     {t("inbox.clear") || "Clear"}
                                 </Button>
                                 )}
-                                {activeCommonId && (
+                                {activeCommonId && isGroupChat && isActiveGroupAdmin && (
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        className="border-border bg-transparent px-2"
+                                        onClick={openEditGroupModal}
+                                        title={t("inbox.group_edit") || "Edit group"}
+                                        aria-label={t("inbox.group_edit") || "Edit group"}
+                                    >
+                                        <Pencil className="h-4 w-4" />
+                                    </Button>
+                                )}
+                                {activeCommonId && isGroupChat && isActiveGroupAdmin && (
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        className="border-border bg-transparent px-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                        onClick={async () => {
+                                            if (!activeCommonId) return;
+                                            const confirmed = await Swal.fire({
+                                                title:
+                                                    t("inbox.group_delete_confirm_title") ||
+                                                    "Delete group?",
+                                                text:
+                                                    t("inbox.group_delete_confirm_text") ||
+                                                    "This will delete the group for all members.",
+                                                icon: "warning",
+                                                showCancelButton: true,
+                                                confirmButtonText: t("common.yes") || "Yes",
+                                                cancelButtonText: t("common.cancel") || "Cancel",
+                                                confirmButtonColor: "hsl(var(--destructive))",
+                                                cancelButtonColor: "hsl(var(--muted))",
+                                            });
+                                            if (!confirmed.isConfirmed) return;
+                                            emitChat(chatClient, "chatDeleteGroup", {
+                                                commonId: activeCommonId,
+                                            });
+                                        }}
+                                        title={t("inbox.group_delete") || "Delete group"}
+                                        aria-label={t("inbox.group_delete") || "Delete group"}
+                                    >
+                                        <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                )}
+                                {activeCommonId && isGroupChat && !isActiveGroupAdmin && (
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        className="border-border bg-transparent px-2 text-destructive hover:bg-destructive/10 hover:text-destructive sm:px-3"
+                                        onClick={async () => {
+                                            if (!activeCommonId) return;
+                                            const confirmed = await Swal.fire({
+                                                title:
+                                                    t("inbox.group_leave_confirm_title") ||
+                                                    "Leave group?",
+                                                text:
+                                                    t("inbox.group_leave_confirm_text") ||
+                                                    "You will no longer receive messages from this group.",
+                                                icon: "warning",
+                                                showCancelButton: true,
+                                                confirmButtonText: t("common.yes") || "Yes",
+                                                cancelButtonText: t("common.cancel") || "Cancel",
+                                                confirmButtonColor: "hsl(var(--destructive))",
+                                                cancelButtonColor: "hsl(var(--muted))",
+                                            });
+                                            if (!confirmed.isConfirmed) return;
+                                            emitChat(chatClient, "chatLeaveGroup", {
+                                                commonId: activeCommonId,
+                                            });
+                                        }}
+                                    >
+                                        {t("inbox.group_leave") || "Leave group"}
+                                    </Button>
+                                )}
+                                {activeCommonId && !isGroupChat && (
                                 <Button
                                     type="button"
                                     size="sm"
@@ -1125,16 +2141,181 @@ export default function InboxPage({ t }: Props) {
                                 </Button>
                                 )}
                             </div>
+                            {showMembersPanel && isGroupChat && activeCommonId && (
+                                <div className="absolute inset-x-0 top-full z-20 max-h-[min(420px,55vh)] overflow-hidden border-b border-border bg-card shadow-lg">
+                                    <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
+                                        <p className="text-sm font-medium">
+                                            {t("inbox.group_members") || "Members"}
+                                        </p>
+                                        <div className="flex items-center gap-1">
+                                            {isActiveGroupAdmin && (
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={openAddMembersModal}
+                                                >
+                                                    <Plus className="me-1.5 h-3.5 w-3.5 shrink-0" />
+                                                    {t("inbox.group_add_members") || "Add members"}
+                                                </Button>
+                                            )}
+                                            <Button
+                                                type="button"
+                                                size="icon-md"
+                                                variant="ghost"
+                                                onClick={() => setShowMembersPanel(false)}
+                                                aria-label={t("common.close") || "Close"}
+                                            >
+                                                <X className="h-4 w-4" />
+                                            </Button>
+                                        </div>
+                                    </div>
+                                    <div className="max-h-64 overflow-y-auto p-1">
+                                        {groupMembersLoading ? (
+                                            <div className="flex justify-center p-4">
+                                                <Loader className="h-5 w-5 animate-spin text-muted-foreground" />
+                                            </div>
+                                        ) : (
+                                            groupMembers.map((member) => {
+                                                const isCreator =
+                                                    String(activeGroup?.createdBy) ===
+                                                    String(member._id);
+                                                return (
+                                                    <div
+                                                        key={member._id}
+                                                        className="flex items-center gap-3 rounded-md px-3 py-2"
+                                                    >
+                                                        <ChatPeerAvatar
+                                                            name={member.name}
+                                                            profileImage={member.profileImage}
+                                                            onOpen={setAvatarPreviewUrl}
+                                                        />
+                                                        <span className="min-w-0 flex-1 truncate text-sm">
+                                                            {formatChatDisplayName(
+                                                                member.name,
+                                                                member.userType,
+                                                                t
+                                                            )}
+                                                            {isCreator
+                                                                ? ` (${t("roles.admin") || "Admin"})`
+                                                                : ""}
+                                                        </span>
+                                                        {isActiveGroupAdmin &&
+                                                            !isCreator &&
+                                                            String(member._id) !== myId && (
+                                                                <Button
+                                                                    type="button"
+                                                                    size="icon-md"
+                                                                    variant="ghost"
+                                                                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                                                    onClick={async () => {
+                                                                        if (!activeCommonId)
+                                                                            return;
+                                                                        const memberName =
+                                                                            formatChatDisplayName(
+                                                                                member.name,
+                                                                                member.userType,
+                                                                                t
+                                                                            );
+                                                                        const confirmed =
+                                                                            await Swal.fire({
+                                                                                title:
+                                                                                    t(
+                                                                                        "inbox.group_remove_confirm_title"
+                                                                                    ) ||
+                                                                                    "Remove member?",
+                                                                                text:
+                                                                                    t(
+                                                                                        "inbox.group_remove_confirm_text",
+                                                                                        {
+                                                                                            name: memberName,
+                                                                                        }
+                                                                                    ) ||
+                                                                                    `Remove ${memberName} from this group?`,
+                                                                                icon: "warning",
+                                                                                showCancelButton:
+                                                                                    true,
+                                                                                confirmButtonText:
+                                                                                    t(
+                                                                                        "common.yes"
+                                                                                    ) || "Yes",
+                                                                                cancelButtonText:
+                                                                                    t(
+                                                                                        "common.cancel"
+                                                                                    ) || "Cancel",
+                                                                                confirmButtonColor:
+                                                                                    "hsl(var(--destructive))",
+                                                                                cancelButtonColor:
+                                                                                    "hsl(var(--muted))",
+                                                                            });
+                                                                        if (!confirmed.isConfirmed)
+                                                                            return;
+                                                                        emitChat(
+                                                                            chatClient,
+                                                                            "chatRemoveGroupMember",
+                                                                            {
+                                                                                commonId:
+                                                                                    activeCommonId,
+                                                                                memberId:
+                                                                                    member._id,
+                                                                            }
+                                                                        );
+                                                                    }}
+                                                                    aria-label={
+                                                                        t(
+                                                                            "inbox.group_remove_member"
+                                                                        ) || "Remove member"
+                                                                    }
+                                                                >
+                                                                    <UserMinus className="h-4 w-4" />
+                                                                </Button>
+                                                            )}
+                                                    </div>
+                                                );
+                                            })
+                                        )}
+                                    </div>
+                                </div>
+                            )}
                         </div>
                         <div
                             ref={messagesScrollRef}
-                            className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-background p-3 sm:p-4"
+                            className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden bg-background p-3 sm:p-4"
                         >
-                            <div className="mt-auto flex w-full flex-col gap-3">
+                            <div className="mt-auto flex w-full min-w-0 flex-col gap-2">
                                 {messages
                                     .filter((message) => !message.isDeleted)
                                     .map((message, index, visibleMessages) => {
                                     const mine = String(message.from) === myId;
+                                    const memberMatch = groupMembers.find(
+                                        (m) => String(m._id) === String(message.from)
+                                    );
+                                    const senderName =
+                                        message.fromName ||
+                                        memberMatch?.name ||
+                                        "";
+                                    const senderImage =
+                                        message.fromProfileImage ||
+                                        memberMatch?.profileImage ||
+                                        null;
+                                    const prevMessage = visibleMessages[index - 1];
+                                    const nextMessage = visibleMessages[index + 1];
+                                    const isFirstFromSender =
+                                        !prevMessage ||
+                                        String(prevMessage.from) !== String(message.from) ||
+                                        Number(prevMessage.messageData?.msgType) ===
+                                            MSG_TYPE.SYSTEM;
+                                    const isLastFromSender =
+                                        !nextMessage ||
+                                        String(nextMessage.from) !== String(message.from) ||
+                                        Number(nextMessage.messageData?.msgType) ===
+                                            MSG_TYPE.SYSTEM;
+                                    // Name on first of streak; avatar on last (WhatsApp-style).
+                                    const showSenderName =
+                                        isGroupChat && !mine && isFirstFromSender && Boolean(senderName);
+                                    const showSenderAvatar =
+                                        isGroupChat && !mine && isLastFromSender;
+                                    const senderLabel = senderName;
                                     const messageDay = message.createdAt
                                         ? moment(message.createdAt).tz(companyTimezone).startOf("day")
                                         : null;
@@ -1206,8 +2387,30 @@ export default function InboxPage({ t }: Props) {
                                         (message.replyMsg?._id
                                             ? String(message.replyMsg._id)
                                             : null);
+                                    const replyFromId = message.replyMsg?.from
+                                        ? String(message.replyMsg.from)
+                                        : "";
+                                    const replyFromName =
+                                        message.replyMsg?.fromName ||
+                                        (replyFromId === myId
+                                            ? t("inbox.you") || "You"
+                                            : groupMembers.find((m) => String(m._id) === replyFromId)
+                                                  ?.name ||
+                                              messages.find((m) => String(m.from) === replyFromId)
+                                                  ?.fromName ||
+                                              "");
+                                    const isSystemMsg =
+                                        Number(message.messageData?.msgType) === MSG_TYPE.SYSTEM;
+                                    const systemText = isSystemMsg
+                                        ? formatSystemEventText(
+                                              message.messageData?.systemEvent,
+                                              message.messageData?.msg,
+                                              myId,
+                                              t
+                                          )
+                                        : "";
                                     return (
-                                        <div key={message._id} className="flex w-full flex-col gap-3">
+                                        <div key={message._id} className="flex w-full min-w-0 flex-col gap-2">
                                             {showDateLabel && (
                                                 <div className="flex justify-center">
                                                     <span className="rounded-full bg-foreground/10 px-3 py-0.5 text-[11px] text-foreground/60">
@@ -1215,31 +2418,70 @@ export default function InboxPage({ t }: Props) {
                                                     </span>
                                                 </div>
                                             )}
+                                        {isSystemMsg ? (
+                                            <div
+                                                ref={(node) => {
+                                                    messageRefs.current[message._id] = node;
+                                                }}
+                                                className="flex w-full justify-center scroll-mt-4 py-0.5"
+                                            >
+                                                <span className="max-w-[90%] rounded-full bg-foreground/10 px-3 py-1 text-center text-[11px] leading-snug text-foreground/60">
+                                                    {systemText}
+                                                </span>
+                                            </div>
+                                        ) : (
                                         <div
                                             ref={(node) => {
                                                 messageRefs.current[message._id] = node;
                                             }}
                                             className={cn(
-                                                "group relative flex w-full scroll-mt-4",
-                                                mine ? "justify-end" : "justify-start"
+                                                "group relative flex w-full min-w-0 scroll-mt-4",
+                                                mine ? "justify-end" : "justify-start",
+                                                isGroupChat && !mine ? "gap-2" : ""
                                             )}
                                         >
+                                            {isGroupChat && !mine ? (
+                                                <div className="flex w-7 shrink-0 flex-col justify-end self-end">
+                                                    {showSenderAvatar ? (
+                                                        <ChatPeerAvatar
+                                                            name={senderName || "?"}
+                                                            profileImage={senderImage}
+                                                            className="h-7 w-7"
+                                                            onOpen={setAvatarPreviewUrl}
+                                                        />
+                                                    ) : (
+                                                        <span className="h-7 w-7" aria-hidden />
+                                                    )}
+                                                </div>
+                                            ) : null}
                                             <div
                                                 className={cn(
-                                                    "relative max-w-[85%] rounded-2xl px-3 py-2 text-sm shadow-sm transition-shadow duration-300 sm:max-w-[75%] sm:px-3.5",
+                                                    "relative flex min-w-0 max-w-[85%] flex-col sm:max-w-[75%]",
+                                                    mine ? "items-end" : "items-start",
+                                                    isGroupChat && !mine && "max-w-[calc(85%-2rem)] sm:max-w-[calc(75%-2rem)]"
+                                                )}
+                                            >
+                                            {showSenderName ? (
+                                                <span className="mb-0.5 max-w-full truncate px-0.5 text-[11px] font-semibold text-primary">
+                                                    {senderLabel}
+                                                </span>
+                                            ) : null}
+                                            <div
+                                                className={cn(
+                                                    "relative flex w-fit max-w-full flex-col rounded-xl px-2 py-1 shadow-sm transition-shadow duration-300 sm:px-2.5",
                                                     mine
-                                                        ? "rounded-br-md bg-primary text-white"
-                                                        : "rounded-bl-md border border-border bg-card text-card-foreground",
+                                                        ? "rounded-br-sm bg-primary text-white"
+                                                        : "rounded-bl-sm border border-border bg-card text-card-foreground",
                                                     highlightedMsgId === message._id &&
                                                         "ring-2 ring-accent ring-offset-2 ring-offset-background"
                                                 )}
                                             >
                                                 <div
                                                     className={cn(
-                                                        "absolute -top-3 z-10 flex items-center gap-0.5 rounded-md border border-border bg-card px-1 py-0.5 shadow-md",
+                                                        "absolute top-1 z-10 flex items-center gap-0.5 rounded-md border border-border bg-card/95 px-1 py-0.5 shadow-md backdrop-blur-sm",
                                                         "opacity-0 pointer-events-none transition-opacity duration-150",
                                                         "group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100",
-                                                        mine ? "end-1" : "start-1"
+                                                        mine ? "start-1" : "end-1"
                                                     )}
                                                 >
                                                     {!isStopped && (
@@ -1295,7 +2537,7 @@ export default function InboxPage({ t }: Props) {
                                                     <button
                                                         type="button"
                                                         className={cn(
-                                                            "mb-1.5 flex w-full items-center gap-2 rounded-md border-l-2 px-2 py-1 text-start text-[11px] transition-opacity hover:opacity-90",
+                                                            "mb-1 flex w-full items-center gap-1.5 rounded border-l-2 px-1.5 py-0.5 text-start text-[10px] leading-snug transition-opacity hover:opacity-90",
                                                             mine
                                                                 ? "border-white/60 bg-white/10 text-white/90"
                                                                 : "border-primary/40 bg-background text-foreground/70",
@@ -1330,8 +2572,22 @@ export default function InboxPage({ t }: Props) {
                                                                 )}
                                                             </div>
                                                         )}
-                                                        <div className="min-w-0 truncate">
-                                                            {replyPreviewText}
+                                                        <div className="min-w-0">
+                                                            {replyFromName ? (
+                                                                <div
+                                                                    className={cn(
+                                                                        "truncate font-semibold",
+                                                                        mine
+                                                                            ? "text-white"
+                                                                            : "text-primary"
+                                                                    )}
+                                                                >
+                                                                    {replyFromName}
+                                                                </div>
+                                                            ) : null}
+                                                            <div className="truncate opacity-90">
+                                                                {replyPreviewText}
+                                                            </div>
                                                         </div>
                                                     </button>
                                                 )}
@@ -1377,12 +2633,13 @@ export default function InboxPage({ t }: Props) {
                                                                 );
                                                             }
                                                             return (
-                                                                <a
+                                                                <button
                                                                     key={`${message._id}-m-${idx}`}
-                                                                    href={url}
-                                                                    target="_blank"
-                                                                    rel="noreferrer"
-                                                                    className="block overflow-hidden rounded-lg"
+                                                                    type="button"
+                                                                    className="block overflow-hidden rounded-lg text-start"
+                                                                    onClick={() =>
+                                                                        setAvatarPreviewUrl(url)
+                                                                    }
                                                                 >
                                                                     {/* eslint-disable-next-line @next/next/no-img-element */}
                                                                     <img
@@ -1390,7 +2647,7 @@ export default function InboxPage({ t }: Props) {
                                                                         alt={name || "image"}
                                                                         className="max-h-56 w-full object-cover"
                                                                     />
-                                                                </a>
+                                                                </button>
                                                             );
                                                         })}
                                                     </div>
@@ -1403,28 +2660,45 @@ export default function InboxPage({ t }: Props) {
                                                         lng={Number(message.messageData.longitude)}
                                                     />
                                                 )}
-                                                {!!message.messageData?.msg && (
-                                                    <div className="whitespace-pre-wrap break-words">
-                                                        {message.messageData.msg}
-                                                    </div>
-                                                )}
-                                                {(messageTime || message.editAt) && (
-                                                    <div
-                                                        className={cn(
-                                                            "mt-1 flex items-center gap-1.5 text-[10px]",
-                                                            mine
-                                                                ? "justify-end text-white/70"
-                                                                : "justify-start text-foreground/50"
+                                                {(!!message.messageData?.msg ||
+                                                    !!messageTime ||
+                                                    !!message.editAt) && (
+                                                    <div className="text-[13px] leading-[1.35]">
+                                                        {!!message.messageData?.msg && (
+                                                            <span className="whitespace-pre-wrap break-words">
+                                                                {message.messageData.msg}
+                                                            </span>
                                                         )}
-                                                    >
-                                                        {message.editAt && (
-                                                            <span>{t("inbox.edited") || "Edited"}</span>
+                                                        {(messageTime || message.editAt) && (
+                                                            <span
+                                                                className={cn(
+                                                                    "float-end ms-2 inline-flex items-center gap-1",
+                                                                    "pt-1 font-normal",
+                                                                    mine
+                                                                        ? "text-white/55"
+                                                                        : "text-muted-foreground"
+                                                                )}
+                                                                style={{ fontSize: 10, lineHeight: 1 }}
+                                                            >
+                                                                {message.editAt && (
+                                                                    <span>
+                                                                        {t("inbox.edited") || "Edited"}
+                                                                    </span>
+                                                                )}
+                                                                {messageTime && (
+                                                                    <span className="whitespace-nowrap tabular-nums">
+                                                                        {messageTime}
+                                                                    </span>
+                                                                )}
+                                                            </span>
                                                         )}
-                                                        {messageTime && <span>{messageTime}</span>}
+                                                        <span className="clear-both block" aria-hidden />
                                                     </div>
                                                 )}
                                             </div>
+                                            </div>
                                         </div>
+                                        )}
                                         </div>
                                     );
                                 })}
@@ -1489,8 +2763,15 @@ export default function InboxPage({ t }: Props) {
                                             return null;
                                         })()}
                                         <div className="min-w-0">
-                                            <div className="font-medium text-foreground/80">
-                                                {t("inbox.reply") || "Reply"}
+                                            <div className="font-medium text-primary">
+                                                {String(replyTo.from) === myId
+                                                    ? t("inbox.you") || "You"
+                                                    : replyTo.fromName ||
+                                                      groupMembers.find(
+                                                          (m) => String(m._id) === String(replyTo.from)
+                                                      )?.name ||
+                                                      t("inbox.reply") ||
+                                                      "Reply"}
                                             </div>
                                             <div className="truncate text-foreground/60">
                                                 {Number(replyTo.messageData?.msgType) === MSG_TYPE.LOCATION
@@ -1610,7 +2891,7 @@ export default function InboxPage({ t }: Props) {
                                     maxLength={CHAT_MESSAGE_MAX_LENGTH}
                                     onChange={(e) => setDraft(e.target.value)}
                                     placeholder={t("inbox.type_message") || "Type a message"}
-                                    className="min-h-10 max-h-32 flex-1 resize-none overflow-y-auto rounded-xl border-border bg-foreground/5 px-3 py-2.5 text-sm leading-5 placeholder:text-foreground/40 focus-visible:ring-1 focus-visible:ring-ring"
+                                    className="min-h-10 max-h-32 flex-1 resize-none overflow-y-auto rounded-xl border-border bg-foreground/5 px-3 py-2.5 text-sm leading-5 placeholder:text-foreground/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-input"
                                     onKeyDown={(e) => {
                                         if (e.key === "Enter" && !e.shiftKey) {
                                             e.preventDefault();
@@ -1639,6 +2920,499 @@ export default function InboxPage({ t }: Props) {
                     </>
                 )}
             </section>
+            <Dialog
+                open={showCreateGroup}
+                onOpenChange={(open) => {
+                    if (!open) closeCreateGroupModal();
+                }}
+            >
+                <DialogContent className="flex max-h-[85dvh] max-w-md flex-col overflow-hidden">
+                    <DialogHeader>
+                        <DialogTitle>{t("inbox.group_create") || "Create group"}</DialogTitle>
+                    </DialogHeader>
+                    <div className="flex min-h-0 flex-1 flex-col gap-3 px-6 py-4 text-sm">
+                        <div>
+                            <Input
+                                placeholder={t("inbox.group_name") || "Group name"}
+                                value={groupName}
+                                onChange={(e) => {
+                                    setGroupName(e.target.value);
+                                    const next = e.target.value.trim();
+                                    if (next.length >= 3 && next.length <= 100) {
+                                        setCreateGroupNameError("");
+                                    }
+                                }}
+                                maxLength={100}
+                                className="text-sm"
+                            />
+                            {createGroupNameError ? (
+                                <p className="mt-1.5 text-sm text-destructive">
+                                    {createGroupNameError}
+                                </p>
+                            ) : null}
+                        </div>
+                        <Textarea
+                            placeholder={
+                                t("inbox.group_description") || "Description (optional)"
+                            }
+                            value={groupDescription}
+                            onChange={(e) => setGroupDescription(e.target.value)}
+                            rows={2}
+                            className="min-h-16 resize-none text-sm"
+                        />
+                        <div>
+                            <p className="text-sm font-medium text-foreground/80">
+                                {t("inbox.group_select_members") || "Select members"}
+                                {selectedGroupMemberIds.size > 0
+                                    ? ` (${selectedGroupMemberIds.size})`
+                                    : ""}
+                            </p>
+                            {createGroupMembersError ? (
+                                <p className="mt-1.5 text-sm text-destructive">
+                                    {createGroupMembersError}
+                                </p>
+                            ) : null}
+                        </div>
+                        <div className="relative">
+                            <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input
+                                className="pl-8 text-sm"
+                                placeholder={t("inbox.search_contacts") || "Search contacts"}
+                                value={groupEligibleSearch}
+                                onChange={(e) => {
+                                    setGroupEligibleSearch(e.target.value);
+                                    loadGroupEligibleContacts(e.target.value);
+                                }}
+                            />
+                        </div>
+                        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto rounded-md border border-border p-1">
+                            {groupEligibleContactGroups.map((roleGroup) => (
+                                <div key={roleGroup.key} className="space-y-1">
+                                    <p className="px-3 pt-1 text-xs font-semibold text-foreground/50">
+                                        {roleGroup.label}
+                                    </p>
+                                    {roleGroup.items.map((c) => {
+                                        const selected = selectedGroupMemberIds.has(c._id);
+                                        return (
+                                            <button
+                                                key={c._id}
+                                                type="button"
+                                                className={cn(
+                                                    "flex w-full items-center gap-3 rounded-md px-3 py-2 text-left hover:bg-foreground/10",
+                                                    selected && "bg-foreground/10"
+                                                )}
+                                                onClick={() => toggleGroupMemberSelection(c._id)}
+                                            >
+                                                <ChatPeerAvatar
+                                                    name={c.name}
+                                                    profileImage={c.profileImage}
+                                                />
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="block truncate text-sm font-medium">
+                                                        {formatChatDisplayName(
+                                                            c.name,
+                                                            c.userType,
+                                                            t
+                                                        )}
+                                                    </span>
+                                                    {c.siteManagementName ? (
+                                                        <span className="block truncate text-xs text-foreground/60">
+                                                            {formatSiteManagementLabel(
+                                                                c.siteManagementName,
+                                                                t
+                                                            )}
+                                                        </span>
+                                                    ) : null}
+                                                    <span className="block truncate text-xs text-foreground/60">
+                                                        {c.email || c.mobile || ""}
+                                                    </span>
+                                                </span>
+                                                {selected ? (
+                                                    <Check className="h-4 w-4 shrink-0 text-primary" />
+                                                ) : null}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            ))}
+                            {!groupEligibleContacts.length && (
+                                <p className="p-3 text-sm text-foreground/60">
+                                    {t("inbox.no_contacts") || "No contacts"}
+                                </p>
+                            )}
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={closeCreateGroupModal}
+                            disabled={creatingGroup}
+                        >
+                            {t("common.cancel") || "Cancel"}
+                        </Button>
+                        <Button
+                            type="button"
+                            disabled={creatingGroup}
+                            onClick={submitCreateGroup}
+                        >
+                            {creatingGroup ? (
+                                <Loader className="h-4 w-4 animate-spin" />
+                            ) : (
+                                t("inbox.group_create") || "Create group"
+                            )}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+            <Dialog
+                open={showGroupInfo}
+                onOpenChange={(open) => {
+                    if (!open) setShowGroupInfo(false);
+                }}
+            >
+                <DialogContent className="max-w-md overflow-hidden">
+                    <DialogHeader>
+                        <DialogTitle>{t("inbox.group_info") || "Group info"}</DialogTitle>
+                    </DialogHeader>
+                    <div className="flex flex-col gap-4 px-6 py-4">
+                        <div className="flex items-center gap-3">
+                            <ChatPeerAvatar
+                                name={activeGroup?.name || "G"}
+                                profileImage={activeGroup?.image}
+                                className="h-14 w-14"
+                                onOpen={setAvatarPreviewUrl}
+                            />
+                            <div className="min-w-0 flex-1">
+                                <p className="truncate text-base font-semibold">
+                                    {activeGroup?.name || t("inbox.unknown") || "Unknown"}
+                                </p>
+                                <p className="text-xs text-foreground/60">
+                                    {t("inbox.group_member_count", {
+                                        count:
+                                            activeGroup?.memberCount ??
+                                            groupMembers.length ??
+                                            0,
+                                    }) ||
+                                        `${activeGroup?.memberCount ?? groupMembers.length ?? 0} members`}
+                                </p>
+                            </div>
+                        </div>
+                        <div>
+                            <p className="mb-1 text-xs font-medium text-foreground/50">
+                                {t("inbox.group_description_label") || "Description"}
+                            </p>
+                            {activeGroup?.description?.trim() ? (
+                                <p className="whitespace-pre-wrap break-words text-sm text-foreground/80">
+                                    {activeGroup.description}
+                                </p>
+                            ) : (
+                                <p className="text-sm text-foreground/45">
+                                    {t("inbox.group_no_description") || "No description"}
+                                </p>
+                            )}
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setShowGroupInfo(false)}
+                        >
+                            {t("common.close") || "Close"}
+                        </Button>
+                        {isActiveGroupAdmin ? (
+                            <Button
+                                type="button"
+                                onClick={() => {
+                                    setShowGroupInfo(false);
+                                    openEditGroupModal();
+                                }}
+                            >
+                                <Pencil className="me-1.5 h-3.5 w-3.5" />
+                                {t("inbox.group_edit") || "Edit group"}
+                            </Button>
+                        ) : null}
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+            <Dialog
+                open={showEditGroup}
+                onOpenChange={(open) => {
+                    if (!open) closeEditGroupModal();
+                }}
+            >
+                <DialogContent className="max-w-md overflow-hidden">
+                    <DialogHeader>
+                        <DialogTitle>{t("inbox.group_edit") || "Edit group"}</DialogTitle>
+                    </DialogHeader>
+                    <div className="flex flex-col gap-3 px-6 py-4 text-sm">
+                        <div className="flex items-center gap-3">
+                            <div className="relative">
+                                <ChatPeerAvatar
+                                    name={activeGroup?.name || editGroupName || "G"}
+                                    profileImage={editGroupImageLocal || editGroupImage}
+                                    className="h-14 w-14"
+                                    onOpen={
+                                        editGroupImageLocal || mediaUrl(editGroupImage)
+                                            ? setAvatarPreviewUrl
+                                            : undefined
+                                    }
+                                />
+                                <button
+                                    type="button"
+                                    className="absolute -bottom-1 -end-1 inline-flex h-7 w-7 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-sm hover:bg-foreground/10"
+                                    onClick={() => groupImageInputRef.current?.click()}
+                                    disabled={savingGroup}
+                                    title={t("inbox.group_change_image") || "Change image"}
+                                    aria-label={t("inbox.group_change_image") || "Change image"}
+                                >
+                                    <Camera className="h-3.5 w-3.5" />
+                                </button>
+                            </div>
+                            <div className="min-w-0 flex-1 space-y-1.5">
+                                <p className="text-xs text-foreground/60">
+                                    {t("inbox.group_image_hint") ||
+                                        "Optional group photo (JPG, PNG)."}
+                                </p>
+                                <div className="flex flex-wrap gap-2">
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-8 px-2"
+                                        disabled={savingGroup}
+                                        onClick={() => groupImageInputRef.current?.click()}
+                                    >
+                                        <ImagePlus className="me-1.5 h-3.5 w-3.5" />
+                                        {t("inbox.group_change_image") || "Change image"}
+                                    </Button>
+                                    {(editGroupImage || editGroupImageLocal) && (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            className="h-8 px-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                            disabled={savingGroup}
+                                            onClick={removeEditGroupImage}
+                                        >
+                                            {t("inbox.group_remove_image") || "Remove"}
+                                        </Button>
+                                    )}
+                                </div>
+                            </div>
+                            <input
+                                ref={groupImageInputRef}
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={handleEditGroupImagePick}
+                            />
+                        </div>
+                        <div>
+                            <Input
+                                placeholder={t("inbox.group_name") || "Group name"}
+                                value={editGroupName}
+                                onChange={(e) => {
+                                    setEditGroupName(e.target.value);
+                                    const next = e.target.value.trim();
+                                    if (next.length >= 3 && next.length <= 100) {
+                                        setEditGroupNameError("");
+                                    }
+                                }}
+                                maxLength={100}
+                                className="text-sm"
+                            />
+                            {editGroupNameError ? (
+                                <p className="mt-1.5 text-sm text-destructive">{editGroupNameError}</p>
+                            ) : null}
+                        </div>
+                        <Textarea
+                            placeholder={
+                                t("inbox.group_description") || "Description (optional)"
+                            }
+                            value={editGroupDescription}
+                            onChange={(e) => setEditGroupDescription(e.target.value)}
+                            rows={3}
+                            className="min-h-20 resize-none text-sm"
+                        />
+                    </div>
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={closeEditGroupModal}
+                            disabled={savingGroup}
+                        >
+                            {t("common.cancel") || "Cancel"}
+                        </Button>
+                        <Button type="button" disabled={savingGroup} onClick={submitEditGroup}>
+                            {savingGroup ? (
+                                <Loader className="h-4 w-4 animate-spin" />
+                            ) : (
+                                t("common.save") || "Save"
+                            )}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+            <Dialog
+                open={showAddMembersModal}
+                onOpenChange={(open) => {
+                    if (!open) closeAddMembersModal();
+                }}
+            >
+                <DialogContent className="flex max-h-[85dvh] max-w-md flex-col overflow-hidden">
+                    <DialogHeader>
+                        <DialogTitle>
+                            {t("inbox.group_add_members") || "Add members"}
+                        </DialogTitle>
+                    </DialogHeader>
+                    <div className="flex min-h-0 flex-1 flex-col gap-3 px-6 py-4 text-sm">
+                        <div className="relative">
+                            <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input
+                                className={cn(
+                                    "pl-8 text-sm",
+                                    groupEligibleSearch.trim() && "pr-9"
+                                )}
+                                placeholder={t("inbox.search_contacts") || "Search contacts"}
+                                value={groupEligibleSearch}
+                                onChange={(e) => {
+                                    setGroupEligibleSearch(e.target.value);
+                                    loadGroupEligibleContacts(e.target.value);
+                                }}
+                            />
+                            {groupEligibleSearch.trim() ? (
+                                <button
+                                    type="button"
+                                    className="absolute right-2 top-2.5 rounded-sm text-muted-foreground hover:text-foreground"
+                                    aria-label={t("common.clear") || "Clear"}
+                                    onClick={() => {
+                                        setGroupEligibleSearch("");
+                                        loadGroupEligibleContacts("");
+                                    }}
+                                >
+                                    <X className="h-4 w-4" />
+                                </button>
+                            ) : null}
+                        </div>
+                        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto rounded-md border border-border p-1">
+                            {addMemberCandidateGroups.map((roleGroup) => (
+                                <div key={roleGroup.key} className="space-y-1">
+                                    <p className="px-3 pt-1 text-xs font-semibold text-foreground/50">
+                                        {roleGroup.label}
+                                    </p>
+                                    {roleGroup.items.map((c) => {
+                                        const selected = addMemberSelection.has(c._id);
+                                        return (
+                                            <button
+                                                key={c._id}
+                                                type="button"
+                                                className={cn(
+                                                    "flex w-full items-center gap-3 rounded-md px-3 py-2 text-left hover:bg-foreground/10",
+                                                    selected && "bg-foreground/10"
+                                                )}
+                                                onClick={() => toggleAddMemberSelection(c._id)}
+                                            >
+                                                <ChatPeerAvatar
+                                                    name={c.name}
+                                                    profileImage={c.profileImage}
+                                                />
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="block truncate text-sm font-medium">
+                                                        {formatChatDisplayName(
+                                                            c.name,
+                                                            c.userType,
+                                                            t
+                                                        )}
+                                                    </span>
+                                                    {c.siteManagementName ? (
+                                                        <span className="block truncate text-xs text-foreground/60">
+                                                            {formatSiteManagementLabel(
+                                                                c.siteManagementName,
+                                                                t
+                                                            )}
+                                                        </span>
+                                                    ) : null}
+                                                    <span className="block truncate text-xs text-foreground/60">
+                                                        {c.email || c.mobile || ""}
+                                                    </span>
+                                                </span>
+                                                {selected ? (
+                                                    <Check className="h-4 w-4 shrink-0 text-primary" />
+                                                ) : null}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            ))}
+                            {!addMemberCandidates.length && (
+                                <p className="p-3 text-sm text-foreground/60">
+                                    {t("inbox.no_contacts") || "No contacts"}
+                                </p>
+                            )}
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={closeAddMembersModal}
+                            disabled={addingGroupMembers}
+                        >
+                            {t("common.cancel") || "Cancel"}
+                        </Button>
+                        <Button
+                            type="button"
+                            disabled={addingGroupMembers || addMemberSelection.size < 1}
+                            onClick={submitAddGroupMembers}
+                        >
+                            {addingGroupMembers ? (
+                                <Loader className="h-4 w-4 animate-spin" />
+                            ) : (
+                                <>
+                                    <Plus className="me-1.5 h-4 w-4" />
+                                    {t("inbox.group_add_members") || "Add members"}
+                                </>
+                            )}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+            <Dialog
+                open={Boolean(avatarPreviewUrl)}
+                onOpenChange={(open) => {
+                    if (!open) setAvatarPreviewUrl(null);
+                }}
+            >
+                <DialogContent className="fixed left-1/2 top-1/2 w-[min(92vw,28rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-hidden p-0">
+                    <DialogTitle className="sr-only">
+                        {t("inbox.photo") || "Photo"}
+                    </DialogTitle>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="absolute end-2 top-2 z-50 h-8 w-8 rounded-full border-0 bg-black/55 p-0 text-white shadow-md hover:bg-black/75 hover:text-white"
+                        onClick={() => setAvatarPreviewUrl(null)}
+                        aria-label={t("common.close") || "Close"}
+                        title={t("common.close") || "Close"}
+                    >
+                        <X className="h-4 w-4" />
+                    </Button>
+                    {avatarPreviewUrl ? (
+                        <div className="flex h-[min(70vh,28rem)] w-full items-center justify-center overflow-hidden bg-foreground/5">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                                src={avatarPreviewUrl}
+                                alt=""
+                                className="h-full w-full object-contain"
+                            />
+                        </div>
+                    ) : null}
+                </DialogContent>
+            </Dialog>
             <ChatLocationMapModal
                 open={locationMapOpen}
                 loading={sharingLocation}

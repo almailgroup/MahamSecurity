@@ -154,7 +154,7 @@ const PolicyAssignList = ({ t, lng }: { t: (key: string) => string; lng: string 
     const { adminData } = useStore();
     const companyTimezone = adminData?.attendanceTimezone || "";
 
-    const { data: policyData, isFetching } = useQuery(
+    const { data: policyData, isLoading: isListLoading } = useQuery(
         useMemo(
             () => ["policy-assign-list", committedSearch, currentPage, limit],
             [committedSearch, currentPage, limit]
@@ -202,7 +202,7 @@ const PolicyAssignList = ({ t, lng }: { t: (key: string) => string; lng: string 
                     t={t}
                     companyTimezone={companyTimezone}
                     onView={handleViewData}
-                    isLoading={isFetching}
+                    isLoading={isListLoading}
                     lng={lng}
                 />
                 {total > limit && (

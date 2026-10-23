@@ -68,6 +68,7 @@ export const useGuardAvailabilityQuery = (options: UseGuardAvailabilityQueryOpti
     return {
         rawRows: query.data?.rows ?? [],
         total: query.data?.total ?? 0,
+        isLoading: query.isLoading,
         isFetching: query.isFetching,
         isError: query.isError,
     };

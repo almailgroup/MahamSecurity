@@ -8,7 +8,7 @@ export enum DeliveryStatus {
     EXPECTED = 2,
     RECEIVED = 3,
     APPROVED = 4,
-    CLOSED = 5,
+    COMPLETED = 5,
 }
 
 export enum DeliveryActivityAction {
@@ -17,7 +17,7 @@ export enum DeliveryActivityAction {
     REMINDED = 3,
     RECEIVED = 4,
     APPROVED = 5,
-    CLOSED = 6,
+    COMPLETED = 6,
     ASSIGNED = 7,
 }
 

@@ -301,7 +301,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null }: 
     const penaltyListSource: "standard" | "selfie" =
         activeTab === "selfie" ? "selfie" : "standard";
 
-    const { data: listData, isFetching, refetch } = useQuery(
+    const { data: listData, isLoading: isListLoading, refetch } = useQuery(
         useMemo(
             () => [
                 "penaltiesList",
@@ -867,7 +867,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null }: 
                         handleLimitChange={(l) => { setLimit(l); setCurrentPage(1); }}
                         showCheckbox={false}
                         showPagination={true}
-                        isLoading={isFetching}
+                        isLoading={isListLoading}
                         headerActions={
                             <div className="flex flex-wrap items-center gap-2">
                                 {(listData?.meta?.total ?? 0) > 0 && (

@@ -25,7 +25,7 @@ export interface MissedSelfieListParams {
   search?: string;
   fromDate?: string;
   toDate?: string;
-  listType?: "sent" | "review" | "missed" | "resolved" | "all";
+  listType?: "sent" | "responded" | "review" | "missed" | "resolved" | "all";
 }
 
 export async function getCheckedInGuardsForSelfieReminderApi() {

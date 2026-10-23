@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { MultiSelect } from "@/components/ui/multi-select";
+import { ModalMultiSelect } from "@/components/ui/modal-multi-select";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { assignAssetsValidationSchema } from "@/validation/validations";
@@ -222,47 +222,49 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && close()}>
-      <DialogContent className="max-w-lg overflow-hidden">
+      <DialogContent className="max-w-lg overflow-visible">
         <DialogHeader>
           <DialogTitle>{dialogTitle}</DialogTitle>
         </DialogHeader>
-        <div className="dialog-body">
+        <div className="dialog-body overflow-visible">
           <FormikProvider value={formik}>
             <div className="px-6 pt-5 pb-4 space-y-4">
               {!isSiteActor && (
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-1.5">
-                    {t("asset.site")} <span className="text-red-500">*</span>
-                  </label>
-                  <Select
-                    value={formik.values.toSiteId || undefined}
-                    onValueChange={(value) => {
-                      formik.setFieldValue("toSiteId", value);
-                      formik.setFieldValue("toUserId", "");
-                      formik.setFieldValue("assetIds", []);
-                      setAssignTarget("site");
-                    }}
-                  >
-                    <SelectTrigger className="w-full h-10">
-                      <SelectValue
-                        placeholder={loadingSites ? t("common.loading") : t("asset.select_site_placeholder")}
-                      />
-                    </SelectTrigger>
-                    <SelectContent showSearch searchPlaceholder={t("common.search")}>
-                      <SelectGroup>
-                        {sites.map((site) => (
-                          <SelectItem key={site._id} value={site._id}>
-                            {site.name}
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
-                  {formik.touched.toSiteId && formik.errors.toSiteId && (
-                    <span className="pt-1 text-red-600 text-sm block">{formik.errors.toSiteId as string}</span>
-                  )}
-                  {formik.values.toSiteId && (
-                    <div className="pt-3">
+                <>
+                  <div>
+                    <label className="block text-sm font-medium text-foreground mb-1.5">
+                      {t("asset.site")} <span className="text-red-500">*</span>
+                    </label>
+                    <Select
+                      value={formik.values.toSiteId || undefined}
+                      onValueChange={(value) => {
+                        formik.setFieldValue("toSiteId", value);
+                        formik.setFieldValue("toUserId", "");
+                        formik.setFieldValue("assetIds", []);
+                        setAssignTarget("site");
+                      }}
+                    >
+                      <SelectTrigger className="w-full h-10">
+                        <SelectValue
+                          placeholder={loadingSites ? t("common.loading") : t("asset.select_site_placeholder")}
+                        />
+                      </SelectTrigger>
+                      <SelectContent showSearch searchPlaceholder={t("common.search")}>
+                        <SelectGroup>
+                          {sites.map((site) => (
+                            <SelectItem key={site._id} value={site._id}>
+                              {site.name}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                    {formik.touched.toSiteId && formik.errors.toSiteId && (
+                      <span className="pt-1 text-red-600 text-sm block">{formik.errors.toSiteId as string}</span>
+                    )}
+                  </div>
+                  {formik.values.toSiteId ? (
+                    <div>
                       <label className="block text-sm font-medium text-foreground mb-1.5">
                         {t("asset.assignment_level")}
                       </label>
@@ -286,17 +288,19 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
                         </SelectContent>
                       </Select>
                     </div>
-                  )}
-                </div>
+                  ) : null}
+                </>
               )}
               <div>
                 <label className="block text-sm font-medium text-foreground mb-1.5">
                   {t("asset.select_assets")} <span className="text-red-500">*</span>
                 </label>
                 {loadingAssets ? (
-                  <div className="py-3 text-sm text-muted-foreground">{t("common.loading")}</div>
+                  <div className="flex h-10 items-center rounded-md border border-border px-3 text-sm text-muted-foreground">
+                    {t("common.loading")}
+                  </div>
                 ) : (
-                  <MultiSelect
+                  <ModalMultiSelect
                     options={assets.map((asset: any) => ({
                       _id: asset._id,
                       title: `${asset.serialNumber || ""} ${asset.name || ""}`.trim(),
@@ -304,8 +308,14 @@ const AssignAssetsModal: FC<Props> = ({ open, close, t, defaultAsset, onSuccess,
                     value={formik.values.assetIds}
                     onChange={(value) => formik.setFieldValue("assetIds", value)}
                     placeholder={t("asset.select_assets_placeholder")}
+                    disabled={!isSiteActor && !formik.values.toSiteId}
                   />
                 )}
+                {!loadingAssets && (isSiteActor || !!formik.values.toSiteId) && assets.length === 0 ? (
+                  <p className="pt-1 text-sm text-muted-foreground">
+                    {t("asset.no_assets_to_assign") || "No assets available to assign."}
+                  </p>
+                ) : null}
                 {formik.touched.assetIds && formik.errors.assetIds && (
                   <span className="pt-1 text-red-600 text-sm block">{formik.errors.assetIds as string}</span>
                 )}

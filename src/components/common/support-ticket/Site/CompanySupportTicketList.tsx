@@ -77,7 +77,7 @@ const AdminSupportTicket = ({
 
     const {
         data: listData,
-        isFetching,
+        isLoading: isListLoading,
         refetch,
     } = useQuery(
         useMemo(
@@ -299,7 +299,7 @@ const AdminSupportTicket = ({
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 loadingComponent={<Loading />}
                 headerDatePicker={
                     <DatePickerRange

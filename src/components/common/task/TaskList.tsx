@@ -180,8 +180,8 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
 
     const {
         data: taskData,
-        isFetching,
-        isLoading,
+        isLoading: isListLoading,
+                isLoading,
         refetch,
     } = useQuery(
         useMemo(
@@ -636,7 +636,7 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 loadingComponent={<Loading />}
                 headerFilters={
                     <>

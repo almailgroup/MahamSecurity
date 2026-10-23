@@ -19,7 +19,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
-    const { data: emailSettingData, isFetching } = useQuery(
+    const { data: emailSettingData, isLoading } = useQuery(
         useMemo(() => ["getEmailSettingData"], []),
         async () => {
             const response = await getEmailSettings();
@@ -81,7 +81,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
 
     return (
         <Card>
-            {isFetching ? (
+            {isLoading ? (
                 <Loading2 />
             ) : (
                 <>

@@ -54,7 +54,7 @@ const SitesList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
 
     const {
         data: siteData,
-        isFetching,
+        isLoading: isListLoading,
         refetch,
     } = useQuery(
         useMemo(
@@ -416,7 +416,7 @@ const SitesList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isFetching}
+                isLoading={isListLoading}
                 loadingComponent={<Loading />}
                 headerFilters={
                     <Select

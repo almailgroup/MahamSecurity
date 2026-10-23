@@ -76,7 +76,7 @@ const SendEmailList = ({ t, lng }: { t: (key: string) => string; lng: string }) 
 
   const {
     data: listData,
-    isFetching,
+    isLoading: isListLoading,
     refetch,
   } = useQuery(
     useMemo(
@@ -245,7 +245,7 @@ const SendEmailList = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         }}
         showCheckbox={false}
         showPagination={true}
-        isLoading={isFetching}
+        isLoading={isListLoading}
         loadingComponent={<Loading />}
         inlineHeaderFilters
         headerDatePicker={

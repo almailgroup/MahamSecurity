@@ -1606,21 +1606,25 @@ export const siteEditValidationSchema = (t: any) =>
          }
       });
 
+const shiftNameSchema = (t: any) =>
+   z
+      .string()
+      .trim()
+      .min(2, { message: t("shifting.shift_name_min") })
+      .max(100, { message: t("shifting.shift_name_max") })
+      // Allow Custom HH:mm-HH:mm names (colons, hyphen, parentheses)
+      .regex(/^[a-zA-Z0-9\s:_().-]+$/, {
+         message: t("shifting.shift_name_no_special_chars"),
+      })
+      .refine((val) => val.trim() !== "", {
+         message: t("shifting.shift_name_required"),
+      });
+
 export const shiftingAddValidationSchema = (t: any) =>
    z
       .object({
          siteId: z.string().nonempty({ message: t("shifting.site_required") }),
-         shiftName: z
-            .string()
-            .trim()
-            .min(2, { message: t("shifting.shift_name_min") })
-            .max(100, { message: t("shifting.shift_name_max") })
-            .regex(/^[a-zA-Z0-9\s]+$/, {
-               message: t("shifting.shift_name_no_special_chars"),
-            })
-            .refine((val) => val.trim() !== "", {
-               message: t("shifting.shift_name_required"),
-            }),
+         shiftName: shiftNameSchema(t),
          startTime: z.string().nonempty({ message: t("shifting.start_time_required") }),
          endTime: z.string().nonempty({ message: t("shifting.end_time_required") }),
          // description: z
@@ -1637,17 +1641,7 @@ export const shiftingAddValidationSchema = (t: any) =>
 
 export const shiftingEditValidationSchema = (t: any) =>
    z.object({
-      shiftName: z
-         .string()
-         .trim()
-         .min(2, { message: t("shifting.shift_name_min") })
-         .max(100, { message: t("shifting.shift_name_max") })
-         .regex(/^[a-zA-Z0-9\s]+$/, {
-            message: t("shifting.shift_name_no_special_chars"),
-         })
-         .refine((val) => val.trim() !== "", {
-            message: t("shifting.shift_name_required"),
-         }),
+      shiftName: shiftNameSchema(t),
       startTime: z.string().nonempty({ message: t("shifting.start_time_required") }),
       endTime: z.string().nonempty({ message: t("shifting.end_time_required") }),
       // description: z
@@ -1773,10 +1767,10 @@ export const schedulingValidationSchema = (t: any, companyTimezone?: string) =>
          .string()
          .trim()
          .min(1, { message: t("scheduling.guard_required") }),
-      siteManagementId: z.preprocess(
-         preprocessEmptyValue,
-         z.string({ required_error: t("scheduling.site_required") })
-      ),
+      siteId: z
+         .string()
+         .trim()
+         .min(1, { message: t("scheduling.site_required") }),
       shiftId: z
          .string()
          .trim()
