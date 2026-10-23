@@ -13,12 +13,14 @@ const processDeliveryReminders = async () => {
     if (running) return;
     running = true;
     try {
+        // First reminder is 30 min after accept (lastRemindedAt set on accept).
+        // Do not treat null as due — that fired reminders immediately.
         const dueBefore = new Date(Date.now() - DELIVERY_REMINDER_INTERVAL_MS);
         const deliveries = await Delivery.find({
             status: DeliveryStatus.EXPECTED,
             isDeleted: 0,
             guardId: { $ne: null },
-            $or: [{ lastRemindedAt: null }, { lastRemindedAt: { $lte: dueBefore } }],
+            lastRemindedAt: { $ne: null, $lte: dueBefore },
         }).select("_id siteManagementId companyId guardId lastRemindedAt");
 
         for (const delivery of deliveries) {
@@ -34,7 +36,7 @@ const processDeliveryReminders = async () => {
                     _id: delivery._id,
                     status: DeliveryStatus.EXPECTED,
                     isDeleted: 0,
-                    $or: [{ lastRemindedAt: null }, { lastRemindedAt: { $lte: dueBefore } }],
+                    lastRemindedAt: { $ne: null, $lte: dueBefore },
                 },
                 {
                     $set: { lastRemindedAt: new Date() },
@@ -71,7 +73,8 @@ const processDeliveryReminders = async () => {
 };
 
 export const initializeDeliveryReminderCron = () => {
-    cron.schedule("*/15 * * * *", () => {
+    cron.schedule("*/30 * * * *", () => {
         void processDeliveryReminders();
     });
 };
+

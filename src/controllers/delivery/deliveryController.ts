@@ -144,10 +144,18 @@ const notifyGuards = async (
     senderId: string,
     deliveryId: string,
     message: string,
-    notificationType: NotificationType
+    notificationType: NotificationType,
+    guardIds?: string[]
 ) => {
-    const guardIds = await findDeliveryGuardRecipients(siteManagementId, companyId);
-    await notifyDeliveryUsers(guardIds, {
+    const recipients =
+        guardIds && guardIds.length
+            ? guardIds
+            : await findDeliveryGuardRecipients(siteManagementId, companyId);
+    console.log(
+        `[Delivery] notifyGuards type=${notificationType} delivery=${deliveryId} recipients=${recipients.length}`,
+        recipients
+    );
+    await notifyDeliveryUsers(recipients, {
         senderId,
         notificationType,
         title: "Expected delivery",
@@ -227,13 +235,15 @@ const createDelivery = async (req: Request, res: Response) => {
             documents,
             activities: [activityEntry(DeliveryActivityAction.CREATED, userId, userType, comment, documents)],
         });
+        // Reuse the same guard list used for the availability check
         await notifyGuards(
             String(userId),
             String(companyId),
             String(userId),
             String(delivery._id),
             "Site management is expecting a delivery. Please accept it.",
-            NotificationType.DELIVERY_EXPECTED
+            NotificationType.DELIVERY_EXPECTED,
+            recipients
         );
         return await prepareSuccessResponse(
             StatusCodes.OK,
@@ -374,7 +384,8 @@ const acceptDelivery = async (req: Request, res: Response) => {
                 $set: {
                     status: DeliveryStatus.EXPECTED,
                     guardId: userId,
-                    lastRemindedAt: null,
+                    // Start reminder clock from accept — null would notify the accepting guard immediately
+                    lastRemindedAt: new Date(),
                 },
                 $push: {
                     activities: activityEntry(DeliveryActivityAction.ACCEPTED, userId, userType, comment),
@@ -384,6 +395,7 @@ const acceptDelivery = async (req: Request, res: Response) => {
         );
         if (!delivery) throwError("delivery.not_waiting", StatusCodes.BAD_REQUEST);
 
+        // Notify site management only — accepting guard must not receive this
         await notifyDeliveryUsers([String(delivery.siteManagementId)], {
             senderId: String(userId),
             notificationType: NotificationType.DELIVERY_ACCEPTED,
@@ -391,7 +403,6 @@ const acceptDelivery = async (req: Request, res: Response) => {
             message: "A security guard accepted the expected delivery.",
             deliveryId: String(delivery._id),
             siteManagementId: String(delivery.siteManagementId),
-            guardId: String(userId),
         });
         return await prepareSuccessResponse(
             StatusCodes.OK,
@@ -617,7 +628,8 @@ const assignDelivery = async (req: Request, res: Response) => {
 
         const comment = String(req.body.comment || "").trim();
         delivery.guardId = new mongoose.Types.ObjectId(toGuardId);
-        delivery.lastRemindedAt = null;
+        // Restart 30-min reminder clock for the new guard (null = immediate reminder)
+        delivery.lastRemindedAt = new Date();
         delivery.activities.push(
             activityEntry(DeliveryActivityAction.ASSIGNED, userId, userType, comment) as any
         );
