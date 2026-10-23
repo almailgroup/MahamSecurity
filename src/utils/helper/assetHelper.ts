@@ -298,13 +298,15 @@ export async function getSiteManagementUser(siteId: ObjectIdLike, companyId: Obj
   });
 }
 
-/** Site Supervisor user company assigns assets to (WITH_SITE at their assigned site). */
+/** Active Site Supervisor the company can assign an asset to. */
 export async function getSiteUser(siteUserId: ObjectIdLike, companyId: ObjectIdLike) {
+  if (!mongoose.Types.ObjectId.isValid(String(siteUserId))) return null;
   return User.findOne({
     _id: siteUserId,
     userType: UserType.SITE_SUPERVISOR,
     companyId,
     isDeleted: 0,
+    isActive: 1,
   });
 }
 
@@ -327,6 +329,29 @@ export async function refreshBatchStatus(batchId: unknown) {
   else if (anyPending) status = AssetAssignmentBatchStatus.PENDING_HANDOVER;
 
   await AssetAssignmentBatch.updateOne({ _id: batchId }, { $set: { status } });
+}
+
+/** Close every open assignment line so a reassign can start a new holding. */
+export async function closeAllActiveHoldings(assetId: ObjectIdLike) {
+  const lines = await AssetAssignmentLine.find({
+    assetId,
+    status: {
+      $in: [AssetAssignmentLineStatus.PENDING_HANDOVER, AssetAssignmentLineStatus.ACTIVE],
+    },
+  });
+  if (!lines.length) return;
+
+  const now = new Date();
+  const batchIds = new Set<string>();
+  for (const line of lines) {
+    line.status = AssetAssignmentLineStatus.RETURNED;
+    line.returnedAt = now;
+    await line.save();
+    batchIds.add(String(line.batchId));
+  }
+  for (const batchId of batchIds) {
+    await refreshBatchStatus(batchId);
+  }
 }
 
 /** Close leftover company→site active lines when an asset returns to the company pool. */

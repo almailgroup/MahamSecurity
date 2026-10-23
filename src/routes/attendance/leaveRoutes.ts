@@ -6,6 +6,7 @@ import { UserType } from "../../utils/enum";
 import JwtAuth from "../../middlewares/jwtAuth";
 import leaveController from "../../controllers/attendance/leaveController";
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
+import { first } from "lodash";
 
 const leaveRoutesArray: RouteProps[] = [
     {

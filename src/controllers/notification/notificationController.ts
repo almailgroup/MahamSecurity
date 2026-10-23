@@ -1255,7 +1255,7 @@ export const sendNotification = async (data: any) => {
     case NotificationType.DELIVERY_REMINDER:
     case NotificationType.DELIVERY_RECEIVED:
     case NotificationType.DELIVERY_APPROVED:
-    case NotificationType.DELIVERY_CLOSED:
+    case NotificationType.DELIVERY_COMPLETED:
     case NotificationType.DELIVERY_ASSIGNED: {
       const deliveryTitles: Record<number, string> = {
         [NotificationType.DELIVERY_SUBMITTED]: "Delivery received",
@@ -1264,7 +1264,7 @@ export const sendNotification = async (data: any) => {
         [NotificationType.DELIVERY_REMINDER]: "Delivery reminder",
         [NotificationType.DELIVERY_RECEIVED]: "Delivery received",
         [NotificationType.DELIVERY_APPROVED]: "Delivery approved",
-        [NotificationType.DELIVERY_CLOSED]: "Delivery closed",
+        [NotificationType.DELIVERY_COMPLETED]: "Delivery completed",
         [NotificationType.DELIVERY_ASSIGNED]: "Delivery assigned",
       };
       title = data.title || deliveryTitles[Number(notificationType)] || "Delivery";

@@ -2,6 +2,7 @@ import moment from "moment-timezone";
 import mongoose, { Types } from "mongoose";
 import { StatusCodes } from "http-status-codes";
 import { Guard } from "../../models/guardModel";
+import { User } from "../../models/userModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { Delivery } from "../../models/deliveryModel";
 import { DeliveryType } from "../../models/deliveryTypeModel";
@@ -19,6 +20,17 @@ export const DELIVERY_REMINDER_INTERVAL_MS = 30 * 60 * 1000;
 const uniqueIds = (ids: Array<string | mongoose.Types.ObjectId | null | undefined>) =>
     [...new Set(ids.map((id) => (id ? String(id) : "")).filter(Boolean))];
 
+const asObjectId = (value: string) =>
+    mongoose.Types.ObjectId.isValid(value) ? new mongoose.Types.ObjectId(value) : value;
+
+const resolveId = (value: unknown): string => {
+    if (!value) return "";
+    if (typeof value === "object" && value !== null && "_id" in (value as object)) {
+        return String((value as { _id: unknown })._id);
+    }
+    return String(value);
+};
+
 const schedulesForSiteNow = async (siteManagementId: string, companyId: string) => {
     const timezone = (await getCompanyAttendanceTimezone(companyId)) || "UTC";
     const now = moment.tz(timezone);
@@ -26,8 +38,8 @@ const schedulesForSiteNow = async (siteManagementId: string, companyId: string) 
     const dayEnd = now.clone().endOf("day").toDate();
 
     const schedules = await Scheduling.find({
-        siteManagementId,
-        companyId,
+        siteManagementId: asObjectId(siteManagementId),
+        companyId: asObjectId(companyId),
         isDeleted: 0,
         isCancel: 1,
         fromDate: { $lte: dayEnd },
@@ -63,8 +75,13 @@ export async function findDeliveryGuardRecipients(
 
     for (const schedule of schedules) {
         const guardId = String(schedule.assigneeId);
+        if (!guardId || !mongoose.Types.ObjectId.isValid(guardId)) continue;
         const window = parsedShiftWindow(schedule, now, timezone);
-        if (!window) continue;
+        if (!window) {
+            // Still consider today's scheduled guards even if shift times are incomplete
+            scheduledToday.push(guardId);
+            continue;
+        }
         scheduledToday.push(guardId);
         if (now.isSameOrAfter(window.shiftStart) && now.isSameOrBefore(window.shiftEnd)) onDuty.push(guardId);
     }
@@ -73,13 +90,13 @@ export async function findDeliveryGuardRecipients(
     if (scheduledToday.length) return uniqueIds(scheduledToday);
 
     const assigned = await Guard.find({
-        siteManagementId,
-        ...(companyId ? { companyId } : {}),
+        siteManagementId: asObjectId(siteManagementId),
+        ...(companyId ? { companyId: asObjectId(companyId) } : {}),
     })
         .select("user")
         .lean();
 
-    return uniqueIds(assigned.map((guard) => String(guard.user)));
+    return uniqueIds(assigned.map((guard) => resolveId(guard.user)).filter(Boolean));
 }
 
 /**
@@ -106,6 +123,22 @@ export async function getGuardShiftState(
         : "off";
 }
 
+/** Site-only events — never push these to a guard. */
+const SITE_ONLY_DELIVERY_NOTIFICATIONS = new Set<number>([
+    NotificationType.DELIVERY_ACCEPTED,
+    NotificationType.DELIVERY_RECEIVED,
+    NotificationType.DELIVERY_SUBMITTED,
+]);
+
+/** Guard-facing events — recipient is the guard. */
+const GUARD_DELIVERY_NOTIFICATIONS = new Set<number>([
+    NotificationType.DELIVERY_EXPECTED,
+    NotificationType.DELIVERY_REMINDER,
+    NotificationType.DELIVERY_ASSIGNED,
+    NotificationType.DELIVERY_APPROVED,
+    NotificationType.DELIVERY_COMPLETED,
+]);
+
 export async function notifyDeliveryUsers(
     recipientIds: string[],
     payload: {
@@ -118,18 +151,44 @@ export async function notifyDeliveryUsers(
         guardId?: string;
     }
 ) {
-    const recipients = uniqueIds(recipientIds).filter((id) => id !== String(payload.senderId || ""));
+    const notificationType = Number(payload.notificationType);
+    let recipients = uniqueIds(recipientIds).filter(
+        (id) => id && mongoose.Types.ObjectId.isValid(id) && id !== String(payload.senderId || "")
+    );
+
+    // Accept / received / walk-in submitted are for site management — drop any guard recipients
+    if (SITE_ONLY_DELIVERY_NOTIFICATIONS.has(notificationType) && recipients.length) {
+        const users = await User.find({ _id: { $in: recipients } })
+            .select("_id userType")
+            .lean();
+        const guardIds = new Set(
+            users.filter((user) => Number(user.userType) === UserType.GUARD).map((user) => String(user._id))
+        );
+        recipients = recipients.filter((id) => !guardIds.has(id));
+    }
+
+    if (!recipients.length) {
+        console.warn(
+            `[Delivery] No recipients for notificationType=${notificationType} deliveryId=${payload.deliveryId}`
+        );
+        return;
+    }
+
     await Promise.all(
         recipients.map((recipientId) =>
             sendNotification({
                 recipientId,
                 senderId: payload.senderId,
-                notificationType: payload.notificationType,
+                notificationType,
                 title: payload.title,
                 message: payload.message,
                 deliveryId: payload.deliveryId,
                 siteManagementId: payload.siteManagementId,
-                guardId: payload.guardId,
+                // Site-only: never attach acting guard. Guard events: default guardId to recipient.
+                guardId: SITE_ONLY_DELIVERY_NOTIFICATIONS.has(notificationType)
+                    ? undefined
+                    : payload.guardId ||
+                      (GUARD_DELIVERY_NOTIFICATIONS.has(notificationType) ? recipientId : undefined),
             }).catch((error) => {
                 console.error("[Delivery] notification failed", recipientId, error);
             })

@@ -29,6 +29,7 @@ import {
   getGuardProfile,
   getSiteGuardUserIds,
   getSiteManagementUser,
+  getSiteUser,
   holderSnapshot,
   loadActiveAssignments,
   matchActiveAssignment,
@@ -37,6 +38,7 @@ import {
   refreshBatchStatus,
   ensureCompanyToSiteHolding,
   closeActiveCompanyToSiteHoldings,
+  closeAllActiveHoldings,
   resolveReturnHolders,
   writeAssetHistory,
 } from "../../utils/helper/assetHelper";
@@ -552,7 +554,8 @@ export const createAssignment = async (req: Request, res: Response) => {
     if (denied) return denied;
 
     const companyId = await getCompanyId(req);
-    const { toUserId, toSiteId, assetIds, notes, level: bodyLevel } = req.body;
+    const { toUserId, toSiteId, assetIds, notes, level: bodyLevel, reassign } = req.body;
+    const isReassign = reassign === true;
     const uniqueAssetIds = [...new Set(assetIds as string[])];
 
     const isSiteActor = req.user.userType === UserType.SITE_SUPERVISOR;
@@ -596,19 +599,48 @@ export const createAssignment = async (req: Request, res: Response) => {
       if (!toSiteId) {
         return prepareErrorResponse(req, res, "asset.to_site_required", StatusCodes.BAD_REQUEST);
       }
+      if (!toUserId) {
+        return prepareErrorResponse(req, res, "asset.to_user_required", StatusCodes.BAD_REQUEST);
+      }
       const siteUser = await getSiteManagementUser(toSiteId, companyId);
       if (!siteUser) {
         return prepareErrorResponse(req, res, "asset.site_not_found", StatusCodes.NOT_FOUND);
       }
-      if (assets.some((asset) => asset.status !== AssetStatus.AVAILABLE)) {
+      const supervisor = await getSiteUser(toUserId, companyId);
+      if (!supervisor || Number(supervisor.isActive) !== 1) {
+        return prepareErrorResponse(req, res, "asset.supervisor_not_found", StatusCodes.NOT_FOUND);
+      }
+      const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(toUserId, companyId);
+      const supervisorAtSite = assignedSiteIds.some((id) => String(id) === String(toSiteId));
+      if (!supervisorAtSite) {
+        return prepareErrorResponse(req, res, "asset.supervisor_not_at_site", StatusCodes.BAD_REQUEST);
+      }
+      if (isReassign) {
+        if (
+          assets.some(
+            (asset) =>
+              ![AssetStatus.WITH_SITE, AssetStatus.WITH_GUARD].includes(asset.status)
+          )
+        ) {
+          return prepareErrorResponse(req, res, "asset.assets_not_available", StatusCodes.BAD_REQUEST);
+        }
+        if (
+          assets.some(
+            (asset) =>
+              asset.status === AssetStatus.WITH_SITE &&
+              String(asset.currentSupervisorId || "") === String(toUserId)
+          )
+        ) {
+          return prepareErrorResponse(req, res, "asset.same_recipient", StatusCodes.BAD_REQUEST);
+        }
+      } else if (assets.some((asset) => asset.status !== AssetStatus.AVAILABLE)) {
         return prepareErrorResponse(req, res, "asset.assets_not_available", StatusCodes.BAD_REQUEST);
       }
-      // Any supervisor of this site can hand the asset to a guard. Do not lock it to one supervisor
-      // and do not copy that supervisor's other sites onto the asset.
-      batchToUserId = toSiteId;
+      // Pin the asset to the selected supervisor, but only at the chosen site.
+      batchToUserId = toUserId;
       batchToSiteId = toSiteId;
       nextSiteIds = [toSiteId];
-      nextSupervisorId = null;
+      nextSupervisorId = toUserId;
       nextStatus = AssetStatus.WITH_SITE;
     } else {
       if (!toUserId) {
@@ -627,7 +659,14 @@ export const createAssignment = async (req: Request, res: Response) => {
         if (!controlsGuardSite) {
           return prepareErrorResponse(req, res, "asset.unauthorized", StatusCodes.FORBIDDEN);
         }
-        if (assets.some((asset) => asset.status !== AssetStatus.WITH_SITE)) {
+        if (isReassign) {
+          if (assets.some((asset) => asset.status !== AssetStatus.WITH_GUARD)) {
+            return prepareErrorResponse(req, res, "asset.not_with_guard", StatusCodes.BAD_REQUEST);
+          }
+          if (assets.some((asset) => String(asset.currentGuardId || "") === String(toUserId))) {
+            return prepareErrorResponse(req, res, "asset.same_recipient", StatusCodes.BAD_REQUEST);
+          }
+        } else if (assets.some((asset) => asset.status !== AssetStatus.WITH_SITE)) {
           return prepareErrorResponse(req, res, "asset.assets_not_with_site", StatusCodes.BAD_REQUEST);
         }
         const assetAtGuardSite = (asset: any) => {
@@ -652,11 +691,32 @@ export const createAssignment = async (req: Request, res: Response) => {
           );
           return ids.includes(String(guardSiteId));
         };
-        const companyCanAssign = (asset: any) =>
-          asset.status === AssetStatus.AVAILABLE ||
-          (asset.status === AssetStatus.WITH_SITE && atGuardSite(asset));
+        const companyCanAssign = (asset: any) => {
+          if (isReassign) {
+            return (
+              [AssetStatus.WITH_SITE, AssetStatus.WITH_GUARD].includes(asset.status) &&
+              String(asset.currentGuardId || "") !== String(toUserId)
+            );
+          }
+          return (
+            asset.status === AssetStatus.AVAILABLE ||
+            (asset.status === AssetStatus.WITH_SITE && atGuardSite(asset))
+          );
+        };
         if (assets.some((asset) => !companyCanAssign(asset))) {
-          return prepareErrorResponse(req, res, "asset.assets_not_available", StatusCodes.BAD_REQUEST);
+          const sameGuard =
+            isReassign &&
+            assets.some(
+              (asset) =>
+                asset.status === AssetStatus.WITH_GUARD &&
+                String(asset.currentGuardId || "") === String(toUserId)
+            );
+          return prepareErrorResponse(
+            req,
+            res,
+            sameGuard ? "asset.same_recipient" : "asset.assets_not_available",
+            StatusCodes.BAD_REQUEST
+          );
         }
       }
 
@@ -681,6 +741,9 @@ export const createAssignment = async (req: Request, res: Response) => {
 
     for (const asset of assets) {
       const from = holderSnapshot(asset);
+      if (isReassign) {
+        await closeAllActiveHoldings(asset._id);
+      }
       const line = await AssetAssignmentLine.create({
         batchId: batch._id,
         assetId: asset._id,
@@ -703,7 +766,7 @@ export const createAssignment = async (req: Request, res: Response) => {
       await writeAssetHistory({
         assetId: asset._id,
         actorId: req.user._id,
-        action: AssetAssignmentAction.ASSIGN,
+        action: isReassign ? AssetAssignmentAction.REASSIGN : AssetAssignmentAction.ASSIGN,
         batchId: batch._id,
         lineId: line._id,
         from,
@@ -712,7 +775,7 @@ export const createAssignment = async (req: Request, res: Response) => {
       });
     }
 
-    return prepareSuccessResponse(StatusCodes.CREATED, req, res, "asset.assigned", {
+    return prepareSuccessResponse(StatusCodes.CREATED, req, res, isReassign ? "asset.reassigned" : "asset.assigned", {
       batchId: batch._id,
       level: batch.level,
       status: batch.status,

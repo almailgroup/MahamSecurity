@@ -84,7 +84,8 @@ const incidentReportRoutesArray: RouteProps[] = [
         handler: incidentReportController.addCompanyIncidentResponse,
         validation: validation("addCompanyIncidentResponseValidator"),
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+            // Site Management allowed when company assigned the incident to them (controller enforces)
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT]),
             checkUserPermissionMiddleware({
                 [UserType.COMPANY_ROLE]: ["incident_report_add_edit_responce"],
             }),
@@ -96,7 +97,8 @@ const incidentReportRoutesArray: RouteProps[] = [
         handler: incidentReportController.updateCompanyIncidentResponse,
         validation: validation("updateCompanyIncidentResponseValidator"),
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+            // Site Management allowed when company assigned the incident to them (controller enforces)
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT]),
             checkUserPermissionMiddleware({
                 [UserType.COMPANY_ROLE]: ["incident_report_add_edit_responce"],
             }),

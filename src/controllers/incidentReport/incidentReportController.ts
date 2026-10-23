@@ -262,11 +262,30 @@ function isIncidentAssigned(incident: any): boolean {
 }
 
 function canCurrentUserAddCompanyResponse(incident: any, user: UserPayload): boolean {
-    if (!isIncidentAssigned(incident)) return true;
-    // Handing the incident to site management does not remove the company's ability to respond.
-    if (Number(incident.assignType) === IncidentAssignType.SITE_MANAGEMENT) return true;
-
     const userId = user._id?.toString();
+    const userType = Number(user.userType);
+
+    // Assigned site management responds on companyResponse for company-assigned incidents
+    if (
+        userType === UserType.SITE_MANAGEMENT &&
+        Number(incident.assignType) === IncidentAssignType.SITE_MANAGEMENT &&
+        isIncidentAssignedToSiteManagementUser(incident, userId || "")
+    ) {
+        return true;
+    }
+
+    if (!isIncidentAssigned(incident)) return true;
+
+    // Company side can still respond while assigned to site management
+    if (Number(incident.assignType) === IncidentAssignType.SITE_MANAGEMENT) {
+        return (
+            userType === UserType.COMPANY ||
+            userType === UserType.COMPANY_ROLE ||
+            userType === UserType.ADMIN ||
+            userType === UserType.SUB_ADMIN
+        );
+    }
+
     const assignees = (Array.isArray(incident.assignedTo) ? incident.assignedTo : []).map((id: any) =>
         id?.toString?.() ?? String(id)
     );
