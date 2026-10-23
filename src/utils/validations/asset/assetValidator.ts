@@ -151,6 +151,7 @@ export const createAssignmentValidator = (req: Request) =>
       toSiteId: z.string().optional().nullable(),
       assetIds: z.array(z.string()).min(1, req.t("asset.asset_ids_required")),
       notes: notesSchema(req),
+      reassign: z.boolean().optional(),
     })
     .superRefine((data, ctx) => {
       const level =
@@ -162,6 +163,9 @@ export const createAssignmentValidator = (req: Request) =>
       if (level === AssetAssignmentLevel.COMPANY_TO_SITE) {
         if (!data.toSiteId || !mongoose.Types.ObjectId.isValid(data.toSiteId)) {
           ctx.addIssue(objectIdIssue(req, "toSiteId", "asset.to_site_required"));
+        }
+        if (!data.toUserId || !mongoose.Types.ObjectId.isValid(data.toUserId)) {
+          ctx.addIssue(objectIdIssue(req, "toUserId", "asset.to_user_required"));
         }
       } else {
         if (!data.toUserId || !mongoose.Types.ObjectId.isValid(data.toUserId)) {
