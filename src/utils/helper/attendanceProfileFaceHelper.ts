@@ -14,15 +14,19 @@ export async function verifyAttendanceProfileFace(
   companyTz: string,
   profileRequiredMessageKey = "attendance.Profile_image_required_before_checkin"
 ): Promise<{ ok: true; selfie: SelfieVerificationPayload } | AttendanceVerificationError> {
-  const guardUser = await User.findOne({ _id: userId, userType: UserType.GUARD, isDeleted: 0 })
+  const punchUser = await User.findOne({
+    _id: userId,
+    userType: { $in: [UserType.GUARD, UserType.SITE_SUPERVISOR] },
+    isDeleted: 0,
+  })
     .select("profileImage")
     .lean();
-  if (!guardUser?.profileImage || !String(guardUser.profileImage).trim()) {
+  if (!punchUser?.profileImage || !String(punchUser.profileImage).trim()) {
     return { ok: false, messageKey: profileRequiredMessageKey };
   }
 
   const faceMatch = await faceRecognitionService.compareGuardFaceImages(
-    String(guardUser.profileImage).trim(),
+    String(punchUser.profileImage).trim(),
     selfieImage
   );
   if (!faceMatch.matched) {

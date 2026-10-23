@@ -7,13 +7,18 @@ import { sendNotification } from "../controllers/notification/notificationContro
 import { Company } from "../models/companyModel";
 import { Scheduling } from "../models/schedulingModel";
 import { Guard } from "../models/guardModel";
+import { SiteSupervisor } from "../models/siteSupervisorModel";
 import { acquireLock, releaseLock } from "../utils/redisLock";
 import moment from "moment-timezone";
 import { AccountDeleteRequest } from "../models/accountDeleteRequestModel";
-import { AccountDeleteRequestStatus } from "../utils/enum";
+import { AccountDeleteRequestStatus, UserType } from "../utils/enum";
 import { getSiteSupervisorUserIdsForSite } from "../utils/helper/siteSupervisorHelper";
-import { handleGuardSiteChangeForChat } from "../utils/helper/chatSiteChangeHelper";
+import {
+  handleGuardSiteChangeForChat,
+  handleSiteSupervisorReassignedForChat,
+} from "../utils/helper/chatSiteChangeHelper";
 import { io } from "../server";
+import { Types } from "mongoose";
 const DEFAULT_PROFILE_UPDATE_THRESHOLD_MINUTES = 2880;
 const ESCALATION_CRON_LOCK_KEY = "lock:profile-update:cron:escalation";
 const ESCALATION_CRON_LOCK_TTL_MS = 5 * 60 * 1000; // slightly under 30-min schedule
@@ -128,7 +133,7 @@ const processProfileUpdateRequestEscalation = async () => {
             profileRequestId: String(request._id),
             guardId: String(request.guardId),
             siteManagementId: request.siteManagementId,
-            message: `A profile update request for guard ${guardUser?.name || "Guard"} has been escalated to the company.`,
+            message: `A profile update request for employee ${guardUser?.name || "Employee"} has been escalated to the company.`,
           });
         } catch (notificationError) {
           console.error(`Failed to send escalation notification for profile request ${request._id}:`, notificationError);
@@ -205,35 +210,76 @@ const processPendingRequestScheduleTransfer = async () => {
         isCancel: 1,
         isDeleted: 0,
       })
-        .select("guardId siteManagementId")
+        .select("assigneeId siteManagementId assigneeUserType")
         .lean();
 
       for (const schedule of activeSchedules) {
-        const guardId = String(schedule.guardId);
+        const guardId = String(schedule.assigneeId);
 
         // Schedule must have a site assigned
         if (!schedule.siteManagementId) {
           continue;
         }
 
-        // Guard user must be active
-        const guardUser = await User.findOne({
-          _id: schedule.guardId,
+        // Active user must exist
+        const assigneeUser = await User.findOne({
+          _id: schedule.assigneeId,
           isActive: 1,
           isDeleted: 0,
-        }).select("name");
-        if (!guardUser) {
+        }).select("name userType");
+        if (!assigneeUser) {
+          continue;
+        }
+
+        const scheduleSiteId = String(schedule.siteManagementId);
+        const isSiteSupervisorSchedule =
+          Number((schedule as any).assigneeUserType) === UserType.SITE_SUPERVISOR ||
+          Number(assigneeUser.userType) === UserType.SITE_SUPERVISOR;
+
+        // Site Supervisor: add schedule site to assignments (keep existing sites)
+        if (isSiteSupervisorSchedule) {
+          const siteUser = await User.findOne({
+            _id: schedule.siteManagementId,
+            isActive: 1,
+            isDeleted: 0,
+          });
+          if (!siteUser) continue;
+
+          const ssProfile = await SiteSupervisor.findOne({
+            user: schedule.assigneeId,
+            companyId: company.company,
+          })
+            .select("siteManagementIds")
+            .lean();
+          if (!ssProfile) continue;
+
+          const alreadyAssigned = (ssProfile.siteManagementIds || []).some(
+            (id) => String(id) === scheduleSiteId
+          );
+          if (!alreadyAssigned) {
+            await SiteSupervisor.updateOne(
+              { user: schedule.assigneeId, companyId: company.company },
+              { $addToSet: { siteManagementIds: new Types.ObjectId(scheduleSiteId) } }
+            );
+            await handleSiteSupervisorReassignedForChat({
+              siteSupervisorUserId: guardId,
+              addedSiteManagementIds: [scheduleSiteId],
+              io,
+            });
+            console.log(
+              `Added site ${scheduleSiteId} to site supervisor ${guardId} from schedule start`
+            );
+          }
           continue;
         }
 
         // Step 2: Load guard profile siteId from the guard table
-        const guardProfile = await Guard.findOne({ user: schedule.guardId })
+        const guardProfile = await Guard.findOne({ user: schedule.assigneeId })
           .select("siteManagementId")
           .lean();
         if (!guardProfile) {
           continue;
         }
-        const scheduleSiteId = String(schedule.siteManagementId);
         const guardSiteId = guardProfile.siteManagementId
           ? String(guardProfile.siteManagementId)
           : null;
@@ -255,7 +301,7 @@ const processPendingRequestScheduleTransfer = async () => {
         // Step 3: Update guard default site only when it differs from the active schedule site
         if (!guardSiteMatchesSchedule) {
           await Guard.updateOne(
-            { user: schedule.guardId },
+            { user: schedule.assigneeId },
             { $set: { siteManagementId: schedule.siteManagementId } }
           );
           await handleGuardSiteChangeForChat({
@@ -268,7 +314,7 @@ const processPendingRequestScheduleTransfer = async () => {
           // Sync pending account delete request to the active schedule Site Management
           await AccountDeleteRequest.updateOne(
             {
-              userId: schedule.guardId,
+              userId: schedule.assigneeId,
               companyId: company.company,
               status: AccountDeleteRequestStatus.PENDING,
             },
@@ -285,7 +331,7 @@ const processPendingRequestScheduleTransfer = async () => {
           // Step 4: Transfer non-escalated pending requests to the active schedule site
           // Only siteStatus = PENDING — escalated requests stay with the company, not transferred
           const pendingRequest = await ProfileUpdateRequest.findOne({
-            guardId: schedule.guardId,
+            guardId: schedule.assigneeId,
             companyId: company.company,
             siteStatus: ProfileUpdateStatus.PENDING,
           });
@@ -314,7 +360,7 @@ const processPendingRequestScheduleTransfer = async () => {
             ...transferSupervisorIds.map(String),
           ];
           const uniqueTransferRecipients = [...new Set(transferRecipients)];
-          const transferMessage = `Guard ${guardUser.name || "Guard"} has requested a profile update. Please review and approve.`;
+          const transferMessage = `Employee ${assigneeUser.name || "Employee"} has requested a profile update. Please review and approve.`;
 
           const transferSupervisorIdSet = new Set(
             transferSupervisorIds.map((id) => String(id))

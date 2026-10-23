@@ -1,9 +1,11 @@
 import mongoose, { Schema, Document } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-import { PenaltySource, PenaltyStatus } from "../utils/enum";
+import { PenaltySource, PenaltyStatus, UserType } from "../utils/enum";
 
 export interface IPenalty extends Document {
   guardId: mongoose.Types.ObjectId;
+  /** UserType.GUARD (5) or UserType.SITE_SUPERVISOR (8); missing legacy rows = Employee */
+  assigneeUserType?: number;
   companyId: mongoose.Types.ObjectId;
   siteManagementId: mongoose.Types.ObjectId;
   inspectionId?: mongoose.Types.ObjectId | null;
@@ -42,6 +44,13 @@ const penaltySchema = new Schema<IPenalty>(
       type: Schema.Types.ObjectId,
       ref: AppStatic.modelConstants.UserModel,
       required: true,
+    },
+    assigneeUserType: {
+      type: Number,
+      enum: [UserType.GUARD, UserType.SITE_SUPERVISOR],
+      required: false,
+      default: UserType.GUARD,
+      index: true,
     },
     companyId: {
       type: Schema.Types.ObjectId,

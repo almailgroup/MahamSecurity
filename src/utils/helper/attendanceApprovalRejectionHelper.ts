@@ -44,7 +44,7 @@ export async function getGuardPerDayWage(
   }
 
   const payrollSetting = await PayrollSetting.findOne({
-    guard: guardId,
+    assigneeId: guardId,
     company: companyId,
   })
     .select("basicWage grossWage netWage")
@@ -74,7 +74,7 @@ export async function applyHalfDayLeaveRejection(
   const notes = "Half Day Leave";
 
   let dailyAttendance = await DailyAttendance.findOne({
-    guardId,
+    assigneeId: guardId,
     companyId,
     date: { $gte: startOfDay, $lte: endOfDay },
     isDeleted: 0,
@@ -151,7 +151,7 @@ export async function removePenaltyFromSalary(
   const year = moment(refDate).year();
 
   const salary = await Salary.findOne({
-    guard: guardId,
+    assigneeId: guardId,
     company: companyId,
     month,
     year,
@@ -190,7 +190,7 @@ export async function applyPenaltyDeductionToSalary(
   const year = moment(refDate).year();
 
   let salary = await Salary.findOne({
-    guard: guardId,
+    assigneeId: guardId,
     company: companyId,
     month,
     year,
@@ -203,12 +203,12 @@ export async function applyPenaltyDeductionToSalary(
 
   if (!salary) {
     const payrollSetting = await PayrollSetting.findOne({
-      guard: guardId,
+      assigneeId: guardId,
       company: companyId,
     }).lean();
 
     salary = await Salary.create({
-      guard: guardId,
+      assigneeId: guardId,
       company: companyId,
       month,
       year,

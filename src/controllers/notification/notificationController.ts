@@ -204,7 +204,7 @@ export const sendNotification = async (data: any) => {
 
       const assigneeName = findTaskScheduled?.userType === UserType.SITE_SUPERVISOR
         ? (findTaskScheduled?.siteSupervisorId?.name || "the site")
-        : (findTaskScheduled?.guardId?.name || "the guard");
+        : (findTaskScheduled?.guardId?.name || "the employee");
 
       title = "Task Scheduled";
       body = `${senderData?.name} has assigned the task "${findTaskScheduled?.taskId?.title}" to ${assigneeName} — ${findTaskScheduled?.taskId?.description} on ${schedulingDate}.`;
@@ -375,7 +375,7 @@ export const sendNotification = async (data: any) => {
 
     case NotificationType.SCHEDULING_CREATED: {
       const schedulingData: any = await Scheduling.findOne({ _id: schedulingId }).populate(
-        "guardId",
+        "assigneeId",
         "name"
       );
       const fromDate = schedulingData?.fromDate
@@ -385,7 +385,7 @@ export const sendNotification = async (data: any) => {
         ? moment(schedulingData?.toDate).format("DD MMM YYYY")
         : "";
       title = "New Scheduling Assigned";
-      body = `A new scheduling has been assigned to ${receiverData?.userType == UserType.GUARD ? "You" : schedulingData?.guardId?.name
+      body = `A new scheduling has been assigned to ${receiverData?.userType == UserType.GUARD ? "You" : schedulingData?.assigneeId?.name
         } from ${fromDate} to ${toDate}.`;
 
       notification = await createNotification({
@@ -706,7 +706,7 @@ export const sendNotification = async (data: any) => {
 
     case NotificationType.ATTENDANCE_APPROVAL_REQUEST: {
       const resolvedType = await resolveAttendanceApprovalType(approvalType, attendanceId);
-      const guardName = senderData?.name || "A guard";
+      const guardName = senderData?.name || "An employee";
       const isEarlyCheckOut = resolvedType != null && isCheckOutApprovalType(resolvedType);
 
       title = isEarlyCheckOut ? "Early Check-out Approval" : "Late Check-in Approval";
@@ -732,7 +732,7 @@ export const sendNotification = async (data: any) => {
         }
     case NotificationType.PROFILE_UPDATE_REQUESTED: {
       title = "Profile Update Request";
-      body = message || "A guard has requested a profile update. Please review it.";
+      body = message || "An employee has requested a profile update. Please review it.";
       notification = await createNotification({
         userId: recipientId,
         senderId,
@@ -934,7 +934,7 @@ export const sendNotification = async (data: any) => {
 
     case NotificationType.ACCOUNT_DELETE_REQUEST: {
       title = "Account Deletion Request";
-      body = message || `A guard has requested account deletion.`;
+      body = message || `An employee has requested account deletion.`;
       
       notification = await createNotification({
         userId: recipientId,
@@ -1076,7 +1076,7 @@ export const sendNotification = async (data: any) => {
 
     case NotificationType.PENALTY_ISSUED: {
       title = "New Penalty Request Issued";
-      body = `A new penalty request has been issued for ${data?.guardName || "guard"}. Site Penalty Amount: ${data?.sitePenaltyAmount || 0}.`;
+      body = `A new penalty request has been issued for ${data?.guardName || "employee"}. Site Penalty Amount: ${data?.sitePenaltyAmount || 0}.`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -1095,7 +1095,7 @@ export const sendNotification = async (data: any) => {
 
     case NotificationType.PENALTY_APPROVED: {
       title = "Penalty Request Approved";
-      body = `The penalty request for ${data?.guardName || "guard"} has been APPROVED. Final Approved Amount: ${data?.companyPenaltyAmount || 0}.`;
+      body = `The penalty request for ${data?.guardName || "employee"} has been APPROVED. Final Approved Amount: ${data?.companyPenaltyAmount || 0}.`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -1114,7 +1114,7 @@ export const sendNotification = async (data: any) => {
 
     case NotificationType.PENALTY_REJECTED: {
       title = "Penalty Request Rejected";
-      body = `The penalty request for ${data?.guardName || "guard"} has been REJECTED. Reason: ${rejectionReason || "N/A"}.`;
+      body = `The penalty request for ${data?.guardName || "employee"} has been REJECTED. Reason: ${rejectionReason || "N/A"}.`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -1134,7 +1134,7 @@ export const sendNotification = async (data: any) => {
 
     case NotificationType.PENALTY_REVOKED: {
       title = "Penalty Request Revoked";
-      body = `The penalty request for ${data?.guardName || "guard"} has been REVOKED.${
+      body = `The penalty request for ${data?.guardName || "employee"} has been REVOKED.${
         rejectionReason ? ` Reason: ${rejectionReason}.` : ""
       }`;
 
@@ -1208,10 +1208,10 @@ export const sendNotification = async (data: any) => {
     case NotificationType.PEER_VERIFICATION_FAILED: {
       const fallback =
         Number(notificationType) === NotificationType.PEER_VERIFICATION_VERIFIED
-          ? { title: "Peer Verification Completed", body: "A security guard was peer verified." }
+          ? { title: "Peer Verification Completed", body: "A security employee was peer verified." }
           : Number(notificationType) === NotificationType.PEER_VERIFICATION_FAILED
             ? { title: "Peer Verification Failed", body: "Peer Verification failed. Please review it." }
-            : { title: "Peer Verification Assigned", body: "Take a live photo of the assigned security guard." };
+            : { title: "Peer Verification Assigned", body: "Take a live photo of the assigned security employee." };
       const localized = peerVerificationPushCopy(data, receiverData?.language, fallback.title, fallback.body);
       title = localized.title;
       body = localized.body;
@@ -1461,7 +1461,7 @@ async function notificationList(req: Request, res: Response) {
             {
               $lookup: {
                 from: "users",
-                localField: "guardId",
+                localField: "assigneeId",
                 foreignField: "_id",
                 pipeline: [
                   {

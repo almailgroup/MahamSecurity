@@ -38,7 +38,7 @@ interface LeaveRecord {
 }
 
 interface ScheduleRecord {
-  guardId: ObjectIdLike;
+  assigneeId: ObjectIdLike;
   siteManagementId: ObjectIdLike;
   fromDate: Date;
   toDate: Date;
@@ -504,7 +504,7 @@ export const buildEmployeeAvailabilityRows = (
 
   const schedulesByGuard = new Map<string, ScheduleRecord[]>();
   for (const schedule of schedules) {
-    const guardId = schedule.guardId.toString();
+    const guardId = schedule.assigneeId.toString();
     const existing = schedulesByGuard.get(guardId) ?? [];
     existing.push(schedule);
     schedulesByGuard.set(guardId, existing);

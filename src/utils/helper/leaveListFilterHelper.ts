@@ -2,6 +2,7 @@ import { Types } from "mongoose";
 import { LeaveApprovalStatus, LeaveStatus, UserType } from "../enum";
 import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
+import { getSiteSupervisorUserIdsForSite } from "./siteSupervisorHelper";
 
 export const CLEARED_SITE_FILTER_VALUES = new Set(["", "all", "null", "undefined", "none"]);
 
@@ -32,6 +33,21 @@ export const getGuardUserIdsAssignedToSites = async (
   );
   return [
     ...new Set(guardIdSets.flat().map((id) => String(id))),
+  ].map((id) => new Types.ObjectId(id));
+};
+
+/** Guard + Site Supervisor user ids assigned to the given site(s). */
+export const getLeaveSubjectUserIdsAssignedToSites = async (
+  siteIds: Array<Types.ObjectId | string>,
+  companyId: Types.ObjectId | string
+): Promise<Types.ObjectId[]> => {
+  if (!siteIds.length) return [];
+  const [guardIds, ...ssIdSets] = await Promise.all([
+    getGuardUserIdsAssignedToSites(siteIds, companyId),
+    ...siteIds.map((siteId) => getSiteSupervisorUserIdsForSite(siteId, companyId)),
+  ]);
+  return [
+    ...new Set([...guardIds, ...ssIdSets.flat()].map((id) => String(id))),
   ].map((id) => new Types.ObjectId(id));
 };
 
@@ -90,13 +106,20 @@ export const buildLeaveListResolvedSiteIdMatchStage = (
   if (ids.length === 0) {
     return { $match: { _id: { $exists: false } } };
   }
+  const resolvedFromScheduleOrGuard: Record<string, unknown> = {
+    $ifNull: ["$latestSchedule.siteManagementId", "$guardProfile.siteManagementId"],
+  };
+  const ssSiteIds: Record<string, unknown> = {
+    $ifNull: ["$siteSupervisorProfile.siteManagementIds", []],
+  };
+
   if (ids.length === 1) {
     return {
       $match: {
         $expr: {
-          $eq: [
-            { $ifNull: ["$latestSchedule.siteManagementId", "$guardProfile.siteManagementId"] },
-            ids[0],
+          $or: [
+            { $eq: [resolvedFromScheduleOrGuard, ids[0]] },
+            { $in: [ids[0], ssSiteIds] },
           ],
         },
       },
@@ -105,9 +128,18 @@ export const buildLeaveListResolvedSiteIdMatchStage = (
   return {
     $match: {
       $expr: {
-        $in: [
-          { $ifNull: ["$latestSchedule.siteManagementId", "$guardProfile.siteManagementId"] },
-          ids,
+        $or: [
+          { $in: [resolvedFromScheduleOrGuard, ids] },
+          {
+            $gt: [
+              {
+                $size: {
+                  $setIntersection: [ssSiteIds, ids],
+                },
+              },
+              0,
+            ],
+          },
         ],
       },
     },

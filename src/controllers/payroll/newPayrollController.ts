@@ -6,8 +6,6 @@ import {
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
 import {
-  findCompanyGuardById,
-  findUserByCompany,
   getCompanyId,
   getCompanyAttendanceTimezone,
 } from "../../utils/helper/userHelper";
@@ -25,7 +23,6 @@ import { launchPuppeteerBrowser } from "../../utils/helper/puppeteerHelper";
 import ejs from "ejs";
 import path from "path";
 import fs from "fs";
-import { Guard } from "../../models/guardModel";
 import { Company } from "../../models/companyModel";
 import { User } from "../../models/userModel";
 import { toWords } from "number-to-words";
@@ -52,6 +49,12 @@ import {
   findIncompleteGuardTasksForMonth,
   markScheduledTaskPenaltyWaived,
 } from "../../utils/helper/incompleteTaskPenaltyHelper";
+import {
+  findPayrollSubjectProfile,
+  findPayrollSubjectUser,
+  PAYROLL_SUBJECT_USER_TYPES,
+  payrollProfileCoalesceStages,
+} from "../../utils/helper/payrollEmployeeHelper";
 
 // Get Dashboard summury data
 const getPayrollDashboardSummary = async (req: Request, res: Response) => {
@@ -78,40 +81,25 @@ const getPayrollDashboardSummary = async (req: Request, res: Response) => {
       .toDate();
 
     const [totalGuardsResult, salaryStats] = await Promise.all([
-      // Count total guards joined on or before selected month
+      // Count payroll subjects (Guard + Site Supervisor) joined on or before selected month
       User.aggregate([
         {
           $match: {
             companyId,
-            userType: UserType.GUARD,
+            userType: { $in: PAYROLL_SUBJECT_USER_TYPES },
             $or: [{ deletedAt: null }, { deletedAt: { $gt: selectedMonthStart } }],
           },
         },
+        ...payrollProfileCoalesceStages({ userIdField: "$_id", as: "guardDetails" }),
         {
-          $lookup: {
-            from: "guards",
-            let: { userId: "$_id" },
-            pipeline: [
-              {
-                $match: {
-                  $expr: {
-                    $and: [
-                      { $eq: ["$user", "$$userId"] },
-                      {
-                        $or: [
-                          { $eq: ["$joinDate", null] },
-                          { $lte: ["$joinDate", selectedMonthEnd] },
-                        ],
-                      },
-                    ],
-                  },
-                },
-              },
+          $match: {
+            guardDetails: { $ne: null },
+            $or: [
+              { "guardDetails.joinDate": null },
+              { "guardDetails.joinDate": { $lte: selectedMonthEnd } },
             ],
-            as: "guardDetails",
           },
         },
-        { $unwind: "$guardDetails" },
         {
           $lookup: {
             from: "compnaysettings",
@@ -250,7 +238,7 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
     const pipeline = [
       {
         $match: {
-          guard: new Types.ObjectId(guardId),
+          assigneeId: new Types.ObjectId(guardId),
           company: companyId,
           month,
           year,
@@ -261,47 +249,23 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "users",
-          localField: "guard",
+          localField: "assigneeId",
           foreignField: "_id",
           as: "guard",
         },
       },
       { $unwind: "$guard" },
-      // Lookup guard model
-      {
-        $lookup: {
-          from: "guards",
-          let: { guardId: "$guard._id" },
-          pipeline: [
-            {
-              $match: {
-                $expr: { $eq: ["$user", "$$guardId"] },
-              },
-            },
-            {
-              $lookup: {
-                from: "guardtypes",
-                localField: "guardType",
-                foreignField: "_id",
-                as: "guardType",
-              },
-            },
-            { $unwind: { path: "$guardType", preserveNullAndEmptyArrays: true } },
-          ],
-          as: "guardDetails",
-        },
-      },
-      { $unwind: { path: "$guardDetails", preserveNullAndEmptyArrays: true } },
+      ...payrollProfileCoalesceStages({ userIdField: "$guard._id", as: "guardDetails" }),
       // Lookup payrollSetting
       {
         $lookup: {
           from: "payrollsettings",
-          let: { guardId: "$guard", companyId: "$company" },
+          let: { guardId: "$guard._id", companyId: "$company" },
           pipeline: [
             {
               $match: {
                 $expr: {
-                  $and: [{ $eq: ["$guard", "$$guardId"] }, { $eq: ["$company", "$$companyId"] }],
+                  $and: [{ $eq: ["$assigneeId", "$$guardId"] }, { $eq: ["$company", "$$companyId"] }],
                 },
               },
             },
@@ -549,7 +513,7 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
       {
         $lookup: {
           from: "users",
-          localField: "guard",
+          localField: "assigneeId",
           foreignField: "_id",
           as: "guard",
         },
@@ -561,35 +525,8 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
           $or: [{ "guard.deletedAt": null }, { "guard.deletedAt": { $gt: selectedMonthStart } }],
         },
       },
-      {
-        $lookup: {
-          from: "guards",
-          let: { guardId: "$guard._id" },
-          pipeline: [
-            {
-              $match: {
-                $expr: { $eq: ["$user", "$$guardId"] },
-              },
-            },
-            {
-              $lookup: {
-                from: "guardtypes",
-                localField: "guardType",
-                foreignField: "_id",
-                as: "guardType",
-              },
-            },
-            {
-              $unwind: {
-                path: "$guardType",
-                preserveNullAndEmptyArrays: true,
-              },
-            },
-          ],
-          as: "guardDetails",
-        },
-      },
-      { $unwind: "$guardDetails" },
+      ...payrollProfileCoalesceStages({ userIdField: "$guard._id", as: "guardDetails" }),
+      { $match: { guardDetails: { $ne: null } } },
       ...(search
         ? [
           {
@@ -832,59 +769,17 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "users",
-          localField: "guard",
+          localField: "assigneeId",
           foreignField: "_id",
           pipeline: [
-            {
-              $lookup: {
-                from: "guards",
-                let: { guardId: "$_id" },
-                pipeline: [
-                  {
-                    $match: {
-                      $expr: { $eq: ["$user", "$$guardId"] },
-                    },
-                  },
-                  {
-                    $lookup: {
-                      from: "guardtypes",
-                      localField: "guardType",
-                      foreignField: "_id",
-                      pipeline: [
-                        {
-                          $project: {
-                            _id: 1,
-                            title: 1,
-                          },
-                        },
-                      ],
-                      as: "guardType",
-                    },
-                  },
-                  {
-                    $project: {
-                      _id: 1,
-                      guardType: 1,
-                      joinDate: 1,
-                      guardNumber: 1,
-                    },
-                  },
-                  {
-                    $unwind: {
-                      path: "$guardType",
-                      preserveNullAndEmptyArrays: true,
-                    },
-                  },
-                ],
-                as: "guardDetails",
-              },
-            },
-            { $unwind: "$guardDetails" },
+            ...payrollProfileCoalesceStages({ userIdField: "$_id", as: "guardDetails" }),
+            { $match: { guardDetails: { $ne: null } } },
             {
               $project: {
                 name: 1,
                 email: 1,
                 profileImage: 1,
+                userType: 1,
                 guardDetails: 1,
                 isDeleted: 1,
               },
@@ -963,7 +858,7 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
             {
               $match: {
                 $expr: {
-                  $and: [{ $eq: ["$guard", "$$guardId"] }, { $eq: ["$company", "$$companyId"] }],
+                  $and: [{ $eq: ["$assigneeId", "$$guardId"] }, { $eq: ["$company", "$$companyId"] }],
                 },
               },
             },
@@ -1074,16 +969,16 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
       .utc()
       .toDate();
 
-    // 1. Fetch all eligible guards in the company for the selected month/year
+    // 1. Fetch all eligible payroll subjects (Guard + Site Supervisor) for the selected month/year
     const eligibleGuardsList = await User.find({
       companyId,
-      userType: UserType.GUARD,
+      userType: { $in: PAYROLL_SUBJECT_USER_TYPES },
       $or: [{ deletedAt: null }, { deletedAt: { $gte: selectedMonthStart } }],
     }).lean();
 
     const eligibleGuards: any[] = [];
     for (const guard of eligibleGuardsList) {
-      const guardModel = await Guard.findOne({ user: guard._id }).lean();
+      const guardModel = await findPayrollSubjectProfile(guard._id, guard.userType);
       if (guardModel && guardModel.joinDate) {
         const joinDate = new Date(guardModel.joinDate);
         const deletedAt = guard.deletedAt ? new Date(guard.deletedAt) : null;
@@ -1095,7 +990,7 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
 
     // 2. Fetch existing Salary records for the eligible guards
     const salaries = await Salary.find({
-      guard: { $in: eligibleGuards.map((g) => g._id) },
+      assigneeId: { $in: eligibleGuards.map((g) => g._id) },
       company: companyId,
       month,
       year,
@@ -1111,7 +1006,7 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
 
     if (!needsRecalculation) {
       for (const guard of eligibleGuards) {
-        const salary = salaries.find((s) => s.guard.toString() === guard._id.toString());
+        const salary = salaries.find((s) => s.assigneeId.toString() === guard._id.toString());
         if (!salary) {
           needsRecalculation = true;
           break;
@@ -1152,7 +1047,7 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
 
     const guards = await User.find({
       _id: { $in: guardIds },
-      userType: UserType.GUARD,
+      userType: { $in: PAYROLL_SUBJECT_USER_TYPES },
       companyId,
       $or: [{ deletedAt: null }, { deletedAt: { $gt: selectedMonthStart } }],
     }).lean();
@@ -1164,7 +1059,7 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
     const validGuards: { guard: any; guardDetails: any }[] = [];
 
     for (const guard of guards) {
-      const guardModel = await Guard.findOne({ user: guard._id }).lean();
+      const guardModel = await findPayrollSubjectProfile(guard._id, guard.userType);
       if (!guardModel?.joinDate) continue;
 
       const joinDate = new Date(guardModel.joinDate);
@@ -1281,7 +1176,7 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
     for (const { guard } of validGuards) {
       try {
         const salary = await Salary.findOne({
-          guard: guard._id,
+          assigneeId: guard._id,
           company: companyId,
           month,
           year,
@@ -1343,13 +1238,13 @@ const updateSalary = async (req: Request, res: Response) => {
     for (const salary of salaries) {
       const attendanceData = await getMonthlyAttendanceSummaryData(
         salary.company.toString(),
-        salary.guard.toString(),
+        salary.assigneeId.toString(),
         salary.month,
         salary.year
       );
 
       const payrollSetting = await PayrollSetting.findOne({
-        guard: salary.guard,
+        assigneeId: salary.assigneeId,
         company: salary.company,
       });
       const updatedSalary = await updateSalaryRecord(attendanceData, payrollSetting, salary);
@@ -1378,20 +1273,20 @@ const sendPayslipEmail = async (req: Request, res: Response) => {
     const companyId: any = await getCompanyId(req);
     const { guardIds, month, year } = req.body;
     const salaries = await Salary.find({
-      guard: { $in: guardIds },
+      assigneeId: { $in: guardIds },
       company: companyId,
       month,
       year,
     });
     for (const salary of salaries) {
-      const guardId = salary.guard;
+      const guardId = salary.assigneeId;
       const [guardDetails, guardModelDetails, company, companyDetails, payrollSetting] =
         await Promise.all([
-          findUserByCompany(guardId, companyId, UserType.GUARD),
-          Guard.findOne({ user: guardId }).populate("guardType", "title"),
+          findPayrollSubjectUser(guardId, companyId),
+          findPayrollSubjectProfile(guardId),
           User.findOne({ _id: companyId, userType: UserType.COMPANY, isDeleted: 0 }),
           Company.findOne({ company: companyId, isDeleted: 0 }),
-          PayrollSetting.findOne({ guard: guardId, company: companyId }),
+          PayrollSetting.findOne({ assigneeId: guardId, company: companyId }),
         ]);
       const result = formatSalaryResponse(
         salary,
@@ -1473,8 +1368,8 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
 
     for (const { id: guardId, bonus = 0, penaltyDeductions = 0, bonusNote = "" } of guards) {
       try {
-        const guardDetails: any = await findCompanyGuardById(guardId, companyId);
-        const guardName = guardDetails?.user?.name || "Unknown";
+        const guardDetails = await findPayrollSubjectUser(guardId, companyId);
+        const guardName = guardDetails?.name || "Unknown";
 
         if (!guardDetails) {
           results.push({
@@ -1490,7 +1385,7 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
 
         // Fetch existing salary or initialize
         const existingSalary = await Salary.findOne({
-          guard: guardId,
+          assigneeId: guardId,
           company: companyId,
           month,
           year,
@@ -1526,7 +1421,7 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
           await existingSalary.save();
         } else {
           await Salary.create({
-            guard: guardId,
+            assigneeId: guardId,
             company: companyId,
             month,
             year,
@@ -1598,14 +1493,14 @@ const getSalaryList = async (req: Request, res: Response) => {
       month,
       year,
       isDeleted: 0,
-      guard: guardId,
+      assigneeId: guardId,
     };
 
     // if (status) {
     //   query.status = status;
     // }
     const salaries = await Salary.findOne(query)
-      .populate("guard", "name email mobile")
+      .populate("assigneeId", "name email mobile")
       .populate("releasedBy", "name email")
       .sort({ createdAt: -1 });
 
@@ -1635,7 +1530,7 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
     const year = parseInt(req.query.year as string);
     const guardId = req.query.guardId as string;
     const salary = await Salary.findOne({
-      guard: guardId,
+      assigneeId: guardId,
       company: companyId,
       month,
       year,
@@ -1646,13 +1541,13 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
       return throwError("salary.Salary_not_found", StatusCodes.NOT_FOUND);
     }
 
-    // Fetch guard details
+    // Fetch payroll subject (Guard or Site Supervisor) details
     const [guard, guardDetails, company, companyDetails, payrollSetting] = await Promise.all([
-      findUserByCompany(guardId, companyId, UserType.GUARD),
-      Guard.findOne({ user: guardId }).populate("guardType", "title"),
+      findPayrollSubjectUser(guardId, companyId),
+      findPayrollSubjectProfile(guardId),
       User.findOne({ _id: companyId, userType: UserType.COMPANY, isDeleted: 0 }),
       Company.findOne({ company: companyId, isDeleted: 0 }),
-      PayrollSetting.findOne({ guard: guardId, company: companyId }),
+      PayrollSetting.findOne({ assigneeId: guardId, company: companyId }),
     ]);
 
     const result = formatSalaryResponse(
@@ -1734,23 +1629,15 @@ const getPayrollMonthlyStatus = async (req: Request, res: Response) => {
     const year = parseInt(req.query.year as string);
     if (!year) return throwError("salary.Year_required", StatusCodes.BAD_REQUEST);
 
-    // Get all guards once
+    // Get all payroll subjects (Guard + Site Supervisor) once
     const guards = await User.aggregate([
       {
         $match: {
           companyId,
-          userType: UserType.GUARD,
+          userType: { $in: PAYROLL_SUBJECT_USER_TYPES },
         },
       },
-      {
-        $lookup: {
-          from: "guards",
-          localField: "_id",
-          foreignField: "user",
-          as: "guardDetails",
-        },
-      },
-      { $unwind: { path: "$guardDetails", preserveNullAndEmptyArrays: true } },
+      ...payrollProfileCoalesceStages({ userIdField: "$_id", as: "guardDetails" }),
       {
         $lookup: {
           from: "compnaysettings",
@@ -1789,7 +1676,7 @@ const getPayrollMonthlyStatus = async (req: Request, res: Response) => {
     // Prepare salary map (guardId+month) -> salary
     const allEligibleGuardIds = guards.map((g) => g._id);
     const salaries = await Salary.find({
-      guard: { $in: allEligibleGuardIds },
+      assigneeId: { $in: allEligibleGuardIds },
       company: companyId,
       year,
       isDeleted: 0,
@@ -1797,7 +1684,7 @@ const getPayrollMonthlyStatus = async (req: Request, res: Response) => {
 
     const salaryMap = new Map();
     for (const s of salaries) {
-      salaryMap.set(`${s.guard}_${s.month}`, s);
+      salaryMap.set(`${s.assigneeId}_${s.month}`, s);
     }
 
     // Process all months in memory
@@ -1874,7 +1761,7 @@ const updateSalaryForLeave = async (leave: any) => {
     }
 
     const salaryDoc = await Salary.findOne({
-      guard: leave.userId,
+      assigneeId: leave.userId,
       month: leaveMonth,
       year: leaveYear,
       isDeleted: 0,
@@ -1884,13 +1771,13 @@ const updateSalaryForLeave = async (leave: any) => {
     if (salaryDoc && !salaryDoc?.isSalaryGiven) {
       const attendanceData = await getMonthlyAttendanceSummaryData(
         salaryDoc.company.toString(),
-        salaryDoc.guard.toString(),
+        salaryDoc.assigneeId.toString(),
         salaryDoc.month,
         salaryDoc.year
       );
 
       const payrollSetting = await PayrollSetting.findOne({
-        guard: salaryDoc.guard,
+        assigneeId: salaryDoc.assigneeId,
         company: salaryDoc.company,
       });
 
@@ -1927,7 +1814,7 @@ const updateSalaryForAttendance = async (attendance: any) => {
     }
 
     const salaryDoc = await Salary.findOne({
-      guard: attendance.userId,
+      assigneeId: attendance.userId,
       month: attendanceMonth,
       year: attendanceYear,
       isDeleted: 0,
@@ -1936,13 +1823,13 @@ const updateSalaryForAttendance = async (attendance: any) => {
     if (!salaryDoc?.isSalaryGiven) {
       const attendanceData = await getMonthlyAttendanceSummaryData(
         salaryDoc.company.toString(),
-        salaryDoc.guard.toString(),
+        salaryDoc.assigneeId.toString(),
         salaryDoc.month,
         salaryDoc.year
       );
 
       const payrollSetting = await PayrollSetting.findOne({
-        guard: salaryDoc.guard,
+        assigneeId: salaryDoc.assigneeId,
         company: salaryDoc.company,
       });
 
@@ -1963,7 +1850,7 @@ const updateSalaryOnUpdatePayrollSetting = async (payrollSetting: any) => {
     const currentYear = moment().year();
 
     const remainSalaries = await Salary.find({
-      guard: payrollSetting.guard,
+      assigneeId: payrollSetting.assigneeId,
       isSalaryGiven: false,
       status: SalaryStatus.PENDING,
       $or: [{ month: { $ne: currentMonth } }, { year: { $ne: currentYear } }],
@@ -1972,7 +1859,7 @@ const updateSalaryOnUpdatePayrollSetting = async (payrollSetting: any) => {
     for (let salary of remainSalaries) {
       const attendanceData = await getMonthlyAttendanceSummaryData(
         salary.company.toString(),
-        salary.guard.toString(),
+        salary.assigneeId.toString(),
         salary.month,
         salary.year
       );
@@ -2021,17 +1908,17 @@ const calculateSalaryForGuards = async (req: Request, res: Response) => {
     if (!guardIdsRaw || !Array.isArray(guardIdsRaw)) {
       const companyGuards = await User.find({
         companyId: new Types.ObjectId(companyId),
-        userType: UserType.GUARD,
+        userType: { $in: PAYROLL_SUBJECT_USER_TYPES },
         $or: [{ isDeleted: 0 }, { isDeleted: 1, deletedAt: { $gte: selectedMonthStart } }],
       }).select("_id").lean();
       guardIdsRaw = companyGuards.map((g) => g._id);
     }
 
-    // Fetch active or deleted guards belonging to the company
+    // Fetch active or deleted payroll subjects belonging to the company
     const guards = await User.find({
       _id: { $in: guardIdsRaw },
       companyId: new Types.ObjectId(companyId),
-      userType: UserType.GUARD,
+      userType: { $in: PAYROLL_SUBJECT_USER_TYPES },
       $or: [{ isDeleted: 0 }, { isDeleted: 1, deletedAt: { $gte: selectedMonthStart } }],
     }).lean();
 
@@ -2041,7 +1928,7 @@ const calculateSalaryForGuards = async (req: Request, res: Response) => {
       try {
         // Look up existing salary record early
         let salaryRecord = await Salary.findOne({
-          guard: guard._id,
+          assigneeId: guard._id,
           company: new Types.ObjectId(companyId),
           month,
           year,
@@ -2057,7 +1944,7 @@ const calculateSalaryForGuards = async (req: Request, res: Response) => {
           continue;
         }
 
-        const guardModel = await Guard.findOne({ user: guard._id }).lean();
+        const guardModel = await findPayrollSubjectProfile(guard._id, guard.userType);
         if (!guardModel || !guardModel.joinDate) {
           results.push({
             guardId: guard._id,
@@ -2115,7 +2002,7 @@ const calculateSalaryForGuards = async (req: Request, res: Response) => {
 
         // Fetch payroll settings selection logic
         const currentSetting = await PayrollSetting.findOne({
-          guard: guard._id,
+          assigneeId: guard._id,
           company: new Types.ObjectId(companyId),
         }).lean();
 
@@ -2134,7 +2021,7 @@ const calculateSalaryForGuards = async (req: Request, res: Response) => {
         if (effectedDate > selectedMonthEnd) {
           // Case 1: Effective Date is in the Future
           const historyRecord = await PayrollHistory.findOne({
-            guard: guard._id,
+            assigneeId: guard._id,
             company: new Types.ObjectId(companyId),
             effectedDate: { $lte: selectedMonthEnd },
           })
@@ -2153,7 +2040,7 @@ const calculateSalaryForGuards = async (req: Request, res: Response) => {
 
         // Attendance Deduction Calculation Logic
         const dailyAttendances = await DailyAttendance.find({
-          guardId: guard._id,
+          assigneeId: guard._id,
           companyId: new Types.ObjectId(companyId),
           date: { $gte: calculateFromDate, $lte: calculateToDate },
           isDeleted: 0,
@@ -2243,7 +2130,7 @@ const calculateSalaryForGuards = async (req: Request, res: Response) => {
         });
 
         const salaryFields = {
-          guard: guard._id,
+          assigneeId: guard._id,
           company: new Types.ObjectId(companyId),
           month,
           year,

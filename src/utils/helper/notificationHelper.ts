@@ -413,7 +413,7 @@ export const getNotification = async (notificationId: any) => {
                     {
                         $lookup: {
                             from: "users",
-                            localField: "guardId",
+                            localField: "assigneeId",
                             foreignField: "_id",
                             pipeline: [
                                 {
@@ -763,40 +763,44 @@ export const sendLeaveNotifications = async ({
 
         // Send to site
         const schedules = await Scheduling.find({
-            guardId: guard._id,
+            assigneeId: guard._id,
             isDeleted: 0,
             isCancel: 1,
         }).select("siteManagementId fromDate toDate");
 
+        const subjectIsSiteSupervisor = guard?.userType === UserType.SITE_SUPERVISOR;
         const notifiedSiteIds = new Set<string>();
         const applyingSiteId =
             createdByType === UserType.SITE_SUPERVISOR && senderId ? String(senderId) : null;
 
-        for (const schedule of schedules) {
-            const scheduleFrom = moment(schedule.fromDate).startOf("day").utc();
-            const scheduleTo = moment(schedule.toDate).endOf("day").utc();
+        // Site Supervisor leave skips site approval — do not notify sites to act.
+        if (!subjectIsSiteSupervisor) {
+            for (const schedule of schedules) {
+                const scheduleFrom = moment(schedule.fromDate).startOf("day").utc();
+                const scheduleTo = moment(schedule.toDate).endOf("day").utc();
 
-            for (const leaveDateStr of leaveDateStrings) {
-                const leaveDay = moment(leaveDateStr, "YYYY-MM-DD").startOf("day").utc();
+                for (const leaveDateStr of leaveDateStrings) {
+                    const leaveDay = moment(leaveDateStr, "YYYY-MM-DD").startOf("day").utc();
 
-                if (leaveDay.isBetween(scheduleFrom, scheduleTo, undefined, "[]")) {
-                    const siteIdStr = String(schedule.siteManagementId);
-                    if (applyingSiteId && siteIdStr === applyingSiteId) {
-                        continue;
-                    }
-                    if (!notifiedSiteIds.has(siteIdStr)) {
-                        await sendNotification({
-                            ...baseNotification,
-                            recipientId: schedule.siteManagementId,
-                        });
-                        notifiedSiteIds.add(siteIdStr);
+                    if (leaveDay.isBetween(scheduleFrom, scheduleTo, undefined, "[]")) {
+                        const siteIdStr = String(schedule.siteManagementId);
+                        if (applyingSiteId && siteIdStr === applyingSiteId) {
+                            continue;
+                        }
+                        if (!notifiedSiteIds.has(siteIdStr)) {
+                            await sendNotification({
+                                ...baseNotification,
+                                recipientId: schedule.siteManagementId,
+                            });
+                            notifiedSiteIds.add(siteIdStr);
+                        }
                     }
                 }
             }
         }
 
         // Handle based on creator type
-        if (createdByType === UserType.GUARD) {
+        if (createdByType === UserType.GUARD || (createdByType === UserType.SITE_SUPERVISOR && subjectIsSiteSupervisor)) {
             await sendNotificationToCompanyAndSupervisors(companyId, baseNotification, "leave");
         } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(createdByType)) {
             // Company/Supervisor applied → Notify the guard
@@ -839,7 +843,7 @@ export const sendLeaveDecisionNotifications = async ({
         const leaveDateStrings = (leave.leaveDate || []).map((ld: any) => ld.date);
 
         const schedules = await Scheduling.find({
-            guardId: guard._id,
+            assigneeId: guard._id,
             isDeleted: 0,
             isCancel: 1,
         }).select("siteManagementId fromDate toDate");
@@ -991,6 +995,7 @@ export async function sendAttendanceApprovalRequestNotifications({
     attendanceId,
     schedulingId,
     approvalType,
+    skipSiteRecipients = false,
 }: {
     guardId: mongoose.Types.ObjectId | string;
     siteId: mongoose.Types.ObjectId | string;
@@ -999,6 +1004,8 @@ export async function sendAttendanceApprovalRequestNotifications({
     attendanceId: mongoose.Types.ObjectId | string;
     schedulingId: mongoose.Types.ObjectId | string;
     approvalType: AttendanceApprovalType;
+    /** Site Supervisor attendance skips site-level approval — notify company only. */
+    skipSiteRecipients?: boolean;
 }) {
     const base = {
         senderId,
@@ -1009,7 +1016,9 @@ export async function sendAttendanceApprovalRequestNotifications({
         siteManagementId: siteId,
     };
 
-    await sendNotification({ ...base, recipientId: siteId });
+    if (!skipSiteRecipients) {
+        await sendNotification({ ...base, recipientId: siteId });
+    }
     await sendNotificationToCompanyAndSupervisors(companyId, base, "attendance");
 }
 

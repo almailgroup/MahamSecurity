@@ -29,6 +29,7 @@ import {
     resolveScheduleDayContextForCheckIn,
 } from "./attendanceGraceHelper";
 import { Guard } from "../../models/guardModel";
+import { SiteSupervisor } from "../../models/siteSupervisorModel";
 import { User } from "../../models/userModel";
 
 export const approvedLeaveMatchQuery = (
@@ -99,15 +100,15 @@ export const syncApprovedLeaveOnDailyAttendance = async (
     fromDate: Date,
     toDate: Date
 ) => {
-    const guards = await User.find({
+    const employees = await User.find({
         companyId: companyUserId,
-        userType: UserType.GUARD,
+        userType: { $in: [UserType.GUARD, UserType.SITE_SUPERVISOR] },
         isDeleted: 0,
     }).select("_id");
 
-    for (const guard of guards) {
+    for (const employee of employees) {
         const attendanceRows = await DailyAttendance.find({
-            guardId: guard._id,
+            assigneeId: employee._id,
             companyId: companyUserId,
             date: { $gte: fromDate, $lte: toDate },
             isDeleted: 0,
@@ -116,7 +117,7 @@ export const syncApprovedLeaveOnDailyAttendance = async (
         for (const row of attendanceRows) {
             const startOfDay = moment.tz(moment(row.date).valueOf(), zone).startOf("day").toDate();
             const endOfDay = moment.tz(moment(row.date).valueOf(), zone).endOf("day").toDate();
-            const leave = await findApprovedLeaveForGuardDate(guard._id, startOfDay, endOfDay);
+            const leave = await findApprovedLeaveForGuardDate(employee._id, startOfDay, endOfDay);
             if (!leave) continue;
 
             const leaveDayEntry = getLeaveDayEntryForDate(leave, row.date, zone);
@@ -140,18 +141,45 @@ export const syncApprovedLeaveOnDailyAttendance = async (
     }
 };
 
-/** `guardId` is the guard User id (same as `Guard.user`). */
+/** `guardId` is the employee User id (`Guard.user` or `SiteSupervisor.user`). */
 async function isDailyDateAllowedForJoin(
     guardUserId: string | mongoose.Types.ObjectId,
     companyId: string | mongoose.Types.ObjectId,
     dateUtcStart: Date,
     session?: mongoose.ClientSession
 ): Promise<boolean> {
-    const guardRow = await Guard.findOne({ user: guardUserId }).session(session || null).select("joinDate").lean<{ joinDate?: Date }>();
-    if (!guardRow?.joinDate) return true;
+    const user = await User.findById(guardUserId)
+        .session(session || null)
+        .select("userType")
+        .lean<{ userType?: number }>();
+
+    let joinDate: Date | undefined;
+    if (user?.userType === UserType.SITE_SUPERVISOR) {
+        const ssRow = await SiteSupervisor.findOne({ user: guardUserId })
+            .session(session || null)
+            .select("joinDate")
+            .lean<{ joinDate?: Date }>();
+        joinDate = ssRow?.joinDate;
+    } else {
+        const guardRow = await Guard.findOne({ user: guardUserId })
+            .session(session || null)
+            .select("joinDate")
+            .lean<{ joinDate?: Date }>();
+        joinDate = guardRow?.joinDate;
+        // Fallback when userType missing/legacy but profile is Site Supervisor
+        if (!joinDate && user?.userType !== UserType.GUARD) {
+            const ssRow = await SiteSupervisor.findOne({ user: guardUserId })
+                .session(session || null)
+                .select("joinDate")
+                .lean<{ joinDate?: Date }>();
+            joinDate = ssRow?.joinDate;
+        }
+    }
+
+    if (!joinDate) return true;
     const tz = await getCompanyAttendanceTimezone(companyId);
     const zone = resolveAttendanceZone(tz);
-    const joinYmd = calendarDateKeyInZone(guardRow.joinDate, zone);
+    const joinYmd = calendarDateKeyInZone(joinDate, zone);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(joinYmd)) return true;
     const joinUtcFloor = moment.tz(joinYmd, "YYYY-MM-DD", zone).startOf("day").toDate();
     return dateUtcStart.getTime() >= joinUtcFloor.getTime();
@@ -176,7 +204,7 @@ export const getAutoAttendanceStatus = async (
         // AvailabilitySetting.findOne({ user: companyId }),
         Leave.findOne(approvedLeaveMatchQuery(guardId, startOfDay, endOfDay)),
         Scheduling.findOne({
-            guardId,
+            assigneeId: guardId,
             fromDate: { $lte: startOfDay },
             toDate: { $gte: startOfDay },
             isCancel: 1,
@@ -221,7 +249,7 @@ export async function createDailyAttendanceRecord(
     if (!(await isDailyDateAllowedForJoin(guardId, companyId, dateUtcStart, session))) return;
 
     const existing = await DailyAttendance.findOne({
-        guardId,
+        assigneeId: guardId,
         companyId,
         date: { $gte: dateUtcStart, $lte: endOfDay },
         isDeleted: 0,
@@ -236,7 +264,7 @@ export async function createDailyAttendanceRecord(
     );
 
     const attendance = new DailyAttendance({
-        guardId,
+        assigneeId: guardId,
         companyId,
         date: dateUtcStart,
         status: autoAttendanceStatus,
@@ -277,7 +305,7 @@ export const createDailyAttendanceIfNotExists = async ({
     }
 
     let dailyAttendance = await DailyAttendance.findOne({
-        guardId,
+        assigneeId: guardId,
         companyId,
         date: { $gte: startOfDay, $lte: endOfDay },
         isDeleted: 0,
@@ -294,7 +322,7 @@ export const createDailyAttendanceIfNotExists = async ({
     );
 
     const attendance = new DailyAttendance({
-        guardId,
+        assigneeId: guardId,
         companyId,
         date: startOfDay,
         status,
@@ -333,7 +361,7 @@ export const updateDailyAttendanceForLeave = async (
 
     // Check if guard has scheduling for this date range
     const scheduling = await Scheduling.findOne({
-        guardId,
+        assigneeId: guardId,
         fromDate: { $lte: start },
         toDate: { $gte: end },
         isCancel: 1,
@@ -341,7 +369,7 @@ export const updateDailyAttendanceForLeave = async (
     });
 
     const matchFilter = {
-        guardId,
+        assigneeId: guardId,
         date: { $gte: start, $lte: end },
         isDeleted: 0,
         status: { $ne: DailyAttendanceStatus.PRESENT },
@@ -408,7 +436,7 @@ export const updateDailyAttendanceForSchedule = async (
     const statusToSet = isCancelled ? DailyAttendanceStatus.ABSENT : DailyAttendanceStatus.SCHEDULED;
 
     const matchFilter = {
-        guardId,
+        assigneeId: guardId,
         date: { $gte: todayStart, $lte: todayEnd },
         isDeleted: 0,
         $or: [{ status: { $ne: DailyAttendanceStatus.PRESENT } }, { leaveId: { $exists: false } }],
@@ -439,7 +467,7 @@ export const updateDailyAttendanceForSchedule = async (
     // Recalculate hours if not cancelled
     if (!isCancelled) {
         const updatedDoc = await DailyAttendance.findOne({
-            guardId,
+            assigneeId: guardId,
             date: { $gte: todayStart, $lte: todayEnd },
             scheduleId: schedulingId,
             isDeleted: 0,
@@ -453,7 +481,7 @@ export const updateDailyAttendanceForSchedule = async (
 
     // If no attendance exists for today, create it
     const existingToday = await DailyAttendance.findOne({
-        guardId,
+        assigneeId: guardId,
         date: { $gte: todayStart, $lte: todayEnd },
         isDeleted: 0,
     });
@@ -541,7 +569,7 @@ export const updateDailyAttendanceForGuardStatus = async (guardId: string, isAct
 
     await DailyAttendance.updateMany(
         {
-            guardId,
+            assigneeId: guardId,
             date: { $gte: today },
             isDeleted: 0,
             // Don't update if already marked as PRESENT
@@ -564,7 +592,7 @@ const removeAttendanceFromOtherDailyRows = async (
 ) => {
     await DailyAttendance.updateMany(
         {
-            guardId,
+            assigneeId: guardId,
             companyId,
             isDeleted: 0,
             _id: { $ne: keepDailyAttendanceId },
@@ -584,7 +612,7 @@ export const updateDailyAttendanceForCheckIn = async (
 ) => {
     try {
         let dailyAttendance = await DailyAttendance.findOne({
-            guardId,
+            assigneeId: guardId,
             companyId,
             date: { $gte: startOfDay, $lte: endOfDay },
             isDeleted: 0,
@@ -753,7 +781,7 @@ export const markDailyAttendanceAbsentForDate = async (
     schedulingId?: string | mongoose.Types.ObjectId | null
 ) => {
     const dailyAttendance = await DailyAttendance.findOne({
-        guardId,
+        assigneeId: guardId,
         companyId,
         date: { $gte: startOfDay, $lte: endOfDay },
         isDeleted: 0,
@@ -979,7 +1007,7 @@ export const updateDailyAttendanceMinutesOnDelete = async (
         }
 
         const dailyAttendance = await DailyAttendance.findOne({
-            guardId: attendance.userId,
+            assigneeId: attendance.userId,
             companyId,
             date: { $gte: startOfDay, $lte: endOfDay },
             isDeleted: 0,
@@ -1107,7 +1135,7 @@ export const updateDailyAttendanceMinutesOnDelete = async (
 
             if (updatePayload.effectiveMinutes === 0) {
                 const { autoAttendanceStatus } = await getAutoAttendanceStatus(
-                    refreshedDailyAttendance.guardId,
+                    refreshedDailyAttendance.assigneeId,
                     refreshedDailyAttendance.companyId,
                     refreshedDailyAttendance.date
                 );

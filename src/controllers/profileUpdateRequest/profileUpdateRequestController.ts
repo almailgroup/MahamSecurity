@@ -271,7 +271,7 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
         let siteManagementId = null;
         const now = new Date();
         const activeSchedule = await Scheduling.findOne({
-            guardId: userId,
+            assigneeId: userId,
             fromDate: { $lte: now },
             toDate: { $gte: now },
             isCancel: 1,
@@ -282,7 +282,7 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
             siteManagementId = activeSchedule.siteManagementId;
         } else {
             const lastSchedule = await Scheduling.findOne({
-                guardId: userId,
+                assigneeId: userId,
                 toDate: { $lt: now },
                 isCancel: 1,
                 isDeleted: 0,
@@ -853,7 +853,7 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                     siteManagementId: request.siteManagementId,
                     siteSupervisorId:
                       userType === UserType.SITE_SUPERVISOR ? userId : undefined,
-                    message: `${guardUser?.name || "Guard"}'s profile update request has been approved by the site supervisor and is pending your approval.`,
+                    message: `${guardUser?.name || "Employee"}'s profile update request has been approved by the site supervisor and is pending your approval.`,
                 });
 
                 // send notification to supervisor
@@ -876,7 +876,7 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                                 siteManagementId: request.siteManagementId,
                                 siteSupervisorId:
                                   userType === UserType.SITE_SUPERVISOR ? userId : undefined,
-                                message: `${guardUser?.name || "Guard"}'s profile update request has been approved by the site supervisor and is pending your approval.`,
+                                message: `${guardUser?.name || "Employee"}'s profile update request has been approved by the site supervisor and is pending your approval.`,
                             });
                         }
                     }

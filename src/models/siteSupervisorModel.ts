@@ -35,6 +35,7 @@ export interface siteSupervisorModelDoc {
     qualification?: string | null;
     experience?: number | null;
     leavePolicyId?: mongoose.ObjectId | null;
+    activeLeaveAssignmentId?: mongoose.ObjectId | null;
     /** Recurring week-off days: 0=Sunday … 6=Saturday */
     weekOffDays?: number[];
 }
@@ -113,6 +114,11 @@ const siteSupervisorModelSchema = new Schema<siteSupervisorModelDoc>(
         leavePolicyId: {
             type: mongoose.Types.ObjectId,
             ref: AppStatic.modelConstants.CompanyLeavePolicyModel,
+            default: null,
+        },
+        activeLeaveAssignmentId: {
+            type: mongoose.Types.ObjectId,
+            ref: AppStatic.modelConstants.GuardLeavePolicyAssignmentModel,
             default: null,
         },
         weekOffDays: {

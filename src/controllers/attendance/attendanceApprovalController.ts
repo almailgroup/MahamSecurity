@@ -42,6 +42,7 @@ import {
   canCompanyActOnApproval,
   canSiteActOnApproval,
   hydrateApprovalActorStatuses,
+  isAttendanceSiteApprovalRequired,
   syncApprovalDocumentStatuses,
 } from "../../utils/helper/attendanceApprovalStatusHelper";
 import { buildApprovalActorUserLookupStages } from "../../utils/helper/approvalActorUserLookupHelper";
@@ -136,6 +137,7 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
     const siteStatusFilter = parseOptionalStatusQuery(req.query.siteStatus);
     const companyStatusFilter = parseOptionalStatusQuery(req.query.companyStatus);
     const typeFilter = parseOptionalStatusQuery(req.query.type);
+    const assigneeUserTypeFilter = parseOptionalStatusQuery(req.query.assigneeUserType);
     const search = (req.query.search as string)?.trim();
     const fromDate = (req.query.fromDate as string)?.trim();
     const toDate = (req.query.toDate as string)?.trim();
@@ -214,7 +216,6 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
       Object.keys(extraFilters).length > 0 ? extraFilters : undefined;
 
     const postStatusStages: mongoose.PipelineStage[] = [
-      ...buildApprovalStatusAggregationStages(status, statusFilterBy, extraFiltersArg),
       {
         $lookup: {
           from: "users",
@@ -225,6 +226,41 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
       },
       { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
     ];
+
+    if (
+      assigneeUserTypeFilter === UserType.GUARD ||
+      assigneeUserTypeFilter === UserType.SITE_SUPERVISOR
+    ) {
+      postStatusStages.push({
+        $match: { "guard.userType": assigneeUserTypeFilter },
+      });
+    }
+
+    // Site Supervisor attendance skips site approval (company-only).
+    postStatusStages.push(
+      {
+        $addFields: {
+          siteStatus: {
+            $cond: [
+              {
+                $and: [
+                  { $eq: ["$guard.userType", UserType.SITE_SUPERVISOR] },
+                  {
+                    $eq: [
+                      { $ifNull: ["$siteStatus", AttendanceApprovalStatus.PENDING] },
+                      AttendanceApprovalStatus.PENDING,
+                    ],
+                  },
+                ],
+              },
+              AttendanceApprovalStatus.APPROVED,
+              "$siteStatus",
+            ],
+          },
+        },
+      },
+      ...buildApprovalStatusAggregationStages(status, statusFilterBy, extraFiltersArg)
+    );
 
     if (search) {
       postStatusStages.push({
@@ -285,6 +321,7 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
           "guard.profileImage": 1,
           "guard.isActive": 1,
           "guard.isDeleted": 1,
+          "guard.userType": 1,
           "attendance.checkIn": 1,
           "attendance.checkOut": 1,
           "attendance.selfieVerifications": 1,
@@ -379,6 +416,27 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
       },
       { $unwind: { path: "$attendance", preserveNullAndEmptyArrays: true } },
       {
+        $addFields: {
+          siteStatus: {
+            $cond: [
+              {
+                $and: [
+                  { $eq: ["$guard.userType", UserType.SITE_SUPERVISOR] },
+                  {
+                    $eq: [
+                      { $ifNull: ["$siteStatus", AttendanceApprovalStatus.PENDING] },
+                      AttendanceApprovalStatus.PENDING,
+                    ],
+                  },
+                ],
+              },
+              AttendanceApprovalStatus.APPROVED,
+              "$siteStatus",
+            ],
+          },
+        },
+      },
+      {
         $project: {
           _id: 1,
           attendanceId: 1,
@@ -411,6 +469,7 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
           "guard.profileImage": 1,
           "guard.isActive": 1,
           "guard.isDeleted": 1,
+          "guard.userType": 1,
           "attendance.checkIn": 1,
           "attendance.checkOut": 1,
           "attendance.selfieVerifications": 1,
@@ -677,6 +736,18 @@ const approveAttendanceApproval = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "attendance.Approval_not_allowed", StatusCodes.FORBIDDEN);
     }
 
+    if (
+      userType === UserType.SITE_SUPERVISOR &&
+      !isAttendanceSiteApprovalRequired(guardUser.userType)
+    ) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "attendance.Site_approval_not_required",
+        StatusCodes.FORBIDDEN
+      );
+    }
+
     const actorMeta = hydrateApprovalActorStatuses(approval);
     if (userType === UserType.SITE_SUPERVISOR && !canSiteActOnApproval(actorMeta)) {
       // Distinguish company lock vs site already acted (e.g. another supervisor approved).
@@ -737,6 +808,14 @@ const approveAttendanceApproval = async (req: Request, res: Response) => {
       return prepareSuccessResponse(StatusCodes.OK, req, res, "attendance.Approval_step_recorded", {
         approval: attachApprovalStatusMeta(approval.toObject()),
       });
+    }
+
+    // Heal legacy Site Supervisor rows that still show site pending.
+    if (
+      !isAttendanceSiteApprovalRequired(guardUser.userType) &&
+      approval.siteStatus === AttendanceApprovalStatus.PENDING
+    ) {
+      approval.siteStatus = AttendanceApprovalStatus.APPROVED;
     }
 
     approval.companyStatus = AttendanceApprovalStatus.APPROVED;
@@ -867,6 +946,18 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "attendance.Approval_not_allowed", StatusCodes.FORBIDDEN);
     }
 
+    if (
+      userType === UserType.SITE_SUPERVISOR &&
+      !isAttendanceSiteApprovalRequired(guardUser.userType)
+    ) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "attendance.Site_approval_not_required",
+        StatusCodes.FORBIDDEN
+      );
+    }
+
     const actorMeta = hydrateApprovalActorStatuses(approval);
     if (userType === UserType.SITE_SUPERVISOR && !canSiteActOnApproval(actorMeta)) {
       // Distinguish company lock vs site already acted (e.g. another supervisor approved).
@@ -960,6 +1051,13 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
       return prepareSuccessResponse(StatusCodes.OK, req, res, "attendance.Approval_step_recorded", {
         approval: attachApprovalStatusMeta(approval.toObject()),
       });
+    }
+
+    if (
+      !isAttendanceSiteApprovalRequired(guardUser.userType) &&
+      approval.siteStatus === AttendanceApprovalStatus.PENDING
+    ) {
+      approval.siteStatus = AttendanceApprovalStatus.APPROVED;
     }
 
     approval.companyStatus = AttendanceApprovalStatus.REJECTED;

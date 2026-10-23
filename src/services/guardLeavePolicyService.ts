@@ -12,6 +12,8 @@ import {
     LeaveSummaryItem,
 } from "../models/guardLeavePolicyTransitionModel";
 import { Guard } from "../models/guardModel";
+import { SiteSupervisor } from "../models/siteSupervisorModel";
+import { User } from "../models/userModel";
 import { Leave } from "../models/leaveModel";
 import { throwError } from "../utils/handler/errorHandler";
 import {
@@ -20,9 +22,49 @@ import {
     GuardLeavePolicyTransitionStatus,
     LeaveApprovalStatus,
     LeaveStatus,
+    UserType,
     normalizeCompanyLeaveYearType,
 } from "../utils/enum";
 import { computeAssignmentEffectiveTo } from "./leaveYearResetService";
+
+const linkAssignmentToSubjectProfile = async (
+    userId: Types.ObjectId,
+    policyObjectId: Types.ObjectId,
+    assignmentId: Types.ObjectId,
+    session?: ClientSession
+) => {
+    const user = await User.findById(userId).select("userType").session(session ?? null).lean();
+    const profileUpdate = {
+        $set: {
+            leavePolicyId: policyObjectId,
+            activeLeaveAssignmentId: assignmentId,
+        },
+    };
+    if (user?.userType === UserType.SITE_SUPERVISOR) {
+        await SiteSupervisor.findOneAndUpdate({ user: userId }, profileUpdate, { session });
+        return;
+    }
+    await Guard.findOneAndUpdate({ user: userId }, profileUpdate, { session });
+};
+
+const resolveJoinDateForAssignment = async (
+    userId: Types.ObjectId,
+    session?: ClientSession
+): Promise<Date | undefined> => {
+    const user = await User.findById(userId).select("userType").session(session ?? null).lean();
+    if (user?.userType === UserType.SITE_SUPERVISOR) {
+        const profile = await SiteSupervisor.findOne({ user: userId })
+            .select("joinDate")
+            .session(session ?? null)
+            .lean();
+        return profile?.joinDate;
+    }
+    const guardProfile = await Guard.findOne({ user: userId })
+        .select("joinDate")
+        .session(session ?? null)
+        .lean();
+    return guardProfile?.joinDate;
+};
 
 export type LeaveBalanceOverride = {
     leaveCode: string;
@@ -97,7 +139,7 @@ export const getActiveAssignment = async (
     guardId: string | Types.ObjectId
 ): Promise<GuardLeavePolicyAssignmentDoc | null> =>
     GuardLeavePolicyAssignment.findOne({
-        guardId: toObjectId(guardId),
+        assigneeId: toObjectId(guardId),
         isActive: true,
     }).lean<GuardLeavePolicyAssignmentDoc>();
 
@@ -143,7 +185,7 @@ export const createAssignmentFromPolicy = async (
 
     if (options?.deactivateExisting !== false) {
         await GuardLeavePolicyAssignment.updateMany(
-            { guardId: guardObjectId, isActive: true },
+            { assigneeId: guardObjectId, isActive: true },
             { $set: { isActive: false, effectiveTo: now } },
             { session }
         );
@@ -155,11 +197,7 @@ export const createAssignmentFromPolicy = async (
 
     let joinDate: Date | undefined;
     if (policyLeaveYearType === CompanyLeaveYearType.ANNIVERSARY) {
-        const guardProfile = await Guard.findOne({ user: guardObjectId })
-            .select("joinDate")
-            .session(session ?? null)
-            .lean();
-        joinDate = guardProfile?.joinDate;
+        joinDate = await resolveJoinDateForAssignment(guardObjectId, session);
     }
 
     const effectiveTo = computeAssignmentEffectiveTo({
@@ -172,7 +210,7 @@ export const createAssignmentFromPolicy = async (
     const [assignment] = await GuardLeavePolicyAssignment.create(
         [
             {
-                guardId: guardObjectId,
+                assigneeId: guardObjectId,
                 companyId: companyObjectId,
                 policyId: policyObjectId,
                 policyName: policy!.policyName,
@@ -189,15 +227,11 @@ export const createAssignmentFromPolicy = async (
         { session }
     );
 
-    await Guard.findOneAndUpdate(
-        { user: guardObjectId },
-        {
-            $set: {
-                leavePolicyId: policyObjectId,
-                activeLeaveAssignmentId: assignment._id,
-            },
-        },
-        { session }
+    await linkAssignmentToSubjectProfile(
+        guardObjectId,
+        policyObjectId,
+        assignment._id as Types.ObjectId,
+        session
     );
 
     return assignment.toObject() as unknown as GuardLeavePolicyAssignmentDoc;
@@ -269,7 +303,7 @@ export const confirmPolicyChange = async (
     const now = new Date();
 
     const currentAssignment = await GuardLeavePolicyAssignment.findOne({
-        guardId: guardObjectId,
+        assigneeId: guardObjectId,
         isActive: true,
     }).session(session ?? null);
 
@@ -354,7 +388,7 @@ export const incrementTakenDays = async (
     session?: ClientSession
 ) => {
     const assignment = await GuardLeavePolicyAssignment.findOne({
-        guardId: toObjectId(guardId),
+        assigneeId: toObjectId(guardId),
         isActive: true,
     })
         .select("_id leaveBalances")
@@ -382,7 +416,7 @@ export const decrementTakenDays = async (
     session?: ClientSession
 ) => {
     const assignment = await GuardLeavePolicyAssignment.findOne({
-        guardId: toObjectId(guardId),
+        assigneeId: toObjectId(guardId),
         isActive: true,
     })
         .select("_id leaveBalances")

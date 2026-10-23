@@ -179,20 +179,22 @@ const scheduleImmediateTaskIfNeeded = async (
     const taskStartDate = moment.tz(task.startDate, timezone).startOf("day");
     const taskEndDate = moment.tz(task.endDate, timezone).endOf("day");
 
-    if (task.userType !== UserType.SITE_SUPERVISOR) {
-      // Issue #4: Added fromDate and toDate validation. 
-      // Why: So expired schedules do not trigger immediate task generation.
-      const schedule = await Scheduling.findOne({
-        _id: task.scheduleId,
-        isCancel: 1,
-        isDeleted: 0,
-        fromDate: { $lte: today.toDate() },
-        toDate: { $gte: today.toDate() },
-      });
-      if (!schedule) {
-        console.log(`Schedule ${task.scheduleId} is inactive, cancelled, or deleted. Skipping immediate task generation.`);
-        return;
-      }
+    // Attendance-wise tasks (Employee + Site Supervisor) require an active schedule
+    // covering today before generating an immediate execution.
+    if (!task.scheduleId) {
+      console.log(`Task ${task._id} has no scheduleId. Skipping immediate task generation.`);
+      return;
+    }
+    const schedule = await Scheduling.findOne({
+      _id: task.scheduleId,
+      isCancel: 1,
+      isDeleted: 0,
+      fromDate: { $lte: today.toDate() },
+      toDate: { $gte: today.toDate() },
+    });
+    if (!schedule) {
+      console.log(`Schedule ${task.scheduleId} is inactive, cancelled, or deleted. Skipping immediate task generation.`);
+      return;
     }
 
     const weekStart = moment(today).startOf("week"); // Sunday by default
@@ -348,7 +350,7 @@ const guardHasActiveSchedule = async (
   rangeEnd: Date
 ) => {
   const schedule = await Scheduling.findOne({
-    guardId,
+    assigneeId: guardId,
     companyId,
     isDeleted: 0,
     isCancel: 1,
@@ -419,7 +421,7 @@ export const getActiveSchedulesForGuard = async (req: Request, res: Response) =>
     const todayUtc = todayLocal.utc().toDate();
 
     const queryFilter: any = {
-      guardId,
+      assigneeId: guardId,
       companyId,
       isDeleted: 0,
       isCancel: 1,
@@ -571,6 +573,9 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
       }
     }
 
+    const assigneeIdForSchedule =
+      assignedUserType === UserType.SITE_SUPERVISOR ? siteSupervisorId : guardId;
+
     if (assignedUserType === UserType.SITE_SUPERVISOR) {
       const siteSupervisor = await User.findOne({
         _id: siteSupervisorId,
@@ -601,8 +606,6 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
           );
         }
       }
-
-      finalScheduleId = null;
     } else {
       const guard = await User.findOne({
         _id: guardId,
@@ -615,15 +618,17 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
       if (!guard) {
         return prepareErrorResponse(req, res, "guard.Guard_not_found", StatusCodes.NOT_FOUND);
       }
+    }
 
+    {
       const taskStartInput = startDate?.$date ?? startDate;
       const taskEndInput = (endDate?.$date ?? endDate) || taskStartInput;
       const rangeStart = normalizeJoinDateToStoredInstant(taskStartInput, companyAttendanceTz);
       const rangeEnd = normalizeCompanyLocalDayEndToStoredInstant(taskEndInput, companyAttendanceTz);
 
-      // 1. Fetch all active schedules for the guard (dates normalized to company timezone)
+      // Active schedules for Employee or Site Supervisor (assigneeId on Scheduling)
       activeSchedules = await Scheduling.find({
-        guardId,
+        assigneeId: assigneeIdForSchedule,
         companyId,
         isDeleted: 0,
         isCancel: 1,
@@ -639,9 +644,6 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
           StatusCodes.BAD_REQUEST
         );
       }
-
-      // Schedule is automatically resolved in the date validation step below.
-      // We don't require scheduleId from the payload anymore.
     }
 
     let finalDaysOfWeek = undefined;
@@ -719,7 +721,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
 
       // We skip schedule overlap checks on edit because assignment (and therefore schedule) is immutable.
       // But we still validate that the new date range doesn't completely violate the originally assigned schedule.
-      if (task.userType === UserType.GUARD && task.scheduleId) {
+      if (task.scheduleId) {
         const originallyAssignedSchedule = await Scheduling.findById(task.scheduleId);
         if (originallyAssignedSchedule) {
           const scheduleStart = new Date(originallyAssignedSchedule.fromDate);
@@ -813,23 +815,29 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         task.daysOfWeek = undefined;
       }
 
-      if (task.userType === UserType.GUARD && task.guardId) {
-        const isAvailable = await validateGuardAvailableForTaskAssignment({
-          guardId: task.guardId.toString(),
-          companyId: new mongoose.Types.ObjectId(String(companyId)),
-          timezone: attendanceZone,
-          type: task.type,
-          rangeStart: newStartDate,
-          rangeEnd: newEndDate,
-          daysOfWeek: task.type === TaskType.WEEKLY ? (finalDaysOfWeek ?? task.daysOfWeek) : undefined,
-        });
-        if (!isAvailable) {
-          return prepareErrorResponse(
-            req,
-            res,
-            "task.guard_unavailable_on_task_date",
-            StatusCodes.BAD_REQUEST
-          );
+      {
+        const editAssigneeId =
+          task.userType === UserType.SITE_SUPERVISOR
+            ? task.siteSupervisorId?.toString()
+            : task.guardId?.toString();
+        if (editAssigneeId) {
+          const isAvailable = await validateGuardAvailableForTaskAssignment({
+            guardId: editAssigneeId,
+            companyId: new mongoose.Types.ObjectId(String(companyId)),
+            timezone: attendanceZone,
+            type: task.type,
+            rangeStart: newStartDate,
+            rangeEnd: newEndDate,
+            daysOfWeek: task.type === TaskType.WEEKLY ? (finalDaysOfWeek ?? task.daysOfWeek) : undefined,
+          });
+          if (!isAvailable) {
+            return prepareErrorResponse(
+              req,
+              res,
+              "task.guard_unavailable_on_task_date",
+              StatusCodes.BAD_REQUEST
+            );
+          }
         }
       }
 
@@ -864,7 +872,10 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         companyAttendanceTz
       );
 
-      if (assignedUserType === UserType.GUARD) {
+      if (
+        assignedUserType === UserType.GUARD ||
+        assignedUserType === UserType.SITE_SUPERVISOR
+      ) {
         if (type === TaskType.ONE_TIME && scheduleId) {
           finalScheduleId = scheduleId;
           const matchedSchedule = activeSchedules.find(s => s._id.toString() === finalScheduleId.toString());
@@ -1003,23 +1014,29 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         }
       }
 
-      if (assignedUserType === UserType.GUARD && guardId) {
-        const isAvailable = await validateGuardAvailableForTaskAssignment({
-          guardId: String(guardId),
-          companyId: new mongoose.Types.ObjectId(String(companyId)),
-          timezone: attendanceZone,
-          type,
-          rangeStart,
-          rangeEnd,
-          daysOfWeek: type === TaskType.WEEKLY ? finalDaysOfWeek : undefined,
-        });
-        if (!isAvailable) {
-          return prepareErrorResponse(
-            req,
-            res,
-            "task.guard_unavailable_on_task_date",
-            StatusCodes.BAD_REQUEST
-          );
+      {
+        const createAssigneeId =
+          assignedUserType === UserType.SITE_SUPERVISOR
+            ? siteSupervisorId
+            : guardId;
+        if (createAssigneeId) {
+          const isAvailable = await validateGuardAvailableForTaskAssignment({
+            guardId: String(createAssigneeId),
+            companyId: new mongoose.Types.ObjectId(String(companyId)),
+            timezone: attendanceZone,
+            type,
+            rangeStart,
+            rangeEnd,
+            daysOfWeek: type === TaskType.WEEKLY ? finalDaysOfWeek : undefined,
+          });
+          if (!isAvailable) {
+            return prepareErrorResponse(
+              req,
+              res,
+              "task.guard_unavailable_on_task_date",
+              StatusCodes.BAD_REQUEST
+            );
+          }
         }
       }
 
@@ -1027,7 +1044,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
       task = await Task.create({
         guardId: assignedUserType === UserType.GUARD ? guardId : null,
         siteSupervisorId: assignedUserType === UserType.SITE_SUPERVISOR ? siteSupervisorId : null,
-        siteManagementId: assignedUserType === UserType.GUARD ? (selectedSchedule?.siteManagementId || null) : null,
+        siteManagementId: selectedSchedule?.siteManagementId || null,
         scheduleId: finalScheduleId,
         title,
         description,
@@ -1492,6 +1509,11 @@ export const getTask = async (req: Request, res: Response) => {
         const fromDateFormatted = moment(t.scheduleObj.fromDate).format("DD-MM-YYYY");
         const toDateFormatted = moment(t.scheduleObj.toDate).format("DD-MM-YYYY");
         t.scheduleLabel = `${siteName} | ${fromDateFormatted} to ${toDateFormatted}`;
+      }
+      // One assignee object only: `guard` for employees, `siteSupervisor` for SS.
+      if (t.userType === UserType.SITE_SUPERVISOR) {
+        t.siteSupervisor = t.guard || null;
+        delete t.guard;
       }
       return t;
     }) || [];
@@ -2350,7 +2372,7 @@ export const updateTask = async (req: Request, res: Response) => {
       // send to sites
       if (userType !== UserType.SITE_SUPERVISOR) {
         const activeSchedules = await Scheduling.findOne({
-          guardId: userId,
+          assigneeId: userId,
           isDeleted: 0,
           isCancel: 1,
           $or: [
@@ -2374,7 +2396,19 @@ export const updateTask = async (req: Request, res: Response) => {
       */
     }
 
-    if (type === 2 || type === 3) {
+    // type 1 = status only, 2 = note/docs, 3 = status + note/docs.
+    // Also accept note/docs on type 1 when completing — clients often send
+    // scheduleDocument with status=COMPLETED without switching type to 3.
+    const hasIncomingDocs =
+      (Array.isArray(scheduleDocument) && scheduleDocument.length > 0) ||
+      (Array.isArray(scheduleremoveDocument) && scheduleremoveDocument.length > 0) ||
+      Array.isArray(req.body.images);
+    const shouldProcessDocuments =
+      type === 2 ||
+      type === 3 ||
+      (status === TaskStatus.COMPLETED && hasIncomingDocs);
+
+    if (shouldProcessDocuments) {
       const imagesProvided = Array.isArray(req.body.images);
       if (imagesProvided) {
         eventDocuments = req.body.images.filter(

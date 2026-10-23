@@ -5,13 +5,28 @@ import { objectIdValidator } from "../common/commonValidator";
 import moment from "moment-timezone";
 import { getCompanyAttendanceTimezone, getCompanyId } from "../../helper/userHelper";
 import { Scheduling } from "../../../models/schedulingModel";
+import { UserType } from "../../enum";
+
+const assigneeUserTypeSchema = (req: Request) =>
+  z
+    .coerce
+    .number({
+      invalid_type_error: req.t("validation.assignee_user_type_invalid") || "Invalid assignee type",
+    })
+    .refine((v) => v === UserType.GUARD || v === UserType.SITE_SUPERVISOR, {
+      message: req.t("validation.assignee_user_type_invalid") || "Invalid assignee type",
+    })
+    .optional();
+
 // 🔹 Base Schema
 const baseSchedulingSchema = (req: Request) =>
   z.object({
     siteId: objectIdValidator(req, "siteId").optional(),
     siteManagementId: objectIdValidator(req, "siteManagementId").optional(),
     shiftId: objectIdValidator(req, "shiftingId"),
-    guardId: objectIdValidator(req, "guardId"),
+    /** Subject User id (Employee / Guard or Site Supervisor). */
+    assigneeId: objectIdValidator(req, "assigneeId").optional(),
+    assigneeUserType: assigneeUserTypeSchema(req),
     fromDate: z.string({
       required_error: req.t("validation.from_date_required"),
     }),
@@ -124,17 +139,25 @@ async function getUpdateDateRangeOptions(
 
 //  Create Validator
 const schedulingValidator = (req: Request) =>
-  baseSchedulingSchema(req).superRefine(async (data, ctx) => {
-    const siteManagementId = data.siteManagementId || data.siteId;
-    if (!siteManagementId) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: req.t("validation.siteId_required") || "Site is required",
-        path: ["siteManagementId"],
-      });
-    }
-    await validateDateRange(req, data, ctx);
-  });
+  baseSchedulingSchema(req)
+    .superRefine(async (data, ctx) => {
+      if (!data.assigneeId) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("validation.guardId_required") || "Assignee is required",
+          path: ["assigneeId"],
+        });
+      }
+      const siteManagementId = data.siteManagementId || data.siteId;
+      if (!siteManagementId) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("validation.siteId_required") || "Site is required",
+          path: ["siteManagementId"],
+        });
+      }
+      await validateDateRange(req, data, ctx);
+    });
 
 // Update Validator
 const updateSchedulingValidator = (req: Request) =>
@@ -160,14 +183,11 @@ const timeHHmm = (req: Request) =>
 const changePeriodSchedulingValidator = (req: Request) =>
   z
     .object({
-      guardIds: z
-        .array(objectIdValidator(req, "guardId"))
-        .min(1, {
-          message: req.t("validation.guard_required") || "Select at least one employee",
-        }),
+      assigneeIds: z.array(objectIdValidator(req, "assigneeId")).optional(),
       schedulingId: objectIdValidator(req, "schedulingId").optional(),
       siteId: objectIdValidator(req, "siteId").optional(),
       siteManagementId: objectIdValidator(req, "siteManagementId").optional(),
+      assigneeUserType: assigneeUserTypeSchema(req),
       fromDate: z.string({ required_error: req.t("validation.from_date_required") }),
       toDate: z.string({ required_error: req.t("validation.to_date_required") }),
       startTime: timeHHmm(req),
@@ -175,6 +195,13 @@ const changePeriodSchedulingValidator = (req: Request) =>
       instructions: z.array(objectIdValidator(req, "instructionId")).optional().default([]),
     })
     .superRefine(async (data, ctx) => {
+      if (!data.assigneeIds?.length) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("validation.guard_required") || "Select at least one employee",
+          path: ["assigneeIds"],
+        });
+      }
       await validateDateRange(req, data, ctx);
       const toMinutes = (t: string) => {
         const [h, m] = t.split(":").map(Number);

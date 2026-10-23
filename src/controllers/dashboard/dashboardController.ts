@@ -169,7 +169,7 @@ export const getDashboard = async (req: Request, res: Response) => {
               siteManagementId: { $in: siteScopeIds },
               isDeleted: 0,
             })
-              .select("guardId")
+              .select("assigneeId")
               .lean(),
             Scheduling.find({
               siteManagementId: { $in: siteScopeIds },
@@ -183,7 +183,7 @@ export const getDashboard = async (req: Request, res: Response) => {
         ...new Set(
           [
             ...assignedGuards.map((guard) => guard.user).filter(Boolean),
-            ...siteSchedules.map((schedule) => schedule.guardId).filter(Boolean),
+            ...siteSchedules.map((schedule) => schedule.assigneeId).filter(Boolean),
           ].map((id) => String(id))
         ),
       ].map((id) => new mongoose.Types.ObjectId(id));
@@ -215,9 +215,9 @@ export const getDashboard = async (req: Request, res: Response) => {
 
       // Tasks (still based on active / non-cancelled schedules)
       const guardDateConditions = activeSchedules
-        .filter((s) => s.guardId && s.fromDate && s.toDate)
+        .filter((s) => s.assigneeId && s.fromDate && s.toDate)
         .map((s) => ({
-          guardId: s.guardId,
+          guardId: s.assigneeId,
           startDate: { $gte: moment(s.fromDate).startOf("day").utc().toDate() },
           endDate: { $lte: moment(s.toDate).endOf("day").utc().toDate() },
         }));
@@ -308,13 +308,13 @@ export const getAttendanceCounts = async (req: Request, res: Response) => {
     if (userType === UserType.SITE_SUPERVISOR) schedulingQuery.siteManagementId = _id;
 
     const schedules = await Scheduling.find(schedulingQuery)
-      .select("guardId shiftId")
+      .select("assigneeId shiftId")
       .lean();
 
     // Build guardId → shiftId map (one entry per guard, first schedule wins)
     const guardShiftMap: Record<string, string> = {};
     for (const s of schedules) {
-      const gid = s.guardId?.toString();
+      const gid = s.assigneeId?.toString();
       const sid = (s as any).shiftId?.toString();
       if (gid && sid && !guardShiftMap[gid]) guardShiftMap[gid] = sid;
     }
@@ -333,15 +333,15 @@ export const getAttendanceCounts = async (req: Request, res: Response) => {
       isDeleted: 0,
     };
     if (userType === UserType.SITE_SUPERVISOR) {
-      dailyAttendanceQuery.guardId = {
+      dailyAttendanceQuery.assigneeId = {
         $in: scheduledGuardIds.map((id) => new mongoose.Types.ObjectId(id)),
       };
     }
-    const dailyRecords = await DailyAttendance.find(dailyAttendanceQuery).select("guardId status").lean();
+    const dailyRecords = await DailyAttendance.find(dailyAttendanceQuery).select("assigneeId status").lean();
 
     const dailyStatusMap: Record<string, number> = {};
     dailyRecords.forEach((d: any) => {
-      dailyStatusMap[d.guardId.toString()] = d.status;
+      dailyStatusMap[d.assigneeId.toString()] = d.status;
     });
 
     // Include guards that have DailyAttendance today even if they don't have schedule

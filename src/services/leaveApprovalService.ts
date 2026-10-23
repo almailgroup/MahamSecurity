@@ -148,6 +148,14 @@ export const applyCompanyAction = async (
         throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
     }
 
+    // Site Supervisor leave skips site approval — heal legacy pending site rows.
+    if (
+        guard?.userType === UserType.SITE_SUPERVISOR &&
+        leave!.siteStatus === LeaveApprovalStatus.PENDING
+    ) {
+        leave!.siteStatus = LeaveApprovalStatus.APPROVED;
+    }
+
     leave!.companyStatus = action;
     leave!.companyActionBy = toObjectId(actor._id);
     leave!.companyActionAt = moment().utc().toDate();
@@ -240,7 +248,13 @@ export const resolveSnapshotLeaveFields = async (
 export const buildInitialApprovalState = (
     userType: UserType,
     isNewLeave: boolean,
-    loginUserId: Types.ObjectId
+    loginUserId: Types.ObjectId,
+    /**
+     * isSelfLeave — SS applying for themselves.
+     * subjectUserType — leave subject (GUARD vs SITE_SUPERVISOR).
+     * Site Supervisor subjects never need site-supervisor approval (company only).
+     */
+    options?: { isSelfLeave?: boolean; subjectUserType?: number }
 ) => {
     const now = moment().utc().toDate();
 
@@ -258,13 +272,22 @@ export const buildInitialApprovalState = (
         };
     }
 
-    if (userType === UserType.SITE_SUPERVISOR && isNewLeave) {
+    const subjectIsSiteSupervisor =
+        options?.subjectUserType === UserType.SITE_SUPERVISOR || options?.isSelfLeave === true;
+
+    // SS on-behalf of guard, or any leave where subject is Site Supervisor → skip site step.
+    if (
+        isNewLeave &&
+        (subjectIsSiteSupervisor ||
+            (userType === UserType.SITE_SUPERVISOR && !options?.isSelfLeave))
+    ) {
         return {
             status: LeaveStatus.PENDING,
             siteStatus: LeaveApprovalStatus.APPROVED,
             companyStatus: LeaveApprovalStatus.PENDING,
-            siteActionBy: loginUserId,
-            siteActionAt: now,
+            ...(userType === UserType.SITE_SUPERVISOR && !options?.isSelfLeave
+                ? { siteActionBy: loginUserId, siteActionAt: now }
+                : {}),
         };
     }
 
@@ -274,6 +297,10 @@ export const buildInitialApprovalState = (
         companyStatus: LeaveApprovalStatus.PENDING,
     };
 };
+
+/** Site Supervisor leave never requires another site supervisor's approval. */
+export const isLeaveSiteApprovalRequired = (subjectUserType?: number | null): boolean =>
+    subjectUserType !== UserType.SITE_SUPERVISOR;
 
 export const applyCompanyApprovedLeaveSideEffects = async (
     leave: leaveModelDoc,

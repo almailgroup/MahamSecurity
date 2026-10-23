@@ -293,7 +293,7 @@ export const ensureSelfieReminderSlotsForCheckIn = async (params: {
   }
 
   let dailyAttendance = await DailyAttendance.findOne({
-    guardId,
+    assigneeId: guardId,
     companyId,
     date: { $gte: dayStart.toDate(), $lte: dayEnd.toDate() },
     isDeleted: 0,
@@ -769,7 +769,7 @@ const loadCheckedInGuardContext = async (
   const dayEnd = checkInLocal.clone().endOf("day");
 
   const dailyAttendance = await DailyAttendance.findOne({
-    guardId,
+    assigneeId: guardId,
     companyId,
     date: { $gte: dayStart.toDate(), $lte: dayEnd.toDate() },
     isDeleted: 0,
@@ -1241,7 +1241,7 @@ const ensureDailyPresent = async (
   endOfDay: Date
 ) => {
   const daily = await DailyAttendance.findOne({
-    guardId,
+    assigneeId: guardId,
     companyId,
     date: { $gte: startOfDay, $lte: endOfDay },
     isDeleted: 0,
@@ -1500,7 +1500,7 @@ export const reviewSelfieReminder = async (params: {
 
         const { month, year } = resolvePenaltySalaryMonthYear(penaltyDate, companyTimezone);
         let salary = await Salary.findOne({
-          guard: row.guardId,
+          assigneeId: row.guardId,
           company: params.companyId,
           month,
           year,
@@ -1511,7 +1511,7 @@ export const reviewSelfieReminder = async (params: {
         }
         if (!salary) {
           salary = await Salary.create({
-            guard: row.guardId,
+            assigneeId: row.guardId,
             company: params.companyId,
             month,
             year,

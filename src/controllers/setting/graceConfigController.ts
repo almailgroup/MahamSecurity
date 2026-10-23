@@ -1,9 +1,14 @@
 import { Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import { Types } from "mongoose";
-import { AttendanceGraceConfig, ensureGraceConfigSiteManagmentField } from "../../models/attendanceGraceConfigModel";
+import {
+  AttendanceGraceConfig,
+  ensureGraceConfigSiteManagmentField,
+  normalizeGraceAssigneeUserType,
+} from "../../models/attendanceGraceConfigModel";
 import { Guard } from "../../models/guardModel";
 import { GuardGroup } from "../../models/guardGroupModel";
+import { SiteSupervisor } from "../../models/siteSupervisorModel";
 import { User } from "../../models/userModel";
 import {
   prepareErrorResponse,
@@ -19,7 +24,12 @@ import { findScheduleTheGuardOpens } from "../../utils/helper/attendanceGraceHel
 function graceTargetFilter(
   companyId: Types.ObjectId,
   scopeType: GraceScopeType,
-  target: { guardId?: unknown; guardGroupId?: unknown; siteManagmentId?: unknown }
+  target: {
+    guardId?: unknown;
+    guardGroupId?: unknown;
+    siteManagmentId?: unknown;
+    assigneeUserType?: number;
+  }
 ) {
   const filter: any = {
     companyId,
@@ -28,6 +38,10 @@ function graceTargetFilter(
   };
   if (scopeType === GraceScopeType.SITE && target.siteManagmentId) {
     filter.siteManagmentId = new Types.ObjectId(String(target.siteManagmentId));
+    filter.assigneeUserType = normalizeGraceAssigneeUserType(target.assigneeUserType);
+  }
+  if (scopeType === GraceScopeType.COMPANY) {
+    filter.assigneeUserType = normalizeGraceAssigneeUserType(target.assigneeUserType);
   }
   if (scopeType === GraceScopeType.GROUP && target.guardGroupId) {
     filter.guardGroupId = new Types.ObjectId(String(target.guardGroupId));
@@ -64,6 +78,7 @@ async function getGraceConfigs(req: Request, res: Response) {
     const { scopeType, siteManagmentId, guardGroupId, guardId, page = 1, limit = 10 } = req.query;
     const siteManagmentIds = parseObjectIdList(req.query.siteManagmentIds);
     const guardIds = parseObjectIdList(req.query.guardIds);
+    const assigneeUserType = normalizeGraceAssigneeUserType(req.query.assigneeUserType);
 
     const filter: any = {
       companyId: new Types.ObjectId(String(companyId)),
@@ -85,10 +100,21 @@ async function getGraceConfigs(req: Request, res: Response) {
     if (siteManagmentIds.length > 0) {
       filter.scopeType = GraceScopeType.SITE;
       filter.siteManagmentId = { $in: siteManagmentIds };
+      filter.assigneeUserType = assigneeUserType;
+    } else if (
+      scopeType === GraceScopeType.SITE ||
+      scopeType === GraceScopeType.COMPANY ||
+      (!scopeType && req.query.assigneeUserType !== undefined)
+    ) {
+      // Separate Employee vs Site Supervisor company/site rows
+      if (scopeType === GraceScopeType.SITE || scopeType === GraceScopeType.COMPANY) {
+        filter.assigneeUserType = assigneeUserType;
+      }
     }
     if (guardIds.length > 0) {
       filter.scopeType = GraceScopeType.GUARD;
       filter.guardId = { $in: guardIds };
+      filter.assigneeUserType = assigneeUserType;
     }
 
     const scopedToIds = siteManagmentIds.length > 0 || guardIds.length > 0;
@@ -132,9 +158,18 @@ async function createGraceConfig(req: Request, res: Response) {
     const companyId = await getCompanyId(req);
     const userId = req.user?._id;
     await ensureGraceConfigSiteManagmentField();
-    const { scopeType, lateCheckInTime, earlyCheckOutTime, guardId, guardGroupId, siteManagmentId } = req.body;
+    const {
+      scopeType,
+      lateCheckInTime,
+      earlyCheckOutTime,
+      guardId,
+      guardGroupId,
+      siteManagmentId,
+      assigneeUserType: bodyAssigneeUserType,
+    } = req.body;
 
     const companyObjectId = new Types.ObjectId(String(companyId));
+    let assigneeUserType = normalizeGraceAssigneeUserType(bodyAssigneeUserType);
 
     // Validate cross-company entity ownership
     if (scopeType === GraceScopeType.SITE && siteManagmentId) {
@@ -148,15 +183,20 @@ async function createGraceConfig(req: Request, res: Response) {
         return prepareErrorResponse(req, res, "setting.grace_site_not_found", StatusCodes.NOT_FOUND);
       }
     } else if (scopeType === GraceScopeType.GUARD && guardId) {
-      const guard = await User.findOne({
+      // Person override: Employee or Site Supervisor (User._id stored on guardId)
+      const assignee = await User.findOne({
         _id: new Types.ObjectId(String(guardId)),
         companyId: companyObjectId,
-        userType: UserType.GUARD,
+        userType: { $in: [UserType.GUARD, UserType.SITE_SUPERVISOR] },
         isDeleted: 0,
       });
-      if (!guard) {
+      if (!assignee) {
         return prepareErrorResponse(req, res, "setting.grace_guard_not_found", StatusCodes.NOT_FOUND);
       }
+      assigneeUserType =
+        Number(assignee.userType) === UserType.SITE_SUPERVISOR
+          ? UserType.SITE_SUPERVISOR
+          : UserType.GUARD;
     } else if (scopeType === GraceScopeType.GROUP && guardGroupId) {
       const group = await GuardGroup.findOne({
         _id: new Types.ObjectId(String(guardGroupId)),
@@ -166,10 +206,19 @@ async function createGraceConfig(req: Request, res: Response) {
       if (!group) {
         return prepareErrorResponse(req, res, "setting.grace_group_not_found", StatusCodes.NOT_FOUND);
       }
+      assigneeUserType =
+        Number((group as any).assigneeUserType) === UserType.SITE_SUPERVISOR
+          ? UserType.SITE_SUPERVISOR
+          : UserType.GUARD;
     }
 
     const existing = await AttendanceGraceConfig.findOne(
-      graceTargetFilter(companyObjectId, scopeType, { guardId, guardGroupId, siteManagmentId })
+      graceTargetFilter(companyObjectId, scopeType, {
+        guardId,
+        guardGroupId,
+        siteManagmentId,
+        assigneeUserType,
+      })
     );
     if (existing) {
       return sendExistingGraceRule(req, res, existing);
@@ -178,6 +227,7 @@ async function createGraceConfig(req: Request, res: Response) {
     const newConfig = await AttendanceGraceConfig.create({
       companyId: companyObjectId,
       scopeType,
+      assigneeUserType,
       lateCheckInTime,
       earlyCheckOutTime,
       guardId: guardId ? new Types.ObjectId(String(guardId)) : null,
@@ -203,7 +253,10 @@ async function createGraceConfig(req: Request, res: Response) {
       try {
         const companyObjectId = new Types.ObjectId(String(await getCompanyId(req)));
         const existing = await AttendanceGraceConfig.findOne(
-          graceTargetFilter(companyObjectId, req.body?.scopeType, req.body || {})
+          graceTargetFilter(companyObjectId, req.body?.scopeType, {
+            ...(req.body || {}),
+            assigneeUserType: normalizeGraceAssigneeUserType(req.body?.assigneeUserType),
+          })
         );
         if (existing) {
           return sendExistingGraceRule(req, res, existing);
@@ -309,15 +362,21 @@ async function getCompanyGraceBaseline(req: Request, res: Response) {
   try {
     const companyId = await getCompanyId(req);
     const companyObjectId = new Types.ObjectId(String(companyId));
+    const assigneeUserType = normalizeGraceAssigneeUserType(req.query.assigneeUserType);
     const [config, resolved] = await Promise.all([
       AttendanceGraceConfig.findOne({
         companyId: companyObjectId,
         scopeType: GraceScopeType.COMPANY,
+        assigneeUserType,
         isDeleted: false,
       })
-        .select("_id lateCheckInTime earlyCheckOutTime")
+        .select("_id lateCheckInTime earlyCheckOutTime assigneeUserType")
         .lean(),
-      resolveGraceConfig({ companyId: String(companyId), skipCache: true }),
+      resolveGraceConfig({
+        companyId: String(companyId),
+        assigneeUserType,
+        skipCache: true,
+      }),
     ]);
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, "setting.grace_policy_preview_retrieved", {
@@ -325,6 +384,7 @@ async function getCompanyGraceBaseline(req: Request, res: Response) {
       lateCheckInTime: config ? config.lateCheckInTime : resolved.lateCheckInTime,
       earlyCheckOutTime: config ? config.earlyCheckOutTime : resolved.earlyCheckOutTime,
       sourceType: config ? "COMPANY" : resolved.sourceType,
+      assigneeUserType,
     });
   } catch (error: any) {
     console.error("Error getting company grace baseline:", error);
@@ -334,11 +394,13 @@ async function getCompanyGraceBaseline(req: Request, res: Response) {
 
 async function resolvePreviewSite(
   companyId: string,
-  guardUserId: string
+  assigneeUserId: string,
+  assigneeUserType?: number
 ): Promise<{ siteId: string | null; siteSource: "SCHEDULE" | "PROFILE" | "NONE" }> {
+  // Prefer the site on the assignee's open / today's schedule (Employee or Site Supervisor).
   const opened = await findScheduleTheGuardOpens({
     companyId,
-    guardId: guardUserId,
+    guardId: assigneeUserId,
   });
   if (opened) {
     return {
@@ -347,7 +409,18 @@ async function resolvePreviewSite(
     };
   }
 
-  const profile = await Guard.findOne({ user: new Types.ObjectId(guardUserId) })
+  if (assigneeUserType === UserType.SITE_SUPERVISOR) {
+    const ssProfile = await SiteSupervisor.findOne({ user: new Types.ObjectId(assigneeUserId) })
+      .select("siteManagementIds")
+      .lean();
+    const firstSiteId = ssProfile?.siteManagementIds?.[0];
+    if (firstSiteId) {
+      return { siteId: String(firstSiteId), siteSource: "PROFILE" as const };
+    }
+    return { siteId: null, siteSource: "NONE" as const };
+  }
+
+  const profile = await Guard.findOne({ user: new Types.ObjectId(assigneeUserId) })
     .select("siteManagementId")
     .lean();
   if (profile?.siteManagementId) {
@@ -366,18 +439,22 @@ async function previewGraceConfig(req: Request, res: Response) {
       return prepareErrorResponse(req, res, "setting.grace_invalid_guard_id", StatusCodes.BAD_REQUEST);
     }
 
-    // Verify guard belongs to tenant
-    const guard = await User.findOne({
+    // Verify Employee or Site Supervisor belongs to tenant
+    const assignee = await User.findOne({
       _id: new Types.ObjectId(guardId),
       companyId: new Types.ObjectId(String(companyId)),
-      userType: UserType.GUARD,
+      userType: { $in: [UserType.GUARD, UserType.SITE_SUPERVISOR] },
       isDeleted: 0,
     });
-    if (!guard) {
+    if (!assignee) {
       return prepareErrorResponse(req, res, "setting.grace_guard_not_in_company", StatusCodes.NOT_FOUND);
     }
 
-    const resolvedSite = await resolvePreviewSite(String(companyId), guardId);
+    const resolvedSite = await resolvePreviewSite(
+      String(companyId),
+      guardId,
+      Number(assignee.userType)
+    );
     let siteId = resolvedSite.siteId;
     let siteSource = resolvedSite.siteSource;
 
@@ -398,6 +475,7 @@ async function previewGraceConfig(req: Request, res: Response) {
       String(companyId),
       guardId,
       siteId || null,
+      Number(assignee.userType)
     );
 
     const sourceLabels: Record<string, { plain: string; named: string; name?: string }> = {

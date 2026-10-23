@@ -60,15 +60,23 @@ async function sendMembershipConflicts(
   return true;
 }
 
+function normalizeGroupAssigneeUserType(raw?: unknown): number {
+  const n = Number(raw);
+  if (n === UserType.SITE_SUPERVISOR) return UserType.SITE_SUPERVISOR;
+  return UserType.GUARD;
+}
+
 async function getGuardGroups(req: Request, res: Response) {
   try {
     await ensureGuardGroupNameKeys();
     const companyId = await getCompanyId(req);
     const { search, page = 1, limit = 10 } = req.query;
+    const assigneeUserType = normalizeGroupAssigneeUserType(req.query.assigneeUserType);
 
     const companyObjectId = new Types.ObjectId(String(companyId));
     const filter: any = {
       companyId: companyObjectId,
+      assigneeUserType,
       isDeleted: false,
     };
 
@@ -186,13 +194,15 @@ async function createGuardGroup(req: Request, res: Response) {
     await Promise.all([ensureGuardGroupNameKeys(), ensureGuardGroupMemberIndexes()]);
     const companyId = await getCompanyId(req);
     const userId = req.user?._id;
-    const { name, description } = req.body;
+    const { name, description, assigneeUserType: bodyAssigneeUserType } = req.body;
+    const assigneeUserType = normalizeGroupAssigneeUserType(bodyAssigneeUserType);
 
     const companyObjectId = new Types.ObjectId(String(companyId));
     const nameKey = groupNameKey(name);
 
     const existing = await GuardGroup.findOne({
       companyId: companyObjectId,
+      assigneeUserType,
       nameKey,
       isDeleted: false,
     });
@@ -207,6 +217,7 @@ async function createGuardGroup(req: Request, res: Response) {
 
     const group = await GuardGroup.create({
       companyId: companyObjectId,
+      assigneeUserType,
       name: name.trim(),
       nameKey,
       description: description?.trim() || "",
@@ -461,12 +472,17 @@ async function updateGroupMembers(req: Request, res: Response) {
       }
     }
 
-    // Validate that all guards belong to the company and have userType: GUARD
+    // Members must match the group track (Employee vs Site Supervisor)
+    const memberUserType =
+      Number((group as any).assigneeUserType) === UserType.SITE_SUPERVISOR
+        ? UserType.SITE_SUPERVISOR
+        : UserType.GUARD;
+
     if (validGuardObjectIds.length > 0) {
       const guardsInCompany = await User.find({
         _id: { $in: validGuardObjectIds },
         companyId: companyObjectId,
-        userType: UserType.GUARD,
+        userType: memberUserType,
         isDeleted: 0,
       }).select("_id name");
 
@@ -474,7 +490,9 @@ async function updateGroupMembers(req: Request, res: Response) {
         return prepareErrorResponse(
           req,
           res,
-          "guard_group.guards_not_in_company",
+          memberUserType === UserType.SITE_SUPERVISOR
+            ? "guard_group.site_supervisors_not_in_company"
+            : "guard_group.guards_not_in_company",
           StatusCodes.UNPROCESSABLE_ENTITY
         );
       }
@@ -566,13 +584,34 @@ async function addGroupMember(req: Request, res: Response) {
     const targetGroupId = new Types.ObjectId(id);
     const guardObjectId = new Types.ObjectId(guardId);
 
-    const [group, guard] = await Promise.all([
-      GuardGroup.findOne({ _id: targetGroupId, companyId: companyObjectId, isDeleted: false }),
-      User.findOne({ _id: guardObjectId, companyId: companyObjectId, userType: UserType.GUARD, isDeleted: 0 }),
-    ]);
-
+    const group = await GuardGroup.findOne({
+      _id: targetGroupId,
+      companyId: companyObjectId,
+      isDeleted: false,
+    });
     if (!group) return prepareErrorResponse(req, res, "guard_group.not_found", StatusCodes.NOT_FOUND);
-    if (!guard) return prepareErrorResponse(req, res, "guard_group.guard_not_in_company", StatusCodes.NOT_FOUND);
+
+    const memberUserType =
+      Number((group as any).assigneeUserType) === UserType.SITE_SUPERVISOR
+        ? UserType.SITE_SUPERVISOR
+        : UserType.GUARD;
+    const guard = await User.findOne({
+      _id: guardObjectId,
+      companyId: companyObjectId,
+      userType: memberUserType,
+      isDeleted: 0,
+    });
+
+    if (!guard) {
+      return prepareErrorResponse(
+        req,
+        res,
+        memberUserType === UserType.SITE_SUPERVISOR
+          ? "guard_group.site_supervisor_not_in_company"
+          : "guard_group.guard_not_in_company",
+        StatusCodes.NOT_FOUND
+      );
+    }
 
     // Verify guard is not already in another group
     const conflicting = await GuardGroupMember.findOne({

@@ -2,7 +2,6 @@ import mongoose, { PipelineStage } from "mongoose";
 import { Attendance } from "../../models/attendanceModel";
 import { throwError } from "../handler/errorHandler";
 import { StatusCodes } from "http-status-codes";
-import { findUserByCompany } from "./userHelper";
 import {
     DailyAttendanceStatus,
     LeaveDurationType,
@@ -15,6 +14,11 @@ import {
 import moment from "moment";
 import { calculateTax } from "./commonHelper";
 import { Salary } from "../../models/salaryModel";
+import {
+    findPayrollSubjectUser,
+    PAYROLL_SUBJECT_USER_TYPES,
+    payrollProfileCoalesceStages,
+} from "./payrollEmployeeHelper";
 
 /** Net pay for one guard-month. Bonus is added; absences and penalties stay on their own lines. */
 export const computeMonthlyNetPay = (input: {
@@ -48,7 +52,7 @@ export const getMonthlyAttendanceSummaryData = async (
         throw throwError("guard.Invalid_guard_id", StatusCodes.UNPROCESSABLE_ENTITY);
     }
 
-    const guard = await findUserByCompany(guardId, companyId, UserType.GUARD);
+    const guard = await findPayrollSubjectUser(guardId, companyId);
     if (!guard) throw throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
 
     // Validate month and year
@@ -91,7 +95,7 @@ export const getMonthlyAttendanceSummaryData = async (
                             $expr: {
                                 $and: [
                                     { $eq: ["$companyId", "$$companyId"] },
-                                    { $eq: ["$userType", UserType.GUARD] },
+                                    { $in: ["$userType", PAYROLL_SUBJECT_USER_TYPES] },
                                     {
                                         $or: [{ $eq: ["$deletedAt", null] }, { $gt: ["$deletedAt", selectedMonthStart] }],
                                     },
@@ -106,62 +110,10 @@ export const getMonthlyAttendanceSummaryData = async (
                             },
                         },
                     },
+                    ...payrollProfileCoalesceStages({ userIdField: "$_id", as: "guardDetails" }),
                     {
-                        $lookup: {
-                            from: "guards",
-                            let: { userId: "$_id" },
-                            pipeline: [
-                                {
-                                    $match: {
-                                        $expr: {
-                                            $and: [{ $eq: ["$user", "$$userId"] }],
-                                        },
-                                    },
-                                },
-                                {
-                                    $lookup: {
-                                        from: "guardtypes",
-                                        localField: "guardType",
-                                        foreignField: "_id",
-                                        pipeline: [
-                                            {
-                                                $project: {
-                                                    _id: 1,
-                                                    title: 1,
-                                                },
-                                            },
-                                        ],
-                                        as: "guardType",
-                                    },
-                                },
-                                {
-                                    $unwind: {
-                                        path: "$guardType",
-                                        preserveNullAndEmptyArrays: true,
-                                    },
-                                },
-                                {
-                                    $project: {
-                                        _id: 1,
-                                        gender: 1,
-                                        dateOfBirth: 1,
-                                        height: 1,
-                                        weight: 1,
-                                        language: 1,
-                                        guardType: 1,
-                                        joinDate: 1,
-                                        notes: 1,
-                                        guardNumber: 1,
-                                    },
-                                },
-                            ],
-                            as: "guardDetails",
-                        },
-                    },
-                    {
-                        $unwind: {
-                            path: "$guardDetails",
-                            preserveNullAndEmptyArrays: true,
+                        $match: {
+                            guardDetails: { $ne: null },
                         },
                     },
                     {
@@ -178,6 +130,7 @@ export const getMonthlyAttendanceSummaryData = async (
                             email: 1,
                             mobile: 1,
                             countryId: 1,
+                            userType: 1,
                             guardDetails: 1,
                             isDeleted: 1,
                             deletedAt: 1,
@@ -220,7 +173,7 @@ export const getMonthlyAttendanceSummaryData = async (
                         $match: {
                             $expr: {
                                 $and: [
-                                    { $eq: ["$guardId", "$$guardId"] },
+                                    { $eq: ["$assigneeId", "$$guardId"] },
                                     { $eq: ["$isDeleted", 0] },
                                     { $gte: ["$date", new Date(startDate)] },
                                     { $lte: ["$date", new Date(endDate)] },
@@ -400,7 +353,7 @@ export const getMonthlyAttendanceSummaryData = async (
                     {
                         $match: {
                             $expr: {
-                                $and: [{ $eq: ["$guard", "$$guardId"] }, { $eq: ["$company", "$$companyId"] }],
+                                $and: [{ $eq: ["$assigneeId", "$$guardId"] }, { $eq: ["$company", "$$companyId"] }],
                             },
                         },
                     },
@@ -434,7 +387,7 @@ export const getMonthlyAttendanceSummaryData = async (
                         $match: {
                             $expr: {
                                 $and: [
-                                    { $eq: ["$guard", "$$guardId"] },
+                                    { $eq: ["$assigneeId", "$$guardId"] },
                                     { $eq: ["$company", "$$companyId"] },
                                     { $eq: ["$month", +month] },
                                     { $eq: ["$year", +year] },
@@ -1074,7 +1027,7 @@ export const createSalaryRecord = async (
     } else {
         // Salary Document
         salary = new Salary({
-            guard: guardId,
+            assigneeId: guardId,
             company: companyId,
             month,
             year,
@@ -1210,7 +1163,7 @@ export const formatSalaryResponse = (
 
     return {
         guard: {
-            _id: salary.guard,
+            _id: salary.assigneeId,
             name: guard?.name || "",
             email: guard?.email || "",
             mobile: guard?.mobile || "",

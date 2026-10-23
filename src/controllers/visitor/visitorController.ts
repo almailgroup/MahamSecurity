@@ -109,7 +109,7 @@ export const createVisitor = async (req: Request, res: Response) => {
     const endOfDay = nowInZone.clone().endOf("day").toDate();
 
     const currentSchedule = await Scheduling.findOne({
-      guardId: userId,
+      assigneeId: userId,
       isDeleted: 0,
       isCancel: 1,
       fromDate: { $lte: endOfDay },
@@ -463,7 +463,7 @@ export const updateVisitor = async (req: Request, res: Response) => {
     const endOfDay = nowInZone.clone().endOf("day").toDate();
 
     const currentSchedule = await Scheduling.findOne({
-      guardId: userId,
+      assigneeId: userId,
       siteManagementId: visitor.site,
       isDeleted: 0,
       isCancel: 1,
@@ -834,7 +834,7 @@ export const scanVisitorQR = async (req: Request, res: Response) => {
 
       // 1) Guard must be scheduled at the same site as the visitor
       const activeSchedule = await Scheduling.findOne({
-        guardId: userId,
+        assigneeId: userId,
         siteManagementId: visitor.site,
         fromDate: { $lte: currentDate },
         toDate: { $gte: currentDate },
@@ -1181,7 +1181,7 @@ export const exportVisitors = async (req: Request, res: Response) => {
         t("visitor.mobile") || "Mobile",
         t("visitor.email") || "Email",
         t("visitor.purpose") || "Purpose",
-        t("visitor.employee_guard") || "Employee (Guard)",
+        t("visitor.employee_guard") || "Employee",
         (t("visitor.site") && t("visitor.site") !== "Site Name" && t("visitor.site") !== "اسم الموقع" && t("visitor.site") !== "साइट का नाम" && t("visitor.site") !== "سائٹ کا نام"
           ? t("visitor.site")
           : (lng === "ar" ? "إدارة الموقع" : lng === "hi" ? "साइट प्रबंधन" : lng === "ur" ? "سائٹ مینجمنٹ" : "Site Management")),
@@ -1294,7 +1294,7 @@ export const exportVisitors = async (req: Request, res: Response) => {
             mobile: t("visitor.mobile") || "Mobile",
             email: t("visitor.email") || "Email",
             purpose: t("visitor.purpose") || "Purpose",
-            guard: t("visitor.employee_guard") || "Employee (Guard)",
+            guard: t("visitor.employee_guard") || "Employee",
             site: (t("visitor.site") && t("visitor.site") !== "Site Name" && t("visitor.site") !== "Site" && t("visitor.site") !== "الموقع" && t("visitor.site") !== "اسم الموقع" && t("visitor.site") !== "साइट का नाम" && t("visitor.site") !== "سائٹ کا نام"
               ? t("visitor.site")
               : (lng === "ar" ? "إدارة الموقع" : lng === "hi" ? "साइट प्रबंधन" : lng === "ur" ? "سائٹ مینجمنٹ" : "Site Management")),

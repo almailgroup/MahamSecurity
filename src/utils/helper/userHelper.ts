@@ -526,7 +526,7 @@ export const checkGuardActiveSchedules = async (guardId: string) => {
   const today = moment().startOf("day").utc().toDate();
 
   const existingSchedule = await Scheduling.findOne({
-    guardId: guardId,
+    assigneeId: guardId,
     isDeleted: 0,
     isCancel: 1,
     toDate: { $gte: today }, // Check for future schedules
@@ -563,7 +563,7 @@ export const getGuardScheduleEditMetadata = async (guardId: string, timezone: st
   const todayUtc = today.utc().toDate();
 
   const activeSchedules = await Scheduling.find({
-    guardId,
+    assigneeId: guardId,
     isDeleted: 0,
     isCancel: 1,
     toDate: { $gte: todayUtc },

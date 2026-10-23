@@ -68,11 +68,12 @@ export async function invalidateCompanyGraceCache(companyId: string): Promise<vo
 export async function getCachedGraceConfig(
   companyId: string,
   guardId?: string | null,
-  siteManagmentId?: string | null
+  siteManagmentId?: string | null,
+  assigneeUserType?: number | null
 ): Promise<EffectiveGracePolicy | null> {
   try {
     const version = await getCompanyGraceVersion(companyId);
-    const key = `grace:c:${companyId}:v:${version}:g:${guardId || "all"}:s:${siteManagmentId || "all"}`;
+    const key = `grace:c:${companyId}:v:${version}:u:${assigneeUserType ?? "all"}:g:${guardId || "all"}:s:${siteManagmentId || "all"}`;
     const raw = await redisClient.get(key);
     if (!raw) return null;
 
@@ -92,11 +93,12 @@ export async function setCachedGraceConfig(
   companyId: string,
   guardId: string | null | undefined,
   siteManagmentId: string | null | undefined,
-  data: EffectiveGracePolicy
+  data: EffectiveGracePolicy,
+  assigneeUserType?: number | null
 ): Promise<void> {
   try {
     const version = await getCompanyGraceVersion(companyId);
-    const key = `grace:c:${companyId}:v:${version}:g:${guardId || "all"}:s:${siteManagmentId || "all"}`;
+    const key = `grace:c:${companyId}:v:${version}:u:${assigneeUserType ?? "all"}:g:${guardId || "all"}:s:${siteManagmentId || "all"}`;
     await redisClient.set(key, JSON.stringify(data), "EX", CACHE_TTL_SECONDS);
   } catch (error) {
     console.warn("Grace cache write skipped:", error);

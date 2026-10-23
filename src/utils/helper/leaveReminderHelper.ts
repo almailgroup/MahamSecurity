@@ -44,7 +44,7 @@ export const sendLeavePendingReminderNotifications = async ({
 
     if (companyPending && sitePending) {
         const schedules = await Scheduling.find({
-            guardId: guard._id,
+            assigneeId: guard._id,
             isDeleted: 0,
             isCancel: 1,
         }).select("siteManagementId fromDate toDate");

@@ -284,7 +284,7 @@ const loadCheckedInGuard = async (guardId: string, companyId: string) => {
   const zone = resolveAttendanceZone(await getCompanyAttendanceTimezone(companyId));
   const checkInLocal = moment.tz(attendance.checkIn, zone);
   const dailyAttendance = await DailyAttendance.findOne({
-    guardId,
+    assigneeId: guardId,
     companyId,
     date: {
       $gte: checkInLocal.clone().startOf("day").toDate(),
@@ -614,7 +614,7 @@ export const createPeerVerificationRequest = async (params: {
     await notifyPeerVerificationColleagues({
       senderId: params.assignedBy,
       colleagueIds: uniqueColleagueIds,
-      guardName: context.guardUser.name || "the guard",
+      guardName: context.guardUser.name || "the employee",
       siteId: context.siteId,
       attendanceId: String(context.attendance._id),
       peerVerificationId: String(row._id),
@@ -785,7 +785,7 @@ export const submitPeerVerificationPhoto = async (params: {
     peerVerificationId: String(verified._id),
     notificationType: NotificationType.PEER_VERIFICATION_VERIFIED,
     contents: buildNotice("notice_verified_title", "notice_verified_body", {
-      guardName: guardUser?.name || "Guard",
+      guardName: guardUser?.name || "Employee",
       colleagueName: colleagueUser?.name || "a colleague",
     }),
   });
@@ -820,7 +820,7 @@ const notifyFailure = async (
     peerVerificationId: String(row._id),
     notificationType: NotificationType.PEER_VERIFICATION_FAILED,
     contents: buildNotice("notice_failed_title", bodyKey, {
-      guardName: guardUser?.name || "a guard",
+      guardName: guardUser?.name || "an employee",
     }),
     alwaysNotifyIds,
   });

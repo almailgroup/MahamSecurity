@@ -232,7 +232,7 @@ const getMonthlyAttendanceSummaryData = async (
             $match: {
               $expr: {
                 $and: [
-                  { $eq: ["$guardId", "$$guardId"] },
+                  { $eq: ["$assigneeId", "$$guardId"] },
                   { $eq: ["$isDeleted", 0] },
                   { $gte: ["$date", new Date(startDate)] },
                   { $lte: ["$date", new Date(endDate)] },
@@ -421,7 +421,7 @@ const getMonthlyAttendanceSummaryData = async (
           {
             $match: {
               $expr: {
-                $and: [{ $eq: ["$guard", "$$guardId"] }, { $eq: ["$company", "$$companyId"] }],
+                $and: [{ $eq: ["$assigneeId", "$$guardId"] }, { $eq: ["$company", "$$companyId"] }],
               },
             },
           },
@@ -455,7 +455,7 @@ const getMonthlyAttendanceSummaryData = async (
             $match: {
               $expr: {
                 $and: [
-                  { $eq: ["$guard", "$$guardId"] },
+                  { $eq: ["$assigneeId", "$$guardId"] },
                   { $eq: ["$company", "$$companyId"] },
                   { $eq: ["$month", +month] },
                   { $eq: ["$year", +year] },
@@ -1378,7 +1378,7 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
     const guardId = req.query.guardId as string;
 
     const salary = await Salary.findOne({
-      guard: guardId,
+      assigneeId: guardId,
       company: companyId,
       month,
       year,
@@ -1393,7 +1393,7 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
           Guard.findOne({ user: guardId }).populate("guardType", "title"),
           User.findOne({ _id: companyId, userType: UserType.COMPANY, isDeleted: 0 }),
           Company.findOne({ company: companyId, isDeleted: 0 }),
-          PayrollSetting.findOne({ guard: guardId, company: companyId }),
+          PayrollSetting.findOne({ assigneeId: guardId, company: companyId }),
         ]);
 
       const formattedResponse = formatSalaryResponse(
@@ -1517,7 +1517,7 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
       const guardId = guard._id;
 
       const salary = await Salary.findOne({
-        guard: guardId,
+        assigneeId: guardId,
         company: companyId,
         month,
         year,
@@ -1529,7 +1529,7 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
           findUserByCompany(guardId, companyId, UserType.GUARD),
           User.findOne({ _id: companyId, userType: UserType.COMPANY, isDeleted: 0 }),
           Company.findOne({ company: companyId, isDeleted: 0 }),
-          PayrollSetting.findOne({ guard: guardId, company: companyId }),
+          PayrollSetting.findOne({ assigneeId: guardId, company: companyId }),
         ]);
 
         const formatted = formatSalaryResponse(
@@ -1812,7 +1812,7 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
               $match: {
                 $expr: {
                   $and: [
-                    { $eq: ["$guard", "$$guardId"] },
+                    { $eq: ["$assigneeId", "$$guardId"] },
                     { $eq: ["$company", companyId] },
                     { $eq: ["$month", month] },
                     { $eq: ["$year", year] },
@@ -1848,7 +1848,7 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
             {
               $match: {
                 $expr: {
-                  $and: [{ $eq: ["$guard", "$$guardId"] }, { $eq: ["$company", "$$companyId"] }],
+                  $and: [{ $eq: ["$assigneeId", "$$guardId"] }, { $eq: ["$company", "$$companyId"] }],
                 },
               },
             },
@@ -1913,7 +1913,7 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
               $match: {
                 $expr: {
                   $and: [
-                    { $eq: ["$guardId", "$$guardId"] },
+                    { $eq: ["$assigneeId", "$$guardId"] },
                     { $eq: ["$isDeleted", 0] },
                     { $gte: ["$date", new Date(startDate)] },
                     { $lte: ["$date", new Date(endDate)] },
@@ -2100,7 +2100,7 @@ const formatSalaryResponse = (
 
   return {
     guard: {
-      _id: salary.guard,
+      _id: salary.assigneeId,
       name: guardDetails?.name || "",
       email: guardDetails?.email || "",
       mobile: guardDetails?.mobile || "",
@@ -2211,7 +2211,7 @@ const createSalaryRecord = async (
 
   // Salary Document
   const salary = new Salary({
-    guard: guardId,
+    assigneeId: guardId,
     company: companyId,
     month,
     year,
@@ -2292,7 +2292,7 @@ const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
 
     // Prevent duplicate salary record
     const existingSalary = await Salary.findOne({
-      guard: guardId,
+      assigneeId: guardId,
       company: companyId,
       month,
       year,
@@ -2313,7 +2313,7 @@ const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
       );
     }
 
-    const payrollSetting = await PayrollSetting.findOne({ guard: guardId, company: companyId });
+    const payrollSetting = await PayrollSetting.findOne({ assigneeId: guardId, company: companyId });
     if (!payrollSetting)
       return prepareErrorResponse(req, res, "payroll.not_found", StatusCodes.NOT_FOUND);
 
@@ -2451,7 +2451,7 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
           continue;
         }
 
-        const payrollSetting = await PayrollSetting.findOne({ guard: guardId, company: companyId });
+        const payrollSetting = await PayrollSetting.findOne({ assigneeId: guardId, company: companyId });
         if (!payrollSetting) {
           results.push({
             guardId,
@@ -2462,7 +2462,7 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
         }
 
         let salary = await Salary.findOne({
-          guard: guardId,
+          assigneeId: guardId,
           company: companyId,
           month,
           year,
@@ -2569,7 +2569,7 @@ const sendPayslipEmail = async (req: Request, res: Response) => {
     }
     await Salary.updateMany(
       {
-        guard: { $in: guardIds },
+        assigneeId: { $in: guardIds },
         company: companyId,
         month,
         year,
@@ -2608,7 +2608,7 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
         }
 
         const existingSalary = await Salary.findOne({
-          guard: guardId,
+          assigneeId: guardId,
           company: companyId,
           month,
           year,
@@ -2634,7 +2634,7 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
           }
         } else {
           await Salary.create({
-            guard: guardId,
+            assigneeId: guardId,
             company: companyId,
             month,
             year,
@@ -2697,14 +2697,14 @@ const getSalaryList = async (req: Request, res: Response) => {
       month,
       year,
       isDeleted: 0,
-      guard: guardId,
+      assigneeId: guardId,
     };
 
     // if (status) {
     //   query.status = status;
     // }
     const salaries = await Salary.findOne(query)
-      .populate("guard", "name email mobile")
+      .populate("assigneeId", "name email mobile")
       .populate("releasedBy", "name email")
       .sort({ createdAt: -1 });
 
@@ -2734,7 +2734,7 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
     const year = parseInt(req.query.year as string);
     const guardId = req.query.guardId as string;
     const salary = await Salary.findOne({
-      guard: guardId,
+      assigneeId: guardId,
       company: companyId,
       month,
       year,
@@ -2752,7 +2752,7 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
         Guard.findOne({ user: guardId }).populate("guardType", "title"),
         User.findOne({ _id: companyId, userType: UserType.COMPANY, isDeleted: 0 }),
         Company.findOne({ company: companyId, isDeleted: 0 }),
-        PayrollSetting.findOne({ guard: guardId, company: companyId }),
+        PayrollSetting.findOne({ assigneeId: guardId, company: companyId }),
       ]);
 
     const result = formatSalaryResponse(
@@ -2897,7 +2897,7 @@ const getPayrollMonthlyStatus = async (req: Request, res: Response) => {
 
       // Fetch salary data for these guards
       const salaries = await Salary.find({
-        guard: { $in: eligibleGuardIds },
+        assigneeId: { $in: eligibleGuardIds },
         company: companyId,
         month,
         year,
@@ -2939,7 +2939,7 @@ const sendEmailFunction = async (req: Request, res: Response) => {
   try {
     const { email, companyId, guardId, month, year } = req.body;
     const salary = await Salary.findOne({
-      guard: guardId,
+      assigneeId: guardId,
       company: companyId,
       month,
       year,
@@ -2957,7 +2957,7 @@ const sendEmailFunction = async (req: Request, res: Response) => {
         Guard.findOne({ user: guardId }).populate("guardType", "title"),
         User.findOne({ _id: companyId, userType: UserType.COMPANY, isDeleted: 0 }),
         Company.findOne({ company: companyId, isDeleted: 0 }),
-        PayrollSetting.findOne({ guard: guardId, company: companyId }),
+        PayrollSetting.findOne({ assigneeId: guardId, company: companyId }),
       ]);
 
     const result = formatSalaryResponse(

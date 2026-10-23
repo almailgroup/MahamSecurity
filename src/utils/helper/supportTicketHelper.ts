@@ -259,15 +259,15 @@ export const getActiveGuardForSite = async (siteId: string) => {
         siteManagementId: siteId,
         isDeleted: 0,
         isCancel: 1,
-        guardId: { $ne: null },
+        assigneeId: { $ne: null },
         fromDate: { $lte: moment.utc().endOf("day").toDate() },
         toDate: { $gte: moment.utc().startOf("day").toDate() },
     })
         .sort({ createdAt: -1 })
-        .select("guardId")
+        .select("assigneeId")
         .lean();
 
-    return activeSchedule?.guardId ?? null;
+    return activeSchedule?.assigneeId ?? null;
 };
 
 export const getActiveSiteForGuard = async (guardUserId: string) => {

@@ -1,11 +1,32 @@
 import mongoose from "mongoose";
-import { AttendanceApprovalStatus } from "../enum";
+import { AttendanceApprovalStatus, UserType } from "../enum";
 
 export type ApprovalActorStatuses = {
   siteStatus: AttendanceApprovalStatus;
   companyStatus: AttendanceApprovalStatus;
   canSiteUpdate: boolean;
 };
+
+/** Site Supervisor attendance only needs company approval. */
+export function isAttendanceSiteApprovalRequired(assigneeUserType?: number | null): boolean {
+  return assigneeUserType !== UserType.SITE_SUPERVISOR;
+}
+
+export function buildInitialAttendanceApprovalStatuses(assigneeUserType?: number | null): {
+  siteStatus: AttendanceApprovalStatus;
+  companyStatus: AttendanceApprovalStatus;
+} {
+  if (!isAttendanceSiteApprovalRequired(assigneeUserType)) {
+    return {
+      siteStatus: AttendanceApprovalStatus.APPROVED,
+      companyStatus: AttendanceApprovalStatus.PENDING,
+    };
+  }
+  return {
+    siteStatus: AttendanceApprovalStatus.PENDING,
+    companyStatus: AttendanceApprovalStatus.PENDING,
+  };
+}
 
 export function canSiteUpdateApproval(companyStatus: AttendanceApprovalStatus): boolean {
   return companyStatus === AttendanceApprovalStatus.PENDING;

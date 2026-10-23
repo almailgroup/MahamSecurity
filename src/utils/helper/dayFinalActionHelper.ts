@@ -53,7 +53,7 @@ const restoreDayHoursAfterAction = async (
   endOfDay: Date
 ) => {
   const activeSessions = await Attendance.countDocuments({
-    userId: daily.guardId,
+    userId: daily.assigneeId,
     isDeleted: 0,
     checkIn: { $gte: startOfDay, $lte: endOfDay },
   });
@@ -83,7 +83,7 @@ async function recordSelfieSupersededHistory(params: {
   try {
     await recordSelfieReminderActionHistory({
       companyId: params.daily.companyId,
-      guardId: params.daily.guardId,
+      guardId: params.daily.assigneeId,
       siteManagementId: null,
       schedulingId: params.daily.scheduleId ?? null,
       shiftDate: params.startOfDay,
@@ -96,7 +96,7 @@ async function recordSelfieSupersededHistory(params: {
       previousPenaltyAmount: params.daily.dayFinalActionPenaltyAmount ?? null,
       newPenaltyAmount: null,
       remark: "Superseded by a later attendance final action",
-      performedBy: params.performedBy ?? params.daily.guardId,
+      performedBy: params.performedBy ?? params.daily.assigneeId,
       performedAt: new Date(),
     });
   } catch (error) {
@@ -122,7 +122,7 @@ export async function revertDayFinalAction(params: {
     if (penaltyAmount > 0) {
       try {
         await removePenaltyFromSalary(
-          daily.guardId,
+          daily.assigneeId,
           daily.companyId,
           startOfDay,
           penaltyAmount
@@ -314,7 +314,7 @@ export async function clearStaleRevokedApprovalPenaltyStamps(params: {
     ],
   };
   if (params.guardId) {
-    match.guardId = params.guardId;
+    match.assigneeId = params.guardId;
   }
   if (params.startOfDay && params.endOfDay) {
     match.date = { $gte: params.startOfDay, $lte: params.endOfDay };
@@ -360,7 +360,7 @@ export async function clearStaleRevokedApprovalPenaltyStamps(params: {
       );
       const revokedForDay = await AttendanceApproval.exists({
         companyId: daily.companyId,
-        guardId: daily.guardId,
+        guardId: daily.assigneeId,
         isDeleted: 0,
         penaltyRevoked: true,
         rejectionActionType: AttendanceRejectionActionType.PENALTY_DEDUCTION,

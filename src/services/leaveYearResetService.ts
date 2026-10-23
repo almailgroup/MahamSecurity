@@ -112,10 +112,10 @@ export const resetGuardLeaveYear = async (
     yearPeriodKey: string,
     session?: ClientSession
 ): Promise<GuardLeavePolicyAssignmentDoc | null> => {
-    const guardObjectId = toObjectId(currentAssignment.guardId);
+    const guardObjectId = toObjectId(currentAssignment.assigneeId);
 
     const alreadyReset = await GuardLeavePolicyAssignment.findOne({
-        guardId: guardObjectId,
+        assigneeId: guardObjectId,
         yearPeriodKey,
     })
         .session(session ?? null)
@@ -151,7 +151,7 @@ export const resetGuardLeaveYear = async (
     });
 
     await GuardLeavePolicyAssignment.updateMany(
-        { guardId: guardObjectId, isActive: true },
+        { assigneeId: guardObjectId, isActive: true },
         { $set: { isActive: false, effectiveTo: now } },
         { session }
     );
@@ -159,7 +159,7 @@ export const resetGuardLeaveYear = async (
     const [newAssignment] = await GuardLeavePolicyAssignment.create(
         [
             {
-                guardId: guardObjectId,
+                assigneeId: guardObjectId,
                 companyId: currentAssignment.companyId,
                 policyId: currentAssignment.policyId,
                 policyName: currentAssignment.policyName,
@@ -241,7 +241,7 @@ export const shouldResetAssignmentToday = (
         }
         return {
             shouldReset: true,
-            periodKey: buildAnniversaryPeriodKey(String(assignment.guardId), year),
+            periodKey: buildAnniversaryPeriodKey(String(assignment.assigneeId), year),
         };
     }
 

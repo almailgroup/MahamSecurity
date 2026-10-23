@@ -1,25 +1,25 @@
 import { Request } from "express";
 import { z } from "zod";
 import { objectIdValidator } from "../common/commonValidator";
-import { Guard } from "../../../models/guardModel";
 import { Salary } from "../../../models/salaryModel";
 import { PayrollSetting } from "../../../models/payrollSettingModel";
 import { SalaryStatus } from "../../../utils/enum";
 import { getCompanyId } from "../../helper/userHelper";
+import { findPayrollSubjectProfile } from "../../helper/payrollEmployeeHelper";
 
 export async function getPayrollMinDateLimit(guardId: string, companyId: string): Promise<string> {
-  const guardModel = await Guard.findOne({ user: guardId });
-  if (!guardModel) {
+  const profile = await findPayrollSubjectProfile(guardId);
+  if (!profile) {
     throw new Error("guard.Guard_not_found");
   }
-  const joinDate = guardModel.joinDate;
+  const joinDate = profile.joinDate;
   if (!joinDate) {
     throw new Error("payroll.guard_details_or_joindate_not_found");
   }
 
   // Find all released salaries for the guard (not deleted)
   const releasedSalaries = await Salary.find({
-    guard: guardId,
+    assigneeId: guardId,
     status: SalaryStatus.RELEASED,
     isDeleted: { $ne: 1 },
   });
@@ -53,9 +53,9 @@ const validateEffectedDateLimit = (req: Request) => {
 
     let guardId = data.guardId;
     if (!guardId && data.payrollSettingId) {
-      const setting = await PayrollSetting.findById(data.payrollSettingId).select("guard").lean();
+      const setting = await PayrollSetting.findById(data.payrollSettingId).select("assigneeId").lean();
       if (setting) {
-        guardId = setting.guard.toString();
+        guardId = setting.assigneeId.toString();
       }
     }
 

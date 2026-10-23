@@ -472,7 +472,7 @@ export async function findScheduleTheGuardOpens(params: {
   if (openAttendance?.schedulingId) {
     const openSchedule = await Scheduling.findOne({
       _id: openAttendance.schedulingId,
-      guardId,
+      assigneeId: guardId,
       companyId,
       isDeleted: 0,
       isCancel: 1,
@@ -492,7 +492,7 @@ export async function findScheduleTheGuardOpens(params: {
   const startOfDay = moment.tz(zone).startOf("day").utc().toDate();
   const endOfDay = moment.tz(zone).endOf("day").utc().toDate();
   const schedules = await Scheduling.find({
-    guardId,
+    assigneeId: guardId,
     companyId,
     isDeleted: 0,
     isCancel: 1,

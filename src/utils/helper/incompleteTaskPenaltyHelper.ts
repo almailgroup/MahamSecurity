@@ -50,7 +50,7 @@ export async function isSalaryReleasedForTaskDate(
   const year = local.year();
 
   const salary = await Salary.findOne({
-    guard: guardId,
+    assigneeId: guardId,
     company: companyId,
     month,
     year,
@@ -283,7 +283,7 @@ export async function applyIncompleteTaskPenaltyOnTask(options: {
   const year = options.year ?? local.year();
 
   let salary = await Salary.findOne({
-    guard: guardId,
+    assigneeId: guardId,
     company: companyId,
     month,
     year,
@@ -298,7 +298,7 @@ export async function applyIncompleteTaskPenaltyOnTask(options: {
 
   if (!salary) {
     salary = await Salary.create({
-      guard: guardId,
+      assigneeId: guardId,
       company: companyId,
       month,
       year,
@@ -357,7 +357,7 @@ export async function revokeIncompleteTaskPenaltyOnTask(options: {
   const guardId = String(scheduledTask.guardId?._id || scheduledTask.guardId);
 
   const salary = await Salary.findOne({
-    guard: guardId,
+    assigneeId: guardId,
     company: companyId,
     month,
     year,
@@ -420,7 +420,7 @@ export async function attachIncompletePenaltyLockMeta(
   await Promise.all(
     [...guardMonthKeys.values()].map(async ({ guardId, month, year }) => {
       const salary = await Salary.findOne({
-        guard: guardId,
+        assigneeId: guardId,
         company: companyId,
         month,
         year,

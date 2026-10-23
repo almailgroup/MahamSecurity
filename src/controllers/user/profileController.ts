@@ -100,7 +100,7 @@ async function getProfile(req: Request, res: Response) {
                     .select("-isDeleted -__v -updatedAt")
                     .lean();
 
-                const lastSalary = await Salary.findOne({ guard: _id }, "month year")
+                const lastSalary = await Salary.findOne({ assigneeId: _id }, "month year")
                     .sort({ createdAt: -1 })
                     .lean();
                 if (lastSalary) userData.lastSalary = lastSalary;

@@ -54,7 +54,7 @@ export const processLeaveYearResets = async () => {
 
             if (!activeAssignments.length) continue;
 
-            const guardUserIds = activeAssignments.map((assignment) => assignment.guardId);
+            const guardUserIds = activeAssignments.map((assignment) => assignment.assigneeId);
             const guardProfiles = await Guard.find({ user: { $in: guardUserIds } })
                 .select("user joinDate")
                 .lean();
@@ -79,7 +79,7 @@ export const processLeaveYearResets = async () => {
             }
 
             for (const assignment of activeAssignments) {
-                const joinDate = joinDateByGuardId.get(String(assignment.guardId));
+                const joinDate = joinDateByGuardId.get(String(assignment.assigneeId));
                 const { shouldReset, periodKey } = shouldResetAssignmentToday(
                     assignment,
                     localNow,

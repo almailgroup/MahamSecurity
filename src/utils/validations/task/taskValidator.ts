@@ -162,7 +162,11 @@ export const taskCreteAndUpdateValidator = (req: Request) =>
         )
         .refine(
             (data) => {
-                if (data.userType === UserType.GUARD && data.type !== TaskType.ONE_TIME) {
+                if (
+                    (data.userType === UserType.GUARD ||
+                        data.userType === UserType.SITE_SUPERVISOR) &&
+                    data.type !== TaskType.ONE_TIME
+                ) {
                     return !!data.scheduleId && data.scheduleId.trim().length > 0;
                 }
                 return true;

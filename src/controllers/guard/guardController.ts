@@ -323,7 +323,7 @@ async function createGuard(req: Request, res: Response) {
     }
 
     const payrollDefaults = {
-      guard: user._id,
+      assigneeId: user._id,
       company: companyIdFromUser,
       basicWage: 0,
       grossWage: 0,
@@ -478,7 +478,7 @@ async function getAllGuards(req: Request, res: Response) {
               siteManagementId: { $in: siteScopeIds },
               isDeleted: 0,
             })
-              .select("guardId")
+              .select("assigneeId")
               .lean(),
           ])
         : [[], []];
@@ -487,7 +487,7 @@ async function getAllGuards(req: Request, res: Response) {
         ...new Set(
           [
             ...assignedGuards.map((guard) => guard.user).filter(Boolean),
-            ...siteSchedules.map((schedule) => schedule.guardId).filter(Boolean),
+            ...siteSchedules.map((schedule) => schedule.assigneeId).filter(Boolean),
           ].map((id) => String(id))
         ),
       ].map((id) => new mongoose.Types.ObjectId(id));
@@ -498,14 +498,14 @@ async function getAllGuards(req: Request, res: Response) {
       // (new employees may have Guard.siteManagementId before any schedule exists).
       const [assignedGuards, siteSchedules] = await Promise.all([
         Guard.find({ siteManagementId: siteFilterObjectId }).select("user").lean(),
-        Scheduling.find({ siteManagementId: siteFilterObjectId }).select("guardId").lean(),
+        Scheduling.find({ siteManagementId: siteFilterObjectId }).select("assigneeId").lean(),
       ]);
 
       const guardIds = [
         ...new Set(
           [
             ...assignedGuards.map((guard) => guard.user).filter(Boolean),
-            ...siteSchedules.map((schedule) => schedule.guardId).filter(Boolean),
+            ...siteSchedules.map((schedule) => schedule.assigneeId).filter(Boolean),
           ].map((id) => String(id))
         ),
       ].map((id) => new mongoose.Types.ObjectId(id));
@@ -1374,7 +1374,7 @@ async function updateGuard(req: Request, res: Response) {
     await Guard.findOneAndUpdate({ user: guardId }, { $set: guardUpdateData }, { upsert: true, session });
 
     const existingPayroll = await PayrollSetting.findOne({
-      guard: guardId,
+      assigneeId: guardId,
       company: companyIdFromUser,
     }).session(session);
 
@@ -1382,7 +1382,7 @@ async function updateGuard(req: Request, res: Response) {
       await PayrollSetting.create(
         [
           {
-            guard: guardId,
+            assigneeId: guardId,
             company: companyIdFromUser,
             basicWage: 0,
             grossWage: 0,

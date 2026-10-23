@@ -54,7 +54,7 @@ export const isSalaryReleasedForLeaveDates = async (
     if (!monthYearPairs.length) return false;
 
     const releasedCount = await Salary.countDocuments({
-        guard: new Types.ObjectId(String(guardId)),
+        assigneeId: new Types.ObjectId(String(guardId)),
         company: new Types.ObjectId(String(companyId)),
         isDeleted: 0,
         isSalaryGiven: true,
@@ -81,7 +81,7 @@ export const markSalaryLeaveUpdateForLeave = async (
 
     for (const { month, year } of monthYearPairs) {
         const salary = await Salary.findOne({
-            guard: guardObjectId,
+            assigneeId: guardObjectId,
             company: companyObjectId,
             month,
             year,
@@ -99,7 +99,7 @@ export const markSalaryLeaveUpdateForLeave = async (
         await Salary.create(
             [
                 {
-                    guard: guardObjectId,
+                    assigneeId: guardObjectId,
                     company: companyObjectId,
                     month,
                     year,
@@ -190,17 +190,17 @@ export async function attachSalaryReleasedFlagsToLeaves<
         isSalaryGiven: true,
         status: SalaryStatus.RELEASED,
         $or: uniquePairs.map((pair) => ({
-            guard: new Types.ObjectId(pair.guardId),
+            assigneeId: new Types.ObjectId(pair.guardId),
             month: pair.month,
             year: pair.year,
         })),
     })
-        .select("guard month year")
+        .select("assigneeId month year")
         .lean();
 
     const releasedKeySet = new Set(
         releasedSalaries.map((salary) =>
-            buildGuardMonthYearKey(String(salary.guard), salary.year, salary.month)
+            buildGuardMonthYearKey(String(salary.assigneeId), salary.year, salary.month)
         )
     );
 

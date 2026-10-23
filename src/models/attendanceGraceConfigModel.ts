@@ -1,10 +1,16 @@
 import mongoose, { Schema, Document, model } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-import { GraceScopeType } from "../utils/enum";
+import { GraceScopeType, UserType } from "../utils/enum";
 
 export interface IAttendanceGraceConfig extends Document {
   companyId: mongoose.Types.ObjectId;
   scopeType: GraceScopeType;
+  /**
+   * Which workforce track this rule belongs to.
+   * Employee (GUARD) and Site Supervisor have separate Company/Site defaults.
+   * Person overrides (scope GUARD) also stamp the assignee's userType.
+   */
+  assigneeUserType: number;
   guardId?: mongoose.Types.ObjectId | null;
   guardGroupId?: mongoose.Types.ObjectId | null;
   siteManagmentId?: mongoose.Types.ObjectId | null;
@@ -28,6 +34,12 @@ const attendanceGraceConfigSchema = new Schema<IAttendanceGraceConfig>(
     scopeType: {
       type: String,
       enum: Object.values(GraceScopeType),
+      required: true,
+    },
+    assigneeUserType: {
+      type: Number,
+      enum: [UserType.GUARD, UserType.SITE_SUPERVISOR],
+      default: UserType.GUARD,
       required: true,
     },
     guardId: {
@@ -81,6 +93,13 @@ const attendanceGraceConfigSchema = new Schema<IAttendanceGraceConfig>(
 attendanceGraceConfigSchema.pre("validate", function (next) {
   const config = this as IAttendanceGraceConfig;
 
+  if (
+    config.assigneeUserType !== UserType.GUARD &&
+    config.assigneeUserType !== UserType.SITE_SUPERVISOR
+  ) {
+    config.assigneeUserType = UserType.GUARD;
+  }
+
   if (config.scopeType === GraceScopeType.COMPANY) {
     if (config.guardId || config.guardGroupId || config.siteManagmentId) {
       return next(new Error("Company scope cannot have guardId, guardGroupId, or siteManagmentId populated."));
@@ -102,15 +121,21 @@ attendanceGraceConfigSchema.pre("validate", function (next) {
   next();
 });
 
-// Partial unique indexes for active configs
+// Partial unique indexes for active configs — Company/Site are unique per assignee track
 attendanceGraceConfigSchema.index(
-  { companyId: 1, scopeType: 1 },
-  { unique: true, partialFilterExpression: { isDeleted: false, scopeType: GraceScopeType.COMPANY } }
+  { companyId: 1, scopeType: 1, assigneeUserType: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { isDeleted: false, scopeType: GraceScopeType.COMPANY },
+  }
 );
 
 attendanceGraceConfigSchema.index(
-  { companyId: 1, siteManagmentId: 1 },
-  { unique: true, partialFilterExpression: { isDeleted: false, scopeType: GraceScopeType.SITE } }
+  { companyId: 1, siteManagmentId: 1, assigneeUserType: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { isDeleted: false, scopeType: GraceScopeType.SITE },
+  }
 );
 
 attendanceGraceConfigSchema.index(
@@ -130,7 +155,7 @@ export const AttendanceGraceConfig = model<IAttendanceGraceConfig>(
 
 let siteFieldMigration: Promise<void> | null = null;
 
-/** Copy stored siteId onto siteManagmentId once, then drop the old field and index. */
+/** Copy stored siteId onto siteManagmentId once, backfill assigneeUserType, then sync indexes. */
 export function ensureGraceConfigSiteManagmentField(): Promise<void> {
   if (!siteFieldMigration) {
     siteFieldMigration = (async () => {
@@ -138,9 +163,39 @@ export function ensureGraceConfigSiteManagmentField(): Promise<void> {
         { $set: { siteManagmentId: { $ifNull: ["$siteManagmentId", "$siteId"] } } },
         { $unset: "siteId" },
       ]);
+      await AttendanceGraceConfig.collection.updateMany(
+        {
+          $or: [{ assigneeUserType: { $exists: false } }, { assigneeUserType: null }],
+        },
+        { $set: { assigneeUserType: UserType.GUARD } }
+      );
       const indexes = await AttendanceGraceConfig.collection.indexes();
       for (const index of indexes) {
-        if (index.name && index.key && Object.prototype.hasOwnProperty.call(index.key, "siteId")) {
+        if (!index.name || !index.key) continue;
+        const keys = Object.keys(index.key);
+        // Drop legacy unique indexes that did not include assigneeUserType
+        if (Object.prototype.hasOwnProperty.call(index.key, "siteId")) {
+          await AttendanceGraceConfig.collection.dropIndex(index.name);
+          continue;
+        }
+        if (
+          index.unique &&
+          keys.includes("companyId") &&
+          keys.includes("scopeType") &&
+          !keys.includes("assigneeUserType") &&
+          keys.length === 2
+        ) {
+          await AttendanceGraceConfig.collection.dropIndex(index.name);
+          continue;
+        }
+        if (
+          index.unique &&
+          keys.includes("companyId") &&
+          keys.includes("siteManagmentId") &&
+          !keys.includes("assigneeUserType") &&
+          !keys.includes("guardId") &&
+          !keys.includes("guardGroupId")
+        ) {
           await AttendanceGraceConfig.collection.dropIndex(index.name);
         }
       }
@@ -151,4 +206,11 @@ export function ensureGraceConfigSiteManagmentField(): Promise<void> {
     });
   }
   return siteFieldMigration;
+}
+
+/** Normalize query/body assignee track to GUARD (Employee) or SITE_SUPERVISOR. */
+export function normalizeGraceAssigneeUserType(raw?: unknown): number {
+  const n = Number(raw);
+  if (n === UserType.SITE_SUPERVISOR) return UserType.SITE_SUPERVISOR;
+  return UserType.GUARD;
 }

@@ -455,7 +455,7 @@ export const buildAttendanceExportRow = (
     penalty: translatePenalty(penaltyMeta, t, lng),
     status,
     statusKey: statusMeta.key,
-    guardId: String(row.guard?._id || row.guardId || ""),
+    guardId: String(row.guard?._id || row.assigneeId || row.guardId || ""),
     hasCountablePenalty:
       penaltyMeta.key === "penalty" || penaltyMeta.key === "penalty_with_amount",
   };

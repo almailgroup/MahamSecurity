@@ -8,6 +8,7 @@ import { CompanyLeavePolicy } from "../../models/companyLeavePolicyModel";
 import { Country } from "../../models/countriesModel";
 import { State } from "../../models/statesModel";
 import { City } from "../../models/citiesModel";
+import { PayrollSetting } from "../../models/payrollSettingModel";
 import {
     prepareErrorResponse,
     preparePaginationResponse,
@@ -37,6 +38,10 @@ import {
     handleUserLifecycleStopForChat,
     handleUserReactivatedForChat,
 } from "../../utils/helper/chatSiteChangeHelper";
+import {
+    createAssignmentFromPolicy,
+    hasPendingLeaves,
+} from "../../services/guardLeavePolicyService";
 import { io } from "../../server";
 
 const optionalTrimmed = (value: unknown): string | null => {
@@ -194,14 +199,46 @@ async function createSiteSupervisor(req: Request, res: Response) {
         }
 
         const attendanceTz = await getCompanyAttendanceTimezone(companyId.toString());
+        const profileFields = buildProfileFields(body, supervisorNumber);
         await SiteSupervisor.create(
             [
                 {
-                    ...buildProfileFields(body, supervisorNumber),
+                    ...profileFields,
                     user: user._id,
                     addedBy,
                     companyId,
                     joinDate: normalizeJoinDateToStoredInstant(body.joinDate, attendanceTz),
+                },
+            ],
+            { session }
+        );
+
+        if (profileFields.leavePolicyId) {
+            await createAssignmentFromPolicy(
+                user._id.toString(),
+                companyId.toString(),
+                String(profileFields.leavePolicyId),
+                session
+            );
+        }
+
+        // Same default payroll setting as Employee create flow
+        await PayrollSetting.create(
+            [
+                {
+                    assigneeId: user._id,
+                    company: companyId,
+                    basicWage: 0,
+                    grossWage: 0,
+                    netWage: 0,
+                    pfContribution: 0,
+                    pfContributionType: 2,
+                    bankDetails: {
+                        accountNumber: "",
+                        accountHolderName: "",
+                        bankName: "",
+                        swiftCode: "",
+                    },
                 },
             ],
             { session }
@@ -503,7 +540,7 @@ async function updateSiteSupervisor(req: Request, res: Response) {
 
         const attendanceTz = await getCompanyAttendanceTimezone(companyId.toString());
         const existingProfile = await SiteSupervisor.findOne({ user: userId })
-            .select("supervisorNumber siteManagementIds")
+            .select("supervisorNumber siteManagementIds leavePolicyId")
             .session(session)
             .lean();
         const previousSiteIds = (existingProfile?.siteManagementIds ?? []).map((id) => String(id));
@@ -515,17 +552,87 @@ async function updateSiteSupervisor(req: Request, res: Response) {
             excludeUserId: userId.toString(),
             existingNumber: existingProfile?.supervisorNumber,
         });
+        const profileFields = buildProfileFields(body, supervisorNumber);
+        const profileUpdate: Record<string, unknown> = {
+            ...profileFields,
+            companyId,
+            joinDate: normalizeJoinDateToStoredInstant(body.joinDate, attendanceTz),
+        };
+
+        if (body.leavePolicyId !== undefined) {
+            const currentPolicyId = existingProfile?.leavePolicyId
+                ? String(existingProfile.leavePolicyId)
+                : null;
+            const nextPolicyId = body.leavePolicyId ? String(body.leavePolicyId) : null;
+
+            if (nextPolicyId !== currentPolicyId) {
+                if (currentPolicyId && nextPolicyId) {
+                    if (session.inTransaction()) await session.abortTransaction();
+                    return await prepareErrorResponse(
+                        req,
+                        res,
+                        "guard.leave_policy_use_confirm_endpoint",
+                        StatusCodes.CONFLICT
+                    );
+                }
+
+                if (!currentPolicyId && nextPolicyId) {
+                    if (await hasPendingLeaves(userId)) {
+                        if (session.inTransaction()) await session.abortTransaction();
+                        return await prepareErrorResponse(
+                            req,
+                            res,
+                            "guard.leave_policy_change_blocked_pending",
+                            StatusCodes.CONFLICT
+                        );
+                    }
+                    await createAssignmentFromPolicy(
+                        userId.toString(),
+                        companyId.toString(),
+                        nextPolicyId,
+                        session
+                    );
+                } else if (currentPolicyId && !nextPolicyId) {
+                    profileUpdate.leavePolicyId = null;
+                    profileUpdate.activeLeaveAssignmentId = null;
+                }
+            }
+        }
+
         await SiteSupervisor.updateOne(
             { user: userId },
-            {
-                $set: {
-                    ...buildProfileFields(body, supervisorNumber),
-                    companyId,
-                    joinDate: normalizeJoinDateToStoredInstant(body.joinDate, attendanceTz),
-                },
-            },
+            { $set: profileUpdate },
             { session, upsert: true }
         );
+
+        // Same as Employee update: create payroll setting if missing
+        const existingPayroll = await PayrollSetting.findOne({
+            assigneeId: userId,
+            company: companyId,
+        }).session(session);
+
+        if (!existingPayroll) {
+            await PayrollSetting.create(
+                [
+                    {
+                        assigneeId: userId,
+                        company: companyId,
+                        basicWage: 0,
+                        grossWage: 0,
+                        netWage: 0,
+                        pfContribution: 0,
+                        pfContributionType: 2,
+                        bankDetails: {
+                            accountNumber: "",
+                            accountHolderName: "",
+                            bankName: "",
+                            swiftCode: "",
+                        },
+                    },
+                ],
+                { session }
+            );
+        }
 
         await session.commitTransaction();
 

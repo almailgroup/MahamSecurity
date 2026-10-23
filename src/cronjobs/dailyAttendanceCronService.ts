@@ -2,6 +2,7 @@ import cron from "node-cron";
 import moment from "moment-timezone";
 import mongoose from "mongoose";
 import { Guard } from "../models/guardModel";
+import { SiteSupervisor } from "../models/siteSupervisorModel";
 import { HolidaySetting } from "../models/holidaySettingModel";
 import { Scheduling } from "../models/schedulingModel";
 import { DailyAttendanceType, DailyAttendanceStatus, UserType, LeaveDurationType, LeaveType } from "../utils/enum";
@@ -15,7 +16,10 @@ import { DailyAttendance } from "../models/dailyAttendanceModel";
 import { User } from "../models/userModel";
 import { Company } from "../models/companyModel";
 import { Salary } from "../models/salaryModel";
-import { isGuardProfileWeekoffOnDate } from "../utils/helper/weekoffPlanHelper";
+import {
+  isGuardProfileWeekoffOnDate,
+  isSiteSupervisorProfileWeekoffOnDate,
+} from "../utils/helper/weekoffPlanHelper";
 import { isLocalAttendanceDayOnOrAfterJoinUtcDay } from "../utils/helper/attendanceDateHelper";
 
 const calculateBackfillDaysAfterSalaryMonth = async (
@@ -27,7 +31,7 @@ const calculateBackfillDaysAfterSalaryMonth = async (
     ? moment.tz(moment(toDate).valueOf(), companyTz).startOf("day")
     : moment.tz(companyTz).startOf("day");
 
-  const salary = await Salary.findOne({ guard: guardId, isSalaryGiven: true }).sort({
+  const salary = await Salary.findOne({ assigneeId: guardId, isSalaryGiven: true }).sort({
     createdAt: -1,
   });
   if (!salary) return 30;
@@ -66,8 +70,8 @@ const loadActiveCompanyUsersWithTimezoneMap = async () => {
 };
 
 /**
- * Ensures daily attendance rows exist for all guards in a company for every local calendar day
- * from join/backfill window through `targetLocalDayStart` (inclusive).
+ * Ensures daily attendance rows exist for all Guards and Site Supervisors in a company
+ * for every local calendar day from join/backfill window through `targetLocalDayStart` (inclusive).
  * `targetLocalDayStart` must be the UTC instant of start-of-day in `zone`.
  */
 export const generateAttendanceForCompanyUpToLocalDate = async (
@@ -75,32 +79,35 @@ export const generateAttendanceForCompanyUpToLocalDate = async (
   zone: string,
   targetLocalDayStart: Date
 ) => {
-        const guards = await User.find({
+        const employees = await User.find({
           companyId: company._id,
           isActive: 1,
           isDeleted: 0,
-          userType: UserType.GUARD,
+          userType: { $in: [UserType.GUARD, UserType.SITE_SUPERVISOR] },
         });
 
   const targetLocal = moment.tz(moment(targetLocalDayStart).valueOf(), zone).startOf("day");
 
   const batchSize = 100;
-  for (let i = 0; i < guards.length; i += batchSize) {
-    const guardBatch = guards.slice(i, i + batchSize);
+  for (let i = 0; i < employees.length; i += batchSize) {
+    const employeeBatch = employees.slice(i, i + batchSize);
     const attendanceRecords: any[] = [];
 
-    for (const guard of guardBatch) {
-      const guardDetails = await Guard.findOne({ user: guard._id });
-      if (!guardDetails || !guardDetails.joinDate) continue;
+    for (const employee of employeeBatch) {
+      const isSiteSupervisor = employee.userType === UserType.SITE_SUPERVISOR;
+      const profileDetails = isSiteSupervisor
+        ? await SiteSupervisor.findOne({ user: employee._id })
+        : await Guard.findOne({ user: employee._id });
+      if (!profileDetails || !profileDetails.joinDate) continue;
 
-      const joinStoredInstant = new Date(guardDetails.joinDate);
+      const joinStoredInstant = new Date(profileDetails.joinDate);
       if (isNaN(joinStoredInstant.getTime())) continue;
 
       const joinLocal = moment.tz(moment(joinStoredInstant).valueOf(), zone).startOf("day");
       if (joinLocal.isAfter(targetLocal, "day")) continue;
 
       const daysToBackfill = await calculateBackfillDaysAfterSalaryMonth(
-        guard._id.toString(),
+        employee._id.toString(),
         zone,
         targetLocal.toDate()
       );
@@ -109,7 +116,7 @@ export const generateAttendanceForCompanyUpToLocalDate = async (
       const rangeStart = moment.max(joinLocal, earliestBackfill);
 
             const existingAttendances = await DailyAttendance.find({
-              guardId: guard._id,
+              assigneeId: employee._id,
               date: { $gte: rangeStart.toDate(), $lte: targetLocal.toDate() },
               isDeleted: 0,
             }).select("date");
@@ -138,7 +145,7 @@ export const generateAttendanceForCompanyUpToLocalDate = async (
               const endOfDay = moment.tz(moment(date).valueOf(), zone).endOf("day").toDate();
 
               const existingAttendance = await DailyAttendance.findOne({
-                guardId: guard._id,
+                assigneeId: employee._id,
                 date,
                 isDeleted: 0,
               });
@@ -151,7 +158,7 @@ export const generateAttendanceForCompanyUpToLocalDate = async (
                 isDeleted: 0,
               });
 
-              const leave = await findApprovedLeaveForGuardDate(guard._id, date, endOfDay);
+              const leave = await findApprovedLeaveForGuardDate(employee._id, date, endOfDay);
 
               const leaveDayEntry = leave ? getLeaveDayEntryForDate(leave, date, zone) : null;
               const leaveFields = leave
@@ -163,16 +170,18 @@ export const generateAttendanceForCompanyUpToLocalDate = async (
                     leaveId: null,
                     notes: undefined as string | undefined,
                   };
-              // Check for schedules
+              // Check for schedules (assigneeId matches Guard or Site Supervisor user)
               const schedule = await Scheduling.findOne({
-                guardId: guard._id,
+                assigneeId: employee._id,
                 fromDate: { $lte: date },
                 toDate: { $gte: date },
                 isCancel: 1,
                 isDeleted: 0,
               });
 
-              const onWeekoff = await isGuardProfileWeekoffOnDate(guardDetails._id, date, zone);
+              const onWeekoff = isSiteSupervisor
+                ? await isSiteSupervisorProfileWeekoffOnDate(profileDetails._id, date, zone)
+                : await isGuardProfileWeekoffOnDate(profileDetails._id, date, zone);
               const isCompanyAvailable = !onWeekoff;
 
               // Determine attendance status
@@ -185,7 +194,7 @@ export const generateAttendanceForCompanyUpToLocalDate = async (
 
               // Create attendance record
               attendanceRecords.push({
-                guardId: guard._id,
+                assigneeId: employee._id,
                 companyId: company._id,
                 date,
                 status: +status,
@@ -382,7 +391,7 @@ export const initializeDailyAttendanceCron = async () => {
 
 //           // Check if attendance record already exists for this guard and date
 //           const existingAttendance = await DailyAttendance.findOne({
-//             guardId: guard._id,
+//             assigneeId: guard._id,
 //             date: today,
 //             isDeleted: 0,
 //           });
@@ -411,7 +420,7 @@ export const initializeDailyAttendanceCron = async () => {
 
 //           // Check for schedules
 //           const schedule = await Scheduling.findOne({
-//             guardId: guard._id,
+//             assigneeId: guard._id,
 //             fromDate: { $lte: today },
 //             toDate: { $gte: today },
 //             isCancel: 1,

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { Request } from "express";
 import { Types } from "mongoose";
-import { GraceScopeType } from "../../enum";
+import { GraceScopeType, UserType } from "../../enum";
 
 const toInteger = (val: unknown) => {
   if (val === "" || val === null || val === undefined) return val;
@@ -69,6 +69,16 @@ export const createGraceConfigValidator = (req: Request) =>
       guardId: optionalObjectId(req),
       guardGroupId: optionalObjectId(req),
       siteManagmentId: optionalObjectId(req),
+      assigneeUserType: z.preprocess(
+        emptyToUndefined,
+        z
+          .coerce.number()
+          .refine(
+            (v) => v === UserType.GUARD || v === UserType.SITE_SUPERVISOR,
+            { message: req.t("setting.grace_invalid_assignee_user_type") }
+          )
+          .optional()
+      ),
     })
     .superRefine((data, ctx) => {
       if (data.scopeType === GraceScopeType.COMPANY) {

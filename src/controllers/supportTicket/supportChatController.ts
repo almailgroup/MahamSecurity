@@ -279,7 +279,7 @@ export async function getRunningSchedules(userId: string | mongoose.Types.Object
     }).lean();
 
     return activeSchedules
-        .filter((s) => s.guardId && s.fromDate && s.toDate)
+        .filter((s) => s.assigneeId && s.fromDate && s.toDate)
         .map((s) => {
             const dateCondition = {
                 createdAt: {
@@ -288,7 +288,7 @@ export async function getRunningSchedules(userId: string | mongoose.Types.Object
                 },
             };
 
-            return field === "senderId" ? dateCondition : { [field]: s.guardId, ...dateCondition };
+            return field === "senderId" ? dateCondition : { [field]: s.assigneeId, ...dateCondition };
         });
 }
 

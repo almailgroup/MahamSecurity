@@ -18,7 +18,7 @@ interface IDailyAttendanceDocument extends Document {
 }
 
 export interface IDailyAttendance extends IDailyAttendanceDocument {
-  guardId: mongoose.Types.ObjectId;
+  assigneeId: mongoose.Types.ObjectId;
   companyId: mongoose.Types.ObjectId;
   date: Date;
   status: DailyAttendanceStatus;
@@ -68,7 +68,7 @@ export interface IDailyAttendance extends IDailyAttendanceDocument {
 
 const dailyAttendanceSchema = new Schema<IDailyAttendance>(
   {
-    guardId: {
+    assigneeId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: AppStatic.modelConstants.UserModel,
       required: true,
@@ -323,7 +323,7 @@ dailyAttendanceSchema.methods.calculateAndUpdateHours = async function (): Promi
       this.effectiveMinutes = Math.max(0, totalEffectiveMinutes);
       if (this.effectiveMinutes == 0 && !this.hasManualEntryAction) {
         const { autoAttendanceStatus } = await getAutoAttendanceStatus(
-          this.guardId,
+          this.assigneeId,
           this.companyId,
           this.date
         );
@@ -369,7 +369,7 @@ dailyAttendanceSchema.pre(["updateOne", "updateMany", "findOneAndUpdate"], funct
 });
 
 // Indexes for better query performance
-dailyAttendanceSchema.index({ guardId: 1, date: 1 });
+dailyAttendanceSchema.index({ assigneeId: 1, date: 1 });
 dailyAttendanceSchema.index({ companyId: 1, date: 1 });
 dailyAttendanceSchema.index({ status: 1 });
 dailyAttendanceSchema.index({ type: 1 });

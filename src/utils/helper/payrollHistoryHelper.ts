@@ -55,7 +55,7 @@ export const createPayrollHistoryEntry = async (oldSetting: any) => {
 
   const history = new PayrollHistory({
     payrollSetting: oldSetting._id,
-    guard: oldSetting.guard,
+    assigneeId: oldSetting.assigneeId,
     company: oldSetting.company,
     basicWage: oldSetting.basicWage,
     grossWage: oldSetting.grossWage,

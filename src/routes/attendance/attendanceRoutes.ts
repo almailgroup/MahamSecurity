@@ -53,21 +53,21 @@ const attendanceRoutesArray: RouteProps[] = [
     path: "/check-in",
     handler: attendanceController.checkIn,
     validation: validation("checkInValidator"),
-    middleware: [JwtAuth([UserType.GUARD])],
+    middleware: [JwtAuth([UserType.GUARD, UserType.SITE_SUPERVISOR])],
   },
   {
     method: "post",
     path: "/check-out",
     handler: attendanceController.checkOut,
     validation: validation("checkOutValidator"),
-    middleware: [JwtAuth([UserType.GUARD])],
+    middleware: [JwtAuth([UserType.GUARD, UserType.SITE_SUPERVISOR])],
   },
   {
     method: "post",
     path: "/selfie-verification",
     handler: attendanceController.uploadSelfieVerification,
     validation: validation("selfieVerificationValidator"),
-    middleware: [JwtAuth([UserType.GUARD])],
+    middleware: [JwtAuth([UserType.GUARD, UserType.SITE_SUPERVISOR])],
   },
   {
     method: "post",
@@ -145,7 +145,7 @@ const attendanceRoutesArray: RouteProps[] = [
     method: "get",
     path: "/running",
     handler: attendanceController.getRunningAttendance,
-    middleware: [JwtAuth([UserType.GUARD])],
+    middleware: [JwtAuth([UserType.GUARD, UserType.SITE_SUPERVISOR])],
   },
   {
     method: "delete",

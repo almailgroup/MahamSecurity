@@ -18,7 +18,7 @@ export function buildPendingManualEntryRequestLookupStages(timezone: string): Pi
       $lookup: {
         from: "manualentryrequests",
         let: {
-          guardId: "$guardId",
+          guardId: "$assigneeId",
           companyId: "$companyId",
           dayDate: "$date",
           reqId: "$manualEntryRequestId",
@@ -579,7 +579,7 @@ export function buildGuardDayCheckInsLookupStage(zone: string): PipelineStage {
   return {
     $lookup: {
       from: "attendances",
-      let: { guardId: "$guardId", dayDate: "$date" },
+      let: { guardId: "$assigneeId", dayDate: "$date" },
       pipeline: [
         {
           $match: {

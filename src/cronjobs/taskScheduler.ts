@@ -81,7 +81,7 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
     return null;
   }
 
-  if (!isSiteTask && guard.companyId) {
+  if (guard.companyId) {
     const timezone = await getCompanyAttendanceTimezone(guard.companyId);
     const unavailable = await isGuardUnavailableForTaskOnDate(
       assigneeId,
@@ -92,7 +92,7 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
     if (unavailable) {
       const localDate = moment.tz(moment(startDate).valueOf(), timezone).format("YYYY-MM-DD");
       console.log(
-        `Guard ${assigneeId} has leave, week-off, or holiday on ${localDate}. Skipping ScheduledTask creation for task ${task._id}.`
+        `Assignee ${assigneeId} has leave, week-off, or holiday on ${localDate}. Skipping ScheduledTask creation for task ${task._id}.`
       );
       return null;
     }
@@ -163,7 +163,7 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
   //comented for if again notification flow change we will use this
   /*if (task.userType !== UserType.SITE_SUPERVISOR) {
     const activeSchedules = await Scheduling.find({
-      guardId: task.guardId,
+      assigneeId: task.guardId,
       isDeleted: 0,
       isCancel: 1,
       fromDate: { $lte: startDate },
@@ -233,24 +233,21 @@ async function processCompanyTasks(companyUserId: mongoose.Types.ObjectId, timez
         }
       }
 
-      // Guard tasks (UserType.GUARD) require a valid, active scheduling record to generate executions.
-      // Site tasks (UserType.SITE_SUPERVISOR) do not depend on schedules and generate tasks directly.
-      if (task.userType === UserType.GUARD) {
-        if (!task.scheduleId) {
-          console.log(`Task ${task._id} does not have a scheduleId, skipping.`);
-          continue;
-        }
-        const schedule = await Scheduling.findOne({
-          _id: task.scheduleId,
-          isDeleted: 0,
-          isCancel: 1,
-          fromDate: { $lte: today },
-          toDate: { $gte: today },
-        });
-        if (!schedule) {
-          console.log(`Schedule ${task.scheduleId} for task ${task._id} is inactive, cancelled, or deleted. Skipping ScheduledTask generation.`);
-          continue;
-        }
+      // Employee + Site Supervisor tasks require a valid, active schedule covering today.
+      if (!task.scheduleId) {
+        console.log(`Task ${task._id} does not have a scheduleId, skipping.`);
+        continue;
+      }
+      const schedule = await Scheduling.findOne({
+        _id: task.scheduleId,
+        isDeleted: 0,
+        isCancel: 1,
+        fromDate: { $lte: today },
+        toDate: { $gte: today },
+      });
+      if (!schedule) {
+        console.log(`Schedule ${task.scheduleId} for task ${task._id} is inactive, cancelled, or deleted. Skipping ScheduledTask generation.`);
+        continue;
       }
 
       // Determine date range for scheduled task execution

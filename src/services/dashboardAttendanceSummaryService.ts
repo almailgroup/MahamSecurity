@@ -448,12 +448,12 @@ const countPendingLeaveRequests = async (
       isDeleted: 0,
       isCancel: 1,
     })
-      .select("guardId")
+      .select("assigneeId")
       .lean();
     const guardIds = [
       ...new Set(
         schedules
-          .map((schedule) => schedule.guardId?.toString())
+          .map((schedule) => schedule.assigneeId?.toString())
           .filter((id): id is string => Boolean(id))
       ),
     ];
@@ -1139,11 +1139,11 @@ export const buildDashboardAttendanceSummary = async (
   };
   if (isSiteDashboardUser(userType)) schedulingQuery.siteManagementId = _id;
 
-  const schedules = await Scheduling.find(schedulingQuery).select("guardId shiftId").lean();
+  const schedules = await Scheduling.find(schedulingQuery).select("assigneeId shiftId").lean();
 
   const guardShiftMap: Record<string, string> = {};
   for (const s of schedules) {
-    const gid = s.guardId?.toString();
+    const gid = s.assigneeId?.toString();
     const sid = s.shiftId ? String(s.shiftId) : undefined;
     if (gid && sid && !guardShiftMap[gid]) guardShiftMap[gid] = sid;
   }
@@ -1163,15 +1163,15 @@ export const buildDashboardAttendanceSummary = async (
     isDeleted: 0,
   };
   if (isSiteDashboardUser(userType)) {
-    dailyAttendanceQuery.guardId = {
+    dailyAttendanceQuery.assigneeId = {
       $in: scheduledGuardIds.map((id) => new mongoose.Types.ObjectId(id)),
     };
   }
-  const dailyRecords = await DailyAttendance.find(dailyAttendanceQuery).select("guardId status").lean();
+  const dailyRecords = await DailyAttendance.find(dailyAttendanceQuery).select("assigneeId status").lean();
 
   const dailyStatusMap: Record<string, number> = {};
   dailyRecords.forEach((d) => {
-    dailyStatusMap[d.guardId.toString()] = d.status;
+    dailyStatusMap[d.assigneeId.toString()] = d.status;
   });
 
   const dailyGuardIds = Object.keys(dailyStatusMap);

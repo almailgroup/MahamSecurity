@@ -1,5 +1,9 @@
 import { Types } from "mongoose";
-import { AttendanceGraceConfig, ensureGraceConfigSiteManagmentField } from "../models/attendanceGraceConfigModel";
+import {
+  AttendanceGraceConfig,
+  ensureGraceConfigSiteManagmentField,
+  normalizeGraceAssigneeUserType,
+} from "../models/attendanceGraceConfigModel";
 import { GuardGroupMember } from "../models/guardGroupMemberModel";
 import { GuardGroup } from "../models/guardGroupModel";
 import { User } from "../models/userModel";
@@ -7,7 +11,7 @@ import {
   DEFAULT_EARLY_CHECK_OUT_MINUTES,
   DEFAULT_LATE_CHECK_IN_MINUTES,
 } from "../utils/constants/graceConfigConstants";
-import { GraceScopeType } from "../utils/enum";
+import { GraceScopeType, UserType } from "../utils/enum";
 import {
   EffectiveGracePolicy,
   getCachedGraceConfig,
@@ -19,6 +23,8 @@ export interface ResolveGraceConfigParams {
   companyId: string | Types.ObjectId;
   guardId?: string | Types.ObjectId | null;
   siteManagmentId?: string | Types.ObjectId | null;
+  /** Employee (GUARD) vs Site Supervisor track for Company/Site fallbacks */
+  assigneeUserType?: number | null;
   skipCache?: boolean;
 }
 
@@ -30,6 +36,27 @@ export interface GraceResolutionPreview extends EffectiveGracePolicy {
   siteSource?: "SCHEDULE" | "PROFILE" | "NONE";
 }
 
+async function resolveAssigneeTrack(
+  companyIdStr: string,
+  guardIdStr: string | null,
+  explicitType?: number | null
+): Promise<number> {
+  if (explicitType === UserType.SITE_SUPERVISOR || explicitType === UserType.GUARD) {
+    return explicitType;
+  }
+  if (guardIdStr && Types.ObjectId.isValid(guardIdStr)) {
+    const user = await User.findOne({
+      _id: new Types.ObjectId(guardIdStr),
+      companyId: new Types.ObjectId(companyIdStr),
+      isDeleted: 0,
+    })
+      .select("userType")
+      .lean<{ userType?: number }>();
+    if (user?.userType === UserType.SITE_SUPERVISOR) return UserType.SITE_SUPERVISOR;
+  }
+  return UserType.GUARD;
+}
+
 export async function resolveGraceConfig(
   params: ResolveGraceConfigParams
 ): Promise<EffectiveGracePolicy> {
@@ -37,10 +64,20 @@ export async function resolveGraceConfig(
   const companyIdStr = params.companyId.toString();
   const guardIdStr = params.guardId ? params.guardId.toString() : null;
   const siteManagmentIdStr = params.siteManagmentId ? params.siteManagmentId.toString() : null;
+  const assigneeUserType = await resolveAssigneeTrack(
+    companyIdStr,
+    guardIdStr,
+    params.assigneeUserType
+  );
 
   // 1. Try cache
   if (!params.skipCache) {
-    const cached = await getCachedGraceConfig(companyIdStr, guardIdStr, siteManagmentIdStr);
+    const cached = await getCachedGraceConfig(
+      companyIdStr,
+      guardIdStr,
+      siteManagmentIdStr,
+      assigneeUserType
+    );
     if (cached) {
       return cached;
     }
@@ -49,7 +86,19 @@ export async function resolveGraceConfig(
   const companyObjectId = new Types.ObjectId(companyIdStr);
   const now = new Date();
 
-  // 2. Guard-level override
+  const cacheWrite = async (result: EffectiveGracePolicy) => {
+    if (!params.skipCache) {
+      await setCachedGraceConfig(
+        companyIdStr,
+        guardIdStr,
+        siteManagmentIdStr,
+        result,
+        assigneeUserType
+      );
+    }
+  };
+
+  // 2. Person-level override (Employee or Site Supervisor User._id on guardId)
   if (guardIdStr && Types.ObjectId.isValid(guardIdStr)) {
     const guardConfig = await AttendanceGraceConfig.findOne({
       companyId: companyObjectId,
@@ -68,13 +117,11 @@ export async function resolveGraceConfig(
         policyVersion: 1,
         resolvedAt: now,
       };
-      if (!params.skipCache) {
-        await setCachedGraceConfig(companyIdStr, guardIdStr, siteManagmentIdStr, result);
-      }
+      await cacheWrite(result);
       return result;
     }
 
-    // 3. Guard Group override (1 guard can belong to only 1 group)
+    // 3. Group override (Employee groups or Site Supervisor groups)
     const membership = await GuardGroupMember.findOne({
       companyId: companyObjectId,
       guardIds: new Types.ObjectId(guardIdStr),
@@ -82,37 +129,51 @@ export async function resolveGraceConfig(
     }).lean();
 
     if (membership && membership.guardGroupId) {
-      const groupConfig = await AttendanceGraceConfig.findOne({
+      const memberGroup = await GuardGroup.findOne({
+        _id: membership.guardGroupId,
         companyId: companyObjectId,
-        guardGroupId: membership.guardGroupId,
-        scopeType: GraceScopeType.GROUP,
         isDeleted: false,
-      }).lean();
+      })
+        .select("assigneeUserType")
+        .lean<{ assigneeUserType?: number }>();
 
-      if (groupConfig) {
-        const result: EffectiveGracePolicy = {
-          lateCheckInTime: groupConfig.lateCheckInTime,
-          earlyCheckOutTime: groupConfig.earlyCheckOutTime,
-          sourceType: "GROUP",
-          sourceId: membership.guardGroupId.toString(),
-          inherited: true,
-          policyVersion: 1,
-          resolvedAt: now,
-        };
-        if (!params.skipCache) {
-          await setCachedGraceConfig(companyIdStr, guardIdStr, siteManagmentIdStr, result);
+      const groupTrack =
+        Number(memberGroup?.assigneeUserType) === UserType.SITE_SUPERVISOR
+          ? UserType.SITE_SUPERVISOR
+          : UserType.GUARD;
+
+      if (groupTrack === assigneeUserType) {
+        const groupConfig = await AttendanceGraceConfig.findOne({
+          companyId: companyObjectId,
+          guardGroupId: membership.guardGroupId,
+          scopeType: GraceScopeType.GROUP,
+          isDeleted: false,
+        }).lean();
+
+        if (groupConfig) {
+          const result: EffectiveGracePolicy = {
+            lateCheckInTime: groupConfig.lateCheckInTime,
+            earlyCheckOutTime: groupConfig.earlyCheckOutTime,
+            sourceType: "GROUP",
+            sourceId: membership.guardGroupId.toString(),
+            inherited: true,
+            policyVersion: 1,
+            resolvedAt: now,
+          };
+          await cacheWrite(result);
+          return result;
         }
-        return result;
       }
     }
   }
 
-  // 4. Site-level override
+  // 4. Site-level override for this assignee track
   if (siteManagmentIdStr && Types.ObjectId.isValid(siteManagmentIdStr)) {
     const siteConfig = await AttendanceGraceConfig.findOne({
       companyId: companyObjectId,
       siteManagmentId: new Types.ObjectId(siteManagmentIdStr),
       scopeType: GraceScopeType.SITE,
+      assigneeUserType,
       isDeleted: false,
     }).lean();
 
@@ -126,17 +187,16 @@ export async function resolveGraceConfig(
         policyVersion: 1,
         resolvedAt: now,
       };
-      if (!params.skipCache) {
-        await setCachedGraceConfig(companyIdStr, guardIdStr, siteManagmentIdStr, result);
-      }
+      await cacheWrite(result);
       return result;
     }
   }
 
-  // 5. Company Default configuration
+  // 5. Company default for this assignee track
   const companyConfig = await AttendanceGraceConfig.findOne({
     companyId: companyObjectId,
     scopeType: GraceScopeType.COMPANY,
+    assigneeUserType,
     isDeleted: false,
   }).lean();
 
@@ -150,9 +210,7 @@ export async function resolveGraceConfig(
       policyVersion: 1,
       resolvedAt: now,
     };
-    if (!params.skipCache) {
-      await setCachedGraceConfig(companyIdStr, guardIdStr, siteManagmentIdStr, result);
-    }
+    await cacheWrite(result);
     return result;
   }
 
@@ -166,9 +224,7 @@ export async function resolveGraceConfig(
     resolvedAt: now,
   };
 
-  if (!params.skipCache) {
-    await setCachedGraceConfig(companyIdStr, guardIdStr, siteManagmentIdStr, result);
-  }
+  await cacheWrite(result);
   return result;
 }
 
@@ -178,13 +234,15 @@ export async function resolveGraceConfig(
 export async function previewEffectiveGraceConfig(
   companyId: string | Types.ObjectId,
   guardId?: string | Types.ObjectId | null,
-  siteManagmentId?: string | Types.ObjectId | null
+  siteManagmentId?: string | Types.ObjectId | null,
+  assigneeUserType?: number | null
 ): Promise<GraceResolutionPreview> {
   const policy = await resolveGraceConfig({
     companyId,
     guardId,
     siteManagmentId,
-    skipCache: true, // Preview always gets fresh database state
+    assigneeUserType,
+    skipCache: true,
   });
 
   const preview: GraceResolutionPreview = {
@@ -192,7 +250,7 @@ export async function previewEffectiveGraceConfig(
   };
 
   if (guardId && Types.ObjectId.isValid(String(guardId))) {
-    const guardUser = await User.findById(guardId).select("name").lean();
+    const guardUser = await User.findById(guardId).select("name userType").lean();
     preview.guardName = guardUser?.name || "";
 
     const membership = await GuardGroupMember.findOne({
@@ -202,7 +260,9 @@ export async function previewEffectiveGraceConfig(
     }).lean();
 
     if (membership?.guardGroupId) {
-      const group = await GuardGroup.findById(membership.guardGroupId).select("name").lean();
+      const group = await GuardGroup.findById(membership.guardGroupId)
+        .select("name assigneeUserType")
+        .lean();
       preview.groupName = group?.name || "";
     }
   }
@@ -213,9 +273,11 @@ export async function previewEffectiveGraceConfig(
   }
 
   if (policy.sourceType === "GUARD") {
-    preview.sourceName = preview.guardName ? `${preview.guardName} (Individual Guard)` : "Individual Guard";
+    preview.sourceName = preview.guardName
+      ? `${preview.guardName} (Individual)`
+      : "Individual override";
   } else if (policy.sourceType === "GROUP") {
-    preview.sourceName = preview.groupName ? `${preview.groupName} (Guard Group)` : "Guard Group";
+    preview.sourceName = preview.groupName ? `${preview.groupName} (Employee Group)` : "Employee Group";
   } else if (policy.sourceType === "SITE") {
     preview.sourceName = preview.siteName ? `${preview.siteName} (Site)` : "Site";
   } else if (policy.sourceType === "COMPANY") {
@@ -272,3 +334,5 @@ export async function softDeleteGraceConfigsForOwner(params: {
     await invalidateCompanyGraceCache(String(companyId));
   }
 }
+
+export { normalizeGraceAssigneeUserType };

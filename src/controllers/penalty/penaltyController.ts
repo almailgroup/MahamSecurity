@@ -43,6 +43,7 @@ import {
   applyIncompleteTaskPenaltyOnTask,
 } from "../../utils/helper/incompleteTaskPenaltyHelper";
 import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
+import { SiteSupervisor } from "../../models/siteSupervisorModel";
 import { PenaltyOption } from "../../models/penaltyOptionModel";
 import { DailyAttendance } from "../../models/dailyAttendanceModel";
 import {
@@ -53,6 +54,12 @@ import {
 /** Site portal login or site supervisor — scoped by siteManagementId. */
 const isSitePenaltyActor = (userType: UserType) =>
   userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR;
+
+const normalizeAssigneeUserType = (value: unknown): number => {
+  const n = Number(value);
+  if (n === UserType.SITE_SUPERVISOR) return UserType.SITE_SUPERVISOR;
+  return UserType.GUARD;
+};
 
 async function mapDayFinalAttendanceFlags(
   penaltyIds: mongoose.Types.ObjectId[]
@@ -114,6 +121,7 @@ export const createPenalty = async (req: Request, res: Response) => {
       latitude,
       longitude,
     } = req.body;
+    const assigneeUserType = normalizeAssigneeUserType(req.body.assigneeUserType);
     const loggedInUser = req.user;
 
     const penaltyOption = await PenaltyOption.findOne({
@@ -158,41 +166,101 @@ export const createPenalty = async (req: Request, res: Response) => {
       );
     }
 
-    const guardUser = await User.findOne({ _id: guardId, userType: UserType.GUARD, isDeleted: 0 });
-    if (!guardUser) {
+    const subjectUser = await User.findOne({
+      _id: guardId,
+      userType: assigneeUserType,
+      isDeleted: 0,
+    });
+    if (!subjectUser) {
       return await prepareErrorResponse(req, res, "user.user_not_found", StatusCodes.NOT_FOUND);
-    }
-
-    const guardProfile = await Guard.findOne({ user: guardId });
-    if (!guardProfile) {
-      return await prepareErrorResponse(req, res, "guard.guard_not_found", StatusCodes.NOT_FOUND);
     }
 
     const resolvedCompanyId = await getCompanyId(req);
     const companyTimezone = await getCompanyAttendanceTimezone(String(resolvedCompanyId));
     const attendanceZone = resolveAttendanceZone(companyTimezone);
     let siteManagementId: any = null;
+    const requestedSiteId =
+      req.body.siteManagementId || req.body.siteId
+        ? String(req.body.siteManagementId || req.body.siteId)
+        : "";
 
-    // Site Management is the site account; supervisor must own the guard's site.
-    if (loggedInUser.userType === UserType.SITE_MANAGEMENT) {
-      siteManagementId = loggedInUser._id;
-      if (String(guardProfile.siteManagementId) !== String(loggedInUser._id)) {
-        return await prepareErrorResponse(req, res, "auth.guard_not_assigned_to_site", StatusCodes.FORBIDDEN);
+    if (assigneeUserType === UserType.SITE_SUPERVISOR) {
+      const ssProfile = await SiteSupervisor.findOne({ user: guardId }).lean();
+      if (!ssProfile) {
+        return await prepareErrorResponse(req, res, "user.user_not_found", StatusCodes.NOT_FOUND);
       }
-    } else if (loggedInUser.userType === UserType.SITE_SUPERVISOR) {
-      siteManagementId = guardProfile.siteManagementId;
-      if (!siteManagementId) {
-        return await prepareErrorResponse(req, res, "guard.guard_not_assigned_to_any_site", StatusCodes.BAD_REQUEST);
+      const assignedSiteIds = (ssProfile.siteManagementIds || []).map((id: any) => String(id));
+      if (!assignedSiteIds.length) {
+        return await prepareErrorResponse(
+          req,
+          res,
+          "guard.guard_not_assigned_to_any_site",
+          StatusCodes.BAD_REQUEST
+        );
       }
-      const allowedSiteIds = await getSiteSupervisorAssignedSiteIds(
-        loggedInUser._id,
-        resolvedCompanyId
-      );
-      if (!allowedSiteIds.some((id) => String(id) === String(siteManagementId))) {
-        return await prepareErrorResponse(req, res, "auth.guard_not_assigned_to_site", StatusCodes.FORBIDDEN);
+
+      if (loggedInUser.userType === UserType.SITE_MANAGEMENT) {
+        siteManagementId = loggedInUser._id;
+        if (!assignedSiteIds.includes(String(loggedInUser._id))) {
+          return await prepareErrorResponse(
+            req,
+            res,
+            "auth.guard_not_assigned_to_site",
+            StatusCodes.FORBIDDEN
+          );
+        }
+      } else if (loggedInUser.userType === UserType.SITE_SUPERVISOR) {
+        // Site supervisors issue penalties to employees only.
+        return await prepareErrorResponse(req, res, "auth.unauthorized", StatusCodes.FORBIDDEN);
+      } else {
+        if (requestedSiteId && assignedSiteIds.includes(requestedSiteId)) {
+          siteManagementId = new mongoose.Types.ObjectId(requestedSiteId);
+        } else {
+          siteManagementId = new mongoose.Types.ObjectId(assignedSiteIds[0]);
+        }
       }
     } else {
-      siteManagementId = guardProfile.siteManagementId;
+      const guardProfile = await Guard.findOne({ user: guardId });
+      if (!guardProfile) {
+        return await prepareErrorResponse(req, res, "guard.guard_not_found", StatusCodes.NOT_FOUND);
+      }
+
+      // Site Management is the site account; supervisor must own the guard's site.
+      if (loggedInUser.userType === UserType.SITE_MANAGEMENT) {
+        siteManagementId = loggedInUser._id;
+        if (String(guardProfile.siteManagementId) !== String(loggedInUser._id)) {
+          return await prepareErrorResponse(
+            req,
+            res,
+            "auth.guard_not_assigned_to_site",
+            StatusCodes.FORBIDDEN
+          );
+        }
+      } else if (loggedInUser.userType === UserType.SITE_SUPERVISOR) {
+        siteManagementId = guardProfile.siteManagementId;
+        if (!siteManagementId) {
+          return await prepareErrorResponse(
+            req,
+            res,
+            "guard.guard_not_assigned_to_any_site",
+            StatusCodes.BAD_REQUEST
+          );
+        }
+        const allowedSiteIds = await getSiteSupervisorAssignedSiteIds(
+          loggedInUser._id,
+          resolvedCompanyId
+        );
+        if (!allowedSiteIds.some((id) => String(id) === String(siteManagementId))) {
+          return await prepareErrorResponse(
+            req,
+            res,
+            "auth.guard_not_assigned_to_site",
+            StatusCodes.FORBIDDEN
+          );
+        }
+      } else {
+        siteManagementId = guardProfile.siteManagementId;
+      }
     }
 
     if (!siteManagementId) {
@@ -201,6 +269,14 @@ export const createPenalty = async (req: Request, res: Response) => {
 
     let linkedScheduledTask: any = null;
     if (scheduledTaskId) {
+      if (assigneeUserType !== UserType.GUARD) {
+        return await prepareErrorResponse(
+          req,
+          res,
+          "task.Scheduled_Task_Not_found",
+          StatusCodes.BAD_REQUEST
+        );
+      }
       linkedScheduledTask = await ScheduledTask.findOne({
         _id: scheduledTaskId,
         isDeleted: 0,
@@ -289,7 +365,7 @@ export const createPenalty = async (req: Request, res: Response) => {
       const { month, year } = resolvePenaltySalaryMonthYear(penaltyDate, companyTimezone);
 
       let salary = await Salary.findOne({
-        guard: guardId,
+        assigneeId: guardId,
         company: resolvedCompanyId,
         month,
         year,
@@ -302,7 +378,7 @@ export const createPenalty = async (req: Request, res: Response) => {
 
       if (!salary) {
         salary = await Salary.create({
-          guard: guardId,
+          assigneeId: guardId,
           company: resolvedCompanyId,
           month,
           year,
@@ -331,6 +407,7 @@ export const createPenalty = async (req: Request, res: Response) => {
 
     const penalty = new Penalty({
       guardId,
+      assigneeUserType,
       companyId: resolvedCompanyId,
       siteManagementId,
       inspectionId: inspectionId || undefined,
@@ -366,7 +443,7 @@ export const createPenalty = async (req: Request, res: Response) => {
                 ? loggedInUser._id
                 : undefined,
             penaltyId: penalty._id,
-            guardName: guardUser.name,
+            guardName: subjectUser.name,
             sitePenaltyAmount: penalty.sitePenaltyAmount,
           },
           "penalty"
@@ -411,6 +488,7 @@ export const getPenalties = async (req: Request, res: Response) => {
     const siteId = req.query.siteId as string;
     const fromDate = req.query.fromDate as string;
     const toDate = req.query.toDate as string;
+    const assigneeUserTypeRaw = req.query.assigneeUserType as string;
     const sourceParam = String(req.query.source || "")
       .trim()
       .toLowerCase();
@@ -419,6 +497,31 @@ export const getPenalties = async (req: Request, res: Response) => {
       // Hide legacy task-linked Penalty rows (field removed from schema; may still exist in DB).
       scheduledTaskId: { $not: { $type: "objectId" } },
     };
+
+    let assigneeUserTypeFilter: number | null = null;
+    if (
+      assigneeUserTypeRaw !== undefined &&
+      assigneeUserTypeRaw !== null &&
+      String(assigneeUserTypeRaw).trim() !== "" &&
+      !isNaN(parseInt(String(assigneeUserTypeRaw), 10))
+    ) {
+      const assigneeUserType = parseInt(String(assigneeUserTypeRaw), 10);
+      if (assigneeUserType === UserType.SITE_SUPERVISOR) {
+        assigneeUserTypeFilter = UserType.SITE_SUPERVISOR;
+        query.assigneeUserType = UserType.SITE_SUPERVISOR;
+      } else if (assigneeUserType === UserType.GUARD) {
+        assigneeUserTypeFilter = UserType.GUARD;
+        // Legacy rows may omit assigneeUserType; treat missing as Employee
+        if (!query.$and) query.$and = [];
+        query.$and.push({
+          $or: [
+            { assigneeUserType: { $exists: false } },
+            { assigneeUserType: null },
+            { assigneeUserType: UserType.GUARD },
+          ],
+        });
+      }
+    }
 
     // Selfie vs standard penalty lists (include legacy selfie rows via reminder.penaltyId)
     const selfieLinkedIds = await SelfieReminderRequest.distinct("penaltyId", {
@@ -555,8 +658,15 @@ export const getPenalties = async (req: Request, res: Response) => {
     } else if (search) {
       const companyObjectId = new mongoose.Types.ObjectId(String(resolvedCompanyId));
 
-      const matchingGuards = await User.find({
-        userType: UserType.GUARD,
+      const assigneeNameTypes =
+        assigneeUserTypeFilter === UserType.SITE_SUPERVISOR
+          ? [UserType.SITE_SUPERVISOR]
+          : assigneeUserTypeFilter === UserType.GUARD
+            ? [UserType.GUARD]
+            : [UserType.GUARD, UserType.SITE_SUPERVISOR];
+
+      const matchingAssignees = await User.find({
+        userType: { $in: assigneeNameTypes },
         isDeleted: 0,
         companyId: companyObjectId,
         name: { $regex: search, $options: "i" },
@@ -569,13 +679,13 @@ export const getPenalties = async (req: Request, res: Response) => {
         name: { $regex: search, $options: "i" },
       }).select("_id").lean();
 
-      const guardIds = matchingGuards.map((g) => g._id);
+      const assigneeIds = matchingAssignees.map((g) => g._id);
       const siteIds = matchingSites.map((s) => s._id);
 
       if (!query.$and) query.$and = [];
       query.$and.push({
         $or: [
-          { guardId: { $in: guardIds } },
+          { guardId: { $in: assigneeIds } },
           { siteManagementId: { $in: siteIds } },
           { comments: { $regex: search, $options: "i" } },
         ],
@@ -1021,7 +1131,7 @@ export const reviewPenalty = async (req: Request, res: Response) => {
       const { month, year } = resolvePenaltySalaryMonthYear(penaltyDate, companyTimezone);
 
       let salary = await Salary.findOne({
-        guard: penalty.guardId,
+        assigneeId: penalty.guardId,
         company: penalty.companyId,
         month,
         year,
@@ -1034,7 +1144,7 @@ export const reviewPenalty = async (req: Request, res: Response) => {
 
       if (!salary) {
         salary = await Salary.create({
-          guard: penalty.guardId,
+          assigneeId: penalty.guardId,
           company: penalty.companyId,
           month,
           year,
@@ -1131,7 +1241,7 @@ export const revokePenalty = async (req: Request, res: Response) => {
     const { month, year } = resolvePenaltySalaryMonthYear(penaltyDate, companyTimezone);
 
     const salary = await Salary.findOne({
-      guard: penalty.guardId,
+      assigneeId: penalty.guardId,
       company: penalty.companyId,
       month,
       year,

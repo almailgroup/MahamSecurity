@@ -62,7 +62,7 @@ export async function findDeliveryGuardRecipients(
     const scheduledToday: string[] = [];
 
     for (const schedule of schedules) {
-        const guardId = String(schedule.guardId);
+        const guardId = String(schedule.assigneeId);
         const window = parsedShiftWindow(schedule, now, timezone);
         if (!window) continue;
         scheduledToday.push(guardId);
@@ -93,7 +93,7 @@ export async function getGuardShiftState(
     companyId: string
 ): Promise<"on" | "off" | "unknown"> {
     const { timezone, now, schedules } = await schedulesForSiteNow(siteManagementId, companyId);
-    const mine = schedules.filter((schedule) => String(schedule.guardId) === String(guardId));
+    const mine = schedules.filter((schedule) => String(schedule.assigneeId) === String(guardId));
     if (!mine.length) return "unknown";
     const windows = mine
         .map((schedule) => parsedShiftWindow(schedule, now, timezone))

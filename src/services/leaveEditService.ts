@@ -26,6 +26,7 @@ import {
 } from "./leaveSalaryGuardService";
 import { decrementTakenDays, getActiveAssignment, incrementTakenDays } from "./guardLeavePolicyService";
 import { Guard } from "../models/guardModel";
+import { SiteSupervisor } from "../models/siteSupervisorModel";
 import { getEarliestLeaveDate } from "./leavePolicyRulesService";
 import { User } from "../models/userModel";
 import { calendarDateKeyInZone } from "../utils/helper/attendanceDateHelper";
@@ -64,6 +65,31 @@ const computeTotalDaysFromLeaveDates = (
 
 const toObjectId = (id: string | Types.ObjectId) =>
     id instanceof Types.ObjectId ? id : new Types.ObjectId(String(id));
+
+const resolveSubjectJoinDate = async (
+    subjectUserId: Types.ObjectId | string,
+    session?: ClientSession
+): Promise<Date | undefined> => {
+    const userOid = toObjectId(subjectUserId);
+    const user = await User.findById(userOid).select("userType").session(session ?? null).lean();
+    if (user?.userType === UserType.SITE_SUPERVISOR) {
+        const ss = await SiteSupervisor.findOne({ user: userOid })
+            .select("joinDate")
+            .session(session ?? null)
+            .lean();
+        return ss?.joinDate;
+    }
+    const guardProfile = await Guard.findOne({ user: userOid })
+        .select("joinDate")
+        .session(session ?? null)
+        .lean();
+    if (guardProfile?.joinDate) return guardProfile.joinDate;
+    const ss = await SiteSupervisor.findOne({ user: userOid })
+        .select("joinDate")
+        .session(session ?? null)
+        .lean();
+    return ss?.joinDate;
+};
 
 const serializeLeaveDates = (
     leaveDate: Array<{ date: Date; durationType: number }>,
@@ -247,10 +273,7 @@ const performLeaveCoreUpdate = async (
             throwError("validation.companyLeaveTypeId_required", StatusCodes.BAD_REQUEST);
         }
 
-        const guardProfile = await Guard.findOne({ user: toObjectId(guardId) })
-            .select("joinDate")
-            .session(session ?? null)
-            .lean();
+        const subjectJoinDate = await resolveSubjectJoinDate(guardId, session);
 
         if (previousLeaveCode) {
             await decrementTakenDays(guardId, previousLeaveCode, previousTotalDays, session);
@@ -265,7 +288,7 @@ const performLeaveCoreUpdate = async (
                     totalDays,
                     earliestLeaveDate: getEarliestLeaveDate(normalizedLeaveDate, zone),
                     attendanceZone: zone,
-                    joinDate: guardProfile?.joinDate,
+                    joinDate: subjectJoinDate,
                     attachmentCount: options?.attachmentCount ?? 0,
                     enforceMedicalDocument: options?.enforceMedicalDocument ?? true,
                     enforceApplicantTimingRules: options?.enforceApplicantTimingRules ?? true,
@@ -317,7 +340,7 @@ export const assertSiteLeaveDatesWithinSchedule = async (
 
     const schedules = await Scheduling.find({
         siteManagementId: { $in: siteObjectIds },
-        guardId: toObjectId(guardId),
+        assigneeId: toObjectId(guardId),
         isDeleted: 0,
         isCancel: 1,
     })

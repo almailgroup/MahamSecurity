@@ -52,7 +52,11 @@ import {
   validateManualCheckInAgainstShift,
 } from "../../utils/helper/manualAttendanceHelper";
 import { softDeleteAttendanceRecord } from "../../utils/helper/manualEntryActionHelper";
-import { isAttendanceSessionCountable } from "../../utils/helper/attendanceApprovalStatusHelper";
+import {
+  buildInitialAttendanceApprovalStatuses,
+  isAttendanceSessionCountable,
+  isAttendanceSiteApprovalRequired,
+} from "../../utils/helper/attendanceApprovalStatusHelper";
 import { acquireLock, releaseLock } from "../../utils/redisLock";
 import {
   buildAttendanceCheckInLockKey,
@@ -62,7 +66,25 @@ import {
 import manualEntryController from "./manualEntryController";
 
 /**
- * POST /attendance/check-in (Guard)
+ * Schedule assigneeUserType must match the punching user:
+ * GUARD → 5 or missing/null (legacy), SITE_SUPERVISOR → 8.
+ */
+const buildAssigneeUserTypeMatch = (loginUserType: number) => {
+  if (loginUserType === UserType.SITE_SUPERVISOR) {
+    return { assigneeUserType: UserType.SITE_SUPERVISOR };
+  }
+  // Guard (and default): treat missing/null as Employee for legacy rows
+  return {
+    $or: [
+      { assigneeUserType: { $exists: false } },
+      { assigneeUserType: null },
+      { assigneeUserType: UserType.GUARD },
+    ],
+  };
+};
+
+/**
+ * POST /attendance/check-in (Guard / Site Supervisor)
  *
  * Required body: schedulingId, checkInImage, coordinates [longitude, latitude]
  * Optional: qrKey, deviceInfo, address fields
@@ -135,14 +157,16 @@ const checkIn = async (req: Request, res: Response) => {
     const nowUtc = moment.utc();
     const utcDayStart = nowUtc.clone().startOf("day").toDate();
     const utcDayEnd = nowUtc.clone().endOf("day").toDate();
+    const loginUserType = (req.user as { userType: number }).userType;
 
     const scheduling = await Scheduling.findOne({
       _id: schedulingId,
-      guardId: userId,
+      assigneeId: userId,
       isDeleted: 0,
       isCancel: 1,
       fromDate: { $lte: utcDayEnd },
       toDate: { $gte: utcDayStart },
+      ...buildAssigneeUserTypeMatch(loginUserType),
     });
 
     if (!scheduling) {
@@ -328,6 +352,7 @@ const checkIn = async (req: Request, res: Response) => {
     }
 
     if (requiresCheckInApproval) {
+      const approvalStatuses = buildInitialAttendanceApprovalStatuses(req.user.userType);
       await AttendanceApproval.create({
         attendanceId: attendance._id,
         guardId: userId,
@@ -343,6 +368,7 @@ const checkIn = async (req: Request, res: Response) => {
           shiftWindow.shiftStart,
           effectiveGrace.lateCheckInTime
         ),
+        ...approvalStatuses,
       });
 
       await sendAttendanceApprovalRequestNotifications({
@@ -353,6 +379,7 @@ const checkIn = async (req: Request, res: Response) => {
         attendanceId: attendance._id,
         schedulingId: scheduling._id,
         approvalType: AttendanceApprovalType.LATE_CHECK_IN,
+        skipSiteRecipients: !isAttendanceSiteApprovalRequired(req.user.userType),
       });
 
       return prepareSuccessResponse(
@@ -471,7 +498,13 @@ const checkOut = async (req: Request, res: Response) => {
       );
     }
 
-    const scheduling = await Scheduling.findOne({ _id: attendance.schedulingId, isDeleted: 0 });
+    const loginUserType = (req.user as { userType: number }).userType;
+    const scheduling = await Scheduling.findOne({
+      _id: attendance.schedulingId,
+      assigneeId: userId,
+      isDeleted: 0,
+      ...buildAssigneeUserTypeMatch(loginUserType),
+    });
     if (!scheduling) {
       return prepareErrorResponse(req, res, "attendance.No_active_scheduling", StatusCodes.BAD_REQUEST);
     }
@@ -605,6 +638,7 @@ const checkOut = async (req: Request, res: Response) => {
 
       await updateDailyAttendanceForCheckOut(attendanceId, startOfDay, endOfDay);
 
+      const approvalStatuses = buildInitialAttendanceApprovalStatuses(req.user.userType);
       await AttendanceApproval.create({
         attendanceId: attendance._id,
         guardId: userId,
@@ -620,6 +654,7 @@ const checkOut = async (req: Request, res: Response) => {
           shiftWindow.shiftEnd,
           effectiveEarlyCheckOut
         ),
+        ...approvalStatuses,
       });
 
       await sendAttendanceApprovalRequestNotifications({
@@ -630,6 +665,7 @@ const checkOut = async (req: Request, res: Response) => {
         attendanceId: attendance._id,
         schedulingId: scheduling._id,
         approvalType: AttendanceApprovalType.EARLY_CHECK_OUT,
+        skipSiteRecipients: !isAttendanceSiteApprovalRequired(req.user.userType),
       });
 
       return await prepareSuccessResponse(
@@ -689,8 +725,21 @@ const uploadSelfieVerification = async (req: Request, res: Response) => {
       );
     }
 
-    const scheduling = await Scheduling.findOne({ _id: attendance.schedulingId }).select("companyId siteManagementId");
-    const site = scheduling?.siteManagementId
+    const loginUserType = (req.user as { userType: number }).userType;
+    const scheduling = await Scheduling.findOne({
+      _id: attendance.schedulingId,
+      assigneeId: userId,
+      ...buildAssigneeUserTypeMatch(loginUserType),
+    }).select("companyId siteManagementId");
+    if (!scheduling) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "attendance.No_active_scheduling",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+    const site = scheduling.siteManagementId
       ? await User.findOne({ _id: scheduling.siteManagementId, isDeleted: 0 })
           .select("location allowedRadius")
           .lean()
@@ -730,9 +779,7 @@ const uploadSelfieVerification = async (req: Request, res: Response) => {
       );
     }
 
-    const companyTz = scheduling
-      ? await getCompanyAttendanceTimezone(scheduling.companyId.toString())
-      : "UTC";
+    const companyTz = await getCompanyAttendanceTimezone(scheduling.companyId.toString());
     const zone = resolveAttendanceZone(companyTz);
     const nowUtc = moment.utc();
     const capturedAtUtc = moment.tz(nowUtc.valueOf(), zone).utc().toDate();
@@ -814,7 +861,7 @@ const manualAttendance = async (req: Request, res: Response) => {
     const guard = await User.findOne({
       _id: attendance.userId,
       companyId,
-      userType: UserType.GUARD,
+      userType: { $in: [UserType.GUARD, UserType.SITE_SUPERVISOR] },
       isDeleted: 0,
     });
 
@@ -836,7 +883,7 @@ const manualAttendance = async (req: Request, res: Response) => {
 
     const scheduling = await Scheduling.findOne({
       _id: attendance.schedulingId,
-      guardId: attendance.userId,
+      assigneeId: attendance.userId,
       fromDate: { $lte: endOfDay },
       toDate: { $gte: startOfDay },
     });
@@ -921,7 +968,7 @@ const manualAttendance = async (req: Request, res: Response) => {
       }
 
       const dailyAttendance = await DailyAttendance.findOne({
-        guardId: attendance.userId,
+        assigneeId: attendance.userId,
         companyId,
         date: { $gte: startOfDay, $lte: endOfDay },
         isDeleted: 0,
@@ -1008,7 +1055,7 @@ const manualAttendance = async (req: Request, res: Response) => {
       }
 
       const dailyAttendance = await DailyAttendance.findOne({
-        guardId: attendance.userId,
+        assigneeId: attendance.userId,
         companyId,
         date: { $gte: startOfDay, $lte: endOfDay },
         isDeleted: 0,

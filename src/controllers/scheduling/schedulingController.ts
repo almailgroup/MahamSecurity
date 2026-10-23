@@ -16,10 +16,11 @@ import {
   preparePaginationResponse,
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
-import { CheckConflictOptions } from "../../utils/interface/scheduling";
+import { CheckConflictOptions, PopulatedShift } from "../../utils/interface/scheduling";
 import { throwError } from "../../utils/handler/errorHandler";
 import { LeaveStatus, UserType } from "../../utils/enum";
 import { Guard } from "../../models/guardModel";
+import { SiteSupervisor } from "../../models/siteSupervisorModel";
 import { Instruction } from "../../models/instructionModel";
 import { updateDailyAttendanceForSchedule, recalculateGrossMinutesIfShiftNotStarted } from "../../utils/helper/dailyAttendanceHelper";
 import moment from "moment-timezone";
@@ -41,9 +42,24 @@ import {
   sortEmployeeAvailabilityRowsByDaysLeft,
 } from "../../utils/helper/employeeAvailabilityHelper";
 import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
-import { handleGuardSiteChangeForChat } from "../../utils/helper/chatSiteChangeHelper";
+import {
+  handleGuardSiteChangeForChat,
+  handleSiteSupervisorReassignedForChat,
+} from "../../utils/helper/chatSiteChangeHelper";
 import { resolveShiftForTimes } from "../../utils/helper/shiftResolveHelper";
 import { io } from "../../server";
+
+const normalizeAssigneeUserType = (value: unknown): number => {
+  const n = Number(value);
+  if (n === UserType.SITE_SUPERVISOR) return UserType.SITE_SUPERVISOR;
+  return UserType.GUARD;
+};
+
+const isGuardAssignee = (assigneeUserType: number) => assigneeUserType === UserType.GUARD;
+
+/** Guards and Site Supervisors both get daily attendance synced from schedules. */
+const isAttendanceAssignee = (assigneeUserType: number) =>
+  assigneeUserType === UserType.GUARD || assigneeUserType === UserType.SITE_SUPERVISOR;
 
 const syncGuardSiteAndStopChats = async (
   guardUserId: string,
@@ -66,6 +82,40 @@ const syncGuardSiteAndStopChats = async (
   });
 };
 
+/**
+ * When an SS schedule starts (or covers today), add the schedule site to
+ * siteManagementIds without removing existing assignments, then resume chats.
+ */
+const ensureSiteSupervisorAssignedToScheduleSite = async (
+  siteSupervisorUserId: string,
+  companyId: string | mongoose.Types.ObjectId,
+  siteManagementId: string | mongoose.Types.ObjectId
+) => {
+  const siteId = String(siteManagementId);
+  if (!siteId || !Types.ObjectId.isValid(siteId)) return;
+
+  const profile = await SiteSupervisor.findOne({
+    user: new Types.ObjectId(String(siteSupervisorUserId)),
+    companyId: new Types.ObjectId(String(companyId)),
+  })
+    .select("siteManagementIds")
+    .lean();
+  if (!profile) return;
+
+  const alreadyAssigned = (profile.siteManagementIds || []).some((id) => String(id) === siteId);
+  if (alreadyAssigned) return;
+
+  await SiteSupervisor.updateOne(
+    { user: new Types.ObjectId(String(siteSupervisorUserId)), companyId: new Types.ObjectId(String(companyId)) },
+    { $addToSet: { siteManagementIds: new Types.ObjectId(siteId) } }
+  );
+  await handleSiteSupervisorReassignedForChat({
+    siteSupervisorUserId: String(siteSupervisorUserId),
+    addedSiteManagementIds: [siteId],
+    io,
+  });
+};
+
 const toUtcStartOfLocalDay = (dateValue: string | Date, timezone: string) =>
   moment.tz(dateValue, timezone).startOf("day").utc().toDate();
 
@@ -78,7 +128,9 @@ async function createScheduling(req: Request, res: Response) {
     const companyId: any = await getCompanyId(req);
     const companyTimezone = await getCompanyAttendanceTimezone(companyId);
     const siteManagementId = (req.body.siteManagementId || req.body.siteId) as string;
-    const { shiftId, guardId, fromDate, toDate, instructions } = req.body;
+    const { shiftId, fromDate, toDate, instructions } = req.body;
+    const assigneeId = req.body.assigneeId as string;
+    const assigneeUserType = normalizeAssigneeUserType(req.body.assigneeUserType);
     const { _id: assignedBy, userType } = req.user as UserPayload;
 
     // Fetch shift details
@@ -106,13 +158,15 @@ async function createScheduling(req: Request, res: Response) {
     // validate body
     await validateSchedulingData(companyId, {
       shiftId: shiftId,
-      guardId: guardId,
+      assigneeId,
       siteManagementId,
       fromDate: utcFromDate,
+      assigneeUserType,
     });
 
     const hasConflict = await checkGuardShiftConflict({
-      guardId,
+      assigneeId,
+      shiftId,
       fromDate: utcFromDate,
       toDate: utcToDate,
     });
@@ -125,7 +179,8 @@ async function createScheduling(req: Request, res: Response) {
     const scheduling = await Scheduling.create({
       companyId,
       shiftId,
-      guardId,
+      assigneeId,
+      assigneeUserType,
       siteManagementId,
       assignedBy,
       fromDate: utcFromDate,
@@ -133,28 +188,38 @@ async function createScheduling(req: Request, res: Response) {
       instructions: instructions || [],
     });
 
-    // Keep primary site in sync when schedule starts today (compare in company TZ)
+    // When schedule starts today: sync Guard primary site; add site to SS assignments
     if (schedulingDate.isSame(today, "day")) {
-      await syncGuardSiteAndStopChats(
-        scheduling.guardId.toString(),
-        String(scheduling.siteManagementId)
+      if (isGuardAssignee(assigneeUserType)) {
+        await syncGuardSiteAndStopChats(
+          scheduling.assigneeId.toString(),
+          String(scheduling.siteManagementId)
+        );
+      } else if (assigneeUserType === UserType.SITE_SUPERVISOR) {
+        await ensureSiteSupervisorAssignedToScheduleSite(
+          scheduling.assigneeId.toString(),
+          companyId,
+          String(scheduling.siteManagementId)
+        );
+      }
+    }
+    // Daily attendance for Guard and Site Supervisor assignees
+    if (isAttendanceAssignee(assigneeUserType)) {
+      await updateDailyAttendanceForSchedule(
+        companyId,
+        assigneeId,
+        scheduling._id.toString(),
+        utcFromDate,
+        utcToDate
       );
     }
-    // Update daily attendance records
-    await updateDailyAttendanceForSchedule(
-      companyId,
-      guardId,
-      scheduling._id.toString(),
-      utcFromDate,
-      utcToDate
-    );
 
     await Promise.all([
       sendSchedulingNotification({
         senderId: assignedBy.toString(),
-        recipientId: guardId,
+        recipientId: assigneeId,
         senderType: userType,
-        recipientType: UserType.GUARD,
+        recipientType: assigneeUserType,
         scheduling: scheduling,
       }),
       sendSchedulingNotification({
@@ -187,24 +252,43 @@ async function getAllScheduling(req: Request, res: Response) {
     const skip = page && limit ? (page - 1) * limit : 0;
     const search = (req.query.search as string)?.trim();
 
-    const guardId = req.query.guardId as string;
+    const assigneeId = req.query.assigneeId as string;
     const siteId = (req.query.siteManagementId || req.query.siteId) as string;
     const shiftId = req.query.shiftId as string;
     const isCancel = req.query.isCancel as string;
     const fromDate = req.query.fromDate as string;
     const toDate = req.query.toDate as string;
+    const assigneeUserTypeRaw = req.query.assigneeUserType as string;
 
     const match: any = {
       companyId: new Types.ObjectId(companyId),
       isDeleted: 0,
     };
 
-    if (guardId && Types.ObjectId.isValid(guardId)) match.guardId = new Types.ObjectId(guardId);
+    if (assigneeId && Types.ObjectId.isValid(assigneeId)) match.assigneeId = new Types.ObjectId(assigneeId);
     if (siteId && Types.ObjectId.isValid(siteId)) {
       match.siteManagementId = new Types.ObjectId(siteId);
     }
     if (shiftId && Types.ObjectId.isValid(shiftId)) match.shiftId = new Types.ObjectId(shiftId);
     if (isCancel !== undefined && !isNaN(parseInt(isCancel))) match.isCancel = parseInt(isCancel);
+    if (
+      assigneeUserTypeRaw !== undefined &&
+      assigneeUserTypeRaw !== null &&
+      String(assigneeUserTypeRaw).trim() !== "" &&
+      !isNaN(parseInt(String(assigneeUserTypeRaw), 10))
+    ) {
+      const assigneeUserType = parseInt(String(assigneeUserTypeRaw), 10);
+      if (assigneeUserType === UserType.SITE_SUPERVISOR) {
+        match.assigneeUserType = UserType.SITE_SUPERVISOR;
+      } else if (assigneeUserType === UserType.GUARD) {
+        // Legacy rows may omit assigneeUserType; treat missing as Employee
+        match.$or = [
+          { assigneeUserType: { $exists: false } },
+          { assigneeUserType: null },
+          { assigneeUserType: UserType.GUARD },
+        ];
+      }
+    }
     if (fromDate || toDate) {
       match.fromDate = {};
       if (fromDate) match.fromDate.$gte = toUtcStartOfLocalDay(fromDate, companyTimezone);
@@ -218,7 +302,7 @@ async function getAllScheduling(req: Request, res: Response) {
       {
         $lookup: {
           from: "users",
-          localField: "guardId",
+          localField: "assigneeId",
           foreignField: "_id",
           pipeline: [
             {
@@ -383,9 +467,10 @@ async function getSchedules(req: Request, res: Response) {
     const skip = page && limit ? (page - 1) * limit : 0;
     const search = (req.query.search as string)?.trim();
 
-    const guardId = req.query.guardId as string;
+    const assigneeId = req.query.assigneeId as string;
     const fromDate = req.query.fromDate as string;
     const toDate = req.query.toDate as string;
+    const assigneeUserTypeRaw = req.query.assigneeUserType as string;
 
     // Validate fromDate and toDate
     if (fromDate && toDate) {
@@ -404,17 +489,49 @@ async function getSchedules(req: Request, res: Response) {
 
     // Set filter based on user type
     if (userType === UserType.GUARD) {
-      match.guardId = new Types.ObjectId(userId);
+      match.assigneeId = new Types.ObjectId(userId);
+      match.$or = [
+        { assigneeUserType: { $exists: false } },
+        { assigneeUserType: UserType.GUARD },
+      ];
     } else if (userType === UserType.SITE_MANAGEMENT) {
       match.siteManagementId = new Types.ObjectId(userId);
     } else if (userType === UserType.SITE_SUPERVISOR) {
-      match.siteManagementId = {
-        $in: await getSiteSupervisorAssignedSiteIds(userId, companyId),
-      };
+      const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(userId, companyId);
+      match.$or = [
+        { siteManagementId: { $in: assignedSiteIds } },
+        {
+          assigneeId: new Types.ObjectId(userId),
+          assigneeUserType: UserType.SITE_SUPERVISOR,
+        },
+      ];
     }
 
-    if (guardId && Types.ObjectId.isValid(guardId)) {
-      match.guardId = new Types.ObjectId(guardId);
+    if (
+      assigneeUserTypeRaw !== undefined &&
+      assigneeUserTypeRaw !== null &&
+      String(assigneeUserTypeRaw).trim() !== "" &&
+      !isNaN(parseInt(String(assigneeUserTypeRaw), 10))
+    ) {
+      const assigneeUserType = parseInt(String(assigneeUserTypeRaw), 10);
+      if (assigneeUserType === UserType.SITE_SUPERVISOR) {
+        match.assigneeUserType = UserType.SITE_SUPERVISOR;
+      } else if (assigneeUserType === UserType.GUARD) {
+        match.$and = [
+          ...(Array.isArray(match.$and) ? match.$and : []),
+          {
+            $or: [
+              { assigneeUserType: { $exists: false } },
+              { assigneeUserType: null },
+              { assigneeUserType: UserType.GUARD },
+            ],
+          },
+        ];
+      }
+    }
+
+    if (assigneeId && Types.ObjectId.isValid(assigneeId)) {
+      match.assigneeId = new Types.ObjectId(assigneeId);
     }
 
     // Date range filter
@@ -467,7 +584,7 @@ async function getSchedules(req: Request, res: Response) {
       {
         $lookup: {
           from: "users",
-          localField: "guardId",
+          localField: "assigneeId",
           foreignField: "_id",
           pipeline: [
             {
@@ -573,7 +690,7 @@ async function validateRunningSchedulingUpdate(
   scheduling: any,
   updateData: {
     shiftId?: string;
-    guardId?: string;
+    assigneeId?: string;
     fromDate?: Date;
     toDate?: Date;
     isValidDate?: boolean;
@@ -615,9 +732,14 @@ async function validateRunningSchedulingUpdate(
 async function updateScheduling(req: Request, res: Response) {
   try {
     const siteManagementId = (req.body.siteManagementId || req.body.siteId) as string;
-    const { schedulingId, shiftId, guardId, fromDate, toDate, instructions } = req.body;
+    const { schedulingId, shiftId, fromDate, toDate, instructions } = req.body;
+    const assigneeId = req.body.assigneeId as string | undefined;
     const companyId: any = await getCompanyId(req);
     const companyTimezone = await getCompanyAttendanceTimezone(companyId);
+    const bodyAssigneeUserType =
+      req.body.assigneeUserType !== undefined && req.body.assigneeUserType !== null
+        ? normalizeAssigneeUserType(req.body.assigneeUserType)
+        : undefined;
 
     // Fetch shift details
     const shift = await Shifting.findById(shiftId);
@@ -665,7 +787,7 @@ async function updateScheduling(req: Request, res: Response) {
     // Check if it's a running scheduling update
     const { isRunning, allowedUpdates } = await validateRunningSchedulingUpdate(scheduling, {
       shiftId,
-      guardId,
+      assigneeId,
       fromDate: utcFromDate,
       toDate: utcToDate,
     }, companyTimezone);
@@ -689,7 +811,7 @@ async function updateScheduling(req: Request, res: Response) {
         attendance &&
         (!isUpdateFromDate ||
           shiftId !== scheduling.shiftId.toString() ||
-          guardId !== scheduling.guardId.toString() ||
+          assigneeId !== scheduling.assigneeId.toString() ||
           siteManagementId !== scheduling.siteManagementId.toString())
       ) {
         return throwError("scheduling.Cannot_update_running_scheduling", StatusCodes.CONFLICT);
@@ -706,13 +828,25 @@ async function updateScheduling(req: Request, res: Response) {
 
         // Allow shift/guard/site change when from-date is unchanged (or explicitly validated)
         if (allowedUpdates?.isValidDate || fromUnchanged) {
-          if (guardId) scheduling.guardId = guardId;
+          if (assigneeId) scheduling.assigneeId = assigneeId as any;
           if (siteManagementId) scheduling.siteManagementId = siteManagementId as any;
           if (shiftId) scheduling.shiftId = shiftId;
         }
       }
 
       await scheduling.save();
+
+      // Running schedule already covers today — ensure SS has this site assigned
+      if (
+        normalizeAssigneeUserType((scheduling as any).assigneeUserType) === UserType.SITE_SUPERVISOR &&
+        scheduling.siteManagementId
+      ) {
+        await ensureSiteSupervisorAssignedToScheduleSite(
+          scheduling.assigneeId.toString(),
+          companyId,
+          String(scheduling.siteManagementId)
+        );
+      }
 
       const isTodayOutsideRange =
         moment(todayStart).isBefore(moment(utcFromDate).startOf("day")) ||
@@ -723,7 +857,7 @@ async function updateScheduling(req: Request, res: Response) {
           HolidaySetting.findOne({ user: companyId, date: todayStart }),
           // AvailabilitySetting.findOne({ user: companyId }),
           Leave.findOne({
-            userId: guardId,
+            userId: assigneeId,
             leaveDate: {
               $elemMatch: {
                 date: { $gte: todayStart, $lte: todayEnd },
@@ -733,7 +867,7 @@ async function updateScheduling(req: Request, res: Response) {
             isDeleted: 0,
           }),
           Scheduling.findOne({
-            guardId,
+            assigneeId,
             fromDate: { $lte: todayStart },
             toDate: { $gte: todayStart },
             isCancel: 1,
@@ -744,7 +878,7 @@ async function updateScheduling(req: Request, res: Response) {
         // const isCompanyAvailable =
         //   availabilitySetting?.days.includes(moment(todayStart).day()) || false;
 
-        const onWeekoff = await isGuardUserWeekoffOnDate(guardId, todayStart);
+        const onWeekoff = await isGuardUserWeekoffOnDate(assigneeId, todayStart);
         const isCompanyAvailable = !onWeekoff;
 
         const autoAttendanceStatus = determineAttendanceStatus(
@@ -769,7 +903,7 @@ async function updateScheduling(req: Request, res: Response) {
       } else {
         await updateDailyAttendanceForSchedule(
           companyId,
-          scheduling.guardId.toString(),
+          scheduling.assigneeId.toString(),
           scheduling._id.toString(),
           scheduling.fromDate,
           scheduling.toDate
@@ -798,20 +932,29 @@ async function updateScheduling(req: Request, res: Response) {
     // Final values for validation and conflict check
     const finalFromDate = utcFromDate || scheduling.fromDate;
     const finalToDate = utcToDate || scheduling.toDate;
-    const finalGuardId = guardId || scheduling.guardId;
+    const finalAssigneeId = assigneeId || scheduling.assigneeId;
+    const finalAssigneeUserType =
+      bodyAssigneeUserType ??
+      normalizeAssigneeUserType((scheduling as any).assigneeUserType);
     const previousShiftId = scheduling.shiftId?.toString();
 
     // validate only the fields provided
     await validateSchedulingData(companyId, {
       shiftId: shiftId,
-      guardId: finalGuardId,
+      assigneeId: String(finalAssigneeId),
       siteManagementId,
       fromDate: finalFromDate,
+      assigneeUserType: finalAssigneeUserType,
     });
 
     // Use either new or existing values for conflict check
+    const finalShiftId = String(shiftId || previousShiftId || "");
+    if (!finalShiftId) {
+      return throwError("scheduling.Shift_not_found", StatusCodes.BAD_REQUEST);
+    }
     const hasConflict = await checkGuardShiftConflict({
-      guardId: finalGuardId,
+      assigneeId: finalAssigneeId,
+      shiftId: finalShiftId,
       fromDate: finalFromDate,
       toDate: finalToDate,
       schedulingId, // exclude current scheduling
@@ -823,27 +966,50 @@ async function updateScheduling(req: Request, res: Response) {
 
     // Proceed with update if no conflict
     if (shiftId) scheduling.shiftId = shiftId;
-    if (guardId) scheduling.guardId = guardId;
+    if (assigneeId) scheduling.assigneeId = assigneeId as any;
     if (siteManagementId) scheduling.siteManagementId = siteManagementId as any;
     if (utcFromDate) scheduling.fromDate = utcFromDate;
     if (utcToDate) scheduling.toDate = utcToDate;
     if (instructions) scheduling.instructions = instructions;
+    (scheduling as any).assigneeUserType = finalAssigneeUserType;
 
     await scheduling.save();
 
-    // Update daily attendance records
-    await updateDailyAttendanceForSchedule(
-      companyId,
-      scheduling.guardId.toString(),
-      scheduling._id.toString(),
-      scheduling.fromDate,
-      scheduling.toDate
-    );
-    await recalculateGrossMinutesIfShiftNotStarted({
-      companyId,
-      timezone: companyTimezone,
-      schedulingId: scheduling._id.toString(),
-    });
+    // If schedule covers today, sync Guard site / add SS site assignment
+    const todayStartForSync = moment.tz(companyTimezone).startOf("day");
+    const coversToday =
+      moment(scheduling.fromDate).tz(companyTimezone).startOf("day").isSameOrBefore(todayStartForSync, "day") &&
+      moment(scheduling.toDate).tz(companyTimezone).startOf("day").isSameOrAfter(todayStartForSync, "day");
+    if (coversToday) {
+      if (isGuardAssignee(finalAssigneeUserType)) {
+        await syncGuardSiteAndStopChats(
+          scheduling.assigneeId.toString(),
+          String(scheduling.siteManagementId)
+        );
+      } else if (finalAssigneeUserType === UserType.SITE_SUPERVISOR) {
+        await ensureSiteSupervisorAssignedToScheduleSite(
+          scheduling.assigneeId.toString(),
+          companyId,
+          String(scheduling.siteManagementId)
+        );
+      }
+    }
+
+    // Attendance updates for Guard and Site Supervisor assignees
+    if (isAttendanceAssignee(finalAssigneeUserType)) {
+      await updateDailyAttendanceForSchedule(
+        companyId,
+        scheduling.assigneeId.toString(),
+        scheduling._id.toString(),
+        scheduling.fromDate,
+        scheduling.toDate
+      );
+      await recalculateGrossMinutesIfShiftNotStarted({
+        companyId,
+        timezone: companyTimezone,
+        schedulingId: scheduling._id.toString(),
+      });
+    }
 
     const shiftChanged =
       Boolean(shiftId) && previousShiftId && shiftId.toString() !== previousShiftId;
@@ -912,28 +1078,32 @@ async function cancelScheduling(req: Request, res: Response) {
       );
     }
     if (newIsCancelStatus === 1) {
-      // check guard, site and shift
+      // check assignee, site and shift
       await validateSchedulingData(companyId, {
         shiftId: scheduling?.shiftId.toString(),
-        guardId: scheduling?.guardId.toString(),
+        assigneeId: scheduling?.assigneeId.toString(),
         siteManagementId: scheduling?.siteManagementId.toString(),
         fromDate: scheduling.fromDate,
+        assigneeUserType: normalizeAssigneeUserType((scheduling as any).assigneeUserType),
       });
 
       const hasConflict = await checkGuardShiftConflict({
-        guardId: scheduling.guardId,
+        assigneeId: scheduling.assigneeId,
+        shiftId: scheduling.shiftId,
         fromDate: scheduling.fromDate,
         toDate: scheduling.toDate,
         schedulingId: scheduling._id.toString(),
       });
       if (hasConflict) return throwError("scheduling.Conflict_guard_shift", StatusCodes.NOT_FOUND);
-      await updateDailyAttendanceForSchedule(
-        companyId,
-        scheduling.guardId.toString(),
-        scheduling._id.toString(),
-        scheduling.fromDate,
-        scheduling.toDate
-      );
+      if (isAttendanceAssignee(normalizeAssigneeUserType((scheduling as any).assigneeUserType))) {
+        await updateDailyAttendanceForSchedule(
+          companyId,
+          scheduling.assigneeId.toString(),
+          scheduling._id.toString(),
+          scheduling.fromDate,
+          scheduling.toDate
+        );
+      }
       await Task.updateMany(
         { scheduleId: scheduling._id, userType: UserType.GUARD },
         { status: TaskActiveStatus.ACTIVE }
@@ -946,15 +1116,17 @@ async function cancelScheduling(req: Request, res: Response) {
           StatusCodes.BAD_REQUEST
         );
       }
-      // Update daily attendance records for cancelled schedule
-      await updateDailyAttendanceForSchedule(
-        companyId,
-        scheduling.guardId.toString(),
-        scheduling._id.toString(),
-        scheduling.fromDate,
-        scheduling.toDate,
-        newIsCancelStatus === 2 // isCancelled = true
-      );
+      // Update daily attendance records for cancelled schedule (Guard + Site Supervisor)
+      if (isAttendanceAssignee(normalizeAssigneeUserType((scheduling as any).assigneeUserType))) {
+        await updateDailyAttendanceForSchedule(
+          companyId,
+          scheduling.assigneeId.toString(),
+          scheduling._id.toString(),
+          scheduling.fromDate,
+          scheduling.toDate,
+          newIsCancelStatus === 2 // isCancelled = true
+        );
+      }
 
       // Cancel associated tasks and scheduled tasks since the schedule is cancelled/inactive
       await Task.updateMany(
@@ -1052,14 +1224,16 @@ async function deleteScheduling(req: Request, res: Response) {
     scheduling.isDeleted = 1;
     await scheduling.save();
 
-    await updateDailyAttendanceForSchedule(
-      companyId,
-      scheduling.guardId.toString(),
-      scheduling._id.toString(),
-      scheduling.fromDate,
-      scheduling.toDate,
-      true // isCancelled = true
-    );
+    if (isAttendanceAssignee(normalizeAssigneeUserType((scheduling as any).assigneeUserType))) {
+      await updateDailyAttendanceForSchedule(
+        companyId,
+        scheduling.assigneeId.toString(),
+        scheduling._id.toString(),
+        scheduling.fromDate,
+        scheduling.toDate,
+        true // isCancelled = true
+      );
+    }
 
     // Cancel associated tasks and scheduled tasks since the schedule is deleted
     await Task.updateMany(
@@ -1088,28 +1262,81 @@ async function deleteScheduling(req: Request, res: Response) {
   }
 }
 
-// Check guard shift conflict
+/** Convert HH:mm to minutes from midnight. */
+function timeToMinutes(timeStr: string): number {
+  const [hours, minutes] = timeStr.split(":").map(Number);
+  return hours * 60 + minutes;
+}
+
+/**
+ * Expand a shift into one or two minute ranges (overnight shifts become two segments).
+ * e.g. 09:00–17:00 → [[540, 1020]]; 22:00–06:00 → [[1320, 1440], [0, 360]]
+ */
+function shiftTimeRanges(startTime: string, endTime: string): Array<[number, number]> {
+  const start = timeToMinutes(startTime);
+  const end = timeToMinutes(endTime);
+  if (start === end) return [[0, 24 * 60]];
+  if (start < end) return [[start, end]];
+  return [
+    [start, 24 * 60],
+    [0, end],
+  ];
+}
+
+function shiftTimesOverlap(
+  aStart: string,
+  aEnd: string,
+  bStart: string,
+  bEnd: string
+): boolean {
+  const rangesA = shiftTimeRanges(aStart, aEnd);
+  const rangesB = shiftTimeRanges(bStart, bEnd);
+  for (const [a0, a1] of rangesA) {
+    for (const [b0, b1] of rangesB) {
+      if (a0 < b1 && a1 > b0) return true;
+    }
+  }
+  return false;
+}
+
+// Conflict when same assignee has another active schedule on overlapping days
+// AND the shift clock times overlap (same day + non-overlapping times is allowed).
 async function checkGuardShiftConflict({
-  guardId,
+  assigneeId,
+  shiftId,
   fromDate,
   toDate,
   schedulingId,
 }: CheckConflictOptions): Promise<boolean> {
-  // Get all existing scheduling entries for this guard that overlap the new range
+  if (!shiftId) return false;
+
+  const newShift = await Shifting.findById(shiftId).select("startTime endTime").lean();
+  if (!newShift?.startTime || !newShift?.endTime) return false;
+
   const existingSchedulings = await Scheduling.find({
-    guardId,
+    assigneeId,
     isDeleted: 0,
     isCancel: 1,
     _id: { $ne: schedulingId },
-    $or: [
-      {
-        fromDate: { $lte: toDate },
-        toDate: { $gte: fromDate },
-      },
-    ],
-  });
-  // If any overlapping scheduling exists for the same day(s), conflict is true
-  return existingSchedulings.length > 0;
+    fromDate: { $lte: toDate },
+    toDate: { $gte: fromDate },
+  }).populate<{ shiftId: PopulatedShift | null }>("shiftId", "startTime endTime");
+
+  for (const scheduling of existingSchedulings) {
+    const existingShift = scheduling.shiftId;
+    if (!existingShift?.startTime || !existingShift?.endTime) continue;
+    if (
+      shiftTimesOverlap(
+        newShift.startTime,
+        newShift.endTime,
+        existingShift.startTime,
+        existingShift.endTime
+      )
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // Validate body data
@@ -1117,30 +1344,57 @@ async function validateSchedulingData(
   companyId: string,
   data: {
     shiftId?: string;
-    guardId?: string;
+    assigneeId?: string;
     siteManagementId?: string;
     fromDate?: Date;
+    assigneeUserType?: number;
   }
 ) {
-  const { shiftId, guardId, siteManagementId, fromDate } = data;
+  const { shiftId, assigneeId, siteManagementId, fromDate } = data;
+  const assigneeUserType = normalizeAssigneeUserType(data.assigneeUserType);
 
   if (siteManagementId) {
     const site = await findActiveUserByCompany(siteManagementId, companyId, UserType.SITE_MANAGEMENT);
     if (!site) throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
   }
 
-  if (guardId) {
-    const guard = await findActiveUserByCompany(guardId, companyId, UserType.GUARD);
-    if (!guard) throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
+  if (assigneeId) {
+    if (assigneeUserType === UserType.SITE_SUPERVISOR) {
+      const supervisor = await findActiveUserByCompany(
+        assigneeId,
+        companyId,
+        UserType.SITE_SUPERVISOR
+      );
+      if (!supervisor) throwError("siteSupervisor.Site_supervisor_not_found", StatusCodes.NOT_FOUND);
 
-    // Get guard's join date from the database
-    const guardDetails = await Guard.findOne({ user: guardId }).select("joinDate").lean();
-    if (guardDetails && fromDate && guardDetails.joinDate) {
-      const joinDate = new Date(guardDetails.joinDate);
-      const schedulingDate = new Date(fromDate);
+      const profile = await SiteSupervisor.findOne({
+        user: new Types.ObjectId(assigneeId),
+        companyId: new Types.ObjectId(companyId),
+      })
+        .select("joinDate")
+        .lean();
 
-      if (!isNaN(joinDate.getTime()) && schedulingDate < joinDate) {
-        throwError("scheduling.Cannot_schedule_before_join_date", StatusCodes.BAD_REQUEST);
+      // Site need not be pre-assigned; it is added to siteManagementIds when the schedule starts
+
+      if (profile?.joinDate && fromDate) {
+        const joinDate = new Date(profile.joinDate);
+        const schedulingDate = new Date(fromDate);
+        if (!isNaN(joinDate.getTime()) && schedulingDate < joinDate) {
+          throwError("scheduling.Cannot_schedule_before_join_date", StatusCodes.BAD_REQUEST);
+        }
+      }
+    } else {
+      const guard = await findActiveUserByCompany(assigneeId, companyId, UserType.GUARD);
+      if (!guard) throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
+
+      const guardDetails = await Guard.findOne({ user: assigneeId }).select("joinDate").lean();
+      if (guardDetails && fromDate && guardDetails.joinDate) {
+        const joinDate = new Date(guardDetails.joinDate);
+        const schedulingDate = new Date(fromDate);
+
+        if (!isNaN(joinDate.getTime()) && schedulingDate < joinDate) {
+          throwError("scheduling.Cannot_schedule_before_join_date", StatusCodes.BAD_REQUEST);
+        }
       }
     }
   }
@@ -1190,7 +1444,7 @@ async function getRunningScheduleDetails(req: Request, res: Response) {
       {
         $match: {
           _id: new Types.ObjectId(opened.schedulingId),
-          guardId: new Types.ObjectId(userId),
+          assigneeId: new Types.ObjectId(userId),
           isDeleted: 0,
           isCancel: 1,
         },
@@ -1316,54 +1570,6 @@ async function getRunningScheduleDetails(req: Request, res: Response) {
   }
 }
 
-// async function checkGuardShiftConflict({
-//   guardId,
-//   shiftId,
-//   fromDate,
-//   toDate,
-//   schedulingId,
-// }: CheckConflictOptions): Promise<boolean> {
-//   const newShift = await Shifting.findById(shiftId);
-//   // console.log(newShift);
-//   if (!newShift) return false;
-
-//   const existingSchedulings = await Scheduling.find({
-//     guardId,
-//     isDeleted: 0,
-//     isCancel: 1,
-//     _id: { $ne: schedulingId },
-//   }).populate<{ shiftId: PopulatedShift }>("shiftId", "startTime endTime");
-//   // console.log(existingSchedulings);
-
-//   const timeToMinutes = (timeStr: string): number => {
-//     const [hours, minutes] = timeStr.split(":").map(Number);
-//     return hours * 60 + minutes;
-//   };
-
-//   const newStartMin = timeToMinutes(newShift.startTime);
-//   const newEndMin = timeToMinutes(newShift.endTime);
-
-//   const fromDateObj = moment(fromDate).startOf('day').utc().toDate();
-//   const toDateObj = moment(toDate).endOf('day').utc().toDate();
-
-//   for (const scheduling of existingSchedulings) {
-//     if (scheduling.toDate < fromDateObj || scheduling.fromDate > toDateObj) {
-//       continue;
-//     }
-
-//     const existingStartMin = timeToMinutes(scheduling.shiftId.startTime);
-//     const existingEndMin = timeToMinutes(scheduling.shiftId.endTime);
-
-//     if (
-//       (newStartMin < existingEndMin && newEndMin > existingStartMin) ||
-//       (existingStartMin < newEndMin && existingEndMin > newStartMin)
-//     ) {
-//       return true;
-//     }
-//   }
-//   return false;
-// }
-
 // Get Employee Availability
 async function getEmployeeAvailability(req: Request, res: Response) {
   try {
@@ -1410,13 +1616,13 @@ async function getEmployeeAvailability(req: Request, res: Response) {
 
     const [schedules, guardProfiles, approvedLeaves] = await Promise.all([
       Scheduling.find({
-        guardId: { $in: guardUserIds },
+        assigneeId: { $in: guardUserIds },
         companyId,
         isDeleted: 0,
         isCancel: 1,
         toDate: { $gte: todayStart },
       })
-        .select("guardId siteManagementId fromDate toDate")
+        .select("assigneeId siteManagementId fromDate toDate")
         .lean(),
       Guard.find({
         user: { $in: guardUserIds },
@@ -1537,7 +1743,7 @@ async function changePeriodScheduling(req: Request, res: Response) {
     const companyTimezone = await getCompanyAttendanceTimezone(companyId);
     const { _id: assignedBy, userType } = req.user as UserPayload;
     const {
-      guardIds,
+      assigneeIds: bodyAssigneeIds,
       fromDate,
       toDate,
       startTime,
@@ -1546,8 +1752,9 @@ async function changePeriodScheduling(req: Request, res: Response) {
       schedulingId: bodySchedulingId,
       siteId: bodySiteId,
       siteManagementId: bodySiteManagementId,
+      assigneeUserType: bodyAssigneeUserType,
     } = req.body as {
-      guardIds: string[];
+      assigneeIds?: string[];
       fromDate: string;
       toDate: string;
       startTime: string;
@@ -1556,9 +1763,15 @@ async function changePeriodScheduling(req: Request, res: Response) {
       schedulingId?: string;
       siteId?: string;
       siteManagementId?: string;
+      assigneeUserType?: number;
     };
+    const assigneeIds = bodyAssigneeIds || [];
     const requestedMidSiteId = (bodySiteManagementId || bodySiteId || "").trim();
     const requestedSchedulingId = (bodySchedulingId || "").trim();
+    const requestedAssigneeUserType =
+      bodyAssigneeUserType !== undefined && bodyAssigneeUserType !== null
+        ? normalizeAssigneeUserType(bodyAssigneeUserType)
+        : undefined;
     const normalizeHm = (time: string): string | null => {
       const match = String(time || "")
         .trim()
@@ -1625,23 +1838,17 @@ async function changePeriodScheduling(req: Request, res: Response) {
     );
 
     const shiftCache = new Map<string, Types.ObjectId>();
-    const results: { guardId: string; success: boolean; error?: string }[] = [];
+    const results: { assigneeId: string; success: boolean; error?: string }[] = [];
     let successCount = 0;
 
-    for (const guardId of guardIds) {
+    for (const assigneeId of assigneeIds) {
       try {
-        const guard = await findActiveUserByCompany(guardId, companyId, UserType.GUARD);
-        if (!guard) {
-          results.push({ guardId, success: false, error: "guard.guard_not_found" });
-          continue;
-        }
-
         let overlapping: any[] = [];
         if (requestedSchedulingId && Types.ObjectId.isValid(requestedSchedulingId)) {
           const targeted = await Scheduling.findOne({
             _id: new Types.ObjectId(requestedSchedulingId),
             companyId: new Types.ObjectId(companyId),
-            guardId: new Types.ObjectId(guardId),
+            assigneeId: new Types.ObjectId(assigneeId),
             isDeleted: 0,
             isCancel: 1,
             fromDate: { $lte: utcPeriodTo },
@@ -1651,7 +1858,7 @@ async function changePeriodScheduling(req: Request, res: Response) {
         } else {
           overlapping = await Scheduling.find({
             companyId: new Types.ObjectId(companyId),
-            guardId: new Types.ObjectId(guardId),
+            assigneeId: new Types.ObjectId(assigneeId),
             isDeleted: 0,
             isCancel: 1,
             fromDate: { $lte: utcPeriodTo },
@@ -1660,13 +1867,13 @@ async function changePeriodScheduling(req: Request, res: Response) {
         }
 
         if (!overlapping.length) {
-          results.push({ guardId, success: false, error: "scheduling.No_schedule_to_change" });
+          results.push({ assigneeId, success: false, error: "scheduling.No_schedule_to_change" });
           continue;
         }
 
         if (overlapping.length > 1) {
           results.push({
-            guardId,
+            assigneeId,
             success: false,
             error: "scheduling.Multiple_schedules_overlap_period",
           });
@@ -1674,13 +1881,34 @@ async function changePeriodScheduling(req: Request, res: Response) {
         }
 
         const original = overlapping[0];
+        const rowAssigneeUserType = normalizeAssigneeUserType(
+          requestedAssigneeUserType ?? (original as any).assigneeUserType
+        );
+
+        const assigneeUser = await findActiveUserByCompany(
+          assigneeId,
+          companyId,
+          rowAssigneeUserType
+        );
+        if (!assigneeUser) {
+          results.push({
+            assigneeId,
+            success: false,
+            error:
+              rowAssigneeUserType === UserType.SITE_SUPERVISOR
+                ? "siteSupervisor.Site_supervisor_not_found"
+                : "guard.guard_not_found",
+          });
+          continue;
+        }
+
         const originalFrom = original.fromDate;
         const originalTo = original.toDate;
         const scheduleStartLocal = moment(originalFrom).tz(companyTimezone).startOf("day");
         // Block past schedules; for today, only block after the current shift start time
         if (scheduleStartLocal.isBefore(todayLocal, "day")) {
           results.push({
-            guardId,
+            assigneeId,
             success: false,
             error: "scheduling.Cannot_change_started_scheduling",
           });
@@ -1700,7 +1928,7 @@ async function changePeriodScheduling(req: Request, res: Response) {
               moment.tz(companyTimezone).isSameOrAfter(shiftStartDateTime)
             ) {
               results.push({
-                guardId,
+                assigneeId,
                 success: false,
                 error: "scheduling.Cannot_change_started_scheduling",
               });
@@ -1717,6 +1945,8 @@ async function changePeriodScheduling(req: Request, res: Response) {
         const originalInstructions = Array.isArray(original.instructions)
           ? original.instructions.map((id: any) => String(id))
           : [];
+
+        // Site Supervisor: any site allowed; auto-added to siteManagementIds when period starts
 
         // Instructions are site-scoped — do not carry them to a different site
         const midInstructions =
@@ -1754,6 +1984,7 @@ async function changePeriodScheduling(req: Request, res: Response) {
           // Exact coverage: replace shift/site on the same row
           (original as any).shiftId = newShiftId;
           (original as any).siteManagementId = midSiteId;
+          (original as any).assigneeUserType = rowAssigneeUserType;
           if (siteChanged || midInstructions.length) {
             original.instructions = midInstructions as any;
           }
@@ -1766,7 +1997,8 @@ async function changePeriodScheduling(req: Request, res: Response) {
           await Scheduling.create({
             companyId,
             shiftId: originalShiftId,
-            guardId,
+            assigneeId,
+            assigneeUserType: rowAssigneeUserType,
             siteManagementId: originalSiteId,
             assignedBy,
             fromDate: dayAfterPeriodStart,
@@ -1777,7 +2009,8 @@ async function changePeriodScheduling(req: Request, res: Response) {
           const midRow = await Scheduling.create({
             companyId,
             shiftId: newShiftId,
-            guardId,
+            assigneeId,
+            assigneeUserType: rowAssigneeUserType,
             siteManagementId: midSiteId,
             assignedBy,
             fromDate: utcPeriodFrom,
@@ -1792,7 +2025,8 @@ async function changePeriodScheduling(req: Request, res: Response) {
           const midRow = await Scheduling.create({
             companyId,
             shiftId: newShiftId,
-            guardId,
+            assigneeId,
+            assigneeUserType: rowAssigneeUserType,
             siteManagementId: midSiteId,
             assignedBy,
             fromDate: utcPeriodFrom,
@@ -1805,6 +2039,7 @@ async function changePeriodScheduling(req: Request, res: Response) {
           original.toDate = utcPeriodTo;
           (original as any).shiftId = newShiftId;
           (original as any).siteManagementId = midSiteId;
+          (original as any).assigneeUserType = rowAssigneeUserType;
           if (siteChanged || midInstructions.length) {
             original.instructions = midInstructions as any;
           }
@@ -1814,7 +2049,8 @@ async function changePeriodScheduling(req: Request, res: Response) {
           await Scheduling.create({
             companyId,
             shiftId: originalShiftId,
-            guardId,
+            assigneeId,
+            assigneeUserType: rowAssigneeUserType,
             siteManagementId: originalSiteId,
             assignedBy,
             fromDate: dayAfterPeriodStart,
@@ -1824,23 +2060,28 @@ async function changePeriodScheduling(req: Request, res: Response) {
         }
 
         if (periodFromLocal.isSame(todayLocal, "day")) {
-          await syncGuardSiteAndStopChats(guardId, midSiteId);
+          if (isGuardAssignee(rowAssigneeUserType)) {
+            await syncGuardSiteAndStopChats(assigneeId, midSiteId);
+          } else if (rowAssigneeUserType === UserType.SITE_SUPERVISOR) {
+            await ensureSiteSupervisorAssignedToScheduleSite(assigneeId, companyId, midSiteId);
+          }
         }
-
-        await updateDailyAttendanceForSchedule(
-          companyId,
-          guardId,
-          midScheduleId,
-          utcPeriodFrom,
-          utcPeriodTo
-        );
+        if (isAttendanceAssignee(rowAssigneeUserType)) {
+          await updateDailyAttendanceForSchedule(
+            companyId,
+            assigneeId,
+            midScheduleId,
+            utcPeriodFrom,
+            utcPeriodTo
+          );
+        }
 
         await Promise.all([
           sendSchedulingNotification({
             senderId: assignedBy.toString(),
-            recipientId: guardId,
+            recipientId: assigneeId,
             senderType: userType,
-            recipientType: UserType.GUARD,
+            recipientType: rowAssigneeUserType,
             scheduling: { _id: midScheduleId } as any,
           }),
           sendSchedulingNotification({
@@ -1852,11 +2093,11 @@ async function changePeriodScheduling(req: Request, res: Response) {
           }),
         ]);
 
-        results.push({ guardId, success: true });
+        results.push({ assigneeId, success: true });
         successCount += 1;
       } catch (guardError: any) {
         results.push({
-          guardId,
+          assigneeId,
           success: false,
           error: guardError?.message || "error.internal_server_error",
         });
@@ -1869,13 +2110,13 @@ async function changePeriodScheduling(req: Request, res: Response) {
     }
 
     const messageKey =
-      successCount === guardIds.length
+      successCount === assigneeIds.length
         ? "scheduling.Period_changed"
         : "scheduling.Period_partial";
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, messageKey, {
       successCount,
-      total: guardIds.length,
+      total: assigneeIds.length,
       results,
     });
   } catch (error: any) {

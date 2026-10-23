@@ -2,11 +2,14 @@ import cron from "node-cron";
 import { User } from "../models/userModel";
 import { SalaryStatus, UserType } from "../utils/enum";
 import moment from "moment";
-import { Guard } from "../models/guardModel";
 import { PayrollSetting } from "../models/payrollSettingModel";
 import { Salary } from "../models/salaryModel";
 import { createSalaryRecord, getMonthlyAttendanceSummaryData } from "../utils/helper/payrollHelper";
 import { Company } from "../models/companyModel";
+import {
+    findPayrollSubjectProfile,
+    PAYROLL_SUBJECT_USER_TYPES,
+} from "../utils/helper/payrollEmployeeHelper";
 
 const generateMonthlySalariesCron = async () => {
     try {
@@ -23,13 +26,16 @@ const generateMonthlySalariesCron = async () => {
 
             const guards = await User.find({
                 companyId,
-                userType: UserType.GUARD,
+                userType: { $in: PAYROLL_SUBJECT_USER_TYPES },
                 $or: [{ deletedAt: null }, { deletedAt: { $gt: selectedMonthStart } }],
             });
 
             for (const guard of guards) {
                 try {
-                    const guardModelDetails = await Guard.findOne({ user: guard._id }).lean();
+                    const guardModelDetails = await findPayrollSubjectProfile(
+                        guard._id,
+                        guard.userType
+                    );
                     if (!guardModelDetails?.joinDate) continue;
 
                     const joinDate = new Date(guardModelDetails.joinDate);
@@ -47,7 +53,7 @@ const generateMonthlySalariesCron = async () => {
                     );
 
                     const payrollSetting = await PayrollSetting.findOne({
-                        guard: guard._id,
+                        assigneeId: guard._id,
                         company: companyId,
                     });
                     if (!payrollSetting) continue;
@@ -61,7 +67,7 @@ const generateMonthlySalariesCron = async () => {
                     if (!attendanceData) continue;
 
                     let salary = await Salary.findOne({
-                        guard: guard._id,
+                        assigneeId: guard._id,
                         company: companyId,
                         month,
                         year,

@@ -57,12 +57,29 @@ const fetchDailyAttendanceListRows = async (
   const skip = page && limit ? (page - 1) * limit : 0;
   const fromDate = req.query.fromDate as string;
   const toDate = req.query.toDate as string;
-  const guardId = req.query.guardId as string;
+  const guardId = (req.query.assigneeId || req.query.guardId) as string;
   const status = req.query.status as string;
   const checkInTiming = req.query.checkInTiming as string;
+  const assigneeUserTypeRaw = req.query.assigneeUserType as string;
   let siteId = req.query.siteId as string;
   let siteScopeIds: Types.ObjectId[] = [];
   const { userType, _id: loginUserId } = req.user as UserPayload;
+
+  /** Attendance subjects: Employee (5) and Site Supervisor (8). */
+  let assigneeUserTypes: number[] = [UserType.GUARD, UserType.SITE_SUPERVISOR];
+  if (
+    assigneeUserTypeRaw !== undefined &&
+    assigneeUserTypeRaw !== null &&
+    String(assigneeUserTypeRaw).trim() !== "" &&
+    !isNaN(parseInt(String(assigneeUserTypeRaw), 10))
+  ) {
+    const parsedAssigneeUserType = parseInt(String(assigneeUserTypeRaw), 10);
+    if (parsedAssigneeUserType === UserType.SITE_SUPERVISOR) {
+      assigneeUserTypes = [UserType.SITE_SUPERVISOR];
+    } else if (parsedAssigneeUserType === UserType.GUARD) {
+      assigneeUserTypes = [UserType.GUARD];
+    }
+  }
 
   if (userType === UserType.SITE_MANAGEMENT) {
     siteScopeIds = [new Types.ObjectId(String(loginUserId))];
@@ -101,7 +118,7 @@ const fetchDailyAttendanceListRows = async (
   };
 
   if (guardId && Types.ObjectId.isValid(guardId)) {
-    matchStage.guardId = new Types.ObjectId(guardId);
+    matchStage.assigneeId = new Types.ObjectId(guardId);
   }
 
   const statusFilter = status ? Number(status) : undefined;
@@ -119,7 +136,7 @@ const fetchDailyAttendanceListRows = async (
     {
       $lookup: {
         from: "users",
-        let: { attendanceGuardId: "$guardId" },
+        let: { attendanceGuardId: "$assigneeId" },
         pipeline: [
           {
             $match: {
@@ -127,7 +144,7 @@ const fetchDailyAttendanceListRows = async (
                 $and: [
                   { $eq: ["$_id", "$$attendanceGuardId"] },
                   { $eq: ["$companyId", new Types.ObjectId(companyId)] },
-                  { $eq: ["$userType", UserType.GUARD] },
+                  { $in: ["$userType", assigneeUserTypes] },
                   { $eq: ["$isDeleted", 0] },
                 ],
               },
@@ -140,6 +157,7 @@ const fetchDailyAttendanceListRows = async (
               email: 1,
               mobile: 1,
               profileImage: 1,
+              userType: 1,
             },
           },
         ],
@@ -260,12 +278,21 @@ const fetchDailyAttendanceListRows = async (
     {
       $lookup: {
         from: "guards",
-        localField: "guardId",
+        localField: "assigneeId",
         foreignField: "user",
         as: "guardUser",
       },
     },
+    {
+      $lookup: {
+        from: "sitesupervisors",
+        localField: "assigneeId",
+        foreignField: "user",
+        as: "siteSupervisorUser",
+      },
+    },
     { $unwind: { path: "$guardUser", preserveNullAndEmptyArrays: true } },
+    { $unwind: { path: "$siteSupervisorUser", preserveNullAndEmptyArrays: true } },
     buildIsWeekOffDateFromGuardStage(tz),
     ...buildPendingManualEntryRequestLookupStages(tz),
     ...buildAppliedManualEntryRequestLookupStages(),
@@ -713,7 +740,7 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "users",
-          let: { attendanceGuardId: "$guardId" },
+          let: { attendanceGuardId: "$assigneeId" },
           pipeline: [
             {
               $match: {
@@ -721,7 +748,12 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
                   $and: [
                     { $eq: ["$_id", "$$attendanceGuardId"] },
                     { $eq: ["$companyId", new Types.ObjectId(companyId)] },
-                    { $eq: ["$userType", UserType.GUARD] },
+                    {
+                      $in: [
+                        "$userType",
+                        [UserType.GUARD, UserType.SITE_SUPERVISOR],
+                      ],
+                    },
                     { $eq: ["$isDeleted", 0] },
                   ],
                 },
@@ -734,6 +766,7 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
                 email: 1,
                 mobile: 1,
                 profileImage: 1,
+                userType: 1,
               },
             },
           ],
@@ -832,12 +865,21 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "guards",
-          localField: "guardId",
+          localField: "assigneeId",
           foreignField: "user",
           as: "guardUser",
         },
       },
+      {
+        $lookup: {
+          from: "sitesupervisors",
+          localField: "assigneeId",
+          foreignField: "user",
+          as: "siteSupervisorUser",
+        },
+      },
       { $unwind: { path: "$guardUser", preserveNullAndEmptyArrays: true } },
+      { $unwind: { path: "$siteSupervisorUser", preserveNullAndEmptyArrays: true } },
       buildIsWeekOffDateFromGuardStage(tz),
       ...buildPendingManualEntryRequestLookupStages(tz),
       ...buildAppliedManualEntryRequestLookupStages(),
@@ -942,7 +984,7 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
           .toDate()
       : moment.tz(moment(endDate).valueOf(), tz).subtract(30, "days").startOf("day").toDate();
     const matchStage: any = {
-      guardId: new Types.ObjectId(guardId),
+      assigneeId: new Types.ObjectId(guardId),
       date: { $gte: startDate, $lte: endDate },
       isActive: 1,
       isDeleted: 0,
@@ -1044,12 +1086,21 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "guards",
-          localField: "guardId",
+          localField: "assigneeId",
           foreignField: "user",
           as: "guardUser",
         },
       },
+      {
+        $lookup: {
+          from: "sitesupervisors",
+          localField: "assigneeId",
+          foreignField: "user",
+          as: "siteSupervisorUser",
+        },
+      },
       { $unwind: { path: "$guardUser", preserveNullAndEmptyArrays: true } },
+      { $unwind: { path: "$siteSupervisorUser", preserveNullAndEmptyArrays: true } },
       buildIsWeekOffDateFromGuardStage(tz),
       {
         $project: {

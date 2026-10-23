@@ -77,7 +77,7 @@ async function resolveSchedulingContext(
 ) {
   const scheduling = await Scheduling.findOne({
     _id: schedulingId,
-    guardId,
+    assigneeId: guardId,
     companyId,
     isDeleted: 0,
   });
@@ -160,6 +160,13 @@ const listManualEntryRequests = async (req: Request, res: Response) => {
     const shiftDate = (req.query.shiftDate as string)?.trim();
     const siteIdParam = ((req.query.siteManagementId || req.query.siteId) as string)?.trim();
     const siteSupervisorIdParam = (req.query.siteSupervisorId as string)?.trim();
+    const assigneeUserTypeRaw = req.query.assigneeUserType
+      ? parseInt(String(req.query.assigneeUserType), 10)
+      : undefined;
+    const assigneeUserTypeFilter =
+      assigneeUserTypeRaw === UserType.GUARD || assigneeUserTypeRaw === UserType.SITE_SUPERVISOR
+        ? assigneeUserTypeRaw
+        : undefined;
     const companyTz = await getCompanyAttendanceTimezone(String(companyId));
     const zone = resolveAttendanceZone(companyTz);
 
@@ -270,6 +277,15 @@ const listManualEntryRequests = async (req: Request, res: Response) => {
         },
       },
       { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
+    ];
+
+    if (assigneeUserTypeFilter != null) {
+      pipeline.push({
+        $match: { "guard.userType": assigneeUserTypeFilter },
+      });
+    }
+
+    pipeline.push(
       {
         $lookup: {
           from: "users",
@@ -331,8 +347,8 @@ const listManualEntryRequests = async (req: Request, res: Response) => {
         $addFields: {
           targetAttendance: { $arrayElemAt: ["$targetAttendanceArr", 0] },
         },
-      },
-    ];
+      }
+    );
 
     if (search) {
       pipeline.push({
@@ -971,7 +987,7 @@ const submitManualEntryEdit = async (req: Request, res: Response) => {
     })
       .populate({
         path: "schedulingId",
-        select: "guardId companyId siteManagementId",
+        select: "assigneeId companyId siteManagementId",
         match: { companyId },
       })
       .select("userId checkIn schedulingId")
@@ -983,7 +999,7 @@ const submitManualEntryEdit = async (req: Request, res: Response) => {
 
     const scheduling = attendance.schedulingId as unknown as {
       _id: mongoose.Types.ObjectId;
-      guardId?: mongoose.Types.ObjectId;
+      assigneeId?: mongoose.Types.ObjectId;
       siteManagementId?: mongoose.Types.ObjectId;
     };
 
@@ -1003,7 +1019,7 @@ const submitManualEntryEdit = async (req: Request, res: Response) => {
     const baseDateStr = date
       ? moment(date).format("YYYY-MM-DD")
       : moment(attendance.checkIn).tz(zone).format("YYYY-MM-DD");
-    const guardId = String(scheduling.guardId ?? attendance.userId);
+    const guardId = String(scheduling.assigneeId ?? attendance.userId);
     const schedulingId = String(scheduling._id);
 
     dayLock = await acquireManualEntryDayLock(guardId, schedulingId, baseDateStr);
@@ -1075,7 +1091,7 @@ const submitManualEntryDelete = async (req: Request, res: Response) => {
     })
       .populate({
         path: "schedulingId",
-        select: "guardId companyId siteManagementId",
+        select: "assigneeId companyId siteManagementId",
         match: { companyId },
       })
       .select("userId checkIn schedulingId")
@@ -1088,7 +1104,7 @@ const submitManualEntryDelete = async (req: Request, res: Response) => {
       })
         .populate({
           path: "schedulingId",
-          select: "guardId companyId siteManagementId",
+          select: "assigneeId companyId siteManagementId",
           match: { companyId },
         })
         .select("schedulingId")
@@ -1114,7 +1130,7 @@ const submitManualEntryDelete = async (req: Request, res: Response) => {
 
     const scheduling = attendance.schedulingId as unknown as {
       _id: mongoose.Types.ObjectId;
-      guardId?: mongoose.Types.ObjectId;
+      assigneeId?: mongoose.Types.ObjectId;
       siteManagementId?: mongoose.Types.ObjectId;
     };
 
@@ -1132,7 +1148,7 @@ const submitManualEntryDelete = async (req: Request, res: Response) => {
     const companyTz = await getCompanyAttendanceTimezone(companyId);
     const zone = resolveAttendanceZone(companyTz);
     const baseDateStr = moment(attendance.checkIn).tz(zone).format("YYYY-MM-DD");
-    const guardId = String(scheduling.guardId ?? attendance.userId);
+    const guardId = String(scheduling.assigneeId ?? attendance.userId);
     const schedulingId = String(scheduling._id);
 
     dayLock = await acquireManualEntryDayLock(guardId, schedulingId, baseDateStr);

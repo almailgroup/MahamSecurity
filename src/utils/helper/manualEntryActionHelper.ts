@@ -284,7 +284,7 @@ async function validateManualEntryShiftTimes(params: {
 
   const scheduling = await Scheduling.findOne({
     _id: params.schedulingId,
-    guardId: params.guardId,
+    assigneeId: params.guardId,
     fromDate: { $lte: endOfDay },
     toDate: { $gte: startOfDay },
     isDeleted: 0,
@@ -449,7 +449,7 @@ export async function stampPendingManualEntryOnDaily(params: {
   forceStamp?: boolean;
 }) {
   let dailyAttendance = await DailyAttendance.findOne({
-    guardId: params.guardId,
+    assigneeId: params.guardId,
     companyId: params.companyId,
     date: { $gte: params.startOfDay, $lte: params.endOfDay },
     isDeleted: 0,
@@ -493,7 +493,7 @@ export async function clearPendingManualEntryFromDaily(params: {
   endOfDay: Date;
 }) {
   const dailyAttendance = await DailyAttendance.findOne({
-    guardId: params.guardId,
+    assigneeId: params.guardId,
     companyId: params.companyId,
     date: { $gte: params.startOfDay, $lte: params.endOfDay },
     isDeleted: 0,
@@ -644,7 +644,7 @@ export async function isManualEntryDayFinalAttendanceAction(params: {
   const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
 
   const daily = await DailyAttendance.findOne({
-    guardId: params.guardId,
+    assigneeId: params.guardId,
     companyId: params.companyId,
     date: { $gte: startOfDay, $lte: endOfDay },
     isDeleted: 0,
@@ -789,7 +789,7 @@ export async function revokeAppliedManualEntryPenalty(params: {
   const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
 
   const dailyAttendance = await DailyAttendance.findOne({
-    guardId: request.guardId,
+    assigneeId: request.guardId,
     companyId: params.companyId,
     date: { $gte: startOfDay, $lte: endOfDay },
     isDeleted: 0,
@@ -895,7 +895,7 @@ export async function clearStaleRevokedManualEntryPenaltyStamps(params: {
     manualEntryActionType: ManualEntryActionType.PENALTY_DEDUCTION,
   };
   if (params.guardId) {
-    match.guardId = params.guardId;
+    match.assigneeId = params.guardId;
   }
   if (params.startOfDay && params.endOfDay) {
     match.date = { $gte: params.startOfDay, $lte: params.endOfDay };
@@ -942,7 +942,7 @@ export async function clearStaleRevokedManualEntryPenaltyStamps(params: {
       const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
       const appliedStillExists = await ManualEntryRequest.exists({
         companyId: daily.companyId,
-        guardId: daily.guardId,
+        guardId: daily.assigneeId,
         isDeleted: 0,
         status: ManualEntryRequestStatus.APPLIED,
         $or: [
@@ -955,7 +955,7 @@ export async function clearStaleRevokedManualEntryPenaltyStamps(params: {
 
       const revokedForDay = await ManualEntryRequest.exists({
         companyId: daily.companyId,
-        guardId: daily.guardId,
+        guardId: daily.assigneeId,
         isDeleted: 0,
         status: ManualEntryRequestStatus.REVOKED,
         $or: [
@@ -1025,7 +1025,7 @@ async function repairKeepPreviousManualEntryRestores(params: {
     if (appliedExists) continue;
 
     const daily = await DailyAttendance.findOne({
-      guardId: revoked.guardId,
+      assigneeId: revoked.guardId,
       companyId: revoked.companyId,
       date: { $gte: startOfDay, $lte: endOfDay },
       isDeleted: 0,
@@ -1160,7 +1160,7 @@ export async function revertManualEntryRequestEffects(params: {
   }
 
   const dailyAttendance = await DailyAttendance.findOne({
-    guardId: params.request.guardId,
+    assigneeId: params.request.guardId,
     companyId: params.companyId,
     date: { $gte: startOfDay, $lte: endOfDay },
     isDeleted: 0,
@@ -1288,7 +1288,7 @@ async function revertExistingAppliedManualEntryBeforeApply(params: {
   excludeRequestId?: string | mongoose.Types.ObjectId | null;
 }): Promise<mongoose.HydratedDocument<any> | null> {
   let dailyAttendance = await DailyAttendance.findOne({
-    guardId: params.guardId,
+    assigneeId: params.guardId,
     companyId: params.companyId,
     date: { $gte: params.startOfDay, $lte: params.endOfDay },
     isDeleted: 0,
@@ -1347,7 +1347,7 @@ async function revertExistingAppliedManualEntryBeforeApply(params: {
     await revertAppliedManualEntryOnDaily({
       dailyAttendance,
       request: {
-        guardId: dailyAttendance.guardId,
+        guardId: dailyAttendance.assigneeId,
         schedulingId: dailyAttendance.scheduleId,
         date: params.startOfDay,
         actionType: dailyAttendance.manualEntryActionType,
@@ -1377,7 +1377,7 @@ async function revertExistingAppliedManualEntryBeforeApply(params: {
   });
 
   return DailyAttendance.findOne({
-    guardId: params.guardId,
+    assigneeId: params.guardId,
     companyId: params.companyId,
     date: { $gte: params.startOfDay, $lte: params.endOfDay },
     isDeleted: 0,
@@ -1405,7 +1405,7 @@ export async function applyManualEntryAction(
   const guard = await User.findOne({
     _id: input.guardId,
     companyId: input.companyId,
-    userType: UserType.GUARD,
+    userType: { $in: [UserType.GUARD, UserType.SITE_SUPERVISOR] },
     isDeleted: 0,
   });
 
@@ -1428,7 +1428,7 @@ export async function applyManualEntryAction(
 
   const scheduling = await Scheduling.findOne({
     _id: input.schedulingId,
-    guardId: input.guardId,
+    assigneeId: input.guardId,
     fromDate: { $lte: endOfDay },
     toDate: { $gte: startOfDay },
     isDeleted: 0,
@@ -1524,7 +1524,7 @@ export async function applyManualEntryAction(
   }
 
   const dailyAttendanceExisting = await DailyAttendance.findOne({
-    guardId: input.guardId,
+    assigneeId: input.guardId,
     companyId: input.companyId,
     date: { $gte: startOfDay, $lte: endOfDay },
     isDeleted: 0,
@@ -1668,7 +1668,7 @@ export async function applyManualEntryAction(
     await applyPenaltyDeductionToSalary(input.guardId, input.companyId, startOfDay, penaltyAmount);
 
     dailyAttendance = await DailyAttendance.findOne({
-      guardId: input.guardId,
+      assigneeId: input.guardId,
       companyId: input.companyId,
       date: { $gte: startOfDay, $lte: endOfDay },
       isDeleted: 0,
@@ -1681,7 +1681,7 @@ export async function applyManualEntryAction(
 
   if (!dailyAttendance) {
     dailyAttendance = await DailyAttendance.findOne({
-      guardId: input.guardId,
+      assigneeId: input.guardId,
       companyId: input.companyId,
       date: { $gte: startOfDay, $lte: endOfDay },
       isDeleted: 0,
@@ -1737,7 +1737,7 @@ export async function applyManualAttendanceTimesOnly(
   const guard = await User.findOne({
     _id: input.guardId,
     companyId: input.companyId,
-    userType: UserType.GUARD,
+    userType: { $in: [UserType.GUARD, UserType.SITE_SUPERVISOR] },
     isDeleted: 0,
   });
 
@@ -1799,7 +1799,7 @@ export async function applyManualAttendanceTimesOnly(
 
   const scheduling = await Scheduling.findOne({
     _id: input.schedulingId,
-    guardId: input.guardId,
+    assigneeId: input.guardId,
     fromDate: { $lte: endOfDay },
     toDate: { $gte: startOfDay },
     isDeleted: 0,
@@ -1855,7 +1855,7 @@ export async function applyManualAttendanceTimesOnly(
   }
 
   const dailyAttendanceExisting = await DailyAttendance.findOne({
-    guardId: input.guardId,
+    assigneeId: input.guardId,
     companyId: input.companyId,
     date: { $gte: startOfDay, $lte: endOfDay },
     isDeleted: 0,
@@ -1930,7 +1930,7 @@ export async function applyManualAttendanceTimesOnly(
   await updateDailyAttendanceForCheckOut(attendance._id, startOfDay, endOfDay);
 
   const dailyAttendance = await DailyAttendance.findOne({
-    guardId: input.guardId,
+    assigneeId: input.guardId,
     companyId: input.companyId,
     date: { $gte: startOfDay, $lte: endOfDay },
     isDeleted: 0,
@@ -2402,7 +2402,7 @@ export async function submitSiteAttendanceDeleteRequest(params: {
     isDeleted: 0,
   }).populate({
     path: "schedulingId",
-    select: "companyId siteManagementId guardId",
+    select: "companyId siteManagementId assigneeId",
     match: { companyId: params.companyId },
   });
 
@@ -2412,7 +2412,7 @@ export async function submitSiteAttendanceDeleteRequest(params: {
       isDeleted: 1,
     }).populate({
       path: "schedulingId",
-      select: "companyId siteManagementId guardId",
+      select: "companyId siteManagementId assigneeId",
       match: { companyId: params.companyId },
     });
 
@@ -2437,7 +2437,7 @@ export async function submitSiteAttendanceDeleteRequest(params: {
     _id: mongoose.Types.ObjectId;
     companyId: mongoose.Types.ObjectId;
     siteManagementId: mongoose.Types.ObjectId;
-    guardId: mongoose.Types.ObjectId;
+    assigneeId: mongoose.Types.ObjectId;
   };
 
   if (String(scheduling.siteManagementId) !== String(params.siteManagementId)) {
@@ -2466,7 +2466,7 @@ export async function submitSiteAttendanceDeleteRequest(params: {
   const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
 
   const pendingAddRequest = await ManualEntryRequest.findOne({
-    guardId: scheduling.guardId ?? attendance.userId,
+    guardId: scheduling.assigneeId ?? attendance.userId,
     schedulingId: scheduling._id,
     date: { $gte: startOfDay, $lte: endOfDay },
     status: ManualEntryRequestStatus.PENDING,
@@ -2501,7 +2501,7 @@ export async function submitSiteAttendanceDeleteRequest(params: {
     : null;
 
   const request = await ManualEntryRequest.create({
-    guardId: scheduling.guardId ?? attendance.userId,
+    guardId: scheduling.assigneeId ?? attendance.userId,
     companyId: params.companyId,
     siteManagementId: params.siteManagementId,
     schedulingId: scheduling._id,
@@ -2546,7 +2546,7 @@ export async function submitSiteAttendanceEditRequest(params: {
     isDeleted: 0,
   }).populate({
     path: "schedulingId",
-    select: "companyId siteManagementId guardId shiftId",
+    select: "companyId siteManagementId assigneeId shiftId",
     match: { companyId: params.companyId },
   });
 
@@ -2556,7 +2556,7 @@ export async function submitSiteAttendanceEditRequest(params: {
       isDeleted: 1,
     }).populate({
       path: "schedulingId",
-      select: "companyId siteManagementId guardId",
+      select: "companyId siteManagementId assigneeId",
       match: { companyId: params.companyId },
     });
 
@@ -2581,7 +2581,7 @@ export async function submitSiteAttendanceEditRequest(params: {
     _id: mongoose.Types.ObjectId;
     companyId: mongoose.Types.ObjectId;
     siteManagementId: mongoose.Types.ObjectId;
-    guardId: mongoose.Types.ObjectId;
+    assigneeId: mongoose.Types.ObjectId;
     shiftId: mongoose.Types.ObjectId;
   };
 
@@ -2615,7 +2615,7 @@ export async function submitSiteAttendanceEditRequest(params: {
   await assertNoPendingAttendanceApprovalOnSessions([attendance._id]);
 
   const pendingAddRequest = await ManualEntryRequest.findOne({
-    guardId: scheduling.guardId ?? attendance.userId,
+    guardId: scheduling.assigneeId ?? attendance.userId,
     schedulingId: scheduling._id,
     date: { $gte: startOfDay, $lte: endOfDay },
     status: ManualEntryRequestStatus.PENDING,
@@ -2725,7 +2725,7 @@ export async function submitSiteAttendanceEditRequest(params: {
   }
 
   const request = await ManualEntryRequest.create({
-    guardId: scheduling.guardId ?? attendance.userId,
+    guardId: scheduling.assigneeId ?? attendance.userId,
     companyId: params.companyId,
     siteManagementId: params.siteManagementId,
     schedulingId: scheduling._id,
@@ -2833,7 +2833,7 @@ export async function finalizeApprovedAttendanceEditRequest(params: {
   }
 
   const dailyAttendance = await DailyAttendance.findOne({
-    guardId: attendance.userId,
+    assigneeId: attendance.userId,
     companyId: params.companyId,
     date: { $gte: startOfDay, $lte: endOfDay },
     isDeleted: 0,
