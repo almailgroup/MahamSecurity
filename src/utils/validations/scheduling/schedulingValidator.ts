@@ -203,14 +203,13 @@ const changePeriodSchedulingValidator = (req: Request) =>
         });
       }
       await validateDateRange(req, data, ctx);
-      const toMinutes = (t: string) => {
-        const [h, m] = t.split(":").map(Number);
-        return h * 60 + m;
-      };
-      if (toMinutes(data.startTime) >= toMinutes(data.endTime)) {
+      // Overnight shifts (e.g. 21:00 → 07:00) are allowed; only identical times are invalid.
+      if (data.startTime === data.endTime) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: req.t("validation.start_must_be_less_than_end") || "Start time must be before end time",
+          message:
+            req.t("validation.start_time_and_end_time_cannot_be_same") ||
+            "Start time and end time cannot be the same",
           path: ["endTime"],
         });
       }

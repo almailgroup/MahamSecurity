@@ -743,21 +743,6 @@ async function updateScheduling(req: Request, res: Response) {
 
     // Fetch shift details
     const shift = await Shifting.findById(shiftId);
-    // Check if scheduling is for today
-    const now = moment.tz(companyTimezone);
-    const today = now.clone().startOf("day");
-    const schedulingDate = moment.tz(fromDate, companyTimezone).startOf("day");
-    if (schedulingDate.isSame(today, "day")) {
-      // Combine today's date with shift start time
-      const shiftStartDateTime = moment.tz(
-        `${today.format("YYYY-MM-DD")} ${shift.startTime}`,
-        "YYYY-MM-DD HH:mm",
-        companyTimezone
-      );
-      if (now.isAfter(shiftStartDateTime)) {
-        return throwError("scheduling.Cannot_schedule_for_today", StatusCodes.BAD_REQUEST);
-      }
-    }
 
     const utcFromDate = fromDate ? toUtcStartOfLocalDay(fromDate, companyTimezone) : undefined;
     const utcToDate = toDate ? toUtcEndOfLocalDay(toDate, companyTimezone) : undefined;
@@ -779,6 +764,31 @@ async function updateScheduling(req: Request, res: Response) {
         "scheduling.Cannot_update_cancelled_scheduling",
         StatusCodes.BAD_REQUEST
       );
+    }
+
+    // Create-oriented rule: block only when fromDate is newly moved to today and that
+    // shift has already started. Extending toDate (or other edits) on an already-started
+    // schedule must not hit this check — fromDate is often still "today" in that case.
+    const now = moment.tz(companyTimezone);
+    const today = now.clone().startOf("day");
+    const newFromLocal = utcFromDate
+      ? moment(utcFromDate).tz(companyTimezone).startOf("day")
+      : null;
+    const existingFromLocal = moment(scheduling.fromDate).tz(companyTimezone).startOf("day");
+    const fromDateChangingToToday =
+      !!newFromLocal &&
+      newFromLocal.isSame(today, "day") &&
+      !newFromLocal.isSame(existingFromLocal, "day");
+
+    if (fromDateChangingToToday && shift?.startTime) {
+      const shiftStartDateTime = moment.tz(
+        `${today.format("YYYY-MM-DD")} ${shift.startTime}`,
+        "YYYY-MM-DD HH:mm",
+        companyTimezone
+      );
+      if (now.isAfter(shiftStartDateTime)) {
+        return throwError("scheduling.Cannot_schedule_for_today", StatusCodes.BAD_REQUEST);
+      }
     }
 
     // Validate instructions if provided
@@ -1805,12 +1815,16 @@ async function changePeriodScheduling(req: Request, res: Response) {
       return throwError("scheduling.Cannot_change_past_period", StatusCodes.BAD_REQUEST);
     }
 
-    const toMinutes = (t: string) => {
-      const [h, m] = t.split(":").map(Number);
-      return h * 60 + m;
+    // Overnight shifts (e.g. 21:00 → 07:00) are allowed; only identical times are invalid.
+    const normalizeCompareHm = (time: string) => {
+      const match = String(time || "")
+        .trim()
+        .match(/^(\d{1,2}):(\d{2})/);
+      if (!match) return "";
+      return `${String(Number(match[1])).padStart(2, "0")}:${match[2]}`;
     };
-    if (toMinutes(startTime) >= toMinutes(endTime)) {
-      return throwError("validation.start_must_be_less_than_end", StatusCodes.BAD_REQUEST);
+    if (normalizeCompareHm(startTime) === normalizeCompareHm(endTime)) {
+      return throwError("validation.start_time_and_end_time_cannot_be_same", StatusCodes.BAD_REQUEST);
     }
 
     // Today within period: block if the selected new start time is already in the past
@@ -1856,14 +1870,35 @@ async function changePeriodScheduling(req: Request, res: Response) {
           });
           if (targeted) overlapping = [targeted];
         } else {
-          overlapping = await Scheduling.find({
+          const overlapQuery: Record<string, unknown> = {
             companyId: new Types.ObjectId(companyId),
             assigneeId: new Types.ObjectId(assigneeId),
             isDeleted: 0,
             isCancel: 1,
             fromDate: { $lte: utcPeriodTo },
             toDate: { $gte: utcPeriodFrom },
-          });
+          };
+          if (requestedMidSiteId && Types.ObjectId.isValid(requestedMidSiteId)) {
+            overlapQuery.siteManagementId = new Types.ObjectId(requestedMidSiteId);
+          }
+          if (requestedAssigneeUserType !== undefined) {
+            overlapQuery.assigneeUserType = requestedAssigneeUserType;
+          }
+          overlapping = await Scheduling.find(overlapQuery);
+
+          // Prefer schedules that fully contain the selected period
+          if (overlapping.length > 1) {
+            const fullContain = overlapping.filter(
+              (row) =>
+                moment(row.fromDate).valueOf() <= utcPeriodFrom.getTime() &&
+                moment(row.toDate).valueOf() >= utcPeriodTo.getTime()
+            );
+            if (fullContain.length === 1) {
+              overlapping = fullContain;
+            } else if (fullContain.length > 1) {
+              overlapping = fullContain;
+            }
+          }
         }
 
         if (!overlapping.length) {
