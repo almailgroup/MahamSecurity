@@ -131,6 +131,8 @@ export function ModalMultiSelect({
     return title.includes((searchTerm || "").toLowerCase());
   });
 
+  const showPlaceholder = selectedOptions.length === 0 && searchTerm === "";
+
   const filteredOptions = searchMatchedOptions.filter((option) => {
     const notSelected = Array.isArray(value) ? !value.includes(option._id) : true;
     return notSelected;
@@ -226,7 +228,8 @@ export function ModalMultiSelect({
       <div
         ref={triggerRef}
         className={cn(
-          "min-h-10 w-full rounded-md border border-border bg-background px-3 py-2 text-sm ring-offset-background",
+          "flex w-full items-center justify-between gap-2 rounded-md border border-border bg-background px-3 text-sm",
+          selectedOptions.length > 0 ? "min-h-10 py-2" : "h-10",
           "cursor-text",
           disabled && "cursor-not-allowed opacity-50",
           className
@@ -238,7 +241,7 @@ export function ModalMultiSelect({
           }
         }}
       >
-        <div className="flex flex-wrap gap-1 items-center">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
           {selectedOptions.map((option) => (
             <div
               key={option._id}
@@ -261,22 +264,31 @@ export function ModalMultiSelect({
             </div>
           ))}
 
-          <input
-            ref={inputRef}
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={value.length === 0 ? placeholder : ""}
-            className="flex-1 min-w-[120px] bg-transparent border-none outline-none text-sm placeholder:text-muted-foreground"
-            disabled={disabled}
-            onFocus={() => setIsOpen(true)}
-          />
-
-          <ChevronDown
-            className={cn("h-4 w-4 text-muted-foreground transition-transform", isOpen && "rotate-180")}
-          />
+          <div className="relative min-w-[120px] flex-1">
+            {showPlaceholder ? (
+              <span className="pointer-events-none absolute inset-y-0 start-0 flex items-center truncate text-sm text-muted-foreground">
+                {placeholder}
+              </span>
+            ) : null}
+            <input
+              ref={inputRef}
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={handleKeyDown}
+              className="w-full bg-transparent border-none outline-none text-sm"
+              disabled={disabled}
+              onFocus={() => setIsOpen(true)}
+            />
+          </div>
         </div>
+
+        <ChevronDown
+          className={cn(
+            "h-4 w-4 shrink-0 text-muted-foreground opacity-50 transition-transform",
+            isOpen && "rotate-180"
+          )}
+        />
       </div>
 
       {menu}

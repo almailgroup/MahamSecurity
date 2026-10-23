@@ -80,7 +80,13 @@ export default function DeliveryFormModal({
     const filesRef = useRef<SelectedDeliveryFile[]>([]);
     filesRef.current = files;
     const [saving, setSaving] = useState(false);
-    const [errors, setErrors] = useState<{ proof?: string; date?: string; time?: string; kind?: string }>({});
+    const [errors, setErrors] = useState<{
+        comment?: string;
+        attachment?: string;
+        date?: string;
+        time?: string;
+        kind?: string;
+    }>({});
 
     const { data: typeResponse, isFetching: typesLoading } = useQuery(
         ["deliveryTypesActive", open],
@@ -125,21 +131,26 @@ export default function DeliveryFormModal({
     };
 
     const submit = async () => {
-        const next: { proof?: string; date?: string; time?: string; kind?: string } = {};
-        const hasProof = Boolean(comment.trim() || files.length);
+        const next: {
+            comment?: string;
+            attachment?: string;
+            date?: string;
+            time?: string;
+            kind?: string;
+        } = {};
         if (!kind) next.kind = t("delivery.type_required");
-        if (!hasProof) next.proof = t("delivery.proof_required");
+        if (!comment.trim()) next.comment = t("delivery.comment_required");
+        if (!files.length) next.attachment = t("delivery.attachment_required");
         const expectedMoment =
             expectedDate && expectedTime
                 ? moment.tz(`${expectedDate} ${expectedTime}`, "YYYY-MM-DD HH:mm", true, zone)
                 : null;
         if (showExpectedTime && !expectedDate) next.date = t("delivery.expected_date_required");
-        if (showExpectedTime && expectedDate && !expectedTime) next.time = t("delivery.expected_clock_required");
+        if (showExpectedTime && !expectedTime) next.time = t("delivery.expected_clock_required");
         if (expectedMoment && !expectedMoment.isValid()) next.date = t("delivery.expected_date_required");
         else if (expectedMoment && expectedMoment.isBefore(moment.tz(zone))) next.time = t("delivery.expected_past");
-        if (next.proof || next.date || next.time || next.kind) {
+        if (next.comment || next.attachment || next.date || next.time || next.kind) {
             setErrors(next);
-            toast.error(next.kind || next.date || next.time || next.proof);
             return;
         }
         setErrors({});
@@ -213,19 +224,18 @@ export default function DeliveryFormModal({
                                         {t("delivery.expected_time")}
                                         <span className="text-red-500 ms-1">*</span>
                                     </Label>
-                                    <div className={errors.date ? "rounded-md ring-1 ring-red-500" : ""}>
-                                        <SingleDatePicker
-                                            date={expectedDate || undefined}
-                                            onDateChange={(date) => {
-                                                setExpectedDate(date ? formatPickerDateAsYmd(date) ?? "" : "");
-                                                setErrors((current) => ({ ...current, date: undefined }));
-                                            }}
-                                            placeholder={t("date_time_picker.placeholder")}
-                                            disabled={saving}
-                                            minDate={getTimezoneTodayLocalDate(zone)}
-                                            today={getTimezoneTodayLocalDate(zone)}
-                                        />
-                                    </div>
+                                    <SingleDatePicker
+                                        date={expectedDate || undefined}
+                                        onDateChange={(date) => {
+                                            setExpectedDate(date ? formatPickerDateAsYmd(date) ?? "" : "");
+                                            setErrors((current) => ({ ...current, date: undefined }));
+                                        }}
+                                        placeholder={t("date_time_picker.placeholder")}
+                                        disabled={saving}
+                                        minDate={getTimezoneTodayLocalDate(zone)}
+                                        today={getTimezoneTodayLocalDate(zone)}
+                                        className={errors.date ? "border-red-500" : ""}
+                                    />
                                     <ErrorMessage errorData={errors.date} />
                                 </div>
                                 <div className="min-w-0">
@@ -257,54 +267,53 @@ export default function DeliveryFormModal({
                             <Label className="mb-1.5 block" htmlFor="delivery-comment">
                                 {t("delivery.comment")}
                             </Label>
-                            <p className="mb-1.5 text-xs text-muted-foreground">{t("delivery.proof_hint")}</p>
                             <Textarea
                                 id="delivery-comment"
                                 value={comment}
                                 rows={4}
                                 maxLength={2000}
-                                className={`w-full resize-none ${errors.proof ? "border-red-500" : ""}`}
+                                className={`w-full resize-none ${errors.comment ? "border-red-500" : ""}`}
                                 onChange={(event) => {
                                     setComment(event.target.value);
-                                    if (event.target.value.trim() || files.length > 0) {
-                                        setErrors((current) => ({ ...current, proof: undefined }));
+                                    if (event.target.value.trim()) {
+                                        setErrors((current) => ({ ...current, comment: undefined }));
                                     }
                                 }}
                             />
-                            <ErrorMessage errorData={errors.proof} />
+                            <ErrorMessage errorData={errors.comment} />
                         </div>
                         <div>
                             <Label className="mb-1.5 block">{t("delivery.photo_or_file")}</Label>
-                            <div className={errors.proof ? "rounded-md ring-1 ring-red-500" : ""}>
-                                <FileUploader
-                                    multiple
-                                    maxFiles={5}
-                                    maxSize={MAX_FILE_SIZE}
-                                    accept={FILE_ACCEPT}
-                                    selectedFiles={files.map((item) => item.file)}
-                                    onReject={(rejections) => {
-                                        const codes = rejections.flatMap((item) => item.errors.map((error) => error.code));
-                                        if (codes.includes("file-too-large")) toast.error(t("delivery.file_too_large"));
-                                        else if (codes.includes("too-many-files")) toast.error(t("delivery.too_many_files"));
-                                        else toast.error(t("delivery.file_type_invalid"));
-                                    }}
-                                    onChange={(incoming) => {
-                                        const room = Math.max(0, 5 - files.length);
-                                        const added = incoming.slice(0, room).map((file) => ({
-                                            file,
-                                            preview: isImageFile(file) ? URL.createObjectURL(file) : undefined,
-                                        }));
-                                        const next = [...files, ...added];
-                                        setFiles(next);
-                                        if (comment.trim() || next.length > 0) {
-                                            setErrors((current) => ({ ...current, proof: undefined }));
-                                        }
-                                    }}
-                                    selectFileText={t("delivery.photo_or_file")}
-                                    fileTypeText="PNG, JPG, PDF, DOC"
-                                    disabled={saving || files.length >= 5}
-                                />
-                            </div>
+                            <FileUploader
+                                multiple
+                                maxFiles={5}
+                                maxSize={MAX_FILE_SIZE}
+                                accept={FILE_ACCEPT}
+                                selectedFiles={files.map((item) => item.file)}
+                                onReject={(rejections) => {
+                                    const codes = rejections.flatMap((item) => item.errors.map((error) => error.code));
+                                    if (codes.includes("file-too-large")) toast.error(t("delivery.file_too_large"));
+                                    else if (codes.includes("too-many-files")) toast.error(t("delivery.too_many_files"));
+                                    else toast.error(t("delivery.file_type_invalid"));
+                                }}
+                                onChange={(incoming) => {
+                                    const room = Math.max(0, 5 - files.length);
+                                    const added = incoming.slice(0, room).map((file) => ({
+                                        file,
+                                        preview: isImageFile(file) ? URL.createObjectURL(file) : undefined,
+                                    }));
+                                    const next = [...files, ...added];
+                                    setFiles(next);
+                                    if (next.length > 0) {
+                                        setErrors((current) => ({ ...current, attachment: undefined }));
+                                    }
+                                }}
+                                selectFileText={t("delivery.photo_or_file")}
+                                fileTypeText="PNG, JPG, PDF, DOC"
+                                disabled={saving || files.length >= 5}
+                                className={errors.attachment ? "border-red-500" : ""}
+                            />
+                            <ErrorMessage errorData={errors.attachment} />
                             {files.length > 0 && (
                                 <div className="mt-3 flex flex-wrap gap-2">
                                     {files.map((item, index) => (

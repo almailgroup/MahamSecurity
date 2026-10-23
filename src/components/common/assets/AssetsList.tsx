@@ -22,7 +22,6 @@ import { sitesList } from "@/actions/siteAction";
 import { handleApiError } from "@/lib/validation";
 import AssetFormModal from "@/modals/AssetFormModal";
 import AssignAssetsModal from "@/modals/AssignAssetsModal";
-import ReassignGuardModal from "@/modals/ReassignGuardModal";
 import ReturnAssetModal from "@/modals/ReturnAssetModal";
 import AssetHistoryModal from "@/modals/AssetHistoryModal";
 import AssetActionButtons from "./AssetActionButtons";
@@ -56,8 +55,7 @@ const AssetsList = ({ t, lng }: Props) => {
   const [editData, setEditData] = useState<any | null>(null);
   const [assignOpen, setAssignOpen] = useState(false);
   const [assignAsset, setAssignAsset] = useState<any | null>(null);
-  const [reassignOpen, setReassignOpen] = useState(false);
-  const [reassignAsset, setReassignAsset] = useState<any | null>(null);
+  const [assignMode, setAssignMode] = useState<"assign" | "reassign">("assign");
   const [returnOpen, setReturnOpen] = useState(false);
   const [returnAsset, setReturnAsset] = useState<any | null>(null);
   const [historyAsset, setHistoryAsset] = useState<any | null>(null);
@@ -272,12 +270,14 @@ const AssetsList = ({ t, lng }: Props) => {
                   setFormOpen(true);
                 }}
                 onAssign={() => {
+                  setAssignMode("assign");
                   setAssignAsset(asset);
                   setAssignOpen(true);
                 }}
                 onReassign={() => {
-                  setReassignAsset(asset);
-                  setReassignOpen(true);
+                  setAssignMode("reassign");
+                  setAssignAsset(asset);
+                  setAssignOpen(true);
                 }}
                 onReturn={() => {
                   setReturnAsset(asset);
@@ -325,6 +325,7 @@ const AssetsList = ({ t, lng }: Props) => {
               <Button
                 variant="outline"
                 onClick={() => {
+                  setAssignMode("assign");
                   setAssignAsset(null);
                   setAssignOpen(true);
                 }}
@@ -440,16 +441,7 @@ const AssetsList = ({ t, lng }: Props) => {
         t={t}
         defaultAsset={assignAsset}
         isSiteActor={isSiteActor}
-        onSuccess={refresh}
-      />
-      <ReassignGuardModal
-        open={reassignOpen}
-        close={() => {
-          setReassignOpen(false);
-          setReassignAsset(null);
-        }}
-        t={t}
-        asset={reassignAsset}
+        mode={assignMode}
         onSuccess={refresh}
       />
       <ReturnAssetModal

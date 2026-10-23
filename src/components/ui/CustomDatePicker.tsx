@@ -33,6 +33,7 @@ type SingleDatePickerProps = {
    disabledFuture?: boolean;
    /** Override "today" date for timezone-correct highlighting */
    today?: Date;
+   className?: string;
 };
 
 export function SingleDatePicker({
@@ -44,6 +45,7 @@ export function SingleDatePicker({
    maxDate,
    disabledFuture = false,
    today,
+   className,
 }: SingleDatePickerProps) {
    const params = useParams() as { lng: string; webUser: string };
    const { lng, webUser } = params;
@@ -323,8 +325,7 @@ export function SingleDatePicker({
                ref={inputRef}
                placeholder={localizeDatePlaceholder(placeholder, lng)}
                disabled={disabled}
-               className={`w-full ${isRTL ? "ps-10" : "pe-10"
-                  }`}
+               className={`w-full ${isRTL ? "ps-10" : "pe-10"}${className ? ` ${className}` : ""}`}
                onClick={(e) => {
                   if (!isEditingInput && !disabled) {
                      toggleCalendar();

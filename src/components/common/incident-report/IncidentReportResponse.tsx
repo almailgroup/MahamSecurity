@@ -28,7 +28,6 @@ import type {
     IncidentReportPayload,
     IncidentReportResponse,
 } from "@/actions/incidentReportTypes";
-import { IncidentReportStatus } from "@/actions/incidentReportTypes";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { IncidentReportResponseValidationSchema } from "@/validation/validations";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
@@ -36,6 +35,7 @@ import { isIncidentResponseStatusRevertToPending } from "@/actions/incidentRepor
 import {
     buildIncidentReportResponseDocumentPayload,
     formatIncidentReportResponseDocuments,
+    getIncidentReportResponseTitle,
     resolveIncidentReportResponse,
     resolveAllIncidentReportResponses,
     type IncidentReportResponseOwner,
@@ -59,6 +59,7 @@ interface IncidentReportResponseProps {
     close: () => void;
     report: IncidentReportPayload | null;
     responseOwner: IncidentReportResponseOwner;
+    userType?: number;
     t: (key: string) => string;
     onSuccess: () => void;
 }
@@ -93,11 +94,13 @@ const ResponseReadOnlySection = ({
 const IncidentReportResponseFormBody = ({
     incidentReportId,
     responseData,
+    responseOwner,
     t,
     onSuccess,
 }: {
     incidentReportId: string;
     responseData?: IncidentReportResponse;
+    responseOwner: IncidentReportResponseOwner;
     t: (key: string) => string;
     onSuccess: () => void;
 }) => {
@@ -105,20 +108,23 @@ const IncidentReportResponseFormBody = ({
     const isEditing = hasIncidentReportResponse(responseData);
 
     const { mutateAsync: submitAddResponseApi } = useMutation(
-        async (data: AddIncidentReportResponsePayload) => addIncidentReportResponseApi(data)
+        async (data: AddIncidentReportResponsePayload) =>
+            addIncidentReportResponseApi(data, responseOwner)
     );
 
     const { mutateAsync: submitUpdateResponseApi } = useMutation(
-        async (data: AddIncidentReportResponsePayload) => updateIncidentReportResponseApi(data)
+        async (data: AddIncidentReportResponsePayload) =>
+            updateIncidentReportResponseApi(data, responseOwner)
     );
 
     const initialValues = useMemo(
         () => ({
-            action: isEditing
-                ? resolveIncidentReportResponseStatusValue(responseData)
-                : IncidentReportStatus.UNDER_INVESTIGATION,
-            response: responseData?.response || "",
-            document: formatIncidentReportResponseDocuments(responseData?.document),
+            // New response: leave action empty so Pending company status is not pre-filled as Under Investigation
+            action: isEditing ? resolveIncidentReportResponseStatusValue(responseData) : "",
+            response: isEditing ? responseData?.response || "" : "",
+            document: isEditing
+                ? formatIncidentReportResponseDocuments(responseData?.document)
+                : [],
             removeDocument: [] as string[],
         }),
         [responseData, isEditing]
@@ -266,7 +272,10 @@ const IncidentReportResponseFormBody = ({
                         {t("incident_report.action")}
                         <span className="text-red-600">*</span>
                     </label>
-                    <Select value={values.action} onValueChange={(value) => setFieldValue("action", value)}>
+                    <Select
+                        value={values.action || undefined}
+                        onValueChange={(value) => setFieldValue("action", value)}
+                    >
                         <SelectTrigger className="input-class h-10 text-sm">
                             <SelectValue placeholder={t("incident_report.select_action")} />
                         </SelectTrigger>
@@ -353,16 +362,21 @@ const IncidentReportResponse = ({
     close,
     report,
     responseOwner,
+    userType,
     t,
     onSuccess,
 }: IncidentReportResponseProps) => {
     if (!open || !report) return null;
 
-    const allResponses = resolveAllIncidentReportResponses(report, responseOwner);
+    // Strictly this owner's responses only — company modal never loads siteResponse.
+    const allResponses = resolveAllIncidentReportResponses(report, responseOwner).filter((item) =>
+        hasIncidentReportResponse(item)
+    );
     const responseData = allResponses.length > 0 ? allResponses[allResponses.length - 1] : undefined;
     const previousResponses = allResponses.length > 1 ? allResponses.slice(0, -1) : [];
     const isClosedByCompany = isIncidentReportClosedByCompany(report);
     const hasResponse = hasIncidentReportResponse(responseData);
+    const modalTitle = getIncidentReportResponseTitle(t, responseOwner, userType);
 
     const handleSuccess = () => {
         onSuccess();
@@ -373,7 +387,7 @@ const IncidentReportResponse = ({
         <Dialog open={open} onOpenChange={close}>
             <DialogContent className="max-h-[100dvh] sm:max-h-[90vh] flex flex-col overflow-hidden p-0 sm:max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle>{t("incident_report.response_details")}</DialogTitle>
+                    <DialogTitle>{modalTitle || t("incident_report.response_details")}</DialogTitle>
                 </DialogHeader>
 
                 <div className="overflow-y-auto flex-1 px-4 pb-4 pt-3 custom-scrollbar">
@@ -419,6 +433,7 @@ const IncidentReportResponse = ({
                             key={`${report._id}-${responseOwner}`}
                             incidentReportId={report._id}
                             responseData={responseData}
+                            responseOwner={responseOwner}
                             t={t}
                             onSuccess={handleSuccess}
                         />

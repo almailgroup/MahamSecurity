@@ -14,6 +14,7 @@ import { toast } from "react-toastify";
 import RejectPenaltyModal from "@/modals/RejectPenaltyModal";
 import ApprovePenaltyModal from "@/modals/ApprovePenaltyModal";
 import RevokePenaltyModal from "@/modals/RevokePenaltyModal";
+import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import permissionProvider from "@/context/PermissionProvider";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
@@ -48,6 +49,8 @@ const PenaltyDetails = ({ t, lng }: Props) => {
     const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
     const [isApproveModalOpen, setIsApproveModalOpen] = useState(false);
     const [isRevokeModalOpen, setIsRevokeModalOpen] = useState(false);
+    const [imagePreviewModal, setImagePreviewModal] = useState(false);
+    const [imagePreviewLink, setImagePreviewLink] = useState("");
     const [submitLoading, setSubmitLoading] = useState(false);
 
     // Fetch penalty details
@@ -403,16 +406,20 @@ const PenaltyDetails = ({ t, lng }: Props) => {
                                         const filePath = file?.path || file?.fileUrl || "";
                                         const fileName = file?.name || `Image ${index + 1}`;
                                         const href = filePath
-                                            ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${filePath}`
+                                            ? filePath.startsWith("http")
+                                                ? filePath
+                                                : `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${filePath}`
                                             : "";
                                         return href ? (
-                                            <a
+                                            <button
+                                                type="button"
                                                 key={`${filePath}-${index}`}
-                                                href={href}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="relative h-20 w-20 overflow-hidden rounded-lg border border-border"
                                                 title={fileName}
+                                                className="relative h-20 w-20 overflow-hidden rounded-lg border border-border"
+                                                onClick={() => {
+                                                    setImagePreviewLink(href);
+                                                    setImagePreviewModal(true);
+                                                }}
                                             >
                                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                                 <img
@@ -420,7 +427,7 @@ const PenaltyDetails = ({ t, lng }: Props) => {
                                                     alt={fileName}
                                                     className="h-full w-full object-cover"
                                                 />
-                                            </a>
+                                            </button>
                                         ) : (
                                             <div
                                                 key={`image-${index}`}
@@ -551,6 +558,16 @@ const PenaltyDetails = ({ t, lng }: Props) => {
                 t={t}
                 isDayFinalAttendanceAction={Boolean(penalty?.isDayFinalAttendanceAction)}
             />
+            {imagePreviewModal && (
+                <ImagePreviewModal
+                    modalOpen={imagePreviewModal}
+                    modelClose={() => {
+                        setImagePreviewLink("");
+                        setImagePreviewModal(false);
+                    }}
+                    imagePreview={imagePreviewLink}
+                />
+            )}
         </div>
     );
 };

@@ -31,6 +31,7 @@ import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import { WEEK_OFF_DAYS } from "@/lib/weekOffDays";
 import IconPdf from "@/components/icons/IconPdf";
+import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -98,6 +99,8 @@ const ViewSiteSupervisor = ({ t }: { t: (key: string) => string }) => {
     const siteSupervisorId = searchParams.get("id");
     const [showError404, setShowError404] = useState(false);
     const [leaveBalanceModalOpen, setLeaveBalanceModalOpen] = useState(false);
+    const [imagePreviewModal, setImagePreviewModal] = useState(false);
+    const [imagePreviewLink, setImagePreviewLink] = useState("");
 
     useEffect(() => {
         if (!siteSupervisorId) {
@@ -320,26 +323,43 @@ const ViewSiteSupervisor = ({ t }: { t: (key: string) => string }) => {
                                     <Section icon={FileText} title={t("site.site_supervisor_document")}>
                                         {documents.length > 0 ? (
                                             <div className="flex flex-wrap gap-3">
-                                                {documents.map((doc) => (
-                                                    <a
-                                                        key={doc._id}
-                                                        href={`${BASE_URL}/${doc.fileUrl}`}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="relative w-24 h-24 border border-input rounded overflow-hidden flex items-center justify-center"
-                                                        title={doc.name}
-                                                    >
-                                                        {doc.fileType === "application/pdf" ? (
-                                                            <IconPdf />
-                                                        ) : (
+                                                {documents.map((doc) => {
+                                                    const href = `${BASE_URL}/${doc.fileUrl}`;
+                                                    const isPdf = doc.fileType === "application/pdf";
+                                                    if (isPdf) {
+                                                        return (
+                                                            <a
+                                                                key={doc._id}
+                                                                href={href}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="relative w-24 h-24 border border-input rounded overflow-hidden flex items-center justify-center"
+                                                                title={doc.name}
+                                                            >
+                                                                <IconPdf />
+                                                            </a>
+                                                        );
+                                                    }
+                                                    return (
+                                                        <button
+                                                            type="button"
+                                                            key={doc._id}
+                                                            title={doc.name}
+                                                            className="relative w-24 h-24 border border-input rounded overflow-hidden flex items-center justify-center"
+                                                            onClick={() => {
+                                                                setImagePreviewLink(href);
+                                                                setImagePreviewModal(true);
+                                                            }}
+                                                        >
+                                                            {/* eslint-disable-next-line @next/next/no-img-element */}
                                                             <img
-                                                                src={`${BASE_URL}/${doc.fileUrl}`}
+                                                                src={href}
                                                                 alt={doc.name || "document"}
                                                                 className="w-full h-full object-cover"
                                                             />
-                                                        )}
-                                                    </a>
-                                                ))}
+                                                        </button>
+                                                    );
+                                                })}
                                             </div>
                                         ) : (
                                             <span className="text-gray-400 italic">Not specified</span>
@@ -358,6 +378,16 @@ const ViewSiteSupervisor = ({ t }: { t: (key: string) => string }) => {
                     policyName={leavePolicyName}
                 />
             </CardContent>
+            {imagePreviewModal && (
+                <ImagePreviewModal
+                    modalOpen={imagePreviewModal}
+                    modelClose={() => {
+                        setImagePreviewLink("");
+                        setImagePreviewModal(false);
+                    }}
+                    imagePreview={imagePreviewLink}
+                />
+            )}
         </Card>
     );
 };

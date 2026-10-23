@@ -13,8 +13,8 @@ import { getAssetByIdApi } from "@/actions/assetAction";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import AssetFormModal from "@/modals/AssetFormModal";
 import AssignAssetsModal from "@/modals/AssignAssetsModal";
-import ReassignGuardModal from "@/modals/ReassignGuardModal";
 import ReturnAssetModal from "@/modals/ReturnAssetModal";
+import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 import AssetActionButtons from "./AssetActionButtons";
 import AssetHistoryTimeline from "./AssetHistoryTimeline";
 import {
@@ -47,8 +47,10 @@ const AssetsDetails = ({ t, lng }: Props) => {
 
   const [formOpen, setFormOpen] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
-  const [reassignOpen, setReassignOpen] = useState(false);
+  const [assignMode, setAssignMode] = useState<"assign" | "reassign">("assign");
   const [returnOpen, setReturnOpen] = useState(false);
+  const [imagePreviewModal, setImagePreviewModal] = useState(false);
+  const [imagePreviewLink, setImagePreviewLink] = useState("");
 
   const canView = userType !== UserType.COMPANY_ROLE || permissions.includes("asset_view");
   const canUpdate =
@@ -126,8 +128,14 @@ const AssetsDetails = ({ t, lng }: Props) => {
           canDelete={canDelete}
           canReassign={canReassign}
           onEdit={() => setFormOpen(true)}
-          onAssign={() => setAssignOpen(true)}
-          onReassign={() => setReassignOpen(true)}
+          onAssign={() => {
+            setAssignMode("assign");
+            setAssignOpen(true);
+          }}
+          onReassign={() => {
+            setAssignMode("reassign");
+            setAssignOpen(true);
+          }}
           onReturn={() => setReturnOpen(true)}
           onSuccess={refresh}
           onDeleted={() => router.push(`/${lng}/${webUser}/assets/list`)}
@@ -203,15 +211,19 @@ const AssetsDetails = ({ t, lng }: Props) => {
                 {asset.photos.map((file: any, index: number) => {
                   const href = assetImageUrl(file.fileUrl || file.path);
                   return href ? (
-                    <a
+                    <button
+                      type="button"
                       key={`${href}-${index}`}
-                      href={href}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      title={file.name || `Photo ${index + 1}`}
                       className="relative h-20 w-20 overflow-hidden rounded-lg border border-border"
+                      onClick={() => {
+                        setImagePreviewLink(href);
+                        setImagePreviewModal(true);
+                      }}
                     >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={href} alt={file.name || `Photo ${index + 1}`} className="h-full w-full object-cover" />
-                    </a>
+                    </button>
                   ) : null;
                 })}
               </div>
@@ -242,13 +254,7 @@ const AssetsDetails = ({ t, lng }: Props) => {
         t={t}
         defaultAsset={asset}
         isSiteActor={isSiteActor}
-        onSuccess={refresh}
-      />
-      <ReassignGuardModal
-        open={reassignOpen}
-        close={() => setReassignOpen(false)}
-        t={t}
-        asset={asset}
+        mode={assignMode}
         onSuccess={refresh}
       />
       <ReturnAssetModal
@@ -259,6 +265,16 @@ const AssetsDetails = ({ t, lng }: Props) => {
         userType={userType}
         onSuccess={refresh}
       />
+      {imagePreviewModal && (
+        <ImagePreviewModal
+          modalOpen={imagePreviewModal}
+          modelClose={() => {
+            setImagePreviewLink("");
+            setImagePreviewModal(false);
+          }}
+          imagePreview={imagePreviewLink}
+        />
+      )}
     </div>
   );
 };

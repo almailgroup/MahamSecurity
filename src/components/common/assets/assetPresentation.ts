@@ -74,9 +74,9 @@ export const statusBadgeVariant = (status?: number) => {
     case AssetStatus.AVAILABLE:
       return "lightSuccess" as const;
     case AssetStatus.WITH_SITE:
-      return "lightPrimary" as const;
+      return "lightWarning" as const;
     case AssetStatus.WITH_GUARD:
-      return "lightOrange" as const;
+      return "lightPrimary" as const;
     default:
       return "secondary" as const;
   }

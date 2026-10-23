@@ -249,9 +249,12 @@ export async function deleteIncidentReportApi(payload: DeleteIncidentReportPaylo
     }
 }
 
-export async function addIncidentReportResponseApi(payload: AddIncidentReportResponsePayload) {
+export async function addIncidentReportResponseApi(
+    payload: AddIncidentReportResponsePayload,
+    responseOwnerOverride?: IncidentReportResponseOwner
+) {
     try {
-        const responseOwner = resolveResponseOwnerFromRequest();
+        const responseOwner = responseOwnerOverride || resolveResponseOwnerFromRequest();
         const guardResponse = await enforceIncidentReportResponseMutationGuard(
             payload.incidentReportId,
             payload,
@@ -280,9 +283,12 @@ export async function addIncidentReportResponseApi(payload: AddIncidentReportRes
     }
 }
 
-export async function updateIncidentReportResponseApi(payload: AddIncidentReportResponsePayload) {
+export async function updateIncidentReportResponseApi(
+    payload: AddIncidentReportResponsePayload,
+    responseOwnerOverride?: IncidentReportResponseOwner
+) {
     try {
-        const responseOwner = resolveResponseOwnerFromRequest();
+        const responseOwner = responseOwnerOverride || resolveResponseOwnerFromRequest();
         const guardResponse = await enforceIncidentReportResponseMutationGuard(
             payload.incidentReportId,
             payload,

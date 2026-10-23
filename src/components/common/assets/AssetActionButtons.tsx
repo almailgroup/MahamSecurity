@@ -37,30 +37,6 @@ interface Props {
   showStatusToggle?: boolean;
 }
 
-const askConfirm = (
-  title: string,
-  text: string,
-  confirmButtonText: string,
-  cancelButtonText: string
-) =>
-  new Promise<boolean>((resolve) => {
-    window.setTimeout(async () => {
-      const result = await fireSwal({
-        title,
-        text,
-        icon: "warning",
-        showCancelButton: true,
-        focusConfirm: false,
-        confirmButtonColor: "#3085d6",
-        cancelButtonColor: "#d33",
-        confirmButtonText,
-        cancelButtonText,
-        allowOutsideClick: () => !Swal.isLoading(),
-      });
-      resolve(!!result.isConfirmed);
-    }, 0);
-  });
-
 const AssetActionButtons = ({
   asset,
   t,
@@ -117,18 +93,16 @@ const AssetActionButtons = ({
   const canAssignNow =
     canAssign &&
     asset.isActive === 1 &&
-    ((!isSiteActor &&
-      (assetStatus === AssetStatus.AVAILABLE || assetStatus === AssetStatus.WITH_SITE)) ||
+    ((!isSiteActor && assetStatus === AssetStatus.AVAILABLE) ||
       (isSiteActor && assetStatus === AssetStatus.WITH_SITE));
 
   const canReassignNow =
-    assetStatus === AssetStatus.WITH_GUARD &&
     canReassign &&
-    (isSiteActor || isCompanyActor);
-
-  const confirmThen = async (title: string, text: string, next: () => void) => {
-    if (await askConfirm(title, text, yes, cancel)) next();
-  };
+    asset.isActive === 1 &&
+    (isSiteActor
+      ? assetStatus === AssetStatus.WITH_GUARD
+      : isCompanyActor &&
+        (assetStatus === AssetStatus.WITH_SITE || assetStatus === AssetStatus.WITH_GUARD));
 
   const confirmAndRun = (
     title: string,
@@ -223,13 +197,8 @@ const AssetActionButtons = ({
         )}
       {canReassignNow &&
         renderButton(
-          t("asset.reassign_guard"),
-          () =>
-            confirmThen(
-              t("asset.reassign_confirm_title"),
-              t("asset.reassign_confirm_text"),
-              onReassign
-            ),
+          t("asset.reassign"),
+          onReassign,
           <Repeat2 className="size-4" />,
           { variant: iconOnly ? "lightSecondary" : "outline" }
         )}
