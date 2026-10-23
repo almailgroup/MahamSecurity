@@ -89,8 +89,11 @@ const assertFutureExpected = async (companyId: unknown, value: Date | null, requ
 };
 
 const assertHasProof = (comment: string, documents: { fileUrl: string }[]) => {
-    if (!comment.trim() && documents.length === 0) {
-        throwError("delivery.proof_required", StatusCodes.BAD_REQUEST);
+    if (!comment.trim()) {
+        throwError("delivery.comment_required", StatusCodes.BAD_REQUEST);
+    }
+    if (documents.length === 0) {
+        throwError("delivery.attachment_required", StatusCodes.BAD_REQUEST);
     }
 };
 
@@ -251,17 +254,60 @@ const createDelivery = async (req: Request, res: Response) => {
 
 const listDeliveries = async (req: Request, res: Response) => {
     try {
-        const { filter } = await buildListFilter(req);
+        const { filter, companyId, userType } = await buildListFilter(req);
         const page = Math.max(parseInt(String(req.query.page || "1"), 10) || 1, 1);
         const limit = Math.min(Math.max(parseInt(String(req.query.limit || "10"), 10) || 10, 1), 100);
         const status = Number(req.query.status);
         const search = String(req.query.search || "").trim();
+        const deliveryType = String(req.query.deliveryType || "").trim();
+        const siteManagementId = String(req.query.siteManagementId || "").trim();
+        const fromDate = String(req.query.fromDate || "").trim();
+        const toDate = String(req.query.toDate || "").trim();
 
         if (Object.values(DeliveryStatus).includes(status)) {
             filter.status = status;
         }
+        if (deliveryType && mongoose.Types.ObjectId.isValid(deliveryType)) {
+            filter.deliveryType = new mongoose.Types.ObjectId(deliveryType);
+        }
+        if (
+            siteManagementId &&
+            mongoose.Types.ObjectId.isValid(siteManagementId) &&
+            userType !== UserType.SITE_MANAGEMENT &&
+            userType !== UserType.GUARD
+        ) {
+            const siteObjectId = new mongoose.Types.ObjectId(siteManagementId);
+            const scopedSites = filter.siteManagementId as
+                | { $in?: mongoose.Types.ObjectId[] }
+                | mongoose.Types.ObjectId
+                | undefined;
+            if (
+                scopedSites &&
+                typeof scopedSites === "object" &&
+                "$in" in scopedSites &&
+                Array.isArray(scopedSites.$in)
+            ) {
+                const allowed = scopedSites.$in.some((id) => String(id) === siteManagementId);
+                if (allowed) filter.siteManagementId = siteObjectId;
+            } else {
+                filter.siteManagementId = siteObjectId;
+            }
+        }
         if (search) {
             filter.comment = { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
+        }
+        if (fromDate || toDate) {
+            const zone = (await getCompanyAttendanceTimezone(companyId)) || "UTC";
+            const createdAt: { $gte?: Date; $lte?: Date } = {};
+            if (fromDate) {
+                createdAt.$gte = moment.tz(fromDate, "YYYY-MM-DD", true, zone).startOf("day").toDate();
+            }
+            if (toDate) {
+                createdAt.$lte = moment.tz(toDate, "YYYY-MM-DD", true, zone).endOf("day").toDate();
+            }
+            if (createdAt.$gte || createdAt.$lte) {
+                filter.createdAt = createdAt;
+            }
         }
 
         const [total, data] = await Promise.all([
@@ -432,6 +478,7 @@ const reviewDelivery = async (req: Request, res: Response) => {
         const { userId, userType } = actorFromRequest(req);
         if (!isClientActor(userType)) throwError("delivery.not_allowed", StatusCodes.FORBIDDEN);
         const comment = String(req.body.comment || "").trim();
+        if (!comment) throwError("delivery.handling_comment_required", StatusCodes.BAD_REQUEST);
 
         const delivery = await Delivery.findOneAndUpdate(
             {
@@ -456,7 +503,7 @@ const reviewDelivery = async (req: Request, res: Response) => {
             senderId: String(userId),
             notificationType: NotificationType.DELIVERY_APPROVED,
             title: "Delivery approved",
-            message: "Site management approved the delivery. It stays open until they close it.",
+            message: comment,
             deliveryId: String(delivery._id),
             siteManagementId: String(delivery.siteManagementId),
             guardId: String(delivery.guardId || ""),
@@ -483,7 +530,6 @@ const closeDelivery = async (req: Request, res: Response) => {
         const { userId, userType } = actorFromRequest(req);
         if (!isClientActor(userType)) throwError("delivery.not_allowed", StatusCodes.FORBIDDEN);
         const comment = String(req.body.comment || "").trim();
-        if (!comment) throwError("delivery.handling_comment_required", StatusCodes.BAD_REQUEST);
 
         const delivery = await Delivery.findOneAndUpdate(
             {
@@ -494,12 +540,12 @@ const closeDelivery = async (req: Request, res: Response) => {
             },
             {
                 $set: {
-                    status: DeliveryStatus.CLOSED,
+                    status: DeliveryStatus.COMPLETED,
                     closedBy: userId,
                     closedAt: new Date(),
                 },
                 $push: {
-                    activities: activityEntry(DeliveryActivityAction.CLOSED, userId, userType, comment),
+                    activities: activityEntry(DeliveryActivityAction.COMPLETED, userId, userType, comment),
                 },
             },
             { new: true }
@@ -508,9 +554,9 @@ const closeDelivery = async (req: Request, res: Response) => {
 
         await notifyDeliveryUsers([String(delivery.guardId || "")], {
             senderId: String(userId),
-            notificationType: NotificationType.DELIVERY_CLOSED,
-            title: "Delivery closed",
-            message: comment,
+            notificationType: NotificationType.DELIVERY_COMPLETED,
+            title: "Delivery completed",
+            message: comment || "The delivery has been completed.",
             deliveryId: String(delivery._id),
             siteManagementId: String(delivery.siteManagementId),
             guardId: String(delivery.guardId || ""),

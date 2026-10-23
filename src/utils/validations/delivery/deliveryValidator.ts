@@ -178,16 +178,16 @@ const reviewDeliveryValidator = (req: Request) =>
     deliveryIdValidator(req).and(
         z.object({
             action: z.literal("approve"),
-            comment: optionalText(2000).optional(),
+            comment: optionalText(2000).refine((value) => value.length > 0, {
+                message: req.t("delivery.handling_comment_required"),
+            }),
         })
     );
 
 const closeDeliveryValidator = (req: Request) =>
     deliveryIdValidator(req).and(
         z.object({
-            comment: optionalText(2000).refine((value) => value.length > 0, {
-                message: req.t("delivery.handling_comment_required"),
-            }),
+            comment: optionalText(2000).optional(),
         })
     );
 

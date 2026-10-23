@@ -66,6 +66,14 @@ export enum MessageType {
   /** Mixed / more than one attachment in a single message */
   MULTIPLE = 5,
   LOCATION = 6,
+  /** Group membership events (added / removed / left). Not user-sendable. */
+  SYSTEM = 7,
+}
+
+/** Peer chat vs group chat (Inbox / Chat). */
+export enum ConversationType {
+  DIRECT = "direct",
+  GROUP = "group",
 }
 
 /** Why a peer chat conversation was stopped. */
@@ -180,7 +188,7 @@ export enum NotificationType {
   DELIVERY_REMINDER = 64,
   DELIVERY_RECEIVED = 65,
   DELIVERY_APPROVED = 66,
-  DELIVERY_CLOSED = 67,
+  DELIVERY_COMPLETED = 67,
   DELIVERY_ASSIGNED = 68,
 }
 
@@ -404,7 +412,7 @@ export enum DeliveryStatus {
   EXPECTED = 2,
   RECEIVED = 3,
   APPROVED = 4,
-  CLOSED = 5
+  COMPLETED = 5,
 }
 
 export enum DeliveryActivityAction {
@@ -413,8 +421,8 @@ export enum DeliveryActivityAction {
   REMINDED = 3,
   RECEIVED = 4,
   APPROVED = 5,
-  CLOSED = 6,
-  ASSIGNED = 7
+  COMPLETED = 6,
+  ASSIGNED = 7,
 }
 
 export enum CompanyLeaveTypeStatus {

@@ -113,28 +113,44 @@ export const sendSelfieReminderValidator = (req: Request) =>
     });
 
 export const uploadSelfieReminderValidator = (req: Request) =>
-  z.object({
-    selfieReminderId: objectIdValidator(req, "selfieReminderId"),
-    // Must be relative fileKey from /upload/get-upload-signed-url (e.g. images/….jpg), not a full URL
-    selfieImage: uploadRelativePathValidator(req, "validation.image_required").refine(
-      (val) => !/^(https?:|data:|blob:|s3:)/i.test(val) && !val.includes("://"),
-      { message: req.t("validation.image_required") }
-    ),
-    // GeoJSON order: [longitude, latitude]
-    coordinates: z
-      .array(z.number(), {
-        required_error: req.t("validation.coordinates_required"),
-        invalid_type_error: req.t("validation.coordinates_array_invalid"),
-      })
-      .length(2, req.t("validation.coordinates_length")),
-    // Required after warning (enforced in controller when status is WARNING)
-    reason: z
-      .string()
-      .trim()
-      .max(2000, req.t("selfie_reminder.reason_max_length"))
-      .optional()
-      .nullable(),
-  });
+  z
+    .object({
+      selfieReminderId: objectIdValidator(req, "selfieReminderId"),
+      // Optional here; controller requires selfie before warning, or selfie OR reason after warning.
+      // Must be relative fileKey from /upload/get-upload-signed-url (e.g. images/….jpg), not a full URL
+      selfieImage: uploadRelativePathValidator(req, "validation.image_required")
+        .refine(
+          (val) => !/^(https?:|data:|blob:|s3:)/i.test(val) && !val.includes("://"),
+          { message: req.t("validation.image_required") }
+        )
+        .optional()
+        .nullable(),
+      // GeoJSON order: [longitude, latitude] — required when selfieImage is sent
+      coordinates: z
+        .array(z.number(), {
+          invalid_type_error: req.t("validation.coordinates_array_invalid"),
+        })
+        .length(2, req.t("validation.coordinates_length"))
+        .optional()
+        .nullable(),
+      // After warning: reason OR selfieImage (enforced in controller)
+      reason: z
+        .string()
+        .trim()
+        .max(2000, req.t("selfie_reminder.reason_max_length"))
+        .optional()
+        .nullable(),
+    })
+    .superRefine((data, ctx) => {
+      const hasSelfie = Boolean(String(data.selfieImage || "").trim());
+      if (hasSelfie && (!data.coordinates || data.coordinates.length !== 2)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["coordinates"],
+          message: req.t("validation.coordinates_required"),
+        });
+      }
+    });
 
 export const reviewSelfieReminderValidator = (req: Request) =>
   z

@@ -1,14 +1,45 @@
 import { Types } from "mongoose";
+import { Server } from "socket.io";
 import { AdminSetting } from "../../models/adminSettingModel";
 import { Inbox } from "../../models/inboxModel";
 import { ChatDoc } from "../../models/chatModel";
 import { User } from "../../models/userModel";
 import {
     ChatStopReason,
+    ConversationType,
     DEFAULT_CHAT_MESSAGE_EDIT_WINDOW_MINUTES,
     UserType,
 } from "../enum";
 export const chatUserRoom = (userId: string | Types.ObjectId) => `user:${String(userId)}`;
+
+const isGroupInboxCommonId = (commonId?: string | null) =>
+    Boolean(commonId && String(commonId).startsWith("group_"));
+
+/** Join all active sockets for a user into a conversation/group room. */
+export const joinUserSocketsToRoom = async (
+    io: Server,
+    userId: string | Types.ObjectId,
+    room: string
+) => {
+    try {
+        await io.in(chatUserRoom(userId)).socketsJoin(room);
+    } catch (error) {
+        console.error("joinUserSocketsToRoom failed:", error);
+    }
+};
+
+/** Leave a conversation/group room for all of a user's active sockets. */
+export const leaveUserSocketsFromRoom = async (
+    io: Server,
+    userId: string | Types.ObjectId,
+    room: string
+) => {
+    try {
+        await io.in(chatUserRoom(userId)).socketsLeave(room);
+    } catch (error) {
+        console.error("leaveUserSocketsFromRoom failed:", error);
+    }
+};
 
 /** Stable conversation id regardless of who starts. */
 export const buildChatCommonId = (
@@ -145,6 +176,7 @@ export const stopGuardSiteScopedConversations = async (params: {
  * Stop chats when a Site Supervisor is removed from one or more Site Management sites.
  * - Direct SM ↔ SS threads for removed sites
  * - Site-scoped threads (e.g. Guard ↔ SS) with matching contextSiteId
+ * - SS ↔ SS threads only when they no longer share any assigned site
  */
 export const stopSiteSupervisorUnassignedConversations = async (params: {
     siteSupervisorUserId: string;
@@ -179,8 +211,69 @@ export const stopSiteSupervisorUnassignedConversations = async (params: {
     }).lean();
 
     if (!rows.length) return [];
-    const commonIds = [...new Set(rows.map((r) => r.commonId))];
-    return stopInboxCommonIds(commonIds, ChatStopReason.SITE_SUPERVISOR_UNASSIGNED, rows);
+
+    const candidatePeerIds = [
+        ...new Set(
+            rows
+                .map((r) => {
+                    const from = String(r.from);
+                    const to = String(r.to);
+                    if (from === ssId) return to;
+                    if (to === ssId) return from;
+                    return null;
+                })
+                .filter((id): id is string => Boolean(id) && Types.ObjectId.isValid(id as string))
+        ),
+    ];
+    const peerUsers = candidatePeerIds.length
+        ? await User.find({
+              _id: { $in: candidatePeerIds.map((id) => new Types.ObjectId(id)) },
+              userType: UserType.SITE_SUPERVISOR,
+          })
+              .select("_id companyId")
+              .lean()
+        : [];
+    const peerSsById = new Map(peerUsers.map((u) => [String(u._id), u]));
+
+    const { getSharedSiteIdsBetweenSupervisors } = await import("./chatContactHelper");
+    const commonIdsToStop = new Set<string>();
+
+    for (const row of rows) {
+        const from = String(row.from);
+        const to = String(row.to);
+        const peerId = from === ssId ? to : to === ssId ? from : null;
+        if (!peerId) continue;
+
+        const peerSs = peerSsById.get(peerId);
+        if (!peerSs) {
+            // Not SS↔SS (SM/Guard scoped) — keep existing stop behavior
+            commonIdsToStop.add(row.commonId);
+            continue;
+        }
+
+        const companyId =
+            row.companyId != null
+                ? String(row.companyId)
+                : peerSs.companyId
+                  ? String(peerSs.companyId)
+                  : null;
+        const shared = await getSharedSiteIdsBetweenSupervisors(ssId, peerId, companyId);
+        if (!shared.length) {
+            commonIdsToStop.add(row.commonId);
+            continue;
+        }
+
+        // Still share other sites — retarget context instead of stopping
+        const nextSiteOid = new Types.ObjectId(shared[0]);
+        await Inbox.updateMany(
+            { commonId: row.commonId },
+            { $set: { contextSiteId: nextSiteOid } }
+        );
+    }
+
+    if (!commonIdsToStop.size) return [];
+    const stopRows = rows.filter((r) => commonIdsToStop.has(r.commonId));
+    return stopInboxCommonIds([...commonIdsToStop], ChatStopReason.SITE_SUPERVISOR_UNASSIGNED, stopRows);
 };
 
 /** Stop every open conversation involving a user (deactivate / delete). */
@@ -201,8 +294,32 @@ export const stopAllConversationsForUser = async (params: {
     }).lean();
 
     if (!rows.length) return [];
-    const commonIds = [...new Set(rows.map((r) => r.commonId))];
-    return stopInboxCommonIds(commonIds, params.stopReason, rows);
+
+    // Groups: only remove this user's membership — do not stop the group for everyone.
+    const groupRows = rows.filter(
+        (r) =>
+            r.conversationType === ConversationType.GROUP ||
+            isGroupInboxCommonId(r.commonId)
+    );
+    if (groupRows.length) {
+        const now = new Date();
+        await Inbox.updateMany(
+            {
+                _id: { $in: groupRows.map((r) => r._id) },
+                from: new Types.ObjectId(userId),
+            },
+            { $set: { deletedAt: now, unreadCount: 0 } }
+        );
+    }
+
+    const directRows = rows.filter(
+        (r) =>
+            r.conversationType !== ConversationType.GROUP &&
+            !isGroupInboxCommonId(r.commonId)
+    );
+    if (!directRows.length) return [];
+    const commonIds = [...new Set(directRows.map((r) => r.commonId))];
+    return stopInboxCommonIds(commonIds, params.stopReason, directRows);
 };
 
 const RESUMABLE_STOP_REASONS = new Set<string>([
@@ -270,7 +387,7 @@ export const resumeConversationsAfterUserReactivated = async (params: {
 
 /**
  * Resume chats when Site Supervisor is reassigned to Site Management site(s).
- * Only clears SITE_SUPERVISOR_UNASSIGNED stops for those sites.
+ * Only clears SITE_SUPERVISOR_UNASSIGNED stops for those sites / restored SS↔SS overlap.
  */
 export const resumeSiteSupervisorReassignedConversations = async (params: {
     siteSupervisorUserId: string;
@@ -285,26 +402,86 @@ export const resumeSiteSupervisorReassignedConversations = async (params: {
     const ssOid = new Types.ObjectId(ssId);
     const siteOids = addedSiteIds.map((id) => new Types.ObjectId(id));
 
+    // Load all stopped threads for this SS; filter SM/Guard by site and SS↔SS by shared overlap
     const rows = await Inbox.find({
         isStopped: true,
         stopReason: ChatStopReason.SITE_SUPERVISOR_UNASSIGNED,
-        $or: [
-            {
-                $or: siteOids.flatMap((siteOid) => [
-                    { from: ssOid, to: siteOid },
-                    { from: siteOid, to: ssOid },
-                ]),
-            },
-            {
-                contextSiteId: { $in: siteOids },
-                $or: [{ from: ssOid }, { to: ssOid }],
-            },
-        ],
+        $or: [{ from: ssOid }, { to: ssOid }],
     }).lean();
 
     if (!rows.length) return [];
-    const commonIds = [...new Set(rows.map((r) => r.commonId))];
-    return resumeInboxCommonIds(commonIds, rows);
+
+    const candidatePeerIds = [
+        ...new Set(
+            rows
+                .map((r) => {
+                    const from = String(r.from);
+                    const to = String(r.to);
+                    if (from === ssId) return to;
+                    if (to === ssId) return from;
+                    return null;
+                })
+                .filter((id): id is string => Boolean(id) && Types.ObjectId.isValid(id as string))
+        ),
+    ];
+    const peerUsers = candidatePeerIds.length
+        ? await User.find({
+              _id: { $in: candidatePeerIds.map((id) => new Types.ObjectId(id)) },
+          })
+              .select("_id userType companyId")
+              .lean()
+        : [];
+    const peerById = new Map(peerUsers.map((u) => [String(u._id), u]));
+
+    const { getSharedSiteIdsBetweenSupervisors } = await import("./chatContactHelper");
+    const commonIdsToResume = new Set<string>();
+    const resumeRows: typeof rows = [];
+
+    for (const row of rows) {
+        const from = String(row.from);
+        const to = String(row.to);
+        const peerId = from === ssId ? to : to === ssId ? from : null;
+        if (!peerId) continue;
+        const peer = peerById.get(peerId);
+        if (!peer) continue;
+
+        if (peer.userType === UserType.SITE_SUPERVISOR) {
+            const companyId =
+                row.companyId != null
+                    ? String(row.companyId)
+                    : peer.companyId
+                      ? String(peer.companyId)
+                      : null;
+            const shared = await getSharedSiteIdsBetweenSupervisors(ssId, peerId, companyId);
+            if (!shared.length) continue;
+            await Inbox.updateMany(
+                { commonId: row.commonId },
+                { $set: { contextSiteId: new Types.ObjectId(shared[0]) } }
+            );
+            if (!commonIdsToResume.has(row.commonId)) {
+                commonIdsToResume.add(row.commonId);
+                resumeRows.push(row);
+            }
+            continue;
+        }
+
+        // SM / Guard-scoped: match original site-based resume criteria
+        const isDirectSmSs =
+            siteOids.some((siteOid) => String(siteOid) === peerId) ||
+            siteOids.some((siteOid) => String(siteOid) === from || String(siteOid) === to);
+        const contextMatch =
+            row.contextSiteId != null &&
+            addedSiteIds.includes(String(row.contextSiteId));
+        if (isDirectSmSs || contextMatch) {
+            if (!commonIdsToResume.has(row.commonId)) {
+                commonIdsToResume.add(row.commonId);
+                resumeRows.push(row);
+            }
+        }
+    }
+
+    if (!commonIdsToResume.size) return [];
+    return resumeInboxCommonIds([...commonIdsToResume], resumeRows);
 };
 
 /**
@@ -318,6 +495,7 @@ export const reconcileInboxStopIfNeeded = async (params: {
         commonId: string;
         from: Types.ObjectId | string;
         to: Types.ObjectId | string;
+        conversationType?: string | null;
         isStopped?: boolean;
         stopReason?: string | null;
         contextSiteId?: Types.ObjectId | string | null;
@@ -329,6 +507,25 @@ export const reconcileInboxStopIfNeeded = async (params: {
     justStopped: boolean;
     justResumed: boolean;
 }> => {
+    // Group threads are not peer-stoppable; clear any legacy stop flags.
+    if (
+        params.inbox.conversationType === ConversationType.GROUP ||
+        isGroupInboxCommonId(params.inbox.commonId)
+    ) {
+        if (params.inbox.isStopped) {
+            await Inbox.updateMany(
+                { commonId: params.inbox.commonId },
+                { $set: { isStopped: false, stoppedAt: null, stopReason: null } }
+            );
+        }
+        return {
+            isStopped: false,
+            stopReason: null,
+            justStopped: false,
+            justResumed: Boolean(params.inbox.isStopped),
+        };
+    }
+
     const currentStopped = Boolean(params.inbox.isStopped);
     const currentReason = params.inbox.stopReason ? String(params.inbox.stopReason) : null;
 
@@ -376,6 +573,33 @@ export const reconcileInboxStopIfNeeded = async (params: {
             const stillAssigned = assigned.some((id) => String(id) === smId);
             if (!stillAssigned) {
                 neededStopReason = ChatStopReason.SITE_SUPERVISOR_UNASSIGNED;
+            }
+        } else if (
+            aType === UserType.SITE_SUPERVISOR &&
+            bType === UserType.SITE_SUPERVISOR
+        ) {
+            const companyId =
+                params.inbox.companyId != null
+                    ? String(params.inbox.companyId)
+                    : peer.companyId
+                      ? String(peer.companyId)
+                      : null;
+            const { resolveSsSsContextSiteId } = await import("./chatContactHelper");
+            const contextSiteId = await resolveSsSsContextSiteId(
+                { _id: String(params.actorUserId), userType: aType },
+                { _id: peerId, userType: bType },
+                companyId
+            );
+            if (!contextSiteId) {
+                neededStopReason = ChatStopReason.SITE_SUPERVISOR_UNASSIGNED;
+            } else if (
+                params.inbox.contextSiteId &&
+                String(params.inbox.contextSiteId) !== contextSiteId
+            ) {
+                await Inbox.updateMany(
+                    { commonId: params.inbox.commonId },
+                    { $set: { contextSiteId: new Types.ObjectId(contextSiteId) } }
+                );
             }
         } else if (
             (aType === UserType.GUARD &&
@@ -487,6 +711,7 @@ export const ensureDualInboxRows = async (params: {
                 $set: {
                     to: new Types.ObjectId(side.to),
                     companyId: companyObjectId,
+                    conversationType: ConversationType.DIRECT,
                     ...(contextSiteId ? { contextSiteId } : {}),
                     deletedAt: null,
                 },

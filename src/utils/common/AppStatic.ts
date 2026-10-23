@@ -83,6 +83,7 @@ const modelConstants = {
   GuardGroupMemberModel: "GuardGroupMember",
   InboxModel: "Inbox",
   ChatModel: "Chat",
+  ChatGroupModel: "ChatGroup",
   DeliveryModel: "Delivery",
   DeliveryTypeModel: "DeliveryType",
 };

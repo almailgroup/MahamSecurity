@@ -150,7 +150,47 @@ const updateSchedulingValidator = (req: Request) =>
       await validateDateRange(req, data, ctx, dateOptions);
     });
 
+const timeHHmm = (req: Request) =>
+  z
+    .string({ required_error: req.t("validation.time_required") || "Time is required" })
+    .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, {
+      message: req.t("validation.time_format") || "Time must be in HH:mm format.",
+    });
+
+const changePeriodSchedulingValidator = (req: Request) =>
+  z
+    .object({
+      guardIds: z
+        .array(objectIdValidator(req, "guardId"))
+        .min(1, {
+          message: req.t("validation.guard_required") || "Select at least one employee",
+        }),
+      schedulingId: objectIdValidator(req, "schedulingId").optional(),
+      siteId: objectIdValidator(req, "siteId").optional(),
+      siteManagementId: objectIdValidator(req, "siteManagementId").optional(),
+      fromDate: z.string({ required_error: req.t("validation.from_date_required") }),
+      toDate: z.string({ required_error: req.t("validation.to_date_required") }),
+      startTime: timeHHmm(req),
+      endTime: timeHHmm(req),
+      instructions: z.array(objectIdValidator(req, "instructionId")).optional().default([]),
+    })
+    .superRefine(async (data, ctx) => {
+      await validateDateRange(req, data, ctx);
+      const toMinutes = (t: string) => {
+        const [h, m] = t.split(":").map(Number);
+        return h * 60 + m;
+      };
+      if (toMinutes(data.startTime) >= toMinutes(data.endTime)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("validation.start_must_be_less_than_end") || "Start time must be before end time",
+          path: ["endTime"],
+        });
+      }
+    });
+
 export default {
   schedulingValidator,
   updateSchedulingValidator,
+  changePeriodSchedulingValidator,
 };

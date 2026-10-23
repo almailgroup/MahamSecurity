@@ -38,8 +38,9 @@ const mediaItemSchema = z.object({
     caption: z.string().optional(),
 });
 
+/** User-sendable types only (SYSTEM is server-generated). */
 const messageTypeValues = Object.values(MessageType).filter(
-    (v): v is number => typeof v === "number"
+    (v): v is number => typeof v === "number" && v !== MessageType.SYSTEM
 );
 
 const messageDataSchema = z
@@ -115,19 +116,81 @@ export const chatGetMessagesSchema = z.object({
     ),
 });
 
-export const chatSendSchema = z.object({
-    to: objectIdString,
-    commonId: z.string().optional(),
-    messageData: messageDataSchema,
-    replyMsgId: objectIdString.nullable().optional(),
+export const chatSendSchema = z
+    .object({
+        to: objectIdString.optional(),
+        commonId: z.string().optional(),
+        messageData: messageDataSchema,
+        replyMsgId: objectIdString.nullable().optional(),
+    })
+    .superRefine((data, ctx) => {
+        if (!data.to && !data.commonId) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: "chat.invalid_payload",
+                path: ["to"],
+            });
+        }
+    });
+
+export const chatReplySchema = z
+    .object({
+        to: objectIdString.optional(),
+        commonId: z.string().optional(),
+        messageData: messageDataSchema,
+        replyMsgId: objectIdString,
+    })
+    .superRefine((data, ctx) => {
+        if (!data.to && !data.commonId) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: "chat.invalid_payload",
+                path: ["to"],
+            });
+        }
+    });
+
+export const chatCreateGroupSchema = z.object({
+    name: z
+        .string()
+        .trim()
+        .min(1, { message: "chat.group_name_required" })
+        .min(3, { message: "chat.group_name_min" })
+        .max(100, { message: "chat.group_name_max" }),
+    description: z.string().trim().max(500).optional().nullable(),
+    image: z.string().trim().max(500).optional().nullable(),
+    memberIds: z
+        .array(objectIdString)
+        .min(1, { message: "chat.group_min_members" }),
 });
 
-export const chatReplySchema = z.object({
-    to: objectIdString,
-    commonId: z.string().optional(),
-    messageData: messageDataSchema,
-    replyMsgId: objectIdString,
+export const chatUpdateGroupSchema = z.object({
+    commonId: z.string().min(1, { message: "chat.common_id_required" }),
+    name: z
+        .string()
+        .trim()
+        .min(1, { message: "chat.group_name_required" })
+        .min(3, { message: "chat.group_name_min" })
+        .max(100, { message: "chat.group_name_max" }),
+    description: z.string().trim().max(500).optional().nullable(),
+    image: z.string().trim().max(500).optional().nullable(),
 });
+
+export const chatGroupEligibleContactsSchema = paginationSchema;
+
+export const chatAddGroupMembersSchema = z.object({
+    commonId: z.string().min(1, { message: "chat.common_id_required" }),
+    memberIds: z
+        .array(objectIdString)
+        .min(1, { message: "chat.group_min_members" }),
+});
+
+export const chatRemoveGroupMemberSchema = z.object({
+    commonId: z.string().min(1, { message: "chat.common_id_required" }),
+    memberId: objectIdString,
+});
+
+export const chatGroupCommonIdSchema = chatCommonIdSchema;
 
 export const chatEditSchema = z.object({
     messageId: objectIdString,
@@ -170,5 +233,11 @@ export default {
     chatReplySchema,
     chatEditSchema,
     chatDeleteMessageSchema,
+    chatCreateGroupSchema,
+    chatUpdateGroupSchema,
+    chatGroupEligibleContactsSchema,
+    chatAddGroupMembersSchema,
+    chatRemoveGroupMemberSchema,
+    chatGroupCommonIdSchema,
     parseChatPayload,
 };
