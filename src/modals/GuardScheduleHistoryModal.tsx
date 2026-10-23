@@ -30,7 +30,7 @@ export function GuardScheduleHistoryModal({
     const { data, isLoading } = useQuery(
         useMemo(() => ["guard-schedule-history", guardId], [guardId]),
         async () => {
-            const response = await schedulingListApi({ guardId, limit: 0 });
+            const response = await schedulingListApi({ assigneeId: guardId, limit: 0 });
             if (response?.status === 2) return null;
             return response;
         },

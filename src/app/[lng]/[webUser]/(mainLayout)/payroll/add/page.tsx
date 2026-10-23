@@ -13,7 +13,7 @@ export default function PayrollAddpage({ }: Props) {
 
   return (
     <ContentLayout title={t("payroll.add_payroll")}>
-      {/* <AddPayRoll t={t} /> */}
+      {/* Payroll is set from Employee / Site Supervisor create-edit flow */}
       <></>
     </ContentLayout>
   );

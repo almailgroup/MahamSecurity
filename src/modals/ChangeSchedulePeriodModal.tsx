@@ -10,6 +10,7 @@ import { Loader } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { handleApiError } from "@/lib/validation";
 import { getGuardList } from "@/actions/authAction";
+import { siteSupervisorList } from "@/actions/siteSupervisorAction";
 import { sitesList } from "@/actions/siteAction";
 import { changeSchedulePeriod, type ChangeSchedulePeriodPayload } from "@/actions/schedulingAction";
 import { MultiSelect } from "@/components/ui/multi-select";
@@ -27,13 +28,15 @@ import { getCurrentDateInCompanyTimezone } from "@/lib/schedulingDateHelper";
 import { useParams } from "next/navigation";
 import moment from "moment-timezone";
 import { z } from "zod";
+import { UserType } from "@/actions/clientCommon";
 
 export type ChangePeriodScheduleContext = {
    schedulingId?: string;
-   guardId: string;
+   assigneeId?: string;
    guardName?: string;
    siteId?: string;
    siteName?: string;
+   assigneeUserType?: number;
    /** Existing schedule from date (YYYY-MM-DD) */
    fromDate: string;
    /** Existing schedule to date (YYYY-MM-DD) */
@@ -46,9 +49,20 @@ interface Props {
    t: (key: string, options?: Record<string, string | number>) => string;
    /** When opened from a list row, lock guard and constrain dates to that schedule span */
    scheduleContext?: ChangePeriodScheduleContext | null;
+   /** Prefill Assignee Type from Scheduling List Employees / Site Supervisors tab */
+   defaultAssigneeUserType?: number;
 }
 
-const ChangeSchedulePeriodModal: FC<Props> = ({ open, close, t, scheduleContext = null }) => {
+const resolveDefaultAssigneeUserType = (value?: number) =>
+   value === UserType.SITE_SUPERVISOR ? UserType.SITE_SUPERVISOR : UserType.GUARD;
+
+const ChangeSchedulePeriodModal: FC<Props> = ({
+   open,
+   close,
+   t,
+   scheduleContext = null,
+   defaultAssigneeUserType,
+}) => {
    const queryClient = useQueryClient();
    const [btnLoading, setBtnLoading] = useState(false);
    const useStore = useAuthStore();
@@ -99,7 +113,7 @@ const ChangeSchedulePeriodModal: FC<Props> = ({ open, close, t, scheduleContext 
          z
             .object({
                siteId: z.string().min(1, t("shifting.select_site") || "Select site"),
-               guardIds: z.array(z.string()).min(1, t("scheduling.select_guard") || "Select employee"),
+               assigneeIds: z.array(z.string()).min(1, t("scheduling.select_guard") || "Select employee"),
                fromDate: z.string().min(1, t("validation.from_date_required") || "From date is required"),
                toDate: z.string().min(1, t("validation.to_date_required") || "To date is required"),
                startTime: z
@@ -199,39 +213,6 @@ const ChangeSchedulePeriodModal: FC<Props> = ({ open, close, t, scheduleContext 
       { enabled: open, refetchOnWindowFocus: false }
    );
 
-   const { data: guardOptions = [] } = useQuery(
-      ["change-period-guard-list"],
-      async () => {
-         const isPermission = true;
-         const response = await getGuardList({
-            page: 1,
-            limit: 500,
-            isPermission,
-            isActive: "1",
-         });
-         if (response?.status === 2) {
-            handleApiError(response);
-            return [];
-         }
-         const rows = Array.isArray(response?.data) ? response.data : [];
-         return rows.map((g: any) => ({
-            _id: g._id,
-            title: g.name || g.email || g._id,
-         }));
-      },
-      { enabled: open && !scheduleContext, refetchOnWindowFocus: false }
-   );
-
-   const lockedGuardOptions = useMemo(() => {
-      if (!scheduleContext?.guardId) return [];
-      return [
-         {
-            _id: scheduleContext.guardId,
-            title: scheduleContext.guardName || scheduleContext.guardId,
-         },
-      ];
-   }, [scheduleContext]);
-
    const { mutateAsync: submitChangePeriod } = useMutation(
       async (payload: ChangeSchedulePeriodPayload) => changeSchedulePeriod(payload),
       {
@@ -256,7 +237,11 @@ const ChangeSchedulePeriodModal: FC<Props> = ({ open, close, t, scheduleContext 
       enableReinitialize: true,
       initialValues: {
          siteId: scheduleContext?.siteId || "",
-         guardIds: scheduleContext?.guardId ? [scheduleContext.guardId] : ([] as string[]),
+         assigneeUserType: Number(
+            scheduleContext?.assigneeUserType ??
+               resolveDefaultAssigneeUserType(defaultAssigneeUserType)
+         ),
+         assigneeIds: scheduleContext?.assigneeId ? [scheduleContext.assigneeId] : ([] as string[]),
          fromDate: "",
          toDate: "",
          startTime: "",
@@ -275,9 +260,10 @@ const ChangeSchedulePeriodModal: FC<Props> = ({ open, close, t, scheduleContext 
       onSubmit: async (values) => {
          setBtnLoading(true);
          await submitChangePeriod({
-            guardIds: values.guardIds,
+            assigneeIds: values.assigneeIds,
             schedulingId: scheduleContext?.schedulingId || undefined,
             siteId: values.siteId || undefined,
+            assigneeUserType: Number(values.assigneeUserType) || UserType.GUARD,
             fromDate: values.fromDate,
             toDate: values.toDate,
             startTime: values.startTime,
@@ -287,6 +273,71 @@ const ChangeSchedulePeriodModal: FC<Props> = ({ open, close, t, scheduleContext 
    });
 
    const { handleSubmit, values, setFieldValue, getFieldProps, resetForm } = formik;
+
+   const isSiteSupervisorAssignee =
+      Number(values.assigneeUserType) === UserType.SITE_SUPERVISOR;
+
+   const { data: guardOptions = [] } = useQuery(
+      ["change-period-guard-list"],
+      async () => {
+         const isPermission = true;
+         const response = await getGuardList({
+            page: 1,
+            limit: 500,
+            isPermission,
+            isActive: "1",
+         });
+         if (response?.status === 2) {
+            handleApiError(response);
+            return [];
+         }
+         const rows = Array.isArray(response?.data) ? response.data : [];
+         return rows.map((g: any) => ({
+            _id: g._id,
+            title: g.name || g.email || g._id,
+         }));
+      },
+      {
+         enabled: open && !scheduleContext && !isSiteSupervisorAssignee,
+         refetchOnWindowFocus: false,
+      }
+   );
+
+   const { data: siteSupervisorOptions = [] } = useQuery(
+      ["change-period-site-supervisor-list"],
+      async () => {
+         const response = await siteSupervisorList({ page: 1, limit: 500, isActive: "1" });
+         if (response?.status === 2) {
+            handleApiError(response);
+            return [];
+         }
+         const rows = Array.isArray(response?.data) ? response.data : [];
+         return rows.map((s: any) => ({
+            _id: s._id,
+            title: s.name || s.email || s._id,
+         }));
+      },
+      {
+         enabled: open && !scheduleContext && isSiteSupervisorAssignee,
+         refetchOnWindowFocus: false,
+      }
+   );
+
+   const lockedGuardOptions = useMemo(() => {
+      if (!scheduleContext?.assigneeId) return [];
+      return [
+         {
+            _id: scheduleContext.assigneeId,
+            title: scheduleContext.guardName || scheduleContext.assigneeId,
+         },
+      ];
+   }, [scheduleContext]);
+
+   const assigneeOptions = scheduleContext
+      ? lockedGuardOptions
+      : isSiteSupervisorAssignee
+        ? siteSupervisorOptions
+        : guardOptions;
 
    useEffect(() => {
       if (!open) {
@@ -352,23 +403,59 @@ const ChangeSchedulePeriodModal: FC<Props> = ({ open, close, t, scheduleContext 
                            <ErrorMessage name="siteId" component="p" className="text-red-600 text-sm mt-1" />
                         </div>
 
+                        {!scheduleContext && (
+                           <div>
+                              <label className="block text-sm font-medium mb-1">
+                                 {t("scheduling.assignee_type")}
+                                 <span className="text-red-600">*</span>
+                              </label>
+                              <Select
+                                 value={String(values.assigneeUserType || UserType.GUARD)}
+                                 onValueChange={(value) => {
+                                    setFieldValue("assigneeUserType", Number(value) || UserType.GUARD);
+                                    setFieldValue("assigneeIds", []);
+                                 }}
+                              >
+                                 <SelectTrigger className="input-class h-10 text-sm">
+                                    <SelectValue placeholder={t("scheduling.select_assignee_type")} />
+                                 </SelectTrigger>
+                                 <SelectContent>
+                                    <SelectGroup>
+                                       <SelectItem value={String(UserType.GUARD)}>
+                                          {t("scheduling.assignee_guard")}
+                                       </SelectItem>
+                                       <SelectItem value={String(UserType.SITE_SUPERVISOR)}>
+                                          {t("scheduling.assignee_site_supervisor")}
+                                       </SelectItem>
+                                    </SelectGroup>
+                                 </SelectContent>
+                              </Select>
+                           </div>
+                        )}
+
                         <div>
                            <label className="block text-sm font-medium mb-1">
-                              {t("scheduling.guard")}
+                              {isSiteSupervisorAssignee
+                                 ? t("scheduling.site_supervisor")
+                                 : t("scheduling.guard")}
                               <span className="text-red-600">*</span>
                            </label>
                            <MultiSelect
-                              options={scheduleContext ? lockedGuardOptions : guardOptions}
-                              value={getFieldProps("guardIds").value || []}
+                              options={assigneeOptions}
+                              value={getFieldProps("assigneeIds").value || []}
                               onChange={(value) => {
                                  if (scheduleContext) return;
-                                 setFieldValue("guardIds", value);
+                                 setFieldValue("assigneeIds", value);
                               }}
-                              placeholder={t("scheduling.select_guard")}
+                              placeholder={
+                                 isSiteSupervisorAssignee
+                                    ? t("scheduling.select_site_supervisor")
+                                    : t("scheduling.select_guard")
+                              }
                               className="input-class"
                               disabled={!!scheduleContext}
                            />
-                           <ErrorMessage name="guardIds" component="p" className="text-red-600 text-sm mt-1" />
+                           <ErrorMessage name="assigneeIds" component="p" className="text-red-600 text-sm mt-1" />
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

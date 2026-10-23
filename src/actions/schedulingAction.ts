@@ -41,7 +41,9 @@ export interface SchedulingPayload {
     _id: string;
     companyId: string;
     shiftId: string;
-    guardId: string;
+    assigneeId: string;
+    /** UserType.GUARD (5) or UserType.SITE_SUPERVISOR (8); defaults to guard when missing */
+    assigneeUserType?: number;
     siteId: string;
     assignedBy: string;
     fromDate: string | Date;
@@ -62,8 +64,10 @@ interface SchedulingListPayload {
     fromDate?: Date | string;
     toDate?: Date | string;
     shiftId?: string;
-    guardId?: string;
+    assigneeId?: string;
     siteId?: string;
+    /** UserType.GUARD (5) or UserType.SITE_SUPERVISOR (8); omit for all */
+    assigneeUserType?: number | string;
 }
 
 export async function schedulingListApi(params: SchedulingListPayload) {
@@ -90,8 +94,9 @@ interface SiteSchedulingListPayload {
     fromDate?: Date | string;
     toDate?: Date | string;
     shiftId?: string;
-    guardId?: string;
+    assigneeId?: string;
     siteId?: string;
+    assigneeUserType?: number | string;
 }
 
 export async function siteSchedulingList(params: SiteSchedulingListPayload) {
@@ -145,7 +150,8 @@ export async function deleteScheduling(id: string) {
 export interface AddSchedulingPayload {
     siteId: string;
     shiftId: string;
-    guardId: string;
+    assigneeId: string;
+    assigneeUserType?: number;
     fromDate: string;
     toDate: string;
     instructions?: string[] | null;
@@ -171,7 +177,8 @@ export interface EditSchedulingPayload {
     schedulingId: string;
     siteId?: string;
     shiftId: string;
-    guardId: string;
+    assigneeId: string;
+    assigneeUserType?: number;
     fromDate: string;
     toDate: string;
     instructions?: string[];
@@ -194,9 +201,10 @@ export async function editScheduling(payload: EditSchedulingPayload) {
 }
 
 export interface ChangeSchedulePeriodPayload {
-    guardIds: string[];
+    assigneeIds: string[];
     schedulingId?: string;
     siteId?: string;
+    assigneeUserType?: number;
     fromDate: string;
     toDate: string;
     startTime: string;

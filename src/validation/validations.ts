@@ -1763,7 +1763,8 @@ export const instructionEditValidationSchema = (t: any) =>
 
 export const schedulingValidationSchema = (t: any, companyTimezone?: string) =>
    z.object({
-      guardId: z
+      assigneeUserType: z.coerce.number().optional(),
+      assigneeId: z
          .string()
          .trim()
          .min(1, { message: t("scheduling.guard_required") }),
@@ -1811,7 +1812,8 @@ export const schedulingEditValidationSchema = (t: any) =>
          .string()
          .trim()
          .min(1, { message: t("scheduling.scheduling_id_required") }),
-      guardId: z.string().trim().optional(),
+      assigneeUserType: z.coerce.number().optional(),
+      assigneeId: z.string().trim().optional(),
       siteId: z.string().trim().optional(),
       shiftId: z
          .string()
@@ -2281,7 +2283,7 @@ export const releaseSalaryValidationSchema = (t: any) => {
 
 export const editLeaveValidationSchema = (t: any) =>
    z.object({
-      guardId: z.string().trim().min(1, { message: t("scheduling.guard_required") }),
+      assigneeId: z.string().trim().min(1, { message: t("scheduling.guard_required") }),
       companyLeaveTypeId: z
          .string()
          .trim()
@@ -2294,7 +2296,7 @@ export const editLeaveValidationSchema = (t: any) =>
 
 export const applyLeaveValidationSchema = (t: any) =>
    z.object({
-      guardId: z.string().trim().min(1, { message: t("scheduling.guard_required") }),
+      assigneeId: z.string().trim().min(1, { message: t("scheduling.guard_required") }),
       companyLeaveTypeId: z
          .string()
          .trim()
@@ -2521,11 +2523,11 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
             start.setHours(0, 0, 0, 0);
             end.setHours(0, 0, 0, 0);
 
-            if (data.type === 3) {
+            if (data.type === TaskType.ONE_TIME) {
                return true; // ONE_TIME tasks automatically sync endDate to startDate on backend
             }
 
-            if (data.type === 1 || data.type === 2) {
+            if (data.type === TaskType.DAILY || data.type === TaskType.WEEKLY) {
                return end.getTime() > start.getTime();
             }
             return end.getTime() >= start.getTime();
@@ -2537,7 +2539,7 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
       )
       .refine(
          (data) => {
-            if (data.userType === 8) {
+            if (data.userType === UserType.SITE_SUPERVISOR) {
                return !!data.siteSupervisorId && data.siteSupervisorId.trim().length > 0;
             }
             return true;
@@ -2549,7 +2551,7 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
       )
       .refine(
          (data) => {
-            if (data.userType === 5) {
+            if (data.userType === UserType.GUARD) {
                return !!data.guardId && data.guardId.trim().length > 0;
             }
             return true;
@@ -2561,7 +2563,11 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
       )
       .refine(
          (data) => {
-            if (data.userType === 5 && data.type !== 3) {
+            // Employee and Site Supervisor: schedule required except ONE_TIME
+            if (
+               (data.userType === UserType.GUARD || data.userType === UserType.SITE_SUPERVISOR) &&
+               data.type !== TaskType.ONE_TIME
+            ) {
                return !!data.scheduleId && data.scheduleId.trim().length > 0;
             }
             return true;
@@ -2573,7 +2579,7 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
       )
       .refine(
          (data) => {
-            if (data.type === 2) {
+            if (data.type === TaskType.WEEKLY) {
                return !!data.daysOfWeek && data.daysOfWeek.length > 0;
             }
             return true;
@@ -3466,7 +3472,7 @@ export const createPenaltyValidationSchema = (
       .object({
       guardId: z
          .string()
-         .min(1, { message: t("penalty.guard_required") || "Guard is required" }),
+         .min(1, { message: t("penalty.guard_required") || "Employee is required" }),
          penaltyOptionId: z
          .string()
             .min(1, { message: t("penalty.penalty_option_required") || "Penalty option is required" }),

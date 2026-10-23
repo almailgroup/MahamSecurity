@@ -152,7 +152,7 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string; lng: string }
                         refetch();
                     }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to delete guard", "error");
+                    Swal.fire("Error", error.message || "Failed to delete employee", "error");
                     return false;
                 }
             },

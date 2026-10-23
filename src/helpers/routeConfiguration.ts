@@ -293,12 +293,22 @@ export const routeArray = [
    {
       routeName: "/leave",
       permissionName: [{ company: ["leave_list"] }],
-      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT],
+      userType: [
+         UserType.COMPANY,
+         UserType.COMPANY_ROLE,
+         UserType.SITE_MANAGEMENT,
+         UserType.SITE_SUPERVISOR,
+      ],
    },
    {
       routeName: "/leave/details",
       permissionName: [{ company: ["leave_list", "leave_view"] }],
-      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT],
+      userType: [
+         UserType.COMPANY,
+         UserType.COMPANY_ROLE,
+         UserType.SITE_MANAGEMENT,
+         UserType.SITE_SUPERVISOR,
+      ],
    },
    {
       routeName: "/payroll/list",
@@ -372,7 +382,12 @@ export const routeArray = [
    {
       routeName: "/attendance",
       permissionName: [{ company: ["attendance_list"] }],
-      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT],
+      userType: [
+         UserType.COMPANY,
+         UserType.COMPANY_ROLE,
+         UserType.SITE_MANAGEMENT,
+         UserType.SITE_SUPERVISOR,
+      ],
    },
    {
       routeName: "/attendance-approval",

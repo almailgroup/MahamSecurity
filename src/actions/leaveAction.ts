@@ -91,6 +91,8 @@ export interface leaveListPayload {
     isPermission?: boolean;
     isAll?: boolean;
     siteId?: string;
+    /** UserType.GUARD or UserType.SITE_SUPERVISOR — filters leave subject track */
+    assigneeUserType?: string | number;
 }
 
 export async function leaveList(params: leaveListPayload) {
@@ -138,6 +140,7 @@ export interface siteLeaveListPayload {
     startDate?: Date | string;
     endDate?: Date | string;
     leaveType?: string;
+    assigneeUserType?: string | number;
 }
 
 export async function siteLeaveList(params: siteLeaveListPayload) {
@@ -209,7 +212,8 @@ export interface Attachment {
 
 export interface ApplyLeavePayload {
     _id?: string;
-    guardId?: string;
+    /** Subject User id (Employee or Site Supervisor). Omit for self-apply. */
+    assigneeId?: string;
     companyLeaveTypeId: string;
     reason: string;
     leaveDate: LeaveDate[];

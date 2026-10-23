@@ -626,7 +626,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                                                             />
                                                          </TH>
                                                       )}
-                                                   <TH className="w-[16%] px-4">{t("guard_module.guard_name") || "Guard Name"}</TH>
+                                                   <TH className="w-[16%] px-4">{t("guard_module.guard_name") || "Employee Name"}</TH>
                                                    <TH className="w-[18%] px-4">{t("guard_module.guard_email") || "Email"}</TH>
                                                    <TH className="w-[12%] px-4">{t("payroll.bonus")}</TH>
                                                    <TH className="w-[22%] px-4">{t("bank_details.bonus_note")}</TH>

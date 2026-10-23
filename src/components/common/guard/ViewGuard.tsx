@@ -237,7 +237,7 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                          <>
                                                              <Image
                                                                  src={`${BASE_URL}/${guardData.profileImage}`}
-                                                                 alt="Guard Profile"
+                                                                 alt="Employee Profile"
                                                                  width={112}
                                                                  height={112}
                                                                  className="w-full h-full object-cover object-center transform group-hover:scale-105 transition-transform duration-300"
@@ -624,7 +624,7 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                                             {isImage ? (
                                                                                 <Image
                                                                                     src={fileUrl}
-                                                                                    alt={`Guard document ${idx + 1}`}
+                                                                                    alt={`Employee document ${idx + 1}`}
                                                                                     width={200}
                                                                                     height={200}
                                                                                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"

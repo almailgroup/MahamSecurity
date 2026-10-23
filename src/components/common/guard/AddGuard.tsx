@@ -682,7 +682,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                         }
                     }
                 } else {
-                    toast.success(data.message || "Guard added successfully.");
+                    toast.success(data.message || "Employee added successfully.");
                     router.push(`list`);
                     queryClient.invalidateQueries(["GuardList"]);
                 }

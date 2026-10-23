@@ -26,11 +26,21 @@ interface Props {
     onClose: () => void;
     onSuccess: () => void;
     group?: GuardGroupItem | null;
+    /** UserType.GUARD (5) or SITE_SUPERVISOR (8) — used when creating a group */
+    assigneeUserType?: number;
     t?: GraceTranslate;
 }
 
-const ManageGroupModal = ({ isOpen, onClose, onSuccess, group, t }: Props) => {
+const ManageGroupModal = ({
+    isOpen,
+    onClose,
+    onSuccess,
+    group,
+    assigneeUserType,
+    t,
+}: Props) => {
     const text = (key: string, fallback: string) => graceText(t, key, fallback);
+    const isSsGroup = Number(assigneeUserType ?? group?.assigneeUserType) === 8;
     const validationSchema = useMemo(() => guardGroupValidationSchema(t), [t]);
     const submitLock = useRef(false);
     const { mutateAsync: saveGroup, isLoading } = useMutation(
@@ -38,6 +48,11 @@ const ManageGroupModal = ({ isOpen, onClose, onSuccess, group, t }: Props) => {
             const payload = {
                 name: values.name.trim(),
                 description: values.description?.trim() || "",
+                ...(group?._id
+                    ? {}
+                    : assigneeUserType !== undefined
+                      ? { assigneeUserType }
+                      : {}),
             };
             if (group?._id) {
                 return updateGuardGroup(group._id, payload);
@@ -68,8 +83,12 @@ const ManageGroupModal = ({ isOpen, onClose, onSuccess, group, t }: Props) => {
             }
             toast.success(
                 group?._id
-                    ? text("group_updated", "Guard group updated successfully.")
-                    : text("group_created", "Guard group created successfully.")
+                    ? isSsGroup
+                        ? text("ss_group_updated", "Site Supervisor group updated successfully.")
+                        : text("group_updated", "Employee group updated successfully.")
+                    : isSsGroup
+                      ? text("ss_group_created", "Site Supervisor group created successfully.")
+                      : text("group_created", "Employee group created successfully.")
             );
             onSuccess();
             formik.resetForm({ values: emptyValues });
@@ -101,8 +120,12 @@ const ManageGroupModal = ({ isOpen, onClose, onSuccess, group, t }: Props) => {
                 <DialogHeader>
                     <DialogTitle>
                         {group
-                            ? text("edit_group_title", "Edit Guard Group")
-                            : text("create_group_title", "Create New Guard Group")}
+                            ? isSsGroup
+                                ? text("edit_ss_group_title", "Edit Site Supervisor Group")
+                                : text("edit_group_title", "Edit Employee Group")
+                            : isSsGroup
+                              ? text("create_ss_group_title", "Create New Site Supervisor Group")
+                              : text("create_group_title", "Create New Employee Group")}
                     </DialogTitle>
                 </DialogHeader>
 

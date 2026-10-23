@@ -830,7 +830,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                         pendingDeletionsRef.current = [];
                     }
 
-                    toast.success(data.message || "Guard updated successfully.");
+                    toast.success(data.message || "Employee updated successfully.");
                     router.push(`list`);
                     queryClient.invalidateQueries(["GuardList"]);
                     queryClient.invalidateQueries(["get-guard-details", guardId]);
@@ -1414,7 +1414,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     <SelectTrigger className="input-class text-muted h-10 text-sm w-full">
                                                         <SelectValue placeholder={t("guard_module.select_guard_type")} />
                                                     </SelectTrigger>
-                                                    <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_guard_type") || "Search guard type..."}>
+                                                    <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_guard_type") || "Search employee type..."}>
                                                         {(() => {
                                                             const typeMap = new Map<string, { _id: string; title: string }>();
                                                             guardTypeOptions.forEach((pkg) => {

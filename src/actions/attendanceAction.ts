@@ -59,7 +59,10 @@ interface AttendanceListPayload {
     isCancel?: string;
     fromDate?: Date | string;
     toDate?: Date | string;
-    guardId?: string;
+    /** Employee User id filter (DailyAttendance.assigneeId). Legacy `guardId` still accepted by API. */
+    assigneeId?: string;
+    /** UserType.GUARD (5) or UserType.SITE_SUPERVISOR (8); omit for both */
+    assigneeUserType?: number | string;
     siteId?: string;
     status?: string;
     checkInTiming?: string;

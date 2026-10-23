@@ -88,7 +88,7 @@ export function canCancelLeave(
 
     if (!isLeaveWithinCancellationWindow(row.leaveDate, timezone)) return false;
 
-    if (userType === UserType.GUARD) {
+    if (userType === UserType.GUARD || userType === UserType.SITE_SUPERVISOR) {
         return true;
     }
 
@@ -212,6 +212,7 @@ export function getAppliedByTypeLabel(
         [UserType.COMPANY_ROLE]: t("leave.applied_by_types.COMPANY_ROLE"),
         [UserType.GUARD]: t("leave.applied_by_types.guard"),
         [UserType.SITE_MANAGEMENT]: t("leave.applied_by_types.site"),
+        [UserType.SITE_SUPERVISOR]: t("scheduling.assignee_site_supervisor"),
     };
     return labels[appliedByType] ?? "-";
 }

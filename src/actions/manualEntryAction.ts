@@ -147,6 +147,8 @@ export async function manualEntryList(params: {
     hasPenalty?: boolean | string;
     siteManagementId?: string;
     siteSupervisorId?: string;
+    /** UserType.GUARD or UserType.SITE_SUPERVISOR — filters assignee track */
+    assigneeUserType?: string | number;
 }) {
     try {
         const response = await createAxiosPrivate().get(ADMIN_API_URL.manualEntryList, { params });

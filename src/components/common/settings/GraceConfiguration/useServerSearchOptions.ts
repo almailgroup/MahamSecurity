@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { getGuardList } from "@/actions/authAction";
 import { getGuardGroups } from "@/actions/graceConfigAction";
 import { sitesList } from "@/actions/siteAction";
+import { siteSupervisorList } from "@/actions/siteSupervisorAction";
 
-export type ServerSearchKind = "site" | "group" | "guard";
+export type ServerSearchKind = "site" | "group" | "guard" | "siteSupervisor";
 
 export type ServerSearchOption = {
   _id: string;
@@ -44,7 +45,14 @@ export function useServerSearchOptions(kind: ServerSearchKind | null) {
           ? await sitesList(params)
           : kind === "group"
             ? await getGuardGroups(params)
-            : await getGuardList(params);
+            : kind === "siteSupervisor"
+              ? await siteSupervisorList({
+                  page,
+                  limit: PAGE_SIZE,
+                  search,
+                  isActive: "1",
+                })
+              : await getGuardList(params);
 
       if (cancelled) return;
       if (response?.status === 2) {
@@ -58,7 +66,9 @@ export function useServerSearchOptions(kind: ServerSearchKind | null) {
         name:
           kind === "guard"
             ? `${item.name || ""}${item.guardNumber ? ` (#${item.guardNumber})` : ""}`
-            : String(item.name || ""),
+            : kind === "siteSupervisor"
+              ? `${item.name || ""}${item.supervisorNumber ? ` (#${item.supervisorNumber})` : ""}`
+              : String(item.name || ""),
         email: item.email,
       }));
 

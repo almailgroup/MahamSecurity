@@ -22,6 +22,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { handleApiError } from "@/lib/validation";
 import { getOneSiteSupervisor } from "@/actions/siteSupervisorAction";
+import { getGuardLeaveBalances } from "@/actions/guardLeavePolicyAction";
+import { GuardLeaveBalanceModal } from "@/modals/GuardLeaveBalanceModal";
 import Loading from "../loader";
 import Error404Container from "@/components/Other/Error/Error404";
 import moment from "moment";
@@ -40,12 +42,14 @@ const FormField = ({
     value,
     className = "",
     truncate = false,
+    actionButton,
 }: {
     icon?: React.ComponentType<{ className?: string }>;
     label: string;
     value: React.ReactNode;
     className?: string;
     truncate?: boolean;
+    actionButton?: React.ReactNode;
 }) => (
     <div
         className={`bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200 min-w-0 ${className}`}
@@ -63,6 +67,7 @@ const FormField = ({
                 {value || <span className="text-gray-400 italic">Not specified</span>}
             </div>
         )}
+        {actionButton ? <div className="mt-3">{actionButton}</div> : null}
     </div>
 );
 
@@ -92,6 +97,7 @@ const ViewSiteSupervisor = ({ t }: { t: (key: string) => string }) => {
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const siteSupervisorId = searchParams.get("id");
     const [showError404, setShowError404] = useState(false);
+    const [leaveBalanceModalOpen, setLeaveBalanceModalOpen] = useState(false);
 
     useEffect(() => {
         if (!siteSupervisorId) {
@@ -118,6 +124,21 @@ const ViewSiteSupervisor = ({ t }: { t: (key: string) => string }) => {
         }
     );
 
+    const { data: leavePolicyBalanceData } = useQuery(
+        useMemo(() => ["site-supervisor-leave-balances", siteSupervisorId], [siteSupervisorId]),
+        async () => {
+            const response = await getGuardLeaveBalances(siteSupervisorId as string);
+            if (response?.status === 2) {
+                return null;
+            }
+            return response?.data ?? null;
+        },
+        {
+            enabled: !!siteSupervisorId,
+            refetchOnWindowFocus: false,
+        }
+    );
+
     if (showError404 || (!siteSupervisorId && !isFetching)) {
         return <Error404Container />;
     }
@@ -138,6 +159,10 @@ const ViewSiteSupervisor = ({ t }: { t: (key: string) => string }) => {
         .map((day) => t(day.labelKey))
         .join(", ");
     const genderLabel = supervisor.gender ? t(`guard_module.${supervisor.gender}`) : undefined;
+    const leavePolicyName =
+        leavePolicyBalanceData?.assignment?.policyName?.trim() ||
+        data?.leavePolicy?.policyName ||
+        undefined;
 
     return (
         <Card className="mb-6">
@@ -203,7 +228,20 @@ const ViewSiteSupervisor = ({ t }: { t: (key: string) => string }) => {
                                             <FormField icon={User} label={t("guard_module.weight")} value={supervisor.weight} />
                                             <FormField icon={Calendar} label={t("guard_module.join_date")} value={formatDate(supervisor.joinDate)} />
                                             <FormField icon={Globe} label={t("guard_module.nationality")} value={data?.nationalityDisplay} />
-                                            <FormField icon={CalendarOff} label={t("guard_module.leave_policy")} value={data?.leavePolicy?.policyName} />
+                                            <FormField
+                                                icon={CalendarOff}
+                                                label={t("guard_module.leave_policy")}
+                                                value={leavePolicyName}
+                                                actionButton={
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() => setLeaveBalanceModalOpen(true)}
+                                                    >
+                                                        {t("guard_module.view_leave_balance") || "View Leave Balance"}
+                                                    </Button>
+                                                }
+                                            />
                                             <FormField icon={Calendar} label={t("common.created")} value={formatDate(data?.createdAt)} />
                                             <FormField
                                                 icon={CalendarOff}
@@ -312,6 +350,13 @@ const ViewSiteSupervisor = ({ t }: { t: (key: string) => string }) => {
                         </div>
                     </div>
                 </div>
+                <GuardLeaveBalanceModal
+                    isOpen={leaveBalanceModalOpen}
+                    onClose={() => setLeaveBalanceModalOpen(false)}
+                    leaveBalances={leavePolicyBalanceData?.leaveBalances || []}
+                    t={t}
+                    policyName={leavePolicyName}
+                />
             </CardContent>
         </Card>
     );

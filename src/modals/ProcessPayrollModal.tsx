@@ -191,7 +191,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
             [t("payroll.guard_name")]: data?.guard?.name || "-",
             [t("payroll.email")]: data.guard?.email || "-",
             [t("payroll.guard_type")]: data?.guard?.guardDetails?.guardType?.title || "-",
-            [t("payroll.job_title")]: data?.jobTitle || "Security Guard",
+            [t("payroll.job_title")]: data?.jobTitle || "Security Employee",
             [t("payroll.month")]: moment()
                .month(selectedMonth - 1)
                .format("MMMM"),
@@ -256,7 +256,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
             if (response.error?.error === "recalculation_required") {
                const confirmCalc = await Swal.fire({
                   title: t("common.warning") || "Warning",
-                  text: t("salary.recalculation_warning_text") || "Salary calculations are not up to date for all guards. Some payroll-related changes have been made and the salaries need to be recalculated before release. Please calculate the salaries first and then proceed with the release.",
+                  text: t("salary.recalculation_warning_text") || "Salary calculations are not up to date for all employees. Some payroll-related changes have been made and the salaries need to be recalculated before release. Please calculate the salaries first and then proceed with the release.",
                   icon: "warning",
                   showCancelButton: true,
                   confirmButtonText: t("salary.calculate") || "Calculate",
@@ -474,7 +474,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
             <Card className="h-full w-full border-0 shadow-none rounded-none flex flex-col">
                <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
                   <CardTitle>
-                     {t("payroll.guard") || "Guards"} -{" "}
+                     {t("payroll.guard") || "Employees"} -{" "}
                      {moment()
                         .month(selectedMonth - 1)
                         .format("MMMM")}
@@ -641,7 +641,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
                                                          <TD>
                                                             {guard?.guard?.guardDetails?.guardType?.title || "-"}
                                                          </TD>
-                                                         <TD>{guard?.jobTitle || "Security Guard"}</TD>
+                                                         <TD>{guard?.jobTitle || "Security Employee"}</TD>
                                                          <TD>
                                                             {`$${guard?.payrollSummary?.netSalary.toLocaleString()}` ||
                                                                0}

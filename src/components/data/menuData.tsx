@@ -2270,5 +2270,44 @@ export function useMenuList(pathname: string): Group[] {
         },
       ]
       : []),
+
+    // Site Supervisor self-service (own leave + own attendance)
+    ...(adminData?.userType === UserType.SITE_SUPERVISOR
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/leave`,
+              label: t("leave.leave"),
+              active:
+                pathname.includes("/leave") &&
+                !pathname.includes("/leave-policy/list") &&
+                !pathname.includes("/leave-policy/add") &&
+                !pathname.includes("/leave-policy/view") &&
+                !pathname.includes("/leave-setting"),
+              icon: <LeaveIcon className="size-5" />,
+              badgeCount: pendingLeaveRequests,
+              submenus: [],
+            },
+          ],
+        },
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `/${lng}/${webUser}/attendance`,
+              label: t("attendance.attendance"),
+              active:
+                pathname.includes("attendance") &&
+                !pathname.includes("attendance-approval") &&
+                !pathname.includes("manual-entry"),
+              icon: <AttendanceIcon className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
   ];
 }

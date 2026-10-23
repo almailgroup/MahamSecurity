@@ -47,6 +47,8 @@ interface Props {
     lockedDateRange?: { from: Date; to: Date } | null;
 }
 
+type PenaltyWorkforceTab = "employee" | "siteSupervisor";
+
 const formatAmount = (amount: number | null | undefined): string => {
     if (amount === null || amount === undefined) return "-";
     return amount % 1 === 0 ? amount.toFixed(0) : amount.toFixed(2);
@@ -109,7 +111,22 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null }: 
         userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE;
 
     const [activeTab, setActiveTab] = useState("standard");
+    const [workforceTab, setWorkforceTab] = useState<PenaltyWorkforceTab>("employee");
     const queryClient = useQueryClient();
+
+    const showWorkforceTabs = [
+        UserType.COMPANY,
+        UserType.COMPANY_ROLE,
+        UserType.SITE_MANAGEMENT,
+    ].includes(userType as any);
+    const assigneeUserTypeFilter = useMemo(
+        () =>
+            workforceTab === "siteSupervisor"
+                ? String(UserType.SITE_SUPERVISOR)
+                : String(UserType.GUARD),
+        [workforceTab]
+    );
+    const isSiteSupervisorWorkforceTab = workforceTab === "siteSupervisor";
 
     const lockedFromDate = lockedDateRange?.from
         ? formatDateInTimezone(lockedDateRange.from, companyTimezone, "YYYY-MM-DD")
@@ -312,6 +329,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null }: 
                 effectiveStatusFilter,
                 siteId,
                 siteSupervisorId,
+                assigneeUserTypeFilter,
                 effectiveStartDate,
                 effectiveEndDate,
                 revocableOnly,
@@ -324,6 +342,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null }: 
                 effectiveStatusFilter,
                 siteId,
                 siteSupervisorId,
+                assigneeUserTypeFilter,
                 effectiveStartDate,
                 effectiveEndDate,
                 revocableOnly,
@@ -347,6 +366,9 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null }: 
                 fromDate: formattedFromDate,
                 toDate: formattedToDate,
                 source: penaltyListSource,
+                assigneeUserType: showWorkforceTabs
+                    ? Number(assigneeUserTypeFilter)
+                    : undefined,
             });
         },
         {
@@ -514,6 +536,9 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null }: 
                         ? formatDateInTimezone(effectiveEndDate, companyTimezone, "YYYY-MM-DD")
                         : undefined,
                     source: penaltyListSource,
+                    assigneeUserType: showWorkforceTabs
+                        ? Number(assigneeUserTypeFilter)
+                        : undefined,
                 },
                 exportType
             );
@@ -603,13 +628,24 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null }: 
             },
             {
                 accessorKey: "guardName",
-                header: t("penalty.guard_name") || "Guard Name",
+                header: isSiteSupervisorWorkforceTab
+                    ? t("scheduling.assignee_site_supervisor") || "Site Supervisor Name"
+                    : t("penalty.guard_name") || "Employee Name",
                 cell: ({ row }) => {
                     const name = row.original.guardName;
                     const employeeId = resolveEntityId(row.original.guardId);
+                    const subjectType =
+                        Number(row.original.assigneeUserType) === UserType.SITE_SUPERVISOR ||
+                        isSiteSupervisorWorkforceTab
+                            ? UserType.SITE_SUPERVISOR
+                            : UserType.GUARD;
+                    const viewPath =
+                        subjectType === UserType.SITE_SUPERVISOR
+                            ? "site-supervisor/view"
+                            : "guard/view";
                     const href =
                         employeeId && webUser
-                            ? `/${lng}/${webUser}/guard/view?id=${employeeId}${
+                            ? `/${lng}/${webUser}/${viewPath}?id=${employeeId}${
                                   companyId ? `&companyId=${companyId}` : ""
                               }`
                             : null;
@@ -805,51 +841,57 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null }: 
             return cols.filter((col: any) => col.accessorKey !== "siteName");
         }
         return cols;
-    }, [limit, currentPage, lng, webUser, companyId, userType, permissions, companyTimezone, t, navigateTo]);
+    }, [
+        limit,
+        currentPage,
+        lng,
+        webUser,
+        companyId,
+        userType,
+        permissions,
+        companyTimezone,
+        t,
+        navigateTo,
+        isSiteSupervisorWorkforceTab,
+    ]);
 
 
-    return (
-        <div className="space-y-6">
-            <Tabs
-                value={activeTab}
-                onValueChange={(val) => {
-                    setActiveTab(val);
-                    setCurrentPage(1);
-                }}
-                className="space-y-6"
-            >
-                <TabsList
-                    className={`grid w-full ${
-                        canViewAttendance
-                            ? "grid-cols-2 sm:grid-cols-5 max-w-[1100px]"
-                            : "grid-cols-3 max-w-[620px]"
-                    }`}
-                >
-                    <TabsTrigger value="standard" className="gap-0">
-                        {t("penalty.penalties") || "Penalties"}
-                        <TabPendingBadge count={pendingPenalties} />
+    const moduleTabsList = (
+        <TabsList
+            className={`grid w-full ${
+                canViewAttendance
+                    ? "grid-cols-2 sm:grid-cols-5 max-w-[1100px]"
+                    : "grid-cols-3 max-w-[620px]"
+            }`}
+        >
+            <TabsTrigger value="standard" className="gap-0">
+                {t("penalty.penalties") || "Penalties"}
+                <TabPendingBadge count={pendingPenalties} />
+            </TabsTrigger>
+            <TabsTrigger value="selfie" className="gap-0">
+                {t("penalty.selfie_penalties") || "Selfie"}
+                <TabPendingBadge count={pendingSelfiePenalties} />
+            </TabsTrigger>
+            <TabsTrigger value="task" className="gap-0">
+                {t("penalty.task_penalties") || "Task Penalties"}
+            </TabsTrigger>
+            {canViewAttendance && (
+                <>
+                    <TabsTrigger value="attendance" className="gap-0">
+                        {t("attendance.approval_list") || "Attendance Approval"}
+                        <TabPendingBadge count={pendingAttendanceApprovals} />
                     </TabsTrigger>
-                    <TabsTrigger value="selfie" className="gap-0">
-                        {t("penalty.selfie_penalties") || "Selfie"}
-                        <TabPendingBadge count={pendingSelfiePenalties} />
+                    <TabsTrigger value="manual" className="gap-0">
+                        {t("attendance.manual_entry_list") || "Manual Attendance Entry"}
+                        <TabPendingBadge count={pendingManualEntries} />
                     </TabsTrigger>
-                    <TabsTrigger value="task" className="gap-0">
-                        {t("penalty.task_penalties") || "Task Penalties"}
-                    </TabsTrigger>
-                    {canViewAttendance && (
-                        <>
-                            <TabsTrigger value="attendance" className="gap-0">
-                                {t("attendance.approval_list") || "Attendance Approval"}
-                                <TabPendingBadge count={pendingAttendanceApprovals} />
-                            </TabsTrigger>
-                            <TabsTrigger value="manual" className="gap-0">
-                                {t("attendance.manual_entry_list") || "Manual Attendance Entry"}
-                                <TabPendingBadge count={pendingManualEntries} />
-                            </TabsTrigger>
-                        </>
-                    )}
-                </TabsList>
+                </>
+            )}
+        </TabsList>
+    );
 
+    const moduleTabContent = (
+        <>
                 {(activeTab === "standard" || activeTab === "selfie") && (
                     <div className="mt-0">
                     <DataTable
@@ -972,6 +1014,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null }: 
                                                 </SelectGroup>
                                             </SelectContent>
                                         </Select>
+                                        {!isSiteSupervisorWorkforceTab && (
                                         <Select
                                             value={siteSupervisorId}
                                             onValueChange={(value) => {
@@ -1017,6 +1060,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null }: 
                                                 </SelectGroup>
                                             </SelectContent>
                                         </Select>
+                                        )}
                                     </>
                                 )}
                                 {!revocableOnly && (
@@ -1063,6 +1107,12 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null }: 
                                 hasPenalty="true"
                                 revocableOnly={revocableOnly}
                                 lockedDateRange={lockedDateRange}
+                                hideWorkforceTabs
+                                assigneeUserType={
+                                    showWorkforceTabs
+                                        ? Number(assigneeUserTypeFilter)
+                                        : undefined
+                                }
                             />
                         </TabsContent>
 
@@ -1073,16 +1123,28 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null }: 
                                 hasPenalty="true"
                                 revocableOnly={revocableOnly}
                                 lockedDateRange={lockedDateRange}
+                                hideWorkforceTabs
+                                assigneeUserType={
+                                    showWorkforceTabs
+                                        ? Number(assigneeUserTypeFilter)
+                                        : undefined
+                                }
                             />
                         </TabsContent>
                     </>
                 )}
-            </Tabs>
+        </>
+    );
 
+    const modals = (
+        <>
             <IssuePenaltyModal
                 open={isIssueModalOpen}
                 close={() => setIsIssueModalOpen(false)}
                 t={t}
+                defaultAssigneeUserType={
+                    showWorkforceTabs ? Number(assigneeUserTypeFilter) : undefined
+                }
                 onSuccess={() => {
                     refetch();
                     queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
@@ -1130,6 +1192,64 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null }: 
                 t={t}
                 isDayFinalAttendanceAction={revokeIsDayFinal}
             />
+        </>
+    );
+
+    if (!showWorkforceTabs) {
+        return (
+            <div className="space-y-6">
+                <Tabs
+                    value={activeTab}
+                    onValueChange={(val) => {
+                        setActiveTab(val);
+                        setCurrentPage(1);
+                    }}
+                    className="space-y-6"
+                >
+                    {moduleTabsList}
+                    {moduleTabContent}
+                </Tabs>
+                {modals}
+            </div>
+        );
+    }
+
+    // Main tabs: Employees | Site Supervisors; module tabs underneath
+    return (
+        <div className="space-y-6">
+            <Tabs
+                value={workforceTab}
+                onValueChange={(value) => {
+                    setWorkforceTab(value as PenaltyWorkforceTab);
+                    if (value === "siteSupervisor") {
+                        setSiteSupervisorId("");
+                    }
+                    setCurrentPage(1);
+                }}
+                className="space-y-6"
+            >
+                <TabsList className="grid w-full max-w-[480px] grid-cols-2">
+                    <TabsTrigger value="employee">
+                        {t("attendance.tab_employees") || "Employees"}
+                    </TabsTrigger>
+                    <TabsTrigger value="siteSupervisor">
+                        {t("attendance.tab_site_supervisors") || "Site Supervisors"}
+                    </TabsTrigger>
+                </TabsList>
+
+                <Tabs
+                    value={activeTab}
+                    onValueChange={(val) => {
+                        setActiveTab(val);
+                        setCurrentPage(1);
+                    }}
+                    className="space-y-6"
+                >
+                    {moduleTabsList}
+                    {moduleTabContent}
+                </Tabs>
+            </Tabs>
+            {modals}
         </div>
     );
 };

@@ -17,6 +17,7 @@ import { getActivePenaltyOptionsApi } from "@/actions/penaltyOptionAction";
 import { createPenaltyValidationSchema } from "@/validation/validations";
 import { getGuardList } from "@/actions/authAction";
 import { sitesList } from "@/actions/siteAction";
+import { siteSupervisorList } from "@/actions/siteSupervisorAction";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup } from "@/components/ui/select";
 import { EmployeeSelectOption } from "@/components/common/EmployeeSelectOption";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
@@ -38,6 +39,7 @@ import {
 import type { FileRejection } from "react-dropzone";
 import { useParams } from "next/navigation";
 import { getLocalizedText } from "@/utils/multiLangUtils";
+import { UserType } from "@/actions/clientCommon";
 
 interface Props {
     open: boolean;
@@ -57,7 +59,12 @@ interface Props {
     defaultDate?: string | null;
     /** Link penalty to one incomplete scheduled task (one penalty per task). */
     scheduledTaskId?: string | null;
+    /** Prefill Assignee Type from Penalties Employees / Site Supervisors tab */
+    defaultAssigneeUserType?: number;
 }
+
+const resolveDefaultAssigneeUserType = (value?: number) =>
+    value === UserType.SITE_SUPERVISOR ? UserType.SITE_SUPERVISOR : UserType.GUARD;
 
 type AttachmentItem = {
     file?: File;
@@ -82,7 +89,16 @@ const isOtherPenaltyOption = (title: any): boolean => {
     return /^others?$/i.test(en.trim());
 };
 
-const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, defaultDate, scheduledTaskId }) => {
+const IssuePenaltyModal: FC<Props> = ({
+    open,
+    close,
+    guardData,
+    t,
+    onSuccess,
+    defaultDate,
+    scheduledTaskId,
+    defaultAssigneeUserType,
+}) => {
     const params = useParams() as { lng?: string };
     const lng = params?.lng || "en";
     const useStore = useAuthStore();
@@ -90,8 +106,12 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
     const companyTimezone = adminData?.attendanceTimezone || "UTC";
     const [btnLoading, setBtnLoading] = useState(false);
     const [siteManagementId, setSiteManagementId] = useState("");
-    const [guardsList, setGuardsList] = useState<any[]>([]);
-    const [isFetchingGuards, setIsFetchingGuards] = useState(false);
+    const [assigneeUserType, setAssigneeUserType] = useState(() =>
+        resolveDefaultAssigneeUserType(defaultAssigneeUserType)
+    );
+    const [assigneeList, setAssigneeList] = useState<any[]>([]);
+    const [isFetchingAssignees, setIsFetchingAssignees] = useState(false);
+    const isSsAssignee = assigneeUserType === UserType.SITE_SUPERVISOR;
     const [sitePenaltyAmountStr, setSitePenaltyAmountStr] = useState("");
     const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
     const [salaryLimit, setSalaryLimit] = useState<PenaltySalaryLimit | null>(null);
@@ -144,35 +164,52 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
     );
 
     useEffect(() => {
+        if (!open) {
+            setAssigneeUserType(resolveDefaultAssigneeUserType(defaultAssigneeUserType));
+        }
+    }, [open, defaultAssigneeUserType]);
+
+    useEffect(() => {
         if (!open || guardData) {
-            setGuardsList([]);
+            setAssigneeList([]);
             return;
         }
         if (!siteManagementId) {
-            setGuardsList([]);
-            setIsFetchingGuards(false);
+            setAssigneeList([]);
+            setIsFetchingAssignees(false);
             return;
         }
 
         let cancelled = false;
-        setIsFetchingGuards(true);
-        getGuardList({ isActive: "1", isPermission: true, siteId: siteManagementId })
+        setIsFetchingAssignees(true);
+        const fetchAssignees = isSsAssignee
+            ? siteSupervisorList({
+                  isActive: "1",
+                  siteId: siteManagementId,
+                  page: 1,
+                  limit: 500,
+              })
+            : getGuardList({ isActive: "1", isPermission: true, siteId: siteManagementId });
+
+        fetchAssignees
             .then((res) => {
                 if (cancelled) return;
-                setGuardsList(Array.isArray(res?.data) ? res.data : []);
+                setAssigneeList(Array.isArray(res?.data) ? res.data : []);
             })
             .finally(() => {
-                if (!cancelled) setIsFetchingGuards(false);
+                if (!cancelled) setIsFetchingAssignees(false);
             });
 
         return () => {
             cancelled = true;
         };
-    }, [open, guardData, siteManagementId]);
+    }, [open, guardData, siteManagementId, isSsAssignee]);
 
     const { mutateAsync: issuePenalty } = useMutation(
         async (data: {
             guardId: string;
+            assigneeUserType?: number;
+            siteManagementId?: string;
             comments: string;
             penaltyAmount: number;
             penaltyOptionId: string;
@@ -272,6 +309,8 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
 
                 await issuePenalty({
                     guardId: formValues.guardId,
+                    assigneeUserType,
+                    ...(siteManagementId ? { siteManagementId } : {}),
                     comments: formValues.comments || "",
                     penaltyOptionId: formValues.penaltyOptionId,
                     penaltyAmount: Number(formValues.sitePenaltyAmount),
@@ -301,17 +340,24 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
         close();
         resetForm();
         setSiteManagementId("");
-        setGuardsList([]);
+        setAssigneeList([]);
+        setAssigneeUserType(resolveDefaultAssigneeUserType(defaultAssigneeUserType));
         setSitePenaltyAmountStr("");
         setSalaryLimit(null);
         clearAttachments();
         setBtnLoading(false);
     };
 
-    const getGuardSiteManagementName = (guard: any): string =>
-        guard?.siteDetails?.name ||
-        guard?.assignedSite?.name ||
-        guard?.siteName ||
+    const getGuardSiteManagementName = (person: any): string =>
+        person?.siteDetails?.name ||
+        person?.assignedSite?.name ||
+        person?.siteName ||
+        (Array.isArray(person?.sites)
+            ? person.sites
+                  .map((site: { name?: string }) => site?.name)
+                  .filter(Boolean)
+                  .join(", ")
+            : "") ||
         "";
 
     const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, validateField } = formik;
@@ -496,6 +542,38 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
                                     <div className="space-y-4">
                                         <div>
                                             <label
+                                                htmlFor="assigneeUserType"
+                                                className="block text-sm font-medium text-foreground mb-1"
+                                            >
+                                                {t("scheduling.select_assignee_type") || "Assignee Type"}
+                                            </label>
+                                            <Select
+                                                value={String(assigneeUserType)}
+                                                onValueChange={(val) => {
+                                                    setAssigneeUserType(Number(val) || UserType.GUARD);
+                                                    setSiteManagementId("");
+                                                    setFieldValue("guardId", "");
+                                                    setAssigneeList([]);
+                                                }}
+                                            >
+                                                <SelectTrigger id="assigneeUserType" className="w-full h-10">
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectGroup>
+                                                        <SelectItem value={String(UserType.GUARD)}>
+                                                            {t("scheduling.assignee_guard") || "Employee"}
+                                                        </SelectItem>
+                                                        <SelectItem value={String(UserType.SITE_SUPERVISOR)}>
+                                                            {t("scheduling.assignee_site_supervisor") ||
+                                                                "Site Supervisor"}
+                                                        </SelectItem>
+                                                    </SelectGroup>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                        <div>
+                                            <label
                                                 htmlFor="siteManagementId"
                                                 className="block text-sm font-medium text-foreground mb-1"
                                             >
@@ -534,7 +612,10 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
                                         </div>
                                         <div>
                                             <label htmlFor="guardId" className="block text-sm font-medium text-foreground mb-1">
-                                                {t("penalty.select_guard") || "Select Employee"}
+                                                {isSsAssignee
+                                                    ? t("scheduling.assignee_site_supervisor") ||
+                                                      "Select Site Supervisor"
+                                                    : t("penalty.select_guard") || "Select Employee"}
                                                 <span className="text-red-500 ms-1">*</span>
                                             </label>
                                             <Select
@@ -542,7 +623,7 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
                                                 onValueChange={(val) => {
                                                     setFieldValue("guardId", val);
                                                 }}
-                                                disabled={!siteManagementId || isFetchingGuards}
+                                                disabled={!siteManagementId || isFetchingAssignees}
                                             >
                                                 <SelectTrigger className="w-full h-10">
                                                     <SelectValue
@@ -550,25 +631,32 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
                                                             !siteManagementId
                                                                 ? t("penalty.select_site") ||
                                                                   "Select Site Management first"
-                                                                : isFetchingGuards
-                                                                  ? "Loading Employees..."
-                                                                  : t("penalty.select_guard_placeholder") ||
-                                                                    "Select Employee..."
+                                                                : isFetchingAssignees
+                                                                  ? t("common.loading") || "Loading..."
+                                                                  : isSsAssignee
+                                                                    ? t("site.select_site_supervisor") ||
+                                                                      "Select Site Supervisor..."
+                                                                    : t("penalty.select_guard_placeholder") ||
+                                                                      "Select Employee..."
                                                         }
                                                     />
                                                 </SelectTrigger>
                                                 <SelectContent
                                                     showSearch={true}
                                                     searchPlaceholder={
-                                                        t("guard_module.search_employee") || "Search employee..."
+                                                        isSsAssignee
+                                                            ? t("site.search_site_supervisor") ||
+                                                              "Search Site Supervisor..."
+                                                            : t("guard_module.search_employee") ||
+                                                              "Search employee..."
                                                     }
                                                 >
                                                     <SelectGroup>
-                                                        {guardsList.map((guard: any) => (
-                                                            <SelectItem key={guard._id} value={guard._id}>
+                                                        {assigneeList.map((person: any) => (
+                                                            <SelectItem key={person._id} value={person._id}>
                                                                 <EmployeeSelectOption
-                                                                    name={guard.name}
-                                                                    detail={getGuardSiteManagementName(guard)}
+                                                                    name={person.name}
+                                                                    detail={getGuardSiteManagementName(person)}
                                                                 />
                                                             </SelectItem>
                                                         ))}

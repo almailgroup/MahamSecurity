@@ -212,7 +212,7 @@ const SiteQRSection = ({
                         <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20 flex gap-3">
                             <span className="text-destructive flex-shrink-0">⚠️</span>
                             <p className="text-sm text-destructive font-medium">
-                                {t("site.qr_regenerate_warning") || "Regenerating the QR code will immediately invalidate the current code. Guards will need to scan the new code."}
+                                {t("site.qr_regenerate_warning") || "Regenerating the QR code will immediately invalidate the current code. Employees will need to scan the new code."}
                             </p>
                         </div>
                         )}

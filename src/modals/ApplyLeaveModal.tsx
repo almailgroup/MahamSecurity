@@ -11,7 +11,8 @@ import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClo
 import { applyLeave, type ApplyLeavePayload, type LeavePayload } from "@/actions/leaveAction";
 import { getGuardLeaveBalances, type GuardLeaveBalance } from "@/actions/guardLeavePolicyAction";
 import { getGuardList, getGuardByIdApi } from "@/actions/authAction";
-import { siteSchedulingList } from "@/actions/schedulingAction";
+import { siteSupervisorList, getOneSiteSupervisor } from "@/actions/siteSupervisorAction";
+import { schedulingListApi, siteSchedulingList } from "@/actions/schedulingAction";
 import { UserType } from "@/actions/clientCommon";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { toast } from "react-toastify";
@@ -65,7 +66,7 @@ type LeaveFormAttachment = {
 
 type ApplyLeaveFormValues = {
    _id: string;
-   guardId: string;
+   assigneeId: string;
    companyLeaveTypeId: string;
    reason: string;
    leaveDate: LeaveDate[];
@@ -95,6 +96,12 @@ const resolveLeaveGuardName = (leave: LeavePayload | null | undefined): string =
    const userRef = resolveLeaveUserRef(leave);
    if (!userRef || typeof userRef === "string") return "";
    return userRef.name ?? "";
+};
+
+const resolveLeaveSubjectUserType = (leave: LeavePayload | null | undefined): number | undefined => {
+   const userRef = resolveLeaveUserRef(leave);
+   if (!userRef || typeof userRef === "string") return undefined;
+   return userRef.userType;
 };
 
 const resolveLeaveTypeId = (leave: LeavePayload | null | undefined): string => {
@@ -135,9 +142,20 @@ type ApplyLeaveModalProps = {
    close: () => void;
    editData: LeavePayload | null;
    t: TranslationFunction;
+   /** Prefill Assignee Type from Leave List Employees / Site Supervisors tab */
+   defaultAssigneeUserType?: number;
 };
 
-const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData, t }) => {
+const resolveDefaultAssigneeUserType = (value?: number) =>
+   value === UserType.SITE_SUPERVISOR ? UserType.SITE_SUPERVISOR : UserType.GUARD;
+
+const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({
+   open,
+   close,
+   editData,
+   t,
+   defaultAssigneeUserType,
+}) => {
    const queryClient = useQueryClient();
    const [loading, setLoading] = useState(false);
    const [status, setStatus] = useState<"Fullday" | "Custom">("Fullday");
@@ -145,6 +163,9 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
    const [leaveData, setLeaveData] = useState<LeaveDate[]>([]);
    const [btnLoading, setBtnLoading] = useState(false);
    const [selectedGuardId, setSelectedGuardId] = useState<string>("");
+   const [assigneeUserType, setAssigneeUserType] = useState<number>(() =>
+      resolveDefaultAssigneeUserType(defaultAssigneeUserType)
+   );
    const [fromDate, setFromDate] = useState<Date | undefined>(undefined);
    const [toDate, setToDate] = useState<Date | undefined>(undefined);
    const [dateRange, setDateRange] = useState<string[]>([]);
@@ -155,17 +176,21 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
       leaveData: [] as LeaveDate[],
       fromDate: undefined as Date | undefined,
       daysDifference: 0,
-      isGuardApplicant: false,
+      isSelfLeaveApplicant: false,
    });
    const pathname = usePathname();
    const router = useRouter();
    const useStore = useAuthStore();
    const { adminData } = useStore();
-   const isGuardApplicant = Number(adminData?.userType) === UserType.GUARD;
+   const loggedInUserType = Number(adminData?.userType);
+   /** Guard / Site Supervisor applying their own leave (no person picker; omit assigneeId). */
+   const isSelfLeaveApplicant =
+      loggedInUserType === UserType.GUARD || loggedInUserType === UserType.SITE_SUPERVISOR;
    const companyTimezone = adminData?.attendanceTimezone ?? "";
    const isAdminLeaveActor = [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT].includes(
-      Number(adminData?.userType)
+      loggedInUserType
    );
+   const showPersonPicker = isAdminLeaveActor && !isSelfLeaveApplicant;
    const isEditMode = Boolean(editData?._id);
    const editGuardId = useMemo(() => resolveLeaveGuardId(editData), [editData]);
    const todayInCompanyTz = getTimezoneTodayLocalDate(companyTimezone);
@@ -173,7 +198,12 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
    const isImage = (filename: string) =>
       [".jpeg", ".jpg", ".png", ".gif", ".webp"].some((ext) => filename?.toLowerCase().endsWith(ext));
 
-   const isSiteLeaveActor = Number(adminData?.userType) === UserType.SITE_MANAGEMENT;
+   const isSiteLeaveActor = loggedInUserType === UserType.SITE_MANAGEMENT;
+   const isSsSubject =
+      assigneeUserType === UserType.SITE_SUPERVISOR ||
+      (isSelfLeaveApplicant && loggedInUserType === UserType.SITE_SUPERVISOR);
+   /** Site actors filter by schedule windows; SS subjects always use schedule windows. */
+   const useScheduleWindows = isSiteLeaveActor || isSsSubject;
 
    const { data: guardData, isFetching: guardFetching } = useQuery(
       useMemo(
@@ -194,31 +224,84 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
          return Array.isArray(response?.data) ? response.data : [];
       },
       {
-         enabled: true,
+         enabled: showPersonPicker,
          refetchOnWindowFocus: false,
       }
    );
 
+   const { data: siteSupervisorData, isFetching: siteSupervisorFetching } = useQuery(
+      useMemo(
+         () => ["leave-site-supervisor-list", adminData?.userType, adminData?._id],
+         [adminData?.userType, adminData?._id]
+      ),
+      async () => {
+         const response = await siteSupervisorList({
+            isActive: "1",
+            page: 1,
+            limit: 500,
+         });
+         if (response?.status === 2) {
+            handleApiError(response);
+            return [];
+         }
+         return Array.isArray(response?.data) ? response.data : [];
+      },
+      {
+         enabled: showPersonPicker,
+         refetchOnWindowFocus: false,
+      }
+   );
+
+   const personOptions = useMemo(() => {
+      if (assigneeUserType === UserType.SITE_SUPERVISOR) {
+         return Array.isArray(siteSupervisorData) ? siteSupervisorData : [];
+      }
+      return Array.isArray(guardData) ? guardData : [];
+   }, [assigneeUserType, guardData, siteSupervisorData]);
+
+   const personListFetching =
+      assigneeUserType === UserType.SITE_SUPERVISOR ? siteSupervisorFetching : guardFetching;
+
    const editGuardName = useMemo(() => {
       const nameFromLeave = resolveLeaveGuardName(editData);
       if (nameFromLeave) return nameFromLeave;
-      if (Array.isArray(guardData)) {
-         return guardData.find((guard: { _id: string; name?: string }) => guard._id === editGuardId)?.name ?? "";
-      }
-      return "";
-   }, [editData, editGuardId, guardData]);
+      const fromGuards = Array.isArray(guardData)
+         ? guardData.find((guard: { _id: string; name?: string }) => guard._id === editGuardId)?.name
+         : undefined;
+      if (fromGuards) return fromGuards;
+      const fromSupervisors = Array.isArray(siteSupervisorData)
+         ? siteSupervisorData.find(
+              (supervisor: { _id: string; name?: string }) => supervisor._id === editGuardId
+           )?.name
+         : undefined;
+      return fromSupervisors ?? "";
+   }, [editData, editGuardId, guardData, siteSupervisorData]);
 
    useEffect(() => {
-      if (editGuardId) {
-         setSelectedGuardId(editGuardId);
+      if (!editGuardId) return;
+      setSelectedGuardId(editGuardId);
+      const subjectType = resolveLeaveSubjectUserType(editData);
+      if (subjectType === UserType.SITE_SUPERVISOR || subjectType === UserType.GUARD) {
+         setAssigneeUserType(subjectType);
+         return;
       }
-   }, [editGuardId]);
+      // Infer subject type when leave payload omits userType
+      const inSsList = Array.isArray(siteSupervisorData)
+         ? siteSupervisorData.some((supervisor: { _id: string }) => supervisor._id === editGuardId)
+         : false;
+      if (inSsList) {
+         setAssigneeUserType(UserType.SITE_SUPERVISOR);
+      }
+   }, [editGuardId, editData, siteSupervisorData]);
 
+   // Self-apply: pin subject to logged-in user (no person picker).
    useEffect(() => {
-      if (guardData?._id && !editData) {
-         setSelectedGuardId(guardData?._id);
-      }
-   }, [guardData, editData]);
+      if (!isSelfLeaveApplicant || editData || !adminData?._id) return;
+      setSelectedGuardId(adminData._id);
+      setAssigneeUserType(
+         loggedInUserType === UserType.SITE_SUPERVISOR ? UserType.SITE_SUPERVISOR : UserType.GUARD
+      );
+   }, [isSelfLeaveApplicant, editData, adminData?._id, loggedInUserType]);
 
    const { data: leaveBalancesResponse, isFetching: balancesFetching } = useQuery(
       useMemo(() => ["guard-leave-balances", selectedGuardId], [selectedGuardId]),
@@ -239,6 +322,11 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
    const snapshotBalances = leaveBalancesResponse?.leaveBalances ?? [];
 
    const selectedGuardData = useMemo(() => {
+      if (isSsSubject) {
+         return Array.isArray(siteSupervisorData)
+            ? siteSupervisorData.find((supervisor: { _id: string }) => supervisor._id === selectedGuardId)
+            : null;
+      }
       if (Array.isArray(guardData)) {
          return guardData.find((guard: { _id: string }) => guard._id === selectedGuardId);
       }
@@ -246,7 +334,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
          return guardData;
       }
       return null;
-   }, [guardData, selectedGuardId]);
+   }, [guardData, isSsSubject, selectedGuardId, siteSupervisorData]);
 
    const { data: selectedGuardProfile } = useQuery(
       useMemo(() => ["guard-profile-weekoff", selectedGuardId], [selectedGuardId]),
@@ -257,33 +345,71 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
          return response?.data ?? null;
       },
       {
-         enabled: Boolean(selectedGuardId),
+         enabled: Boolean(selectedGuardId) && !isSsSubject,
+         refetchOnWindowFocus: false,
+         staleTime: 5 * 60 * 1000,
+      }
+   );
+
+   const { data: selectedSsProfile } = useQuery(
+      useMemo(() => ["ss-profile-weekoff", selectedGuardId], [selectedGuardId]),
+      async () => {
+         if (!selectedGuardId) return null;
+         const response = await getOneSiteSupervisor(selectedGuardId);
+         if (response?.status === 2) return null;
+         return response?.data ?? null;
+      },
+      {
+         enabled: Boolean(selectedGuardId) && isSsSubject,
          refetchOnWindowFocus: false,
          staleTime: 5 * 60 * 1000,
       }
    );
 
    const guardWeekOffDays = useMemo(() => {
+      if (isSsSubject) {
+         return sanitizeWeekOffDays(selectedSsProfile?.supervisor?.weekOffDays ?? []);
+      }
       const fromList = sanitizeWeekOffDays(selectedGuardData?.guard?.weekOffDays ?? []);
       if (fromList.length) return fromList;
       return sanitizeWeekOffDays(selectedGuardProfile?.guard?.weekOffDays ?? []);
-   }, [selectedGuardData, selectedGuardProfile]);
+   }, [isSsSubject, selectedGuardData, selectedGuardProfile, selectedSsProfile]);
+
+   const isCompanyLeaveActor = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(loggedInUserType);
 
    const { data: guardSchedulesData, isSuccess: guardSchedulesLoaded } = useQuery<GuardScheduleWindow[]>(
-      useMemo(() => ["site-guard-schedules", selectedGuardId], [selectedGuardId]),
+      useMemo(
+         () => [
+            "site-assignee-schedules",
+            selectedGuardId,
+            useScheduleWindows,
+            isCompanyLeaveActor,
+            assigneeUserType,
+         ],
+         [selectedGuardId, useScheduleWindows, isCompanyLeaveActor, assigneeUserType]
+      ),
       async () => {
-         if (!isSiteLeaveActor || !selectedGuardId) return EMPTY_GUARD_SCHEDULES;
-         const response = await siteSchedulingList({
-            guardId: selectedGuardId,
-            isCancel: "1",
-            page: 1,
-            limit: 500,
-         });
+         if (!useScheduleWindows || !selectedGuardId) return EMPTY_GUARD_SCHEDULES;
+         // Company uses /scheduling-list; site/SS actors use /assigned-schedules (company is not allowed there).
+         const response = isCompanyLeaveActor
+            ? await schedulingListApi({
+                 assigneeId: selectedGuardId,
+                 assigneeUserType,
+                 isCancel: "1",
+                 page: 1,
+                 limit: 500,
+              })
+            : await siteSchedulingList({
+                 assigneeId: selectedGuardId,
+                 isCancel: "1",
+                 page: 1,
+                 limit: 500,
+              });
          if (response?.status === 2) return EMPTY_GUARD_SCHEDULES;
          return Array.isArray(response?.data) ? response.data : EMPTY_GUARD_SCHEDULES;
       },
       {
-         enabled: isSiteLeaveActor && Boolean(selectedGuardId),
+         enabled: useScheduleWindows && Boolean(selectedGuardId),
          refetchOnWindowFocus: false,
          staleTime: 5 * 60 * 1000,
       }
@@ -292,9 +418,9 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
    const guardSchedules = guardSchedulesData ?? EMPTY_GUARD_SCHEDULES;
 
    const siteScheduleFilter = useMemo(() => {
-      if (!isSiteLeaveActor || !guardSchedulesLoaded) return undefined;
+      if (!useScheduleWindows || !guardSchedulesLoaded) return undefined;
       return guardSchedules;
-   }, [isSiteLeaveActor, guardSchedulesLoaded, guardSchedules]);
+   }, [useScheduleWindows, guardSchedulesLoaded, guardSchedules]);
 
    const selectedDateYmdList = useMemo(() => {
       if (isEditMode || !fromDate || !toDate || !isValid(fromDate) || !isValid(toDate) || fromDate > toDate) {
@@ -308,7 +434,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
    const leaveDateRejectInfo = useMemo(
       () =>
          resolveLeaveDateRejectReason(selectedDateYmdList, guardWeekOffDays, companyTimezone, {
-            isSiteActor: isSiteLeaveActor,
+            isSiteActor: useScheduleWindows,
             schedules: guardSchedules,
             schedulesLoaded: guardSchedulesLoaded,
          }),
@@ -316,7 +442,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
          selectedDateYmdList,
          guardWeekOffDays,
          companyTimezone,
-         isSiteLeaveActor,
+         useScheduleWindows,
          guardSchedules,
          guardSchedulesLoaded,
       ]
@@ -365,11 +491,11 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
       if (editData && open && !isInitialized) {
          if (!adminData || typeof adminData !== "object") return;
 
-         const guardId = resolveLeaveGuardId(editData);
+         const subjectId = resolveLeaveGuardId(editData);
          const leaveTypeId = resolveLeaveTypeId(editData);
 
-         setSelectedGuardId(guardId);
-         setFieldValue("guardId", guardId);
+         setSelectedGuardId(subjectId);
+         setFieldValue("assigneeId", subjectId);
          setFieldValue("companyLeaveTypeId", leaveTypeId);
          setFieldValue("reason", editData.reason || "");
 
@@ -524,7 +650,10 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
 
          return {
          _id: editLeaveId,
-         guardId: resolveLeaveGuardId(editData) || "",
+         assigneeId:
+            resolveLeaveGuardId(editData) ||
+            (isSelfLeaveApplicant && adminData?._id ? String(adminData._id) : "") ||
+            "",
          companyLeaveTypeId: resolveLeaveTypeId(editData),
          reason: editData?.reason || "",
          leaveDate: normalizedLeaveDates,
@@ -534,8 +663,8 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
          toDate: sortedDates[sortedDates.length - 1] ?? "",
          };
       },
-      // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally keyed by editLeaveId
-      [editLeaveId, companyTimezone]
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally keyed by editLeaveId / self subject
+      [editLeaveId, companyTimezone, isSelfLeaveApplicant, adminData?._id]
    );
 
    const formik = useFormik<ApplyLeaveFormValues>({
@@ -567,7 +696,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                   guardWeekOffDays,
                   companyTimezone,
                   {
-                     isSiteActor: isSiteLeaveActor,
+                     isSiteActor: useScheduleWindows,
                      schedules: guardSchedules,
                      schedulesLoaded: guardSchedulesLoaded,
                   }
@@ -577,7 +706,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                return;
             }
 
-            if (isSiteLeaveActor) {
+            if (useScheduleWindows) {
                if (!guardSchedulesLoaded) {
                   toast.error(t("common.loading"));
                   setBtnLoading(false);
@@ -666,7 +795,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
             const attachmentCount = countLeaveAttachments(values.attachments);
 
             const policyErrors =
-               policyContext.isGuardApplicant && !isEditMode
+               policyContext.isSelfLeaveApplicant && !isEditMode
                   ? validateLeavePolicyRulesClient(selectedBalance, {
                     totalDays: submissionTotalDays,
                     earliestLeaveDate,
@@ -721,9 +850,11 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                }
             }
 
+            const subjectId = values.assigneeId || selectedGuardId || editGuardId;
             const payload: ApplyLeavePayload = {
                ...(editData?._id ? { _id: editData._id } : {}),
-               guardId: values.guardId || selectedGuardId || editGuardId,
+               // Self-apply (Guard / Site Supervisor): omit assigneeId — backend uses login user.
+               ...(isSelfLeaveApplicant ? {} : { assigneeId: subjectId }),
                companyLeaveTypeId: values.companyLeaveTypeId,
                reason: isEditMode ? (editData?.reason ?? values.reason) : values.reason,
                leaveDate: submissionLeaveData as import("@/actions/leaveAction").LeaveDate[],
@@ -806,11 +937,21 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
 
    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, setFieldTouched } = formik;
 
+   // New apply: default Assignee Type from the Leave List tab that was open.
+   useEffect(() => {
+      if (!open || editData || isSelfLeaveApplicant) return;
+      setAssigneeUserType(resolveDefaultAssigneeUserType(defaultAssigneeUserType));
+      setSelectedGuardId("");
+      setFieldValue("assigneeId", "");
+   }, [open, editData, isSelfLeaveApplicant, defaultAssigneeUserType, setFieldValue]);
+
    const guardJoinDate = useMemo(() => {
-      const joinDate = selectedGuardData?.guard?.joinDate;
+      const joinDate = isSsSubject
+         ? selectedSsProfile?.supervisor?.joinDate
+         : selectedGuardData?.guard?.joinDate ?? selectedGuardProfile?.guard?.joinDate;
       if (!joinDate) return undefined;
       return toCompanyTimezoneLocalDate(joinDate, companyTimezone) ?? undefined;
-   }, [selectedGuardData, companyTimezone]);
+   }, [isSsSubject, selectedGuardData, selectedGuardProfile, selectedSsProfile, companyTimezone]);
 
    const allLeaveTypeOptions = useMemo(() => {
       const editTypeId = isEditMode && editData ? resolveLeaveTypeId(editData) : "";
@@ -843,7 +984,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
             : baseRemaining;
 
          if (
-            isGuardApplicant &&
+            isSelfLeaveApplicant &&
             guardJoinDate &&
             balance.eligibleAfterDays &&
             balance.eligibleAfterDays > 0 &&
@@ -894,7 +1035,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
       daysDifference,
       guardJoinDate,
       fromDate,
-      isGuardApplicant,
+      isSelfLeaveApplicant,
       isEditMode,
       editData,
       t,
@@ -970,7 +1111,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
       leaveData,
       fromDate,
       daysDifference,
-      isGuardApplicant,
+      isSelfLeaveApplicant,
    };
 
    const formatEditRangeLabel = (value: Date | string | undefined): string => {
@@ -1016,7 +1157,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
       if (!leaveData.length) return;
 
       const workingLeaveData = filterWeekOffLeaveEntries(leaveData, guardWeekOffDays, companyTimezone);
-      const scheduleFilteredLeaveData = isSiteLeaveActor
+      const scheduleFilteredLeaveData = useScheduleWindows
          ? filterScheduleLeaveEntries(workingLeaveData, guardSchedules, companyTimezone)
          : workingLeaveData;
       if (!scheduleFilteredLeaveData.length) return;
@@ -1076,6 +1217,45 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
       setDaysDifference(0);
       setStatus("Fullday");
       setIsInitialized(false);
+      setAssigneeUserType(
+         loggedInUserType === UserType.SITE_SUPERVISOR ? UserType.SITE_SUPERVISOR : UserType.GUARD
+      );
+      if (isSelfLeaveApplicant && adminData?._id) {
+         setSelectedGuardId(adminData._id);
+      } else {
+         setSelectedGuardId("");
+      }
+   };
+
+   // Keep form assigneeId in sync for self-apply (hidden field; omitted from API payload).
+   useEffect(() => {
+      if (!isSelfLeaveApplicant || !adminData?._id || isEditMode) return;
+      setFieldValue("assigneeId", adminData._id);
+   }, [isSelfLeaveApplicant, adminData?._id, isEditMode, setFieldValue, open]);
+
+   const resetLeaveDatesForSubjectChange = () => {
+      setFromDate(undefined);
+      setToDate(undefined);
+      setFieldValue("fromDate", "");
+      setFieldValue("toDate", "");
+      setDateRange([]);
+      setLeaveData([]);
+      setDaysDifference(0);
+      setFieldValue("companyLeaveTypeId", "");
+   };
+
+   const handleAssigneeTypeChange = (value: string) => {
+      const nextType = Number(value) || UserType.GUARD;
+      setAssigneeUserType(nextType);
+      setFieldValue("assigneeId", "");
+      setSelectedGuardId("");
+      resetLeaveDatesForSubjectChange();
+   };
+
+   const handlePersonChange = (value: string) => {
+      setFieldValue("assigneeId", value);
+      setSelectedGuardId(value);
+      resetLeaveDatesForSubjectChange();
    };
 
    const leaveDateWindowMin = useMemo(() => {
@@ -1162,48 +1342,115 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                <FormikProvider value={formik}>
                   <form onSubmit={handleSubmit}>
                      <div className="p-4 max-h-[500px] overflow-y-auto overflow-x-visible">
-                        <div className="mb-3">
-                           <label htmlFor="guardId" className="block text-sm font-medium mb-2">
-                              {t("scheduling.guard")}
-                              <span className="text-red-600">*</span>
-                           </label>
-                           {isEditMode ? (
-                              <div className="rounded-md border border-input bg-muted/30 px-3 py-2 text-sm">
-                                 {editGuardName || t("scheduling.select_guard")}
-                              </div>
-                           ) : (
-                            <Select
-                               value={getFieldProps("guardId").value || ""}
-                               onValueChange={(value) => {
-                                  setFieldValue("guardId", value);
-                                  setSelectedGuardId(value);
-                                  // Reset dates when employee changes so range matches the new guard
-                                  setFromDate(undefined);
-                                  setToDate(undefined);
-                                  setFieldValue("fromDate", "");
-                                  setFieldValue("toDate", "");
-                                  setDateRange([]);
-                                  setLeaveData([]);
-                                  setDaysDifference(0);
-                               }}
-                               disabled={guardFetching}
-                            >
-                               <SelectTrigger className="input-class h-10 text-sm">
-                                  <SelectValue placeholder={t("scheduling.select_guard")} />
-                               </SelectTrigger>
-                               <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}>
-                                  <SelectGroup>
-                                     {(Array.isArray(guardData) ? guardData : []).map((guard: any) => (
-                                        <SelectItem key={guard._id} value={guard._id}>
-                                           <EmployeeSelectOption name={guard.name} email={guard.email} />
-                                        </SelectItem>
-                                     ))}
-                                  </SelectGroup>
-                               </SelectContent>
-                            </Select>
-                           )}
-                           <ErrorMessage name="guardId" component="p" className="text-red-600 text-sm mt-1" />
+                        {showPersonPicker && (
+                        <div className="mb-3 space-y-3">
+                           <div>
+                              <label htmlFor="assigneeUserType" className="block text-sm font-medium mb-2">
+                                 {t("scheduling.assignee_type")}
+                                 <span className="text-red-600">*</span>
+                              </label>
+                              {isEditMode ? (
+                                 <div className="rounded-md border border-input bg-muted/30 px-3 py-2 text-sm">
+                                    {assigneeUserType === UserType.SITE_SUPERVISOR
+                                       ? t("scheduling.assignee_site_supervisor")
+                                       : t("scheduling.assignee_guard")}
+                                 </div>
+                              ) : (
+                                 <Select
+                                    value={String(assigneeUserType || UserType.GUARD)}
+                                    onValueChange={handleAssigneeTypeChange}
+                                 >
+                                    <SelectTrigger className="input-class h-10 text-sm">
+                                       <SelectValue placeholder={t("scheduling.select_assignee_type")} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                       <SelectGroup>
+                                          <SelectItem value={String(UserType.GUARD)}>
+                                             {t("scheduling.assignee_guard")}
+                                          </SelectItem>
+                                          <SelectItem value={String(UserType.SITE_SUPERVISOR)}>
+                                             {t("scheduling.assignee_site_supervisor")}
+                                          </SelectItem>
+                                       </SelectGroup>
+                                    </SelectContent>
+                                 </Select>
+                              )}
+                           </div>
+                           <div>
+                              <label htmlFor="assigneeId" className="block text-sm font-medium mb-2">
+                                 {isSsSubject
+                                    ? t("scheduling.site_supervisor")
+                                    : t("scheduling.guard")}
+                                 <span className="text-red-600">*</span>
+                              </label>
+                              {isEditMode ? (
+                                 <div className="rounded-md border border-input bg-muted/30 px-3 py-2 text-sm">
+                                    {editGuardName ||
+                                       (isSsSubject
+                                          ? t("scheduling.select_site_supervisor")
+                                          : t("scheduling.select_guard"))}
+                                 </div>
+                              ) : (
+                                 <Select
+                                    value={getFieldProps("assigneeId").value || ""}
+                                    onValueChange={handlePersonChange}
+                                    disabled={personListFetching}
+                                 >
+                                    <SelectTrigger className="input-class h-10 text-sm">
+                                       <SelectValue
+                                          placeholder={
+                                             isSsSubject
+                                                ? t("scheduling.select_site_supervisor")
+                                                : t("scheduling.select_guard")
+                                          }
+                                       />
+                                    </SelectTrigger>
+                                    <SelectContent
+                                       showSearch={true}
+                                       searchPlaceholder={
+                                          isSsSubject
+                                             ? t("scheduling.search_site_supervisor")
+                                             : t("guard_module.search_employee") || "Search employee..."
+                                       }
+                                    >
+                                       <SelectGroup>
+                                          {personOptions.map((person: { _id: string; name?: string; email?: string }) => (
+                                             <SelectItem key={person._id} value={person._id}>
+                                                <EmployeeSelectOption name={person.name} email={person.email} />
+                                             </SelectItem>
+                                          ))}
+                                       </SelectGroup>
+                                    </SelectContent>
+                                 </Select>
+                              )}
+                              <ErrorMessage name="assigneeId" component="p" className="text-red-600 text-sm mt-1" />
+                           </div>
                         </div>
+                        )}
+                        {isSelfLeaveApplicant && !isEditMode && (
+                           <div className="mb-3">
+                              <label className="block text-sm font-medium mb-2">
+                                 {loggedInUserType === UserType.SITE_SUPERVISOR
+                                    ? t("scheduling.site_supervisor")
+                                    : t("scheduling.guard")}
+                              </label>
+                              <div className="rounded-md border border-input bg-muted/30 px-3 py-2 text-sm">
+                                 {adminData?.name || "-"}
+                              </div>
+                           </div>
+                        )}
+                        {isEditMode && isSelfLeaveApplicant && (
+                           <div className="mb-3">
+                              <label className="block text-sm font-medium mb-2">
+                                 {loggedInUserType === UserType.SITE_SUPERVISOR
+                                    ? t("scheduling.site_supervisor")
+                                    : t("scheduling.guard")}
+                              </label>
+                              <div className="rounded-md border border-input bg-muted/30 px-3 py-2 text-sm">
+                                 {editGuardName || adminData?.name || "-"}
+                              </div>
+                           </div>
+                        )}
 
                         {isEditMode ? (
                            <div className="w-full flex items-start justify-between gap-2.5 sm:gap-4 border border-input rounded-lg p-3 mb-2.5">
@@ -1388,12 +1635,12 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                  {t("leave.not_enough_balance_for_type")}
                               </p>
                            )}
-                           {isGuardApplicant && selectedLeaveBalance?.medicalDocumentRequired && (
+                           {isSelfLeaveApplicant && selectedLeaveBalance?.medicalDocumentRequired && (
                               <p className="text-amber-600 dark:text-amber-400 text-xs mt-1">
                                  {t("leave.document_required_hint")}
                               </p>
                            )}
-                           {isGuardApplicant && selectedAdvanceNoticeRule && (
+                           {isSelfLeaveApplicant && selectedAdvanceNoticeRule && (
                               <p className="text-muted-foreground text-xs mt-1">
                                  {t("leave.advance_notice_rules_hint", {
                                     leaveDays: selectedAdvanceNoticeRule.leaveDays,
@@ -1473,7 +1720,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                         <div className="mt-4">
                            <label className="block text-sm mb-2">
                               {t("leave.upload_file")}
-                              {isGuardApplicant && selectedLeaveBalance?.medicalDocumentRequired && (
+                              {isSelfLeaveApplicant && selectedLeaveBalance?.medicalDocumentRequired && (
                                  <span className="text-red-600">*</span>
                               )}
                            </label>

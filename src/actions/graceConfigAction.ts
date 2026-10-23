@@ -7,6 +7,8 @@ export interface GraceConfigItem {
   _id: string;
   companyId: string;
   scopeType: "COMPANY" | "SITE" | "GROUP" | "GUARD";
+  /** UserType.GUARD (5) or UserType.SITE_SUPERVISOR (8) — separate company/site tracks */
+  assigneeUserType?: number;
   guardId?: { _id: string; name: string; email?: string; mobile?: string } | null;
   guardGroupId?: { _id: string; name: string; description?: string } | null;
   siteManagmentId?: { _id: string; name: string; email?: string; mobile?: string } | null;
@@ -19,6 +21,8 @@ export interface GraceConfigItem {
 export interface GuardGroupItem {
   _id: string;
   companyId: string;
+  /** UserType.GUARD (5) or UserType.SITE_SUPERVISOR (8) */
+  assigneeUserType?: number;
   name: string;
   description?: string;
   memberCount: number;
@@ -48,6 +52,7 @@ export interface CompanyGraceBaseline {
   lateCheckInTime: number;
   earlyCheckOutTime: number;
   sourceType: "COMPANY" | "DEFAULT" | string;
+  assigneeUserType?: number;
 }
 
 export interface GroupAssignment {
@@ -80,6 +85,8 @@ export async function createGraceConfig(payload: {
   guardId?: string | null;
   guardGroupId?: string | null;
   siteManagmentId?: string | null;
+  /** UserType.GUARD (5) or UserType.SITE_SUPERVISOR (8) */
+  assigneeUserType?: number;
 }) {
   try {
     const response = await createAxiosPrivate().post(
@@ -139,9 +146,11 @@ export async function deleteGraceConfig(id: string) {
   }
 }
 
-export async function getCompanyGraceBaseline() {
+export async function getCompanyGraceBaseline(params?: { assigneeUserType?: number }) {
   try {
-    const response = await createAxiosPrivate().get(`${ADMIN_API_URL.graceConfig}/baseline`);
+    const response = await createAxiosPrivate().get(`${ADMIN_API_URL.graceConfig}/baseline`, {
+      params,
+    });
     return response.data;
   } catch (error: any) {
     return JSON.parse(
@@ -206,6 +215,7 @@ export async function getGuardGroups(params?: Record<string, any>) {
 export async function createGuardGroup(payload: {
   name: string;
   description?: string;
+  assigneeUserType?: number;
 }) {
   try {
     const response = await createAxiosPrivate().post(

@@ -8,6 +8,10 @@ import { ExportFormat, PenaltyStatus } from "@/actions/clientCommon";
 export interface PenaltyPayload {
   _id?: string;
   guardId: string;
+  /** UserType.GUARD (5) or UserType.SITE_SUPERVISOR (8) */
+  assigneeUserType?: number;
+  siteManagementId?: string;
+  siteId?: string;
   comments?: string;
   penaltyAmount: number;
   penaltyOptionId: string;
@@ -43,6 +47,8 @@ export interface PenaltyListParams {
   siteSupervisorId?: string;
   fromDate?: string;
   toDate?: string;
+  /** UserType.GUARD (5) or UserType.SITE_SUPERVISOR (8); omit for all */
+  assigneeUserType?: number | string;
   /** `standard` (default) | `selfie` — scopes Penalties vs Selfie tabs */
   source?: "standard" | "selfie";
 }

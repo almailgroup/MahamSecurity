@@ -21,6 +21,7 @@ import {
    type SchedulingPayload,
 } from "@/actions/schedulingAction";
 import { getGuardByIdApi, getGuardList } from "@/actions/authAction";
+import { siteSupervisorList } from "@/actions/siteSupervisorAction";
 import { getInstructionList } from "@/actions/instruction";
 import { MultiSelect } from "@/components/ui/multi-select";
 import moment from "moment";
@@ -28,6 +29,7 @@ import { SingleDatePicker } from "@/components/ui/CustomDatePicker";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone, formatPickerDateAsYmd, getTimezoneTodayLocalDate, parseYmdToLocalDate } from "@/helpers/timezoneHelper";
 import { getCurrentDateInCompanyTimezone, isScheduleCurrentlyActive } from "@/lib/schedulingDateHelper";
+import { UserType } from "@/actions/clientCommon";
 
 // Helper function to convert Arabic numerals to Western numerals
 const convertArabicToEnglishNumbers = (str: string): string => {
@@ -46,9 +48,14 @@ interface Props {
    close: () => void;
    editData: SchedulingPayload | null;
    t: (key: string) => string;
+   /** Prefill Assignee Type from Scheduling List Employees / Site Supervisors tab */
+   defaultAssigneeUserType?: number;
 }
 
-const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
+const resolveDefaultAssigneeUserType = (value?: number) =>
+   value === UserType.SITE_SUPERVISOR ? UserType.SITE_SUPERVISOR : UserType.GUARD;
+
+const ShiftingModal: FC<Props> = ({ open, close, editData, t, defaultAssigneeUserType }) => {
    const queryClient = useQueryClient();
    const [btnLoading, setBtnLoading] = useState(false);
    const [listSiteData, setListSiteData] = useState<any>([]);
@@ -137,6 +144,22 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
       }
    );
 
+   const { data: siteSupervisorData, isFetching: siteSupervisorFetching } = useQuery(
+      useMemo(() => ["scheduling-site-supervisor-list"], []),
+      async () => {
+         const response = await siteSupervisorList({ isActive: "1", page: 1, limit: 500 });
+         if (response?.status == 2) {
+            handleApiError(response);
+            return [];
+         }
+         return Array.isArray(response?.data) ? response.data : [];
+      },
+      {
+         enabled: true,
+         refetchOnWindowFocus: false,
+      }
+   );
+
    const { data: instructionsData } = useQuery(
       useMemo(() => ["instruction-list", selectedSiteId], [selectedSiteId]),
       async () => {
@@ -204,7 +227,11 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
       enableReinitialize: true,
       initialValues: {
          schedulingId: editData?._id ?? "",
-         guardId: editData?.guard?._id ?? "",
+         assigneeUserType: Number(
+            (editData as any)?.assigneeUserType ??
+               resolveDefaultAssigneeUserType(defaultAssigneeUserType)
+         ),
+         assigneeId: editData?.guard?._id ?? (editData as any)?.assigneeId ?? "",
          siteId: editData?.site?._id ?? "",
          shiftId: editData?.shift?._id ?? "",
          fromDate: editData?.fromDate
@@ -224,6 +251,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
          // Convert Arabic numerals to English numerals for API submission
          const submitValues = {
             ...values,
+            assigneeUserType: Number(values.assigneeUserType) || UserType.GUARD,
             fromDate: values.fromDate ? convertArabicToEnglishNumbers(values.fromDate) : "", // Convert Arabic numerals to English
             toDate: values.toDate ? convertArabicToEnglishNumbers(values.toDate) : "", // Convert Arabic numerals to English
          };
@@ -257,10 +285,26 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
       lastAutoFilledGuardIdRef.current = "";
    };
 
+   const handleAssigneeTypeChange = (value: string) => {
+      const nextType = Number(value) || UserType.GUARD;
+      setFieldValue("assigneeUserType", nextType);
+      setFieldValue("assigneeId", "");
+      setFieldError("assigneeId", "");
+      siteManuallyChangedRef.current = false;
+      lastAutoFilledGuardIdRef.current = "";
+      setFieldValue("siteId", "");
+      setSelectedSiteId("");
+      setFieldValue("shiftId", "");
+      setFieldValue("instructions", []);
+      setFieldError("siteId", "");
+      setFieldError("shiftId", "");
+      setFieldError("instructions", "");
+   };
+
    const handleGuardChange = (guardId: string) => {
-      setFieldValue("guardId", guardId);
-      setFieldError("guardId", "");
-      setFieldTouched("guardId", false);
+      setFieldValue("assigneeId", guardId);
+      setFieldError("assigneeId", "");
+      setFieldTouched("assigneeId", false);
       siteManuallyChangedRef.current = false;
       lastAutoFilledGuardIdRef.current = "";
       setFieldValue("siteId", "");
@@ -311,10 +355,13 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
 
    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, setFieldTouched } = formik;
 
+   const isSiteSupervisorAssignee =
+      Number(values.assigneeUserType) === UserType.SITE_SUPERVISOR;
+
    const { data: selectedGuardData } = useQuery(
-      useMemo(() => ["guard-site-prefill", values.guardId], [values.guardId]),
+      useMemo(() => ["guard-site-prefill", values.assigneeId], [values.assigneeId]),
       async () => {
-         const response = await getGuardByIdApi(values.guardId, true);
+         const response = await getGuardByIdApi(values.assigneeId, true);
          if (response?.status == 2) {
             handleApiError(response);
             return null;
@@ -322,16 +369,39 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
          return response?.data ?? null;
       },
       {
-         enabled: !editData && !!values.guardId,
+         enabled: !editData && !!values.assigneeId && !isSiteSupervisorAssignee,
          refetchOnWindowFocus: false,
       }
    );
 
-   useEffect(() => {
-      if (editData || !values.guardId || selectedGuardData === undefined) return;
-      if (siteManuallyChangedRef.current) return;
-      if (lastAutoFilledGuardIdRef.current === values.guardId) return;
+   const selectedSiteSupervisor = useMemo(() => {
+      if (!isSiteSupervisorAssignee || !values.assigneeId) return null;
+      return (siteSupervisorData || []).find((s: any) => s._id === values.assigneeId) || null;
+   }, [isSiteSupervisorAssignee, values.assigneeId, siteSupervisorData]);
 
+   // Site Supervisor can be scheduled to any site; site is auto-assigned when schedule starts
+   const availableSitesForAssignee = useMemo(() => siteData || [], [siteData]);
+
+   useEffect(() => {
+      if (editData || !values.assigneeId) return;
+      if (siteManuallyChangedRef.current) return;
+      if (lastAutoFilledGuardIdRef.current === values.assigneeId) return;
+
+      if (isSiteSupervisorAssignee) {
+         const firstSiteId = selectedSiteSupervisor?.sites?.[0]?._id || "";
+         if (firstSiteId) {
+            setFieldValue("siteId", firstSiteId);
+            setSelectedSiteId(firstSiteId);
+            setFieldError("siteId", "");
+         } else {
+            setFieldValue("siteId", "");
+            setSelectedSiteId("");
+         }
+         lastAutoFilledGuardIdRef.current = values.assigneeId;
+         return;
+      }
+
+      if (selectedGuardData === undefined) return;
       const siteId = selectedGuardData?.guard?.siteManagementId ?? "";
 
       if (siteId) {
@@ -343,8 +413,16 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
          setSelectedSiteId("");
       }
 
-      lastAutoFilledGuardIdRef.current = values.guardId;
-   }, [editData, values.guardId, selectedGuardData, setFieldValue, setFieldError]);
+      lastAutoFilledGuardIdRef.current = values.assigneeId;
+   }, [
+      editData,
+      values.assigneeId,
+      selectedGuardData,
+      isSiteSupervisorAssignee,
+      selectedSiteSupervisor,
+      setFieldValue,
+      setFieldError,
+   ]);
 
    useHeadlessDialogEscapeClose(open, handleClose);
 
@@ -373,29 +451,83 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                      <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
                         <div className="space-y-4">
                            <div>
-                              <label htmlFor="guardId" className="block text-sm font-medium mb-1">
-                                 {t("scheduling.guard")}
+                              <label htmlFor="assigneeUserType" className="block text-sm font-medium mb-1">
+                                 {t("scheduling.assignee_type")}
                                  <span className="text-red-600">*</span>
                               </label>
                               <Select
-                                 value={getFieldProps("guardId").value || ""}
-                                 onValueChange={handleGuardChange}
-                                 disabled={shouldDisableEditStartFields || guardFetching}
+                                 value={String(getFieldProps("assigneeUserType").value || UserType.GUARD)}
+                                 onValueChange={handleAssigneeTypeChange}
+                                 disabled={shouldDisableEditStartFields}
                               >
                                  <SelectTrigger className="input-class h-10 text-sm">
-                                    <SelectValue placeholder={t("scheduling.select_guard")} />
+                                    <SelectValue placeholder={t("scheduling.select_assignee_type")} />
                                  </SelectTrigger>
-                                 <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}>
+                                 <SelectContent>
                                     <SelectGroup>
-                                       {(guardData || []).map((guard: any) => (
-                                          <SelectItem key={guard._id} value={guard._id}>
-                                             <EmployeeSelectOption name={guard.name} email={guard.email} />
-                                          </SelectItem>
-                                       ))}
+                                       <SelectItem value={String(UserType.GUARD)}>
+                                          {t("scheduling.assignee_guard")}
+                                       </SelectItem>
+                                       <SelectItem value={String(UserType.SITE_SUPERVISOR)}>
+                                          {t("scheduling.assignee_site_supervisor")}
+                                       </SelectItem>
                                     </SelectGroup>
                                  </SelectContent>
                               </Select>
-                              <ErrorMessage name="guardId" component="p" className="text-red-600 text-sm mt-1" />
+                              <ErrorMessage name="assigneeUserType" component="p" className="text-red-600 text-sm mt-1" />
+                           </div>
+
+                           <div>
+                              <label htmlFor="assigneeId" className="block text-sm font-medium mb-1">
+                                 {isSiteSupervisorAssignee
+                                    ? t("scheduling.site_supervisor")
+                                    : t("scheduling.guard")}
+                                 <span className="text-red-600">*</span>
+                              </label>
+                              <Select
+                                 value={getFieldProps("assigneeId").value || ""}
+                                 onValueChange={handleGuardChange}
+                                 disabled={
+                                    shouldDisableEditStartFields ||
+                                    (isSiteSupervisorAssignee ? siteSupervisorFetching : guardFetching)
+                                 }
+                              >
+                                 <SelectTrigger className="input-class h-10 text-sm">
+                                    <SelectValue
+                                       placeholder={
+                                          isSiteSupervisorAssignee
+                                             ? t("scheduling.select_site_supervisor")
+                                             : t("scheduling.select_guard")
+                                       }
+                                    />
+                                 </SelectTrigger>
+                                 <SelectContent
+                                    showSearch={true}
+                                    searchPlaceholder={
+                                       isSiteSupervisorAssignee
+                                          ? t("scheduling.search_site_supervisor")
+                                          : t("guard_module.search_employee") || "Search employee..."
+                                    }
+                                 >
+                                    <SelectGroup>
+                                       {isSiteSupervisorAssignee
+                                          ? (siteSupervisorData || []).map((supervisor: any) => (
+                                               <SelectItem key={supervisor._id} value={supervisor._id}>
+                                                  <EmployeeSelectOption
+                                                     name={supervisor.name}
+                                                     email={supervisor.email}
+                                                  />
+                                               </SelectItem>
+                                            ))
+                                          : (guardData || []).map((guard: any) => (
+                                               <SelectItem key={guard._id} value={guard._id}>
+                                                  <EmployeeSelectOption name={guard.name} email={guard.email} />
+                                               </SelectItem>
+                                            ))}
+                                    </SelectGroup>
+                                 </SelectContent>
+                              </Select>
+                              <ErrorMessage name="assigneeId" component="p" className="text-red-600 text-sm mt-1" />
                            </div>
 
                            <div>
@@ -413,7 +545,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                  </SelectTrigger>
                                  <SelectContent showSearch={true} searchPlaceholder={t("shifting.search_site")}>
                                     <SelectGroup>
-                                       {(siteData || []).map((site: any) => (
+                                       {(availableSitesForAssignee || []).map((site: any) => (
                                           <SelectItem key={site._id} value={site._id}>
                                              {site.name}
                                           </SelectItem>

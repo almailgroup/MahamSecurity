@@ -21,6 +21,7 @@ import {
   Shield,
   Trash2,
   Users,
+  UserCog,
   CheckCircle,
   HelpCircle,
 } from "lucide-react";
@@ -55,6 +56,7 @@ import {
 } from "@/actions/graceConfigAction";
 import { sitesList } from "@/actions/siteAction";
 import { getGuardList } from "@/actions/authAction";
+import { siteSupervisorList } from "@/actions/siteSupervisorAction";
 
 import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
 import AddEditGraceModal from "./AddEditGraceModal";
@@ -62,6 +64,9 @@ import ManageGroupModal from "./ManageGroupModal";
 import ManageGroupMembersModal from "./ManageGroupMembersModal";
 import { graceText, GraceTranslate } from "./graceText";
 import { useServerSearchOptions } from "./useServerSearchOptions";
+
+type GracePersonKind = "guard" | "siteSupervisor";
+type GraceWorkforceMode = "employee" | "siteSupervisor";
 
 export default function GraceConfigContainer({
   t,
@@ -80,6 +85,11 @@ export default function GraceConfigContainer({
     [UserType.COMPANY].includes(adminData?.userType) ||
     ([UserType.COMPANY_ROLE].includes(adminData?.userType) &&
       permissions.includes("grace_setting_update"));
+  /** Top-level split: Employee settings vs Site Supervisor settings (separate company/site defaults). */
+  const [workforceMode, setWorkforceMode] = useState<GraceWorkforceMode>("employee");
+  const assigneeUserType =
+    workforceMode === "siteSupervisor" ? UserType.SITE_SUPERVISOR : UserType.GUARD;
+  const isSsMode = workforceMode === "siteSupervisor";
   const [activeTab, setActiveTab] = useState("company");
 
   const [siteSearch, setSiteSearch] = useState("");
@@ -94,10 +104,15 @@ export default function GraceConfigContainer({
   const [groupPageSize, setGroupPageSize] = useState(10);
   const [guardPage, setGuardPage] = useState(1);
   const [guardPageSize, setGuardPageSize] = useState(10);
+  const [ssSearch, setSsSearch] = useState("");
+  const [debouncedSsSearch, setDebouncedSsSearch] = useState("");
+  const [ssPage, setSsPage] = useState(1);
+  const [ssPageSize, setSsPageSize] = useState(10);
 
   const [graceModalState, setGraceModalState] = useState<{
     isOpen: boolean;
     scopeType: "COMPANY" | "SITE" | "GROUP" | "GUARD";
+    personKind?: GracePersonKind;
     targetItem?: {
       id: string;
       name?: string;
@@ -108,6 +123,7 @@ export default function GraceConfigContainer({
   }>({
     isOpen: false,
     scopeType: "COMPANY",
+    personKind: "guard",
     targetItem: null,
   });
 
@@ -130,7 +146,18 @@ export default function GraceConfigContainer({
   const [calcGuardId, setCalcGuardId] = useState("");
   const [calcResult, setCalcResult] = useState<ResolvedGracePreview | null>(null);
   const [isCalculating, setIsCalculating] = useState(false);
-  const previewGuards = useServerSearchOptions(activeTab === "preview" ? "guard" : null);
+  const previewPersonKind: GracePersonKind = isSsMode ? "siteSupervisor" : "guard";
+  const previewPeople = useServerSearchOptions(
+    activeTab === "preview" ? previewPersonKind : null
+  );
+
+  useEffect(() => {
+    setActiveTab("company");
+    setCalcGuardId("");
+    setCalcResult(null);
+    setGroupPage(1);
+    setGroupSearch("");
+  }, [workforceMode]);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSiteSearch(siteSearch), 300);
@@ -144,6 +171,10 @@ export default function GraceConfigContainer({
     const timer = setTimeout(() => setDebouncedGroupSearch(groupSearch), 300);
     return () => clearTimeout(timer);
   }, [groupSearch]);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSsSearch(ssSearch), 300);
+    return () => clearTimeout(timer);
+  }, [ssSearch]);
 
   const loadOrHandleError = async (request: Promise<any>) => {
     const response = await request;
@@ -161,11 +192,13 @@ export default function GraceConfigContainer({
     queryClient.invalidateQueries(["guardGroups"]);
     queryClient.invalidateQueries(["graceGuards"]);
     queryClient.invalidateQueries(["graceGuardConfigs"]);
+    queryClient.invalidateQueries(["graceSiteSupervisors"]);
+    queryClient.invalidateQueries(["graceSiteSupervisorConfigs"]);
   };
 
   const { data: baselineData, isLoading: isLoadingBaseline } = useQuery(
-    ["graceCompanyBaseline"],
-    () => loadOrHandleError(getCompanyGraceBaseline()),
+    ["graceCompanyBaseline", assigneeUserType],
+    () => loadOrHandleError(getCompanyGraceBaseline({ assigneeUserType })),
     { refetchOnWindowFocus: false }
   );
   const baseline: CompanyGraceBaseline | null = baselineData?.data || null;
@@ -187,19 +220,23 @@ export default function GraceConfigContainer({
   const sites = sitesData?.data || [];
   const siteManagmentIds = sites.map((site: any) => site._id).join(",");
   const { data: siteConfigsData } = useQuery(
-    ["graceSiteConfigs", siteManagmentIds],
-    () => loadOrHandleError(getGraceConfigs({ siteManagmentIds, limit: sitePageSize })),
+    ["graceSiteConfigs", siteManagmentIds, assigneeUserType],
+    () =>
+      loadOrHandleError(
+        getGraceConfigs({ siteManagmentIds, limit: sitePageSize, assigneeUserType })
+      ),
     { refetchOnWindowFocus: false, enabled: activeTab === "sites" && Boolean(siteManagmentIds) }
   );
 
   const { data: guardGroupsData, isLoading: isLoadingGroups } = useQuery(
-    ["guardGroups", groupPage, groupPageSize, debouncedGroupSearch],
+    ["guardGroups", groupPage, groupPageSize, debouncedGroupSearch, assigneeUserType],
     () =>
       loadOrHandleError(
         getGuardGroups({
           page: groupPage,
           limit: groupPageSize,
           search: debouncedGroupSearch,
+          assigneeUserType,
         })
       ),
     { refetchOnWindowFocus: false, enabled: activeTab === "groups", keepPreviousData: true }
@@ -217,15 +254,55 @@ export default function GraceConfigContainer({
   const guards = guardsData?.data || [];
   const guardIds = guards.map((guard: any) => guard._id).join(",");
   const { data: guardConfigsData } = useQuery(
-    ["graceGuardConfigs", guardIds],
-    () => loadOrHandleError(getGraceConfigs({ guardIds, limit: guardPageSize })),
+    ["graceGuardConfigs", guardIds, assigneeUserType],
+    () =>
+      loadOrHandleError(
+        getGraceConfigs({ guardIds, limit: guardPageSize, assigneeUserType })
+      ),
     { refetchOnWindowFocus: false, enabled: activeTab === "guards" && Boolean(guardIds) }
+  );
+
+  const { data: siteSupervisorsData, isLoading: isLoadingSiteSupervisors } = useQuery(
+    ["graceSiteSupervisors", ssPage, ssPageSize, debouncedSsSearch],
+    () =>
+      loadOrHandleError(
+        siteSupervisorList({
+          page: ssPage,
+          limit: ssPageSize,
+          search: debouncedSsSearch,
+          isActive: "1",
+        })
+      ),
+    {
+      refetchOnWindowFocus: false,
+      enabled: activeTab === "siteSupervisors",
+      keepPreviousData: true,
+    }
+  );
+
+  const siteSupervisors = siteSupervisorsData?.data || [];
+  const siteSupervisorIds = siteSupervisors.map((person: any) => person._id).join(",");
+  const { data: siteSupervisorConfigsData } = useQuery(
+    ["graceSiteSupervisorConfigs", siteSupervisorIds, assigneeUserType],
+    () =>
+      loadOrHandleError(
+        getGraceConfigs({
+          guardIds: siteSupervisorIds,
+          limit: ssPageSize,
+          assigneeUserType,
+        })
+      ),
+    {
+      refetchOnWindowFocus: false,
+      enabled: activeTab === "siteSupervisors" && Boolean(siteSupervisorIds),
+    }
   );
 
   const groups: GuardGroupItem[] = guardGroupsData?.data || [];
   const siteTotal = Number(sitesData?.meta?.total || 0);
   const groupTotal = Number(guardGroupsData?.meta?.total || 0);
   const guardTotal = Number(guardsData?.meta?.total || 0);
+  const siteSupervisorTotal = Number(siteSupervisorsData?.meta?.total || 0);
 
   const siteConfigsMap = useMemo(() => {
     const map = new Map<string, GraceConfigItem>();
@@ -242,6 +319,14 @@ export default function GraceConfigContainer({
       .forEach((config: GraceConfigItem) => map.set(config.guardId!._id, config));
     return map;
   }, [guardConfigsData]);
+
+  const siteSupervisorConfigsMap = useMemo(() => {
+    const map = new Map<string, GraceConfigItem>();
+    (siteSupervisorConfigsData?.data || [])
+      .filter((config: GraceConfigItem) => config.scopeType === "GUARD" && config.guardId?._id)
+      .forEach((config: GraceConfigItem) => map.set(config.guardId!._id, config));
+    return map;
+  }, [siteSupervisorConfigsData]);
 
   const { mutateAsync: removeOverride } = useMutation((configId: string) => deleteGraceConfig(configId));
   const { mutateAsync: removeGroup } = useMutation((groupId: string) => deleteGuardGroup(groupId));
@@ -291,7 +376,7 @@ export default function GraceConfigContainer({
         if (res?.status === 2 || res?.error) {
           handleApiError(res);
         } else {
-          toast.success(text("group_deleted", "Guard group deleted successfully."));
+          toast.success(text("group_deleted", "Employee group deleted successfully."));
           refreshGrace();
         }
       }
@@ -300,7 +385,11 @@ export default function GraceConfigContainer({
 
   const handleCalculatePolicy = async () => {
     if (!calcGuardId) {
-      toast.error(text("select_guard_first", "Please select a guard to calculate the policy."));
+      toast.error(
+        isSsMode
+          ? text("select_ss_first", "Please select a site supervisor to calculate the policy.")
+          : text("select_guard_first", "Please select an employee to calculate the policy.")
+      );
       return;
     }
     setIsCalculating(true);
@@ -322,17 +411,39 @@ export default function GraceConfigContainer({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted-foreground">
-          {text(
-            "banner",
-            "The most specific rule wins: individual guard, then guard group, then the site on today's schedule, then the company default. A group rule follows the guard onto every site."
-          )}
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Tabs
+          value={workforceMode}
+          onValueChange={(value) => setWorkforceMode(value as GraceWorkforceMode)}
+        >
+          <TabsList className="h-auto w-full justify-start gap-1 p-1 sm:w-auto">
+            <TabsTrigger value="employee" className="gap-2">
+              <Shield className="h-4 w-4" /> {text("mode_employees", "Employees")}
+            </TabsTrigger>
+            <TabsTrigger value="siteSupervisor" className="gap-2">
+              <UserCog className="h-4 w-4" />{" "}
+              {text("mode_site_supervisors", "Site Supervisors")}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
         <Badge variant="lightPrimary" className="w-fit shrink-0">
           <Clock className="me-1.5 h-3.5 w-3.5" />
           {text("cascade_badge", "Cascading resolution")}
         </Badge>
+      </div>
+
+      <div className="rounded-xl border border-border bg-card p-4">
+        <p className="text-sm text-muted-foreground">
+          {isSsMode
+            ? text(
+                "banner_ss",
+                "Site Supervisor settings are separate from Employees. Most specific wins: individual site supervisor, then site supervisor group, then the site on their schedule, then this track's company default."
+              )
+            : text(
+                "banner_employee",
+                "Employee settings are separate from Site Supervisors. Most specific wins: individual employee, then employee group, then the site on their schedule, then this track's company default."
+              )}
+        </p>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
@@ -346,9 +457,17 @@ export default function GraceConfigContainer({
           <TabsTrigger value="groups" className="gap-2">
             <Users className="h-4 w-4" /> {text("tab_groups", "Groups")}
           </TabsTrigger>
-          <TabsTrigger value="guards" className="gap-2">
-            <Shield className="h-4 w-4" /> {text("tab_guards", "Guards")}
-          </TabsTrigger>
+          {!isSsMode && (
+            <TabsTrigger value="guards" className="gap-2">
+              <Shield className="h-4 w-4" /> {text("tab_guards", "Employees")}
+            </TabsTrigger>
+          )}
+          {isSsMode && (
+            <TabsTrigger value="siteSupervisors" className="gap-2">
+              <UserCog className="h-4 w-4" />{" "}
+              {text("tab_site_supervisors", "Site Supervisors")}
+            </TabsTrigger>
+          )}
           <TabsTrigger value="preview" className="gap-2">
             <HelpCircle className="h-4 w-4" /> {text("tab_preview", "Preview")}
           </TabsTrigger>
@@ -360,17 +479,29 @@ export default function GraceConfigContainer({
             <CardHeader>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 space-y-1">
-                  <CardTitle className="text-lg">{text("company_title", "Company-Wide Default Grace Periods")}</CardTitle>
+                  <CardTitle className="text-lg">
+                    {isSsMode
+                      ? text(
+                          "company_title_ss",
+                          "Company Default Grace (Site Supervisors)"
+                        )
+                      : text("company_title", "Company-Wide Default Grace Periods")}
+                  </CardTitle>
                   <CardDescription>
                     {companyUsesFallback
                       ? text(
                           "company_fallback_description",
                           "No company grace has been saved. The numbers below are only the system fallback until you save a company default."
                         )
-                      : text(
-                          "company_description",
-                          "These minutes apply to every shift and guard unless a site, group, or guard override exists."
-                        )}
+                      : isSsMode
+                        ? text(
+                            "company_description_ss",
+                            "These minutes apply to site supervisors unless a site or individual site supervisor override exists."
+                          )
+                        : text(
+                            "company_description",
+                            "These minutes apply to every shift and employee unless a site, group, or employee override exists."
+                          )}
                   </CardDescription>
                 </div>
                 {canUpdate && (
@@ -381,6 +512,7 @@ export default function GraceConfigContainer({
                     setGraceModalState({
                       isOpen: true,
                       scopeType: "COMPANY",
+                      personKind: isSsMode ? "siteSupervisor" : "guard",
                       targetItem: {
                         id: "company",
                         lateCheckInTime: companyMinutes.late,
@@ -437,9 +569,21 @@ export default function GraceConfigContainer({
             <CardHeader>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 space-y-1">
-                  <CardTitle className="text-lg">{text("sites_title", "Site-Level Grace Overrides")}</CardTitle>
+                  <CardTitle className="text-lg">
+                    {isSsMode
+                      ? text("sites_title_ss", "Site Grace Overrides (Site Supervisors)")
+                      : text("sites_title", "Site-Level Grace Overrides")}
+                  </CardTitle>
                   <CardDescription>
-                    {text("sites_description", "Custom grace rules for a site. A guard or group override still takes priority.")}
+                    {isSsMode
+                      ? text(
+                          "sites_description_ss",
+                          "Custom grace rules for a site, for site supervisors only. An individual site supervisor override still takes priority."
+                        )
+                      : text(
+                          "sites_description",
+                          "Custom grace rules for a site. An employee or group override still takes priority."
+                        )}
                   </CardDescription>
                 </div>
                 {canUpdate && (
@@ -450,6 +594,7 @@ export default function GraceConfigContainer({
                     setGraceModalState({
                       isOpen: true,
                       scopeType: "SITE",
+                      personKind: isSsMode ? "siteSupervisor" : "guard",
                       targetItem: null,
                     })
                   }
@@ -521,6 +666,7 @@ export default function GraceConfigContainer({
                                       setGraceModalState({
                                         isOpen: true,
                                         scopeType: "SITE",
+                                        personKind: isSsMode ? "siteSupervisor" : "guard",
                                         targetItem: {
                                           id: site._id,
                                           name: site.name,
@@ -551,6 +697,7 @@ export default function GraceConfigContainer({
                                     setGraceModalState({
                                       isOpen: true,
                                       scopeType: "SITE",
+                                      personKind: isSsMode ? "siteSupervisor" : "guard",
                                       targetItem: {
                                         id: site._id,
                                         name: site.name,
@@ -602,9 +749,21 @@ export default function GraceConfigContainer({
             <CardHeader>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 space-y-1">
-                  <CardTitle className="text-lg">{text("groups_title", "Guard Groups")}</CardTitle>
+                  <CardTitle className="text-lg">
+                    {isSsMode
+                      ? text("ss_groups_title", "Site Supervisor Groups")
+                      : text("groups_title", "Employee Groups")}
+                  </CardTitle>
                   <CardDescription>
-                    {text("groups_description", "Group guards that share the same grace rule. Each guard can belong to one group.")}
+                    {isSsMode
+                      ? text(
+                          "ss_groups_description",
+                          "Group site supervisors that share the same grace rule. Each site supervisor can belong to one group."
+                        )
+                      : text(
+                          "groups_description",
+                          "Group employees that share the same grace rule. Each employee can belong to one group."
+                        )}
                   </CardDescription>
                 </div>
                 {canUpdate && (
@@ -613,7 +772,10 @@ export default function GraceConfigContainer({
                   className="shrink-0 gap-2"
                   onClick={() => setGroupModalState({ isOpen: true, group: null })}
                 >
-                  <Plus className="h-4 w-4" /> {text("create_guard_group", "Create Guard Group")}
+                  <Plus className="h-4 w-4" />{" "}
+                  {isSsMode
+                    ? text("create_ss_group", "Create Site Supervisor Group")
+                    : text("create_guard_group", "Create Employee Group")}
                 </Button>
                 )}
               </div>
@@ -631,9 +793,21 @@ export default function GraceConfigContainer({
               {!debouncedGroupSearch && groupTotal === 0 && !isLoadingGroups ? (
                 <div className="rounded-xl border border-dashed border-border p-8 text-center">
                   <Users className="mx-auto mb-3 h-12 w-12 text-muted-foreground/50" />
-                  <h3 className="text-base font-semibold text-foreground">{text("no_groups_title", "No guard groups created yet")}</h3>
+                  <h3 className="text-base font-semibold text-foreground">
+                    {isSsMode
+                      ? text("no_ss_groups_title", "No site supervisor groups created yet")
+                      : text("no_groups_title", "No employee groups created yet")}
+                  </h3>
                   <p className="mb-4 mt-1 text-sm text-muted-foreground">
-                    {text("no_groups_text", "Create a group to apply one grace policy to a team of guards.")}
+                    {isSsMode
+                      ? text(
+                          "no_ss_groups_text",
+                          "Create a group to apply one grace policy to a team of site supervisors."
+                        )
+                      : text(
+                          "no_groups_text",
+                          "Create a group to apply one grace policy to a team of employees."
+                        )}
                   </p>
                   {canUpdate && (
                   <Button
@@ -798,9 +972,9 @@ export default function GraceConfigContainer({
             <CardHeader>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 space-y-1">
-                  <CardTitle className="text-lg">{text("guards_title", "Individual Guard Overrides")}</CardTitle>
+                  <CardTitle className="text-lg">{text("guards_title", "Individual Employee Overrides")}</CardTitle>
                   <CardDescription>
-                    {text("guards_description", "A guard override has the highest priority and replaces group, site, and company rules.")}
+                    {text("guards_description", "An employee override has the highest priority and replaces group, site, and company rules.")}
                   </CardDescription>
                 </div>
                 {canUpdate && (
@@ -811,18 +985,19 @@ export default function GraceConfigContainer({
                     setGraceModalState({
                       isOpen: true,
                       scopeType: "GUARD",
+                      personKind: "guard",
                       targetItem: null,
                     })
                   }
                 >
-                  <Plus className="h-4 w-4" /> {text("add_guard_override", "Add Guard Override")}
+                  <Plus className="h-4 w-4" /> {text("add_guard_override", "Add Employee Override")}
                 </Button>
                 )}
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
               <FilterSearch
-                placeholder={text("search_guards", "Search guards...")}
+                placeholder={text("search_guards", "Search employees...")}
                 value={guardSearch}
                 onChange={(value) => {
                   setGuardSearch(value);
@@ -834,7 +1009,7 @@ export default function GraceConfigContainer({
                 <Table>
                   <THead>
                     <TR>
-                      <TH>{text("guard_name", "Guard Name")}</TH>
+                      <TH>{text("guard_name", "Employee Name")}</TH>
                       <TH>{text("status", "Status")}</TH>
                       <TH>{text("late_grace", "Late Grace")}</TH>
                       <TH>{text("early_checkout", "Early Checkout")}</TH>
@@ -868,7 +1043,7 @@ export default function GraceConfigContainer({
                                   variant="lightSuccess"
                                   className="dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300"
                                 >
-                                  {text("guard_override_badge", "Guard override")}
+                                  {text("guard_override_badge", "Employee override")}
                                 </Badge>
                               ) : (
                                 <Badge variant="lightGray">{text("inherited", "Inherited")}</Badge>
@@ -893,6 +1068,7 @@ export default function GraceConfigContainer({
                                       setGraceModalState({
                                         isOpen: true,
                                         scopeType: "GUARD",
+                                        personKind: "guard",
                                         targetItem: {
                                           id: guard._id,
                                           name: guard.name,
@@ -923,6 +1099,7 @@ export default function GraceConfigContainer({
                                     setGraceModalState({
                                       isOpen: true,
                                       scopeType: "GUARD",
+                                      personKind: "guard",
                                       targetItem: {
                                         id: guard._id,
                                         name: guard.name,
@@ -944,7 +1121,7 @@ export default function GraceConfigContainer({
                     {guards.length === 0 && !isLoadingGuards && (
                       <TR>
                         <TD colSpan={5} className="py-10 text-center text-sm text-muted-foreground">
-                          {text("no_guards", "No guards match your search.")}
+                          {text("no_guards", "No employees match your search.")}
                         </TD>
                       </TR>
                     )}
@@ -968,37 +1145,256 @@ export default function GraceConfigContainer({
           </Card>
         </TabsContent>
 
-        {/* ----------------- TAB 5: POLICY CALCULATOR / PREVIEW ----------------- */}
+        {/* ----------------- TAB: SITE SUPERVISOR OVERRIDES ----------------- */}
+        <TabsContent value="siteSupervisors" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 space-y-1">
+                  <CardTitle className="text-lg">
+                    {text("ss_title", "Individual Site Supervisor Overrides")}
+                  </CardTitle>
+                  <CardDescription>
+                    {text(
+                      "ss_description",
+                      "A site supervisor override has the highest priority and replaces group, site, and company rules."
+                    )}
+                  </CardDescription>
+                </div>
+                {canUpdate && (
+                  <Button
+                    size="sm"
+                    className="shrink-0 gap-2"
+                    onClick={() =>
+                      setGraceModalState({
+                        isOpen: true,
+                        scopeType: "GUARD",
+                        personKind: "siteSupervisor",
+                        targetItem: null,
+                      })
+                    }
+                  >
+                    <Plus className="h-4 w-4" />{" "}
+                    {text("add_ss_override", "Add Site Supervisor Override")}
+                  </Button>
+                )}
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <FilterSearch
+                placeholder={text("search_ss", "Search site supervisors...")}
+                value={ssSearch}
+                onChange={(value) => {
+                  setSsSearch(value);
+                  setSsPage(1);
+                }}
+              />
+
+              <div className="overflow-auto rounded-xl border border-border">
+                <Table>
+                  <THead>
+                    <TR>
+                      <TH>{text("ss_name", "Site Supervisor Name")}</TH>
+                      <TH>{text("status", "Status")}</TH>
+                      <TH>{text("late_grace", "Late Grace")}</TH>
+                      <TH>{text("early_checkout", "Early Checkout")}</TH>
+                      <TH className="text-end">{text("actions", "Actions")}</TH>
+                    </TR>
+                  </THead>
+                  <TBody>
+                    {isLoadingSiteSupervisors && siteSupervisors.length === 0 && (
+                      <TR>
+                        <TD colSpan={5} className="py-10 text-center">
+                          <Loading2 />
+                        </TD>
+                      </TR>
+                    )}
+                    {siteSupervisors.map((person: any) => {
+                      const override = siteSupervisorConfigsMap.get(person._id);
+                      return (
+                        <TR key={person._id}>
+                          <TD>
+                            <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+                              <span>{person.name}</span>
+                              {person.supervisorNumber && (
+                                <Badge variant="lightGray" size="sm" className="text-[10px]">
+                                  #{person.supervisorNumber}
+                                </Badge>
+                              )}
+                            </div>
+                            {person.email && (
+                              <div className="text-xs text-muted-foreground">{person.email}</div>
+                            )}
+                          </TD>
+                          <TD>
+                            {override ? (
+                              <Badge
+                                variant="lightSuccess"
+                                className="dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300"
+                              >
+                                {text("ss_override_badge", "Site Supervisor override")}
+                              </Badge>
+                            ) : (
+                              <Badge variant="lightGray">{text("inherited", "Inherited")}</Badge>
+                            )}
+                          </TD>
+                          <TD className="font-medium text-foreground">
+                            {override
+                              ? `${override.lateCheckInTime} ${text("min", "min")}`
+                              : text("inherited", "Inherited")}
+                          </TD>
+                          <TD className="font-medium text-foreground">
+                            {override
+                              ? `${override.earlyCheckOutTime} ${text("min", "min")}`
+                              : text("inherited", "Inherited")}
+                          </TD>
+                          <TD>
+                            {canUpdate && (
+                              <div className="flex flex-wrap items-center justify-end gap-1.5">
+                                {override ? (
+                                  <>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="h-8 gap-1"
+                                      onClick={() =>
+                                        setGraceModalState({
+                                          isOpen: true,
+                                          scopeType: "GUARD",
+                                          personKind: "siteSupervisor",
+                                          targetItem: {
+                                            id: person._id,
+                                            name: person.name,
+                                            lateCheckInTime: override.lateCheckInTime,
+                                            earlyCheckOutTime: override.earlyCheckOutTime,
+                                            configId: override._id,
+                                          },
+                                        })
+                                      }
+                                    >
+                                      <Edit2 className="h-3.5 w-3.5" /> {text("edit", "Edit")}
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="lightDanger"
+                                      className="h-8 gap-1 dark:bg-red-500/15 dark:text-red-300"
+                                      onClick={() =>
+                                        handleDeleteOverride(override._id, person.name)
+                                      }
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" /> {text("remove", "Remove")}
+                                    </Button>
+                                  </>
+                                ) : (
+                                  <Button
+                                    size="sm"
+                                    variant="lightPrimary"
+                                    className="h-8 gap-1"
+                                    onClick={() =>
+                                      setGraceModalState({
+                                        isOpen: true,
+                                        scopeType: "GUARD",
+                                        personKind: "siteSupervisor",
+                                        targetItem: {
+                                          id: person._id,
+                                          name: person.name,
+                                          lateCheckInTime: companyMinutes.late,
+                                          earlyCheckOutTime: companyMinutes.early,
+                                        },
+                                      })
+                                    }
+                                  >
+                                    <Plus className="h-3.5 w-3.5" /> {text("override", "Override")}
+                                  </Button>
+                                )}
+                              </div>
+                            )}
+                          </TD>
+                        </TR>
+                      );
+                    })}
+                    {siteSupervisors.length === 0 && !isLoadingSiteSupervisors && (
+                      <TR>
+                        <TD
+                          colSpan={5}
+                          className="py-10 text-center text-sm text-muted-foreground"
+                        >
+                          {text("no_ss", "No site supervisors match your search.")}
+                        </TD>
+                      </TR>
+                    )}
+                  </TBody>
+                </Table>
+              </div>
+              <ListPagination
+                page={ssPage}
+                pageSize={ssPageSize}
+                total={siteSupervisorTotal}
+                totalPages={Math.max(1, Math.ceil(siteSupervisorTotal / ssPageSize))}
+                lng={lng}
+                rowsLabel={text("rows_per_page", "Rows per page")}
+                onPageChange={setSsPage}
+                onPageSizeChange={(size) => {
+                  setSsPageSize(size);
+                  setSsPage(1);
+                }}
+              />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* ----------------- TAB: POLICY CALCULATOR / PREVIEW ----------------- */}
         <TabsContent value="preview" className="space-y-4">
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">{text("preview_title", "Policy Preview")}</CardTitle>
               <CardDescription>
-                {text(
-                  "preview_description",
-                  "Choose a guard to see the grace minutes that guard will receive on today's schedule."
-                )}
+                {isSsMode
+                  ? text(
+                      "preview_description_ss",
+                      "Choose a site supervisor to see the grace minutes they will receive on today's schedule (Site Supervisor settings track)."
+                    )
+                  : text(
+                      "preview_description",
+                      "Choose an employee to see the grace minutes that employee will receive on today's schedule."
+                    )}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="max-w-md space-y-1.5">
-                <label className="text-sm font-medium text-foreground">{text("guard", "Guard")}</label>
+                <label className="text-sm font-medium text-foreground">
+                  {isSsMode
+                    ? text("site_supervisor", "Site Supervisor")
+                    : text("guard", "Employee")}
+                </label>
                 <GuardSearchSelect
-                  guards={previewGuards.options}
+                  guards={previewPeople.options}
                   value={calcGuardId}
-                  onChange={(guardId) => {
-                    setCalcGuardId(guardId);
+                  onChange={(personId) => {
+                    setCalcGuardId(personId);
                     setCalcResult(null);
                   }}
-                  placeholder={text("choose_guard", "Choose a guard")}
-                  searchPlaceholder={text("search_guard", "Search by name, email, or badge number")}
-                  noResultsText={text("no_guards_found", "No guards found")}
+                  placeholder={
+                    isSsMode
+                      ? text("choose_ss", "Choose a site supervisor")
+                      : text("choose_guard", "Choose an employee")
+                  }
+                  searchPlaceholder={
+                    isSsMode
+                      ? text("search_ss_picker", "Search by name or email")
+                      : text("search_guard", "Search by name, email, or badge number")
+                  }
+                  noResultsText={
+                    isSsMode
+                      ? text("no_ss_found", "No site supervisors found")
+                      : text("no_guards_found", "No employees found")
+                  }
                   containerClassName="w-full"
                   triggerClassName="w-full"
                   remote
-                  isLoading={previewGuards.isLoading && previewGuards.options.length === 0}
-                  onSearchChange={previewGuards.onSearchChange}
-                  onListEnd={previewGuards.onListEnd}
+                  isLoading={previewPeople.isLoading && previewPeople.options.length === 0}
+                  onSearchChange={previewPeople.onSearchChange}
+                  onListEnd={previewPeople.onListEnd}
                 />
               </div>
 
@@ -1022,7 +1418,11 @@ export default function GraceConfigContainer({
                       <h4 className="text-base font-semibold text-foreground">{text("effective_policy", "Effective policy")}</h4>
                     </div>
                     <Badge variant={calcResult.inherited ? "lightGray" : "lightPrimary"}>
-                      {calcResult.inherited ? text("inherited", "Inherited") : text("guard_override_badge", "Guard override")}
+                      {calcResult.inherited
+                        ? text("inherited", "Inherited")
+                        : isSsMode
+                          ? text("ss_override_badge", "Site Supervisor override")
+                          : text("guard_override_badge", "Employee override")}
                     </Badge>
                   </div>
 
@@ -1062,28 +1462,28 @@ export default function GraceConfigContainer({
                     <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
                     <span>
                       {calcResult.sourceType === "GUARD"
-                        ? text("explain_guard", "This guard has an individual override. It replaces group, site, and company rules.")
+                        ? text("explain_guard", "This employee has an individual override. It replaces group, site, and company rules.")
                         : calcResult.sourceType === "GROUP"
-                        ? text("explain_group", "No individual override. The group rule from {{group}} follows this guard onto every site, including {{site}}.", {
+                        ? text("explain_group", "No individual override. The group rule from {{group}} follows this employee onto every site, including {{site}}.", {
                             group: calcResult.groupName || text("group", "group"),
                             site: calcResult.siteName || text("no_site", "no site"),
                           })
                         : calcResult.sourceType === "SITE"
-                        ? text("explain_site", "No guard or group override. The rule comes from the site {{site}}.", {
+                        ? text("explain_site", "No employee or group override. The rule comes from the site {{site}}.", {
                             site: calcResult.siteName || text("site", "site"),
                           })
                         : calcResult.sourceType === "DEFAULT"
-                        ? text("explain_default", "No guard, group, site, or company grace row. 15 and 15 are only the system fallback.")
-                        : text("explain_company", "No guard, group, or site override. The rule comes from the saved company default.")}
+                        ? text("explain_default", "No employee, group, site, or company grace row. 15 and 15 are only the system fallback.")
+                        : text("explain_company", "No employee, group, or site override. The rule comes from the saved company default.")}
                       {" "}
                       {calcResult.siteSource === "SCHEDULE"
-                        ? text("site_from_schedule", "Site used: {{site}} (the schedule this guard opens).", { site: calcResult.siteName || text("unknown_site", "Unknown site") })
+                        ? text("site_from_schedule", "Site used: {{site}} (the schedule this employee opens).", { site: calcResult.siteName || text("unknown_site", "Unknown site") })
                         : calcResult.siteSource === "PROFILE"
-                        ? text("site_from_profile", "This guard has no schedule to open. Site used: {{site}} (profile site).", { site: calcResult.siteName || text("unknown_site", "Unknown site") })
-                        : text("site_from_none", "This guard has no schedule to open and no profile site, so site rules were not applied.")}
+                        ? text("site_from_profile", "This employee has no schedule to open. Site used: {{site}} (profile site).", { site: calcResult.siteName || text("unknown_site", "Unknown site") })
+                        : text("site_from_none", "This employee has no schedule to open and no profile site, so site rules were not applied.")}
                       {calcResult.groupName
                         ? ` ${text("group_used", "Group: {{group}}.", { group: calcResult.groupName })}`
-                        : ` ${text("no_group", "This guard is not in a group.")}`}
+                        : ` ${text("no_group", "This employee is not in a group.")}`}
                     </span>
                   </div>
                 </div>
@@ -1099,6 +1499,8 @@ export default function GraceConfigContainer({
         onClose={() => setGraceModalState((prev) => ({ ...prev, isOpen: false }))}
         onSuccess={refreshGrace}
         scopeType={graceModalState.scopeType}
+        personKind={graceModalState.personKind || (isSsMode ? "siteSupervisor" : "guard")}
+        assigneeUserType={assigneeUserType}
         targetItem={graceModalState.targetItem}
         t={t}
       />
@@ -1108,6 +1510,7 @@ export default function GraceConfigContainer({
         onClose={() => setGroupModalState((prev) => ({ ...prev, isOpen: false }))}
         onSuccess={refreshGrace}
         group={groupModalState.group}
+        assigneeUserType={assigneeUserType}
         t={t}
       />
 

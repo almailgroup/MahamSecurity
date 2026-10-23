@@ -17,6 +17,7 @@ export interface AttendanceApprovalGuard {
     profileImage?: string | null;
     isDeleted?: number;
     isActive?: number;
+    userType?: number;
 }
 
 export interface ApprovalActionByUser {
@@ -151,6 +152,8 @@ export interface AttendanceApprovalListParams {
     siteStatus?: string;
     companyStatus?: string;
     type?: string;
+    /** UserType.GUARD or UserType.SITE_SUPERVISOR — filters approval assignee track */
+    assigneeUserType?: string | number;
     search?: string;
     fromDate?: string;
     toDate?: string;

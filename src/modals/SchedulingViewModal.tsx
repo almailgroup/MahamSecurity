@@ -9,6 +9,7 @@ import { SchedulingPayload } from "@/actions/schedulingAction";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
+import { UserType } from "@/actions/clientCommon";
 
 interface Props {
    open: boolean;
@@ -43,7 +44,22 @@ const SchedulingViewModal: FC<Props> = ({ open, close, editData, t }) => {
             <div className="dialog-body">
                <div className="space-y-4 px-6 py-4">
                   <div className="flex min-w-0">
-                     <div className="text-sm font-medium w-1/2 shrink-0 pe-2 text-muted">{t("guard_module.guard_name")}</div>
+                     <div className="text-sm font-medium w-1/2 shrink-0 pe-2 text-muted">
+                        {t("scheduling.assignee_type")}
+                     </div>
+                     <div className="w-1/2 min-w-0">
+                        {Number(editData?.assigneeUserType) === UserType.SITE_SUPERVISOR
+                           ? t("scheduling.assignee_site_supervisor")
+                           : t("scheduling.assignee_guard")}
+                     </div>
+                  </div>
+
+                  <div className="flex min-w-0">
+                     <div className="text-sm font-medium w-1/2 shrink-0 pe-2 text-muted">
+                        {Number(editData?.assigneeUserType) === UserType.SITE_SUPERVISOR
+                           ? t("scheduling.site_supervisor")
+                           : t("guard_module.guard_name")}
+                     </div>
                      <div className="w-1/2 min-w-0">
                         <TableTruncatedCell value={editData?.guard?.name} />
                      </div>

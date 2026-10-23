@@ -274,7 +274,7 @@ export function resolveNotificationDescription(
             const toDate = sched?.toDate ? moment(sched.toDate).format("DD MMM YYYY") : "";
             return translateNotification(
                 "notification.scheduling",
-                { guard: sched?.guard?.name || "A guard", from: fromDate, to: toDate },
+                { guard: sched?.guard?.name || "An employee", from: fromDate, to: toDate },
                 lng
             );
         }
@@ -450,7 +450,7 @@ export function resolveNotificationDescription(
                 return translateNotification("notification.profileUpdateRequestedGuard", { guard: senderName }, lng);
             }
             if (notification?.senderType === UserType.SITE_MANAGEMENT) {
-                const guard = (notification?.guardDetails as { name?: string } | undefined)?.name || "Guard";
+                const guard = (notification?.guardDetails as { name?: string } | undefined)?.name || "Employee";
                 return translateNotification("notification.profileUpdateRequestedSite", { guard }, lng);
             }
             return message;
@@ -461,7 +461,7 @@ export function resolveNotificationDescription(
             return message;
 
         case NotificationType.PROFILE_UPDATE_ESCALATED: {
-            const guard = (notification?.guardDetails as { name?: string } | undefined)?.name || "Guard";
+            const guard = (notification?.guardDetails as { name?: string } | undefined)?.name || "Employee";
             return translateNotification("notification.profileUpdateEscalated", { guard }, lng);
         }
 

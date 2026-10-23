@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
@@ -9,6 +9,7 @@ import { Loader, ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { getGuardList } from "@/actions/authAction";
+import { siteSupervisorList } from "@/actions/siteSupervisorAction";
 import { addPayrollApi, payrollAddPayload, getPayrollSettingDateLimit } from "@/actions/payrollAction";
 import {
     Select,
@@ -24,6 +25,8 @@ import { createZodValidator, handleApiError } from "@/lib/validation";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import Loading from "../loader";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
+import { UserType } from "@/actions/clientCommon";
+import { EmployeeSelectOption } from "@/components/common/EmployeeSelectOption";
 export interface FileDetail {
     name: string;
     size: number;
@@ -42,6 +45,8 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [minDateLimit, setMinDateLimit] = useState<string>("");
+    /** "" = All; GUARD or SITE_SUPERVISOR — person picker scope */
+    const [personTypeFilter, setPersonTypeFilter] = useState<string>("");
     const addPayrollSchema = payRollValidationSchema(t, minDateLimit);
 
     const formik = useFormik<payrollAddPayload>({
@@ -152,18 +157,20 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
 
     const {
         data: guardData,
-        isLoading,
-        refetch,
+        isLoading: isGuardLoading,
     } = useQuery(
-        ["guardList", currentPage, limit],
+        ["payroll-add-guard-list", currentPage, limit],
         async () => {
-            const isPermission = true;
             const response = await getGuardList({
                 page: currentPage,
                 limit: limit,
-                isPermission: isPermission,
+                isPermission: true,
             });
-            return response?.data;
+            if (response?.status == 2) {
+                handleApiError(response);
+                return [];
+            }
+            return Array.isArray(response?.data) ? response.data : [];
         },
         {
             enabled: true,
@@ -171,6 +178,65 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
             keepPreviousData: true,
         }
     );
+
+    const {
+        data: siteSupervisorData,
+        isLoading: isSsLoading,
+    } = useQuery(
+        ["payroll-add-site-supervisor-list"],
+        async () => {
+            const response = await siteSupervisorList({
+                isActive: "1",
+                page: 1,
+                limit: 500,
+            });
+            if (response?.status == 2) {
+                handleApiError(response);
+                return [];
+            }
+            return Array.isArray(response?.data) ? response.data : [];
+        },
+        {
+            enabled: true,
+            refetchOnWindowFocus: false,
+            keepPreviousData: true,
+        }
+    );
+
+    const personOptions = useMemo(() => {
+        type PersonOption = { _id: string; name: string; email?: string };
+        const guards: PersonOption[] = (guardData || []).map((g: PersonOption) => ({
+            _id: String(g._id),
+            name: g.name,
+            email: g.email,
+        }));
+        const supervisors: PersonOption[] = (siteSupervisorData || []).map((s: PersonOption) => ({
+            _id: String(s._id),
+            name: s.name,
+            email: s.email,
+        }));
+
+        if (personTypeFilter === String(UserType.SITE_SUPERVISOR)) return supervisors;
+        if (personTypeFilter === String(UserType.GUARD)) return guards;
+
+        const byId = new Map<string, PersonOption>();
+        [...guards, ...supervisors].forEach((person) => {
+            if (person._id) byId.set(person._id, person);
+        });
+        return Array.from(byId.values());
+    }, [guardData, personTypeFilter, siteSupervisorData]);
+
+    const isLoading = isGuardLoading || isSsLoading;
+
+    const personPlaceholder = useMemo(() => {
+        if (personTypeFilter === String(UserType.SITE_SUPERVISOR)) {
+            return t("scheduling.select_site_supervisor") || t("site.select_site_supervisor");
+        }
+        if (personTypeFilter === String(UserType.GUARD)) {
+            return t("payroll.select_guard") || t("scheduling.select_guard");
+        }
+        return t("payroll.select_guard") || "Select employee";
+    }, [personTypeFilter, t]);
 
     const preventPlusMinus = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === "+" || e.key === "-") {
@@ -222,8 +288,41 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
                                     {/* Two fields per row */}
                                     <div className="grid grid-cols-2 gap-4">
                                         <div>
+                                            <label htmlFor="personType" className="block text-md">
+                                                {t("scheduling.select_assignee_type") || "Person type"}
+                                            </label>
+                                            <Select
+                                                value={personTypeFilter || "all"}
+                                                onValueChange={(value: string) => {
+                                                    setPersonTypeFilter(value === "all" ? "" : value);
+                                                    setFieldValue("guardId", "");
+                                                }}
+                                            >
+                                                <SelectTrigger className="input-class text-muted">
+                                                    <SelectValue
+                                                        placeholder={
+                                                            t("scheduling.select_assignee_type") || "Person type"
+                                                        }
+                                                    />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectGroup>
+                                                        <SelectItem value="all">{t("common.all") || "All"}</SelectItem>
+                                                        <SelectItem value={String(UserType.GUARD)}>
+                                                            {t("scheduling.assignee_guard") || "Employee"}
+                                                        </SelectItem>
+                                                        <SelectItem value={String(UserType.SITE_SUPERVISOR)}>
+                                                            {t("scheduling.assignee_site_supervisor") ||
+                                                                "Site Supervisor"}
+                                                        </SelectItem>
+                                                    </SelectGroup>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+
+                                        <div>
                                             <label htmlFor="guard" className="block text-md">
-                                                {t("payroll.select_guard")}
+                                                {personPlaceholder}
                                                 <span className="text-red-600">*</span>
                                             </label>
                                             <Select
@@ -233,16 +332,21 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
                                                 }}
                                             >
                                                 <SelectTrigger className="input-class text-muted">
-                                                    <SelectValue placeholder={t("payroll.select_guard")} />
+                                                    <SelectValue placeholder={personPlaceholder} />
                                                 </SelectTrigger>
-                                                <SelectContent>
+                                                <SelectContent showSearch={true} searchPlaceholder={personPlaceholder}>
                                                     <SelectGroup>
-                                                        <SelectLabel>{t("payroll.select_guard")}</SelectLabel>
-                                                        {isLoading && <SelectItem value="loading">{t("common.loading")}</SelectItem>}
-                                                        {guardData && guardData?.length > 0 ? (
-                                                            guardData?.map((pkg: any) => (
+                                                        <SelectLabel>{personPlaceholder}</SelectLabel>
+                                                        {isLoading && (
+                                                            <SelectItem value="loading">{t("common.loading")}</SelectItem>
+                                                        )}
+                                                        {personOptions.length > 0 ? (
+                                                            personOptions.map((pkg) => (
                                                                 <SelectItem key={pkg._id} value={pkg._id}>
-                                                                    {`${pkg.name} (${pkg.email})`}
+                                                                    <EmployeeSelectOption
+                                                                        name={pkg.name}
+                                                                        email={pkg.email}
+                                                                    />
                                                                 </SelectItem>
                                                             ))
                                                         ) : (

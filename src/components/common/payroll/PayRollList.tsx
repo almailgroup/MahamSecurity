@@ -14,6 +14,7 @@ import {
     DATA_TABLE_TRUNCATABLE_CLASS,
     TableTruncatedCell,
 } from "@/components/common/tables/TableTruncatedCell";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useRouter, useParams } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import PaySlipIcon from "@/components/icons/PaySlipIcon";
@@ -22,6 +23,8 @@ import permissionProvider from "@/context/PermissionProvider";
 import { UserType } from "@/actions/clientCommon";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { formatAppCurrency } from "@/constants/currency";
+
+type PayrollWorkforceTab = "employee" | "siteSupervisor";
 
 const DETAIL_LINK_CLASS =
     "block w-full min-w-0 truncate text-sm text-foreground no-underline hover:underline hover:text-foreground visited:text-foreground visited:no-underline active:text-foreground active:no-underline focus:text-foreground focus:no-underline focus-visible:outline-none";
@@ -41,7 +44,9 @@ type Guard = {
         name: string;
         email: string;
         isDeleted: number;
+        userType?: number;
     };
+    employeeUserType?: number;
     hasValidWorkPeriod: boolean;
 };
 
@@ -58,6 +63,20 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
     const companyId =
         (adminData as { companyId?: string } | null)?.companyId ||
         (adminData?.userType === UserType.COMPANY ? adminData?._id : undefined);
+    const showWorkforceTabs = [
+        UserType.COMPANY,
+        UserType.COMPANY_ROLE,
+        UserType.SITE_MANAGEMENT,
+    ].includes(adminData?.userType);
+    const [workforceTab, setWorkforceTab] = useState<PayrollWorkforceTab>("employee");
+    const assigneeUserTypeFilter = useMemo(
+        () =>
+            workforceTab === "siteSupervisor"
+                ? String(UserType.SITE_SUPERVISOR)
+                : String(UserType.GUARD),
+        [workforceTab]
+    );
+    const isSiteSupervisorTab = workforceTab === "siteSupervisor";
     const [companyModal, setCompanyModal] = useState(false);
     const [editDeviceData, setEditDeviceData] = useState<Guard | null>(null);
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
@@ -75,12 +94,18 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
         isLoading: isListLoading,
         refetch,
     } = useQuery(
-        useMemo(() => ["payrollList", currentPage, limit, searchText], [currentPage, limit, searchText]),
+        useMemo(
+            () => ["payrollList", currentPage, limit, searchText, assigneeUserTypeFilter],
+            [currentPage, limit, searchText, assigneeUserTypeFilter]
+        ),
         async () => {
             const params = {
                 search: searchText,
                 page: currentPage,
                 limit,
+                assigneeUserType: showWorkforceTabs
+                    ? Number(assigneeUserTypeFilter)
+                    : undefined,
             };
             const response = await getPayrollList(params);
             if (response?.status == 2) {
@@ -190,7 +215,7 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
     //                     refetch();
     //                 }
     //             } catch (error: any) {
-    //                 Swal.fire("Error", error.message || "Failed to delete guard", "error")
+    //                 Swal.fire("Error", error.message || "Failed to delete employee", "error")
     //                 return false
     //             }
     //         },
@@ -221,7 +246,7 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
     //                     return true
     //                 }
     //             } catch (error: any) {
-    //                 Swal.fire("Error", error.message || "Failed to delete guard", "error")
+    //                 Swal.fire("Error", error.message || "Failed to delete employee", "error")
     //                 return false
     //             }
     //         },
@@ -249,9 +274,19 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
                 const name = row.original.guardDetails?.name;
                 const employeeId =
                     row.original.guardDetails?._id || row.original.guard || row.original._id;
+                const subjectType =
+                    Number(row.original.employeeUserType) === UserType.SITE_SUPERVISOR ||
+                    Number(row.original.guardDetails?.userType) === UserType.SITE_SUPERVISOR ||
+                    isSiteSupervisorTab
+                        ? UserType.SITE_SUPERVISOR
+                        : UserType.GUARD;
+                const viewPath =
+                    subjectType === UserType.SITE_SUPERVISOR
+                        ? "site-supervisor/view"
+                        : "guard/view";
                 const href =
                     employeeId && webUser
-                        ? `/${lng}/${webUser}/guard/view?id=${employeeId}${
+                        ? `/${lng}/${webUser}/${viewPath}?id=${employeeId}${
                               companyId ? `&companyId=${companyId}` : ""
                           }`
                         : null;
@@ -372,11 +407,10 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
             });
     }
 
-    return (
+    const tableContent = (
         <>
             <DataTable
                 tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
-                // title={t("guard_module.guard_list")}
                 columns={columns}
                 data={payrollData || []}
                 searchKey="name, email"
@@ -392,26 +426,6 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
                 showPagination={true}
                 isLoading={isListLoading}
                 loadingComponent={<Loading />}
-                // headerFilters={
-                //     <Select
-                //         value={statusFilter}
-                //         onValueChange={(value) => {
-                //             setStatusFilter(value.trim());
-                //             setCurrentPage(1);
-                //         }}
-                //     >
-                //         <SelectTrigger className="input-class text-muted w-[150px]">
-                //             <SelectValue placeholder="Select Status" />
-                //         </SelectTrigger>
-                //         <SelectContent>
-                //             <SelectGroup>
-                //                 <SelectItem value=" ">All</SelectItem>
-                //                 <SelectItem value="1">Active</SelectItem>
-                //                 <SelectItem value="2">Inactive</SelectItem>
-                //             </SelectGroup>
-                //         </SelectContent>
-                //     </Select>
-                // }
                 headerActions={
                     <div className="flex items-center gap-3">
                         {([UserType.COMPANY].includes(adminData.userType) ||
@@ -421,14 +435,6 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
                                     {t("payroll.run_payroll")}
                                 </Button>
                             )}
-                        {/* {([UserType.COMPANY].includes(adminData.userType) ||
-                            ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
-                                permissions.includes("payroll_setting_add"))) && (
-                                <Button type="button" onClick={() => router.push("add")}>
-                                    <Plus className="mr-2 h-4 w-4" />
-                                    {t("payroll.add_payroll")}
-                                </Button>
-                            )} */}
                     </div>
                 }
             />
@@ -440,6 +446,33 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
                 />
             )}
         </>
+    );
+
+    if (!showWorkforceTabs) {
+        return tableContent;
+    }
+
+    return (
+        <div className="space-y-6">
+            <Tabs
+                value={workforceTab}
+                onValueChange={(value) => {
+                    setWorkforceTab(value as PayrollWorkforceTab);
+                    setCurrentPage(1);
+                }}
+                className="space-y-6"
+            >
+                <TabsList className="grid w-full max-w-[480px] grid-cols-2">
+                    <TabsTrigger value="employee">
+                        {t("attendance.tab_employees") || "Employees"}
+                    </TabsTrigger>
+                    <TabsTrigger value="siteSupervisor">
+                        {t("attendance.tab_site_supervisors") || "Site Supervisors"}
+                    </TabsTrigger>
+                </TabsList>
+                {tableContent}
+            </Tabs>
+        </div>
     );
 };
 

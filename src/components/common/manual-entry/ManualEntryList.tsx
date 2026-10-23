@@ -41,6 +41,7 @@ import ManualEntryApproveModal from "@/modals/ManualEntryApproveModal";
 import RevokePenaltyModal from "@/modals/RevokePenaltyModal";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { sitesList } from "@/actions/siteAction";
 import { siteSupervisorList } from "@/actions/siteSupervisorAction";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
@@ -57,6 +58,8 @@ import { getManualEntryStatusActionTooltip } from "@/helpers/manualEntryStatusHe
 import ApprovalActorStatusBadge from "@/components/common/approval/ApprovalActorStatusBadge";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
+type ManualEntryWorkforceTab = "employee" | "siteSupervisor";
+
 const getStatusLabel = (
     t: (key: string) => string,
     row: { status?: number | null; displayStatus?: number | null }
@@ -71,12 +74,17 @@ export default function ManualEntryList({
     hasPenalty,
     revocableOnly = false,
     lockedDateRange = null,
+    hideWorkforceTabs = false,
+    assigneeUserType: controlledAssigneeUserType,
 }: {
     t: (key: string) => string;
     lng: string;
     hasPenalty?: string;
     revocableOnly?: boolean;
     lockedDateRange?: { from: Date; to: Date } | null;
+    /** When embedded (e.g. Penalties page), parent owns Employees | Site Supervisors */
+    hideWorkforceTabs?: boolean;
+    assigneeUserType?: number | string;
 }) {
     const searchParams = useSearchParams();
     const params = useParams() as { webUser?: string };
@@ -123,6 +131,20 @@ export default function ManualEntryList({
     const canRevokePenalty =
         adminData?.userType === UserType.COMPANY ||
         (adminData?.userType === UserType.COMPANY_ROLE && permissions.includes("penalty_review"));
+    const showWorkforceTabs =
+        !hideWorkforceTabs &&
+        [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT].includes(
+            adminData?.userType
+        );
+    const [workforceTab, setWorkforceTab] = useState<ManualEntryWorkforceTab>("employee");
+    const assigneeUserTypeFilter = useMemo(() => {
+        if (controlledAssigneeUserType != null && String(controlledAssigneeUserType).trim() !== "") {
+            return String(controlledAssigneeUserType);
+        }
+        return workforceTab === "siteSupervisor"
+            ? String(UserType.SITE_SUPERVISOR)
+            : String(UserType.GUARD);
+    }, [controlledAssigneeUserType, workforceTab]);
 
     const canRevokeRow = (row: ManualEntryRequestPayload) => {
         if (!canRevokePenalty) return false;
@@ -232,6 +254,7 @@ export default function ManualEntryList({
                 siteFilterId,
                 siteSupervisorFilterId,
                 revocableOnly,
+                assigneeUserTypeFilter,
             ],
             [
                 currentPage,
@@ -244,6 +267,7 @@ export default function ManualEntryList({
                 siteFilterId,
                 siteSupervisorFilterId,
                 revocableOnly,
+                assigneeUserTypeFilter,
             ]
         ),
         async () => {
@@ -257,6 +281,10 @@ export default function ManualEntryList({
                 hasPenalty,
                 siteManagementId: siteFilterId || undefined,
                 siteSupervisorId: siteSupervisorFilterId || undefined,
+                assigneeUserType:
+                    showWorkforceTabs || controlledAssigneeUserType != null
+                        ? assigneeUserTypeFilter
+                        : undefined,
             });
             if (response?.status === 2) {
                 handleApiError(response);
@@ -575,8 +603,7 @@ export default function ManualEntryList({
         },
     ];
 
-    return (
-        <TooltipProvider>
+    const tableContent = (
         <>
             <DataTable
                 columns={columns}
@@ -730,6 +757,34 @@ export default function ManualEntryList({
                 t={t}
             />
         </>
+    );
+
+    return (
+        <TooltipProvider>
+            {showWorkforceTabs ? (
+                <div className="space-y-6">
+                    <Tabs
+                        value={workforceTab}
+                        onValueChange={(value) => {
+                            setWorkforceTab(value as ManualEntryWorkforceTab);
+                            setCurrentPage(1);
+                        }}
+                        className="space-y-6"
+                    >
+                        <TabsList className="grid w-full max-w-[480px] grid-cols-2">
+                            <TabsTrigger value="employee">
+                                {t("attendance.tab_employees") || "Employees"}
+                            </TabsTrigger>
+                            <TabsTrigger value="siteSupervisor">
+                                {t("attendance.tab_site_supervisors") || "Site Supervisors"}
+                            </TabsTrigger>
+                        </TabsList>
+                        {tableContent}
+                    </Tabs>
+                </div>
+            ) : (
+                tableContent
+            )}
         </TooltipProvider>
     );
 }

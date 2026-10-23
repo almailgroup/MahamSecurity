@@ -616,7 +616,7 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                                                          />
                                                       </TH>
                                                    )}
-                                                   <TH>{t("guard_module.guard_name") || "Guard Name"}</TH>
+                                                   <TH>{t("guard_module.guard_name") || "Employee Name"}</TH>
                                                    <TH>{t("guard_module.guard_email") || "Email"}</TH>
                                                    <TH>{t("leave.leave_type")}</TH>
                                                    <TH>{t("leave.total_days")}</TH>

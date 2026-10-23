@@ -16,6 +16,7 @@ import Image from "next/image";
 import { toast } from "react-toastify";
 import moment from "moment";
 import { getGuardByIdApi } from "@/actions/authAction";
+import { getOneSiteSupervisor } from "@/actions/siteSupervisorAction";
 import { formatYear } from "@/utils/numeralUtils";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -124,22 +125,42 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
     }
   };
 
-  // Get profile
+  // Get profile (Employee/Guard first, then Site Supervisor)
   const { data: guardData, isFetching: isGuardDetailFetching } = useQuery(
-    useMemo(() => ["get-guard-details", guardId], [guardId]),
+    useMemo(() => ["get-payroll-subject-details", guardId], [guardId]),
     async () => {
-      const response = await getGuardByIdApi(guardId);
-      if (response?.status == 2) {
-        handleApiError(response);
-      }
-      if (response?.data) {
+      const guardResponse = await getGuardByIdApi(guardId);
+      if (guardResponse?.data) {
         await getYearsAndMonthsFromJoinDate(
-          response?.data?.isDeleted,
-          response?.data?.deletedAt,
-          response?.data?.guard?.joinDate
+          guardResponse?.data?.isDeleted,
+          guardResponse?.data?.deletedAt,
+          guardResponse?.data?.guard?.joinDate
         );
+        return guardResponse.data;
       }
-      return response?.data;
+
+      const ssResponse = await getOneSiteSupervisor(guardId);
+      if (ssResponse?.status == 2) {
+        handleApiError(ssResponse);
+        return null;
+      }
+      if (ssResponse?.data) {
+        await getYearsAndMonthsFromJoinDate(
+          ssResponse.data?.isDeleted,
+          ssResponse.data?.deletedAt,
+          ssResponse.data?.supervisor?.joinDate
+        );
+        return {
+          ...ssResponse.data,
+          guard: ssResponse.data?.supervisor
+            ? { joinDate: ssResponse.data.supervisor.joinDate }
+            : undefined,
+        };
+      }
+      if (guardResponse?.status == 2) {
+        handleApiError(guardResponse);
+      }
+      return null;
     },
     {
       enabled: !!guardId,
@@ -734,7 +755,7 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
               {/* Main description with better spacing */}
               <p className="text-gray-600 dark:text-gray-300 text-lg leading-relaxed">
                 {t("salary.guard_not_joined_yet", { joinDate: formatDateInTimezone(guardData?.guard?.joinDate, companyTimezone, "D MMM, YYYY") }) ||
-                  "This guard has not joined yet, so no salary data is available."}
+                  "This employee has not joined yet, so no salary data is available."}
               </p>
               <div className="mb-2 min-w-0 w-full space-y-1">
                 <TableTruncatedCell

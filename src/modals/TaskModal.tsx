@@ -53,6 +53,7 @@ interface Guard {
 interface TaskData {
    _id: string;
    guard?: Guard;
+   siteSupervisor?: Guard;
    title: string;
    startDate: string;
    endDate: string;
@@ -81,9 +82,22 @@ interface Props {
    viewMode?: boolean;
    /** When true (e.g. Incomplete → Add Task), lock assignee type + site/guard. */
    lockAssignee?: boolean;
+   /** Prefill assignee type when opening from Employees / Site Supervisors tab. */
+   defaultUserType?: number;
+   /** Hide assignee-type selector and keep it locked to defaultUserType / editData. */
+   lockUserType?: boolean;
 }
 
-const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lockAssignee = false }) => {
+const TaskModal: FC<Props> = ({
+   open,
+   close,
+   editData,
+   t,
+   viewMode = false,
+   lockAssignee = false,
+   defaultUserType,
+   lockUserType = false,
+}) => {
    const queryClient = useQueryClient();
    const [btnLoading, setBtnLoading] = useState(false);
    const useStore = useAuthStore();
@@ -94,6 +108,13 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
    // Prefill-only objects (e.g. Incomplete → Add Task) have no _id — treat as create, not edit.
    const isExistingTask = Boolean(editData?._id);
    const isAssigneeLocked = isExistingTask || lockAssignee;
+   const isUserTypeLocked = isAssigneeLocked || lockUserType;
+   const resolvedDefaultUserType = editData?.userType
+      ? editData.userType.toString()
+      : String(defaultUserType ?? UserType.GUARD);
+   const isScheduleBoundAssignee = (userTypeValue: string | number | undefined) =>
+      String(userTypeValue) === String(UserType.GUARD) ||
+      String(userTypeValue) === String(UserType.SITE_SUPERVISOR);
 
    /** Rebuild schedule option text in the current UI language (API label may use a stale locale). */
    const getScheduleDisplayLabel = (schedule: {
@@ -265,9 +286,11 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
       enableReinitialize: true,
       initialValues: {
          taskId: editData?._id ?? "",
-         userType: editData?.userType ? editData.userType.toString() : String(UserType.GUARD),
+         userType: resolvedDefaultUserType,
          guardId: editData?.userType === UserType.GUARD ? (editData?.guard?._id ?? "") : "",
-         siteSupervisorId: editData?.userType === UserType.SITE_SUPERVISOR ? (editData?.guard?._id ?? editData?.siteSupervisorId ?? editData?.siteId ?? "") : "",
+         siteSupervisorId: editData?.userType === UserType.SITE_SUPERVISOR
+            ? (editData?.siteSupervisor?._id ?? editData?.guard?._id ?? editData?.siteSupervisorId ?? editData?.siteId ?? "")
+            : "",
          scheduleId: editData?.scheduleId ?? "",
          startDate: editData?.startDate ? formatDateInTimezone(editData.startDate, companyTimezone, "YYYY-MM-DD") : "",
          title: editData?.title ?? "",
@@ -325,7 +348,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
          } else if (values.userType === String(UserType.SITE_SUPERVISOR)) {
             if (values.siteSupervisorId) payload.siteSupervisorId = values.siteSupervisorId;
             delete payload.guardId;
-            delete payload.scheduleId;
+            // Keep scheduleId — SS tasks are attendance/schedule-bound like employees
          }
 
          if (values.type.toString() === String(TaskType.ONE_TIME)) {
@@ -375,24 +398,29 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
       }
    );
 
+   const scheduleAssigneeId =
+      values?.userType === String(UserType.SITE_SUPERVISOR)
+         ? values?.siteSupervisorId
+         : values?.guardId;
+
    const { data: scheduleData, isFetching: scheduleFetching } = useQuery(
-      ["active-schedules", values?.guardId],
+      ["active-schedules", values?.userType, scheduleAssigneeId],
       async () => {
-         if (!values?.guardId) return [];
-         const response = await getActiveSchedulesForGuard(values.guardId);
+         if (!scheduleAssigneeId) return [];
+         const response = await getActiveSchedulesForGuard(scheduleAssigneeId);
          if (response?.status === 2) {
             return [];
          }
          return response?.data || [];
       },
       {
-         enabled: values?.userType === String(UserType.GUARD) && !!values?.guardId,
+         enabled: isScheduleBoundAssignee(values?.userType) && !!scheduleAssigneeId,
          refetchOnWindowFocus: false,
       }
    );
 
    const selectedSchedule = useMemo(() => {
-      if (values?.userType !== String(UserType.GUARD) || !scheduleData) return null;
+      if (!isScheduleBoundAssignee(values?.userType) || !scheduleData) return null;
       if (values?.scheduleId) {
          return scheduleData.find((s: any) => s.scheduleId === values.scheduleId) || null;
       }
@@ -418,7 +446,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
       if (values.type.toString() === String(TaskType.ONE_TIME)) {
          return false;
       }
-      if (values.userType !== String(UserType.GUARD) || !selectedSchedule?.shift?.startTime) {
+      if (!isScheduleBoundAssignee(values.userType) || !selectedSchedule?.shift?.startTime) {
          return false;
       }
       const companyTz = companyTimezone || moment.tz.guess();
@@ -435,7 +463,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
          minDate = moment.tz(companyTz).add(1, "days").startOf("day").toDate();
       }
 
-      if (values?.userType === String(UserType.GUARD) && selectedSchedule) {
+      if (isScheduleBoundAssignee(values?.userType) && selectedSchedule) {
          const schedFrom = toCompanyTimezoneDate(selectedSchedule.fromDate);
          if (schedFrom && schedFrom > minDate) {
             minDate = schedFrom;
@@ -450,7 +478,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
    }, [values?.userType, selectedSchedule, todayInCompanyTz, isTodayShiftPassed, companyTimezone]);
 
    const startDateMax = useMemo(() => {
-      if (values?.userType === String(UserType.GUARD) && selectedSchedule) {
+      if (isScheduleBoundAssignee(values?.userType) && selectedSchedule) {
          return toCompanyTimezoneDate(selectedSchedule.toDate);
       }
       return undefined;
@@ -466,7 +494,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
          minDate = moment.tz(companyTz).add(1, "days").startOf("day").toDate();
       }
 
-      if (values?.userType === String(UserType.GUARD) && selectedSchedule) {
+      if (isScheduleBoundAssignee(values?.userType) && selectedSchedule) {
          const schedFrom = toCompanyTimezoneDate(selectedSchedule.fromDate);
          if (schedFrom && schedFrom > minDate) {
             minDate = schedFrom;
@@ -481,7 +509,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
    }, [values?.startDate, values?.userType, selectedSchedule, todayInCompanyTz, isTodayShiftPassed, companyTimezone]);
 
    const endDateMax = useMemo(() => {
-      if (values?.userType === String(UserType.GUARD) && selectedSchedule) {
+      if (isScheduleBoundAssignee(values?.userType) && selectedSchedule) {
          return toCompanyTimezoneDate(selectedSchedule.toDate);
       }
       return undefined;
@@ -553,6 +581,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
    // Helper function to determine if field should be disabled
    const isFieldDisabled = (fieldName?: string) => {
       if (viewMode) return true;
+      if (isUserTypeLocked && fieldName === "userType") return true;
       if (isAssigneeLocked && (fieldName === "guardId" || fieldName === "siteSupervisorId" || fieldName === "userType")) return true;
       if (isExistingTask && fieldName === "type") return true;
       const startParsed = parseLocalYYYYMMDD(values.startDate);
@@ -564,6 +593,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
 
    const isEndDateDisabled = (fieldName?: string) => {
       if (viewMode) return true;
+      if (isUserTypeLocked && fieldName === "userType") return true;
       if (isAssigneeLocked && (fieldName === "guardId" || fieldName === "siteSupervisorId" || fieldName === "userType")) return true;
       if (isExistingTask && fieldName === "type") return true;
       const endParsed = parseLocalYYYYMMDD(values.endDate);
@@ -851,7 +881,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
                               </span>
                               <span className="text-[14px] font-medium text-foreground break-words">
                                  {values.userType === String(UserType.SITE_SUPERVISOR)
-                                    ? (editData?.guard?.name || "N/A")
+                                    ? (editData?.siteSupervisor?.name || editData?.guard?.name || "N/A")
                                     : getGuardName()}
                               </span>
                            </div>
@@ -877,7 +907,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
                            </div>
 
                            {/* Schedule */}
-                           {values.userType === String(UserType.GUARD) && (
+                           {isScheduleBoundAssignee(values.userType) && (
                               <div className="sm:col-span-2">
                                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
                                     {t("task.schedule")}
@@ -1074,7 +1104,8 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
                               </div>
 
                               {/* Assignee Type and Assignee */}
-                              <div className="grid md:grid-cols-2 grid-cols-1 gap-4">
+                              <div className={`grid grid-cols-1 gap-4 ${lockUserType ? "" : "md:grid-cols-2"}`}>
+                                 {!lockUserType && (
                                  <div>
                                     <label htmlFor="userType" className="block text-sm font-medium mb-2">
                                        {t("task.assignee_type")}
@@ -1095,7 +1126,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
                                           setFieldTouched("siteSupervisorId", shouldTouch);
                                           setFieldTouched("scheduleId", shouldTouch);
                                        }}
-                                       disabled={isAssigneeLocked}
+                                       disabled={isUserTypeLocked}
                                     >
                                        <SelectTrigger className="input-class h-10 text-sm">
                                           <SelectValue placeholder={t("task.assignee_type")} />
@@ -1108,6 +1139,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
                                        </SelectContent>
                                     </Select>
                                  </div>
+                                 )}
 
                                  <div>
                                     <label htmlFor={values.userType?.toString() === String(UserType.SITE_SUPERVISOR) ? "siteSupervisorId" : "guardId"} className="block text-sm font-medium mb-2">
@@ -1124,6 +1156,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
                                                 setValues({
                                                    ...values,
                                                    siteSupervisorId: value,
+                                                   scheduleId: "",
                                                 });
                                                 setTimeout(() => setFieldTouched("siteSupervisorId", true), 0);
                                              }}
@@ -1185,8 +1218,8 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
                                  </div>
                               </div>
 
-                              {/* Schedule */}
-                              {values.userType === String(UserType.GUARD) && (
+                              {/* Schedule (Employee + Site Supervisor — attendance-wise) */}
+                              {isScheduleBoundAssignee(values.userType) && (
                                  <div>
                                     <label htmlFor="scheduleId" className="block text-sm font-medium mb-2">
                                        {t("task.schedule")}
@@ -1195,10 +1228,18 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
                                     <Select
                                        value={values.scheduleId || ""}
                                        onValueChange={(value) => setFieldValue("scheduleId", value)}
-                                       disabled={isExistingTask || scheduleFetching || !values.guardId || (!scheduleData || scheduleData.length === 0)}
+                                       disabled={isExistingTask || scheduleFetching || !scheduleAssigneeId || (!scheduleData || scheduleData.length === 0)}
                                     >
                                        <SelectTrigger className="input-class h-10 text-sm">
-                                          <SelectValue placeholder={!values.guardId ? (t("task.select_guard_first") || "Select Employee First") : t("task.select_schedule")} />
+                                          <SelectValue
+                                             placeholder={
+                                                !scheduleAssigneeId
+                                                   ? values.userType === String(UserType.SITE_SUPERVISOR)
+                                                      ? (t("task.select_site_supervisor") || "Select Site Supervisor First")
+                                                      : (t("task.select_guard_first") || "Select Employee First")
+                                                   : t("task.select_schedule")
+                                             }
+                                          />
                                        </SelectTrigger>
                                        <SelectContent showSearch={true} searchPlaceholder={t("task.select_schedule")}>
                                           <SelectGroup>
@@ -1215,7 +1256,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
                                           </SelectGroup>
                                        </SelectContent>
                                     </Select>
-                                    {!isExistingTask && values.guardId && !scheduleFetching && (!scheduleData || scheduleData.length === 0) ? (
+                                    {!isExistingTask && scheduleAssigneeId && !scheduleFetching && (!scheduleData || scheduleData.length === 0) ? (
                                        <p className="text-red-600 text-sm mt-1">{t("task.no_active_schedule_for_guard")}</p>
                                     ) : (
                                        <ErrorMessage
@@ -1241,7 +1282,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
                                        minDate={startDateMin}
                                        maxDate={startDateMax}
                                        today={todayInCompanyTz}
-                                       disabled={isFieldDisabled("startDate") || (values.userType === String(UserType.GUARD) && !!values.guardId && !scheduleFetching && (!scheduleData || scheduleData.length === 0))}
+                                       disabled={isFieldDisabled("startDate") || (isScheduleBoundAssignee(values.userType) && !!scheduleAssigneeId && !scheduleFetching && (!scheduleData || scheduleData.length === 0))}
                                     />
                                     {errors.startDate && touched.startDate && (
                                        <div className="text-red-600 text-sm mt-1">
@@ -1265,7 +1306,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
                                           minDate={endDateMin}
                                           maxDate={endDateMax}
                                           today={todayInCompanyTz}
-                                          disabled={isEndDateDisabled("endDate") || (values.userType === String(UserType.GUARD) && !!values.guardId && !scheduleFetching && (!scheduleData || scheduleData.length === 0))}
+                                          disabled={isEndDateDisabled("endDate") || (isScheduleBoundAssignee(values.userType) && !!scheduleAssigneeId && !scheduleFetching && (!scheduleData || scheduleData.length === 0))}
                                        />
                                        <ErrorMessage
                                           name="endDate"
@@ -1285,7 +1326,12 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
                                     <div className="flex flex-wrap gap-4 items-center">
                                        {WEEK_OFF_DAYS.map(({ value: dayIndex, labelKey }) => {
                                           const isChecked = (values.daysOfWeek || []).includes(dayIndex);
-                                          const isAllowed = allowedDaysOfWeek.includes(dayIndex) && !(values.userType === String(UserType.GUARD) && !!values.guardId && !scheduleFetching && (!scheduleData || scheduleData.length === 0));
+                                          const noSchedule =
+                                             isScheduleBoundAssignee(values.userType) &&
+                                             !!scheduleAssigneeId &&
+                                             !scheduleFetching &&
+                                             (!scheduleData || scheduleData.length === 0);
+                                          const isAllowed = allowedDaysOfWeek.includes(dayIndex) && !noSchedule;
                                           return (
                                              <label
                                                 key={dayIndex}
@@ -1311,11 +1357,11 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false, lock
                                              </label>
                                           );
                                        })}
-                                       <label className={`flex items-center space-x-2 ${!(values.userType === String(UserType.GUARD) && !!values.guardId && !scheduleFetching && (!scheduleData || scheduleData.length === 0)) ? "cursor-pointer" : "cursor-not-allowed opacity-50"}`}>
+                                       <label className={`flex items-center space-x-2 ${!(isScheduleBoundAssignee(values.userType) && !!scheduleAssigneeId && !scheduleFetching && (!scheduleData || scheduleData.length === 0)) ? "cursor-pointer" : "cursor-not-allowed opacity-50"}`}>
                                           <input
                                              type="checkbox"
                                              checked={isAllAllowedSelected}
-                                             disabled={values.userType === String(UserType.GUARD) && !!values.guardId && !scheduleFetching && (!scheduleData || scheduleData.length === 0)}
+                                             disabled={isScheduleBoundAssignee(values.userType) && !!scheduleAssigneeId && !scheduleFetching && (!scheduleData || scheduleData.length === 0)}
                                              onChange={() => {
                                                 if (isAllAllowedSelected) {
                                                    setFieldValue("daysOfWeek", []);

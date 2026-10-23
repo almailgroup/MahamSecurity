@@ -32,9 +32,12 @@ import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { Badge } from "@/components/ui/badge";
 import { convertToArabicNumerals, convertToEnglishNumerals } from "@/utils/numeralUtils";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import DatePickerRange from "@/components/ui/DatePicker";
 import { formatTableRowIndex, formatLocalizedNumber } from "@/utils/numeralUtils";
 import { formatSidebarBadgeCount } from "@/hooks/useSidebarPendingCounts";
+
+type TaskWorkforceTab = "employee" | "siteSupervisor";
 
 type task = {
     _id: string;
@@ -71,7 +74,6 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
     const [statusFilter, setStatusFilter] = useState<string>("all");
     const [isInstructionModalOpen, setIsInstructionModalOpen] = useState(false);
-    const [filterUserType, setFilterUserType] = useState<string>("");
     const [filterStatus, setFilterStatus] = useState<string>("");
     const [filterCreatedBy, setFilterCreatedBy] = useState<string>("");
     const [filterType, setFilterType] = useState<string>("");
@@ -89,13 +91,35 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
     const companyId = resolveCompanyIdForDetailLink(adminData);
     const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
     const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+    const showWorkforceTabs = [
+        UserType.COMPANY,
+        UserType.COMPANY_ROLE,
+        UserType.SITE_MANAGEMENT,
+        UserType.SUB_ADMIN,
+    ].includes(adminData?.userType);
+    const [workforceTab, setWorkforceTab] = useState<TaskWorkforceTab>("employee");
+    const filterUserType = useMemo(
+        () =>
+            showWorkforceTabs
+                ? workforceTab === "siteSupervisor"
+                    ? String(UserType.SITE_SUPERVISOR)
+                    : String(UserType.GUARD)
+                : "",
+        [showWorkforceTabs, workforceTab]
+    );
+    const isSiteSupervisorTab = workforceTab === "siteSupervisor";
+    const tabDefaultUserType = isSiteSupervisorTab
+        ? UserType.SITE_SUPERVISOR
+        : UserType.GUARD;
+    const searchParams = useSearchParams();
+    const userType = searchParams?.get("userType") || "";
 
     const handleExportExcel = async () => {
         try {
             setIsDownloadingExcel(true);
             const params = {
                 search: searchText,
-                userType: filterUserType,
+                userType: filterUserType || userType || undefined,
                 status: filterStatus,
                 type: filterType,
                 pendingApproval: filterPendingApproval,
@@ -132,7 +156,7 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
             setIsDownloadingPdf(true);
             const params = {
                 search: searchText,
-                userType: filterUserType,
+                userType: filterUserType || userType || undefined,
                 status: filterStatus,
                 type: filterType,
                 pendingApproval: filterPendingApproval,
@@ -164,9 +188,6 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
         }
     };
 
-    const searchParams = useSearchParams();
-    const userType = searchParams?.get("userType") || "";
-
     const { data: siteData } = useQuery(
         ["sites-list-filter"],
         async () => {
@@ -185,8 +206,8 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
         refetch,
     } = useQuery(
         useMemo(
-            () => ["task-list", searchText, currentPage, limit, statusFilter, userType, filterUserType, filterStatus, filterType, filterPendingApproval, filterSiteId, startDate, endDate, filterCreatedBy],
-            [searchText, currentPage, limit, statusFilter, userType, filterUserType, filterStatus, filterType, filterPendingApproval, filterSiteId, startDate, endDate, filterCreatedBy]
+            () => ["task-list", searchText, currentPage, limit, statusFilter, userType, filterUserType, filterStatus, filterType, filterPendingApproval, filterSiteId, startDate, endDate, filterCreatedBy, workforceTab],
+            [searchText, currentPage, limit, statusFilter, userType, filterUserType, filterStatus, filterType, filterPendingApproval, filterSiteId, startDate, endDate, filterCreatedBy, workforceTab]
         ),
         async () => {
             const params: any = {
@@ -361,24 +382,31 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
         // },
         {
             accessorKey: "guard.name",
-            header: [UserType.COMPANY, UserType.SUB_ADMIN, UserType.SITE_MANAGEMENT].includes(adminData?.userType)
-                ? (t("task.employee_or_site") || "Employee / Site Supervisor")
-                : t("task.guard_name"),
+            header: showWorkforceTabs
+                ? isSiteSupervisorTab
+                    ? t("site.site_supervisor") || "Site Supervisor"
+                    : t("task.guard_name") || "Employee"
+                : [UserType.COMPANY, UserType.SUB_ADMIN, UserType.SITE_MANAGEMENT].includes(adminData?.userType)
+                    ? (t("task.employee_or_site") || "Employee / Site Supervisor")
+                    : t("task.guard_name"),
             cell: ({ row }) => {
                 const data: any = row.original;
-                const guardStatus = data.guard?.isActive; // Get site status from nested site object
                 const isSiteSupervisorAssignee = Number(data.userType) === UserType.SITE_SUPERVISOR;
+                const assignee = isSiteSupervisorAssignee
+                    ? (data.siteSupervisor || data.guard)
+                    : data.guard;
+                const guardStatus = assignee?.isActive;
 
                 return (
                     <div className="flex min-w-0 flex-col items-start gap-1">
                         <EntityDetailLink
                             kind={isSiteSupervisorAssignee ? "siteSupervisor" : "guard"}
-                            name={data.guard?.name || data.name}
+                            name={assignee?.name || data.name}
                             entityId={
                                 resolveEntityId(data.guardId) ||
                                 resolveEntityId(data.siteSupervisorId) ||
                                 resolveEntityId(data.siteId) ||
-                                resolveEntityId(data.guard)
+                                resolveEntityId(assignee)
                             }
                             lng={lng}
                             webUser={webUser}
@@ -395,20 +423,24 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
                 );
             },
         },
-        {
-            accessorKey: "userType",
-            header: t("task.assignee_type") || "Assignee Type",
-            cell: ({ row }) => {
-                const userType = Number(row.original.userType);
-                return (
-                    <div>
-                        {userType === UserType.SITE_SUPERVISOR
-                            ? t("site.site_supervisor")
-                            : t("task.guard")}
-                    </div>
-                );
-            }
-        },
+        ...(!showWorkforceTabs
+            ? ([
+                  {
+                      accessorKey: "userType",
+                      header: t("task.assignee_type") || "Assignee Type",
+                      cell: ({ row }) => {
+                          const rowUserType = Number(row.original.userType);
+                          return (
+                              <div>
+                                  {rowUserType === UserType.SITE_SUPERVISOR
+                                      ? t("site.site_supervisor")
+                                      : t("task.guard")}
+                              </div>
+                          );
+                      },
+                  },
+              ] as ColumnDef<task>[])
+            : []),
         {
             accessorKey: "type",
             header: t("task.type"),
@@ -517,7 +549,11 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
             header: t("task.actions"),
             cell: ({ row }) => {
                 const data: any = row.original;
-                const guardStatus = data.guard?.isActive;
+                const assignee =
+                    Number(data.userType) === UserType.SITE_SUPERVISOR
+                        ? (data.siteSupervisor || data.guard)
+                        : data.guard;
+                const guardStatus = assignee?.isActive;
                 const isTaskCreator =
                     !!adminData?._id &&
                     String(data.createdBy?._id || "") === String(adminData._id);
@@ -618,7 +654,7 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
         },
     ];
 
-    return (
+    const tableContent = (
         <>
             <DataTable
                 tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
@@ -640,27 +676,6 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
                 loadingComponent={<Loading />}
                 headerFilters={
                     <>
-                        <Select
-                            value={filterUserType}
-                            onValueChange={(value) => {
-                                setFilterUserType(value === "all" ? "" : value.trim());
-                                setCurrentPage(1);
-                            }}
-                        >
-                            <SelectTrigger className="input-class text-muted w-[160px]">
-                                <SelectValue placeholder={t("task.select_task_for")} />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectGroup>
-                                    <SelectItem value="all">{t("common.all")}</SelectItem>
-                                    <SelectItem value={String(UserType.SITE_SUPERVISOR)}>
-                                        {t("site.site_supervisor")}
-                                    </SelectItem>
-                                    <SelectItem value={String(UserType.GUARD)}>{t("task.employee_task")}</SelectItem>
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
-
                         {adminData?.userType !== UserType.SITE_MANAGEMENT && (
                             <Select
                                 value={filterSiteId}
@@ -791,7 +806,15 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
             />
 
             {taskModal && (
-                <TaskModal open={taskModal} close={handleModalClose} editData={editData} t={t} viewMode={viewMode} />
+                <TaskModal
+                    open={taskModal}
+                    close={handleModalClose}
+                    editData={editData}
+                    t={t}
+                    viewMode={viewMode}
+                    defaultUserType={showWorkforceTabs ? tabDefaultUserType : undefined}
+                    lockUserType={showWorkforceTabs && !editData}
+                />
             )}
 
             {imagePreviewModal && (
@@ -802,6 +825,33 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
                 />
             )}
         </>
+    );
+
+    if (!showWorkforceTabs) {
+        return tableContent;
+    }
+
+    return (
+        <div className="space-y-6">
+            <Tabs
+                value={workforceTab}
+                onValueChange={(value) => {
+                    setWorkforceTab(value as TaskWorkforceTab);
+                    setCurrentPage(1);
+                }}
+                className="space-y-6"
+            >
+                <TabsList className="grid w-full max-w-[480px] grid-cols-2">
+                    <TabsTrigger value="employee">
+                        {t("attendance.tab_employees") || "Employees"}
+                    </TabsTrigger>
+                    <TabsTrigger value="siteSupervisor">
+                        {t("attendance.tab_site_supervisors") || "Site Supervisors"}
+                    </TabsTrigger>
+                </TabsList>
+                {tableContent}
+            </Tabs>
+        </div>
     );
 };
 

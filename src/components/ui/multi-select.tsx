@@ -93,7 +93,7 @@ export function MultiSelect({
             className={cn(
                "min-h-10 w-full rounded-md border border-border bg-background px-3 py-2 text-sm ring-offset-background",
                "cursor-text",
-               disabled && "cursor-not-allowed opacity-50",
+               disabled && "cursor-not-allowed bg-muted/40",
                className
             )}
             onClick={() => {
@@ -108,14 +108,14 @@ export function MultiSelect({
                {selectedOptions.map((option) => (
                   <div
                      key={option._id}
-                     className="inline-flex items-center gap-1 bg-primary/20 text-primary px-2 py-1 rounded-md text-xs font-medium max-w-[200px]"
+                     className="inline-flex items-center gap-1 border border-primary/20 bg-primary/20 text-primary dark:border-white/20 dark:bg-white/10 dark:text-white/90 px-2 py-1 rounded-md text-xs font-medium max-w-[200px]"
                   >
                      <span className="truncate" title={option.title}>{option.title}</span>
                      <Button
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="h-4 w-4 p-0 hover:bg-primary hover:text-white shrink-0"
+                        className="h-4 w-4 p-0 text-primary dark:text-white/90 hover:bg-primary hover:text-white dark:hover:bg-white/20 dark:hover:text-white shrink-0"
                         onClick={(e) => {
                            e.stopPropagation();
                            handleRemove(option._id);

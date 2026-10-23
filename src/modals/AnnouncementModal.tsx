@@ -43,7 +43,7 @@ const SOURCE_TYPES = [
     { label: "Company", value: "company" },
     { label: "Site Management", value: "site_management" },
     { label: "Site Supervisor", value: "site_supervisor" },
-    { label: "Guard", value: "guard" },
+    { label: "Employee", value: "guard" },
 ];
 
 interface AnnouncementData {

@@ -16,6 +16,8 @@ import { Badge } from "@/components/ui/badge";
 import { Loader, Search, UserMinus, UserPlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getGuardList } from "@/actions/authAction";
+import { siteSupervisorList } from "@/actions/siteSupervisorAction";
+import { UserType } from "@/actions/clientCommon";
 import {
   getGuardGroupById,
   getGroupAssignments,
@@ -59,6 +61,8 @@ export default function ManageGroupMembersModal({
 }: Props) {
     const text = (key: string, fallback: string, options?: Record<string, unknown>) =>
       graceText(t, key, fallback, options);
+    const isSsGroup =
+      Number(group?.assigneeUserType) === UserType.SITE_SUPERVISOR;
     const [selectedGuardIds, setSelectedGuardIds] = useState<string[]>([]);
     const [search, setSearch] = useState("");
     const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -103,18 +107,30 @@ export default function ManageGroupMembersModal({
     let cancelled = false;
     const loadGuards = async () => {
       loadingMoreRef.current = true;
-      const response = await getGuardList({ page, limit: PAGE_SIZE, search: debouncedSearch, isPermission: true });
+      const response = isSsGroup
+        ? await siteSupervisorList({
+            page,
+            limit: PAGE_SIZE,
+            search: debouncedSearch,
+            isActive: "1",
+          })
+        : await getGuardList({
+            page,
+            limit: PAGE_SIZE,
+            search: debouncedSearch,
+            isPermission: true,
+          });
       if (cancelled) return;
       loadingMoreRef.current = false;
       if (response?.status === 2) {
         handleApiError(response);
         return;
       }
-      const rows: GuardOption[] = (response?.data || []).map((guard: any) => ({
-        _id: String(guard._id),
-        name: guard.name,
-        email: guard.email,
-        guardNumber: guard.guardNumber || "",
+      const rows: GuardOption[] = (response?.data || []).map((person: any) => ({
+        _id: String(person._id),
+        name: person.name,
+        email: person.email,
+        guardNumber: person.guardNumber || person.supervisorNumber || "",
       }));
       setGuards((current) => {
         if (page === 1) return rows;
@@ -128,7 +144,7 @@ export default function ManageGroupMembersModal({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, group?._id, page, debouncedSearch]);
+  }, [isOpen, group?._id, page, debouncedSearch, isSsGroup]);
 
     const loadGroupDetails = async (groupId: string) => {
         setIsLoadingDetails(true);
@@ -195,7 +211,7 @@ export default function ManageGroupMembersModal({
             if (res) handleApiError(res);
             return;
         }
-        toast.success(text("members_saved", "Group members updated successfully ({{count}} guards).", { count: selectedGuardIds.length }));
+        toast.success(text("members_saved", "Group members updated successfully ({{count}} employees).", { count: selectedGuardIds.length }));
         onSuccess();
         closeModal();
     };
@@ -268,7 +284,17 @@ export default function ManageGroupMembersModal({
             <div className="relative">
               <Search className="pointer-events-none absolute start-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder={text("search_members", "Search guards by name, email, or badge number...")}
+                placeholder={
+                  isSsGroup
+                    ? text(
+                        "search_ss_members",
+                        "Search site supervisors by name or email..."
+                      )
+                    : text(
+                        "search_members",
+                        "Search employees by name, email, or badge number..."
+                      )
+                }
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
@@ -279,7 +305,15 @@ export default function ManageGroupMembersModal({
             </div>
 
             <p className="text-xs text-muted-foreground">
-              {text("one_group_note", "A guard can belong to only one group. Guards already assigned to another group cannot be selected.")}
+              {isSsGroup
+                ? text(
+                    "one_ss_group_note",
+                    "A site supervisor can belong to only one group. Site supervisors already assigned to another group cannot be selected."
+                  )
+                : text(
+                    "one_group_note",
+                    "An employee can belong to only one group. Employees already assigned to another group cannot be selected."
+                  )}
             </p>
 
             {assignmentConflicts.length > 0 && (
@@ -301,7 +335,7 @@ export default function ManageGroupMembersModal({
             >
               {visibleGuards.length === 0 ? (
                 <div className="p-4 text-center text-sm text-muted-foreground">
-                  {text("no_guards_search", "No guards found matching your search.")}
+                  {text("no_guards_search", "No employees found matching your search.")}
                 </div>
               ) : (
                 visibleGuards.map((guard) => {

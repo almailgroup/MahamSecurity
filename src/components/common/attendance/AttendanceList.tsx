@@ -6,6 +6,7 @@ import AttendanceListItem, { AttendanceData } from "./AttendanceListItem";
 import { ATTENDANCE_LIST_GRID_CLASS } from "./attendanceListLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useQuery } from "react-query";
 import { handleApiError } from "@/lib/validation";
 import { attendanceListApi, exportAttendanceListApi } from "@/actions/attendanceAction";
@@ -14,6 +15,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { EmployeeSelectOption } from "@/components/common/EmployeeSelectOption";
 import { sitesList } from "@/actions/siteAction";
 import { getGuardList, getProfile } from "@/actions/authAction";
+import { siteSupervisorList } from "@/actions/siteSupervisorAction";
 import { DailyAttendanceStatus, ExportFormat, UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
@@ -24,12 +26,21 @@ import { useSearchParams } from "next/navigation";
 import DatePickerRange from "@/components/ui/DatePicker";
 import { toast } from "react-toastify";
 
+type AttendanceWorkforceTab = "employee" | "siteSupervisor";
+
 const ATTENDANCE_STATUS_FILTER_VALUES = [
   String(DailyAttendanceStatus.ABSENT),
   String(DailyAttendanceStatus.LEAVE),
 ] as const;
 
 const CHECK_IN_TIMING_FILTER_VALUES = ["onTime", "late"] as const;
+
+type PersonOption = {
+  _id: string;
+  name?: string;
+  email?: string;
+  userType?: number;
+};
 
 const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
   const searchParams = useSearchParams();
@@ -59,6 +70,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
   const [total, setTotal] = useState(0);
   const [siteId, setSiteId] = useState<string>("");
   const [guardId, setGuardId] = useState<string>("");
+  const [workforceTab, setWorkforceTab] = useState<AttendanceWorkforceTab>("employee");
   const [statusFilter, setStatusFilter] = useState("all");
   const [checkInTimingFilter, setCheckInTimingFilter] = useState("");
   const [todayOnly, setTodayOnly] = useState(false);
@@ -67,6 +79,47 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
   const { adminData } = useStore();
   const { permissions } = permissionProvider();
   const companyTimezone = adminData?.attendanceTimezone;
+
+  const isSiteSupervisorSelf = adminData?.userType === UserType.SITE_SUPERVISOR;
+  const canFilterEmployees =
+    !isSiteSupervisorSelf &&
+    (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("employee_list"));
+  const canFilterSiteSupervisors =
+    !isSiteSupervisorSelf &&
+    (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_supervisor_list"));
+  const showPersonFilters = canFilterEmployees || canFilterSiteSupervisors;
+  const showWorkforceTabs = canFilterEmployees && canFilterSiteSupervisors;
+
+  const assigneeUserTypeFilter = useMemo(() => {
+    if (showWorkforceTabs) {
+      return workforceTab === "siteSupervisor"
+        ? String(UserType.SITE_SUPERVISOR)
+        : String(UserType.GUARD);
+    }
+    if (canFilterSiteSupervisors && !canFilterEmployees) {
+      return String(UserType.SITE_SUPERVISOR);
+    }
+    if (canFilterEmployees) {
+      return String(UserType.GUARD);
+    }
+    return "";
+  }, [
+    canFilterEmployees,
+    canFilterSiteSupervisors,
+    showWorkforceTabs,
+    workforceTab,
+  ]);
+
+  useEffect(() => {
+    if (!showWorkforceTabs) return;
+    if (workforceTab === "siteSupervisor" && !canFilterSiteSupervisors) {
+      setWorkforceTab("employee");
+      setGuardId("");
+    } else if (workforceTab === "employee" && !canFilterEmployees && canFilterSiteSupervisors) {
+      setWorkforceTab("siteSupervisor");
+      setGuardId("");
+    }
+  }, [canFilterEmployees, canFilterSiteSupervisors, showWorkforceTabs, workforceTab]);
 
   useEffect(() => {
     if (urlFiltersApplied.current) return;
@@ -178,7 +231,19 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
   // Reset pagination when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [filterMode, selectedMonth, selectYear, siteId, guardId, statusFilter, checkInTimingFilter, todayOnly, rangeStartDate, rangeEndDate]);
+  }, [
+    filterMode,
+    selectedMonth,
+    selectYear,
+    siteId,
+    guardId,
+    assigneeUserTypeFilter,
+    statusFilter,
+    checkInTimingFilter,
+    todayOnly,
+    rangeStartDate,
+    rangeEndDate,
+  ]);
 
   const resetFilterModeAfterRangeClear = () => {
     setTodayOnly(false);
@@ -251,22 +316,112 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     {
       enabled:
         adminData?.userType !== UserType.SITE_MANAGEMENT &&
+        adminData?.userType !== UserType.SITE_SUPERVISOR &&
         (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")),
       refetchOnWindowFocus: false,
     }
   );
 
-  const { data: guardData } = useQuery(
-    useMemo(() => ["guard-list"], []),
+  const { data: guardData, isFetched: guardsFetched } = useQuery(
+    useMemo(() => ["attendance-guard-list"], []),
     async () => {
       const response = await getGuardList({});
-      return response?.data;
+      if (response?.status == 2) {
+        handleApiError(response);
+        return [];
+      }
+      return Array.isArray(response?.data) ? response.data : [];
     },
     {
-      enabled: true && (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("employee_list")),
+      enabled: canFilterEmployees,
       refetchOnWindowFocus: false,
     }
   );
+
+  const { data: siteSupervisorData, isFetched: siteSupervisorsFetched } = useQuery(
+    useMemo(() => ["attendance-site-supervisor-list", siteId], [siteId]),
+    async () => {
+      const response = await siteSupervisorList({
+        isActive: "1",
+        page: 1,
+        limit: 500,
+        ...(siteId ? { siteId } : {}),
+      });
+      if (response?.status == 2) {
+        handleApiError(response);
+        return [];
+      }
+      return Array.isArray(response?.data) ? response.data : [];
+    },
+    {
+      enabled: canFilterSiteSupervisors,
+      keepPreviousData: true,
+      refetchOnWindowFocus: false,
+    }
+  );
+
+  const personOptions = useMemo((): PersonOption[] => {
+    if (assigneeUserTypeFilter === String(UserType.SITE_SUPERVISOR)) {
+      return canFilterSiteSupervisors
+        ? (siteSupervisorData || []).map((supervisor: PersonOption) => ({
+            _id: String(supervisor._id),
+            name: supervisor.name,
+            email: supervisor.email,
+            userType: UserType.SITE_SUPERVISOR,
+          }))
+        : [];
+    }
+    return canFilterEmployees
+      ? (guardData || []).map((guard: PersonOption) => ({
+          _id: String(guard._id),
+          name: guard.name,
+          email: guard.email,
+          userType: UserType.GUARD,
+        }))
+      : [];
+  }, [
+    assigneeUserTypeFilter,
+    canFilterEmployees,
+    canFilterSiteSupervisors,
+    guardData,
+    siteSupervisorData,
+  ]);
+
+  const isSiteSupervisorTab =
+    assigneeUserTypeFilter === String(UserType.SITE_SUPERVISOR);
+
+  const personFilterPlaceholder = useMemo(() => {
+    if (isSiteSupervisorTab) {
+      return t("scheduling.select_site_supervisor") || t("site.select_site_supervisor_filter");
+    }
+    return t("scheduling.select_guard") || "Select Employee";
+  }, [isSiteSupervisorTab, t]);
+
+  const personSearchPlaceholder = useMemo(() => {
+    if (isSiteSupervisorTab) {
+      return t("scheduling.search_site_supervisor") || t("site.search_site_supervisor");
+    }
+    return t("guard_module.search_employee") || "Search employee...";
+  }, [isSiteSupervisorTab, t]);
+
+  // Drop person selection when it is no longer in the visible options (e.g. site/type change)
+  useEffect(() => {
+    if (!guardId) return;
+    const listsReady =
+      (!canFilterEmployees || guardsFetched) &&
+      (!canFilterSiteSupervisors || siteSupervisorsFetched);
+    if (!listsReady) return;
+    if (!personOptions.some((person: PersonOption) => person._id === guardId)) {
+      setGuardId("");
+    }
+  }, [
+    canFilterEmployees,
+    canFilterSiteSupervisors,
+    guardId,
+    guardsFetched,
+    personOptions,
+    siteSupervisorsFetched,
+  ]);
 
   // Calculate date range based on filter mode
   // API dates are sent in UTC; display is handled separately in IST
@@ -322,7 +477,8 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
   const buildExportParams = () => ({
     fromDate: startDate,
     toDate: endDate,
-    guardId: guardId || undefined,
+    assigneeId: guardId || undefined,
+    assigneeUserType: assigneeUserTypeFilter || undefined,
     siteId: siteId || undefined,
     status: statusFilter === "all" ? undefined : statusFilter,
     checkInTiming: checkInTimingFilter || undefined,
@@ -404,10 +560,28 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
         endDate,
         statusFilter,
         checkInTimingFilter,
+        assigneeUserTypeFilter,
         rangeStartDate,
         rangeEndDate,
       ],
-      [currentPage, limit, searchText, siteId, guardId, filterMode, selectedMonth, selectYear, startDate, endDate, statusFilter, checkInTimingFilter, todayOnly, rangeStartDate, rangeEndDate]
+      [
+        currentPage,
+        limit,
+        searchText,
+        siteId,
+        guardId,
+        filterMode,
+        selectedMonth,
+        selectYear,
+        startDate,
+        endDate,
+        statusFilter,
+        checkInTimingFilter,
+        assigneeUserTypeFilter,
+        todayOnly,
+        rangeStartDate,
+        rangeEndDate,
+      ]
     ),
     async () => {
       const response = await attendanceListApi({
@@ -415,7 +589,8 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
         page: currentPage,
         limit: limit,
         siteId: siteId,
-        guardId: guardId,
+        assigneeId: guardId,
+        assigneeUserType: assigneeUserTypeFilter || undefined,
         fromDate: startDate,
         toDate: endDate,
         status: statusFilter === "all" ? undefined : statusFilter,
@@ -523,6 +698,9 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
 
   const filterSelectTriggerClass =
     "input-class text-muted h-9 w-[170px] max-w-full text-sm shrink-0 rounded-lg border border-border bg-white dark:bg-card";
+  const personFilterSelectTriggerClass = isSiteSupervisorTab
+    ? "input-class text-muted h-9 w-[220px] max-w-full text-sm shrink-0 rounded-lg border border-border bg-white dark:bg-card [&>span]:truncate"
+    : filterSelectTriggerClass;
   const siteFilterSelectTriggerClass =
     "input-class text-muted h-9 w-[230px] max-w-full text-sm shrink-0 rounded-lg border border-border bg-white dark:bg-card";
 
@@ -560,65 +738,37 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     setCurrentPage(1);
   };
 
-  return (
+  const attendanceCard = (
     <Card className="border-solid shadow-sm">
       <div className="flex flex-col h-full">
         <CardContent className="p-0">
-          {/* Filter Section — row 1: filters/exports, row 2: period */}
           <div className="bg-white p-4 border-b dark:border-border dark:bg-card">
             <div className="flex w-full flex-col gap-3">
-              <div className="flex w-full flex-wrap items-center gap-2">
-                {(adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("employee_list")) && (
-                  <Select
-                    value={guardId}
-                    onValueChange={(value) => {
-                      setGuardId(value === "all" || value === " " ? "" : value);
-                      setCurrentPage(1);
-                    }}
-                  >
-                    <SelectTrigger className={filterSelectTriggerClass} title={t("scheduling.select_guard") || "Select Employee"}>
-                      <SelectValue placeholder={t("scheduling.select_guard") || "Select Employee"} />
-                    </SelectTrigger>
-                    <SelectContent
-                      showSearch={true}
-                      searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}
-                    >
-                      <SelectGroup>
-                        <SelectItem value="all">{t("common.all") || "All"}</SelectItem>
-                        {(guardData || []).map((guard: any) => (
-                          <SelectItem key={guard._id} value={guard._id}>
-                            <EmployeeSelectOption name={guard.name} email={guard.email} />
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
-                )}
-
-                {adminData?.userType !== UserType.SITE_MANAGEMENT &&
-                  (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_list")) && (
+              <div className="flex w-full flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                  {showPersonFilters && (
                     <Select
-                      value={siteId}
+                      value={guardId}
                       onValueChange={(value) => {
-                        setSiteId(value === "all" || value === " " ? "" : value);
+                        setGuardId(value === "all" || value === " " ? "" : value);
                         setCurrentPage(1);
                       }}
                     >
                       <SelectTrigger
-                        className={siteFilterSelectTriggerClass}
-                        title={t("guard_module.select_site") || "Select Site Management"}
+                        className={personFilterSelectTriggerClass}
+                        title={personFilterPlaceholder}
                       >
-                        <SelectValue placeholder={t("guard_module.select_site") || "Select Site Management"} />
+                        <SelectValue placeholder={personFilterPlaceholder} />
                       </SelectTrigger>
-                      <SelectContent
-                        showSearch={true}
-                        searchPlaceholder={t("guard_module.search_site") || "Search Site Management..."}
-                      >
+                      <SelectContent showSearch={true} searchPlaceholder={personSearchPlaceholder}>
                         <SelectGroup>
                           <SelectItem value="all">{t("common.all") || "All"}</SelectItem>
-                          {(siteData || []).map((site: any) => (
-                            <SelectItem key={site._id} value={site._id}>
-                              {site.name}
+                          {personOptions.map((person) => (
+                            <SelectItem key={person._id} value={person._id}>
+                              <EmployeeSelectOption
+                                name={person.name}
+                                email={person.email}
+                              />
                             </SelectItem>
                           ))}
                         </SelectGroup>
@@ -626,55 +776,104 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                     </Select>
                   )}
 
-                <Select value={attendanceFilterValue} onValueChange={handleAttendanceFilterChange}>
-                  <SelectTrigger className={filterSelectTriggerClass} title={t("common.select_status") || "Select Status"}>
-                    <SelectValue placeholder={t("common.select_status") || "Select Status"} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {statusFilterOptions.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
+                  {adminData?.userType !== UserType.SITE_MANAGEMENT &&
+                    adminData?.userType !== UserType.SITE_SUPERVISOR &&
+                    (adminData?.userType !== UserType.COMPANY_ROLE ||
+                      permissions.includes("site_list")) && (
+                      <Select
+                        value={siteId}
+                        onValueChange={(value) => {
+                          setSiteId(value === "all" || value === " " ? "" : value);
+                          setCurrentPage(1);
+                        }}
+                      >
+                        <SelectTrigger
+                          className={siteFilterSelectTriggerClass}
+                          title={t("guard_module.select_site") || "Select Site Management"}
+                        >
+                          <SelectValue
+                            placeholder={t("guard_module.select_site") || "Select Site Management"}
+                          />
+                        </SelectTrigger>
+                        <SelectContent
+                          showSearch={true}
+                          searchPlaceholder={
+                            t("guard_module.search_site") || "Search Site Management..."
+                          }
+                        >
+                          <SelectGroup>
+                            <SelectItem value="all">{t("common.all") || "All"}</SelectItem>
+                            {(siteData || []).map((site: any) => (
+                              <SelectItem key={site._id} value={site._id}>
+                                {site.name}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                    )}
 
-                <div className="w-[200px] max-w-full shrink-0 [&_input]:h-9 [&_input]:rounded-lg [&_input]:border [&_input]:border-border">
-                  <DatePickerRange
-                    className="!px-0"
-                    noMaxDate={true}
-                    startDate={rangeStartDate}
-                    endDate={rangeEndDate}
-                    setStartDate={handleRangeStartDate}
-                    setEndDate={handleRangeEndDate}
-                    timezone={companyTimezone}
-                  />
+                  <Select
+                    value={attendanceFilterValue}
+                    onValueChange={handleAttendanceFilterChange}
+                  >
+                    <SelectTrigger
+                      className={filterSelectTriggerClass}
+                      title={t("common.select_status") || "Select Status"}
+                    >
+                      <SelectValue placeholder={t("common.select_status") || "Select Status"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        {statusFilterOptions.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+
+                  <div className="h-9 w-[200px] max-w-full shrink-0 [&_input]:h-9 [&_input]:rounded-lg [&_input]:border [&_input]:border-border [&_input]:px-3">
+                    <DatePickerRange
+                      className="!px-0 !py-0 h-9"
+                      noMaxDate={true}
+                      startDate={rangeStartDate}
+                      endDate={rangeEndDate}
+                      setStartDate={handleRangeStartDate}
+                      setEndDate={handleRangeEndDate}
+                      timezone={companyTimezone}
+                      inputClassName="h-9 w-full text-sm px-3"
+                    />
+                  </div>
                 </div>
 
                 {total > 0 && (
-                  <div className="ms-auto flex flex-wrap items-center gap-2">
+                  <div className="flex h-9 shrink-0 flex-wrap items-center gap-2">
                     <Button
                       variant="outline"
                       size="sm"
-                      className="shrink-0"
+                      className="h-9 shrink-0"
                       onClick={handleExportExcel}
                       disabled={isDownloadingExcel || !startDate || !endDate}
                     >
                       <Download className="mr-2 h-4 w-4" />
-                      {isDownloadingExcel ? t("common.downloading") || "Downloading..." : t("common.export_excel") || "Export Excel"}
+                      {isDownloadingExcel
+                        ? t("common.downloading") || "Downloading..."
+                        : t("common.export_excel") || "Export Excel"}
                     </Button>
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="shrink-0"
+                      className="h-9 shrink-0"
                       onClick={handleExportPdf}
                       disabled={isDownloadingPdf || !startDate || !endDate}
                     >
                       <Download className="mr-2 h-4 w-4" />
-                      {isDownloadingPdf ? t("common.downloading") || "Downloading..." : t("common.export_pdf") || "Export PDF"}
+                      {isDownloadingPdf
+                        ? t("common.downloading") || "Downloading..."
+                        : t("common.export_pdf") || "Export PDF"}
                     </Button>
                   </div>
                 )}
@@ -760,11 +959,38 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             </div>
           </div>
 
-          {/* Pagination */}
           <Pagination />
         </CardContent>
       </div>
     </Card>
+  );
+
+  if (!showWorkforceTabs) {
+    return attendanceCard;
+  }
+
+  return (
+    <div className="space-y-6">
+      <Tabs
+        value={workforceTab}
+        onValueChange={(value) => {
+          setWorkforceTab(value as AttendanceWorkforceTab);
+          setGuardId("");
+          setCurrentPage(1);
+        }}
+        className="space-y-6"
+      >
+        <TabsList className="grid w-full max-w-[480px] grid-cols-2">
+          <TabsTrigger value="employee">
+            {t("attendance.tab_employees") || "Employees"}
+          </TabsTrigger>
+          <TabsTrigger value="siteSupervisor">
+            {t("attendance.tab_site_supervisors") || "Site Supervisors"}
+          </TabsTrigger>
+        </TabsList>
+        {attendanceCard}
+      </Tabs>
+    </div>
   );
 };
 

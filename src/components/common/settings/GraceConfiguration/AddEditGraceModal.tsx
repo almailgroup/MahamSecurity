@@ -27,6 +27,10 @@ interface Props {
     onClose: () => void;
     onSuccess: () => void;
     scopeType: "COMPANY" | "SITE" | "GROUP" | "GUARD";
+    /** When scopeType is GUARD: employee vs site supervisor person picker. */
+    personKind?: "guard" | "siteSupervisor";
+    /** Company/Site track: UserType.GUARD (5) or SITE_SUPERVISOR (8). */
+    assigneeUserType?: number;
     targetItem?: {
         id: string;
         name?: string;
@@ -42,20 +46,25 @@ const AddEditGraceModal = ({
     onClose,
     onSuccess,
     scopeType,
+    personKind = "guard",
+    assigneeUserType,
     targetItem,
     t,
 }: Props) => {
     const text = (key: string, fallback: string, options?: Record<string, unknown>) =>
         graceText(t, key, fallback, options);
     const requireTarget = scopeType !== "COMPANY" && !targetItem?.id;
+    const isSiteSupervisorPerson = scopeType === "GUARD" && personKind === "siteSupervisor";
     const searchKind = !isOpen || !requireTarget
         ? null
         : scopeType === "SITE"
             ? "site"
             : scopeType === "GROUP"
                 ? "group"
-                : "guard";
-    const targetSearch = useServerSearchOptions(searchKind as "site" | "group" | "guard" | null);
+                : isSiteSupervisorPerson
+                    ? "siteSupervisor"
+                    : "guard";
+    const targetSearch = useServerSearchOptions(searchKind);
     const validationSchema = useMemo(
         () => graceConfigValidationSchema(requireTarget, t),
         [requireTarget, t]
@@ -85,11 +94,15 @@ const AddEditGraceModal = ({
                 siteManagmentId?: string;
                 guardGroupId?: string;
                 guardId?: string;
+                assigneeUserType?: number;
             } = {
                 scopeType,
                 lateCheckInTime: values.lateCheckInTime,
                 earlyCheckOutTime: values.earlyCheckOutTime,
             };
+            if (assigneeUserType !== undefined) {
+                payload.assigneeUserType = assigneeUserType;
+            }
             const targetId = targetItem?.id || values.selectedTargetId;
             if (scopeType === "SITE") payload.siteManagmentId = targetId;
             if (scopeType === "GROUP") payload.guardGroupId = targetId;
@@ -175,11 +188,18 @@ const AddEditGraceModal = ({
             case "GROUP":
                 return editingName
                     ? text("group_override_named", "Group Override: {{name}}", { name: editingName })
-                    : text("add_group_override", "Add Guard Group Grace Override");
+                    : text("add_group_override", "Add Employee Group Grace Override");
             case "GUARD":
+                if (isSiteSupervisorPerson) {
+                    return editingName
+                        ? text("ss_override_named", "Site Supervisor Override: {{name}}", {
+                              name: editingName,
+                          })
+                        : text("add_ss_grace_title", "Add Site Supervisor Grace Override");
+                }
                 return editingName
-                    ? text("guard_override_named", "Guard Override: {{name}}", { name: editingName })
-                    : text("add_guard_grace_title", "Add Guard Grace Override");
+                    ? text("guard_override_named", "Employee Override: {{name}}", { name: editingName })
+                    : text("add_guard_grace_title", "Add Employee Grace Override");
         }
     };
 
@@ -188,7 +208,9 @@ const AddEditGraceModal = ({
             ? text("site", "Site")
             : scopeType === "GROUP"
                 ? text("group", "Group")
-                : text("guard", "Guard");
+                : isSiteSupervisorPerson
+                    ? text("site_supervisor", "Site Supervisor")
+                    : text("guard", "Employee");
 
     return (
         <Dialog
@@ -258,7 +280,7 @@ const AddEditGraceModal = ({
                                     <p className="text-xs text-muted-foreground">
                                         {text(
                                             "late_help",
-                                            "Guards checking in within this period after shift start will not be marked late (0–240 mins)."
+                                            "Employees checking in within this period after shift start will not be marked late (0–240 mins)."
                                         )}
                                     </p>
                                 )}
@@ -284,7 +306,7 @@ const AddEditGraceModal = ({
                                     <p className="text-xs text-muted-foreground">
                                         {text(
                                             "early_help",
-                                            "Guards checking out within this period before scheduled shift end will not trigger an early departure warning (0–240 mins)."
+                                            "Employees checking out within this period before scheduled shift end will not trigger an early departure warning (0–240 mins)."
                                         )}
                                     </p>
                                 )}

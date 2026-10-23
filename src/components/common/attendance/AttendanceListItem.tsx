@@ -713,7 +713,7 @@ const AttendanceDayBadges = ({
     chips.push(
       <span
         key="site-pending"
-        className="shrink-0 text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-500/40"
+        className="max-w-full whitespace-normal break-words text-center text-[10px] font-semibold uppercase leading-tight px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-500/40"
       >
         {t("attendance.approval_badges_site_pending_count").replace(
           "{{count}}",
@@ -727,7 +727,7 @@ const AttendanceDayBadges = ({
     chips.push(
       <span
         key="company-awaiting"
-        className="shrink-0 text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800/60 dark:text-slate-200 dark:border-slate-500/40"
+        className="max-w-full whitespace-normal break-words text-center text-[10px] font-semibold uppercase leading-tight px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800/60 dark:text-slate-200 dark:border-slate-500/40"
       >
         {t("attendance.approval_badges_awaiting_company_count").replace(
           "{{count}}",
@@ -740,7 +740,7 @@ const AttendanceDayBadges = ({
   if (!chips.length) return null;
 
   return (
-    <div className="mt-1 flex max-w-full flex-wrap items-center justify-center gap-1">
+    <div className="mt-1 flex w-full max-w-full flex-wrap items-center justify-center gap-1 px-0.5">
       {chips}
     </div>
   );
@@ -1693,7 +1693,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
     <TooltipProvider delayDuration={200}>
       <>
       <div
-        className={`body ${ATTENDANCE_LIST_GRID_CLASS} overflow-hidden border-b border-border cursor-default text-sm font-medium relative bg-lightPrimary hover:bg-gray-50 dark:hover:bg-white/5`}
+        className={`body ${ATTENDANCE_LIST_GRID_CLASS} border-b border-border cursor-default text-sm font-medium relative bg-lightPrimary hover:bg-gray-50 dark:hover:bg-white/5`}
       >
         {/* Date */}
         <div className="min-w-0 px-3.5 py-3 flex items-center justify-start overflow-hidden">
@@ -1752,7 +1752,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
               </div>
 
               {/* Effective Hours */}
-              <div className="px-3.5 py-3 flex flex-col items-center justify-center">
+              <div className="min-w-0 px-2 py-3 flex flex-col items-center justify-center gap-0.5">
                 <span className="text-[13px] font-medium">{effectiveHours}</span>
                 <AttendanceDayBadges
                   attendanceData={attendanceData}
@@ -1830,7 +1830,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
             </div>
 
             {/* Effective Hours */}
-            <div className="px-3.5 py-3 flex flex-col items-center justify-center">
+            <div className="min-w-0 px-2 py-3 flex flex-col items-center justify-center gap-0.5">
               <span className="text-[13px] font-medium">{effectiveHours}</span>
               <AttendanceDayBadges
                 attendanceData={attendanceData}

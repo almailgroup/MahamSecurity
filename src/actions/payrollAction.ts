@@ -17,6 +17,8 @@ interface payrollListPayload {
   search?: string;
   isActive?: string;
   guardId?: string;
+  /** UserType.GUARD (5) or UserType.SITE_SUPERVISOR (8); omit for all */
+  assigneeUserType?: number | string;
 }
 
 export async function getPayrollList(params: payrollListPayload) {

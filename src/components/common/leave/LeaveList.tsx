@@ -16,6 +16,7 @@ import {
 import { useRouter, useSearchParams, useParams } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import LeaveRejectModal from "@/modals/LeaveRejectModal";
 import DatePickerRange from "@/components/ui/DatePicker";
 import { approveRejectLeave, cancelLeave, exportLeaveListApi, leaveList, LeavePayload, siteLeaveList } from "@/actions/leaveAction";
@@ -41,6 +42,8 @@ import {
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import moment from "moment";
 import { toast } from "react-toastify";
+
+type LeaveWorkforceTab = "employee" | "siteSupervisor";
 
 const SITE_FILTER_FETCH_LIMIT = 5000;
 
@@ -99,6 +102,20 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
     const companyTimezone = adminData?.attendanceTimezone ?? "";
     const isCompanyView = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData?.userType);
+    const showWorkforceTabs = [
+        UserType.COMPANY,
+        UserType.COMPANY_ROLE,
+        UserType.SITE_MANAGEMENT,
+    ].includes(adminData?.userType);
+    const [workforceTab, setWorkforceTab] = useState<LeaveWorkforceTab>("employee");
+    const assigneeUserTypeFilter = useMemo(
+        () =>
+            workforceTab === "siteSupervisor"
+                ? String(UserType.SITE_SUPERVISOR)
+                : String(UserType.GUARD),
+        [workforceTab]
+    );
+    const isSiteSupervisorTab = workforceTab === "siteSupervisor";
     const canFilterBySite =
         adminData?.userType !== UserType.SITE_MANAGEMENT &&
         adminData?.userType !== UserType.SITE_SUPERVISOR &&
@@ -129,6 +146,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     );
 
     const resolveSiteStatusFilter = () => {
+        if (isSiteSupervisorTab) return undefined;
         if (isCompanyView && siteFilterOption !== "all") return siteFilterOption;
         if (!isCompanyView && filterOption !== "all") return filterOption;
         return undefined;
@@ -192,6 +210,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                         adminData?.userType === UserType.SITE_MANAGEMENT
                             ? undefined
                             : siteFilterId || undefined,
+                    assigneeUserType: showWorkforceTabs ? assigneeUserTypeFilter : undefined,
                     isAll: true,
                 },
                 exportType
@@ -250,6 +269,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 endDate,
                 filterLeave,
                 siteFilterId,
+                assigneeUserTypeFilter,
             ],
             [
                 currentPage,
@@ -262,6 +282,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 endDate,
                 filterLeave,
                 siteFilterId,
+                assigneeUserTypeFilter,
             ]
         ),
         async () => {
@@ -274,6 +295,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 leaveType: filterLeave,
                 isPermission: true,
                 isAll: true,
+                assigneeUserType: showWorkforceTabs ? assigneeUserTypeFilter : undefined,
             };
 
             if (!siteFilterId) {
@@ -356,6 +378,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 companyFilterOption,
                 endDate,
                 filterLeaveSite,
+                assigneeUserTypeFilter,
             ],
             [
                 currentPage,
@@ -366,6 +389,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 companyFilterOption,
                 endDate,
                 filterLeaveSite,
+                assigneeUserTypeFilter,
             ]
         ),
         async () => {
@@ -378,6 +402,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 startDate: startDate ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD") : undefined,
                 endDate: endDate ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD") : undefined,
                 leaveType: filterLeaveSite,
+                assigneeUserType: showWorkforceTabs ? assigneeUserTypeFilter : undefined,
             });
 
             if (response?.status == 2) {
@@ -573,6 +598,17 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     const canCancelLeaveRow = (row: LeavePayload) =>
         canCancelLeave(row, adminData?.userType, permissions, companyTimezone);
 
+    const buildSubjectHref = (
+        employeeId: string | undefined,
+        subjectUserType?: number
+    ): string | null => {
+        if (!employeeId || !webUser) return null;
+        const companyQuery = companyId ? `&companyId=${companyId}` : "";
+        const isSiteSupervisorSubject = Number(subjectUserType) === UserType.SITE_SUPERVISOR;
+        const path = isSiteSupervisorSubject ? "site-supervisor/view" : "guard/view";
+        return `/${lng}/${webUser}/${path}?id=${employeeId}${companyQuery}`;
+    };
+
     const userNameColumn: ColumnDef<LeavePayload> =
         adminData?.userType !== UserType.SITE_MANAGEMENT
             ? {
@@ -581,12 +617,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 cell: ({ row }) => {
                     const name = row.original.userId?.name;
                     const employeeId = row.original.userId?._id;
-                    const href =
-                        employeeId && webUser
-                            ? `/${lng}/${webUser}/guard/view?id=${employeeId}${
-                                  companyId ? `&companyId=${companyId}` : ""
-                              }`
-                            : null;
+                    const href = buildSubjectHref(employeeId, row.original.userId?.userType);
                     if (!href || !name) {
                         return <TableTruncatedCell value={name} />;
                     }
@@ -606,15 +637,14 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 accessorKey: "user.name",
                 header: t("leave.user_name"),
                 cell: ({ row }) => {
-                    const user = (row.original as LeavePayload & { user?: { _id?: string; name?: string } }).user;
+                    const user = (
+                        row.original as LeavePayload & {
+                            user?: { _id?: string; name?: string; userType?: number };
+                        }
+                    ).user;
                     const name = user?.name;
                     const employeeId = user?._id;
-                    const href =
-                        employeeId && webUser
-                            ? `/${lng}/${webUser}/guard/view?id=${employeeId}${
-                                  companyId ? `&companyId=${companyId}` : ""
-                              }`
-                            : null;
+                    const href = buildSubjectHref(employeeId, user?.userType);
                     if (!href || !name) {
                         return <TableTruncatedCell value={name} />;
                     }
@@ -689,11 +719,19 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             header: t("leave.applied_on"),
             cell: ({ row }) => formatDateInTimezone(row.original.createdAt, companyTimezone),
         },
-        {
-            accessorKey: "siteStatus",
-            header: t("leave.site_supervisor_approval") || t("attendance.approval_site_status"),
-            cell: ({ row }) => <LeaveActorStatusBadge row={row.original} column="site" t={t} />,
-        },
+        ...(isSiteSupervisorTab
+            ? []
+            : [
+                  {
+                      accessorKey: "siteStatus",
+                      header:
+                          t("leave.site_supervisor_approval") ||
+                          t("attendance.approval_site_status"),
+                      cell: ({ row }: { row: { original: LeavePayload } }) => (
+                          <LeaveActorStatusBadge row={row.original} column="site" t={t} />
+                      ),
+                  } as ColumnDef<LeavePayload>,
+              ]),
         {
             accessorKey: "companyStatus",
             header: t("attendance.approval_company_status"),
@@ -743,7 +781,9 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             permissions.includes("leave_status_update"));
 
     const isGuard = [UserType.GUARD].includes(adminData.userType);
-    const showActionsColumn = isSite || isCompany || isSupervisorWithPermissions || isGuard;
+    const isSiteSupervisorSelf = [UserType.SITE_SUPERVISOR].includes(adminData.userType);
+    const showActionsColumn =
+        isSite || isCompany || isSupervisorWithPermissions || isGuard || isSiteSupervisorSelf;
 
     const canApproveLeave = (row: LeavePayload) => canUserActOnLeave(row, adminData?.userType);
 
@@ -762,7 +802,8 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                             {([UserType.COMPANY, UserType.SITE_MANAGEMENT].includes(adminData.userType) ||
                                 ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                     permissions.includes("leave_view")) ||
-                                isGuard) && (
+                                isGuard ||
+                                isSiteSupervisorSelf) && (
                                     <Tooltip>
                                         <TooltipTrigger asChild>
                                             <Button
@@ -858,9 +899,9 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     }
     const isLoading = adminData?.userType === UserType.SITE_MANAGEMENT ? isFetchingSiteData : isFetching;
     const tableData = adminData?.userType === UserType.SITE_MANAGEMENT ? listSiteData?.data || [] : listData?.data || [];
-    return (
-        <TooltipProvider>
-            <>
+
+    const tableContent = (
+        <>
                 <DataTable
                     columns={columns}
                     data={tableData}
@@ -883,11 +924,12 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                             <div className="flex flex-wrap gap-2">
                                 {isCompanyView ? (
                                     <>
-                                        {renderStatusFilterSelect(
-                                            siteFilterOption,
-                                            setSiteFilterOption,
-                                            "leave.filter_site_supervisor_status"
-                                        )}
+                                        {!isSiteSupervisorTab &&
+                                            renderStatusFilterSelect(
+                                                siteFilterOption,
+                                                setSiteFilterOption,
+                                                "leave.filter_site_supervisor_status"
+                                            )}
                                         {renderStatusFilterSelect(
                                             filterOption,
                                             setFilterOption,
@@ -896,11 +938,12 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                                     </>
                                 ) : (
                                     <>
-                                        {renderStatusFilterSelect(
-                                            filterOption,
-                                            setFilterOption,
-                                            "leave.filter_site_supervisor_status"
-                                        )}
+                                        {!isSiteSupervisorTab &&
+                                            renderStatusFilterSelect(
+                                                filterOption,
+                                                setFilterOption,
+                                                "leave.filter_site_supervisor_status"
+                                            )}
                                         {renderStatusFilterSelect(
                                             companyFilterOption,
                                             setCompanyFilterOption,
@@ -1046,7 +1089,9 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                             </>
                         )}
                         {([UserType.COMPANY].includes(adminData.userType) ||
-                            ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("leave_add"))) && (
+                            ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
+                                permissions.includes("leave_add")) ||
+                            [UserType.SITE_SUPERVISOR].includes(adminData.userType)) && (
                                 <Button onClick={() => setOpenLeaveModal(true)}>{t("leave.apply_leave")}</Button>
                             )}
                     </div>
@@ -1054,9 +1099,51 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             />
             {openModal && <LeaveRejectModal open={openModal} close={handleModalClose} editData={editData} t={t} />}
             {openLeaveModal && (
-                <ApplyLeaveModal open={openLeaveModal} close={handleLeaveApplyModalClose} editData={editLeaveData} t={t} />
+                <ApplyLeaveModal
+                    open={openLeaveModal}
+                    close={handleLeaveApplyModalClose}
+                    editData={editLeaveData}
+                    t={t}
+                    defaultAssigneeUserType={
+                        showWorkforceTabs ? Number(assigneeUserTypeFilter) : undefined
+                    }
+                />
             )}
-            </>
+        </>
+    );
+
+    return (
+        <TooltipProvider>
+            {showWorkforceTabs ? (
+                <div className="space-y-6">
+                    <Tabs
+                        value={workforceTab}
+                        onValueChange={(value) => {
+                            setWorkforceTab(value as LeaveWorkforceTab);
+                            setCurrentPage(1);
+                            if (value === "siteSupervisor") {
+                                setSiteFilterOption("all");
+                                if (!isCompanyView) {
+                                    setFilterOption("all");
+                                }
+                            }
+                        }}
+                        className="space-y-6"
+                    >
+                        <TabsList className="grid w-full max-w-[480px] grid-cols-2">
+                            <TabsTrigger value="employee">
+                                {t("attendance.tab_employees") || "Employees"}
+                            </TabsTrigger>
+                            <TabsTrigger value="siteSupervisor">
+                                {t("attendance.tab_site_supervisors") || "Site Supervisors"}
+                            </TabsTrigger>
+                        </TabsList>
+                        {tableContent}
+                    </Tabs>
+                </div>
+            ) : (
+                tableContent
+            )}
         </TooltipProvider>
     );
 };

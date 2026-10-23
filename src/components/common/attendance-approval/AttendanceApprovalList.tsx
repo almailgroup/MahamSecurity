@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
     attendanceApprovalList,
     AttendanceApprovalPayload,
@@ -50,18 +51,25 @@ import {
 } from "@/helpers/attendanceApprovalStatusHelper";
 import ApprovalActorStatusBadge from "@/components/common/approval/ApprovalActorStatusBadge";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
+
+type ApprovalWorkforceTab = "employee" | "siteSupervisor";
 const AttendanceApprovalList = ({
     t,
     lng,
     hasPenalty,
     revocableOnly = false,
     lockedDateRange = null,
+    hideWorkforceTabs = false,
+    assigneeUserType: controlledAssigneeUserType,
 }: {
     t: (key: string) => string;
     lng: string;
     hasPenalty?: string;
     revocableOnly?: boolean;
     lockedDateRange?: { from: Date; to: Date } | null;
+    /** When embedded (e.g. Penalties page), parent owns Employees | Site Supervisors */
+    hideWorkforceTabs?: boolean;
+    assigneeUserType?: number | string;
 }) => {
     const searchParams = useSearchParams();
     const params = useParams() as { webUser?: string };
@@ -102,6 +110,22 @@ const AttendanceApprovalList = ({
     const companyTimezone = adminData?.attendanceTimezone ?? "";
     const companyId = resolveCompanyIdForDetailLink(adminData);
     const isCompanyView = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData?.userType);
+    const showWorkforceTabs =
+        !hideWorkforceTabs &&
+        [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT].includes(
+            adminData?.userType
+        );
+    const [workforceTab, setWorkforceTab] = useState<ApprovalWorkforceTab>("employee");
+    const assigneeUserTypeFilter = useMemo(() => {
+        if (controlledAssigneeUserType != null && String(controlledAssigneeUserType).trim() !== "") {
+            return String(controlledAssigneeUserType);
+        }
+        return workforceTab === "siteSupervisor"
+            ? String(UserType.SITE_SUPERVISOR)
+            : String(UserType.GUARD);
+    }, [controlledAssigneeUserType, workforceTab]);
+    const isSiteSupervisorTab =
+        Number(assigneeUserTypeFilter) === UserType.SITE_SUPERVISOR;
 
     const resolveSiteStatusFilter = () => {
         if (revocableOnly) return undefined;
@@ -172,6 +196,7 @@ const AttendanceApprovalList = ({
                 effectiveEndDate,
                 hasPenalty,
                 revocableOnly,
+                assigneeUserTypeFilter,
             ],
             [
                 currentPage,
@@ -185,18 +210,27 @@ const AttendanceApprovalList = ({
                 effectiveEndDate,
                 hasPenalty,
                 revocableOnly,
+                assigneeUserTypeFilter,
             ]
         ),
         async () => {
-            const siteStatus = resolveSiteStatusFilter();
+            const siteStatus = isSiteSupervisorTab ? undefined : resolveSiteStatusFilter();
             const companyStatus = resolveCompanyStatusFilter();
             const response = await attendanceApprovalList({
                 page: currentPage,
                 limit,
-                status: isCompanyView ? companyStatus : siteStatus,
-                siteStatus: isCompanyView ? siteStatus : undefined,
+                status: isCompanyView
+                    ? companyStatus
+                    : isSiteSupervisorTab
+                      ? undefined
+                      : siteStatus,
+                siteStatus: isCompanyView && !isSiteSupervisorTab ? siteStatus : undefined,
                 companyStatus: !isCompanyView ? companyStatus : undefined,
                 type: typeFilterOption !== "all" ? typeFilterOption : undefined,
+                assigneeUserType:
+                    showWorkforceTabs || controlledAssigneeUserType != null
+                        ? assigneeUserTypeFilter
+                        : undefined,
                 search: searchText.trim() || undefined,
                 fromDate: effectiveStartDate
                     ? formatDateInTimezone(effectiveStartDate, companyTimezone, "YYYY-MM-DD")
@@ -463,31 +497,37 @@ const AttendanceApprovalList = ({
         //         </div>
         //     ),
         // },
-        {
-            accessorKey: "siteStatus",
-            header: t("attendance.approval_site_status"),
-            cell: ({ row }) => {
-                const { siteStatus, companyStatus } = getApprovalActorStatus(row.original);
-                const siteActionLabel =
-                    siteStatus === AttendanceApprovalStatus.REJECTED &&
-                    companyStatus === AttendanceApprovalStatus.PENDING
-                        ? getSiteRejectionActionLabel(row.original)
-                        : null;
+        ...(isSiteSupervisorTab
+            ? []
+            : [
+                  {
+                      accessorKey: "siteStatus",
+                      header: t("attendance.approval_site_status"),
+                      cell: ({ row }: { row: { original: AttendanceApprovalPayload } }) => {
+                          const { siteStatus, companyStatus } = getApprovalActorStatus(row.original);
+                          const siteActionLabel =
+                              siteStatus === AttendanceApprovalStatus.REJECTED &&
+                              companyStatus === AttendanceApprovalStatus.PENDING
+                                  ? getSiteRejectionActionLabel(row.original)
+                                  : null;
 
-                return (
-                    <div className="space-y-1">
-                        <ApprovalActorStatusBadge
-                            status={siteStatus}
-                            tooltip={getAttendanceSiteActionTooltip(row.original, t)}
-                            t={t}
-                        />
-                        {siteActionLabel && (
-                            <p className="text-xs text-muted-foreground break-words">{siteActionLabel}</p>
-                        )}
-                    </div>
-                );
-            },
-        },
+                          return (
+                              <div className="space-y-1">
+                                  <ApprovalActorStatusBadge
+                                      status={siteStatus}
+                                      tooltip={getAttendanceSiteActionTooltip(row.original, t)}
+                                      t={t}
+                                  />
+                                  {siteActionLabel && (
+                                      <p className="text-xs text-muted-foreground break-words">
+                                          {siteActionLabel}
+                                      </p>
+                                  )}
+                              </div>
+                          );
+                      },
+                  } as ColumnDef<AttendanceApprovalPayload>,
+              ]),
         {
             accessorKey: "companyStatus",
             header: t("attendance.approval_company_status"),
@@ -585,8 +625,7 @@ const AttendanceApprovalList = ({
         });
     }
 
-    return (
-        <TooltipProvider>
+    const tableContent = (
         <>
             <DataTable
                 columns={columns}
@@ -625,12 +664,13 @@ const AttendanceApprovalList = ({
                     ) : isCompanyView ? (
                         <>
                             {renderTypeFilterSelect()}
-                            {renderStatusFilterSelect(
-                                siteFilterOption,
-                                setSiteFilterOption,
-                                "attendance.approval_filter_site_status",
-                                "input-class text-muted h-10 w-[220px] shrink-0"
-                            )}
+                            {!isSiteSupervisorTab &&
+                                renderStatusFilterSelect(
+                                    siteFilterOption,
+                                    setSiteFilterOption,
+                                    "attendance.approval_filter_site_status",
+                                    "input-class text-muted h-10 w-[220px] shrink-0"
+                                )}
                             {renderStatusFilterSelect(
                                 filterOption,
                                 setFilterOption,
@@ -640,12 +680,13 @@ const AttendanceApprovalList = ({
                     ) : (
                         <>
                             {renderTypeFilterSelect()}
-                            {renderStatusFilterSelect(
-                                filterOption,
-                                setFilterOption,
-                                "attendance.approval_filter_site_status",
-                                "input-class text-muted h-10 w-[220px] shrink-0"
-                            )}
+                            {!isSiteSupervisorTab &&
+                                renderStatusFilterSelect(
+                                    filterOption,
+                                    setFilterOption,
+                                    "attendance.approval_filter_site_status",
+                                    "input-class text-muted h-10 w-[220px] shrink-0"
+                                )}
                             {renderStatusFilterSelect(
                                 companyFilterOption,
                                 setCompanyFilterOption,
@@ -688,6 +729,40 @@ const AttendanceApprovalList = ({
                 }}
             />
         </>
+    );
+
+    return (
+        <TooltipProvider>
+            {showWorkforceTabs ? (
+                <div className="space-y-6">
+                    <Tabs
+                        value={workforceTab}
+                        onValueChange={(value) => {
+                            setWorkforceTab(value as ApprovalWorkforceTab);
+                            setCurrentPage(1);
+                            if (value === "siteSupervisor") {
+                                setSiteFilterOption("all");
+                                if (!isCompanyView) {
+                                    setFilterOption("all");
+                                }
+                            }
+                        }}
+                        className="space-y-6"
+                    >
+                        <TabsList className="grid w-full max-w-[480px] grid-cols-2">
+                            <TabsTrigger value="employee">
+                                {t("attendance.tab_employees") || "Employees"}
+                            </TabsTrigger>
+                            <TabsTrigger value="siteSupervisor">
+                                {t("attendance.tab_site_supervisors") || "Site Supervisors"}
+                            </TabsTrigger>
+                        </TabsList>
+                        {tableContent}
+                    </Tabs>
+                </div>
+            ) : (
+                tableContent
+            )}
         </TooltipProvider>
     );
 };
