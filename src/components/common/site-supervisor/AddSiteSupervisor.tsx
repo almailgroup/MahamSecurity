@@ -24,10 +24,16 @@ import { GuardExtendedFormFields } from "@/components/common/guard/GuardExtended
 import { GuardNationalityField } from "@/components/common/guard/GuardNationalityField";
 import { GuardJoinWeekoffRow } from "@/components/common/guard/GuardJoinWeekoffRow";
 import { GuardLeavePolicyField } from "@/components/common/guard/GuardLeavePolicyField";
+import GuardLeavePolicyChangeModal from "@/modals/GuardLeavePolicyChangeModal";
 import type {
     GuardFormPrerequisiteLeavePolicy,
     GuardFormPrerequisiteSite,
 } from "@/components/common/guard/useGuardFormPrerequisites";
+import {
+    canChangeGuardLeavePolicy,
+    previewGuardLeavePolicyChange,
+    type PolicyChangePreview,
+} from "@/actions/guardLeavePolicyAction";
 import { sitesList } from "@/actions/siteAction";
 import { getLeavePoliciesApi } from "@/actions/companyLeavePolicyAction";
 import { LeavePolicyApplicableFor } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
@@ -181,6 +187,9 @@ const AddSiteSupervisor = ({ t, siteSupervisorId }: { t: (key: string) => string
     const [notFound, setNotFound] = useState(false);
     const [existingDocuments, setExistingDocuments] = useState<ExistingDocument[]>([]);
     const [removedDocumentIds, setRemovedDocumentIds] = useState<string[]>([]);
+    const [policyChangeOpen, setPolicyChangeOpen] = useState(false);
+    const [policyChangePreview, setPolicyChangePreview] = useState<PolicyChangePreview | null>(null);
+    const appliedLeavePolicyIdRef = useRef<string | null>(null);
 
     const { data: supervisorData, isLoading: isSupervisorLoading } = useQuery(
         ["siteSupervisorDetails", siteSupervisorId],
@@ -307,6 +316,12 @@ const AddSiteSupervisor = ({ t, siteSupervisorId }: { t: (key: string) => string
         setProfileImagePreview(
             supervisorData.profileImage ? `${IMAGE_BASE_URL}/${supervisorData.profileImage}` : null
         );
+        appliedLeavePolicyIdRef.current =
+            supervisor.leavePolicyId != null
+                ? String(supervisor.leavePolicyId)
+                : supervisorData.leavePolicy?._id != null
+                  ? String(supervisorData.leavePolicy._id)
+                  : null;
     }, [supervisorData]);
 
     const initialValues = useMemo<SiteSupervisorFormValues>(() => {
@@ -341,7 +356,12 @@ const AddSiteSupervisor = ({ t, siteSupervisorId }: { t: (key: string) => string
             isPresentSameAsPermanent: Boolean(supervisor.isPresentSameAsPermanent),
             weekOffDays: sanitizeWeekOffDays(supervisor.weekOffDays ?? []),
             siteManagementIds: (supervisor.siteManagementIds ?? []).map(String),
-            leavePolicyId: supervisor.leavePolicyId ?? "",
+            leavePolicyId:
+                supervisor.leavePolicyId != null
+                    ? String(supervisor.leavePolicyId)
+                    : supervisorData?.leavePolicy?._id != null
+                      ? String(supervisorData.leavePolicy._id)
+                      : "",
             nationality: supervisor.nationality ?? "",
             civilId: supervisor.civilId ?? "",
             civilIdExpiryDate: parseGuardDate(supervisor.civilIdExpiryDate),
@@ -379,6 +399,18 @@ const AddSiteSupervisor = ({ t, siteSupervisorId }: { t: (key: string) => string
             return normalizeGuardPairFieldErrors(errors, t);
         },
         onSubmit: async (values, helpers) => {
+            if (isEdit) {
+                const appliedPolicyId = appliedLeavePolicyIdRef.current;
+                if (
+                    values.leavePolicyId &&
+                    appliedPolicyId &&
+                    String(values.leavePolicyId) !== String(appliedPolicyId)
+                ) {
+                    toast.error(t("guard_module.leave_policy_change_pending"));
+                    return;
+                }
+            }
+
             let uploadedDocuments: SiteSupervisorPayload["siteSupervisorDocument"] = [];
             if (values.guardDocument.length > 0) {
                 try {
@@ -524,6 +556,43 @@ const AddSiteSupervisor = ({ t, siteSupervisorId }: { t: (key: string) => string
         },
         [setFieldValue, setFieldError, setErrors, errors, setFieldTouched, validateField]
     );
+
+    const handleLeavePolicyValueChange = async (value: string) => {
+        if (!isEdit || !siteSupervisorId) {
+            handleFieldValueChange("leavePolicyId", value);
+            return;
+        }
+
+        const currentPolicyId =
+            appliedLeavePolicyIdRef.current ??
+            supervisorData?.supervisor?.leavePolicyId ??
+            supervisorData?.leavePolicy?._id;
+
+        if (!currentPolicyId || String(currentPolicyId) === value) {
+            handleFieldValueChange("leavePolicyId", value);
+            return;
+        }
+
+        const canChangeResponse = await canChangeGuardLeavePolicy(siteSupervisorId);
+        if (canChangeResponse?.status === 2) {
+            handleApiError(canChangeResponse);
+            return;
+        }
+        if (!canChangeResponse?.data?.canChange) {
+            toast.error(t("guard_module.leave_policy_change_blocked"));
+            return;
+        }
+
+        const previewResponse = await previewGuardLeavePolicyChange(siteSupervisorId, value);
+        if (previewResponse?.status === 2) {
+            handleApiError(previewResponse);
+            return;
+        }
+
+        setFieldValue("leavePolicyId", value);
+        setPolicyChangePreview(previewResponse.data as PolicyChangePreview);
+        setPolicyChangeOpen(true);
+    };
 
     const onFormSubmit = useMemo(
         () =>
@@ -756,6 +825,7 @@ const AddSiteSupervisor = ({ t, siteSupervisorId }: { t: (key: string) => string
     const hasDocuments = values.guardDocument.length > 0 || existingDocuments.length > 0;
 
     return (
+        <>
         <Card className="mb-6">
             <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
                 <div className="flex justify-end items-center gap-2">
@@ -1051,7 +1121,15 @@ const AddSiteSupervisor = ({ t, siteSupervisorId }: { t: (key: string) => string
                                         value={values.leavePolicyId ?? ""}
                                         options={leavePolicyOptions}
                                         errorClassName={getFieldErrorClass("leavePolicyId")}
-                                        onValueChange={(value) => handleFieldValueChange("leavePolicyId", value)}
+                                        currentPolicy={
+                                            supervisorData?.leavePolicy
+                                                ? {
+                                                      _id: String(supervisorData.leavePolicy._id),
+                                                      policyName: supervisorData.leavePolicy.policyName,
+                                                  }
+                                                : null
+                                        }
+                                        onValueChange={handleLeavePolicyValueChange}
                                     />
                                 </div>
 
@@ -1190,6 +1268,28 @@ const AddSiteSupervisor = ({ t, siteSupervisorId }: { t: (key: string) => string
                 </div>
             </CardContent>
         </Card>
+        {isEdit && siteSupervisorId ? (
+            <GuardLeavePolicyChangeModal
+                open={policyChangeOpen}
+                close={() => {
+                    setPolicyChangeOpen(false);
+                    setPolicyChangePreview(null);
+                    const appliedId = appliedLeavePolicyIdRef.current;
+                    if (appliedId) {
+                        setFieldValue("leavePolicyId", String(appliedId));
+                    }
+                }}
+                guardId={siteSupervisorId}
+                preview={policyChangePreview}
+                t={t}
+                onConfirmed={(newPolicyId) => {
+                    appliedLeavePolicyIdRef.current = newPolicyId;
+                    setFieldValue("leavePolicyId", newPolicyId);
+                    queryClient.invalidateQueries(["siteSupervisorDetails", siteSupervisorId]);
+                }}
+            />
+        ) : null}
+        </>
     );
 };
 

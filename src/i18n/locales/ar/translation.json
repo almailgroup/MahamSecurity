@@ -722,6 +722,8 @@
     "add_scheduling": "إضافة جدول",
     "change_period": "تغيير الفترة",
     "change_period_within_hint": "اختر تواريخاً ضمن نطاق هذا الجدول لتحديث الأوقات لتلك الفترة فقط.",
+    "select_schedule": "اختر الجدول",
+    "Multiple_schedules_overlap_period": "عدة جداول تتداخل في هذه الفترة. اختر الجدول الذي تريد تحديثه.",
     "Period_must_be_within_schedule": "يجب أن يكون التاريخ ضمن نطاق الجدول المحدد.",
     "Period_changed": "تم تحديث فترة الجدول بنجاح.",
     "Period_partial": "تم تحديث فترة الجدول لبعض الموظفين.",
@@ -2529,7 +2531,8 @@
     "from_date_required": "تاريخ البداية مطلوب",
     "to_date_required": "تاريخ النهاية مطلوب",
     "from_must_be_less_than_to": "يجب أن يكون تاريخ البداية قبل تاريخ النهاية",
-    "start_must_be_less_than_end": "يجب أن يكون وقت البداية قبل وقت النهاية"
+    "start_must_be_less_than_end": "يجب أن يكون وقت البداية قبل وقت النهاية",
+    "start_time_and_end_time_cannot_be_same": "وقت البداية ووقت النهاية ما يصير متساويين"
   },
   "notification": {
     "sos_details": "تفاصيل تنبيه الطوارئ",

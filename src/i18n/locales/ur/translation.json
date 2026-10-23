@@ -722,6 +722,8 @@
     "add_scheduling": "شیڈولنگ شامل کریں۔",
     "change_period": "مدت تبدیل کریں",
     "change_period_within_hint": "صرف اس مدت کے اوقات اپ ڈیٹ کرنے کے لیے اس شیڈول کی حد کے اندر تاریخیں منتخب کریں۔",
+    "select_schedule": "شیڈول منتخب کریں",
+    "Multiple_schedules_overlap_period": "اس مدت میں متعدد شیڈول اوورلیپ ہو رہے ہیں۔ اپ ڈیٹ کرنے کے لیے شیڈول منتخب کریں۔",
     "Period_must_be_within_schedule": "تاریخ منتخب شیڈول کی حد کے اندر ہونی چاہیے۔",
     "Period_changed": "شیڈول مدت کامیابی سے اپ ڈیٹ ہو گئی۔",
     "Period_partial": "کچھ ملازمین کے لیے شیڈول مدت اپ ڈیٹ ہوئی۔",
@@ -2529,7 +2531,8 @@
     "from_date_required": "شروع کی تاریخ درکار ہے",
     "to_date_required": "اختتامی تاریخ درکار ہے",
     "from_must_be_less_than_to": "شروع کی تاریخ اختتامی تاریخ سے پہلے ہونی چاہیے",
-    "start_must_be_less_than_end": "شروع کا وقت اختتامی وقت سے پہلے ہونا چاہیے"
+    "start_must_be_less_than_end": "شروع کا وقت اختتامی وقت سے پہلے ہونا چاہیے",
+    "start_time_and_end_time_cannot_be_same": "شروع کا وقت اور اختتامی وقت ایک جیسا نہیں ہو سکتا"
   },
   "notification": {
     "sos_details": "SOS الرٹ کی تفصیلات",

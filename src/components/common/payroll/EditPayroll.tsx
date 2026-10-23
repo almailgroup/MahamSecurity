@@ -59,7 +59,13 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
         enableReinitialize: true,
         initialValues: {
             payrollSettingId: payrollData?._id || "",
-            guardId: payrollData?.guard || "",
+            // API returns assigneeId (legacy docs may still expose `guard`)
+            guardId: String(
+                payrollData?.assigneeId ??
+                    payrollData?.guard ??
+                    payrollData?.guardDetails?._id ??
+                    ""
+            ),
             basicWage: payrollData?.basicWage || 0,
             grossWage: payrollData?.grossWage || 0,
             netWage: payrollData?.netWage || 0,

@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { type FC, useEffect, useMemo, useState } from "react";
+import { type FC, useEffect, useMemo, useRef, useState } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
@@ -12,7 +12,11 @@ import { handleApiError } from "@/lib/validation";
 import { getGuardList } from "@/actions/authAction";
 import { siteSupervisorList } from "@/actions/siteSupervisorAction";
 import { sitesList } from "@/actions/siteAction";
-import { changeSchedulePeriod, type ChangeSchedulePeriodPayload } from "@/actions/schedulingAction";
+import {
+   changeSchedulePeriod,
+   schedulingListApi,
+   type ChangeSchedulePeriodPayload,
+} from "@/actions/schedulingAction";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { SingleDatePicker } from "@/components/ui/CustomDatePicker";
 import TimeInput from "@/components/ui/TimeInput";
@@ -20,6 +24,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { EmployeeSelectOption } from "@/components/common/EmployeeSelectOption";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import {
+   formatDateInTimezone,
    formatPickerDateAsYmd,
    getTimezoneTodayLocalDate,
    parseYmdToLocalDate,
@@ -53,6 +58,8 @@ interface Props {
    defaultAssigneeUserType?: number;
 }
 
+type OverlappingScheduleOption = { _id: string; label: string };
+
 const resolveDefaultAssigneeUserType = (value?: number) =>
    value === UserType.SITE_SUPERVISOR ? UserType.SITE_SUPERVISOR : UserType.GUARD;
 
@@ -70,6 +77,7 @@ const ChangeSchedulePeriodModal: FC<Props> = ({
    const companyTimezone = adminData?.attendanceTimezone;
    const params = useParams() as { lng?: string };
    const lng = params?.lng || "en";
+   const overlappingScheduleOptionsRef = useRef<OverlappingScheduleOption[]>([]);
 
    const todayInCompanyTz = useMemo(
       () => getTimezoneTodayLocalDate(companyTimezone),
@@ -114,6 +122,7 @@ const ChangeSchedulePeriodModal: FC<Props> = ({
             .object({
                siteId: z.string().min(1, t("shifting.select_site") || "Select site"),
                assigneeIds: z.array(z.string()).min(1, t("scheduling.select_guard") || "Select employee"),
+               schedulingId: z.string().optional(),
                fromDate: z.string().min(1, t("validation.from_date_required") || "From date is required"),
                toDate: z.string().min(1, t("validation.to_date_required") || "To date is required"),
                startTime: z
@@ -167,16 +176,15 @@ const ChangeSchedulePeriodModal: FC<Props> = ({
                      path: ["toDate"],
                   });
                }
-               if (data.startTime && data.endTime) {
-                  const [sh, sm] = data.startTime.split(":").map(Number);
-                  const [eh, em] = data.endTime.split(":").map(Number);
-                  if (sh * 60 + sm >= eh * 60 + em) {
-                     ctx.addIssue({
-                        code: z.ZodIssueCode.custom,
-                        message: t("validation.start_must_be_less_than_end") || "Start time must be before end time",
-                        path: ["endTime"],
-                     });
-                  }
+               // Overnight shifts (e.g. 21:00 → 07:00) are allowed; only identical times are invalid.
+               if (data.startTime && data.endTime && data.startTime === data.endTime) {
+                  ctx.addIssue({
+                     code: z.ZodIssueCode.custom,
+                     message:
+                        t("validation.start_time_and_end_time_cannot_be_same") ||
+                        "Start time and end time cannot be the same",
+                     path: ["endTime"],
+                  });
                }
                // Selected start time on today must still be in the future
                if (data.fromDate && data.fromDate === todayYmd && data.startTime) {
@@ -242,32 +250,43 @@ const ChangeSchedulePeriodModal: FC<Props> = ({
                resolveDefaultAssigneeUserType(defaultAssigneeUserType)
          ),
          assigneeIds: scheduleContext?.assigneeId ? [scheduleContext.assigneeId] : ([] as string[]),
+         schedulingId: scheduleContext?.schedulingId || "",
          fromDate: "",
          toDate: "",
          startTime: "",
          endTime: "",
       },
-      validate: (values) => {
-         const result = schema.safeParse(values);
-         if (result.success) return {};
+      validate: (formValues) => {
+         const result = schema.safeParse(formValues);
          const errors: Record<string, string> = {};
-         for (const issue of result.error.issues) {
-            const key = String(issue.path[0] || "");
-            if (key && !errors[key]) errors[key] = issue.message;
+         if (!result.success) {
+            for (const issue of result.error.issues) {
+               const key = String(issue.path[0] || "");
+               if (key && !errors[key]) errors[key] = issue.message;
+            }
+         }
+         if (
+            !scheduleContext &&
+            overlappingScheduleOptionsRef.current.length > 1 &&
+            !formValues.schedulingId
+         ) {
+            errors.schedulingId =
+               t("scheduling.select_schedule") || "Select Schedule";
          }
          return errors;
       },
-      onSubmit: async (values) => {
+      onSubmit: async (formValues) => {
          setBtnLoading(true);
          await submitChangePeriod({
-            assigneeIds: values.assigneeIds,
-            schedulingId: scheduleContext?.schedulingId || undefined,
-            siteId: values.siteId || undefined,
-            assigneeUserType: Number(values.assigneeUserType) || UserType.GUARD,
-            fromDate: values.fromDate,
-            toDate: values.toDate,
-            startTime: values.startTime,
-            endTime: values.endTime,
+            assigneeIds: formValues.assigneeIds,
+            schedulingId:
+               scheduleContext?.schedulingId || formValues.schedulingId || undefined,
+            siteId: formValues.siteId || undefined,
+            assigneeUserType: Number(formValues.assigneeUserType) || UserType.GUARD,
+            fromDate: formValues.fromDate,
+            toDate: formValues.toDate,
+            startTime: formValues.startTime,
+            endTime: formValues.endTime,
          });
       },
    });
@@ -276,6 +295,116 @@ const ChangeSchedulePeriodModal: FC<Props> = ({
 
    const isSiteSupervisorAssignee =
       Number(values.assigneeUserType) === UserType.SITE_SUPERVISOR;
+
+   const singleAssigneeId =
+      !scheduleContext && values.assigneeIds?.length === 1 ? values.assigneeIds[0] : "";
+
+   const canFetchOverlappingSchedules =
+      open &&
+      !scheduleContext &&
+      !!singleAssigneeId &&
+      !!values.siteId &&
+      !!values.fromDate &&
+      !!values.toDate &&
+      values.fromDate <= values.toDate;
+
+   const { data: overlappingScheduleData } = useQuery(
+      [
+         "change-period-overlapping-schedules",
+         singleAssigneeId,
+         values.siteId,
+         values.fromDate,
+         values.toDate,
+         values.assigneeUserType,
+      ],
+      async () => {
+         const response = await schedulingListApi({
+            page: 1,
+            limit: 100,
+            isCancel: "1",
+            assigneeId: singleAssigneeId,
+            siteId: values.siteId || undefined,
+            assigneeUserType: Number(values.assigneeUserType) || undefined,
+         });
+         if (response?.status === 2) {
+            handleApiError(response);
+            return [] as OverlappingScheduleOption[];
+         }
+         const rows = Array.isArray(response?.data) ? response.data : [];
+         const periodFrom = values.fromDate;
+         const periodTo = values.toDate;
+         return rows
+            .filter((row: any) => {
+               const from =
+                  formatDateInTimezone(row.fromDate, companyTimezone, "YYYY-MM-DD") || "";
+               const to =
+                  formatDateInTimezone(row.toDate, companyTimezone, "YYYY-MM-DD") || "";
+               if (!from || !to || from === "-" || to === "-") return false;
+               return from <= periodTo && to >= periodFrom;
+            })
+            .map((row: any): OverlappingScheduleOption => {
+               const from =
+                  formatDateInTimezone(row.fromDate, companyTimezone, "DD-MM-YYYY") || "-";
+               const to =
+                  formatDateInTimezone(row.toDate, companyTimezone, "DD-MM-YYYY") || "-";
+               const shiftLabel =
+                  row.shift?.shiftName ||
+                  [row.shift?.startTime, row.shift?.endTime].filter(Boolean).join(" - ") ||
+                  "";
+               return {
+                  _id: String(row._id),
+                  label: shiftLabel ? `${shiftLabel} (${from} – ${to})` : `${from} – ${to}`,
+               };
+            });
+      },
+      {
+         enabled: canFetchOverlappingSchedules,
+         refetchOnWindowFocus: false,
+      }
+   );
+
+   const overlappingScheduleOptions: OverlappingScheduleOption[] = useMemo(
+      () => overlappingScheduleData ?? [],
+      [overlappingScheduleData]
+   );
+
+   overlappingScheduleOptionsRef.current = overlappingScheduleOptions;
+
+   const overlappingScheduleIdsKey = useMemo(
+      () => overlappingScheduleOptions.map((opt: OverlappingScheduleOption) => opt._id).join("|"),
+      [overlappingScheduleOptions]
+   );
+
+   useEffect(() => {
+      const currentId = values.schedulingId || "";
+      let nextId = currentId;
+
+      if (scheduleContext?.schedulingId) {
+         nextId = scheduleContext.schedulingId;
+      } else if (!canFetchOverlappingSchedules) {
+         nextId = "";
+      } else if (overlappingScheduleOptions.length === 1) {
+         nextId = overlappingScheduleOptions[0]._id;
+      } else if (overlappingScheduleOptions.length === 0) {
+         nextId = "";
+      } else if (
+         currentId &&
+         !overlappingScheduleOptions.some((opt: OverlappingScheduleOption) => opt._id === currentId)
+      ) {
+         nextId = "";
+      }
+
+      if (nextId !== currentId) {
+         setFieldValue("schedulingId", nextId);
+      }
+   }, [
+      scheduleContext?.schedulingId,
+      canFetchOverlappingSchedules,
+      overlappingScheduleIdsKey,
+      overlappingScheduleOptions,
+      setFieldValue,
+      values.schedulingId,
+   ]);
 
    const { data: guardOptions = [] } = useQuery(
       ["change-period-guard-list"],
@@ -499,6 +628,45 @@ const ChangeSchedulePeriodModal: FC<Props> = ({
                               <ErrorMessage name="toDate" component="p" className="text-red-600 text-sm mt-1" />
                            </div>
                         </div>
+
+                        {!scheduleContext && overlappingScheduleOptions.length > 1 && (
+                           <div>
+                              <label className="block text-sm font-medium mb-1">
+                                 {t("scheduling.select_schedule") || "Select Schedule"}
+                                 <span className="text-red-600">*</span>
+                              </label>
+                              <Select
+                                 value={values.schedulingId || ""}
+                                 onValueChange={(value) => setFieldValue("schedulingId", value)}
+                              >
+                                 <SelectTrigger className="input-class h-10 text-sm">
+                                    <SelectValue
+                                       placeholder={
+                                          t("scheduling.select_schedule") || "Select Schedule"
+                                       }
+                                    />
+                                 </SelectTrigger>
+                                 <SelectContent>
+                                    <SelectGroup>
+                                       {overlappingScheduleOptions.map((opt) => (
+                                          <SelectItem key={opt._id} value={opt._id}>
+                                             {opt.label}
+                                          </SelectItem>
+                                       ))}
+                                    </SelectGroup>
+                                 </SelectContent>
+                              </Select>
+                              <ErrorMessage
+                                 name="schedulingId"
+                                 component="p"
+                                 className="text-red-600 text-sm mt-1"
+                              />
+                              <p className="text-xs text-muted-foreground mt-1">
+                                 {t("scheduling.Multiple_schedules_overlap_period") ||
+                                    "Multiple schedules overlap this period for the employee. Select which schedule to update."}
+                              </p>
+                           </div>
+                        )}
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 relative z-0">
                            <div className="min-w-0 w-full">

@@ -722,6 +722,8 @@
     "add_scheduling": "शेड्यूलिंग जोड़ें",
     "change_period": "अवधि बदलें",
     "change_period_within_hint": "केवल उस अवधि के समय अपडेट करने के लिए इस शेड्यूल सीमा के भीतर तिथियाँ चुनें।",
+    "select_schedule": "शेड्यूल चुनें",
+    "Multiple_schedules_overlap_period": "इस अवधि में कई शेड्यूल ओवरलैप हो रहे हैं। अपडेट करने के लिए शेड्यूल चुनें।",
     "Period_must_be_within_schedule": "तिथि चयनित शेड्यूल सीमा के भीतर होनी चाहिए।",
     "Period_changed": "शेड्यूल अवधि सफलतापूर्वक अपडेट की गई।",
     "Period_partial": "कुछ कर्मचारियों के लिए शेड्यूल अवधि अपडेट हुई।",
@@ -2600,7 +2602,8 @@
     "from_date_required": "प्रारंभ तिथि आवश्यक है",
     "to_date_required": "समाप्ति तिथि आवश्यक है",
     "from_must_be_less_than_to": "प्रारंभ तिथि समाप्ति तिथि से पहले होनी चाहिए",
-    "start_must_be_less_than_end": "प्रारंभ समय समाप्ति समय से पहले होना चाहिए"
+    "start_must_be_less_than_end": "प्रारंभ समय समाप्ति समय से पहले होना चाहिए",
+    "start_time_and_end_time_cannot_be_same": "प्रारंभ समय और समाप्ति समय एक समान नहीं हो सकते"
   },
   "notification": {
     "sos_details": "एसओएस अलर्ट विवरण",

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import { Badge } from "@/components/ui/badge";
 import { useRouter, useSearchParams } from "next/navigation";
+import Image from "next/image";
 import { handleApiError } from "@/lib/validation";
 import Error404Container from "@/components/Other/Error/Error404";
 import { getAttendanceApprovalDetail, AttendanceApprovalPayload } from "@/actions/attendanceApprovalAction";
@@ -14,9 +15,14 @@ import AttendanceApprovalExistingActionsPanel from "@/components/common/attendan
 import AttendanceApprovalShiftDetailSections from "@/components/common/attendance-approval/AttendanceApprovalShiftDetailSections";
 import AttendanceApprovalApproveModal from "@/modals/AttendanceApprovalApproveModal";
 import AttendanceApprovalRejectModal from "@/modals/AttendanceApprovalRejectModal";
+import SelfiePreviewModal from "@/components/common/attendance/SelfiePreviewModal";
 import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import { AttendanceApprovalStatus } from "@/actions/clientCommon";
-import { getAttendanceApprovalTypeLabel, getAttendanceApprovalActualTimeLabel } from "@/helpers/attendanceApprovalTypeHelper";
+import {
+    getAttendanceApprovalTypeLabel,
+    getAttendanceApprovalActualTimeLabel,
+    isCheckOutApprovalType,
+} from "@/helpers/attendanceApprovalTypeHelper";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { canAddAttendanceApprovals } from "@/helpers/attendanceManualApprovalHelper";
@@ -35,6 +41,16 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const detailFieldClass = "rounded-lg border bg-muted/20 px-4 py-3 space-y-1";
+const BASE_IMAGE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL || "";
+
+const resolveImageUrl = (url?: string | null) => {
+    if (!url) return "";
+    const trimmed = String(url).trim();
+    if (!trimmed) return "";
+    if (/^(https?:\/\/|data:|blob:)/i.test(trimmed)) return trimmed;
+    if (!BASE_IMAGE_URL) return trimmed;
+    return `${BASE_IMAGE_URL.replace(/\/$/, "")}/${trimmed.replace(/^\//, "")}`;
+};
 
 const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
     const { navigateTo } = useAppNavigation();
@@ -44,6 +60,7 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
     const [showError404, setShowError404] = useState(false);
     const [openModal, setOpenModal] = useState(false);
     const [openApproveModal, setOpenApproveModal] = useState(false);
+    const [selfiePreview, setSelfiePreview] = useState<{ imageUrl: string; title: string } | null>(null);
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
@@ -143,6 +160,17 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
         return t("attendance.approval_reject_plain");
     };
 
+    const profileImageUrl = resolveImageUrl(approvalData.guard?.profileImage);
+    const isCheckOutRequest = isCheckOutApprovalType(approvalData.type);
+    const selfieImageUrl = resolveImageUrl(
+        isCheckOutRequest
+            ? approvalData.attendance?.checkOutSelfieVerifications?.imageUrl
+            : approvalData.attendance?.selfieVerifications?.imageUrl
+    );
+    const selfieTitle = isCheckOutRequest
+        ? t("attendance.check_out")
+        : t("attendance.check_in");
+
     return (
         <>
             <div className="space-y-6">
@@ -178,8 +206,18 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                 <div className="rounded-xl border bg-card p-4 sm:p-5">
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                         <div className="flex items-start gap-3 min-w-0">
-                            <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                                <User className="size-5" />
+                            <div className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-primary">
+                                {profileImageUrl ? (
+                                    <Image
+                                        src={profileImageUrl}
+                                        alt={approvalData.guard?.name || "profile"}
+                                        fill
+                                        className="object-cover"
+                                        unoptimized
+                                    />
+                                ) : (
+                                    <User className="size-5" />
+                                )}
                             </div>
                             <div className="min-w-0 flex-1 space-y-1">
                                 <TableTruncatedCell
@@ -322,6 +360,31 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                                         <p className="font-medium break-words">{approvalData.rejectionReason}</p>
                                     </div>
                                 )}
+                                {selfieImageUrl && (
+                                    <div className={`${detailFieldClass} md:col-span-2 xl:col-span-3`}>
+                                        <p className="text-xs text-muted-foreground">
+                                            {t("attendance.selfie_verification")} ({selfieTitle})
+                                        </p>
+                                        <button
+                                            type="button"
+                                            className="relative mt-2 h-40 w-40 overflow-hidden rounded-lg border bg-muted/30"
+                                            onClick={() =>
+                                                setSelfiePreview({
+                                                    imageUrl: selfieImageUrl,
+                                                    title: selfieTitle,
+                                                })
+                                            }
+                                        >
+                                            <Image
+                                                src={selfieImageUrl}
+                                                alt={selfieTitle}
+                                                fill
+                                                className="object-cover"
+                                                unoptimized
+                                            />
+                                        </button>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </TabsContent>
@@ -381,6 +444,14 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                     editData={approvalData}
                     companyTimezone={companyTimezone}
                     t={t}
+                />
+            )}
+            {selfiePreview && (
+                <SelfiePreviewModal
+                    imageUrl={selfiePreview.imageUrl}
+                    title={selfiePreview.title}
+                    closeLabel={t("common.close") || "Close"}
+                    onClose={() => setSelfiePreview(null)}
                 />
             )}
         </>

@@ -120,6 +120,38 @@ const GuardLeavePolicyChangeModal: FC<Props> = ({ open, close, guardId, preview,
                     <div className="space-y-4">
                     <div className="rounded-md border overflow-hidden">
                         <div className="px-4 py-2 border-b bg-muted/40">
+                            <h4 className="text-sm font-medium">{t("guard_module.current_leave_summary")}</h4>
+                        </div>
+
+                        {preview.oldLeaveSummary.length === 0 ? (
+                            <p className="p-4 text-sm text-muted-foreground">{t("guard_module.no_leave_balances")}</p>
+                        ) : (
+                            <>
+                                <div className="grid grid-cols-[1fr_6rem_7rem] gap-3 px-4 py-2 text-xs font-medium text-muted-foreground border-b">
+                                    <span>{t("leave.leave_type")}</span>
+                                    <span className="text-right">{t("guard_module.taken")}</span>
+                                    <span className="text-right">{t("guard_module.remaining_allocated")}</span>
+                                </div>
+
+                                {preview.oldLeaveSummary.map((item) => (
+                                    <div
+                                        key={`current-${item.leaveCode}`}
+                                        className="grid grid-cols-[1fr_6rem_7rem] gap-3 items-center px-4 py-3 text-sm border-b last:border-b-0"
+                                    >
+                                        <div>
+                                            <p className="font-medium">{item.leaveName}</p>
+                                            <p className="text-xs text-muted-foreground">{item.leaveCode}</p>
+                                        </div>
+                                        <div className="text-right tabular-nums">{item.taken}</div>
+                                        <div className="text-right tabular-nums">{formatBalance(item)}</div>
+                                    </div>
+                                ))}
+                            </>
+                        )}
+                    </div>
+
+                    <div className="rounded-md border overflow-hidden">
+                        <div className="px-4 py-2 border-b bg-muted/40">
                             <h4 className="text-sm font-medium">{t("guard_module.new_leave_summary")}</h4>
                         </div>
 
@@ -132,38 +164,32 @@ const GuardLeavePolicyChangeModal: FC<Props> = ({ open, close, guardId, preview,
                                     <span>{t("guard_module.allocated_days")}</span>
                                 </div>
 
-                                {preview.newLeaveSummary.map((item) => {
-                                    const current = preview.oldLeaveSummary.find(
-                                        (old) => old.leaveCode === item.leaveCode
-                                    );
-
-                                    return (
-                                        <div
-                                            key={item.leaveCode}
-                                            className="grid grid-cols-[1fr_10rem] gap-3 items-center px-4 py-3 text-sm border-b last:border-b-0"
-                                        >
-                                            <div>
-                                                <p className="font-medium">{item.leaveName}</p>
-                                                <p className="text-xs text-muted-foreground">{item.leaveCode}</p>
-                                            </div>
-
-                                            <Input
-                                                type="number"
-                                                min={0}
-                                                max={item.allocated}
-                                                step={0.5}
-                                                className="h-9"
-                                                value={allocations[item.leaveCode] ?? item.allocated}
-                                                onChange={(e) =>
-                                                    setAllocations((prev) => ({
-                                                        ...prev,
-                                                        [item.leaveCode]: Number(e.target.value),
-                                                    }))
-                                                }
-                                            />
+                                {preview.newLeaveSummary.map((item) => (
+                                    <div
+                                        key={item.leaveCode}
+                                        className="grid grid-cols-[1fr_10rem] gap-3 items-center px-4 py-3 text-sm border-b last:border-b-0"
+                                    >
+                                        <div>
+                                            <p className="font-medium">{item.leaveName}</p>
+                                            <p className="text-xs text-muted-foreground">{item.leaveCode}</p>
                                         </div>
-                                    );
-                                })}
+
+                                        <Input
+                                            type="number"
+                                            min={0}
+                                            max={item.allocated}
+                                            step={0.5}
+                                            className="h-9"
+                                            value={allocations[item.leaveCode] ?? item.allocated}
+                                            onChange={(e) =>
+                                                setAllocations((prev) => ({
+                                                    ...prev,
+                                                    [item.leaveCode]: Number(e.target.value),
+                                                }))
+                                            }
+                                        />
+                                    </div>
+                                ))}
                             </>
                         )}
                     </div>
@@ -177,26 +203,23 @@ const GuardLeavePolicyChangeModal: FC<Props> = ({ open, close, guardId, preview,
                                 </p>
                             </div>
 
-                            <div className="grid grid-cols-[1fr_auto] gap-3 px-4 py-2 text-xs font-medium text-muted-foreground border-b">
+                            <div className="grid grid-cols-[1fr_6rem_7rem] gap-3 px-4 py-2 text-xs font-medium text-muted-foreground border-b">
                                 <span>{t("leave.leave_type")}</span>
-                                <span className="text-right min-w-[7rem]">{t("guard_module.current_leave_summary")}</span>
+                                <span className="text-right">{t("guard_module.taken")}</span>
+                                <span className="text-right">{t("guard_module.remaining_allocated")}</span>
                             </div>
 
                             {removedLeaveTypes.map((old) => (
                                 <div
                                     key={`old-only-${old.leaveCode}`}
-                                    className="grid grid-cols-[1fr_auto] gap-3 items-center px-4 py-3 text-sm border-b last:border-b-0"
+                                    className="grid grid-cols-[1fr_6rem_7rem] gap-3 items-center px-4 py-3 text-sm border-b last:border-b-0"
                                 >
                                     <div>
                                         <p className="font-medium">{old.leaveName}</p>
                                         <p className="text-xs text-muted-foreground">{old.leaveCode}</p>
                                     </div>
-                                    <div className="text-right min-w-[7rem] tabular-nums">
-                                        {formatBalance(old)}
-                                        <p className="text-[10px] text-muted-foreground">
-                                            {t("guard_module.remaining_allocated")}
-                                        </p>
-                                    </div>
+                                    <div className="text-right tabular-nums">{old.taken}</div>
+                                    <div className="text-right tabular-nums">{formatBalance(old)}</div>
                                 </div>
                             ))}
                         </div>

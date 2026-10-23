@@ -722,6 +722,8 @@
     "add_scheduling": "Add Scheduling",
     "change_period": "Change Period",
     "change_period_within_hint": "Choose dates within this schedule range to update times for that period only.",
+    "select_schedule": "Select Schedule",
+    "Multiple_schedules_overlap_period": "Multiple schedules overlap this period. Select which schedule to update.",
     "Period_must_be_within_schedule": "Date must be within the selected schedule range.",
     "Period_changed": "Schedule period updated successfully.",
     "Period_partial": "Schedule period updated for some employees. Check details for failures.",
@@ -2600,7 +2602,8 @@
     "from_date_required": "From date is required",
     "to_date_required": "To date is required",
     "from_must_be_less_than_to": "From date must be before to date",
-    "start_must_be_less_than_end": "Start time must be before end time"
+    "start_must_be_less_than_end": "Start time must be before end time",
+    "start_time_and_end_time_cannot_be_same": "Start time and end time cannot be the same"
   },
   "notification": {
     "sos_details": "SOS Alert Details",

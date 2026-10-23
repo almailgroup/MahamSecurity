@@ -722,6 +722,8 @@
     "add_scheduling": "तालिका थप्नुहोस्",
     "change_period": "अवधि परिवर्तन गर्नुहोस्",
     "change_period_within_hint": "त्यस अवधिको समय मात्र अद्यावधिक गर्न यस तालिका दायरा भित्र मिति छान्नुहोस्।",
+    "select_schedule": "तालिका छान्नुहोस्",
+    "Multiple_schedules_overlap_period": "यो अवधिमा धेरै तालिकाहरू ओभरल्याप हुन्छन्। अद्यावधिक गर्न तालिका छान्नुहोस्।",
     "Period_must_be_within_schedule": "मिति चयनित तालिका दायरा भित्र हुनुपर्छ।",
     "Period_changed": "तालिका अवधि सफलतापूर्वक अद्यावधिक भयो।",
     "Period_partial": "केही कर्मचारीका लागि तालिका अवधि अद्यावधिक भयो।",
@@ -2387,7 +2389,8 @@
     "from_date_required": "सुरु मिति आवश्यक छ",
     "to_date_required": "अन्त्य मिति आवश्यक छ",
     "from_must_be_less_than_to": "सुरु मिति अन्त्य मितिभन्दा पहिले हुनुपर्छ",
-    "start_must_be_less_than_end": "सुरु समय अन्त्य समयभन्दा पहिले हुनुपर्छ"
+    "start_must_be_less_than_end": "सुरु समय अन्त्य समयभन्दा पहिले हुनुपर्छ",
+    "start_time_and_end_time_cannot_be_same": "सुरु समय र अन्त्य समय एउटै हुन सक्दैन"
   },
   "notification": {
     "sos_details": "SOS संकट सूचना विवरण",
