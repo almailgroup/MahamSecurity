@@ -1,4 +1,4 @@
-import { TaskStatus, UserType } from "@/actions/clientCommon";
+import { TaskSkipReason, TaskStatus, UserType } from "@/actions/clientCommon";
 
 export const TASK_INCOMPLETE_FILTER = "incomplete";
 
@@ -47,17 +47,28 @@ export function isPastTaskDeadline(
   return now.getTime() > deadlineMs;
 }
 
+export function hasTaskSkipReason(task: { skipReason?: number | null } | null | undefined): boolean {
+  const reason = Number(task?.skipReason);
+  return (
+    reason === TaskSkipReason.LEAVE ||
+    reason === TaskSkipReason.HOLIDAY ||
+    reason === TaskSkipReason.WEEK_OFF
+  );
+}
+
 export function isTaskIncompleteDisplay(
   task: {
     status?: number | null;
     deadlineAt?: string | Date | null;
     userType?: number | null;
     task?: { userType?: number | null };
+    skipReason?: number | null;
   } | null | undefined,
   viewerUserType?: number | null,
   now: Date = new Date()
 ): boolean {
   if (!task) return false;
+  if (hasTaskSkipReason(task)) return false;
   const taskUserType = task.userType ?? task.task?.userType;
   if (!canViewIncompleteStatus(viewerUserType, taskUserType)) return false;
   if (!isOpenScheduledTaskStatus(task.status)) return false;
@@ -71,6 +82,7 @@ export function getEffectiveTaskStatus(
     deadlineAt?: string | Date | null;
     userType?: number | null;
     task?: { userType?: number | null };
+    skipReason?: number | null;
   } | null | undefined,
   viewerUserType?: number | null,
   now: Date = new Date()
