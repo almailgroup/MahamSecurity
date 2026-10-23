@@ -159,15 +159,10 @@ export const resolveIncidentReportResponseStatusValue = (
     return String(action);
 };
 
+/** True only when a real status response exists (Under Investigation / Closed) — Pending is not a response. */
 export const hasIncidentReportResponse = (responseData?: IncidentReportResponse) => {
     const action = normalizeStatusKey(responseData?.action);
-    const hasAction = Boolean(action && action !== IncidentReportStatus.PENDING.toLowerCase());
-
-    return Boolean(
-        hasAction ||
-            responseData?.response?.trim() ||
-            (Array.isArray(responseData?.document) && responseData.document.length > 0)
-    );
+    return Boolean(action && action !== IncidentReportStatus.PENDING.toLowerCase());
 };
 
 export const isIncidentReportClosedByCompany = (report: IncidentReportPayload): boolean =>

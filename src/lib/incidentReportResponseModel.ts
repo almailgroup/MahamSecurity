@@ -36,10 +36,18 @@ export const resolveIncidentReportResponseOwner = (
 
 export const isSiteResponseOwner = (owner: IncidentReportResponseOwner): boolean => owner === "site";
 
-export const resolveIncidentReportListContext = (adminData: any): IncidentReportListContext => {
-    const userType = adminData?.userType;
-    const isSiteUser =
+export const resolveIncidentReportListContext = (
+    adminData: any,
+    webUser?: string
+): IncidentReportListContext => {
+    const userType = Number(adminData?.userType);
+    const slug = String(webUser || "").toLowerCase();
+    // Company/admin portal must never use site response owner (avoids site response in company modal)
+    const isCompanyPortal = ["company", "admin", "subadmin", "sub-admin"].includes(slug);
+    const isSitePortal = slug === "site";
+    const isSiteUserByType =
         userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR;
+    const isSiteUser = isSitePortal || (!isCompanyPortal && isSiteUserByType);
 
     if (isSiteUser) {
         return {
@@ -114,9 +122,20 @@ export const resolveAllIncidentReportResponses = (
 
 export const getIncidentReportResponseTitle = (
     t: (key: string) => string,
-    owner: IncidentReportResponseOwner
-): string =>
-    owner === "site" ? t("incident_report.site_response") : t("incident_report.company_response");
+    owner: IncidentReportResponseOwner,
+    userType?: number
+): string => {
+    if (owner !== "site") {
+        return t("incident_report.company_response");
+    }
+    if (Number(userType) === UserType.SITE_MANAGEMENT) {
+        return t("incident_report.site_management_response") || t("incident_report.site_response");
+    }
+    if (Number(userType) === UserType.SITE_SUPERVISOR) {
+        return t("incident_report.site_supervisor_response") || t("incident_report.site_response");
+    }
+    return t("incident_report.site_response");
+};
 
 export const buildIncidentReportListRequestParams = ({
     responseOwner,

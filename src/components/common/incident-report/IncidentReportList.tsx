@@ -87,24 +87,14 @@ const latestResponseAction = (
     return String(action);
 };
 
-const isAssignedToSiteManagement = (report: IncidentReportPayload) =>
-    Number(report.assignType) === UserType.SITE_MANAGEMENT;
+const resolveSiteIncidentStatus = (report: IncidentReportPayload): string => {
+    return latestResponseAction(report, "site") || report.siteStatus || IncidentReportStatus.PENDING;
+};
 
-const resolveSiteIncidentStatus = (report: IncidentReportPayload): string =>
-    latestResponseAction(report, "site") || report.siteStatus || IncidentReportStatus.PENDING;
-
-/** Company status stays on the company reply. Once the incident is assigned to site management, their reply is the status shown until the company responds. */
+/** Company status comes only from companyResponse / status. */
 const resolveCompanyIncidentStatus = (report: IncidentReportPayload): string => {
     const companyAction = latestResponseAction(report, "company");
     if (companyAction) return companyAction;
-
-    if (isAssignedToSiteManagement(report)) {
-        const siteAction = latestResponseAction(report, "site") || report.siteStatus;
-        if (siteAction && siteAction.toLowerCase() !== IncidentReportStatus.PENDING.toLowerCase()) {
-            return siteAction;
-        }
-    }
-
     return report.status || IncidentReportStatus.PENDING;
 };
 
@@ -514,8 +504,12 @@ const handleIncidentReportListApiError = (response: any, t: (key: string) => str
 
 const isIncidentAlreadyAssigned = (report: IncidentReportPayload) => {
     if (Array.isArray(report.assignedTo) && report.assignedTo.length > 0) return true;
+    if (Array.isArray(report.assignedToUsers) && report.assignedToUsers.length > 0) return true;
     return Boolean(report.assignedToRoleId);
 };
+
+const isAssignedToSiteManagementType = (report: IncidentReportPayload) =>
+    Number(report.assignType) === UserType.SITE_MANAGEMENT;
 
 const IncidentStatusBadge = ({
     status,
@@ -678,13 +672,17 @@ const IncidentReportList = ({
     const [editReport, setEditReport] = useState<IncidentReportPayload | null>(null);
     const [assignReport, setAssignReport] = useState<IncidentReportPayload | null>(null);
     const [historyReport, setHistoryReport] = useState<IncidentReportPayload | null>(null);
+    const [selectedResponseOwner, setSelectedResponseOwner] = useState<"site" | "company">("company");
 
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const queryClient = useQueryClient();
     const { permissions } = permissionProvider();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
-    const { responseOwner, contextId, isSiteUser } = resolveIncidentReportListContext(adminData);
+    const { responseOwner, contextId, isSiteUser } = resolveIncidentReportListContext(
+        adminData,
+        webUser
+    );
     const siteId = isSiteUser ? contextId : adminData?.siteId || adminData?.site?._id || "";
 
     const invalidateIncidentSidebarCounts = () => {
@@ -937,12 +935,32 @@ const IncidentReportList = ({
         setCurrentPage(1);
     };
 
+    const resolveRowResponseOwner = (report: IncidentReportPayload): "site" | "company" => {
+        // Site Management assigned by company → use companyResponse only (store + view)
+        if (
+            Number(adminData?.userType) === UserType.SITE_MANAGEMENT &&
+            isAssignedToSiteManagementType(report)
+        ) {
+            return "company";
+        }
+        return responseOwner;
+    };
+
     const handleOpenResponse = (report: IncidentReportPayload) => {
         if (!canManageIncidentReportResponse(report)) {
             toast.error(t("incident_report.closed_by_company_no_response"));
             return;
         }
+        // Company portal: assigned to site → site management responds on companyResponse from site panel
+        if (!isSiteUser && isAssignedToSiteManagementType(report)) {
+            toast.error(
+                t("incident_report.assigned_site_response_only") ||
+                    "This incident is assigned to site management. Only the assigned site can respond."
+            );
+            return;
+        }
 
+        setSelectedResponseOwner(resolveRowResponseOwner(report));
         setSelectedReport(report);
         setOpenResponseModal(true);
     };
@@ -950,6 +968,7 @@ const IncidentReportList = ({
     const handleCloseResponse = () => {
         setOpenResponseModal(false);
         setSelectedReport(null);
+        setSelectedResponseOwner(responseOwner);
     };
 
     const handleOpenViewResponse = (report: IncidentReportPayload) => {
@@ -1138,15 +1157,6 @@ const IncidentReportList = ({
             },
         },
         {
-            accessorKey: "description",
-            header: t("incident_report.description") || t("feedback.description") || "Description",
-            cell: ({ row }) => {
-                const value = row.original.description || "-";
-                const truncated = value.length > 30 ? `${value.slice(0, 30)}...` : value;
-                return <div title={value}>{truncated}</div>;
-            },
-        },
-        {
             accessorKey: "assignedTo",
             header: t("ticket.assigned_to"),
             cell: ({ row }) => {
@@ -1192,27 +1202,51 @@ const IncidentReportList = ({
             id: "actions",
             header: t("general_module.action"),
             cell: ({ row }) => {
-                const responseData = resolveIncidentReportResponse(row.original, responseOwner);
+                const rowResponseOwner = resolveRowResponseOwner(row.original);
+                const responseData = resolveIncidentReportResponse(row.original, rowResponseOwner);
                 const hasResponse = hasIncidentReportResponse(responseData);
-                // Site user: block response if company has already taken any action
-                const companyHasActed = isSiteUser && hasCompanyTakenActionOnIncidentReport(row.original);
-                // Owner-based close check: site user -> siteResponse closed, company user -> companyResponse closed
-                const isResponseClosedForOwner = isSiteUser
-                    ? isSiteResponseClosed(row.original)
-                    : isCompanyResponseClosed(row.original);
-                const canRespondToAssignedIncident =
-                    isSiteUser ||
-                    !isIncidentAlreadyAssigned(row.original) ||
-                    isIncidentAssignedToCurrentUser(
-                        row.original,
-                        adminData?._id,
-                        (adminData as { roleId?: string } | undefined)?.roleId
-                    );
+                const currentUserId = String(adminData?._id || adminData?.id || contextId || "");
+                const reportSiteManagementId = String(
+                    typeof row.original.siteManagementId === "object" && row.original.siteManagementId
+                        ? (row.original.siteManagementId as { _id?: string })._id || ""
+                        : row.original.siteManagementId || ""
+                );
+                const assignedToSiteManagement =
+                    isAssignedToSiteManagementType(row.original) &&
+                    (isIncidentAlreadyAssigned(row.original) || Boolean(reportSiteManagementId));
+                // Assigned site user (by assignedTo and/or siteManagementId)
                 const assignedToThisSiteManagement =
-                    adminData?.userType === UserType.SITE_MANAGEMENT &&
-                    Number(row.original.assignType) === UserType.SITE_MANAGEMENT &&
-                    isIncidentAssignedToCurrentUser(row.original, adminData?._id || adminData?.id);
-                const canManageResponse = canManageIncidentReportResponse(row.original) && !companyHasActed && !isResponseClosedForOwner && (canRespondToAssignedIncident || assignedToThisSiteManagement);
+                    Number(adminData?.userType) === UserType.SITE_MANAGEMENT &&
+                    assignedToSiteManagement &&
+                    (isIncidentAssignedToCurrentUser(row.original, currentUserId) ||
+                        (Boolean(reportSiteManagementId) && reportSiteManagementId === currentUserId));
+                // Assigned to site → company panel never shows response icon (site panel uses companyResponse)
+                const companyBlockedWhileAssignedToSite = !isSiteUser && isAssignedToSiteManagementType(row.original);
+                // Site Management on assigned incidents uses companyResponse — block only when company closed
+                const isResponseClosedForOwner = assignedToThisSiteManagement
+                    ? isCompanyResponseClosed(row.original)
+                    : isSiteUser
+                      ? isSiteResponseClosed(row.original)
+                      : isCompanyResponseClosed(row.original);
+                const companyHasActed =
+                    isSiteUser &&
+                    !assignedToThisSiteManagement &&
+                    hasCompanyTakenActionOnIncidentReport(row.original);
+                const canRespondToAssignedIncident = isSiteUser
+                    ? assignedToThisSiteManagement ||
+                      Number(adminData?.userType) === UserType.SITE_SUPERVISOR
+                    : !isIncidentAlreadyAssigned(row.original) ||
+                      isIncidentAssignedToCurrentUser(
+                          row.original,
+                          currentUserId,
+                          (adminData as { roleId?: string } | undefined)?.roleId
+                      );
+                const canManageResponse =
+                    canManageIncidentReportResponse(row.original) &&
+                    !companyHasActed &&
+                    !isResponseClosedForOwner &&
+                    !companyBlockedWhileAssignedToSite &&
+                    (canRespondToAssignedIncident || assignedToThisSiteManagement);
                 const canEdit = canEditSiteIncidentReport({
                     report: row.original,
                     ...permissionContext,
@@ -1549,7 +1583,8 @@ const IncidentReportList = ({
                     close={handleCloseResponse}
                     report={selectedReport}
                     t={t}
-                    responseOwner={responseOwner}
+                    responseOwner={selectedResponseOwner}
+                    userType={adminData?.userType}
                     onSuccess={() => {
                         invalidateIncidentSidebarCounts();
                         refetch();
