@@ -47,9 +47,15 @@ export function getSelfieReminderActorStatus(row: SelfieReminderActorRow) {
   return { siteStatus, companyStatus };
 }
 
+export function isSelfieCompanyVisibleSiteStatus(siteStatus?: number | null) {
+  return (
+    siteStatus === AttendanceApprovalStatus.APPROVED ||
+    siteStatus === AttendanceApprovalStatus.REJECTED ||
+    siteStatus === AttendanceApprovalStatus.ESCALATED
+  );
+}
+
 export function canSiteActOnSelfieReminder(row: SelfieReminderActorRow) {
-  const senderType = resolveSelfieSenderUserType(row);
-  if (senderType !== UserType.SITE_SUPERVISOR) return false;
   const { siteStatus, companyStatus } = getSelfieReminderActorStatus(row);
   return (
     siteStatus === AttendanceApprovalStatus.PENDING &&
@@ -58,15 +64,18 @@ export function canSiteActOnSelfieReminder(row: SelfieReminderActorRow) {
 }
 
 export function canCompanyActOnSelfieReminder(row: SelfieReminderActorRow) {
-  const { companyStatus } = getSelfieReminderActorStatus(row);
-  return companyStatus === AttendanceApprovalStatus.PENDING;
+  const { siteStatus, companyStatus } = getSelfieReminderActorStatus(row);
+  return (
+    companyStatus === AttendanceApprovalStatus.PENDING &&
+    isSelfieCompanyVisibleSiteStatus(siteStatus)
+  );
 }
 
 /** Who may click Approve/Reject on a reminder row. */
 export function canUserActOnSelfieReminder(
   row: SelfieReminderActorRow,
   userType?: number,
-  currentUserId?: string
+  _currentUserId?: string
 ) {
   if (userType === UserType.SITE_MANAGEMENT) return false;
 
@@ -75,9 +84,6 @@ export function canUserActOnSelfieReminder(
   }
 
   if (userType === UserType.SITE_SUPERVISOR) {
-    if (!currentUserId) return false;
-    const senderId = row.requestedBy ? String(row.requestedBy) : "";
-    if (!senderId || senderId !== String(currentUserId)) return false;
     return canSiteActOnSelfieReminder(row);
   }
 

@@ -46,6 +46,13 @@ const isValidActionTimeout = (value: unknown): boolean => {
     return Number.isInteger(n) && n >= 3 && n <= 120;
 };
 
+/** Site supervisor review window (reuses selfieWarningUploadMinutes). */
+const isValidSupervisorReviewTimeout = (value: unknown): boolean => {
+    if (isBlankNumber(value)) return false;
+    const n = Number(value);
+    return Number.isInteger(n) && n >= 1 && n <= 120;
+};
+
 type FieldErrors = {
     companyCount?: string;
     companyTimeout?: string;
@@ -85,7 +92,7 @@ const SelfieReminderSettings = ({
         "Action timeout is required (minimum 3 minutes).";
     const warningRequiredMsg =
         t("selfie_reminder_setting.warning_upload_required_when_enabled") ||
-        "Warning upload time is required (minimum 3 minutes).";
+        "Site supervisor review timeout is required (minimum 1 minute).";
     const cooldownRequiredMsg =
         t("selfie_reminder_setting.resend_cooldown_required_when_enabled") ||
         "Resend wait time is required (minimum 1 minute).";
@@ -171,7 +178,7 @@ const SelfieReminderSettings = ({
                 nextErrors.companyTimeout = timeoutRequiredMsg;
                 hasError = true;
             }
-            if (!isValidActionTimeout(warningUpload)) {
+            if (!isValidSupervisorReviewTimeout(warningUpload)) {
                 nextErrors.companyWarning = warningRequiredMsg;
                 hasError = true;
             }
@@ -194,7 +201,7 @@ const SelfieReminderSettings = ({
                 siteErr.timeout = timeoutRequiredMsg;
                 hasError = true;
             }
-            if (!isValidActionTimeout(override.selfieWarningUploadMinutes)) {
+            if (!isValidSupervisorReviewTimeout(override.selfieWarningUploadMinutes)) {
                 siteErr.warning = warningRequiredMsg;
                 hasError = true;
             }

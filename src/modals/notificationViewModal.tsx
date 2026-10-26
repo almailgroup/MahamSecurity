@@ -659,6 +659,14 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             return t("notification.selfie_reminder_details");
          case NotificationType.SELFIE_REMINDER_WARNING:
             return t("notification.selfie_reminder_warning_details");
+         case NotificationType.SELFIE_REMINDER_NEEDS_REVIEW:
+            return t("notification.selfie_reminder_needs_review_details") ||
+               t("notification.selfieReminderNeedsReview") ||
+               "Missed selfie needs review";
+         case NotificationType.SELFIE_REMINDER_ESCALATED:
+            return t("notification.selfie_reminder_escalated_details") ||
+               t("notification.selfieReminderEscalated") ||
+               "Missed selfie escalated";
          case NotificationType.PEER_VERIFICATION_ASSIGNED:
          case NotificationType.PEER_VERIFICATION_VERIFIED:
          case NotificationType.PEER_VERIFICATION_FAILED:
@@ -738,6 +746,8 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             return renderSupportTicketClosedContent();
          case NotificationType.SELFIE_REMINDER:
          case NotificationType.SELFIE_REMINDER_WARNING:
+         case NotificationType.SELFIE_REMINDER_NEEDS_REVIEW:
+         case NotificationType.SELFIE_REMINDER_ESCALATED:
             return renderSelfieReminderContent();
          case NotificationType.PEER_VERIFICATION_ASSIGNED:
          case NotificationType.PEER_VERIFICATION_VERIFIED:

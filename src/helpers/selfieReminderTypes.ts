@@ -21,6 +21,7 @@ export enum SelfieReminderHistoryEventType {
   REJECTED = 2,
   ACTION_UPDATED = 3,
   SUPERSEDED = 4,
+  ESCALATED = 5,
 }
 
 export type SelfieReminderActionHistoryEntry = {

@@ -306,6 +306,9 @@ const ReviewSelfieReminderModal = ({ open, row, mode, onClose, onDone, t }: Prop
     if (entry.eventType === SelfieReminderHistoryEventType.ACTION_UPDATED) {
       return t("selfie_reminder.history_event_updated");
     }
+    if (entry.eventType === SelfieReminderHistoryEventType.ESCALATED) {
+      return t("selfie_reminder.history_event_escalated") || "Escalated to company";
+    }
     const action =
       entry.newReviewAction === SelfieReminderReviewAction.HALF_DAY
         ? t("selfie_reminder.action_half_day")
@@ -393,11 +396,19 @@ const ReviewSelfieReminderModal = ({ open, row, mode, onClose, onDone, t }: Prop
         }
         toast.success(response?.message || t("selfie_reminder.reviewed_successfully"));
       } else {
+        const reason = reviewNotes.trim();
+        if (reason.length < 5) {
+          setReasonError(
+            t("selfie_reminder.reject_reason_required") ||
+              t("selfie_reminder.approve_reason_required")
+          );
+          return;
+        }
         const action = Number(reviewAction) as SelfieReminderReviewAction;
         const payload: Parameters<typeof reviewSelfieReminderApi>[1] = {
           decision: SelfieReminderReviewDecision.REJECTED,
           reviewAction: action,
-          reviewNotes: reviewNotes.trim() || undefined,
+          reviewNotes: reason,
         };
         if (action === SelfieReminderReviewAction.PENALTY) {
           if (!penaltyOptionId) {
@@ -645,8 +656,8 @@ const ReviewSelfieReminderModal = ({ open, row, mode, onClose, onDone, t }: Prop
               <Label className="text-sm font-medium text-muted-foreground">
                 {isApprove
                   ? t("selfie_reminder.approve_reason")
-                  : t("selfie_reminder.review_notes")}
-                {isApprove ? " *" : ""}
+                  : t("selfie_reminder.reject_reason") || t("common.reason") || "Reason"}{" "}
+                <span className="text-red-600">*</span>
               </Label>
               <Textarea
                 value={reviewNotes}
@@ -656,7 +667,10 @@ const ReviewSelfieReminderModal = ({ open, row, mode, onClose, onDone, t }: Prop
                 }}
                 rows={3}
                 placeholder={
-                  isApprove ? t("selfie_reminder.approve_reason_placeholder") : undefined
+                  isApprove
+                    ? t("selfie_reminder.approve_reason_placeholder")
+                    : t("selfie_reminder.reject_reason_placeholder") ||
+                      t("selfie_reminder.approve_reason_placeholder")
                 }
                 className={reasonError ? "border-destructive" : undefined}
               />

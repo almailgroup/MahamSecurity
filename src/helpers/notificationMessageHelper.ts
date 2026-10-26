@@ -404,6 +404,22 @@ export function resolveNotificationDescription(
             );
         }
 
+        case NotificationType.SELFIE_REMINDER_NEEDS_REVIEW: {
+            return translateNotification(
+                "notification.selfieReminderNeedsReview",
+                { sender: senderName },
+                lng
+            );
+        }
+
+        case NotificationType.SELFIE_REMINDER_ESCALATED: {
+            return translateNotification(
+                "notification.selfieReminderEscalated",
+                { sender: senderName },
+                lng
+            );
+        }
+
         case NotificationType.COMPLAIN_REPLY: {
             return translateNotification(
                 "notification.complainReply",

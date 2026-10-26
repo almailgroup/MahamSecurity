@@ -165,7 +165,7 @@ const MissedSelfieList = ({
       permissions.includes("missed_selfie_send"));
   const currentUserId = String(adminData?._id || (adminData as { id?: string } | null)?.id || "");
 
-  /** Company final; supervisor advisory only when they sent the reminder. */
+  /** Company finalizes; site supervisor may recommend on open rows for their sites. */
   const canActOnReminder = (row: MissedSelfieRow) => {
     if (!canTakeSelfieActions) return false;
     return canUserActOnSelfieReminder(row, userType, currentUserId);
@@ -483,13 +483,27 @@ const MissedSelfieList = ({
                   row.original
                 );
                 const recommended =
-                  siteStatus === AttendanceApprovalStatus.REJECTED &&
+                  (siteStatus === AttendanceApprovalStatus.APPROVED ||
+                    siteStatus === AttendanceApprovalStatus.REJECTED) &&
                   companyStatus === AttendanceApprovalStatus.PENDING;
+                const escalated =
+                  siteStatus === AttendanceApprovalStatus.ESCALATED;
                 return (
                   <div className="flex flex-col gap-1">
                     <Badge variant={getActorStatusVariant(siteStatus) as any}>
                       {getActorStatusLabel(siteStatus, t)}
                     </Badge>
+                    {escalated ? (
+                      <span
+                        className="text-[11px] text-muted-foreground"
+                        title={
+                          t("selfie_reminder.escalated_tooltip") ||
+                          "No site supervisor response in time, or none assigned"
+                        }
+                      >
+                        {t("leave.escalated_to_company") || "Escalated to company"}
+                      </span>
+                    ) : null}
                     {recommended ? (
                       <span className="text-[11px] text-muted-foreground">
                         {t("selfie_reminder.site_recommendation") || "Recommendation"}
