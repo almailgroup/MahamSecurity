@@ -32,6 +32,13 @@ export function getApprovalActorStatus(
     return { siteStatus, companyStatus };
 }
 
+export function isAttendanceCompanyVisibleSiteStatus(siteStatus?: number | null) {
+    return (
+        siteStatus === AttendanceApprovalStatus.APPROVED ||
+        siteStatus === AttendanceApprovalStatus.ESCALATED
+    );
+}
+
 /** Company decision finalizes the request; pending until company acts. */
 export function isCompanyApprovalPending(
     row: Pick<AttendanceApprovalPayload, "siteStatus" | "companyStatus" | "siteApprovedBy" | "companyApprovedBy" | "rejectedBy" | "rejectionActionType">
@@ -49,8 +56,11 @@ export function canSiteActOnApproval(row: AttendanceApprovalPayload) {
 }
 
 export function canCompanyActOnApproval(row: AttendanceApprovalPayload) {
-    const { companyStatus } = getApprovalActorStatus(row);
-    return companyStatus === AttendanceApprovalStatus.PENDING;
+    const { siteStatus, companyStatus } = getApprovalActorStatus(row);
+    return (
+        companyStatus === AttendanceApprovalStatus.PENDING &&
+        isAttendanceCompanyVisibleSiteStatus(siteStatus)
+    );
 }
 
 export function canUserActOnApproval(row: AttendanceApprovalPayload, userType?: number) {
@@ -61,18 +71,25 @@ export function canUserActOnApproval(row: AttendanceApprovalPayload, userType?: 
     if (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) {
         return canCompanyActOnApproval(row);
     }
+    if (userType === UserType.SITE_SUPERVISOR) {
+        return canSiteActOnApproval(row);
+    }
     return false;
 }
 
 export function getActorStatusLabel(status: number, t: (key: string) => string) {
     if (status === AttendanceApprovalStatus.APPROVED) return t("leave.approved");
     if (status === AttendanceApprovalStatus.REJECTED) return t("leave.rejected");
+    if (status === AttendanceApprovalStatus.ESCALATED) {
+        return t("leave.escalated") || "Escalated";
+    }
     return t("leave.pending");
 }
 
 export function getActorStatusVariant(status: number) {
     if (status === AttendanceApprovalStatus.APPROVED) return "lightSuccess";
     if (status === AttendanceApprovalStatus.REJECTED) return "lightDanger";
+    if (status === AttendanceApprovalStatus.ESCALATED) return "lightPrimary";
     return "lightWarning";
 }
 
@@ -89,6 +106,10 @@ export function getAttendanceSiteActionTooltip(
     t: (key: string, options?: Record<string, string>) => string
 ): string | null {
     const { siteStatus } = getApprovalActorStatus(row);
+
+    if (siteStatus === AttendanceApprovalStatus.ESCALATED) {
+        return t("leave.escalated_to_company") || "Escalated to company";
+    }
 
     if (siteStatus === AttendanceApprovalStatus.APPROVED) {
         const name = row.siteApprovedByUser?.name?.trim();

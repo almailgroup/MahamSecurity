@@ -392,12 +392,22 @@ export const routeArray = [
    {
       routeName: "/attendance-approval",
       permissionName: [{ company: ["attendance_approval_list"] }],
-      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT],
+      userType: [
+         UserType.COMPANY,
+         UserType.COMPANY_ROLE,
+         UserType.SITE_MANAGEMENT,
+         UserType.SITE_SUPERVISOR,
+      ],
    },
    {
       routeName: "/attendance-approval/details",
       permissionName: [{ company: ["attendance_approval_list"] }],
-      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT],
+      userType: [
+         UserType.COMPANY,
+         UserType.COMPANY_ROLE,
+         UserType.SITE_MANAGEMENT,
+         UserType.SITE_SUPERVISOR,
+      ],
    },
    {
       routeName: "/manual-entry",

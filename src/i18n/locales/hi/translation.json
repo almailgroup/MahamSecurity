@@ -2762,6 +2762,8 @@
     "attendanceApprovalRequest": "{{sender}} ने उपस्थिति अनुमोदन अनुरोध जमा किया है। कृपया समीक्षा करें।",
     "attendanceApprovalRequestLateCheckIn": "{{sender}} ने देर से चेक-इन किया। कृपया उपस्थिति अनुरोध की समीक्षा करें और अनुमोदित करें।",
     "attendanceApprovalRequestEarlyCheckOut": "{{sender}} ने जल्दी चेक-आउट किया। कृपया उपस्थिति अनुरोध की समीक्षा करें और अनुमोदित करें।",
+    "attendanceApprovalEscalatedLateCheckIn": "{{sender}} के देर से चेक-इन अनुरोध को कंपनी को एस्केलेट किया गया है।",
+    "attendanceApprovalEscalatedEarlyCheckOut": "{{sender}} के जल्दी चेक-आउट अनुरोध को कंपनी को एस्केलेट किया गया है।",
     "attendanceApprovalGranted": "आपका उपस्थिति अनुरोध {{sender}} द्वारा अनुमोदित किया गया।",
     "attendanceApprovalGrantedLateCheckIn": "आपका देर से चेक-इन {{sender}} द्वारा अनुमोदित किया गया।",
     "attendanceApprovalGrantedEarlyCheckOut": "आपका जल्दी चेक-आउट {{sender}} द्वारा अनुमोदित किया गया।",
@@ -3339,7 +3341,13 @@
     "leave_escalation_threshold_note": "साइट पर लंबित अवकाश अनुरोध कंपनी को स्वचालित रूप से एस्केलेट होने से पहले का समय (मिनटों में)।",
     "leaveEscalationThreshold_required": "अवकाश एस्केलेशन सीमा आवश्यक है",
     "leaveEscalationThreshold_min": "सीमा कम से कम 30 मिनट होनी चाहिए",
-    "leaveEscalationThreshold_max": "सीमा 10080 मिनट (7 दिन) से अधिक नहीं होनी चाहिए"
+    "leaveEscalationThreshold_max": "सीमा 10080 मिनट (7 दिन) से अधिक नहीं होनी चाहिए",
+    "attendance_approval_escalation_threshold": "उपस्थिति अनुमोदन एस्केलेशन सीमा (मिनट)",
+    "enter_attendance_approval_escalation_threshold": "उपस्थिति अनुमोदन एस्केलेशन सीमा दर्ज करें",
+    "attendance_approval_escalation_threshold_note": "साइट पर लंबित देर से चेक-इन / जल्दी चेक-आउट अनुमोदन कंपनी को स्वचालित रूप से एस्केलेट होने से पहले का समय (मिनटों में)।",
+    "attendanceApprovalEscalationThreshold_required": "उपस्थिति अनुमोदन एस्केलेशन सीमा आवश्यक है",
+    "attendanceApprovalEscalationThreshold_min": "सीमा कम से कम 30 मिनट होनी चाहिए",
+    "attendanceApprovalEscalationThreshold_max": "सीमा 10080 मिनट (7 दिन) से अधिक नहीं होनी चाहिए"
   },
   "error": {
     "select_only_svg_file": "कृपया केवल svg फ़ाइल चुनें",

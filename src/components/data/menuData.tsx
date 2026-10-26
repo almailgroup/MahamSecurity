@@ -2282,14 +2282,29 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `/${lng}/${webUser}/attendance`,
+              href: "",
               label: t("attendance.attendance"),
               active:
-                pathname.includes("attendance") &&
-                !pathname.includes("attendance-approval") &&
-                !pathname.includes("manual-entry"),
+                pathname.includes("attendance") ||
+                pathname.includes("attendance-approval"),
               icon: <AttendanceIcon className="size-5" />,
-              submenus: [],
+              badgeCount: pendingAttendanceMenuCount,
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/attendance`,
+                  label: t("attendance.attendance"),
+                  active:
+                    pathname.includes("attendance") &&
+                    !pathname.includes("attendance-approval") &&
+                    !pathname.includes("manual-entry"),
+                },
+                {
+                  href: `/${lng}/${webUser}/attendance-approval`,
+                  label: t("attendance.approval_list"),
+                  active: pathname.includes("attendance-approval"),
+                  badgeCount: pendingAttendanceApprovals,
+                },
+              ],
             },
           ],
         },

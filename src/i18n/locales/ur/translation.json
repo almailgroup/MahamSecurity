@@ -2691,6 +2691,8 @@
     "attendanceApprovalRequest": "{{sender}} نے حاضری کی منظوری کی درخواست جمع کی ہے۔ براہ کرم جائزہ لیں۔",
     "attendanceApprovalRequestLateCheckIn": "{{sender}} نے دیر سے چیک ان کیا۔ براہ کرم حاضری کی درخواست کا جائزہ لیں اور منظور کریں۔",
     "attendanceApprovalRequestEarlyCheckOut": "{{sender}} نے جلدی چیک آؤٹ کیا۔ براہ کرم حاضری کی درخواست کا جائزہ لیں اور منظور کریں۔",
+    "attendanceApprovalEscalatedLateCheckIn": "{{sender}} کی دیر سے چیک ان درخواست کمپنی تک بڑھائی گئی ہے۔",
+    "attendanceApprovalEscalatedEarlyCheckOut": "{{sender}} کی جلدی چیک آؤٹ درخواست کمپنی تک بڑھائی گئی ہے۔",
     "attendanceApprovalGranted": "آپ کی حاضری کی درخواست {{sender}} نے منظور کر دی ہے۔",
     "attendanceApprovalGrantedLateCheckIn": "آپ کا دیر سے چیک ان {{sender}} نے منظور کر دیا ہے۔",
     "attendanceApprovalGrantedEarlyCheckOut": "آپ کا جلدی چیک آؤٹ {{sender}} نے منظور کر دیا ہے۔",
@@ -3268,7 +3270,13 @@
     "leave_escalation_threshold_note": "سائٹ پر زیر التواء چھٹی درخواست کمپنی کو خود کار طور پر ایسکلیٹ ہونے سے پہلے کا وقت (منٹوں میں)۔",
     "leaveEscalationThreshold_required": "چھٹی ایسکلیشن کی حد درکار ہے",
     "leaveEscalationThreshold_min": "حد کم از کم 30 منٹ ہونی چاہیے",
-    "leaveEscalationThreshold_max": "حد 10080 منٹ (7 دن) سے زیادہ نہیں ہونی چاہیے"
+    "leaveEscalationThreshold_max": "حد 10080 منٹ (7 دن) سے زیادہ نہیں ہونی چاہیے",
+    "attendance_approval_escalation_threshold": "حاضری منظوری ایسکلیشن کی حد (منٹ)",
+    "enter_attendance_approval_escalation_threshold": "حاضری منظوری ایسکلیشن کی حد درج کریں",
+    "attendance_approval_escalation_threshold_note": "سائٹ پر زیر التواء دیر سے چیک ان / جلدی چیک آؤٹ منظوری کمپنی کو خود کار طور پر ایسکلیٹ ہونے سے پہلے کا وقت (منٹوں میں)۔",
+    "attendanceApprovalEscalationThreshold_required": "حاضری منظوری ایسکلیشن کی حد درکار ہے",
+    "attendanceApprovalEscalationThreshold_min": "حد کم از کم 30 منٹ ہونی چاہیے",
+    "attendanceApprovalEscalationThreshold_max": "حد 10080 منٹ (7 دن) سے زیادہ نہیں ہونی چاہیے"
   },
   "error": {
     "select_only_svg_file": "براہ کرم صرف svg فائل منتخب کریں۔",

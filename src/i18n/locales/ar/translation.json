@@ -2691,6 +2691,8 @@
     "attendanceApprovalRequest": "قدّم {{sender}} طلب موافقة على الحضور. يرجى المراجعة.",
     "attendanceApprovalRequestLateCheckIn": "سجّل {{sender}} حضوراً متأخراً. يرجى مراجعة طلب الحضور والموافقة عليه.",
     "attendanceApprovalRequestEarlyCheckOut": "غادر {{sender}} مبكراً. يرجى مراجعة طلب الحضور والموافقة عليه.",
+    "attendanceApprovalEscalatedLateCheckIn": "تم تصعيد طلب تسجيل الحضور المتأخر لـ {{sender}} إلى الشركة.",
+    "attendanceApprovalEscalatedEarlyCheckOut": "تم تصعيد طلب المغادرة المبكرة لـ {{sender}} إلى الشركة.",
     "attendanceApprovalGranted": "تمت الموافقة على طلب حضورك من قِبل {{sender}}.",
     "attendanceApprovalGrantedLateCheckIn": "تمت الموافقة على تسجيل حضورك المتأخر من قِبل {{sender}}.",
     "attendanceApprovalGrantedEarlyCheckOut": "تمت الموافقة على مغادرتك المبكرة من قِبل {{sender}}.",
@@ -3268,7 +3270,13 @@
     "leave_escalation_threshold_note": "الوقت بالدقائق قبل تصعيد طلب الإجازة المعلق لدى الموقع تلقائيًا إلى الشركة.",
     "leaveEscalationThreshold_required": "حد تصعيد الإجازة مطلوب",
     "leaveEscalationThreshold_min": "يجب أن يكون الحد 30 دقيقة على الأقل",
-    "leaveEscalationThreshold_max": "يجب ألا يتجاوز الحد 10080 دقيقة (7 أيام)"
+    "leaveEscalationThreshold_max": "يجب ألا يتجاوز الحد 10080 دقيقة (7 أيام)",
+    "attendance_approval_escalation_threshold": "حد تصعيد موافقة الحضور (بالدقائق)",
+    "enter_attendance_approval_escalation_threshold": "أدخل حد تصعيد موافقة الحضور",
+    "attendance_approval_escalation_threshold_note": "الوقت بالدقائق قبل تصعيد موافقة الحضور المتأخر / المغادرة المبكرة المعلقة لدى الموقع تلقائيًا إلى الشركة.",
+    "attendanceApprovalEscalationThreshold_required": "حد تصعيد موافقة الحضور مطلوب",
+    "attendanceApprovalEscalationThreshold_min": "يجب أن يكون الحد 30 دقيقة على الأقل",
+    "attendanceApprovalEscalationThreshold_max": "يجب ألا يتجاوز الحد 10080 دقيقة (7 أيام)"
   },
   "error": {
     "select_only_svg_file": "يرجى اختيار ملفات SVG فقط",

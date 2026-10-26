@@ -41,6 +41,12 @@ function inferNotificationTypeFromMessage(message: string): number | null {
     if (text.includes("leave request") && text.includes("escalated")) {
         return NotificationType.LEAVE_ESCALATED;
     }
+    if (
+        (text.includes("attendance") || text.includes("check-in") || text.includes("check-out")) &&
+        text.includes("escalated")
+    ) {
+        return NotificationType.ATTENDANCE_APPROVAL_ESCALATED;
+    }
     if (text.includes("requested account deletion")) return NotificationType.ACCOUNT_DELETE_REQUEST;
     if (text.includes("account deletion request has been approved")) return NotificationType.ACCOUNT_DELETE_APPROVED;
     if (text.includes("account deletion request was rejected")) return NotificationType.ACCOUNT_DELETE_REJECTED;
@@ -504,6 +510,22 @@ export function resolveNotificationDescription(
                 return translateNotification("notification.attendanceApprovalRequestEarlyCheckOut", { sender: senderName }, lng);
             }
             return translateNotification("notification.attendanceApprovalRequestLateCheckIn", { sender: senderName }, lng);
+        }
+
+        case NotificationType.ATTENDANCE_APPROVAL_ESCALATED: {
+            const approvalType = resolveAttendanceApprovalType(notification);
+            if (isCheckOutApprovalType(approvalType)) {
+                return translateNotification(
+                    "notification.attendanceApprovalEscalatedEarlyCheckOut",
+                    { sender: senderName },
+                    lng
+                );
+            }
+            return translateNotification(
+                "notification.attendanceApprovalEscalatedLateCheckIn",
+                { sender: senderName },
+                lng
+            );
         }
 
         case NotificationType.ATTENDANCE_APPROVAL_GRANTED: {

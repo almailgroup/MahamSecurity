@@ -33,7 +33,13 @@ export function canListAttendanceApprovals(
   userType?: number,
   permissions: string[] = []
 ): boolean {
-  if (userType === UserType.COMPANY || userType === UserType.SITE_MANAGEMENT) return true;
+  if (
+    userType === UserType.COMPANY ||
+    userType === UserType.SITE_MANAGEMENT ||
+    userType === UserType.SITE_SUPERVISOR
+  ) {
+    return true;
+  }
   if (userType === UserType.COMPANY_ROLE) return permissions.includes("attendance_approval_list");
   return false;
 }
@@ -44,7 +50,7 @@ export function canAddAttendanceApprovals(
   permissions: string[] = []
 ): boolean {
   // Site management: view-only (no approve / reject)
-  if (userType === UserType.COMPANY) return true;
+  if (userType === UserType.COMPANY || userType === UserType.SITE_SUPERVISOR) return true;
   if (userType === UserType.COMPANY_ROLE) return permissions.includes("attendance_approval_add");
   return false;
 }

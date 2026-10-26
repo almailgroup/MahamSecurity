@@ -2549,6 +2549,8 @@
     "attendanceApprovalRequest": "{{sender}} ले हाजिरी स्वीकृति अनुरोध पेश गर्नुभयो।",
     "attendanceApprovalRequestLateCheckIn": "{{sender}} checked in late. Please review and approve the हाजिरी request.",
     "attendanceApprovalRequestEarlyCheckOut": "{{sender}} checked out early. Please review and approve the हाजिरी request.",
+    "attendanceApprovalEscalatedLateCheckIn": "{{sender}} को ढिलो चेक-इन अनुरोध कम्पनीमा एस्केलेट गरिएको छ।",
+    "attendanceApprovalEscalatedEarlyCheckOut": "{{sender}} को चाँडो चेक-आउट अनुरोध कम्पनीमा एस्केलेट गरिएको छ।",
     "attendanceApprovalGranted": "तपाईंको हाजिरी अनुरोध {{sender}} द्वारा स्वीकृत भयो।",
     "attendanceApprovalGrantedLateCheckIn": "Your late check-in has been स्वीकृत by {{sender}}.",
     "attendanceApprovalGrantedEarlyCheckOut": "Your early check-out has been स्वीकृत by {{sender}}.",
@@ -3126,7 +3128,13 @@
     "leave_escalation_threshold_note": "साइटमा विचाराधीन बिदा अनुरोध स्वतः कम्पनीमा एस्केलेट हुने समय।",
     "leaveEscalationThreshold_required": "बिदा एस्केलेसन सीमा आवश्यक छ",
     "leaveEscalationThreshold_min": "सीमा कम्तिमा ३० मिनेट हुनुपर्छ",
-    "leaveEscalationThreshold_max": "सीमा १००८० मिनेट (७ दिन) भन्दा बढी हुन सक्दैन"
+    "leaveEscalationThreshold_max": "सीमा १००८० मिनेट (७ दिन) भन्दा बढी हुन सक्दैन",
+    "attendance_approval_escalation_threshold": "हाजिरी स्वीकृति एस्केलेसन सीमा (मिनेट)",
+    "enter_attendance_approval_escalation_threshold": "हाजिरी स्वीकृति एस्केलेसन सीमा राख्नुहोस्",
+    "attendance_approval_escalation_threshold_note": "साइटमा विचाराधीन ढिलो चेक-इन / चाँडो चेक-आउट स्वीकृति स्वतः कम्पनीमा एस्केलेट हुने समय।",
+    "attendanceApprovalEscalationThreshold_required": "हाजिरी स्वीकृति एस्केलेसन सीमा आवश्यक छ",
+    "attendanceApprovalEscalationThreshold_min": "सीमा कम्तिमा ३० मिनेट हुनुपर्छ",
+    "attendanceApprovalEscalationThreshold_max": "सीमा १००८० मिनेट (७ दिन) भन्दा बढी हुन सक्दैन"
   },
   "error": {
     "select_only_svg_file": "कृपया SVG फाइल मात्र छान्नुहोस्",

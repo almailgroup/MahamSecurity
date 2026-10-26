@@ -257,6 +257,7 @@ export interface CreateAttendanceSettingsPayload {
     profileUpdateThreshold?: number;
     accountDeleteThreshold?: number;
     leaveEscalationThreshold?: number;
+    attendanceApprovalEscalationThreshold?: number;
     supportTicketReminderInterval?: number;
     supportTicketEscalationInterval?: number;
     complaintReminderMinutes?: number;

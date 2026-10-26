@@ -43,8 +43,6 @@ import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { ATTENDANCE_CHECK_IN_OUT_DATETIME_FORMAT, formatAttendanceCheckInOutDateTime, formatDateInTimezone } from "@/helpers/timezoneHelper";
 import {
     canUserActOnApproval,
-    getActorStatusLabel,
-    getActorStatusVariant,
     getApprovalActorStatus,
     getAttendanceSiteActionTooltip,
     getAttendanceCompanyActionTooltip,
@@ -301,7 +299,6 @@ const AttendanceApprovalList = ({
 
     const canApprove = (row: AttendanceApprovalPayload) => {
         if (!canUserActOnApproval(row, adminData?.userType)) return false;
-        if (adminData?.userType === UserType.SITE_MANAGEMENT) return true;
         return canAddAttendanceApprovals(adminData?.userType, permissions);
     };
 
@@ -377,7 +374,8 @@ const AttendanceApprovalList = ({
         value: string,
         onChange: (next: string) => void,
         placeholderKey: string,
-        triggerClassName = "input-class text-muted h-10 w-[160px] shrink-0"
+        triggerClassName = "input-class text-muted h-10 w-[160px] shrink-0",
+        options?: { isSiteStatus?: boolean; companyVisibleOnly?: boolean }
     ) => (
         <Select
             value={value === "all" ? "" : value}
@@ -392,9 +390,16 @@ const AttendanceApprovalList = ({
             <SelectContent>
                 <SelectGroup>
                     <SelectItem value="all">{t("common.all")}</SelectItem>
-                    <SelectItem value="1">{t("leave.pending")}</SelectItem>
+                    {!options?.companyVisibleOnly && (
+                        <SelectItem value="1">{t("leave.pending")}</SelectItem>
+                    )}
                     <SelectItem value="2">{t("leave.approved")}</SelectItem>
-                    <SelectItem value="3">{t("leave.rejected")}</SelectItem>
+                    {!options?.companyVisibleOnly && (
+                        <SelectItem value="3">{t("leave.rejected")}</SelectItem>
+                    )}
+                    {options?.isSiteStatus && (
+                        <SelectItem value="4">{t("leave.escalated") || "Escalated"}</SelectItem>
+                    )}
                 </SelectGroup>
             </SelectContent>
         </Select>
@@ -669,7 +674,8 @@ const AttendanceApprovalList = ({
                                     siteFilterOption,
                                     setSiteFilterOption,
                                     "attendance.approval_filter_site_status",
-                                    "input-class text-muted h-10 w-[220px] shrink-0"
+                                    "input-class text-muted h-10 w-[220px] shrink-0",
+                                    { isSiteStatus: true, companyVisibleOnly: true }
                                 )}
                             {renderStatusFilterSelect(
                                 filterOption,
@@ -685,7 +691,8 @@ const AttendanceApprovalList = ({
                                     filterOption,
                                     setFilterOption,
                                     "attendance.approval_filter_site_status",
-                                    "input-class text-muted h-10 w-[220px] shrink-0"
+                                    "input-class text-muted h-10 w-[220px] shrink-0",
+                                    { isSiteStatus: true }
                                 )}
                             {renderStatusFilterSelect(
                                 companyFilterOption,
