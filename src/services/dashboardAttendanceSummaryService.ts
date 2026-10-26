@@ -293,12 +293,15 @@ const countPendingMissedSelfieActions = async (
     return 0;
   }
 
-  const actorId = new mongoose.Types.ObjectId(String(userId));
   const baseMatch: Record<string, unknown> = {
     companyId: new mongoose.Types.ObjectId(String(companyId)),
     isDeleted: 0,
     status: {
-      $in: [SelfieReminderStatus.MISSED, SelfieReminderStatus.REASON_SUBMITTED],
+      $in: [
+        SelfieReminderStatus.MISSED,
+        SelfieReminderStatus.WARNING,
+        SelfieReminderStatus.REASON_SUBMITTED,
+      ],
     },
   };
 
@@ -323,19 +326,11 @@ const countPendingMissedSelfieActions = async (
     );
     const siteIds = await getSiteSupervisorAssignedSiteIds(String(userId), String(companyId));
     if (!siteIds.length) return 0;
-    // Supervisor may act only on reminders they sent, while both sides still pending.
+    // Supervisor acts while site status still pending.
     return SelfieReminderRequest.countDocuments({
       ...baseMatch,
       siteId: { $in: siteIds.map((id) => new mongoose.Types.ObjectId(String(id))) },
-      requestedBy: actorId,
       $and: [
-        {
-          $or: [
-            { requestedByUserType: UserType.SITE_SUPERVISOR },
-            { requestedByUserType: null },
-            { requestedByUserType: { $exists: false } },
-          ],
-        },
         pendingOrMissing("siteStatus"),
         pendingOrMissing("companyStatus"),
         actionStillOpen,
@@ -344,9 +339,16 @@ const countPendingMissedSelfieActions = async (
   }
 
   if (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) {
-    // Company finalizes all pending reviewable reminders (including supervisor-sent).
+    // Company finalizes after SS approved/rejected or escalated.
     return SelfieReminderRequest.countDocuments({
       ...baseMatch,
+      siteStatus: {
+        $in: [
+          AttendanceApprovalStatus.APPROVED,
+          AttendanceApprovalStatus.REJECTED,
+          AttendanceApprovalStatus.ESCALATED,
+        ],
+      },
       $and: [pendingOrMissing("companyStatus"), actionStillOpen],
     });
   }

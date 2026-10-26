@@ -725,6 +725,48 @@ export const sendNotification = async (data: any) => {
       break;
     }
 
+    case NotificationType.SELFIE_REMINDER_NEEDS_REVIEW: {
+      title = "Missed Selfie Needs Review";
+      body =
+        message ||
+        "A selfie reminder missed the deadline and needs review.";
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.SELFIE_REMINDER_NEEDS_REVIEW,
+        attendanceId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
+        selfieReminderId,
+      });
+      break;
+    }
+
+    case NotificationType.SELFIE_REMINDER_ESCALATED: {
+      title = "Missed Selfie Escalated";
+      body =
+        message ||
+        "A selfie reminder was escalated to the company because the site supervisor did not respond in time.";
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.SELFIE_REMINDER_ESCALATED,
+        attendanceId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
+        selfieReminderId,
+      });
+      break;
+    }
+
     case NotificationType.ATTENDANCE_APPROVAL_REQUEST: {
       const resolvedType = await resolveAttendanceApprovalType(approvalType, attendanceId);
       const guardName = senderData?.name || "An employee";

@@ -42,7 +42,10 @@ import { sendNotification } from "../../controllers/notification/notificationCon
 import { markDailyAttendanceAbsentForDate } from "./dailyAttendanceHelper";
 import { applyHalfDayLeaveRejection } from "./attendanceApprovalRejectionHelper";
 import { assertPenaltyAmountWithinSalaryLimit } from "./penaltySalaryLimitHelper";
-import { getSiteSupervisorAssignedSiteIds } from "./siteSupervisorHelper";
+import {
+  getSiteSupervisorAssignedSiteIds,
+  getSiteSupervisorUserIdsForSite,
+} from "./siteSupervisorHelper";
 import { normalizeJoinDateToStoredInstant } from "./attendanceDateHelper";
 import { sendNotificationToCompanyAndSupervisors } from "./notificationHelper";
 import { getScheduledShiftWindow } from "./attendanceGraceHelper";
@@ -491,9 +494,6 @@ const resolvePenaltySalaryMonthYear = (penaltyDate: Date, timezone: string) => {
   return { month: local.month() + 1, year: local.year() };
 };
 
-const SELFIE_WARNING_MESSAGE =
-  "Your attendance for today may be at risk if you do not confirm your presence. Upload a geotagged selfie or submit a reason.";
-
 const noSelfieUploadedFilter = {
   $or: [
     { selfieImageUrl: { $exists: false } },
@@ -508,84 +508,209 @@ const resolveSelfieReminderSenderId = (row: {
   companyId: mongoose.Types.ObjectId | string;
 }) => String(row.requestedBy || row.companyId);
 
-/** Create type-58 warning notification and persist warningNotificationId. */
-export const ensureSelfieReminderWarningNotification = async (row: {
+const resolveGuardName = async (
+  guardId: mongoose.Types.ObjectId | string
+): Promise<string> => {
+  const guard = await User.findById(guardId).select("name").lean();
+  return guard?.name || "Employee";
+};
+
+const buildSelfieReviewNotificationBase = async (row: {
   _id: mongoose.Types.ObjectId | string;
   guardId: mongoose.Types.ObjectId | string;
   companyId: mongoose.Types.ObjectId | string;
   siteId: mongoose.Types.ObjectId | string;
   attendanceId?: mongoose.Types.ObjectId | string | null;
   requestedBy?: mongoose.Types.ObjectId | string | null;
-  warningNotificationId?: mongoose.Types.ObjectId | string | null;
+}, message: string, notificationType: NotificationType) => ({
+  senderId: resolveSelfieReminderSenderId(row),
+  notificationType,
+  message,
+  attendanceId: row.attendanceId ? String(row.attendanceId) : undefined,
+  siteManagementId: String(row.siteId),
+  selfieReminderId: String(row._id),
+});
+
+/** Notify site supervisors only (company waits for SS act or timeout). */
+export const notifySelfieReminderToSiteSupervisors = async (row: {
+  _id: mongoose.Types.ObjectId | string;
+  guardId: mongoose.Types.ObjectId | string;
+  companyId: mongoose.Types.ObjectId | string;
+  siteId: mongoose.Types.ObjectId | string;
+  attendanceId?: mongoose.Types.ObjectId | string | null;
+  requestedBy?: mongoose.Types.ObjectId | string | null;
 }): Promise<void> => {
-  if (row.warningNotificationId) return;
-
-  const warningType = Number(
-    NotificationType.SELFIE_REMINDER_WARNING ?? 58
+  const guardName = await resolveGuardName(row.guardId);
+  const base = await buildSelfieReviewNotificationBase(
+    row,
+    `Selfie reminder for ${guardName} missed the deadline and needs supervisor review.`,
+    NotificationType.SELFIE_REMINDER_NEEDS_REVIEW
   );
-
-  const warningNotification: any = await sendNotification({
-    senderId: resolveSelfieReminderSenderId(row),
-    recipientId: String(row.guardId),
-    notificationType: warningType,
-    message: SELFIE_WARNING_MESSAGE,
-    attendanceId: row.attendanceId ? String(row.attendanceId) : undefined,
-    siteManagementId: String(row.siteId),
-    selfieReminderId: String(row._id),
-  });
-
-  if (!warningNotification?._id) {
-    throw new Error(
-      `selfie warning notification not created for ${row._id} (type=${warningType})`
-    );
+  const siteSupervisorIds = await getSiteSupervisorUserIdsForSite(
+    row.siteId,
+    row.companyId
+  );
+  for (const supervisorId of siteSupervisorIds) {
+    if (String(supervisorId) === String(base.senderId)) continue;
+    await sendNotification({
+      ...base,
+      recipientId: supervisorId,
+      siteSupervisorId: supervisorId,
+    });
   }
+};
 
-  await SelfieReminderRequest.updateOne(
-    {
-      _id: row._id,
-      $or: [
-        { warningNotificationId: { $exists: false } },
-        { warningNotificationId: null },
-      ],
-    },
-    { $set: { warningNotificationId: warningNotification._id } }
+/** Notify company (and company-role supervisors) that a case needs final decision. */
+export const notifySelfieReminderToCompany = async (
+  row: {
+    _id: mongoose.Types.ObjectId | string;
+    guardId: mongoose.Types.ObjectId | string;
+    companyId: mongoose.Types.ObjectId | string;
+    siteId: mongoose.Types.ObjectId | string;
+    attendanceId?: mongoose.Types.ObjectId | string | null;
+    requestedBy?: mongoose.Types.ObjectId | string | null;
+  },
+  options?: { escalated?: boolean; message?: string }
+): Promise<void> => {
+  const guardName = await resolveGuardName(row.guardId);
+  const escalated = options?.escalated === true;
+  const message =
+    options?.message ||
+    (escalated
+      ? `Selfie reminder for ${guardName} was escalated to the company (no site supervisor response in time, or none assigned).`
+      : `Selfie reminder for ${guardName} was reviewed by site supervisor and needs company decision.`);
+  const base = await buildSelfieReviewNotificationBase(
+    row,
+    message,
+    escalated
+      ? NotificationType.SELFIE_REMINDER_ESCALATED
+      : NotificationType.SELFIE_REMINDER_NEEDS_REVIEW
+  );
+  await sendNotificationToCompanyAndSupervisors(
+    String(row.companyId),
+    base,
+    "attendance"
   );
 };
 
-/** SENT past deadline → WARNING + notify; WARNING past grace → MISSED */
+const recordSelfieEscalationHistory = async (row: {
+  _id: mongoose.Types.ObjectId | string;
+  companyId: mongoose.Types.ObjectId | string;
+  guardId: mongoose.Types.ObjectId | string;
+  siteId: mongoose.Types.ObjectId | string;
+  schedulingId?: mongoose.Types.ObjectId | string | null;
+  sentAt?: Date | null;
+  scheduledAt?: Date | null;
+  escalatedAt: Date;
+  remark: string;
+}) => {
+  try {
+    const zone = resolveAttendanceZone(
+      await getCompanyAttendanceTimezone(String(row.companyId))
+    );
+    const dayRef = moment.tz(row.sentAt || row.scheduledAt || row.escalatedAt, zone);
+    await recordSelfieReminderActionHistory({
+      companyId: row.companyId,
+      guardId: row.guardId,
+      siteManagementId: row.siteId,
+      schedulingId: row.schedulingId ?? null,
+      shiftDate: dayRef.clone().startOf("day").toDate(),
+      selfieReminderId: row._id,
+      eventType: SelfieReminderHistoryEventType.ESCALATED,
+      remark: row.remark,
+      performedBy: row.companyId,
+      performedAt: row.escalatedAt,
+    });
+  } catch (historyError) {
+    console.error("Failed to record selfie escalation history:", historyError);
+  }
+};
+
+/** After marking MISSED: route to SS with timer, or escalate immediately if no SS. */
+const finalizeMissedSelfieRouting = async (
+  claimed: InstanceType<typeof SelfieReminderRequest>
+): Promise<void> => {
+  const settings = await resolveSelfieReminderSettings(
+    claimed.companyId,
+    claimed.siteId
+  );
+  const reviewMinutes = settings.warningUploadMinutes;
+  const now = new Date();
+  const supervisors = await getSiteSupervisorUserIdsForSite(
+    claimed.siteId,
+    claimed.companyId
+  );
+
+  if (!supervisors.length) {
+    claimed.siteStatus = AttendanceApprovalStatus.ESCALATED;
+    claimed.companyStatus = AttendanceApprovalStatus.PENDING;
+    claimed.escalatedAt = now;
+    claimed.supervisorReviewDeadlineAt = null;
+    claimed.warningGraceMinutes = reviewMinutes;
+    await claimed.save();
+    await recordSelfieEscalationHistory({
+      _id: claimed._id,
+      companyId: claimed.companyId,
+      guardId: claimed.guardId,
+      siteId: claimed.siteId,
+      schedulingId: claimed.schedulingId,
+      sentAt: claimed.sentAt,
+      scheduledAt: claimed.scheduledAt,
+      escalatedAt: now,
+      remark: "Escalated to company: no active site supervisor assigned.",
+    });
+    await notifySelfieReminderToCompany(claimed, {
+      escalated: true,
+      message: `Selfie reminder for ${(await resolveGuardName(claimed.guardId))} was escalated to the company (no site supervisor assigned).`,
+    });
+    return;
+  }
+
+  const deadline = new Date(now.getTime() + reviewMinutes * 60 * 1000);
+  claimed.siteStatus = AttendanceApprovalStatus.PENDING;
+  claimed.companyStatus = AttendanceApprovalStatus.PENDING;
+  claimed.supervisorReviewDeadlineAt = deadline;
+  claimed.escalatedAt = null;
+  claimed.warningGraceMinutes = reviewMinutes;
+  await claimed.save();
+  await notifySelfieReminderToSiteSupervisors(claimed);
+};
+
+/** SENT past deadline (or shift end) → MISSED; forward to SS or escalate. */
 export const markMissedSelfieReminders = async (): Promise<void> => {
   const now = new Date();
 
-  const dueForWarning = await SelfieReminderRequest.find({
+  const dueForMiss = await SelfieReminderRequest.find({
     isDeleted: 0,
-    status: SelfieReminderStatus.SENT,
+    status: {
+      $in: [SelfieReminderStatus.SENT, SelfieReminderStatus.WARNING],
+    },
     deadlineAt: { $lte: now },
     ...noSelfieUploadedFilter,
   })
     .limit(200)
     .select(
-      "_id guardId companyId siteId attendanceId actionTimeoutMinutes warningGraceMinutes deadlineAt requestedBy"
+      "_id guardId companyId siteId attendanceId schedulingId deadlineAt requestedBy status sentAt scheduledAt"
     );
 
-  for (const row of dueForWarning) {
-    const graceMinutes = resolveWarningGraceMinutes(row);
-    const warningAt = new Date();
-    const graceDeadlineAt = new Date(
-      warningAt.getTime() + graceMinutes * 60 * 1000
-    );
-
+  for (const row of dueForMiss) {
     const claimed = await SelfieReminderRequest.findOneAndUpdate(
       {
         _id: row._id,
-        status: SelfieReminderStatus.SENT,
         isDeleted: 0,
+        status: {
+          $in: [SelfieReminderStatus.SENT, SelfieReminderStatus.WARNING],
+        },
       },
       {
         $set: {
-          status: SelfieReminderStatus.WARNING,
-          warningAt,
-          graceDeadlineAt,
+          status: SelfieReminderStatus.MISSED,
           actionStatus: SelfieReminderActionStatus.PENDING,
+          siteStatus: AttendanceApprovalStatus.PENDING,
+          companyStatus: AttendanceApprovalStatus.PENDING,
+          // Clear legacy warning-grace fields (no longer used).
+          warningAt: null,
+          graceDeadlineAt: null,
         },
       },
       { new: true }
@@ -594,72 +719,16 @@ export const markMissedSelfieReminders = async (): Promise<void> => {
     if (!claimed) continue;
 
     try {
-      await ensureSelfieReminderWarningNotification({
-        _id: claimed._id,
-        guardId: claimed.guardId,
-        companyId: claimed.companyId,
-        siteId: claimed.siteId,
-        attendanceId: claimed.attendanceId,
-        requestedBy: claimed.requestedBy ?? row.requestedBy,
-        warningNotificationId: claimed.warningNotificationId,
-      });
-    } catch (error) {
-      console.error(`Failed to send selfie warning ${claimed._id}:`, error);
-    }
-  }
-
-  // Backfill type-58 for WARNING/MISSED rows that never got a warning notification
-  // (e.g. silent send failure, or status flipped without notify).
-  const missingWarningNotifs = await SelfieReminderRequest.find({
-    isDeleted: 0,
-    status: {
-      $in: [SelfieReminderStatus.WARNING, SelfieReminderStatus.MISSED],
-    },
-    $and: [
-      {
-        $or: [
-          { warningNotificationId: { $exists: false } },
-          { warningNotificationId: null },
-        ],
-      },
-      noSelfieUploadedFilter,
-    ],
-  })
-    .limit(200)
-    .select(
-      "_id guardId companyId siteId attendanceId requestedBy warningNotificationId"
-    );
-
-  for (const row of missingWarningNotifs) {
-    try {
-      await ensureSelfieReminderWarningNotification(row);
+      await finalizeMissedSelfieRouting(claimed);
     } catch (error) {
       console.error(
-        `Failed to backfill selfie warning notification ${row._id}:`,
+        `Failed to route missed selfie reminder ${claimed._id}:`,
         error
       );
     }
   }
 
-  // Require a real graceDeadlineAt date — null/$missing must not match $lte
-  await SelfieReminderRequest.updateMany(
-    {
-      isDeleted: 0,
-      status: SelfieReminderStatus.WARNING,
-      graceDeadlineAt: { $type: "date", $lte: new Date() },
-      ...noSelfieUploadedFilter,
-    },
-    {
-      $set: {
-        status: SelfieReminderStatus.MISSED,
-        actionStatus: SelfieReminderActionStatus.PENDING,
-        siteStatus: AttendanceApprovalStatus.PENDING,
-        companyStatus: AttendanceApprovalStatus.PENDING,
-      },
-    }
-  );
-
-  // Still checked in after shift end with an open reminder → mark missed (no more upload/send).
+  // Still checked in after shift end with an open reminder → mark missed.
   const openAfterShift = await SelfieReminderRequest.find({
     isDeleted: 0,
     status: {
@@ -668,7 +737,9 @@ export const markMissedSelfieReminders = async (): Promise<void> => {
     ...noSelfieUploadedFilter,
   })
     .limit(200)
-    .select("_id companyId shiftId attendanceId");
+    .select(
+      "_id companyId siteId guardId attendanceId schedulingId shiftId requestedBy sentAt scheduledAt"
+    );
 
   for (const openRow of openAfterShift) {
     const attendance = await Attendance.findOne({
@@ -684,7 +755,7 @@ export const markMissedSelfieReminders = async (): Promise<void> => {
       checkIn: attendance.checkIn,
     });
     if (!shiftDone) continue;
-    await SelfieReminderRequest.updateOne(
+    const claimed = await SelfieReminderRequest.findOneAndUpdate(
       {
         _id: openRow._id,
         status: {
@@ -699,8 +770,82 @@ export const markMissedSelfieReminders = async (): Promise<void> => {
           siteStatus: AttendanceApprovalStatus.PENDING,
           companyStatus: AttendanceApprovalStatus.PENDING,
         },
-      }
+      },
+      { new: true }
     );
+    if (!claimed) continue;
+    try {
+      await finalizeMissedSelfieRouting(claimed);
+    } catch (error) {
+      console.error(
+        `Failed to route missed selfie after shift end ${claimed._id}:`,
+        error
+      );
+    }
+  }
+
+  await escalateTimedOutSelfieSupervisorReviews();
+};
+
+/** Site-pending past supervisorReviewDeadlineAt → escalate to company. */
+export const escalateTimedOutSelfieSupervisorReviews = async (): Promise<void> => {
+  const now = new Date();
+  const due = await SelfieReminderRequest.find({
+    isDeleted: 0,
+    status: {
+      $in: [SelfieReminderStatus.MISSED, SelfieReminderStatus.REASON_SUBMITTED],
+    },
+    siteStatus: AttendanceApprovalStatus.PENDING,
+    companyStatus: AttendanceApprovalStatus.PENDING,
+    supervisorReviewDeadlineAt: { $type: "date", $lte: now },
+  })
+    .limit(200)
+    .select(
+      "_id guardId companyId siteId attendanceId schedulingId requestedBy sentAt scheduledAt"
+    );
+
+  for (const row of due) {
+    const claimed = await SelfieReminderRequest.findOneAndUpdate(
+      {
+        _id: row._id,
+        isDeleted: 0,
+        siteStatus: AttendanceApprovalStatus.PENDING,
+        companyStatus: AttendanceApprovalStatus.PENDING,
+        supervisorReviewDeadlineAt: { $type: "date", $lte: now },
+      },
+      {
+        $set: {
+          siteStatus: AttendanceApprovalStatus.ESCALATED,
+          escalatedAt: now,
+        },
+      },
+      { new: true }
+    );
+    if (!claimed) continue;
+
+    await recordSelfieEscalationHistory({
+      _id: claimed._id,
+      companyId: claimed.companyId,
+      guardId: claimed.guardId,
+      siteId: claimed.siteId,
+      schedulingId: claimed.schedulingId,
+      sentAt: claimed.sentAt,
+      scheduledAt: claimed.scheduledAt,
+      escalatedAt: now,
+      remark: "Escalated to company: site supervisor did not respond within the allotted time.",
+    });
+
+    try {
+      await notifySelfieReminderToCompany(claimed, {
+        escalated: true,
+        message: `Selfie reminder for ${(await resolveGuardName(claimed.guardId))} was escalated to the company because the site supervisor did not respond within the allotted time.`,
+      });
+    } catch (error) {
+      console.error(
+        `Failed to notify company after selfie SS timeout ${claimed._id}:`,
+        error
+      );
+    }
   }
 };
 
@@ -810,7 +955,6 @@ const assertNoRecentReminder = async (
     status: {
       $in: [
         SelfieReminderStatus.SENT,
-        SelfieReminderStatus.WARNING,
         SelfieReminderStatus.REASON_SUBMITTED,
       ],
     },
@@ -891,23 +1035,6 @@ const createAndNotifySelfieReminder = async (params: {
   }
 
   return String(row._id);
-};
-
-/** Backward-compatible single-guard send */
-export const createManualSelfieReminder = async (params: {
-  guardId: string;
-  companyId: string;
-  senderCompanyId: string;
-}): Promise<{ reminderId: string }> => {
-  const result = await sendSelfieRemindersByTarget({
-    companyId: params.companyId,
-    senderId: params.senderCompanyId,
-    actorUserType: UserType.COMPANY,
-    actorId: params.senderCompanyId,
-    targetType: SelfieReminderTargetType.GUARD,
-    targetId: params.guardId,
-  });
-  return { reminderId: result.reminderIds[0] };
 };
 
 const resolveAllowedSiteIds = async (params: {
@@ -1253,19 +1380,6 @@ const ensureDailyPresent = async (
   }
 };
 
-const resolveRequestedByUserType = async (
-  row: InstanceType<typeof SelfieReminderRequest>
-): Promise<number | null> => {
-  if (row.requestedByUserType != null) return Number(row.requestedByUserType);
-  if (!row.requestedBy) return null;
-  const sender = await User.findById(row.requestedBy).select("userType").lean();
-  const senderType = sender?.userType != null ? Number(sender.userType) : null;
-  if (senderType != null) {
-    row.requestedByUserType = senderType;
-  }
-  return senderType;
-};
-
 export const reviewSelfieReminder = async (params: {
   reminderId: string;
   companyId: string;
@@ -1277,7 +1391,7 @@ export const reviewSelfieReminder = async (params: {
   penaltyOptionId?: string | null;
   penaltyAmount?: number | null;
 }): Promise<{ reminderId: string; penaltyId?: string | null }> => {
-  const row = await SelfieReminderRequest.findOne({
+  let row = await SelfieReminderRequest.findOne({
     _id: params.reminderId,
     companyId: params.companyId,
     isDeleted: 0,
@@ -1285,35 +1399,49 @@ export const reviewSelfieReminder = async (params: {
 
   if (!row) throw fail("selfie_reminder.not_found", StatusCodes.NOT_FOUND);
 
+  // Legacy WARNING (old grace flow): treat as missed and route to SS / company if needed.
+  if (row.status === SelfieReminderStatus.WARNING) {
+    row.status = SelfieReminderStatus.MISSED;
+    row.actionStatus = SelfieReminderActionStatus.PENDING;
+    row.siteStatus = AttendanceApprovalStatus.PENDING;
+    row.companyStatus = AttendanceApprovalStatus.PENDING;
+    row.warningAt = null;
+    row.graceDeadlineAt = null;
+    await row.save();
+    if (!row.supervisorReviewDeadlineAt && !row.escalatedAt) {
+      await finalizeMissedSelfieRouting(row);
+    }
+    const refreshed = await SelfieReminderRequest.findOne({
+      _id: params.reminderId,
+      companyId: params.companyId,
+      isDeleted: 0,
+    });
+    if (!refreshed) throw fail("selfie_reminder.not_found", StatusCodes.NOT_FOUND);
+    row = refreshed;
+  }
+
   if (
     ![SelfieReminderStatus.REASON_SUBMITTED, SelfieReminderStatus.MISSED].includes(row.status)
   ) {
     throw fail("selfie_reminder.not_ready_for_review", StatusCodes.BAD_REQUEST);
   }
 
-  const senderUserType = await resolveRequestedByUserType(row);
   const actorMeta = hydrateSelfieReminderActorStatuses(row);
-
-  if (!canCompanyActOnSelfieReminder(actorMeta) && isCompanySideSelfieActor(params.actorUserType)) {
-    throw fail("selfie_reminder.already_resolved", StatusCodes.BAD_REQUEST);
-  }
 
   if (params.actorUserType === UserType.SITE_MANAGEMENT) {
     throw fail("selfie_reminder.only_sender_can_review", StatusCodes.FORBIDDEN);
   }
 
   if (isSiteSupervisorSelfieActor(params.actorUserType)) {
+    if (actorMeta.siteStatus === AttendanceApprovalStatus.ESCALATED) {
+      throw fail("selfie_reminder.Approval_escalated_to_company", StatusCodes.BAD_REQUEST);
+    }
     const allowed = await getSiteSupervisorAssignedSiteIds(params.actorId, params.companyId);
     if (!allowed.some((id) => String(id) === String(row.siteId))) {
       throw fail("auth.guard_not_assigned_to_site", StatusCodes.FORBIDDEN);
     }
-    // Only the supervisor who sent the reminder may recommend an action.
-    if (!row.requestedBy || String(row.requestedBy) !== String(params.actorId)) {
-      throw fail("selfie_reminder.only_sender_can_review", StatusCodes.FORBIDDEN);
-    }
     if (
       !canSiteActOnSelfieReminder({
-        senderUserType,
         siteStatus: actorMeta.siteStatus,
         companyStatus: actorMeta.companyStatus,
       })
@@ -1321,11 +1449,19 @@ export const reviewSelfieReminder = async (params: {
       if (actorMeta.companyStatus !== AttendanceApprovalStatus.PENDING) {
         throw fail("selfie_reminder.already_resolved", StatusCodes.FORBIDDEN);
       }
-      throw fail("selfie_reminder.only_sender_can_review", StatusCodes.FORBIDDEN);
+      throw fail("selfie_reminder.site_already_acted", StatusCodes.FORBIDDEN);
     }
   } else if (isCompanySideSelfieActor(params.actorUserType)) {
-    if (!canCompanyActOnSelfieReminder(actorMeta)) {
-      throw fail("selfie_reminder.already_resolved", StatusCodes.BAD_REQUEST);
+    if (
+      !canCompanyActOnSelfieReminder({
+        siteStatus: actorMeta.siteStatus,
+        companyStatus: actorMeta.companyStatus,
+      })
+    ) {
+      if (actorMeta.companyStatus !== AttendanceApprovalStatus.PENDING) {
+        throw fail("selfie_reminder.already_resolved", StatusCodes.BAD_REQUEST);
+      }
+      throw fail("selfie_reminder.Site_approval_required", StatusCodes.BAD_REQUEST);
     }
   } else {
     throw fail("selfie_reminder.only_sender_can_review", StatusCodes.FORBIDDEN);
@@ -1343,6 +1479,9 @@ export const reviewSelfieReminder = async (params: {
       throw fail("selfie_reminder.approve_reason_required", StatusCodes.BAD_REQUEST);
     }
   } else if (params.decision === SelfieReminderReviewDecision.REJECTED) {
+    if (!notes || notes.length < 5) {
+      throw fail("selfie_reminder.approve_reason_required", StatusCodes.BAD_REQUEST);
+    }
     if (
       !params.reviewAction ||
       ![
@@ -1357,7 +1496,7 @@ export const reviewSelfieReminder = async (params: {
     throw fail("selfie_reminder.invalid_review_decision", StatusCodes.BAD_REQUEST);
   }
 
-  // Site supervisor: advisory only — no day/salary effects until company finalizes.
+  // Site supervisor: recommend only — no day/salary effects until company finalizes.
   if (isSiteSupervisorSelfieActor(params.actorUserType)) {
     row.siteStatus =
       params.decision === SelfieReminderReviewDecision.ACCEPTED
@@ -1371,7 +1510,6 @@ export const reviewSelfieReminder = async (params: {
         ? params.reviewAction ?? null
         : null;
     row.siteReviewNotes = notes;
-    // Keep lifecycle open for company final action.
     row.actionStatus = SelfieReminderActionStatus.PENDING;
     await row.save();
 
@@ -1402,6 +1540,12 @@ export const reviewSelfieReminder = async (params: {
       });
     } catch (historyError) {
       console.error("Failed to record selfie reminder site action history:", historyError);
+    }
+
+    try {
+      await notifySelfieReminderToCompany(row, { escalated: false });
+    } catch (notifyError) {
+      console.error("Failed to notify company after site selfie review:", notifyError);
     }
 
     return { reminderId: String(row._id), penaltyId: null };

@@ -2028,9 +2028,9 @@
     "selfieActionTimeoutMinutes_min": "يجب أن تكون مهلة إجراء السيلفي دقيقة واحدة على الأقل.",
     "selfieActionTimeoutMinutes_max": "لا يمكن أن تتجاوز مهلة إجراء السيلفي 120 دقيقة.",
     "selfieActionTimeoutMinutes_required_when_enabled": "مهلة الإجراء مطلوبة عند تمكين تذكيرات السيلفي (الحد الأدنى 3 دقائق).",
-    "selfieWarningUploadMinutes_min": "يجب أن يكون وقت الرفع بعد التحذير دقيقة واحدة على الأقل.",
-    "selfieWarningUploadMinutes_max": "لا يمكن أن يتجاوز وقت الرفع بعد التحذير 120 دقيقة.",
-    "selfieWarningUploadMinutes_required_when_enabled": "وقت الرفع بعد التحذير مطلوب عند تمكين تذكيرات السيلفي (الحد الأدنى 3 دقائق).",
+    "selfieWarningUploadMinutes_min": "يجب أن تكون مهلة مراجعة مشرف الموقع دقيقة واحدة على الأقل.",
+    "selfieWarningUploadMinutes_max": "لا يمكن أن تتجاوز مهلة مراجعة مشرف الموقع 120 دقيقة.",
+    "selfieWarningUploadMinutes_required_when_enabled": "مهلة مراجعة مشرف الموقع مطلوبة عند تمكين تذكيرات السيلفي (الحد الأدنى دقيقة واحدة).",
     "selfieReminderResendCooldownMinutes_min": "يجب أن يكون وقت انتظار إعادة الإرسال دقيقة واحدة على الأقل.",
     "selfieReminderResendCooldownMinutes_max": "لا يمكن أن يتجاوز وقت انتظار إعادة الإرسال 1440 دقيقة.",
     "selfieReminderResendCooldownMinutes_required_when_enabled": "وقت انتظار إعادة الإرسال مطلوب عند تمكين تذكيرات السيلفي (الحد الأدنى دقيقة واحدة).",
@@ -2188,6 +2188,7 @@
     "not_ready_for_review": "تذكير السيلفي هذا غير جاهز للمراجعة.",
     "already_resolved": "تمت معالجة تذكير السيلفي هذا بالفعل.",
     "only_sender_can_review": "فقط المستخدم الذي أرسل هذا التذكير يمكنه الموافقة أو الرفض.",
+    "site_already_acted": "لقد اتخذ مشرف الموقع إجراءً بالفعل بشأن تذكير السيلفي هذا.",
     "accept_only_for_reason": "القبول متاح فقط عند تقديم سبب.",
     "approve_reason_required": "يرجى إدخال سبب الموافقة (5 أحرف على الأقل).",
     "review_action_required": "يرجى اختيار غائب أو نصف يوم أو غرامة.",
@@ -2211,7 +2212,9 @@
       "status_pending": "قيد الانتظار",
       "no_records": "لا توجد إجراءات سيلفي فائتة",
       "invalid_export_type": "نوع التصدير غير صالح"
-    }
+    },
+    "Approval_escalated_to_company": "تم تصعيد تذكير السيلفي هذا إلى الشركة.",
+    "Site_approval_required": "مراجعة مشرف الموقع مطلوبة قبل أن تتمكن الشركة من اتخاذ إجراء بشأن تذكير السيلفي هذا."
   },
   "rate_limit": {
     "too_many_requests": "طلبات رمز التحقق كثيرة، حاول بعدين"

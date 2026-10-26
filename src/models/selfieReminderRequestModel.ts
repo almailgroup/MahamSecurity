@@ -23,6 +23,10 @@ export interface ISelfieReminderRequest {
   deadlineAt?: Date | null;
   warningAt?: Date | null;
   graceDeadlineAt?: Date | null;
+  /** When site review was escalated to company (timeout or no SS). */
+  escalatedAt?: Date | null;
+  /** Deadline for site supervisor to approve/reject before auto-escalate. */
+  supervisorReviewDeadlineAt?: Date | null;
   reasonSubmittedAt?: Date | null;
   reviewedAt?: Date | null;
   reviewedBy?: mongoose.Types.ObjectId | null;
@@ -124,6 +128,16 @@ const selfieReminderRequestSchema = new Schema<ISelfieReminderRequest>(
       default: null,
     },
     graceDeadlineAt: {
+      type: Date,
+      default: null,
+      index: true,
+    },
+    escalatedAt: {
+      type: Date,
+      default: null,
+      index: true,
+    },
+    supervisorReviewDeadlineAt: {
       type: Date,
       default: null,
       index: true,

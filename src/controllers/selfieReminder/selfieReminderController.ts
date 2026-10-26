@@ -12,6 +12,7 @@ import { SelfieReminderRequest } from "../../models/selfieReminderRequestModel";
 import { Attendance } from "../../models/attendanceModel";
 import { User } from "../../models/userModel";
 import {
+  AttendanceApprovalStatus,
   ExportFormat,
   SelfieReminderActionStatus,
   SelfieReminderReviewAction,
@@ -28,7 +29,6 @@ import {
 import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
 import {
   clearSelfieReminderOnRespond,
-  ensureSelfieReminderWarningNotification,
   isSelfieShiftCompleted,
   listCheckedInGuardsForSelfieReminder,
   reviewSelfieReminder,
@@ -149,11 +149,9 @@ export const sendManualSelfieReminder = async (req: Request, res: Response) => {
 export const uploadSelfieReminderImage = async (req: Request, res: Response) => {
   try {
     const userId = req.user._id.toString();
-    const { selfieReminderId, selfieImage, coordinates, reason } = req.body;
+    const { selfieReminderId, selfieImage, coordinates } = req.body;
     const trimmedSelfie = String(selfieImage || "").trim();
-    const trimmedReason = String(reason || "").trim();
     const hasSelfie = Boolean(trimmedSelfie);
-    const hasReason = trimmedReason.length >= 5;
     const longitude = Number(coordinates?.[0]);
     const latitude = Number(coordinates?.[1]);
 
@@ -193,7 +191,9 @@ export const uploadSelfieReminderImage = async (req: Request, res: Response) => 
     if (
       row.status === SelfieReminderStatus.REASON_SUBMITTED ||
       row.status === SelfieReminderStatus.RESOLVED ||
-      row.status === SelfieReminderStatus.PENDING
+      row.status === SelfieReminderStatus.PENDING ||
+      row.status === SelfieReminderStatus.MISSED ||
+      row.status === SelfieReminderStatus.WARNING
     ) {
       return prepareErrorResponse(
         req,
@@ -205,79 +205,18 @@ export const uploadSelfieReminderImage = async (req: Request, res: Response) => 
       );
     }
 
-    const timeoutMinutes =
-      row.warningGraceMinutes && row.warningGraceMinutes > 0
-        ? row.warningGraceMinutes
-        : row.actionTimeoutMinutes && row.actionTimeoutMinutes > 0
-          ? row.actionTimeoutMinutes
-          : 15;
     const now = new Date();
     const firstDeadline = row.deadlineAt ? new Date(row.deadlineAt) : null;
 
-    // Warning grace end = stored graceDeadlineAt, else firstDeadline + timeout
-    // (second 15-minute window after the reminder deadline).
-    const resolveGraceDeadline = (): Date | null => {
-      if (row.graceDeadlineAt) return new Date(row.graceDeadlineAt);
-      if (row.warningAt) {
-        return new Date(
-          new Date(row.warningAt).getTime() + timeoutMinutes * 60 * 1000
-        );
-      }
-      if (firstDeadline) {
-        return new Date(firstDeadline.getTime() + timeoutMinutes * 60 * 1000);
-      }
-      return null;
-    };
-
-    // After first deadline: move/revive into WARNING while grace is still open.
-    if (
-      firstDeadline &&
-      now > firstDeadline &&
-      (row.status === SelfieReminderStatus.SENT ||
-        row.status === SelfieReminderStatus.WARNING ||
-        row.status === SelfieReminderStatus.MISSED)
-    ) {
-      const graceDeadlineAt = resolveGraceDeadline();
-      if (!graceDeadlineAt || now > graceDeadlineAt) {
-        if (row.status !== SelfieReminderStatus.MISSED) {
-          row.status = SelfieReminderStatus.MISSED;
-          row.actionStatus = SelfieReminderActionStatus.PENDING;
-          if (graceDeadlineAt) row.graceDeadlineAt = graceDeadlineAt;
-          await row.save();
-        }
-        return prepareErrorResponse(
-          req,
-          res,
-          "selfie_reminder.upload_window_expired",
-          StatusCodes.BAD_REQUEST
-        );
-      }
-
-      if (row.status !== SelfieReminderStatus.WARNING) {
-        row.status = SelfieReminderStatus.WARNING;
-        row.warningAt = row.warningAt || firstDeadline;
-        row.graceDeadlineAt = graceDeadlineAt;
+    // Hard deadline: after deadlineAt, mark missed and reject upload (no warning grace).
+    if (firstDeadline && now > firstDeadline) {
+      if (row.status === SelfieReminderStatus.SENT) {
+        row.status = SelfieReminderStatus.MISSED;
         row.actionStatus = SelfieReminderActionStatus.PENDING;
-        await row.save();
-        try {
-          await ensureSelfieReminderWarningNotification(row);
-        } catch (error) {
-          console.error(
-            `Failed to send selfie warning on upload path ${row._id}:`,
-            error
-          );
-        }
-      } else if (!row.graceDeadlineAt) {
-        row.graceDeadlineAt = graceDeadlineAt;
+        row.siteStatus = AttendanceApprovalStatus.PENDING;
+        row.companyStatus = AttendanceApprovalStatus.PENDING;
         await row.save();
       }
-    }
-
-    const uploadAllowed =
-      row.status === SelfieReminderStatus.SENT ||
-      row.status === SelfieReminderStatus.WARNING;
-
-    if (!uploadAllowed) {
       return prepareErrorResponse(
         req,
         res,
@@ -286,20 +225,16 @@ export const uploadSelfieReminderImage = async (req: Request, res: Response) => 
       );
     }
 
-    const warningActive =
-      row.status === SelfieReminderStatus.WARNING || Boolean(row.warningAt);
+    if (row.status !== SelfieReminderStatus.SENT) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "selfie_reminder.upload_window_expired",
+        StatusCodes.BAD_REQUEST
+      );
+    }
 
-    // Before warning: selfie required. After warning: selfie OR reason (min 5 chars).
-    if (warningActive) {
-      if (!hasSelfie && !hasReason) {
-        return prepareErrorResponse(
-          req,
-          res,
-          "selfie_reminder.warning_selfie_or_reason_required",
-          StatusCodes.BAD_REQUEST
-        );
-      }
-    } else if (!hasSelfie) {
+    if (!hasSelfie) {
       return prepareErrorResponse(
         req,
         res,
@@ -323,12 +258,11 @@ export const uploadSelfieReminderImage = async (req: Request, res: Response) => 
           checkIn: attendance.checkIn,
         });
         if (shiftDone) {
-          if (
-            row.status === SelfieReminderStatus.SENT ||
-            row.status === SelfieReminderStatus.WARNING
-          ) {
+          if (row.status === SelfieReminderStatus.SENT) {
             row.status = SelfieReminderStatus.MISSED;
             row.actionStatus = SelfieReminderActionStatus.PENDING;
+            row.siteStatus = AttendanceApprovalStatus.PENDING;
+            row.companyStatus = AttendanceApprovalStatus.PENDING;
             await row.save();
           }
           return prepareErrorResponse(
@@ -421,20 +355,9 @@ export const uploadSelfieReminderImage = async (req: Request, res: Response) => 
       row.withinGeofence = true;
     }
 
-    if (warningActive) {
-      // After warning: selfie and/or reason → needs review.
-      if (hasReason) {
-        row.guardReason = trimmedReason;
-        row.reasonSubmittedAt = uploadedAt;
-      }
-      row.status = SelfieReminderStatus.REASON_SUBMITTED;
-      row.actionStatus = SelfieReminderActionStatus.PENDING;
-      await row.save();
-    } else {
-      // Before warning: on-time selfie clears the reminder (no review).
-      await clearSelfieReminderOnRespond(row);
-      await row.save();
-    }
+    // On-time selfie (before deadline) clears the reminder (no review).
+    await clearSelfieReminderOnRespond(row);
+    await row.save();
 
     return prepareSuccessResponse(
       StatusCodes.OK,
@@ -666,10 +589,8 @@ export const listMissedSelfieReminders = async (req: Request, res: Response) => 
     };
 
     if (listType === "sent") {
-      // Active sent reminders awaiting selfie / still in warning window
-      match.status = {
-        $in: [SelfieReminderStatus.SENT, SelfieReminderStatus.WARNING],
-      };
+      // Active sent reminders awaiting on-time selfie
+      match.status = SelfieReminderStatus.SENT;
       match.sentAt = { $ne: null };
     } else if (listType === "responded") {
       // On-time selfie before the first deadline (auto-cleared, no review)
@@ -683,16 +604,18 @@ export const listMissedSelfieReminders = async (req: Request, res: Response) => 
       match.status = {
         $in: [
           SelfieReminderStatus.SENT,
-          SelfieReminderStatus.WARNING,
           SelfieReminderStatus.RESPONDED,
           SelfieReminderStatus.REASON_SUBMITTED,
           SelfieReminderStatus.MISSED,
+          SelfieReminderStatus.WARNING,
           SelfieReminderStatus.RESOLVED,
         ],
       };
     } else {
-      // missed (default) — includes legacy MISSED + pending action
-      match.status = SelfieReminderStatus.MISSED;
+      // missed (default) — MISSED + legacy WARNING (past deadline, not yet routed)
+      match.status = {
+        $in: [SelfieReminderStatus.MISSED, SelfieReminderStatus.WARNING],
+      };
       match.actionStatus = SelfieReminderActionStatus.PENDING;
     }
 
@@ -816,6 +739,8 @@ export const listMissedSelfieReminders = async (req: Request, res: Response) => 
           siteReviewedAt: 1,
           companyReviewedBy: 1,
           companyReviewedAt: 1,
+          escalatedAt: 1,
+          supervisorReviewDeadlineAt: 1,
           requestedByUserType: 1,
           penaltyId: 1,
           status: 1,
