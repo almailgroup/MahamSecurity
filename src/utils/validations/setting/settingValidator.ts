@@ -27,6 +27,7 @@ export const settingValidator = (req: Request) =>
         ),
         profileUpdateThreshold: z.preprocess(toOptionalNumber, z.number().min(30, { message: req.t("setting.profileUpdateThreshold_min") }).max(10080, { message: req.t("setting.profileUpdateThreshold_max") }).optional()),
         accountDeleteThreshold: z.preprocess(toOptionalNumber, z.number().min(30, { message: req.t("setting.accountDeleteThreshold_min") }).max(10080, { message: req.t("setting.accountDeleteThreshold_max") }).optional()),
+        leaveEscalationThreshold: z.preprocess(toOptionalNumber, z.number().min(30, { message: req.t("setting.leaveEscalationThreshold_min") }).max(10080, { message: req.t("setting.leaveEscalationThreshold_max") }).optional()),
         supportTicketReminderInterval: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.supportTicketReminderInterval_min") }).max(10080, { message: req.t("setting.supportTicketReminderInterval_max") }).optional()),
         supportTicketEscalationInterval: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.supportTicketEscalationInterval_min") }).max(10080, { message: req.t("setting.supportTicketEscalationInterval_max") }).optional()),
         complaintReminderMinutes: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.complaintReminderMinutes_min") }).max(10080, { message: req.t("setting.complaintReminderMinutes_max") }).optional()),

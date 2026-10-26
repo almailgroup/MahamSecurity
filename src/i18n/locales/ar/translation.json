@@ -1151,7 +1151,9 @@
     "Leave_approved": "تمت الموافقة على الإجازة بنجاح",
     "Leave_rejected": "تم رفض الإجازة بنجاح",
     "Leave_site_approved": "تمت الموافقة على الإجازة على مستوى الموقع. في انتظار موافقة الشركة.",
-    "Leave_site_rejected": "تم رفض الإجازة على مستوى الموقع. قد تتخذ الشركة القرار النهائي.",
+    "Leave_site_rejected": "تم رفض الإجازة على مستوى الموقع.",
+    "Leave_escalated_to_company": "تم تصعيد طلب الإجازة هذا إلى الشركة.",
+    "Site_approval_required": "موافقة مشرف الموقع مطلوبة قبل أن تتمكن الشركة من اتخاذ إجراء بشأن هذه الإجازة.",
     "Site_approval_already_acted": "لقد اتخذ الموقع إجراءًا بالفعل بشأن طلب الإجازة هذا.",
     "Site_approval_not_required": "موافقة مشرف الموقع غير مطلوبة لإجازة مشرف الموقع.",
     "Leave_already_processed": "تمت معالجة طلب الإجازة مسبقاً.",
@@ -2077,7 +2079,9 @@
     "chatMessageEditWindowMinutes_min": "يجب أن تكون نافذة تعديل رسالة الدردشة دقيقة واحدة على الأقل.",
     "chatMessageEditWindowMinutes_max": "لا يمكن أن تتجاوز نافذة تعديل رسالة الدردشة 10080 دقيقة (7 أيام).",
     "accountDeleteThreshold_min": "يجب أن يكون حد حذف الحساب 30 دقيقة على الأقل.",
-    "accountDeleteThreshold_max": "يجب ألا يتجاوز حد حذف الحساب 10080 دقيقة (7 أيام)."
+    "accountDeleteThreshold_max": "يجب ألا يتجاوز حد حذف الحساب 10080 دقيقة (7 أيام).",
+    "leaveEscalationThreshold_min": "يجب أن يكون حد تصعيد الإجازة 30 دقيقة على الأقل.",
+    "leaveEscalationThreshold_max": "يجب ألا يتجاوز حد تصعيد الإجازة 10080 دقيقة (7 أيام)."
   },
   "guard_group": {
     "created": "تم إنشاء مجموعة الحراس بنجاح.",

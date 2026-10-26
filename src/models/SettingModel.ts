@@ -9,6 +9,8 @@ export interface Setting extends Document {
     autoCheckoutAfterShiftMinutes: number;
     profileUpdateThreshold: number;
     accountDeleteThreshold: number;
+    /** Minutes before a site-pending leave escalates to company (default 2880 = 48 hours). */
+    leaveEscalationThreshold: number;
     supportTicketReminderInterval: number;
     supportTicketEscalationInterval: number;
     complaintReminderMinutes: number;
@@ -71,6 +73,10 @@ const SettingSchema: Schema = new Schema(
             default: 2880,
         },
         accountDeleteThreshold: {
+            type: Number,
+            default: 2880,
+        },
+        leaveEscalationThreshold: {
             type: Number,
             default: 2880,
         },

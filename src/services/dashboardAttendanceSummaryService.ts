@@ -418,7 +418,17 @@ const pendingLeaveMatch = (filterBy: "site" | "company") => {
   };
 
   if (filterBy === "company") {
-    return pendingStatusMatch;
+    // Company pending = company still pending AND site already approved or escalated.
+    return {
+      $and: [
+        pendingStatusMatch,
+        {
+          siteStatus: {
+            $in: [LeaveApprovalStatus.APPROVED, LeaveApprovalStatus.ESCALATED],
+          },
+        },
+      ],
+    };
   }
 
   return {

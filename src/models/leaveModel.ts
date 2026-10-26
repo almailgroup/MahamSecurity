@@ -31,6 +31,7 @@ export interface leaveModelDoc {
     siteActionBy?: mongoose.Types.ObjectId;
     siteActionAt?: Date;
     siteRejectionReason?: string;
+    escalatedAt?: Date | null;
     companyStatus?: LeaveApprovalStatus;
     companyActionBy?: mongoose.Types.ObjectId;
     companyActionAt?: Date;
@@ -50,6 +51,8 @@ export interface leaveModelDoc {
     isPolicyChanged?: boolean;
     policyChangedAt?: Date;
     previousLeavePolicyAssignmentId?: mongoose.Types.ObjectId;
+    createdAt?: Date;
+    updatedAt?: Date;
 }
 
 const leaveModelSchema = new Schema<leaveModelDoc>(
@@ -134,6 +137,7 @@ const leaveModelSchema = new Schema<leaveModelDoc>(
         },
         siteActionAt: { type: Date, default: null },
         siteRejectionReason: { type: String, default: null },
+        escalatedAt: { type: Date, default: null },
         companyStatus: {
             type: Number,
             enum: Object.values(LeaveApprovalStatus).filter((v) => typeof v === "number"),
@@ -199,5 +203,6 @@ const leaveModelSchema = new Schema<leaveModelDoc>(
 
 leaveModelSchema.index({ userId: 1, companyStatus: 1, isCancelled: 1 });
 leaveModelSchema.index({ companyStatus: 1, lastReminderSentAt: 1 });
+leaveModelSchema.index({ siteStatus: 1, companyStatus: 1, isDeleted: 1, isCancelled: 1 });
 
 export const Leave = model<leaveModelDoc>(AppStatic.modelConstants.LeaveModel, leaveModelSchema);

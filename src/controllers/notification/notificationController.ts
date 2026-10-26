@@ -373,6 +373,27 @@ export const sendNotification = async (data: any) => {
       break;
     }
 
+    case NotificationType.LEAVE_ESCALATED: {
+      const leaveData: any = await Leave.findOne({ _id: leaveId }).populate("userId", "name");
+      title = "Leave Request Escalated";
+      body =
+        message ||
+        `A leave request for ${leaveData?.userId?.name || "an employee"} has been escalated to the company.`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        message: body,
+        notificationType: NotificationType.LEAVE_ESCALATED,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        leaveId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
+      });
+      break;
+    }
+
     case NotificationType.SCHEDULING_CREATED: {
       const schedulingData: any = await Scheduling.findOne({ _id: schedulingId }).populate(
         "assigneeId",

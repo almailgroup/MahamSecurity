@@ -1151,7 +1151,9 @@
     "Leave_approved": "رخصت کامیابی سے منظور ہو گئی۔",
     "Leave_rejected": "رخصت کامیابی سے مسترد کر دی گئی۔",
     "Leave_site_approved": "سائٹ سطح پر چھٹی منظور ہو گئی۔ کمپنی کی منظوری زیر التواء ہے۔",
-    "Leave_site_rejected": "سائٹ سطح پر چھٹی مسترد ہو گئی۔ کمپنی حتمی فیصلہ کر سکتی ہے۔",
+    "Leave_site_rejected": "سائٹ سطح پر چھٹی مسترد ہو گئی۔",
+    "Leave_escalated_to_company": "اس چھٹی کی درخواست کمپنی کو ایسکلیٹ کر دی گئی ہے۔",
+    "Site_approval_required": "کمپنی کے اقدام سے پہلے سائٹ سپروائزر کی منظوری ضروری ہے۔",
     "Site_approval_already_acted": "سائٹ اس چھٹی کی درخواست پر پہلے ہی کارروائی کر چکی ہے۔",
     "Site_approval_not_required": "سائٹ سپروائزر رخصت کے لیے سائٹ سپروائزر کی منظوری درکار نہیں۔",
     "Leave_already_processed": "چھٹی کی درخواست پہلے ہی پروسیس ہو چکی ہے۔",
@@ -2077,7 +2079,9 @@
     "chatMessageEditWindowMinutes_min": "چیٹ پیغام میں ترمیم کی مدت کم از کم 1 منٹ ہونی چاہیے۔",
     "chatMessageEditWindowMinutes_max": "چیٹ پیغام میں ترمیم کی مدت 10080 منٹ (7 دن) سے زیادہ نہیں ہو سکتی۔",
     "accountDeleteThreshold_min": "اکاؤنٹ حذف کی حد کم از کم 30 منٹ ہونی چاہیے۔",
-    "accountDeleteThreshold_max": "اکاؤنٹ حذف کی حد 10080 منٹ (7 دن) سے زیادہ نہیں ہونی چاہیے۔"
+    "accountDeleteThreshold_max": "اکاؤنٹ حذف کی حد 10080 منٹ (7 دن) سے زیادہ نہیں ہونی چاہیے۔",
+    "leaveEscalationThreshold_min": "چھٹی ایسکلیشن کی حد کم از کم 30 منٹ ہونی چاہیے۔",
+    "leaveEscalationThreshold_max": "چھٹی ایسکلیشن کی حد 10080 منٹ (7 دن) سے زیادہ نہیں ہونی چاہیے۔"
   },
   "guard_group": {
     "created": "گارڈ گروپ کامیابی سے بن گیا۔",
