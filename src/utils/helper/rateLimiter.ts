@@ -1,6 +1,5 @@
 import rateLimit from "express-rate-limit";
 import RedisStore from "rate-limit-redis";
-import Redis from "ioredis";
 import requestIp from "request-ip";
 import { Request } from "express";
 import { StatusCodes } from "http-status-codes";
@@ -10,8 +9,6 @@ import { throwError } from "../handler/errorHandler";
 import rateLimitConfig from "../rateLimitConfig";
 import { tokenVerificationType } from "../enum";
 import { User } from "../../models/userModel";
-
-const client: any = new Redis();
 
 const getTypeSuffix = (type: number): string => {
   return type === 1 ? "Mobile" : type === 2 ? "Email" : "";
@@ -89,7 +86,8 @@ export const createRateLimiter = (baseKey: string) => {
 
     store: new RedisStore({
       prefix: "",
-      sendCommand: (command: string, ...args: string[]) => client.send_command(command, ...args),
+      sendCommand: (command: string, ...args: string[]) =>
+        (redisClient as any).send_command(command, ...args),
     }),
   });
 };

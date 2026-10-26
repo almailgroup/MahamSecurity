@@ -1,10 +1,7 @@
-import Redis from "ioredis";
-import { ENV } from "../utils/config/envConfig";
 import { verifyJwtToken } from "../middlewares/jwtAuth";
 import { deleteAndUnsubscribeNotifcation } from "../utils/helper/notificationHelper";
+import redisClient from "../utils/helper/redisHelper";
 import cron from "node-cron";
-
-const redisClient = new Redis(Number(ENV.REDIS_PORT), ENV.REDIS_HOST);
 
 const unsubscribeExpiredTokens = async () => {
   try {
