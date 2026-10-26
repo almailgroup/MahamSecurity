@@ -108,7 +108,7 @@ export async function getSiteSupervisorAssignedSiteIds(
     return (profile?.siteManagementIds ?? []).map((id) => new Types.ObjectId(String(id)));
 }
 
-/** User ids of site supervisors assigned to this site (Site Management user id). */
+/** User ids of active site supervisors assigned to this site (Site Management user id). */
 export async function getSiteSupervisorUserIdsForSite(
     siteId: string | Types.ObjectId | { toString(): string },
     companyId?: string | Types.ObjectId | { toString(): string } | null
@@ -119,8 +119,25 @@ export async function getSiteSupervisorUserIdsForSite(
     }
 
     const profiles = await SiteSupervisor.find(query).select("user").lean();
-    return profiles
+    const userIds = profiles
         .map((profile) => profile.user)
         .filter(Boolean)
         .map((id) => new Types.ObjectId(String(id)));
+
+    if (!userIds.length) return [];
+
+    // Only count active, non-deleted site supervisors (orphaned profile rows must not block escalation)
+    const activeUsers = await User.find({
+        _id: { $in: userIds },
+        userType: UserType.SITE_SUPERVISOR,
+        isActive: 1,
+        isDeleted: 0,
+        ...(companyId != null && String(companyId) !== ""
+            ? { companyId: toObjectId(companyId) }
+            : {}),
+    })
+        .select("_id")
+        .lean();
+
+    return activeUsers.map((user) => user._id as Types.ObjectId);
 }

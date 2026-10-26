@@ -79,7 +79,9 @@
     "account_deleted_request": "آپ کی اکاؤنٹ حذف کرنے کی درخواست کامیابی کے ساتھ جمع کر دی گئی ہے۔",
     "account_delete_request_updated_successfully": "اکاؤنٹ حذف کرنے کی درخواست کو کامیابی کے ساتھ اپ ڈیٹ کر دیا گیا۔",
     "account_delete_request_deleted": "اکاؤنٹ حذف کرنے کی درخواست کامیابی کے ساتھ مٹا دی گئی ہے۔",
-    "account_delete_request_already_pending": "اکاؤنٹ حذف کرنے کی درخواست پہلے ہی لغو شدہ ہے۔"
+    "account_delete_request_already_pending": "اکاؤنٹ حذف کرنے کی درخواست پہلے ہی لغو شدہ ہے۔",
+    "account_delete_request_escalated": "یہ درخواست کمپنی کو ایسکلیٹ کر دی گئی ہے اور سائٹ اس پر کارروائی نہیں کر سکتی۔",
+    "account_delete_request_pending_site_approval": "یہ درخواست سائٹ سپروائزر کی منظوری کے لیے زیر التواء ہے۔"
   },
   "common": {
     "mobile": "موبائل",
@@ -2073,7 +2075,9 @@
     "grace_source_company": "کمپنی ڈیفالٹ",
     "grace_source_default": "سسٹم ڈیفالٹ",
     "chatMessageEditWindowMinutes_min": "چیٹ پیغام میں ترمیم کی مدت کم از کم 1 منٹ ہونی چاہیے۔",
-    "chatMessageEditWindowMinutes_max": "چیٹ پیغام میں ترمیم کی مدت 10080 منٹ (7 دن) سے زیادہ نہیں ہو سکتی۔"
+    "chatMessageEditWindowMinutes_max": "چیٹ پیغام میں ترمیم کی مدت 10080 منٹ (7 دن) سے زیادہ نہیں ہو سکتی۔",
+    "accountDeleteThreshold_min": "اکاؤنٹ حذف کی حد کم از کم 30 منٹ ہونی چاہیے۔",
+    "accountDeleteThreshold_max": "اکاؤنٹ حذف کی حد 10080 منٹ (7 دن) سے زیادہ نہیں ہونی چاہیے۔"
   },
   "guard_group": {
     "created": "گارڈ گروپ کامیابی سے بن گیا۔",

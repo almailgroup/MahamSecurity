@@ -79,7 +79,9 @@
     "account_deleted_request": "تم تقديم طلب حذف حسابك بنجاح.",
     "account_delete_request_updated_successfully": "تم تحديث طلب حذف الحساب بنجاح.",
     "account_delete_request_deleted": "تم حذف طلب حذف الحساب بنجاح.",
-    "account_delete_request_already_pending": "طلب حذف الحساب قيد الانتظار بالفعل."
+    "account_delete_request_already_pending": "طلب حذف الحساب قيد الانتظار بالفعل.",
+    "account_delete_request_escalated": "تم تصعيد هذا الطلب إلى الشركة ولا يمكن معالجته بواسطة الموقع.",
+    "account_delete_request_pending_site_approval": "هذا الطلب في انتظار موافقة مشرف الموقع."
   },
   "common": {
     "mobile": "هاتف",
@@ -2073,7 +2075,9 @@
     "grace_source_company": "الافتراضي للشركة",
     "grace_source_default": "الافتراضي للنظام",
     "chatMessageEditWindowMinutes_min": "يجب أن تكون نافذة تعديل رسالة الدردشة دقيقة واحدة على الأقل.",
-    "chatMessageEditWindowMinutes_max": "لا يمكن أن تتجاوز نافذة تعديل رسالة الدردشة 10080 دقيقة (7 أيام)."
+    "chatMessageEditWindowMinutes_max": "لا يمكن أن تتجاوز نافذة تعديل رسالة الدردشة 10080 دقيقة (7 أيام).",
+    "accountDeleteThreshold_min": "يجب أن يكون حد حذف الحساب 30 دقيقة على الأقل.",
+    "accountDeleteThreshold_max": "يجب ألا يتجاوز حد حذف الحساب 10080 دقيقة (7 أيام)."
   },
   "guard_group": {
     "created": "تم إنشاء مجموعة الحراس بنجاح.",

@@ -79,7 +79,9 @@
     "account_deleted_request": "Your account deletion request has been submitted successfully.",
     "account_delete_request_updated_successfully": "Account delete request updated successfully.",
     "account_delete_request_deleted": "Account delete request deleted successfully.",
-    "account_delete_request_already_pending": "Account delete request is already pending."
+    "account_delete_request_already_pending": "Account delete request is already pending.",
+    "account_delete_request_escalated": "This request has been escalated to the company and cannot be processed by the site.",
+    "account_delete_request_pending_site_approval": "This request is pending Site Supervisor approval."
   },
   "common": {
     "mobile": "mobile",
@@ -1993,6 +1995,8 @@
     "time_max": "Time must not exceed 120 minutes.",
     "profileUpdateThreshold_min": "Profile update threshold must be at least 30 minutes.",
     "profileUpdateThreshold_max": "Profile update threshold must not exceed 10080 minutes(7 Days).",
+    "accountDeleteThreshold_min": "Account delete threshold must be at least 30 minutes.",
+    "accountDeleteThreshold_max": "Account delete threshold must not exceed 10080 minutes(7 Days).",
     "supportTicketReminderInterval_required": "Support ticket reminder interval is required.",
     "supportTicketReminderInterval_min": "Support ticket reminder interval must be at least 5 minutes.",
     "supportTicketReminderInterval_max": "Support ticket reminder interval must not exceed 10080 minutes(7 Days).",

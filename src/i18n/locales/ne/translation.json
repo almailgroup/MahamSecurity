@@ -79,7 +79,9 @@
     "account_deleted_request": "तपाईंको खाता हटाउने अनुरोध सफलतापूर्वक पेश गरिएको छ।",
     "account_delete_request_updated_successfully": "खाता हटाउने अनुरोध सफलतापूर्वक अद्यावधिक गरियो।",
     "account_delete_request_deleted": "खाता हटाउने अनुरोध सफलतापूर्वक हटाइयो।",
-    "account_delete_request_already_pending": "खाता हटाउने अनुरोध पहिले नै विचाराधीन छ।"
+    "account_delete_request_already_pending": "खाता हटाउने अनुरोध पहिले नै विचाराधीन छ।",
+    "account_delete_request_escalated": "यो अनुरोध कम्पनीमा पठाइएको छ र साइटद्वारा प्रक्रिया गर्न सकिँदैन।",
+    "account_delete_request_pending_site_approval": "यो अनुरोध साइट सुपरभाइजरको स्वीकृतिको पर्खाइमा छ।"
   },
   "common": {
     "mobile": "मोबाइल",
@@ -2068,7 +2070,9 @@
     "grace_source_company": "कम्पनी पूर्वनिर्धारित",
     "grace_source_default": "प्रणाली पूर्वनिर्धारित",
     "chatMessageEditWindowMinutes_min": "च्याट सन्देश सम्पादन अवधि कम्तीमा १ मिनेट हुनुपर्छ।",
-    "chatMessageEditWindowMinutes_max": "च्याट सन्देश सम्पादन अवधि १००८० मिनेट (७ दिन) भन्दा बढी हुन सक्दैन।"
+    "chatMessageEditWindowMinutes_max": "च्याट सन्देश सम्पादन अवधि १००८० मिनेट (७ दिन) भन्दा बढी हुन सक्दैन।",
+    "accountDeleteThreshold_min": "खाता मेटाउने सीमा कम्तिमा ३० मिनेट हुनुपर्छ।",
+    "accountDeleteThreshold_max": "खाता मेटाउने सीमा १००८० मिनेट (७ दिन) भन्दा बढी हुनु हुँदैन।"
   },
   "guard_group": {
     "created": "गार्ड समूह सफलतापूर्वक सिर्जना भयो।",

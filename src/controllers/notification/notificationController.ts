@@ -966,6 +966,25 @@ export const sendNotification = async (data: any) => {
       break;
     }
 
+    case NotificationType.ACCOUNT_DELETE_ESCALATED: {
+      title = "Account Deletion Request Escalated";
+      body =
+        message ||
+        "An account deletion request has been escalated to the company.";
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.ACCOUNT_DELETE_ESCALATED,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
+      });
+      break;
+    }
+
     case NotificationType.ACCOUNT_DELETE_REJECTED: {
       title = "Account Deletion Rejected";
       body = message || `Your account deletion request has been rejected.`;

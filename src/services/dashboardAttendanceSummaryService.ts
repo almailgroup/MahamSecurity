@@ -271,6 +271,12 @@ const countPendingAccountDeleteRequests = async (
       ...baseMatch,
       companyId: new mongoose.Types.ObjectId(String(companyId)),
       companyStatus: AccountDeleteRequestStatus.PENDING,
+      siteStatus: {
+        $in: [
+          AccountDeleteRequestStatus.APPROVED,
+          AccountDeleteRequestStatus.ESCALATED,
+        ],
+      },
     });
   }
 

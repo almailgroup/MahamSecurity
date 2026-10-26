@@ -79,7 +79,9 @@
     "account_deleted_request": "आपका खाता हटाने का अनुरोध सफलतापूर्वक सबमिट कर दिया गया है।",
     "account_delete_request_updated_successfully": "अकाउंट हटाने का अनुरोध सफलतापूर्वक अपडेट कर दिया गया है।",
     "account_delete_request_deleted": "अकाउंट हटाने का अनुरोध सफलतापूर्वक हटा दिया गया है।",
-    "account_delete_request_already_pending": "अकाउंट हटाने का अनुरोध पहले ही लंबित है।"
+    "account_delete_request_already_pending": "अकाउंट हटाने का अनुरोध पहले ही लंबित है।",
+    "account_delete_request_escalated": "यह अनुरोध कंपनी को एस्केलेट किया गया है और साइट द्वारा इस पर कार्रवाई नहीं की जा सकती है।",
+    "account_delete_request_pending_site_approval": "यह अनुरोध साइट पर्यवेक्षक के अनुमोदन के लिए लंबित है।"
   },
   "common": {
     "mobile": "गतिमान",
@@ -2073,7 +2075,9 @@
     "grace_source_company": "कंपनी डिफ़ॉल्ट",
     "grace_source_default": "सिस्टम डिफ़ॉल्ट",
     "chatMessageEditWindowMinutes_min": "चैट संदेश संपादन विंडो कम से कम 1 मिनट की होनी चाहिए।",
-    "chatMessageEditWindowMinutes_max": "चैट संदेश संपादन विंडो 10080 मिनट (7 दिन) से अधिक नहीं हो सकती।"
+    "chatMessageEditWindowMinutes_max": "चैट संदेश संपादन विंडो 10080 मिनट (7 दिन) से अधिक नहीं हो सकती।",
+    "accountDeleteThreshold_min": "खाता हटाने की सीमा कम से कम 30 मिनट होनी चाहिए।",
+    "accountDeleteThreshold_max": "खाता हटाने की सीमा 10080 मिनट (7 दिन) से अधिक नहीं होनी चाहिए।"
   },
   "guard_group": {
     "created": "गार्ड समूह सफलतापूर्वक बनाया गया।",

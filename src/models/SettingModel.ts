@@ -8,6 +8,7 @@ export interface Setting extends Document {
     earlyCheckInTime: number;
     autoCheckoutAfterShiftMinutes: number;
     profileUpdateThreshold: number;
+    accountDeleteThreshold: number;
     supportTicketReminderInterval: number;
     supportTicketEscalationInterval: number;
     complaintReminderMinutes: number;
@@ -66,6 +67,10 @@ const SettingSchema: Schema = new Schema(
             default: 120,
         },
         profileUpdateThreshold: {
+            type: Number,
+            default: 2880,
+        },
+        accountDeleteThreshold: {
             type: Number,
             default: 2880,
         },
