@@ -53,5 +53,6 @@ app.use((error: any, req: Request, res: Response, next: NextFunction) => {
 
 app.listen(() => {
   const msg = t("app.connection_established", { port: ENV.PORT });
+  console.log("redis connection test...........");
   console.log(msg);
 });
