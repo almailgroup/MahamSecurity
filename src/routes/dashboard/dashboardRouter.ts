@@ -47,6 +47,12 @@ const dashboardRoutesArray: RouteProps[] = [
       ]),
     ],
   },
+  {
+    method: "get",
+    path: "/unassigned-site-managements",
+    handler: dashboardController.getUnassignedSiteManagements,
+    middleware: [JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE])],
+  },
 ];
 
 const router = Router();

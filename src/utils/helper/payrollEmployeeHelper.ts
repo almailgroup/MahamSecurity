@@ -10,6 +10,14 @@ export const PAYROLL_SUBJECT_USER_TYPES: UserType[] = [
   UserType.SITE_SUPERVISOR,
 ];
 
+/** Employee payroll when the caller does not choose a workforce. */
+export function resolvePayrollSubjectUserTypes(value: unknown): UserType[] {
+  const parsed = parseInt(String(value ?? ""), 10);
+  if (parsed === UserType.SITE_SUPERVISOR) return [UserType.SITE_SUPERVISOR];
+  if (parsed === UserType.GUARD) return [UserType.GUARD];
+  return [UserType.GUARD];
+}
+
 export type PayrollSubjectProfile = {
   _id: Types.ObjectId;
   userType: UserType;
@@ -258,3 +266,64 @@ export function payrollProfileCoalesceStages(opts?: {
     },
   ];
 }
+
+// Backfill for people created before payroll settings were saved on create.
+// Employee and supervisor create already store this row, so this scan is unused.
+// const emptyPayrollBankDetails = {
+//   accountNumber: "",
+//   accountHolderName: "",
+//   bankName: "",
+//   swiftCode: "",
+// };
+//
+// export async function ensureDefaultPayrollSettings(
+//   companyId: string | { toString(): string },
+//   userTypes: UserType[]
+// ) {
+//   if (!userTypes.length) return;
+//
+//   const companyObjectId = toObjectId(String(companyId));
+//   const people = await User.find({
+//     companyId: companyObjectId,
+//     userType: { $in: userTypes },
+//     isDeleted: 0,
+//   })
+//     .select("_id")
+//     .lean();
+//
+//   if (people.length === 0) return;
+//
+//   const personIds = people.map((person) => person._id);
+//   const existing = await PayrollSetting.find({
+//     company: companyObjectId,
+//     assigneeId: { $in: personIds },
+//   })
+//     .select("assigneeId")
+//     .lean();
+//
+//   const coveredIds = new Set(existing.map((row) => String(row.assigneeId)));
+//   const missing = people.filter((person) => !coveredIds.has(person._id.toString()));
+//   if (missing.length === 0) return;
+//
+//   try {
+//     await PayrollSetting.insertMany(
+//       missing.map((person) => ({
+//         assigneeId: person._id,
+//         company: companyObjectId,
+//         basicWage: 0,
+//         grossWage: 0,
+//         netWage: 0,
+//         pfContribution: 0,
+//         pfContributionType: 2,
+//         bankDetails: emptyPayrollBankDetails,
+//       })),
+//       { ordered: false }
+//     );
+//   } catch (error: any) {
+//     const writeErrors = Array.isArray(error?.writeErrors) ? error.writeErrors : [];
+//     const onlyDuplicates =
+//       error?.code === 11000 ||
+//       (writeErrors.length > 0 && writeErrors.every((item: { code?: number }) => item.code === 11000));
+//     if (!onlyDuplicates) throw error;
+//   }
+// }

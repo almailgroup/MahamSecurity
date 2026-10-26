@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import { User } from "../../models/userModel";
 import { UserType, DailyAttendanceStatus, LeaveStatus, SupportTicketStatus } from "../../utils/enum";
@@ -11,6 +11,7 @@ import { Attendance } from "../../models/attendanceModel";
 import { DailyAttendance } from "../../models/dailyAttendanceModel";
 import { Leave } from "../../models/leaveModel";
 import { Guard } from "../../models/guardModel";
+import { SiteSupervisor } from "../../models/siteSupervisorModel";
 import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
 import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
@@ -516,8 +517,79 @@ export const getTodayAttendanceSummary = async (req: Request, res: Response) => 
   }
 };
 
+export const getUnassignedSiteManagements = async (req: Request, res: Response) => {
+  try {
+    const companyId = await getCompanyId(req);
+
+    const [sites, supervisorProfiles] = await Promise.all([
+      User.find({
+        companyId,
+        userType: UserType.SITE_MANAGEMENT,
+        isActive: 1,
+        isDeleted: 0,
+      })
+        .select("_id name email")
+        .sort({ name: 1 })
+        .lean(),
+      SiteSupervisor.find({ companyId }).select("user siteManagementIds").lean(),
+    ]);
+
+    const supervisorUserIds = supervisorProfiles
+      .map((profile) => profile.user)
+      .filter(Boolean);
+
+    const activeSupervisors =
+      supervisorUserIds.length > 0
+        ? await User.find({
+            _id: { $in: supervisorUserIds },
+            companyId,
+            userType: UserType.SITE_SUPERVISOR,
+            isActive: 1,
+            isDeleted: 0,
+          })
+            .select("_id")
+            .lean()
+        : [];
+
+    const activeSupervisorIds = new Set(activeSupervisors.map((user) => user._id.toString()));
+    const activeSiteIds = new Set(sites.map((site) => site._id.toString()));
+    const assignedSiteIds = new Set<string>();
+
+    for (const profile of supervisorProfiles) {
+      if (!profile.user || !activeSupervisorIds.has(profile.user.toString())) continue;
+      for (const siteId of profile.siteManagementIds ?? []) {
+        const siteKey = siteId?.toString();
+        if (siteKey && activeSiteIds.has(siteKey)) assignedSiteIds.add(siteKey);
+      }
+    }
+
+    const data = sites
+      .filter((site) => !assignedSiteIds.has(site._id.toString()))
+      .map((site) => ({
+        siteManagementId: site._id,
+        siteName: site.name,
+        email: site.email ?? "",
+        status: "no_supervisor",
+      }));
+
+    return await preparePaginationResponse(StatusCodes.OK, req, res, data, {
+      total: data.length,
+      page: 1,
+      limit: data.length || 10,
+    });
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 export default {
   getDashboard,
   getAttendanceCounts,
   getTodayAttendanceSummary,
+  getUnassignedSiteManagements,
 };

@@ -40,6 +40,7 @@ import {
   buildEmployeeAvailabilityRows,
   filterEmployeeAvailabilityRows,
   sortEmployeeAvailabilityRowsByDaysLeft,
+  type EmployeeAvailabilityRow,
 } from "../../utils/helper/employeeAvailabilityHelper";
 import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 import {
@@ -1580,6 +1581,72 @@ async function getRunningScheduleDetails(req: Request, res: Response) {
   }
 }
 
+type AvailabilityAssignmentProfile = {
+  user?: { toString(): string } | null;
+  siteManagementId?: { toString(): string } | null;
+  siteManagementIds?: Array<{ toString(): string } | null> | null;
+};
+
+/** Free means no schedule. Keep the assigned site name so the row is not read as an unassigned site. */
+async function attachAssignedSitesToFreeRows(
+  rows: EmployeeAvailabilityRow[],
+  profiles: AvailabilityAssignmentProfile[],
+  siteMap: Map<string, string>,
+  companyId: unknown
+): Promise<EmployeeAvailabilityRow[]> {
+  const assignedSiteIdsByPerson = new Map<string, string[]>();
+
+  for (const profile of profiles) {
+    if (!profile.user) continue;
+    const rawIds =
+      profile.siteManagementIds && profile.siteManagementIds.length > 0
+        ? profile.siteManagementIds
+        : profile.siteManagementId
+          ? [profile.siteManagementId]
+          : [];
+    const siteIds = rawIds.filter((id): id is { toString(): string } => Boolean(id)).map((id) => id.toString());
+    if (siteIds.length > 0) {
+      assignedSiteIdsByPerson.set(profile.user.toString(), siteIds);
+    }
+  }
+
+  const missingIds = [
+    ...new Set(
+      [...assignedSiteIdsByPerson.values()]
+        .flat()
+        .filter((id) => Types.ObjectId.isValid(id) && !siteMap.has(id))
+    ),
+  ];
+
+  if (missingIds.length > 0) {
+    const extraSites = await User.find({
+      _id: { $in: missingIds.map((id) => new Types.ObjectId(id)) },
+      companyId,
+      userType: UserType.SITE_MANAGEMENT,
+      isActive: 1,
+      isDeleted: 0,
+    })
+      .select("_id name")
+      .lean();
+
+    for (const site of extraSites) {
+      siteMap.set(site._id.toString(), site.name);
+    }
+  }
+
+  return rows.map((row) => {
+    if (row.status !== "free" || row.siteId) return row;
+    const siteIds = (assignedSiteIdsByPerson.get(row.guardId) ?? []).filter((id) => siteMap.has(id));
+    if (siteIds.length === 0) return row;
+
+    return {
+      ...row,
+      siteId: siteIds.length === 1 ? siteIds[0] : "",
+      siteName: siteIds.map((id) => siteMap.get(id)).filter(Boolean).join(", "),
+    };
+  });
+}
+
 // Get Employee Availability
 async function getEmployeeAvailability(req: Request, res: Response) {
   try {
@@ -1611,10 +1678,15 @@ async function getEmployeeAvailability(req: Request, res: Response) {
     const exactMatchParam = (req.query.exactMatch as string)?.trim();
     const effectiveDaysLeftFilter = daysLeftParam || undefined;
     const useExactDaysMatch = exactMatchParam === "true";
+    const assigneeUserTypeRaw = parseInt(String(req.query.assigneeUserType ?? ""), 10);
+    const subjectUserType =
+      assigneeUserTypeRaw === UserType.SITE_SUPERVISOR
+        ? UserType.SITE_SUPERVISOR
+        : UserType.GUARD;
 
     const guards = await User.find({
       companyId,
-      userType: UserType.GUARD,
+      userType: subjectUserType,
       isActive: 1,
       isDeleted: 0,
     })
@@ -1623,6 +1695,11 @@ async function getEmployeeAvailability(req: Request, res: Response) {
 
     const guardUserIds = guards.map((guard) => guard._id);
     const todayStart = moment.tz(companyTimezone).startOf("day").toDate();
+    const profileSelect = "user weekOffDays siteManagementId siteManagementIds";
+    const profileQuery =
+      subjectUserType === UserType.SITE_SUPERVISOR
+        ? SiteSupervisor.find({ user: { $in: guardUserIds } }).select(profileSelect).lean()
+        : Guard.find({ user: { $in: guardUserIds } }).select(profileSelect).lean();
 
     const [schedules, guardProfiles, approvedLeaves] = await Promise.all([
       Scheduling.find({
@@ -1634,11 +1711,7 @@ async function getEmployeeAvailability(req: Request, res: Response) {
       })
         .select("assigneeId siteManagementId fromDate toDate")
         .lean(),
-      Guard.find({
-        user: { $in: guardUserIds },
-      })
-        .select("user weekOffDays")
-        .lean(),
+      profileQuery,
       Leave.find({
         userId: { $in: guardUserIds },
         status: LeaveStatus.APPROVED,
@@ -1666,14 +1739,18 @@ async function getEmployeeAvailability(req: Request, res: Response) {
         continue;
       }
 
+      if (!leave.userId) continue;
       const guardId = leave.userId.toString();
       const existing = leavesByGuard.get(guardId) ?? [];
       existing.push(leave);
       leavesByGuard.set(guardId, existing);
     }
 
+    const usableSchedules = schedules.filter(
+      (schedule) => schedule.assigneeId && schedule.siteManagementId
+    );
     const siteIds = [
-      ...new Set(schedules.map((schedule) => schedule.siteManagementId.toString())),
+      ...new Set(usableSchedules.map((schedule) => schedule.siteManagementId.toString())),
     ].map((id) => new Types.ObjectId(id));
 
     const sites =
@@ -1690,11 +1767,17 @@ async function getEmployeeAvailability(req: Request, res: Response) {
 
     let rows = buildEmployeeAvailabilityRows(
       guards,
-      schedules,
+      usableSchedules,
       siteMap,
       companyTimezone,
       leavesByGuard,
       weekOffDaysByGuard
+    );
+    rows = await attachAssignedSitesToFreeRows(
+      rows,
+      guardProfiles as AvailabilityAssignmentProfile[],
+      siteMap,
+      companyId
     );
     rows = filterEmployeeAvailabilityRows(
       rows,
@@ -1706,13 +1789,15 @@ async function getEmployeeAvailability(req: Request, res: Response) {
     if (effectiveDaysLeftFilter === "free") {
       rows = rows.filter((row) => row.status === "free");
     } else if (effectiveDaysLeftFilter) {
-      rows = rows.filter(
-        (row) =>
+      rows = rows.filter((row) => {
+        const windowDays = row.windowDaysLeft ?? row.daysLeft;
+        return (
           (row.status === "expiring" || row.status === "gap" || row.status === "upcoming") &&
-          row.daysLeft !== null &&
-          row.daysLeft >= 1 &&
-          row.daysLeft <= 7
-      );
+          windowDays !== null &&
+          windowDays >= 1 &&
+          windowDays <= 7
+        );
+      });
       rows = sortEmployeeAvailabilityRowsByDaysLeft(rows);
     } else {
       rows = rows.filter(
@@ -1720,6 +1805,7 @@ async function getEmployeeAvailability(req: Request, res: Response) {
           g.status === "free" ||
           g.status === "expiring" ||
           g.status === "gap" ||
+          g.status === "upcoming" ||
           (g.daysLeft !== null && g.daysLeft >= 1 && g.daysLeft <= 7)
       );
     }

@@ -1171,7 +1171,9 @@ export const buildDashboardAttendanceSummary = async (
 
   const dailyStatusMap: Record<string, number> = {};
   dailyRecords.forEach((d) => {
-    dailyStatusMap[d.assigneeId.toString()] = d.status;
+    const assigneeId = d.assigneeId?.toString();
+    if (!assigneeId) return;
+    dailyStatusMap[assigneeId] = d.status;
   });
 
   const dailyGuardIds = Object.keys(dailyStatusMap);
@@ -1219,7 +1221,8 @@ export const buildDashboardAttendanceSummary = async (
 
   const guardCheckInMap: Record<string, { checkIn: Date; graceMinutes: number }> = {};
   todayAttendances.forEach((a) => {
-    const gid = a.userId.toString();
+    const gid = a.userId?.toString();
+    if (!gid) return;
     const existing = guardCheckInMap[gid];
     if (!existing || a.checkIn < existing.checkIn) {
       guardCheckInMap[gid] = {
@@ -1238,7 +1241,9 @@ export const buildDashboardAttendanceSummary = async (
   })
     .select("userId checkIn")
     .lean();
-  const onDuty = new Set(openSessionRows.map((row) => row.userId.toString())).size;
+  const onDuty = new Set(
+    openSessionRows.map((row) => row.userId?.toString()).filter((id): id is string => Boolean(id))
+  ).size;
 
   const leaveRows = await Leave.aggregate([
     {
@@ -1256,7 +1261,9 @@ export const buildDashboardAttendanceSummary = async (
     },
     { $group: { _id: "$userId" } },
   ]);
-  const onLeaveGuardIdSet = new Set(leaveRows.map((row) => row._id.toString()));
+  const onLeaveGuardIdSet = new Set(
+    leaveRows.map((row) => row._id?.toString()).filter((id): id is string => Boolean(id))
+  );
 
   let onTime = 0;
   let late = 0;

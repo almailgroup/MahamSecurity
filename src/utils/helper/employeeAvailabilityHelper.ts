@@ -11,7 +11,10 @@ export interface EmployeeAvailabilityRow {
   siteId: string;
   scheduleFrom: Date | null;
   scheduleTo: Date | null;
+  /** Remaining working days through the schedule end. Week-offs and approved full-day leave are excluded. */
   daysLeft: number | null;
+  /** Calendar days used to keep the ending-soon window. The badge uses daysLeft. */
+  windowDaysLeft?: number | null;
   status: EmployeeAvailabilityStatus;
   /** True when the current/expiring schedule is followed by actual free days before the next schedule. */
   hasUpcomingScheduleGap?: boolean;
@@ -303,6 +306,39 @@ const countRemainingFreeDaysInGap = (
   return Math.floor(freeDays) || (freeDays > 0 ? 1 : 0);
 };
 
+/**
+ * Working days from today through scheduleEnd, inclusive.
+ * A week-off or an approved full-day leave does not count. A half-day leave counts as half.
+ */
+const countRemainingWorkingDays = (
+  today: Moment,
+  scheduleEnd: Moment,
+  leaves: LeaveRecord[],
+  weekOffDays: number[] | null | undefined,
+  timezone: string
+): number => {
+  if (scheduleEnd.isBefore(today, "day")) {
+    return 0;
+  }
+
+  const normalizedWeekOffDays = normalizeWeekOffDays(weekOffDays);
+  let workingDays = 0;
+  const cursor = today.clone();
+
+  while (cursor.isSameOrBefore(scheduleEnd, "day")) {
+    const leaveFraction = getLeaveFractionForDay(leaves, cursor, timezone);
+    const isWeekOff = normalizedWeekOffDays.includes(cursor.day());
+
+    if (!isWeekOff && leaveFraction < 1) {
+      workingDays += leaveFraction > 0 ? 1 - leaveFraction : 1;
+    }
+
+    cursor.add(1, "day");
+  }
+
+  return Math.floor(workingDays) || (workingDays > 0 ? 1 : 0);
+};
+
 const normalizeWeekOffDays = (weekOffDays: number[] | null | undefined): number[] => {
   if (!Array.isArray(weekOffDays)) {
     return [];
@@ -570,11 +606,18 @@ export const buildEmployeeAvailabilityRows = (
             ? chainEnd
             : lastAssignment;
         const siteId = displaySchedule.siteManagementId.toString();
-        const daysLeft = showBecauseUpcomingGap
+        const windowDaysLeft = showBecauseUpcomingGap
           ? Math.max(1, daysUntilBlockEnds)
           : showBecauseFullyFreeSoon
             ? daysUntilFullyFree
             : daysUntilBlockEnds;
+        const daysLeft = countRemainingWorkingDays(
+          today,
+          getScheduleTo(displaySchedule, timezone),
+          guardLeaves,
+          guardWeekOffDays,
+          timezone
+        );
 
         results.push({
           guardId,
@@ -584,6 +627,7 @@ export const buildEmployeeAvailabilityRows = (
           scheduleFrom: displaySchedule.fromDate,
           scheduleTo: displaySchedule.toDate,
           daysLeft,
+          windowDaysLeft,
           status: "expiring",
           hasUpcomingScheduleGap: showBecauseUpcomingGap,
           gapFreeDays: upcomingGap?.freeDays ?? null,
@@ -648,20 +692,6 @@ export const buildEmployeeAvailabilityRows = (
         getScheduleFrom(upcomingSchedule, timezone).diff(today, "days")
       );
 
-      if (daysUntilStart > 7) {
-        results.push({
-          guardId,
-          guardName: guard.name,
-          siteName: "",
-          siteId: "",
-          scheduleFrom: null,
-          scheduleTo: null,
-          daysLeft: 0,
-          status: "free",
-        });
-        continue;
-      }
-
       const siteId = upcomingSchedule.siteManagementId.toString();
 
       results.push({
@@ -691,20 +721,24 @@ export const buildEmployeeAvailabilityRows = (
 
   const sortedResults = sortEmployeeAvailabilityRows(results);
 
-  return sortedResults.filter(
-    (g) =>
-      g.status === "free" ||
-      g.status === "gap" ||
-      (g.daysLeft !== null && g.daysLeft >= 1 && g.daysLeft <= 7)
-  );
+  return sortedResults.filter((g) => {
+    if (g.status === "free" || g.status === "gap" || g.status === "upcoming") {
+      return true;
+    }
+
+    const windowDays = g.windowDaysLeft ?? g.daysLeft;
+    return windowDays !== null && windowDays >= 1 && windowDays <= 7;
+  });
 };
 
 export const excludeInvalidExpiringRows = (
   rows: EmployeeAvailabilityRow[]
 ): EmployeeAvailabilityRow[] =>
-  rows.filter(
-    (row) => !(row.status === "expiring" && row.daysLeft !== null && row.daysLeft > 7)
-  );
+  rows.filter((row) => {
+    if (row.status !== "expiring") return true;
+    const windowDays = row.windowDaysLeft ?? row.daysLeft;
+    return windowDays === null || windowDays <= 7;
+  });
 
 export const sortEmployeeAvailabilityRows = (
   rows: EmployeeAvailabilityRow[]
@@ -739,15 +773,16 @@ const matchesExpiringOrGapDaysLeft = (
   days: number,
   exactMatch: boolean
 ): boolean => {
-  if (row.daysLeft === null) {
-    return false;
-  }
-
   if (row.status !== "expiring" && row.status !== "gap"  && row.status !== "upcoming") {
     return false;
   }
 
-  return exactMatch ? row.daysLeft === days : row.daysLeft <= days;
+  const daysValue = exactMatch ? row.daysLeft : (row.windowDaysLeft ?? row.daysLeft);
+  if (daysValue === null || daysValue === undefined) {
+    return false;
+  }
+
+  return exactMatch ? daysValue === days : daysValue <= days;
 };
 
 export const filterEmployeeAvailabilityRows = (
