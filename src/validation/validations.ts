@@ -3017,6 +3017,12 @@ export const adminSettingValidationSchema = (t: any) =>
          })
          .min(30, { message: t("common_setting.accountDeleteThreshold_min") })
          .max(10080, { message: t("common_setting.accountDeleteThreshold_max") }),
+      leaveEscalationThreshold: z
+         .number({
+            invalid_type_error: t("common_setting.leaveEscalationThreshold_required"),
+         })
+         .min(30, { message: t("common_setting.leaveEscalationThreshold_min") })
+         .max(10080, { message: t("common_setting.leaveEscalationThreshold_max") }),
       supportTicketReminderInterval: z
          .number({
             invalid_type_error: t("common_setting.supportTicketReminderInterval_required"),

@@ -1198,6 +1198,8 @@
     "pending": "लंबित",
     "approved": "अनुमत",
     "rejected": "अस्वीकार कर दिया",
+    "escalated": "एस्केलेटेड",
+    "escalated_to_company": "कंपनी को एस्केलेट किया गया",
     "user_name": "उपयोगकर्ता नाम",
     "leave_details": "विवरण छोड़ें",
     "filter_site_supervisor_status": "साइट सुपरवाइज़र स्थिति",
@@ -2699,6 +2701,7 @@
     "leaveApproved": "{{guard}} की छुट्टी {{approver}} द्वारा स्वीकृत कर दी गई है।",
     "leaveRejected": "{{guard}} की छुट्टी {{approver}} द्वारा अस्वीकार कर दी गई है।",
     "leavePendingReminder": "{{guard}} की {{days}} दिन(दिनों) की लंबित अवकाश अनुरोध है। कृपया समीक्षा करें और कार्रवाई करें।",
+    "leaveEscalated": "{{guard}} का अवकाश अनुरोध कंपनी को एस्केलेट कर दिया गया है।",
     "leaveCancelledYou": "{{sender}} ने आपका अवकाश अनुरोध रद्द किया।",
     "leaveCancelledOther": "{{sender}} ने {{guard}} का अवकाश अनुरोध रद्द किया।",
     "leave_pending_reminder_details": "लंबित अवकाश अनुस्मारक विवरण",
@@ -3330,7 +3333,13 @@
     "account_delete_threshold_note": "कंपनी को खाता हटाने का अनुरोध स्वचालित रूप से एस्केलेट होने से पहले का समय (मिनटों में)।",
     "accountDeleteThreshold_required": "खाता हटाने की सीमा आवश्यक है",
     "accountDeleteThreshold_min": "सीमा कम से कम 30 मिनट होनी चाहिए",
-    "accountDeleteThreshold_max": "सीमा 10080 मिनट (7 दिन) से अधिक नहीं होनी चाहिए"
+    "accountDeleteThreshold_max": "सीमा 10080 मिनट (7 दिन) से अधिक नहीं होनी चाहिए",
+    "leave_escalation_threshold": "अवकाश एस्केलेशन सीमा (मिनट)",
+    "enter_leave_escalation_threshold": "अवकाश एस्केलेशन सीमा दर्ज करें",
+    "leave_escalation_threshold_note": "साइट पर लंबित अवकाश अनुरोध कंपनी को स्वचालित रूप से एस्केलेट होने से पहले का समय (मिनटों में)।",
+    "leaveEscalationThreshold_required": "अवकाश एस्केलेशन सीमा आवश्यक है",
+    "leaveEscalationThreshold_min": "सीमा कम से कम 30 मिनट होनी चाहिए",
+    "leaveEscalationThreshold_max": "सीमा 10080 मिनट (7 दिन) से अधिक नहीं होनी चाहिए"
   },
   "error": {
     "select_only_svg_file": "कृपया केवल svg फ़ाइल चुनें",

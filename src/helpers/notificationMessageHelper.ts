@@ -38,6 +38,9 @@ function inferNotificationTypeFromMessage(message: string): number | null {
     if (text.includes("leave has been approved")) return NotificationType.APPROVE_LEAVE;
     if (text.includes("leave has been rejected")) return NotificationType.REJECT_LEAVE;
     if (text.includes("pending leave request")) return NotificationType.LEAVE_PENDING_REMINDER;
+    if (text.includes("leave request") && text.includes("escalated")) {
+        return NotificationType.LEAVE_ESCALATED;
+    }
     if (text.includes("requested account deletion")) return NotificationType.ACCOUNT_DELETE_REQUEST;
     if (text.includes("account deletion request has been approved")) return NotificationType.ACCOUNT_DELETE_APPROVED;
     if (text.includes("account deletion request was rejected")) return NotificationType.ACCOUNT_DELETE_REJECTED;
@@ -621,6 +624,18 @@ export function resolveNotificationDescription(
             return translateNotification(
                 "notification.leavePendingReminder",
                 { guard: leaveGuardName, days: resolveLeaveTotalDays(notification) },
+                lng
+            );
+        }
+
+        case NotificationType.LEAVE_ESCALATED: {
+            const escalatedLeaveGuard =
+                resolveLeaveGuardName(notification) ||
+                (notification?.guardDetails as { name?: string } | undefined)?.name ||
+                senderName;
+            return translateNotification(
+                "notification.leaveEscalated",
+                { guard: escalatedLeaveGuard },
                 lng
             );
         }

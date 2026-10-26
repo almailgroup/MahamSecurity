@@ -1127,6 +1127,8 @@
     "pending": "زیر التواء",
     "approved": "منظور شدہ",
     "rejected": "مسترد",
+    "escalated": "ایسکلیٹڈ",
+    "escalated_to_company": "کمپنی کو ایسکلیٹ کیا گیا",
     "user_name": "صارف کا نام",
     "leave_details": "تفصیلات چھوڑیں۔",
     "filter_site_supervisor_status": "سائٹ سپروائزر کی حیثیت",
@@ -2628,6 +2630,7 @@
     "leaveApproved": "{{guard}} کی چھٹی {{approver}} نے منظور کر لی ہے۔",
     "leaveRejected": "{{guard}} کی چھٹی {{approver}} نے مسترد کر دی ہے۔",
     "leavePendingReminder": "{{guard}} کی {{days}} دن(دنوں) کی زیر التواء چھٹی درخواست ہے۔ براہ کرم جائزہ لیں اور کارروائی کریں۔",
+    "leaveEscalated": "{{guard}} کی چھٹی درخواست کمپنی کو ایسکلیٹ کر دی گئی ہے۔",
     "penaltyIssued": "{{sender}} نے {{guard}} پر {{amount}} کا جرمانہ عائد کیا ہے۔",
     "penaltyApproved": "{{guard}} کے جرمانے کو {{sender}} نے {{amount}} کی رقم کے ساتھ منظور کر لیا ہے۔",
     "penaltyRejected": "{{sender}} نے {{guard}} کا جرمانہ رد کر دیا ہے{{reasonSuffix}}۔",
@@ -3259,7 +3262,13 @@
     "account_delete_threshold_note": "کمپنی کو اکاؤنٹ حذف کی درخواست خود کار طور پر ایسکلیٹ ہونے سے پہلے کا وقت (منٹوں میں)۔",
     "accountDeleteThreshold_required": "اکاؤنٹ حذف کی حد درکار ہے",
     "accountDeleteThreshold_min": "حد کم از کم 30 منٹ ہونی چاہیے",
-    "accountDeleteThreshold_max": "حد 10080 منٹ (7 دن) سے زیادہ نہیں ہونی چاہیے"
+    "accountDeleteThreshold_max": "حد 10080 منٹ (7 دن) سے زیادہ نہیں ہونی چاہیے",
+    "leave_escalation_threshold": "چھٹی ایسکلیشن کی حد (منٹ)",
+    "enter_leave_escalation_threshold": "چھٹی ایسکلیشن کی حد درج کریں",
+    "leave_escalation_threshold_note": "سائٹ پر زیر التواء چھٹی درخواست کمپنی کو خود کار طور پر ایسکلیٹ ہونے سے پہلے کا وقت (منٹوں میں)۔",
+    "leaveEscalationThreshold_required": "چھٹی ایسکلیشن کی حد درکار ہے",
+    "leaveEscalationThreshold_min": "حد کم از کم 30 منٹ ہونی چاہیے",
+    "leaveEscalationThreshold_max": "حد 10080 منٹ (7 دن) سے زیادہ نہیں ہونی چاہیے"
   },
   "error": {
     "select_only_svg_file": "براہ کرم صرف svg فائل منتخب کریں۔",

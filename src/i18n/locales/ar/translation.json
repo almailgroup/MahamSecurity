@@ -1127,6 +1127,8 @@
     "pending": "قيد الانتظار",
     "approved": "موافق عليها",
     "rejected": "مرفوضة",
+    "escalated": "مُصعَّد",
+    "escalated_to_company": "تم التصعيد إلى الشركة",
     "user_name": "اسم المستخدم",
     "leave_details": "تفاصيل الإجازة",
     "filter_site_supervisor_status": "حالة مشرف الموقع",
@@ -2628,6 +2630,7 @@
     "leaveApproved": "تمت الموافقة على إجازة {{guard}} بواسطة {{approver}}",
     "leaveRejected": "تم رفض إجازة {{guard}} بواسطة {{approver}}",
     "leavePendingReminder": "لدى {{guard}} طلب إجازة معلق لمدة {{days}} يوم/أيام. يرجى المراجعة واتخاذ الإجراء.",
+    "leaveEscalated": "تم تصعيد طلب إجازة {{guard}} إلى الشركة.",
     "leaveCancelledYou": "ألغى {{sender}} طلب إجازتك.",
     "leaveCancelledOther": "ألغى {{sender}} طلب إجازة {{guard}}.",
     "leave_pending_reminder_details": "تفاصيل تذكير الإجازة المعلقة",
@@ -3259,7 +3262,13 @@
     "account_delete_threshold_note": "الوقت بالدقائق قبل تصعيد طلب حذف الحساب تلقائيًا إلى الشركة.",
     "accountDeleteThreshold_required": "حد حذف الحساب مطلوب",
     "accountDeleteThreshold_min": "يجب أن يكون الحد 30 دقيقة على الأقل",
-    "accountDeleteThreshold_max": "يجب ألا يتجاوز الحد 10080 دقيقة (7 أيام)"
+    "accountDeleteThreshold_max": "يجب ألا يتجاوز الحد 10080 دقيقة (7 أيام)",
+    "leave_escalation_threshold": "حد تصعيد الإجازة (بالدقائق)",
+    "enter_leave_escalation_threshold": "أدخل حد تصعيد الإجازة",
+    "leave_escalation_threshold_note": "الوقت بالدقائق قبل تصعيد طلب الإجازة المعلق لدى الموقع تلقائيًا إلى الشركة.",
+    "leaveEscalationThreshold_required": "حد تصعيد الإجازة مطلوب",
+    "leaveEscalationThreshold_min": "يجب أن يكون الحد 30 دقيقة على الأقل",
+    "leaveEscalationThreshold_max": "يجب ألا يتجاوز الحد 10080 دقيقة (7 أيام)"
   },
   "error": {
     "select_only_svg_file": "يرجى اختيار ملفات SVG فقط",

@@ -985,6 +985,8 @@
     "pending": "நிலுவையில்",
     "approved": "அங்கீகரிக்கப்பட்டது",
     "rejected": "நிராகரிக்கப்பட்டது",
+    "escalated": "உயர்த்தப்பட்டது",
+    "escalated_to_company": "நிறுவனத்திற்கு உயர்த்தப்பட்டது",
     "user_name": "பயனர் பெயர்",
     "leave_details": "விடுப்பு விவரங்கள்",
     "filter_site_supervisor_status": "தள மேற்பார்வையாளர் நிலை",
@@ -2486,6 +2488,7 @@
     "leaveApproved": "{{guard}} இன் விடுப்பு {{approver}} ஆல் அங்கீகரிக்கப்பட்டது.",
     "leaveRejected": "{{guard}} இன் விடுப்பு {{approver}} ஆல் நிராகரிக்கப்பட்டது.",
     "leavePendingReminder": "{{guard}} இன் {{days}} நாட்கள் விடுப்புக் கோரிக்கை நிலுவையில் உள்ளது.",
+    "leaveEscalated": "{{guard}} இன் விடுப்புக் கோரிக்கை நிறுவனத்திற்கு உயர்த்தப்பட்டுள்ளது.",
     "penaltyIssued": "{{sender}} ஆல் {{guard}} க்கு {{amount}} அபராதம் விதிக்கப்பட்டது.",
     "penaltyApproved": "{{guard}} க்கான அபராதம் {{sender}} ஆல் {{amount}} தொகையுடன் அங்கீகரிக்கப்பட்டது.",
     "penaltyRejected": "{{guard}} க்கான அபராதம் {{sender}} ஆல் நிராகரிக்கப்பட்டது.",
@@ -3117,7 +3120,13 @@
     "account_delete_threshold_note": "கணக்கு நீக்கக் கோரிக்கை தானாக நிறுவனத்திற்கு மாற்றப்படும் நேரம்.",
     "accountDeleteThreshold_required": "கணக்கு நீக்க வரம்பு தேவை",
     "accountDeleteThreshold_min": "குறைந்தபட்சம் 30 நிமிடங்களாக இருக்க வேண்டும்",
-    "accountDeleteThreshold_max": "10080 நிமிடங்களுக்கு மிகாமல் இருக்க வேண்டும்"
+    "accountDeleteThreshold_max": "10080 நிமிடங்களுக்கு மிகாமல் இருக்க வேண்டும்",
+    "leave_escalation_threshold": "விடுப்பு உயர்த்தல் வரம்பு (நிமிடங்கள்)",
+    "enter_leave_escalation_threshold": "விடுப்பு உயர்த்தல் வரம்பை உள்ளிடவும்",
+    "leave_escalation_threshold_note": "தளத்தில் நிலுவையில் உள்ள விடுப்புக் கோரிக்கை தானாக நிறுவனத்திற்கு உயர்த்தப்படும் நேரம்.",
+    "leaveEscalationThreshold_required": "விடுப்பு உயர்த்தல் வரம்பு தேவை",
+    "leaveEscalationThreshold_min": "குறைந்தபட்சம் 30 நிமிடங்களாக இருக்க வேண்டும்",
+    "leaveEscalationThreshold_max": "10080 நிமிடங்களுக்கு மிகாமல் இருக்க வேண்டும்"
   },
   "error": {
     "select_only_svg_file": "SVG கோப்பை மட்டுமே தேர்ந்தெடுக்கவும்",

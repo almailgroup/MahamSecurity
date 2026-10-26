@@ -47,6 +47,7 @@ export interface LeavePayload {
     reason: string;
     status: number;
     siteStatus?: number;
+    escalatedAt?: string | null;
     companyStatus?: number;
     siteActionBy?: LeaveActionByUser | null;
     siteActionAt?: string;

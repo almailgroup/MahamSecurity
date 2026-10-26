@@ -985,6 +985,8 @@
     "pending": "विचाराधीन",
     "approved": "स्वीकृत",
     "rejected": "अस्वीकृत",
+    "escalated": "एस्केलेटेड",
+    "escalated_to_company": "कम्पनीमा एस्केलेट गरियो",
     "user_name": "प्रयोगकर्ता नाम",
     "leave_details": "बिदा विवरण",
     "filter_site_supervisor_status": "साइट सुपरभाइजर स्थिति",
@@ -2486,6 +2488,7 @@
     "leaveApproved": "{{guard}} को बिदा {{approver}} द्वारा स्वीकृत भयो।",
     "leaveRejected": "{{guard}} को बिदा {{approver}} द्वारा अस्वीकृत भयो।",
     "leavePendingReminder": "{{guard}} को {{days}} दिनको बिदा अनुरोध विचाराधीन छ।",
+    "leaveEscalated": "{{guard}} को बिदा अनुरोध कम्पनीमा एस्केलेट गरिएको छ।",
     "penaltyIssued": "{{sender}} द्वारा {{guard}} लाई {{amount}} जरिवाना गरियो।",
     "penaltyApproved": "{{guard}} को जरिवाना {{sender}} द्वारा {{amount}} रकम सहित स्वीकृत भयो।",
     "penaltyRejected": "{{guard}} को जरिवाना {{sender}} द्वारा अस्वीकृत भयो।",
@@ -3117,7 +3120,13 @@
     "account_delete_threshold_note": "खाता मेटाउने अनुरोध स्वतः कम्पनीमा एस्केलेट हुने समय।",
     "accountDeleteThreshold_required": "खाता मेटाउने सीमा आवश्यक छ",
     "accountDeleteThreshold_min": "सीमा कम्तिमा ३० मिनेट हुनुपर्छ",
-    "accountDeleteThreshold_max": "सीमा १००८० मिनेट (७ दिन) भन्दा बढी हुन सक्दैन"
+    "accountDeleteThreshold_max": "सीमा १००८० मिनेट (७ दिन) भन्दा बढी हुन सक्दैन",
+    "leave_escalation_threshold": "बिदा एस्केलेसन सीमा (मिनेट)",
+    "enter_leave_escalation_threshold": "बिदा एस्केलेसन सीमा राख्नुहोस्",
+    "leave_escalation_threshold_note": "साइटमा विचाराधीन बिदा अनुरोध स्वतः कम्पनीमा एस्केलेट हुने समय।",
+    "leaveEscalationThreshold_required": "बिदा एस्केलेसन सीमा आवश्यक छ",
+    "leaveEscalationThreshold_min": "सीमा कम्तिमा ३० मिनेट हुनुपर्छ",
+    "leaveEscalationThreshold_max": "सीमा १००८० मिनेट (७ दिन) भन्दा बढी हुन सक्दैन"
   },
   "error": {
     "select_only_svg_file": "कृपया SVG फाइल मात्र छान्नुहोस्",

@@ -45,6 +45,7 @@ const normalizeAttendanceSettingsPayload = (
         ),
         profileUpdateThreshold: toNumber(values.profileUpdateThreshold),
         accountDeleteThreshold: toNumber(values.accountDeleteThreshold),
+        leaveEscalationThreshold: toNumber(values.leaveEscalationThreshold),
         supportTicketReminderInterval: toNumber(values.supportTicketReminderInterval),
         supportTicketEscalationInterval: toNumber(values.supportTicketEscalationInterval),
         complaintReminderMinutes: toNumber(values.complaintReminderMinutes),
@@ -127,6 +128,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                 attendanceSettingData?.[0]?.autoCheckoutAfterShiftMinutes ?? DEFAULT_AUTO_CHECKOUT_AFTER_SHIFT_MINUTES,
             profileUpdateThreshold: attendanceSettingData?.[0]?.profileUpdateThreshold ?? "",
             accountDeleteThreshold: attendanceSettingData?.[0]?.accountDeleteThreshold ?? "",
+            leaveEscalationThreshold: attendanceSettingData?.[0]?.leaveEscalationThreshold ?? 2880,
             supportTicketReminderInterval: attendanceSettingData?.[0]?.supportTicketReminderInterval ?? "",
             supportTicketEscalationInterval: attendanceSettingData?.[0]?.supportTicketEscalationInterval ?? "",
             complaintReminderMinutes: attendanceSettingData?.[0]?.complaintReminderMinutes ?? "",
@@ -351,6 +353,28 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                             />
                                             <p className="text-xs text-gray-500 mt-1" title={t("common_setting.account_delete_threshold_note")}>{t("common_setting.account_delete_threshold_note")}</p>
                                             <ErrorMessage name="accountDeleteThreshold" component="span" className="text-red-600 text-sm block mt-1" />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="leaveEscalationThreshold" className="block text-md font-medium mb-2">
+                                                {t("common_setting.leave_escalation_threshold")}
+                                            </label>
+                                            <Input
+                                                id="leaveEscalationThreshold"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={5}
+                                                placeholder={t("common_setting.enter_leave_escalation_threshold")}
+                                                {...getFieldProps("leaveEscalationThreshold")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue("leaveEscalationThreshold", value === "" ? "" : parseInt(value));
+                                                    }
+                                                }}
+                                            />
+                                            <p className="text-xs text-gray-500 mt-1" title={t("common_setting.leave_escalation_threshold_note")}>{t("common_setting.leave_escalation_threshold_note")}</p>
+                                            <ErrorMessage name="leaveEscalationThreshold" component="span" className="text-red-600 text-sm block mt-1" />
                                         </div>
                                         <div>
                                             <label htmlFor="complaintReminderMinutes" className="block text-md font-medium mb-2">

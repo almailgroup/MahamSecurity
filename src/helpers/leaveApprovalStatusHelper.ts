@@ -107,6 +107,13 @@ export function canCancelLeave(
     return false;
 }
 
+export function isLeaveCompanyVisibleSiteStatus(siteStatus?: number | null) {
+    return (
+        siteStatus === AttendanceApprovalStatus.APPROVED ||
+        siteStatus === AttendanceApprovalStatus.ESCALATED
+    );
+}
+
 export function canSiteActOnLeave(row: Pick<LeavePayload, "siteStatus" | "companyStatus" | "status" | "isCancelled">) {
     if (isLeaveCancelledRow(row)) return false;
     const { siteStatus, companyStatus } = getLeaveApprovalActorStatus(row);
@@ -118,17 +125,23 @@ export function canSiteActOnLeave(row: Pick<LeavePayload, "siteStatus" | "compan
 
 export function canCompanyActOnLeave(row: Pick<LeavePayload, "siteStatus" | "companyStatus" | "status" | "isCancelled">) {
     if (isLeaveCancelledRow(row)) return false;
-    const { companyStatus } = getLeaveApprovalActorStatus(row);
-    return companyStatus === AttendanceApprovalStatus.PENDING;
+    const { siteStatus, companyStatus } = getLeaveApprovalActorStatus(row);
+    return (
+        companyStatus === AttendanceApprovalStatus.PENDING &&
+        isLeaveCompanyVisibleSiteStatus(siteStatus)
+    );
 }
 
 export function canUserActOnLeave(row: LeavePayload, userType?: number) {
-    // Site management: list + detail only (no approve/reject)
+    // Site management: list + detail only (no approve/reject) — account-delete parity
     if (userType === UserType.SITE_MANAGEMENT) {
         return false;
     }
     if (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) {
         return canCompanyActOnLeave(row);
+    }
+    if (userType === UserType.SITE_SUPERVISOR) {
+        return canSiteActOnLeave(row);
     }
     return false;
 }
@@ -193,12 +206,16 @@ export function getLeaveDisplayLabel(row: Pick<LeavePayload, "leaveCode" | "leav
 export function getActorStatusLabel(status: number, t: (key: string) => string) {
     if (status === AttendanceApprovalStatus.APPROVED) return t("leave.approved");
     if (status === AttendanceApprovalStatus.REJECTED) return t("leave.rejected");
+    if (status === AttendanceApprovalStatus.ESCALATED) {
+        return t("leave.escalated") || "Escalated";
+    }
     return t("leave.pending");
 }
 
 export function getActorStatusVariant(status: number) {
     if (status === AttendanceApprovalStatus.APPROVED) return "lightSuccess";
     if (status === AttendanceApprovalStatus.REJECTED) return "lightDanger";
+    if (status === AttendanceApprovalStatus.ESCALATED) return "lightPrimary";
     return "lightWarning";
 }
 
@@ -243,6 +260,10 @@ export function getLeaveSiteActionTooltip(
     t: (key: string, options?: Record<string, string>) => string
 ): string | null {
     if (isLeaveCancelledRow(row)) return null;
+
+    if (row.siteStatus === AttendanceApprovalStatus.ESCALATED) {
+        return t("leave.escalated_to_company") || "Escalated to company";
+    }
 
     const siteName = getLeaveSiteApproverName(row);
     if (!siteName) return null;

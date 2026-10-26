@@ -354,7 +354,9 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             };
         },
         {
-            enabled: adminData?.userType !== UserType.SITE_MANAGEMENT,
+            enabled:
+                adminData?.userType !== UserType.SITE_MANAGEMENT &&
+                adminData?.userType !== UserType.SITE_SUPERVISOR,
             refetchOnWindowFocus: false,
             onSuccess: (data) => {
                 // Move setTotal to onSuccess callback
@@ -413,7 +415,9 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             return response; // Return the full response
         },
         {
-            enabled: adminData?.userType === UserType.SITE_MANAGEMENT,
+            enabled:
+                adminData?.userType === UserType.SITE_MANAGEMENT ||
+                adminData?.userType === UserType.SITE_SUPERVISOR,
             refetchOnWindowFocus: false,
             onSuccess: (data) => {
                 // Move setTotal to onSuccess callback
@@ -442,7 +446,11 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     };
 
     const checkGuardStatus = (data: LeavePayload) => {
-        const guard = adminData?.userType === UserType.SITE_MANAGEMENT ? (data as any).user : data.userId;
+        const guard =
+            adminData?.userType === UserType.SITE_MANAGEMENT ||
+            adminData?.userType === UserType.SITE_SUPERVISOR
+                ? (data as any).user
+                : data.userId;
         if (guard && (guard.isDeleted === 1 || guard.isActive === 2)) {
             Swal.fire({
                 title: t("common.warning") || "Warning",
@@ -482,7 +490,8 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     const renderStatusFilterSelect = (
         value: string,
         onChange: (next: string) => void,
-        placeholderKey: string
+        placeholderKey: string,
+        options?: { isSiteStatus?: boolean; companyVisibleOnly?: boolean }
     ) => (
         <Select
             value={value === "all" ? "" : value}
@@ -497,10 +506,18 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             <SelectContent>
                 <SelectGroup>
                     <SelectItem value="all">{t("common.all")}</SelectItem>
-                    <SelectItem value="1">{t("leave.pending")}</SelectItem>
+                    {!options?.companyVisibleOnly && (
+                        <SelectItem value="1">{t("leave.pending")}</SelectItem>
+                    )}
                     <SelectItem value="2">{t("leave.approved")}</SelectItem>
-                    <SelectItem value="3">{t("leave.rejected")}</SelectItem>
-                    <SelectItem value="4">{t("leave.cancelled")}</SelectItem>
+                    {!options?.companyVisibleOnly && (
+                        <SelectItem value="3">{t("leave.rejected")}</SelectItem>
+                    )}
+                    {options?.isSiteStatus && (
+                        <SelectItem value="4">{t("leave.escalated") || "Escalated"}</SelectItem>
+                    )}
+                    {/* 99 = actor-status cancelled sentinel (ESCALATED uses 4) */}
+                    <SelectItem value="99">{t("leave.cancelled")}</SelectItem>
                 </SelectGroup>
             </SelectContent>
         </Select>
@@ -773,6 +790,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         });
     }
     const isSite = [UserType.SITE_MANAGEMENT].includes(adminData.userType);
+    const isSiteSupervisor = [UserType.SITE_SUPERVISOR].includes(adminData.userType);
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
     const isSupervisorWithPermissions =
         [UserType.COMPANY_ROLE].includes(adminData.userType) &&
@@ -781,7 +799,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             permissions.includes("leave_status_update"));
 
     const isGuard = [UserType.GUARD].includes(adminData.userType);
-    const isSiteSupervisorSelf = [UserType.SITE_SUPERVISOR].includes(adminData.userType);
+    const isSiteSupervisorSelf = isSiteSupervisor;
     const showActionsColumn =
         isSite || isCompany || isSupervisorWithPermissions || isGuard || isSiteSupervisorSelf;
 
@@ -838,12 +856,11 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                             {canAct &&
                                 (([UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                     canCompanyActOnLeave(row.original)) ||
-                                    ([UserType.SITE_MANAGEMENT].includes(adminData.userType) &&
-                                        canSiteActOnLeave(row.original))) &&
+                                    (isSiteSupervisor && canSiteActOnLeave(row.original))) &&
                                 ([UserType.COMPANY].includes(adminData.userType) ||
                                     ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                         permissions.includes("leave_status_update")) ||
-                                    isSite) && (
+                                    isSiteSupervisor) && (
                                     <>
                                         <Tooltip>
                                             <TooltipTrigger asChild>
@@ -897,8 +914,11 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 },
             });
     }
-    const isLoading = adminData?.userType === UserType.SITE_MANAGEMENT ? isFetchingSiteData : isFetching;
-    const tableData = adminData?.userType === UserType.SITE_MANAGEMENT ? listSiteData?.data || [] : listData?.data || [];
+    const usesSiteLeaveList =
+        adminData?.userType === UserType.SITE_MANAGEMENT ||
+        adminData?.userType === UserType.SITE_SUPERVISOR;
+    const isLoading = usesSiteLeaveList ? isFetchingSiteData : isFetching;
+    const tableData = usesSiteLeaveList ? listSiteData?.data || [] : listData?.data || [];
 
     const tableContent = (
         <>
@@ -928,7 +948,8 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                                             renderStatusFilterSelect(
                                                 siteFilterOption,
                                                 setSiteFilterOption,
-                                                "leave.filter_site_supervisor_status"
+                                                "leave.filter_site_supervisor_status",
+                                                { isSiteStatus: true, companyVisibleOnly: true }
                                             )}
                                         {renderStatusFilterSelect(
                                             filterOption,
@@ -942,7 +963,8 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                                             renderStatusFilterSelect(
                                                 filterOption,
                                                 setFilterOption,
-                                                "leave.filter_site_supervisor_status"
+                                                "leave.filter_site_supervisor_status",
+                                                { isSiteStatus: true }
                                             )}
                                         {renderStatusFilterSelect(
                                             companyFilterOption,

@@ -45,6 +45,7 @@ const PEER_VERIFICATION_NOTIFICATION_TYPES = new Set([
 const LEAVE_NOTIFICATION_TYPES = new Set([
    NotificationType.LEAVE_APPLIED,
    NotificationType.LEAVE_APPLIED_ON_BEHALF,
+   NotificationType.LEAVE_ESCALATED,
    NotificationType.APPROVE_LEAVE,
    NotificationType.REJECT_LEAVE,
    NotificationType.LEAVE_PENDING_REMINDER,

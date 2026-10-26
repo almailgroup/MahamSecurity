@@ -60,6 +60,7 @@ export enum NotificationType {
     ACCOUNT_DELETE_APPROVED = 38,
     ACCOUNT_DELETE_REJECTED = 39,
     ACCOUNT_DELETE_ESCALATED = 69,
+    LEAVE_ESCALATED = 70,
     PEER_VERIFICATION_ASSIGNED = 55,
     PEER_VERIFICATION_VERIFIED = 56,
     PEER_VERIFICATION_FAILED = 57,
@@ -86,6 +87,7 @@ export enum AttendanceApprovalStatus {
     PENDING = 1,
     APPROVED = 2,
     REJECTED = 3,
+    ESCALATED = 4,
 }
 
 export enum DailyAttendanceStatus {
