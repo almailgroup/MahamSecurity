@@ -42,6 +42,7 @@ interface ProcessPayrollModalProps {
    onClose: () => void;
    selectedYear: number;
    selectedMonth: number;
+   assigneeUserType?: number;
    t: (key: string) => string;
 }
 
@@ -50,6 +51,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
    onClose,
    selectedYear,
    selectedMonth,
+   assigneeUserType,
    t,
 }) => {
    const [searchText, setSearchText] = useState("");
@@ -97,13 +99,14 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
       isLoading,
       refetch: fetchBulkMonthlySummary,
    } = useQuery(
-      ["monthlySummary", selectedYear, selectedMonth],
+      ["monthlySummary", selectedYear, selectedMonth, assigneeUserType],
       async () => {
          const payload: any = {
             month: selectedMonth,
             year: selectedYear,
             page: currentPage,
             limit: limit,
+            assigneeUserType,
          };
          if (searchText) payload.search = searchText;
          if (guardTypeId && guardTypeId !== "all") payload.guardTypeId = guardTypeId;
@@ -238,6 +241,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
                   month: selectedMonth,
                   year: selectedYear,
                   guardIds,
+                  assigneeUserType,
                };
 
                const response = await releaseSalaryInBulk(payloadData);
@@ -276,7 +280,8 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
                   try {
                      const calcResponse = await updateSalary({
                         month: selectedMonth,
-                        year: selectedYear
+                        year: selectedYear,
+                        assigneeUserType,
                      });
 
                      if (calcResponse?.status === 2) {

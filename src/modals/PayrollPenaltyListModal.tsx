@@ -16,6 +16,7 @@ interface PayrollPenaltyListModalProps {
    onClose: () => void;
    selectedYear: number;
    selectedMonth: number;
+   workforce?: "employee" | "siteSupervisor";
    t: (key: string, options?: any) => string;
 }
 
@@ -24,6 +25,7 @@ const PayrollPenaltyListModal: React.FC<PayrollPenaltyListModalProps> = ({
    onClose,
    selectedYear,
    selectedMonth,
+   workforce,
    t,
 }) => {
    const params = useParams() as { lng?: string };
@@ -86,6 +88,7 @@ const PayrollPenaltyListModal: React.FC<PayrollPenaltyListModalProps> = ({
                         lng={lng}
                         revocableOnly
                         lockedDateRange={lockedDateRange}
+                        lockedWorkforce={workforce}
                      />
                   ) : null}
                </div>

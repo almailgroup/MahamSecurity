@@ -45,6 +45,8 @@ interface Props {
     revocableOnly?: boolean;
     /** Payroll modal: lock list to selected payroll month */
     lockedDateRange?: { from: Date; to: Date } | null;
+    /** Payroll modal: stay on the workforce that opened the run */
+    lockedWorkforce?: "employee" | "siteSupervisor";
 }
 
 type PenaltyWorkforceTab = "employee" | "siteSupervisor";
@@ -76,7 +78,7 @@ const resolveEntityId = (value: unknown): string => {
     return String(value);
 };
 
-const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null }: Props) => {
+const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lockedWorkforce }: Props) => {
     const router = useRouter();
     const params = useParams() as { webUser: string };
     const { webUser } = params;
@@ -111,7 +113,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null }: 
         userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE;
 
     const [activeTab, setActiveTab] = useState("standard");
-    const [workforceTab, setWorkforceTab] = useState<PenaltyWorkforceTab>("employee");
+    const [workforceTab, setWorkforceTab] = useState<PenaltyWorkforceTab>(lockedWorkforce ?? "employee");
     const queryClient = useQueryClient();
 
     const showWorkforceTabs = [
@@ -1195,7 +1197,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null }: 
         </>
     );
 
-    if (!showWorkforceTabs) {
+    if (!showWorkforceTabs || lockedWorkforce) {
         return (
             <div className="space-y-6">
                 <Tabs

@@ -28,6 +28,7 @@ interface BonusModalProps {
    onClose: () => void;
    selectedYear: number;
    selectedMonth: number;
+   assigneeUserType?: number;
    t: (key: string) => string;
 }
 
@@ -60,7 +61,7 @@ const toAmount = (value: number | string | null | undefined) =>
 
 
 
-const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, selectedYear, selectedMonth, t }) => {
+const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, selectedYear, selectedMonth, assigneeUserType, t }) => {
    const [searchText, setSearchText] = useState("");
    const searchTextRef = useRef("");
    searchTextRef.current = searchText;
@@ -87,8 +88,8 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
       refetch,
    } = useQuery(
       useMemo(
-         () => ["payroll-guard-list", currentPage, limit, selectedMonth, selectedYear],
-         [currentPage, limit, selectedMonth, selectedYear]
+         () => ["payroll-guard-list", currentPage, limit, selectedMonth, selectedYear, assigneeUserType],
+         [currentPage, limit, selectedMonth, selectedYear, assigneeUserType]
       ),
       async () => {
          const params = {
@@ -97,6 +98,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
             limit,
             month: selectedMonth,
             year: selectedYear,
+            assigneeUserType,
          };
          const response = await payrollGuardList(params);
          setTotal(response.meta?.total || 0);

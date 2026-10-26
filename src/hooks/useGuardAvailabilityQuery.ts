@@ -14,21 +14,23 @@ type UseGuardAvailabilityQueryOptions = {
     limit?: number;
     enabled?: boolean;
     exactMatch?: boolean;
+    assigneeUserType?: number;
 };
 
 export const useGuardAvailabilityQuery = (options: UseGuardAvailabilityQueryOptions = {}) => {
-    const { search = "", daysLeft = "", page, limit, enabled = true, exactMatch = false } = options;
+    const { search = "", daysLeft = "", page, limit, enabled = true, exactMatch = false, assigneeUserType } = options;
 
     const query = useQuery(
         useMemo(
-            () => ["guard-availability", search, daysLeft, page, limit, exactMatch],
-            [search, daysLeft, page, limit, exactMatch]
+            () => ["guard-availability", search, daysLeft, page, limit, exactMatch, assigneeUserType],
+            [search, daysLeft, page, limit, exactMatch, assigneeUserType]
         ),
         async () => {
             const apiParams: Parameters<typeof employeeAvailabilityApi>[0] = {
                 search: search || undefined,
                 page,
                 limit,
+                assigneeUserType,
             };
 
             if (daysLeft === "free") {

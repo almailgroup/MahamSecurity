@@ -18,8 +18,13 @@ export function PenaltyAmountInput({
 }: PenaltyAmountInputProps) {
   return (
     <div className={cn("relative", containerClassName)}>
-      <span className="pointer-events-none absolute start-2.5 top-1/2 z-10 flex size-7 -translate-y-1/2 items-center justify-center rounded-full bg-muted/50">
-        <Banknote className="size-3.5 text-foreground" aria-hidden />
+      <span
+        className={cn(
+          "pointer-events-none absolute start-2.5 top-1/2 z-10 flex size-7 -translate-y-1/2 items-center justify-center rounded-full bg-foreground/10 text-muted-foreground",
+          props.disabled && "opacity-50"
+        )}
+      >
+        <Banknote className="size-3.5" aria-hidden />
       </span>
       <Input
         type="text"

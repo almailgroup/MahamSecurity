@@ -24,6 +24,7 @@ export interface EmployeeAvailabilityListPayload {
     exactMatch?: boolean;
     page?: number;
     limit?: number;
+    assigneeUserType?: number;
 }
 
 interface DataResponse {

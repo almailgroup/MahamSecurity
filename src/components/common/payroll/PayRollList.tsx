@@ -15,7 +15,7 @@ import {
     TableTruncatedCell,
 } from "@/components/common/tables/TableTruncatedCell";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import PaySlipIcon from "@/components/icons/PaySlipIcon";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -53,6 +53,7 @@ type Guard = {
 const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const params = useParams() as { webUser?: string };
     const webUser = params?.webUser || "";
+    const searchParams = useSearchParams();
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
@@ -68,7 +69,9 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
         UserType.COMPANY_ROLE,
         UserType.SITE_MANAGEMENT,
     ].includes(adminData?.userType);
-    const [workforceTab, setWorkforceTab] = useState<PayrollWorkforceTab>("employee");
+    const [workforceTab, setWorkforceTab] = useState<PayrollWorkforceTab>(
+        searchParams.get("workforce") === "siteSupervisor" ? "siteSupervisor" : "employee"
+    );
     const assigneeUserTypeFilter = useMemo(
         () =>
             workforceTab === "siteSupervisor"
@@ -431,7 +434,16 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
                         {([UserType.COMPANY].includes(adminData.userType) ||
                             ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                 permissions.includes("payroll_release"))) && (
-                                <Button type="button" onClick={() => router.push("run")}>
+                                <Button
+                                    type="button"
+                                    onClick={() =>
+                                        router.push(
+                                            isSiteSupervisorTab
+                                                ? "run?workforce=siteSupervisor"
+                                                : "run?workforce=employee"
+                                        )
+                                    }
+                                >
                                     {t("payroll.run_payroll")}
                                 </Button>
                             )}

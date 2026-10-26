@@ -28,6 +28,7 @@ interface BankDetailsModalProps {
    onClose: () => void;
    selectedYear: number;
    selectedMonth: number;
+   assigneeUserType?: number;
    t: (key: string) => string;
 }
 
@@ -39,8 +40,12 @@ interface GuardBankDetails {
    swiftCode?: string;
 }
 
-const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, selectedYear, selectedMonth, t }) => {
+const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, selectedYear, selectedMonth, assigneeUserType, t }) => {
    const [searchText, setSearchText] = useState("");
+   const isPayrollMonth = Number.isInteger(selectedMonth) && selectedMonth >= 1 && selectedMonth <= 12;
+   const payrollMonthLabel = isPayrollMonth
+      ? `${moment({ year: selectedYear, month: selectedMonth - 1, day: 1 }).format("MMMM")}, ${formatYear(selectedYear)}`
+      : "";
    const [currentPage, setCurrentPage] = useState(1);
    const [limit, setLimit] = useState(10);
    const [total, setTotal] = useState(0);
@@ -80,8 +85,8 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
       refetch,
    } = useQuery(
       useMemo(
-         () => ["payroll-guard-list", currentPage, limit, selectedMonth, selectedYear],
-         [currentPage, limit, selectedMonth, selectedYear]
+         () => ["payroll-guard-list", currentPage, limit, selectedMonth, selectedYear, assigneeUserType],
+         [currentPage, limit, selectedMonth, selectedYear, assigneeUserType]
       ),
       async () => {
          const params = {
@@ -90,13 +95,14 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
             limit,
             month: selectedMonth,
             year: selectedYear,
+            assigneeUserType,
          };
          const response = await payrollGuardList(params);
          setTotal(response.meta?.total || 0);
          return response.data || [];
       },
       {
-         enabled: isOpen,
+         enabled: isOpen && Number.isInteger(selectedMonth) && selectedMonth >= 1 && selectedMonth <= 12,
          refetchOnWindowFocus: false,
          keepPreviousData: true,
       }
@@ -352,11 +358,8 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
                <Card className="h-full w-full border-0 shadow-none rounded-none flex flex-col">
                   <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
                      <CardTitle>
-                        {t("bank_details.bank_details")} -{" "}
-                        {moment()
-                           .month(selectedMonth - 1)
-                           .format("MMMM")}
-                        , {formatYear(selectedYear)}
+                        {t("bank_details.bank_details")}
+                        {payrollMonthLabel ? ` - ${payrollMonthLabel}` : ""}
                      </CardTitle>
                      <Button
                         onClick={handleClose}
