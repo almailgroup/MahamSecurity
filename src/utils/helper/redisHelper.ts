@@ -4,7 +4,20 @@ import { config } from "dotenv";
 import { deleteAndUnsubscribeNotifcationOnDeleteAcc } from "./notificationHelper";
 config();
 
-const redisClient = new Redis(Number(ENV.REDIS_PORT), ENV.REDIS_HOST);
+const redisHost = !ENV.REDIS_HOST || ENV.REDIS_HOST === "localhost" ? "127.0.0.1" : ENV.REDIS_HOST;
+const redisClient = new Redis({
+    port: Number(ENV.REDIS_PORT) || 6379,
+    host: redisHost,
+    family: 4,
+});
+
+let lastRedisErrorLogAt = 0;
+redisClient.on("error", (error: Error) => {
+    const now = Date.now();
+    if (now - lastRedisErrorLogAt < 60_000) return;
+    lastRedisErrorLogAt = now;
+    console.error(`Redis connection error: ${error.message}`);
+});
 
 export async function checkTokenInRedis(token: string, tokenKey: string): Promise<boolean> {
   try {
