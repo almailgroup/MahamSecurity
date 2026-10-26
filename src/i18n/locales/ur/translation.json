@@ -79,7 +79,9 @@
     "account_deleted_request": "آپ کی اکاؤنٹ حذف کرنے کی درخواست کامیابی کے ساتھ جمع کر دی گئی ہے۔",
     "account_delete_request_updated_successfully": "اکاؤنٹ حذف کرنے کی درخواست کو کامیابی کے ساتھ اپ ڈیٹ کر دیا گیا۔",
     "account_delete_request_deleted": "اکاؤنٹ حذف کرنے کی درخواست کامیابی کے ساتھ مٹا دی گئی ہے۔",
-    "account_delete_request_already_pending": "اکاؤنٹ حذف کرنے کی درخواست پہلے ہی لغو شدہ ہے۔"
+    "account_delete_request_already_pending": "اکاؤنٹ حذف کرنے کی درخواست پہلے ہی لغو شدہ ہے۔",
+    "account_delete_request_escalated": "یہ درخواست کمپنی کو ایسکلیٹ کر دی گئی ہے اور سائٹ اس پر کارروائی نہیں کر سکتی۔",
+    "account_delete_request_pending_site_approval": "یہ درخواست سائٹ سپروائزر کی منظوری کے لیے زیر التواء ہے۔"
   },
   "common": {
     "mobile": "موبائل",
@@ -1149,7 +1151,9 @@
     "Leave_approved": "رخصت کامیابی سے منظور ہو گئی۔",
     "Leave_rejected": "رخصت کامیابی سے مسترد کر دی گئی۔",
     "Leave_site_approved": "سائٹ سطح پر چھٹی منظور ہو گئی۔ کمپنی کی منظوری زیر التواء ہے۔",
-    "Leave_site_rejected": "سائٹ سطح پر چھٹی مسترد ہو گئی۔ کمپنی حتمی فیصلہ کر سکتی ہے۔",
+    "Leave_site_rejected": "سائٹ سطح پر چھٹی مسترد ہو گئی۔",
+    "Leave_escalated_to_company": "اس چھٹی کی درخواست کمپنی کو ایسکلیٹ کر دی گئی ہے۔",
+    "Site_approval_required": "کمپنی کے اقدام سے پہلے سائٹ سپروائزر کی منظوری ضروری ہے۔",
     "Site_approval_already_acted": "سائٹ اس چھٹی کی درخواست پر پہلے ہی کارروائی کر چکی ہے۔",
     "Site_approval_not_required": "سائٹ سپروائزر رخصت کے لیے سائٹ سپروائزر کی منظوری درکار نہیں۔",
     "Leave_already_processed": "چھٹی کی درخواست پہلے ہی پروسیس ہو چکی ہے۔",
@@ -1325,6 +1329,8 @@
     "Site_approval_locked": "کمپنی کارروائی کے بعد سائٹ اس درخواست کو تبدیل نہیں کر سکتی۔",
     "Site_approval_already_acted": "سائٹ اس درخواست پر پہلے ہی کارروائی کر چکی ہے۔",
     "Site_approval_not_required": "سائٹ سپروائزر حاضری کے لیے سائٹ سپروائزر کی منظوری درکار نہیں۔",
+    "Site_approval_required": "کمپنی اس حاضری کی درخواست پر کارروائی کرنے سے پہلے سائٹ سپروائزر کی منظوری درکار ہے۔",
+    "Approval_escalated_to_company": "اس حاضری کی درخواست کو کمپنی تک بڑھایا گیا ہے۔",
     "Shift_action_warning_single": "اس ملازم، شفٹ اور تاریخ پر پہلے سے کارروائی کی گئی ہے۔ آگے بڑھنے سے پہلے موجودہ کارروائیوں کا جائزہ لیں۔",
     "Shift_action_warning_multiple": "آپ نے اس ملازم کی شفٹ پر پہلے سے کارروائیاں کی ہیں۔ نئی کارروائی کرنے سے پہلے موجودہ کارروائیوں کا جائزہ لیں۔",
     "Invalid_rejection_action_type": "غلط مسترد کرنے کی کارروائی منتخب کی گئی۔",
@@ -2073,7 +2079,13 @@
     "grace_source_company": "کمپنی ڈیفالٹ",
     "grace_source_default": "سسٹم ڈیفالٹ",
     "chatMessageEditWindowMinutes_min": "چیٹ پیغام میں ترمیم کی مدت کم از کم 1 منٹ ہونی چاہیے۔",
-    "chatMessageEditWindowMinutes_max": "چیٹ پیغام میں ترمیم کی مدت 10080 منٹ (7 دن) سے زیادہ نہیں ہو سکتی۔"
+    "chatMessageEditWindowMinutes_max": "چیٹ پیغام میں ترمیم کی مدت 10080 منٹ (7 دن) سے زیادہ نہیں ہو سکتی۔",
+    "accountDeleteThreshold_min": "اکاؤنٹ حذف کی حد کم از کم 30 منٹ ہونی چاہیے۔",
+    "accountDeleteThreshold_max": "اکاؤنٹ حذف کی حد 10080 منٹ (7 دن) سے زیادہ نہیں ہونی چاہیے۔",
+    "leaveEscalationThreshold_min": "چھٹی ایسکلیشن کی حد کم از کم 30 منٹ ہونی چاہیے۔",
+    "leaveEscalationThreshold_max": "چھٹی ایسکلیشن کی حد 10080 منٹ (7 دن) سے زیادہ نہیں ہونی چاہیے۔",
+    "attendanceApprovalEscalationThreshold_min": "حاضری منظوری کی ایسکلیشن کی حد کم از کم 30 منٹ ہونی چاہیے۔",
+    "attendanceApprovalEscalationThreshold_max": "حاضری منظوری کی ایسکلیشن کی حد 10080 منٹ (7 دن) سے زیادہ نہیں ہونی چاہیے۔"
   },
   "guard_group": {
     "created": "گارڈ گروپ کامیابی سے بن گیا۔",

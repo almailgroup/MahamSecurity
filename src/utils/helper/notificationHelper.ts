@@ -1,6 +1,6 @@
 import { PushToken } from "../../models/pushTokenModel";
 import { Notification } from "../../models/notificationModel";
-import { AttendanceApprovalType, ManualEntryRequestStatus, NotificationType, UserType } from "../../utils/enum";
+import { AttendanceApprovalType, LeaveApprovalStatus, ManualEntryRequestStatus, NotificationType, UserType } from "../../utils/enum";
 import notification from "../firebase/firebaseConfig";
 import { emitNotificationToUser } from "./socketHelper";
 import {
@@ -18,6 +18,7 @@ import mongoose from "mongoose";
 import { isPermission } from "../../middlewares/userPermission";
 import { Role } from "../../models/roleModel";
 import { RoleTemplate } from "../../models/roleTemplateModel";
+import { getSiteSupervisorUserIdsForSite } from "./siteSupervisorHelper";
 
 export const incidentReportNotificationLookupStages = [
     {
@@ -750,13 +751,26 @@ export const sendLeaveNotifications = async ({
     leave,
     createdByType = UserType.GUARD,
     senderId,
+    escalatedToCompany = false,
 }: LeaveNotificationOptions) => {
     try {
+        const isEscalated =
+            escalatedToCompany ||
+            leave?.siteStatus === LeaveApprovalStatus.ESCALATED;
+
         const baseNotification = {
             senderId: senderId,
             leaveId: leave._id,
-            notificationType:
-                createdByType === UserType.GUARD ? NotificationType.LEAVE_APPLIED : NotificationType.LEAVE_APPLIED_ON_BEHALF,
+            notificationType: isEscalated
+                ? NotificationType.LEAVE_ESCALATED
+                : createdByType === UserType.GUARD
+                  ? NotificationType.LEAVE_APPLIED
+                  : NotificationType.LEAVE_APPLIED_ON_BEHALF,
+            ...(isEscalated
+                ? {
+                      message: `A leave request for employee ${guard?.name || "Employee"} has been escalated to the company (no site supervisor assigned).`,
+                  }
+                : {}),
         };
 
         const leaveDateStrings = (leave.leaveDate || []).map((ld: any) => ld.date);
@@ -769,12 +783,15 @@ export const sendLeaveNotifications = async ({
         }).select("siteManagementId fromDate toDate");
 
         const subjectIsSiteSupervisor = guard?.userType === UserType.SITE_SUPERVISOR;
+        const sitePending = leave?.siteStatus === LeaveApprovalStatus.PENDING;
         const notifiedSiteIds = new Set<string>();
+        const notifiedSupervisorIds = new Set<string>();
         const applyingSiteId =
             createdByType === UserType.SITE_SUPERVISOR && senderId ? String(senderId) : null;
 
-        // Site Supervisor leave skips site approval — do not notify sites to act.
-        if (!subjectIsSiteSupervisor) {
+        // Site-pending create: notify site management + site supervisors only (not company yet).
+        // Escalated / site-already-approved / SS subject: skip site actor notify.
+        if (!subjectIsSiteSupervisor && sitePending && !isEscalated) {
             for (const schedule of schedules) {
                 const scheduleFrom = moment(schedule.fromDate).startOf("day").utc();
                 const scheduleTo = moment(schedule.toDate).endOf("day").utc();
@@ -791,16 +808,40 @@ export const sendLeaveNotifications = async ({
                             await sendNotification({
                                 ...baseNotification,
                                 recipientId: schedule.siteManagementId,
+                                siteManagementId: schedule.siteManagementId,
                             });
                             notifiedSiteIds.add(siteIdStr);
+
+                            const supervisorIds = await getSiteSupervisorUserIdsForSite(
+                                schedule.siteManagementId,
+                                companyId
+                            );
+                            for (const supervisorId of supervisorIds) {
+                                const ssId = String(supervisorId);
+                                if (notifiedSupervisorIds.has(ssId)) continue;
+                                if (ssId === String(senderId)) continue;
+                                await sendNotification({
+                                    ...baseNotification,
+                                    recipientId: supervisorId,
+                                    siteManagementId: schedule.siteManagementId,
+                                    siteSupervisorId: supervisorId,
+                                });
+                                notifiedSupervisorIds.add(ssId);
+                            }
                         }
                     }
                 }
             }
+            // Site-pending: do not notify company yet (waits for site approve / escalate).
+            return;
         }
 
         // Handle based on creator type
-        if (createdByType === UserType.GUARD || (createdByType === UserType.SITE_SUPERVISOR && subjectIsSiteSupervisor)) {
+        if (
+            createdByType === UserType.GUARD ||
+            (createdByType === UserType.SITE_SUPERVISOR && subjectIsSiteSupervisor) ||
+            isEscalated
+        ) {
             await sendNotificationToCompanyAndSupervisors(companyId, baseNotification, "leave");
         } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(createdByType)) {
             // Company/Supervisor applied → Notify the guard
@@ -996,6 +1037,8 @@ export async function sendAttendanceApprovalRequestNotifications({
     schedulingId,
     approvalType,
     skipSiteRecipients = false,
+    escalatedToCompany = false,
+    message,
 }: {
     guardId: mongoose.Types.ObjectId | string;
     siteId: mongoose.Types.ObjectId | string;
@@ -1006,20 +1049,40 @@ export async function sendAttendanceApprovalRequestNotifications({
     approvalType: AttendanceApprovalType;
     /** Site Supervisor attendance skips site-level approval — notify company only. */
     skipSiteRecipients?: boolean;
+    /** No active SS (or cron escalate) — notify company with escalated type. */
+    escalatedToCompany?: boolean;
+    message?: string;
 }) {
+    const isEscalated = escalatedToCompany;
     const base = {
         senderId,
-        notificationType: NotificationType.ATTENDANCE_APPROVAL_REQUEST,
+        notificationType: isEscalated
+            ? NotificationType.ATTENDANCE_APPROVAL_ESCALATED
+            : NotificationType.ATTENDANCE_APPROVAL_REQUEST,
         attendanceId,
         schedulingId,
         approvalType,
         siteManagementId: siteId,
+        ...(message ? { message } : {}),
     };
 
-    if (!skipSiteRecipients) {
-        await sendNotification({ ...base, recipientId: siteId });
+    // Escalated or SS-subject (company-only): notify company immediately.
+    if (skipSiteRecipients || isEscalated) {
+        await sendNotificationToCompanyAndSupervisors(companyId, base, "attendance");
+        return;
     }
-    await sendNotificationToCompanyAndSupervisors(companyId, base, "attendance");
+
+    // Site-pending: notify site management + site supervisors only (not company yet).
+    await sendNotification({ ...base, recipientId: siteId });
+    const supervisorIds = await getSiteSupervisorUserIdsForSite(siteId, companyId);
+    for (const supervisorId of supervisorIds) {
+        if (String(supervisorId) === String(senderId)) continue;
+        await sendNotification({
+            ...base,
+            recipientId: supervisorId,
+            siteSupervisorId: supervisorId,
+        });
+    }
 }
 
 export async function sendAttendanceApprovalGrantedNotification({

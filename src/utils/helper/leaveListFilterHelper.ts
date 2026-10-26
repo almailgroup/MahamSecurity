@@ -146,7 +146,13 @@ export const buildLeaveListResolvedSiteIdMatchStage = (
   };
 };
 
-const CANCELLED_FILTER = LeaveStatus.CANCELED;
+/** Legacy overall leave status cancelled (LeaveStatus.CANCELED = 4). */
+const CANCELLED_STATUS_FILTER = LeaveStatus.CANCELED;
+/**
+ * Actor-status (siteStatus/companyStatus) cancelled filter value.
+ * Kept distinct from LeaveApprovalStatus.ESCALATED (= 4).
+ */
+export const LEAVE_ACTOR_CANCELLED_FILTER = 99;
 
 export const parseOptionalLeaveStatusQuery = (value: unknown): number | undefined => {
   if (value == null || String(value).trim() === "") return undefined;
@@ -158,8 +164,16 @@ export const buildLeaveActorStatusMatch = (
   field: "siteStatus" | "companyStatus",
   filterValue: number
 ): Record<string, unknown> => {
-  if (filterValue === CANCELLED_FILTER) {
+  // Dedicated cancelled sentinel for actor-status filters (avoids clash with ESCALATED = 4).
+  if (filterValue === LEAVE_ACTOR_CANCELLED_FILTER) {
     return { isCancelled: true };
+  }
+
+  if (filterValue === LeaveApprovalStatus.ESCALATED) {
+    return {
+      isCancelled: { $ne: true },
+      [field]: LeaveApprovalStatus.ESCALATED,
+    };
   }
 
   const legacyByApproval: Partial<Record<number, number>> = {
@@ -207,7 +221,10 @@ export const applyLeaveListStatusFilters = (
   }
 
   if (options.status != null && options.siteStatus == null && options.companyStatus == null) {
-    if (options.status === CANCELLED_FILTER) {
+    if (
+      options.status === CANCELLED_STATUS_FILTER ||
+      options.status === LEAVE_ACTOR_CANCELLED_FILTER
+    ) {
       matchFilter.isCancelled = true;
     } else {
       matchFilter.status = options.status;

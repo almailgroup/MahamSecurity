@@ -57,6 +57,7 @@ import {
   isAttendanceSessionCountable,
   isAttendanceSiteApprovalRequired,
 } from "../../utils/helper/attendanceApprovalStatusHelper";
+import { getSiteSupervisorUserIdsForSite } from "../../utils/helper/siteSupervisorHelper";
 import { acquireLock, releaseLock } from "../../utils/redisLock";
 import {
   buildAttendanceCheckInLockKey,
@@ -352,7 +353,18 @@ const checkIn = async (req: Request, res: Response) => {
     }
 
     if (requiresCheckInApproval) {
-      const approvalStatuses = buildInitialAttendanceApprovalStatuses(req.user.userType);
+      const siteApprovalRequired = isAttendanceSiteApprovalRequired(req.user.userType);
+      let escalateToCompany = false;
+      if (siteApprovalRequired) {
+        const supervisors = await getSiteSupervisorUserIdsForSite(
+          scheduling.siteManagementId,
+          scheduling.companyId
+        );
+        escalateToCompany = supervisors.length === 0;
+      }
+      const approvalStatuses = buildInitialAttendanceApprovalStatuses(req.user.userType, {
+        escalateToCompany,
+      });
       await AttendanceApproval.create({
         attendanceId: attendance._id,
         guardId: userId,
@@ -379,7 +391,8 @@ const checkIn = async (req: Request, res: Response) => {
         attendanceId: attendance._id,
         schedulingId: scheduling._id,
         approvalType: AttendanceApprovalType.LATE_CHECK_IN,
-        skipSiteRecipients: !isAttendanceSiteApprovalRequired(req.user.userType),
+        skipSiteRecipients: !siteApprovalRequired || escalateToCompany,
+        escalatedToCompany: escalateToCompany,
       });
 
       return prepareSuccessResponse(
@@ -638,7 +651,18 @@ const checkOut = async (req: Request, res: Response) => {
 
       await updateDailyAttendanceForCheckOut(attendanceId, startOfDay, endOfDay);
 
-      const approvalStatuses = buildInitialAttendanceApprovalStatuses(req.user.userType);
+      const siteApprovalRequired = isAttendanceSiteApprovalRequired(req.user.userType);
+      let escalateToCompany = false;
+      if (siteApprovalRequired) {
+        const supervisors = await getSiteSupervisorUserIdsForSite(
+          scheduling.siteManagementId,
+          scheduling.companyId
+        );
+        escalateToCompany = supervisors.length === 0;
+      }
+      const approvalStatuses = buildInitialAttendanceApprovalStatuses(req.user.userType, {
+        escalateToCompany,
+      });
       await AttendanceApproval.create({
         attendanceId: attendance._id,
         guardId: userId,
@@ -665,7 +689,8 @@ const checkOut = async (req: Request, res: Response) => {
         attendanceId: attendance._id,
         schedulingId: scheduling._id,
         approvalType: AttendanceApprovalType.EARLY_CHECK_OUT,
-        skipSiteRecipients: !isAttendanceSiteApprovalRequired(req.user.userType),
+        skipSiteRecipients: !siteApprovalRequired || escalateToCompany,
+        escalatedToCompany: escalateToCompany,
       });
 
       return await prepareSuccessResponse(

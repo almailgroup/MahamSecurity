@@ -373,6 +373,27 @@ export const sendNotification = async (data: any) => {
       break;
     }
 
+    case NotificationType.LEAVE_ESCALATED: {
+      const leaveData: any = await Leave.findOne({ _id: leaveId }).populate("userId", "name");
+      title = "Leave Request Escalated";
+      body =
+        message ||
+        `A leave request for ${leaveData?.userId?.name || "an employee"} has been escalated to the company.`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        message: body,
+        notificationType: NotificationType.LEAVE_ESCALATED,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        leaveId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
+      });
+      break;
+    }
+
     case NotificationType.SCHEDULING_CREATED: {
       const schedulingData: any = await Scheduling.findOne({ _id: schedulingId }).populate(
         "assigneeId",
@@ -730,6 +751,35 @@ export const sendNotification = async (data: any) => {
           });
           break;
         }
+
+    case NotificationType.ATTENDANCE_APPROVAL_ESCALATED: {
+      const resolvedType = await resolveAttendanceApprovalType(approvalType, attendanceId);
+      const guardName = senderData?.name || "An employee";
+      const isEarlyCheckOut = resolvedType != null && isCheckOutApprovalType(resolvedType);
+
+      title = isEarlyCheckOut
+        ? "Early Check-out Escalated"
+        : "Late Check-in Escalated";
+      body =
+        message ||
+        (isEarlyCheckOut
+          ? `Early check-out request for ${guardName} has been escalated to the company.`
+          : `Late check-in request for ${guardName} has been escalated to the company.`);
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.ATTENDANCE_APPROVAL_ESCALATED,
+        attendanceId,
+        schedulingId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
+      });
+      break;
+    }
     case NotificationType.PROFILE_UPDATE_REQUESTED: {
       title = "Profile Update Request";
       body = message || "An employee has requested a profile update. Please review it.";
@@ -960,6 +1010,25 @@ export const sendNotification = async (data: any) => {
         senderType: senderData?.userType,
         message: body,
         notificationType: NotificationType.ACCOUNT_DELETE_APPROVED,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
+      });
+      break;
+    }
+
+    case NotificationType.ACCOUNT_DELETE_ESCALATED: {
+      title = "Account Deletion Request Escalated";
+      body =
+        message ||
+        "An account deletion request has been escalated to the company.";
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.ACCOUNT_DELETE_ESCALATED,
         siteManagementId: resolvedSiteManagementId,
         siteSupervisorId: resolvedSiteSupervisorId,
       });

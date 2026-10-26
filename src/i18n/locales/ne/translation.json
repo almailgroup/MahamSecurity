@@ -79,7 +79,9 @@
     "account_deleted_request": "तपाईंको खाता हटाउने अनुरोध सफलतापूर्वक पेश गरिएको छ।",
     "account_delete_request_updated_successfully": "खाता हटाउने अनुरोध सफलतापूर्वक अद्यावधिक गरियो।",
     "account_delete_request_deleted": "खाता हटाउने अनुरोध सफलतापूर्वक हटाइयो।",
-    "account_delete_request_already_pending": "खाता हटाउने अनुरोध पहिले नै विचाराधीन छ।"
+    "account_delete_request_already_pending": "खाता हटाउने अनुरोध पहिले नै विचाराधीन छ।",
+    "account_delete_request_escalated": "यो अनुरोध कम्पनीमा पठाइएको छ र साइटद्वारा प्रक्रिया गर्न सकिँदैन।",
+    "account_delete_request_pending_site_approval": "यो अनुरोध साइट सुपरभाइजरको स्वीकृतिको पर्खाइमा छ।"
   },
   "common": {
     "mobile": "मोबाइल",
@@ -1150,6 +1152,8 @@
     "Leave_rejected": "बिदा अस्वीकृत भयो।",
     "Leave_site_approved": "साइट स्तरमा बिदा स्वीकृत। कम्पनी स्वीकृतिको पर्खाइमा।",
     "Leave_site_rejected": "साइट स्तरमा बिदा अस्वीकृत।",
+    "Leave_escalated_to_company": "यो बिदा अनुरोध कम्पनीमा एस्केलेट गरिएको छ।",
+    "Site_approval_required": "कम्पनीले कारबाही गर्नुअघि साइट सुपरभाइजर स्वीकृति आवश्यक छ।",
     "Site_approval_already_acted": "साइटले यो बिदा अनुरोधमा पहिले नै कारबाही गरिसकेको छ।",
     "Site_approval_not_required": "साइट सुपरभाइजर बिदाका लागि साइट सुपरभाइजर स्वीकृति आवश्यक छैन।",
     "Leave_already_processed": "बिदाको अनुरोध अघि नै प्रक्रिया भइसकेको छ।",
@@ -1325,6 +1329,8 @@
     "Site_approval_locked": "कम्पनीले कारबाही गरेपछि साइटले यो अनुरोध परिवर्तन गर्न सक्दैन।",
     "Site_approval_already_acted": "साइटले यो अनुरोधमा पहिले नै कारबाही गरिसकेको छ।",
     "Site_approval_not_required": "साइट सुपरभाइजर हाजिरीका लागि साइट सुपरभाइजर स्वीकृति आवश्यक छैन।",
+    "Site_approval_required": "कम्पनीले यो हाजिरी अनुरोधमा कारबाही गर्नु अघि साइट सुपरभाइजर स्वीकृति आवश्यक छ।",
+    "Approval_escalated_to_company": "यो हाजिरी अनुरोध कम्पनीमा एस्केलेट गरिएको छ।",
     "Shift_action_warning_single": "यस कर्मचारी, शिफ्ट र मितिका लागि कारबाही भइसकेको छ।",
     "Shift_action_warning_multiple": "तपाईंले यस कर्मचारीको शिफ्टमा कारबाही गरिसक्नुभएको छ।",
     "Invalid_rejection_action_type": "अमान्य अस्वीकृति कार्य छानियो।",
@@ -2068,7 +2074,13 @@
     "grace_source_company": "कम्पनी पूर्वनिर्धारित",
     "grace_source_default": "प्रणाली पूर्वनिर्धारित",
     "chatMessageEditWindowMinutes_min": "च्याट सन्देश सम्पादन अवधि कम्तीमा १ मिनेट हुनुपर्छ।",
-    "chatMessageEditWindowMinutes_max": "च्याट सन्देश सम्पादन अवधि १००८० मिनेट (७ दिन) भन्दा बढी हुन सक्दैन।"
+    "chatMessageEditWindowMinutes_max": "च्याट सन्देश सम्पादन अवधि १००८० मिनेट (७ दिन) भन्दा बढी हुन सक्दैन।",
+    "accountDeleteThreshold_min": "खाता मेटाउने सीमा कम्तिमा ३० मिनेट हुनुपर्छ।",
+    "accountDeleteThreshold_max": "खाता मेटाउने सीमा १००८० मिनेट (७ दिन) भन्दा बढी हुनु हुँदैन।",
+    "leaveEscalationThreshold_min": "बिदा एस्केलेसन सीमा कम्तिमा ३० मिनेट हुनुपर्छ।",
+    "leaveEscalationThreshold_max": "बिदा एस्केलेसन सीमा १००८० मिनेट (७ दिन) भन्दा बढी हुनु हुँदैन।",
+    "attendanceApprovalEscalationThreshold_min": "हाजिरी स्वीकृति एस्केलेसन सीमा कम्तिमा ३० मिनेट हुनुपर्छ।",
+    "attendanceApprovalEscalationThreshold_max": "हाजिरी स्वीकृति एस्केलेसन सीमा १००८० मिनेट (७ दिन) भन्दा बढी हुनु हुँदैन।"
   },
   "guard_group": {
     "created": "गार्ड समूह सफलतापूर्वक सिर्जना भयो।",

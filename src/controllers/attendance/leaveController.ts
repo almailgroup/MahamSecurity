@@ -58,6 +58,7 @@ import {
   applyCompanyApprovedLeaveSideEffects,
   applySiteAction,
   buildInitialApprovalState,
+  hasActiveSiteSupervisorForLeave,
   isLeaveSiteApprovalRequired,
   isLeaveSitePending,
   resolveSnapshotLeaveFields,
@@ -182,7 +183,8 @@ const  applyLeave = async (req: Request, res: Response) => {
       initialStatus = LeaveStatus.APPROVED;
     }
 
-    const approvalState = buildInitialApprovalState(userType, isEmpty(_id), loginUserID, {
+    // Approval state for new leaves is rebuilt after leave dates are normalized (SS check needs dates).
+    let approvalState = buildInitialApprovalState(userType, isEmpty(_id), loginUserID, {
       isSelfLeave: isSsSelfLeave,
       subjectUserType: findGuard?.userType,
     });
@@ -531,6 +533,26 @@ const  applyLeave = async (req: Request, res: Response) => {
       userType === UserType.GUARD ||
       (userType === UserType.SITE_SUPERVISOR && isSsSelfLeave);
 
+    // Guard self-apply (site-required): escalate immediately when no active SS for covering sites.
+    let escalateToCompany = false;
+    const subjectNeedsSiteApproval =
+      isLeaveSiteApprovalRequired(findGuard?.userType) &&
+      userType === UserType.GUARD &&
+      !isSsSelfLeave;
+    if (subjectNeedsSiteApproval) {
+      const ssCheck = await hasActiveSiteSupervisorForLeave(
+        userId,
+        companyId,
+        finalValidDates
+      );
+      escalateToCompany = !ssCheck.hasSupervisor;
+      approvalState = buildInitialApprovalState(userType, true, loginUserID, {
+        isSelfLeave: isSsSelfLeave,
+        subjectUserType: findGuard?.userType,
+        escalateToCompany,
+      });
+    }
+
     const snapshotLeaveFields = await resolveSnapshotLeaveFields(
       userId,
       companyLeaveTypeId,
@@ -561,6 +583,9 @@ const  applyLeave = async (req: Request, res: Response) => {
         ...(snapshotLeaveFields ?? {}),
       };
 
+      if ((approvalState as any).escalatedAt) {
+        leaveFields.escalatedAt = (approvalState as any).escalatedAt;
+      }
       if (approvalState.siteActionBy) {
         leaveFields.siteActionBy = approvalState.siteActionBy;
         leaveFields.siteActionAt = approvalState.siteActionAt;
@@ -612,6 +637,7 @@ const  applyLeave = async (req: Request, res: Response) => {
         leave,
         createdByType: userType,
         senderId: loginUserID.toString(),
+        escalatedToCompany: leave.siteStatus === LeaveApprovalStatus.ESCALATED,
       });
     }
 
@@ -777,7 +803,32 @@ const getLeaveList = async (req: Request, res: Response) => {
         },
       },
     });
-    if (siteStatusFilter != null) {
+
+    const isCompanyLeaveViewer =
+      user.userType === UserType.COMPANY || user.userType === UserType.COMPANY_ROLE;
+    // Company only sees site-approved or escalated leaves (profile / account-delete parity).
+    if (isCompanyLeaveViewer) {
+      if (siteStatusFilter != null) {
+        if (
+          siteStatusFilter === LeaveApprovalStatus.APPROVED ||
+          siteStatusFilter === LeaveApprovalStatus.ESCALATED
+        ) {
+          aggregationPipeline.push({
+            $match: buildLeaveActorStatusMatch("siteStatus", siteStatusFilter),
+          });
+        } else {
+          aggregationPipeline.push({ $match: { siteStatus: -1 } });
+        }
+      } else {
+        aggregationPipeline.push({
+          $match: {
+            siteStatus: {
+              $in: [LeaveApprovalStatus.APPROVED, LeaveApprovalStatus.ESCALATED],
+            },
+          },
+        });
+      }
+    } else if (siteStatusFilter != null) {
       aggregationPipeline.push({
         $match: buildLeaveActorStatusMatch("siteStatus", siteStatusFilter),
       });
@@ -988,6 +1039,7 @@ const getLeaveList = async (req: Request, res: Response) => {
               leaveName: "$companyLeaveTypeDoc.leaveName",
               companyLeaveTypeId: 1,
               siteStatus: 1,
+              escalatedAt: 1,
               companyStatus: 1,
               siteActionAt: 1,
               companyActionAt: 1,

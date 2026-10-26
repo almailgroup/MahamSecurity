@@ -26,6 +26,8 @@ export interface LeaveNotificationOptions {
     leave: any;
     createdByType?: number;
     senderId: string;
+    /** When true, notify company with LEAVE_ESCALATED instead of LEAVE_APPLIED. */
+    escalatedToCompany?: boolean;
 }
 export interface LeaveDecisionNotificationOptions {
     guard: any;

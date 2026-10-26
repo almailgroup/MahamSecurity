@@ -1,8 +1,9 @@
-import mongoose, { ClientSession, Types } from "mongoose";
+import { ClientSession, Types } from "mongoose";
 import moment from "moment-timezone";
 import { StatusCodes } from "http-status-codes";
 import { Leave, leaveModelDoc } from "../models/leaveModel";
 import { User } from "../models/userModel";
+import { Scheduling } from "../models/schedulingModel";
 import { throwError } from "../utils/handler/errorHandler";
 import {
     CompanyLeavePaidType,
@@ -10,6 +11,7 @@ import {
     LeaveDurationType,
     LeaveStatus,
     LeaveType,
+    NotificationType,
     UserType,
 } from "../utils/enum";
 import {
@@ -22,14 +24,81 @@ import {
     validateLeavePolicyRules,
 } from "./leavePolicyRulesService";
 import { updateDailyAttendanceForLeave } from "../utils/helper/dailyAttendanceHelper";
-import { sendLeaveDecisionNotifications } from "../utils/helper/notificationHelper";
+import {
+    sendLeaveDecisionNotifications,
+    sendNotificationToCompanyAndSupervisors,
+} from "../utils/helper/notificationHelper";
 import { calendarDateKeyInZone, resolveAttendanceZone } from "../utils/helper/attendanceDateHelper";
 import { getCompanyAttendanceTimezone } from "../utils/helper/userHelper";
+import { getSiteSupervisorUserIdsForSite } from "../utils/helper/siteSupervisorHelper";
 import {
     markSalaryLeaveUpdateForLeave,
     resolveGuardAttendanceZone,
 } from "./leaveSalaryGuardService";
 import { syncPendingScheduledTasksForGuardDates } from "../utils/helper/taskSkipReasonHelper";
+
+const toObjectId = (id: string | Types.ObjectId) =>
+    id instanceof Types.ObjectId ? id : new Types.ObjectId(String(id));
+
+export const isLeaveCompanyVisibleSiteStatus = (
+    siteStatus?: number | null
+): boolean =>
+    siteStatus === LeaveApprovalStatus.APPROVED ||
+    siteStatus === LeaveApprovalStatus.ESCALATED;
+
+/** Resolve site management ids covering the leave dates via overlapping schedules. */
+export const resolveLeaveCoveringSiteIds = async (
+    guardId: string | Types.ObjectId,
+    leaveDates: Array<{ date: Date | string }>
+): Promise<Types.ObjectId[]> => {
+    const schedules = await Scheduling.find({
+        assigneeId: toObjectId(guardId),
+        isDeleted: 0,
+        isCancel: 1,
+    })
+        .select("siteManagementId fromDate toDate")
+        .lean();
+
+    const leaveDateStrings = (leaveDates || []).map((ld) => ld.date);
+    const siteIds = new Set<string>();
+
+    for (const schedule of schedules) {
+        if (!schedule.siteManagementId) continue;
+        const scheduleFrom = moment(schedule.fromDate).startOf("day").utc();
+        const scheduleTo = moment(schedule.toDate).endOf("day").utc();
+
+        for (const leaveDateStr of leaveDateStrings) {
+            const leaveDay = moment(leaveDateStr).startOf("day").utc();
+            if (leaveDay.isBetween(scheduleFrom, scheduleTo, undefined, "[]")) {
+                siteIds.add(String(schedule.siteManagementId));
+                break;
+            }
+        }
+    }
+
+    return [...siteIds].map((id) => new Types.ObjectId(id));
+};
+
+/** True when at least one covering site has an active site supervisor. */
+export const hasActiveSiteSupervisorForLeave = async (
+    guardId: string | Types.ObjectId,
+    companyId: string | Types.ObjectId | null | undefined,
+    leaveDates: Array<{ date: Date | string }>
+): Promise<{ hasSupervisor: boolean; coveringSiteIds: Types.ObjectId[] }> => {
+    const coveringSiteIds = await resolveLeaveCoveringSiteIds(guardId, leaveDates);
+    if (!coveringSiteIds.length) {
+        return { hasSupervisor: false, coveringSiteIds };
+    }
+
+    for (const siteId of coveringSiteIds) {
+        const supervisors = await getSiteSupervisorUserIdsForSite(siteId, companyId);
+        if (supervisors.length > 0) {
+            return { hasSupervisor: true, coveringSiteIds };
+        }
+    }
+
+    return { hasSupervisor: false, coveringSiteIds };
+};
 
 export const mapPaidTypeToLeaveType = (paidType: CompanyLeavePaidType): LeaveType =>
     paidType === CompanyLeavePaidType.PAID ? LeaveType.PAID : LeaveType.UNPAID;
@@ -59,9 +128,6 @@ export const isLeaveSitePending = (leave: leaveModelDoc): boolean =>
 
 export const isLeaveFinalApproved = (leave: leaveModelDoc): boolean =>
     !leave.isCancelled && leave.companyStatus === LeaveApprovalStatus.APPROVED;
-
-const toObjectId = (id: string | Types.ObjectId) =>
-    id instanceof Types.ObjectId ? id : new Types.ObjectId(String(id));
 
 const updateAttendanceForLeave = async (
     leave: leaveModelDoc,
@@ -101,6 +167,10 @@ export const applySiteAction = async (
         throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
     }
 
+    if (leave!.siteStatus === LeaveApprovalStatus.ESCALATED) {
+        throwError("leave.Leave_escalated_to_company", StatusCodes.BAD_REQUEST);
+    }
+
     // Site supervisor may approve/reject only once (cannot flip after first action).
     if (!isLeaveSitePending(leave!)) {
         throwError("leave.Site_approval_already_acted", StatusCodes.CONFLICT);
@@ -116,8 +186,46 @@ export const applySiteAction = async (
     leave!.siteRejectionReason =
         action === LeaveApprovalStatus.REJECTED ? rejectionReason ?? null : null;
 
+    // Site reject finalizes the leave (profile / account-delete parity).
+    if (action === LeaveApprovalStatus.REJECTED) {
+        leave!.companyStatus = LeaveApprovalStatus.REJECTED;
+        leave!.companyRejectionReason = rejectionReason ?? null;
+        leave!.rejectionReason = rejectionReason ?? null;
+        leave!.approvedBy = toObjectId(actorId);
+        leave!.approvedAt = moment().utc().toDate();
+    }
+
     syncLegacyLeaveStatus(leave!);
     await leave!.save();
+
+    const guard = await User.findById(leave!.userId);
+    if (guard) {
+        if (action === LeaveApprovalStatus.REJECTED) {
+            if (leave!.leaveCode) {
+                await decrementTakenDays(leave!.userId, leave!.leaveCode, leave!.totalDays);
+            }
+            await updateAttendanceForLeave(leave!, false, leave!.leaveType as LeaveType);
+            await sendLeaveDecisionNotifications({
+                guard,
+                leave,
+                decisionBy: { _id: actorId },
+                isApproved: false,
+            });
+        } else if (guard.companyId) {
+            // Site approved → notify company for the next approval step.
+            await sendNotificationToCompanyAndSupervisors(
+                String(guard.companyId),
+                {
+                    senderId: String(actorId),
+                    leaveId: leave!._id,
+                    notificationType: NotificationType.LEAVE_APPLIED,
+                    message: `${guard.name || "An employee"} leave request was approved by site supervisor and needs company review.`,
+                },
+                "leave"
+            );
+        }
+    }
+
     return leave!;
 };
 
@@ -155,6 +263,11 @@ export const applyCompanyAction = async (
         leave!.siteStatus === LeaveApprovalStatus.PENDING
     ) {
         leave!.siteStatus = LeaveApprovalStatus.APPROVED;
+    }
+
+    // Company may act only after site approved or escalated (profile / account-delete parity).
+    if (!isLeaveCompanyVisibleSiteStatus(leave!.siteStatus)) {
+        throwError("leave.Site_approval_required", StatusCodes.BAD_REQUEST);
     }
 
     leave!.companyStatus = action;
@@ -254,8 +367,13 @@ export const buildInitialApprovalState = (
      * isSelfLeave — SS applying for themselves.
      * subjectUserType — leave subject (GUARD vs SITE_SUPERVISOR).
      * Site Supervisor subjects never need site-supervisor approval (company only).
+     * escalateToCompany — no active SS for covering sites → escalate immediately.
      */
-    options?: { isSelfLeave?: boolean; subjectUserType?: number }
+    options?: {
+        isSelfLeave?: boolean;
+        subjectUserType?: number;
+        escalateToCompany?: boolean;
+    }
 ) => {
     const now = moment().utc().toDate();
 
@@ -289,6 +407,16 @@ export const buildInitialApprovalState = (
             ...(userType === UserType.SITE_SUPERVISOR && !options?.isSelfLeave
                 ? { siteActionBy: loginUserId, siteActionAt: now }
                 : {}),
+        };
+    }
+
+    // No active site supervisor → escalate immediately so company can act.
+    if (isNewLeave && options?.escalateToCompany) {
+        return {
+            status: LeaveStatus.PENDING,
+            siteStatus: LeaveApprovalStatus.ESCALATED,
+            companyStatus: LeaveApprovalStatus.PENDING,
+            escalatedAt: now,
         };
     }
 

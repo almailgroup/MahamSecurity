@@ -60,19 +60,34 @@ const processProfileUpdateRequestEscalation = async () => {
       ])
     );
 
-    const thresholdExpiredRequests = pendingRequests.filter((request) => {
+    // Escalate when threshold expired OR no active site supervisor on the request's site
+    const dueByThresholdOrNoSupervisor: typeof pendingRequests = [];
+    for (const request of pendingRequests) {
       const thresholdMinutes =
         thresholdByCompanyId.get(String(request.companyId)) ?? DEFAULT_PROFILE_UPDATE_THRESHOLD_MINUTES;
       const createdAtMs = new Date(request.createdAt).getTime();
-      return createdAtMs + thresholdMinutes * 60 * 1000 <= nowMs;
-    });
+      const thresholdExpired = createdAtMs + thresholdMinutes * 60 * 1000 <= nowMs;
 
-    if (!thresholdExpiredRequests.length) {
+      let noActiveSupervisor = false;
+      if (request.siteManagementId) {
+        const supervisors = await getSiteSupervisorUserIdsForSite(
+          request.siteManagementId,
+          request.companyId
+        );
+        noActiveSupervisor = supervisors.length === 0;
+      }
+
+      if (thresholdExpired || noActiveSupervisor) {
+        dueByThresholdOrNoSupervisor.push(request);
+      }
+    }
+
+    if (!dueByThresholdOrNoSupervisor.length) {
       return;
     }
 
     const relatedUserIds = new Set<string>();
-    for (const request of thresholdExpiredRequests) {
+    for (const request of dueByThresholdOrNoSupervisor) {
       relatedUserIds.add(String(request.companyId));
       relatedUserIds.add(String(request.siteManagementId));
       relatedUserIds.add(String(request.guardId));
@@ -88,7 +103,7 @@ const processProfileUpdateRequestEscalation = async () => {
 
     const activeUserById = new Map(activeUsers.map((user) => [String(user._id), user]));
 
-    const requestsToEscalate = thresholdExpiredRequests.filter((request) => {
+    const requestsToEscalate = dueByThresholdOrNoSupervisor.filter((request) => {
       const companyUser = activeUserById.get(String(request.companyId));
       const siteUser = activeUserById.get(String(request.siteManagementId));
       const guardUser = activeUserById.get(String(request.guardId));
@@ -142,6 +157,151 @@ const processProfileUpdateRequestEscalation = async () => {
     );
   } catch (error) {
     console.error("Error in profile update request escalation cron:", error);
+  } finally {
+    await releaseLock(lock);
+  }
+};
+
+const DEFAULT_ACCOUNT_DELETE_THRESHOLD_MINUTES = 2880;
+const ACCOUNT_DELETE_ESCALATION_CRON_LOCK_KEY = "lock:account-delete:cron:escalation";
+const ACCOUNT_DELETE_ESCALATION_CRON_LOCK_TTL_MS = 5 * 60 * 1000;
+
+const processAccountDeleteRequestEscalation = async () => {
+  const lock = await acquireLock(
+    ACCOUNT_DELETE_ESCALATION_CRON_LOCK_KEY,
+    ACCOUNT_DELETE_ESCALATION_CRON_LOCK_TTL_MS
+  );
+  if (!lock) {
+    console.log("Account delete request escalation cron skipped: lock not acquired");
+    return;
+  }
+
+  try {
+    const now = new Date();
+    const nowMs = now.getTime();
+
+    const pendingRequests = await AccountDeleteRequest.find({
+      status: AccountDeleteRequestStatus.PENDING,
+      siteStatus: AccountDeleteRequestStatus.PENDING,
+      isDeleted: 0,
+    })
+      .select("_id userId companyId siteManagementId createdAt")
+      .lean();
+
+    if (!pendingRequests.length) {
+      return;
+    }
+
+    const companyIds = [...new Set(pendingRequests.map((request) => request.companyId).filter(Boolean))];
+    const settings = await CompnaySetting.find({
+      companyId: { $in: companyIds },
+      isDeleted: 0,
+    })
+      .select("companyId accountDeleteThreshold")
+      .lean();
+
+    const thresholdByCompanyId = new Map<string, number>(
+      settings.map((setting) => [
+        String(setting.companyId),
+        (setting as any).accountDeleteThreshold ?? DEFAULT_ACCOUNT_DELETE_THRESHOLD_MINUTES,
+      ])
+    );
+
+    const dueByThresholdOrNoSupervisor: typeof pendingRequests = [];
+    for (const request of pendingRequests) {
+      if (!request.companyId) continue;
+      const thresholdMinutes =
+        thresholdByCompanyId.get(String(request.companyId)) ??
+        DEFAULT_ACCOUNT_DELETE_THRESHOLD_MINUTES;
+      const createdAtMs = new Date(request.createdAt as Date).getTime();
+      const thresholdExpired = createdAtMs + thresholdMinutes * 60 * 1000 <= nowMs;
+
+      let noActiveSupervisor = !request.siteManagementId;
+      if (request.siteManagementId) {
+        const supervisors = await getSiteSupervisorUserIdsForSite(
+          request.siteManagementId,
+          request.companyId
+        );
+        noActiveSupervisor = supervisors.length === 0;
+      }
+
+      if (thresholdExpired || noActiveSupervisor) {
+        dueByThresholdOrNoSupervisor.push(request);
+      }
+    }
+
+    if (!dueByThresholdOrNoSupervisor.length) {
+      return;
+    }
+
+    const relatedUserIds = new Set<string>();
+    for (const request of dueByThresholdOrNoSupervisor) {
+      relatedUserIds.add(String(request.companyId));
+      if (request.siteManagementId) relatedUserIds.add(String(request.siteManagementId));
+      relatedUserIds.add(String(request.userId));
+    }
+
+    const activeUsers = await User.find({
+      _id: { $in: [...relatedUserIds] },
+      isActive: 1,
+      isDeleted: 0,
+    })
+      .select("_id name companyId")
+      .lean();
+
+    const activeUserById = new Map(activeUsers.map((user) => [String(user._id), user]));
+
+    const requestsToEscalate = dueByThresholdOrNoSupervisor.filter((request) => {
+      const companyUser = activeUserById.get(String(request.companyId));
+      const guardUser = activeUserById.get(String(request.userId));
+      if (!companyUser || !guardUser) return false;
+      return String(guardUser.companyId) === String(request.companyId);
+    });
+
+    if (!requestsToEscalate.length) {
+      return;
+    }
+
+    await AccountDeleteRequest.bulkWrite(
+      requestsToEscalate.map((request) => ({
+        updateOne: {
+          filter: {
+            _id: request._id,
+            status: AccountDeleteRequestStatus.PENDING,
+            siteStatus: AccountDeleteRequestStatus.PENDING,
+            isDeleted: 0,
+          },
+          update: {
+            $set: {
+              siteStatus: AccountDeleteRequestStatus.ESCALATED,
+              escalatedAt: now,
+            },
+          },
+        },
+      }))
+    );
+
+    await Promise.allSettled(
+      requestsToEscalate.map(async (request) => {
+        const guardUser = activeUserById.get(String(request.userId));
+        try {
+          await sendNotification({
+            senderId: String(request.siteManagementId || request.companyId),
+            recipientId: String(request.companyId),
+            notificationType: NotificationType.ACCOUNT_DELETE_ESCALATED,
+            siteManagementId: request.siteManagementId || undefined,
+            message: `An account deletion request for employee ${guardUser?.name || "Employee"} has been escalated to the company.`,
+          });
+        } catch (notificationError) {
+          console.error(
+            `Failed to send escalation notification for account delete request ${request._id}:`,
+            notificationError
+          );
+        }
+      })
+    );
+  } catch (error) {
+    console.error("Error in account delete request escalation cron:", error);
   } finally {
     await releaseLock(lock);
   }
@@ -416,6 +576,17 @@ export const initializeProfileUpdateRequestCron = () => {
   );
 
   cron.schedule(
+    "*/30 * * * *", // Run every 30 minutes
+    async () => {
+      await processAccountDeleteRequestEscalation();
+    },
+    {
+      scheduled: true,
+      timezone: "UTC",
+    }
+  );
+
+  cron.schedule(
     "*/30 * * * *", // Every 30 min — checks each company's local date and runs schedule transfer once per day
     async () => {
       await processPendingRequestScheduleTransfer();
@@ -425,5 +596,7 @@ export const initializeProfileUpdateRequestCron = () => {
     }
   );
 
-  console.log("Profile update request crons initialized (escalation and schedule-based transfer)");
+  console.log(
+    "Profile update / account delete request crons initialized (escalation and schedule-based transfer)"
+  );
 };

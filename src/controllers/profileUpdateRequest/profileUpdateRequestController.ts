@@ -231,7 +231,12 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
         const isUpdating = !!existingRequest;
 
         if (existingRequest) {
-            if (existingRequest.siteStatus !== ProfileUpdateStatus.PENDING) {
+            // Allow edits while still awaiting site (PENDING) or already escalated to company
+            const editableSiteStatuses = [
+                ProfileUpdateStatus.PENDING,
+                ProfileUpdateStatus.ESCALATED,
+            ];
+            if (!editableSiteStatuses.includes(existingRequest.siteStatus)) {
                 return throwError("guard.profile_update_already_pending", StatusCodes.BAD_REQUEST);
             }
         }
@@ -401,11 +406,36 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
             );
         }
 
+        // No active site supervisor for this site → escalate immediately so company can act
+        const escalateToCompany = siteSupervisorIds.length === 0;
+
         if (isUpdating && existingRequest) {
+            const updateSet: Record<string, any> = { ...storedFields };
+            const shouldEscalateNow =
+                escalateToCompany &&
+                existingRequest.siteStatus === ProfileUpdateStatus.PENDING;
+
+            if (shouldEscalateNow) {
+                updateSet.siteStatus = ProfileUpdateStatus.ESCALATED;
+                updateSet.escalatedAt = now;
+            }
+
             await ProfileUpdateRequest.updateOne(
                 { _id: existingRequest._id },
-                { $set: storedFields }
+                { $set: updateSet }
             );
+
+            if (shouldEscalateNow && companyId) {
+                await sendNotification({
+                    senderId: String(siteManagementId),
+                    recipientId: String(companyId),
+                    notificationType: NotificationType.PROFILE_UPDATE_ESCALATED,
+                    profileRequestId: existingRequest._id,
+                    guardId: String(userId),
+                    siteManagementId,
+                    message: `A profile update request for employee ${guardUser.name || "Employee"} has been escalated to the company (no site supervisor assigned).`,
+                });
+            }
 
             return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.profile_update_requested");
         }
@@ -415,31 +445,46 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
             companyId,
             siteManagementId,
             ...storedFields,
-            siteStatus: ProfileUpdateStatus.PENDING,
+            siteStatus: escalateToCompany
+                ? ProfileUpdateStatus.ESCALATED
+                : ProfileUpdateStatus.PENDING,
             companyStatus: ProfileUpdateStatus.PENDING,
             status: ProfileUpdateStatus.PENDING,
+            ...(escalateToCompany ? { escalatedAt: now } : {}),
         });
 
-        const notifyMessage = `Guard ${guardUser.name} has requested a profile update. Please review and approve.`;
-        const notifyRecipients = [
-            siteManagementId,
-            ...siteSupervisorIds,
-        ];
-        const uniqueRecipients = [...new Set(notifyRecipients.map((id) => String(id)))];
-
-        const supervisorIdSet = new Set(siteSupervisorIds.map((id) => String(id)));
-        for (const recipientId of uniqueRecipients) {
+        if (escalateToCompany) {
             await sendNotification({
-                senderId: userId,
-                recipientId,
-                notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
+                senderId: String(siteManagementId),
+                recipientId: String(companyId),
+                notificationType: NotificationType.PROFILE_UPDATE_ESCALATED,
                 profileRequestId: request._id,
-                message: notifyMessage,
+                guardId: String(userId),
                 siteManagementId,
-                siteSupervisorId: supervisorIdSet.has(String(recipientId))
-                    ? recipientId
-                    : undefined,
+                message: `A profile update request for employee ${guardUser.name || "Employee"} has been escalated to the company (no site supervisor assigned).`,
             });
+        } else {
+            const notifyMessage = `Guard ${guardUser.name} has requested a profile update. Please review and approve.`;
+            const notifyRecipients = [
+                siteManagementId,
+                ...siteSupervisorIds,
+            ];
+            const uniqueRecipients = [...new Set(notifyRecipients.map((id) => String(id)))];
+
+            const supervisorIdSet = new Set(siteSupervisorIds.map((id) => String(id)));
+            for (const recipientId of uniqueRecipients) {
+                await sendNotification({
+                    senderId: userId,
+                    recipientId,
+                    notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
+                    profileRequestId: request._id,
+                    message: notifyMessage,
+                    siteManagementId,
+                    siteSupervisorId: supervisorIdSet.has(String(recipientId))
+                        ? recipientId
+                        : undefined,
+                });
+            }
         }
 
         return await prepareSuccessResponse(StatusCodes.CREATED, req, res, "guard.profile_update_requested");

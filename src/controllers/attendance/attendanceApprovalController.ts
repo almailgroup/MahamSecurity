@@ -42,6 +42,7 @@ import {
   canCompanyActOnApproval,
   canSiteActOnApproval,
   hydrateApprovalActorStatuses,
+  isAttendanceCompanyVisibleSiteStatus,
   isAttendanceSiteApprovalRequired,
   syncApprovalDocumentStatuses,
 } from "../../utils/helper/attendanceApprovalStatusHelper";
@@ -63,6 +64,7 @@ import {
 import {
   sendAttendanceApprovalGrantedNotification,
   sendAttendanceApprovalRejectedNotification,
+  sendAttendanceApprovalRequestNotifications,
 } from "../../utils/helper/notificationHelper";
 import { resolveApprovalScheduleDayContext } from "../../utils/helper/attendanceGraceHelper";
 import newPayrollController from "../payroll/newPayrollController";
@@ -188,14 +190,29 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
     }
 
     const statusFilterBy = isSiteSideAttendanceActor(userType) ? "site" : "company";
+    const isCompanyListActor =
+      userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE;
 
-    const extraFilters: { siteStatus?: number; companyStatus?: number } = {};
+    const extraFilters: {
+      siteStatus?: number;
+      companyStatus?: number;
+      siteStatusIn?: number[];
+    } = {};
 
-    if (
-      (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) &&
-      siteStatusFilter != null
-    ) {
-      extraFilters.siteStatus = siteStatusFilter;
+    // Company list: only site-approved or escalated (leave / profile parity).
+    if (isCompanyListActor) {
+      if (siteStatusFilter != null) {
+        if (isAttendanceCompanyVisibleSiteStatus(siteStatusFilter)) {
+          extraFilters.siteStatus = siteStatusFilter;
+        } else {
+          extraFilters.siteStatus = -1;
+        }
+      } else {
+        extraFilters.siteStatusIn = [
+          AttendanceApprovalStatus.APPROVED,
+          AttendanceApprovalStatus.ESCALATED,
+        ];
+      }
     }
 
     if (isSiteSideAttendanceActor(userType) && companyStatusFilter != null) {
@@ -750,6 +767,14 @@ const approveAttendanceApproval = async (req: Request, res: Response) => {
 
     const actorMeta = hydrateApprovalActorStatuses(approval);
     if (userType === UserType.SITE_SUPERVISOR && !canSiteActOnApproval(actorMeta)) {
+      if (actorMeta.siteStatus === AttendanceApprovalStatus.ESCALATED) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "attendance.Approval_escalated_to_company",
+          StatusCodes.BAD_REQUEST
+        );
+      }
       // Distinguish company lock vs site already acted (e.g. another supervisor approved).
       if (actorMeta.companyStatus !== AttendanceApprovalStatus.PENDING) {
         return prepareErrorResponse(req, res, "attendance.Site_approval_locked", StatusCodes.FORBIDDEN);
@@ -762,6 +787,17 @@ const approveAttendanceApproval = async (req: Request, res: Response) => {
       );
     }
     if (isCompanySideAttendanceActor(userType) && !canCompanyActOnApproval(actorMeta)) {
+      if (
+        actorMeta.companyStatus === AttendanceApprovalStatus.PENDING &&
+        !isAttendanceCompanyVisibleSiteStatus(actorMeta.siteStatus)
+      ) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "attendance.Site_approval_required",
+          StatusCodes.BAD_REQUEST
+        );
+      }
       return prepareErrorResponse(req, res, "attendance.Approval_not_allowed", StatusCodes.FORBIDDEN);
     }
 
@@ -803,6 +839,22 @@ const approveAttendanceApproval = async (req: Request, res: Response) => {
           performedBy: approverObjectId,
           performedAt: now,
         });
+      }
+
+      try {
+        await sendAttendanceApprovalRequestNotifications({
+          guardId: approval.guardId,
+          siteId: approval.siteManagementId,
+          companyId: approval.companyId,
+          senderId: approverObjectId,
+          attendanceId: approval.attendanceId,
+          schedulingId: approval.schedulingId,
+          approvalType: approval.type as AttendanceApprovalType,
+          skipSiteRecipients: true,
+          message: `${guardUser.name || "An employee"} attendance request was approved by site supervisor and needs company review.`,
+        });
+      } catch (notifyError) {
+        console.error("Failed to notify company after site attendance approval:", notifyError);
       }
 
       return prepareSuccessResponse(StatusCodes.OK, req, res, "attendance.Approval_step_recorded", {
@@ -960,6 +1012,14 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
 
     const actorMeta = hydrateApprovalActorStatuses(approval);
     if (userType === UserType.SITE_SUPERVISOR && !canSiteActOnApproval(actorMeta)) {
+      if (actorMeta.siteStatus === AttendanceApprovalStatus.ESCALATED) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "attendance.Approval_escalated_to_company",
+          StatusCodes.BAD_REQUEST
+        );
+      }
       // Distinguish company lock vs site already acted (e.g. another supervisor approved).
       if (actorMeta.companyStatus !== AttendanceApprovalStatus.PENDING) {
         return prepareErrorResponse(req, res, "attendance.Site_approval_locked", StatusCodes.FORBIDDEN);
@@ -972,6 +1032,17 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
       );
     }
     if (isCompanySideAttendanceActor(userType) && !canCompanyActOnApproval(actorMeta)) {
+      if (
+        actorMeta.companyStatus === AttendanceApprovalStatus.PENDING &&
+        !isAttendanceCompanyVisibleSiteStatus(actorMeta.siteStatus)
+      ) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "attendance.Site_approval_required",
+          StatusCodes.BAD_REQUEST
+        );
+      }
       return prepareErrorResponse(req, res, "attendance.Approval_not_allowed", StatusCodes.FORBIDDEN);
     }
 
@@ -1012,6 +1083,9 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
       approval.siteStatus = AttendanceApprovalStatus.REJECTED;
       approval.siteApprovedBy = null;
       approval.siteApprovedAt = null;
+      approval.companyStatus = AttendanceApprovalStatus.REJECTED;
+      approval.companyApprovedBy = null;
+      approval.companyApprovedAt = null;
       approval.rejectedBy = approverObjectId;
       approval.rejectedAt = moment.utc().toDate();
       approval.rejectionReason = rejectionReason.trim();
@@ -1031,25 +1105,32 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
       syncApprovalDocumentStatuses(approval);
       await approval.save();
 
-      await recordShiftActionHistory({
-        companyId: approval.companyId,
-        guardId: approval.guardId,
-        siteManagementId: approval.siteManagementId,
-        schedulingId: approval.schedulingId,
-        shiftDate: startOfDay,
-        approvalRequestId: approval._id,
-        eventType: AttendanceShiftHistoryEventType.SHIFT_REJECTED,
-        previousStatus: AttendanceApprovalStatus.PENDING,
-        newStatus: AttendanceApprovalStatus.REJECTED,
-        newRejectionActionType: actionType,
-        newPenaltyAmount: approval.penaltyAmount ?? null,
-        remark: rejectionReason.trim(),
-        performedBy: approverObjectId,
-        performedAt: approval.rejectedAt ?? moment.utc().toDate(),
+      const result = await applyApprovalRequestAction({
+        triggerApproval: approval,
+        approverId: approverObjectId,
+        rejectionReason,
+        input: rejectionInput,
+        startOfDay,
+        endOfDay,
+        refDate: refInstant,
+        shiftWindow,
       });
 
-      return prepareSuccessResponse(StatusCodes.OK, req, res, "attendance.Approval_step_recorded", {
-        approval: attachApprovalStatusMeta(approval.toObject()),
+      await sendAttendanceApprovalRejectedNotification({
+        guardId: approval.guardId,
+        senderId: approverObjectId,
+        attendanceId: approval.attendanceId,
+        schedulingId: approval.schedulingId,
+        approvalType: approval.type as AttendanceApprovalType,
+        rejectionReason: rejectionReason.trim(),
+      });
+
+      return prepareSuccessResponse(StatusCodes.OK, req, res, "attendance.Approval_rejected", {
+        updatedApprovals: result.updatedApprovals.map((item) =>
+          attachApprovalStatusMeta(item.toObject())
+        ),
+        dailyAttendance: result.dailyAttendance,
+        salary: result.salary,
       });
     }
 

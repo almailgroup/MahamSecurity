@@ -271,6 +271,12 @@ const countPendingAccountDeleteRequests = async (
       ...baseMatch,
       companyId: new mongoose.Types.ObjectId(String(companyId)),
       companyStatus: AccountDeleteRequestStatus.PENDING,
+      siteStatus: {
+        $in: [
+          AccountDeleteRequestStatus.APPROVED,
+          AccountDeleteRequestStatus.ESCALATED,
+        ],
+      },
     });
   }
 
@@ -384,10 +390,14 @@ const countPendingAttendanceApprovals = async (
   }
 
   const filterBy = isSiteDashboardUser(userType) ? "site" : "company";
-  const extraFilters =
-    isSiteDashboardUser(userType)
-      ? { companyStatus: AttendanceApprovalStatus.PENDING }
-      : undefined;
+  const extraFilters = isSiteDashboardUser(userType)
+    ? { companyStatus: AttendanceApprovalStatus.PENDING }
+    : {
+        siteStatusIn: [
+          AttendanceApprovalStatus.APPROVED,
+          AttendanceApprovalStatus.ESCALATED,
+        ],
+      };
   const result = await AttendanceApproval.aggregate([
     { $match: match },
     ...buildApprovalStatusAggregationStages(
@@ -412,7 +422,17 @@ const pendingLeaveMatch = (filterBy: "site" | "company") => {
   };
 
   if (filterBy === "company") {
-    return pendingStatusMatch;
+    // Company pending = company still pending AND site already approved or escalated.
+    return {
+      $and: [
+        pendingStatusMatch,
+        {
+          siteStatus: {
+            $in: [LeaveApprovalStatus.APPROVED, LeaveApprovalStatus.ESCALATED],
+          },
+        },
+      ],
+    };
   }
 
   return {
