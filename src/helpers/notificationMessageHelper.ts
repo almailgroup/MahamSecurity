@@ -41,6 +41,9 @@ function inferNotificationTypeFromMessage(message: string): number | null {
     if (text.includes("requested account deletion")) return NotificationType.ACCOUNT_DELETE_REQUEST;
     if (text.includes("account deletion request has been approved")) return NotificationType.ACCOUNT_DELETE_APPROVED;
     if (text.includes("account deletion request was rejected")) return NotificationType.ACCOUNT_DELETE_REJECTED;
+    if (text.includes("account deletion request") && text.includes("escalated")) {
+        return NotificationType.ACCOUNT_DELETE_ESCALATED;
+    }
 
     return null;
 }
@@ -720,6 +723,18 @@ export function resolveNotificationDescription(
             return translateNotification(
                 "notification.accountDeleteRejected",
                 { sender: senderName, reasonSuffix },
+                lng
+            );
+        }
+
+        case NotificationType.ACCOUNT_DELETE_ESCALATED: {
+            const escalatedGuardName =
+                (notification?.guardDetails as { name?: string } | undefined)?.name ||
+                (notification?.user as { name?: string } | undefined)?.name ||
+                senderName;
+            return translateNotification(
+                "notification.accountDeleteEscalated",
+                { guard: escalatedGuardName },
                 lng
             );
         }

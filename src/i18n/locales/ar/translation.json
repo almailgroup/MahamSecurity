@@ -2710,7 +2710,8 @@
     "manual_entry_approved_details": "تمت الموافقة على الإدخال اليدوي",
     "manual_entry_rejected_details": "تم رفض الإدخال اليدوي",
     "taskRescheduledDetailed": "تمت إعادة جدولة المهمة '{{taskTitle}}' بواسطة {{sender}}.",
-    "task_rescheduled_details": "تفاصيل إعادة جدولة المهمة"
+    "task_rescheduled_details": "تفاصيل إعادة جدولة المهمة",
+    "accountDeleteEscalated": "تم تصعيد طلب حذف حساب الموظف {{guard}} إلى الشركة."
   },
   "complain": {
     "complain_list": "قائمة الشكاوى",
@@ -3252,7 +3253,13 @@
     "incidentReportEscalationMinutes_required": "وقت تصعيد تقرير الحادثة مطلوب",
     "incidentReportEscalationMinutes_min": "يجب أن تكون الفترة 60 دقيقة (1 ساعة) على الأقل",
     "incidentReportEscalationMinutes_max": "يجب ألا تتجاوز الفترة 10080 دقيقة (7 أيام)",
-    "incidentReminderLessThanEscalation": "يجب أن يكون تذكير تقرير الحادثة أقل من فترة التصعيد."
+    "incidentReminderLessThanEscalation": "يجب أن يكون تذكير تقرير الحادثة أقل من فترة التصعيد.",
+    "account_delete_threshold": "حد حذف الحساب (بالدقائق)",
+    "enter_account_delete_threshold": "أدخل حد حذف الحساب",
+    "account_delete_threshold_note": "الوقت بالدقائق قبل تصعيد طلب حذف الحساب تلقائيًا إلى الشركة.",
+    "accountDeleteThreshold_required": "حد حذف الحساب مطلوب",
+    "accountDeleteThreshold_min": "يجب أن يكون الحد 30 دقيقة على الأقل",
+    "accountDeleteThreshold_max": "يجب ألا يتجاوز الحد 10080 دقيقة (7 أيام)"
   },
   "error": {
     "select_only_svg_file": "يرجى اختيار ملفات SVG فقط",
@@ -3731,12 +3738,16 @@
     "reject_reason_max": "يجب ألا يتجاوز سبب الرفض 500 حرف.",
     "reject_success": "تم رفض طلب التفعيل بنجاح.",
     "reject_failed": "فشل رفض طلب التفعيل.",
-    "site": "مشرف الموقع",
+    "site": "إدارة الموقع",
     "site_status": "حالة مشرف الموقع",
     "company_status": "حالة الشركة",
+    "select_site_status": "اختر حالة مشرف الموقع",
+    "select_company_status": "اختر حالة الشركة",
     "is_expired": "وضع علامة منتهية الصلاحية",
     "site_reject_reason": "سبب رفض مشرف الموقع",
-    "company_reject_reason": "سبب رفض الشركة"
+    "company_reject_reason": "سبب رفض الشركة",
+    "escalated": "مُصعَّد",
+    "escalated_to_company": "تم التصعيد إلى الشركة"
   },
   "employee_request": {
     "employee_requests": "طلبات الموظفين"

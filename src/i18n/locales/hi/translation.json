@@ -2781,7 +2781,8 @@
     "manual_entry_approved_details": "मैन्युअल प्रविष्टि अनुमोदित",
     "manual_entry_rejected_details": "मैन्युअल प्रविष्टि अस्वीकृत",
     "taskRescheduledDetailed": "कार्य '{{taskTitle}}' को {{sender}} द्वारा पुनर्निर्धारित किया गया है।",
-    "task_rescheduled_details": "कार्य पुनर्निर्धारण विवरण"
+    "task_rescheduled_details": "कार्य पुनर्निर्धारण विवरण",
+    "accountDeleteEscalated": "कर्मचारी {{guard}} का खाता हटाने का अनुरोध कंपनी को एस्केलेट कर दिया गया है।"
   },
   "complain": {
     "complain_list": "शिकायत सूची",
@@ -3323,7 +3324,13 @@
     "incidentReportEscalationMinutes_required": "घटना रिपोर्ट एस्केलेशन समय आवश्यक है",
     "incidentReportEscalationMinutes_min": "अंतराल कम से कम 60 मिनट (1 घंटा) होना चाहिए",
     "incidentReportEscalationMinutes_max": "अंतराल 10080 मिनट (7 दिन) से अधिक नहीं होना चाहिए",
-    "incidentReminderLessThanEscalation": "घटना रिपोर्ट अनुस्मारक एस्केलेशन अंतराल से कम होना चाहिए।"
+    "incidentReminderLessThanEscalation": "घटना रिपोर्ट अनुस्मारक एस्केलेशन अंतराल से कम होना चाहिए।",
+    "account_delete_threshold": "खाता हटाने की सीमा (मिनट)",
+    "enter_account_delete_threshold": "खाता हटाने की सीमा दर्ज करें",
+    "account_delete_threshold_note": "कंपनी को खाता हटाने का अनुरोध स्वचालित रूप से एस्केलेट होने से पहले का समय (मिनटों में)।",
+    "accountDeleteThreshold_required": "खाता हटाने की सीमा आवश्यक है",
+    "accountDeleteThreshold_min": "सीमा कम से कम 30 मिनट होनी चाहिए",
+    "accountDeleteThreshold_max": "सीमा 10080 मिनट (7 दिन) से अधिक नहीं होनी चाहिए"
   },
   "error": {
     "select_only_svg_file": "कृपया केवल svg फ़ाइल चुनें",
@@ -3802,12 +3809,16 @@
     "reject_reason_max": "कारण 500 अक्षरों से अधिक नहीं होना चाहिए।",
     "reject_success": "सक्रियण अनुरोध सफलतापूर्वक अस्वीकृत हो गया।",
     "reject_failed": "सक्रियण अनुरोध अस्वीकृत करने में विफल।",
-    "site": "साइट सुपरवाइजर",
+    "site": "साइट प्रबंधन",
     "site_status": "साइट सुपरवाइजर स्थिति",
     "company_status": "कंपनी स्थिति",
+    "select_site_status": "साइट सुपरवाइजर स्थिति चुनें",
+    "select_company_status": "कंपनी स्थिति चुनें",
     "is_expired": "समाप्त के रूप में चिह्नित करें",
     "site_reject_reason": "साइट सुपरवाइजर अस्वीकार कारण",
-    "company_reject_reason": "कंपनी अस्वीकार कारण"
+    "company_reject_reason": "कंपनी अस्वीकार कारण",
+    "escalated": "एस्केलेटेड",
+    "escalated_to_company": "कंपनी को एस्केलेट किया गया"
   },
   "employee_request": {
     "employee_requests": "कर्मचारी अनुरोध"

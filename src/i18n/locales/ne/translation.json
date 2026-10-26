@@ -2568,7 +2568,8 @@
     "manual_entry_approved_details": "Manual Entry स्वीकृत",
     "manual_entry_rejected_details": "Manual Entry अस्वीकृत",
     "taskRescheduledDetailed": "कार्य पुनःतालिका",
-    "task_rescheduled_details": "कार्य पुनःतालिका विवरण"
+    "task_rescheduled_details": "कार्य पुनःतालिका विवरण",
+    "accountDeleteEscalated": "कर्मचारी {{guard}} को खाता मेटाउने अनुरोध कम्पनीमा एस्केलेट गरिएको छ।"
   },
   "complain": {
     "complain_list": "गुनासो सूची",
@@ -3110,7 +3111,13 @@
     "incidentReportEscalationMinutes_required": "घटना प्रतिवेदन माथिल्लो तह समय आवश्यक छ",
     "incidentReportEscalationMinutes_min": "अन्तराल कम्तिमा 60 मिनेट (1 घण्टा) हुनुपर्छ",
     "incidentReportEscalationMinutes_max": "अन्तराल 10080 मिनेट (7 दिन) भन्दा बढी हुनु हुँदैन",
-    "incidentReminderLessThanEscalation": "घटना प्रतिवेदन स्मरण एस्केलेसन अन्तराल भन्दा कम हुनुपर्छ।"
+    "incidentReminderLessThanEscalation": "घटना प्रतिवेदन स्मरण एस्केलेसन अन्तराल भन्दा कम हुनुपर्छ।",
+    "account_delete_threshold": "खाता मेटाउने सीमा (मिनेट)",
+    "enter_account_delete_threshold": "खाता मेटाउने सीमा राख्नुहोस्",
+    "account_delete_threshold_note": "खाता मेटाउने अनुरोध स्वतः कम्पनीमा एस्केलेट हुने समय।",
+    "accountDeleteThreshold_required": "खाता मेटाउने सीमा आवश्यक छ",
+    "accountDeleteThreshold_min": "सीमा कम्तिमा ३० मिनेट हुनुपर्छ",
+    "accountDeleteThreshold_max": "सीमा १००८० मिनेट (७ दिन) भन्दा बढी हुन सक्दैन"
   },
   "error": {
     "select_only_svg_file": "कृपया SVG फाइल मात्र छान्नुहोस्",
@@ -3589,12 +3596,16 @@
     "reject_reason_max": "अस्वीकृतिको कारण ५०० अक्षरभन्दा बढी हुन सक्दैन।",
     "reject_success": "अनुरोध सफलतापूर्वक अस्वीकृत भयो।",
     "reject_failed": "अनुरोध अस्वीकृत गर्न असफल भयो।",
-    "site": "साइट सुपरवाइजर",
+    "site": "साइट व्यवस्थापन",
     "site_status": "साइट सुपरवाइजर स्थिति",
     "company_status": "कम्पनी स्थिति",
+    "select_site_status": "साइट सुपरवाइजर स्थिति चयन गर्नुहोस्",
+    "select_company_status": "कम्पनी स्थिति चयन गर्नुहोस्",
     "is_expired": "म्याद सकिएको चिन्ह लगाउनुहोस्",
     "site_reject_reason": "साइट सुपरवाइजर अस्वीकृतिको कारण",
-    "company_reject_reason": "कम्पनी अस्वीकृतिको कारण"
+    "company_reject_reason": "कम्पनी अस्वीकृतिको कारण",
+    "escalated": "एस्केलेटेड",
+    "escalated_to_company": "कम्पनीमा एस्केलेट गरियो"
   },
   "employee_request": {
     "employee_requests": "कर्मचारी अनुरोधहरू"

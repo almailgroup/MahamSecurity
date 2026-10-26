@@ -255,6 +255,7 @@ export interface CreateAttendanceSettingsPayload {
     earlyCheckInTime?: number;
     autoCheckoutAfterShiftMinutes?: number;
     profileUpdateThreshold?: number;
+    accountDeleteThreshold?: number;
     supportTicketReminderInterval?: number;
     supportTicketEscalationInterval?: number;
     complaintReminderMinutes?: number;

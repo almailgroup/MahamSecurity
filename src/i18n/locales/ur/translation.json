@@ -2710,7 +2710,8 @@
     "manual_entry_approved_details": "دستی اندراج منظور",
     "manual_entry_rejected_details": "دستی اندراج مسترد",
     "taskRescheduledDetailed": "ٹاسک '{{taskTitle}}' کو {{sender}} نے دوبارہ شیڈول کیا ہے۔",
-    "task_rescheduled_details": "دوبارہ شیڈول شدہ ٹاسک کی تفصیلات"
+    "task_rescheduled_details": "دوبارہ شیڈول شدہ ٹاسک کی تفصیلات",
+    "accountDeleteEscalated": "ملازم {{guard}} کی اکاؤنٹ حذف کی درخواست کمپنی کو ایسکلیٹ کر دی گئی ہے۔"
   },
   "complain": {
     "complain_list": "شکایت کی فہرست",
@@ -3252,7 +3253,13 @@
     "incidentReportEscalationMinutes_required": "واقعہ رپورٹ ایسکیلیشن کا وقت ضروری ہے",
     "incidentReportEscalationMinutes_min": "وقفہ کم از کم 60 منٹ (1 گھنٹہ) ہونا چاہیے",
     "incidentReportEscalationMinutes_max": "وقفہ 10080 منٹ (7 دن) سے زیادہ نہیں ہونا چاہیے",
-    "incidentReminderLessThanEscalation": "واقعہ رپورٹ یاد دہانی ایسکیلیشن وقفہ سے کم ہونی چاہیے۔"
+    "incidentReminderLessThanEscalation": "واقعہ رپورٹ یاد دہانی ایسکیلیشن وقفہ سے کم ہونی چاہیے۔",
+    "account_delete_threshold": "اکاؤنٹ حذف کی حد (منٹ)",
+    "enter_account_delete_threshold": "اکاؤنٹ حذف کی حد درج کریں",
+    "account_delete_threshold_note": "کمپنی کو اکاؤنٹ حذف کی درخواست خود کار طور پر ایسکلیٹ ہونے سے پہلے کا وقت (منٹوں میں)۔",
+    "accountDeleteThreshold_required": "اکاؤنٹ حذف کی حد درکار ہے",
+    "accountDeleteThreshold_min": "حد کم از کم 30 منٹ ہونی چاہیے",
+    "accountDeleteThreshold_max": "حد 10080 منٹ (7 دن) سے زیادہ نہیں ہونی چاہیے"
   },
   "error": {
     "select_only_svg_file": "براہ کرم صرف svg فائل منتخب کریں۔",
@@ -3731,12 +3738,16 @@
     "reject_reason_max": "وجہ 500 حروف سے زیادہ نہیں ہونی چاہیے۔",
     "reject_success": "ایکٹیویشن درخواست کامیابی سے مسترد ہو گئی۔",
     "reject_failed": "ایکٹیویشن درخواست مسترد کرنے میں ناکامی۔",
-    "site": "سائٹ سپروائزر",
+    "site": "سائٹ مینجمنٹ",
     "site_status": "سائٹ سپروائزر اسٹیٹس",
     "company_status": "کمپنی اسٹیٹس",
+    "select_site_status": "سائٹ سپروائزر اسٹیٹس منتخب کریں",
+    "select_company_status": "کمپنی اسٹیٹس منتخب کریں",
     "is_expired": "ختم شدہ کے طور پر نشان زد کریں",
     "site_reject_reason": "سائٹ سپروائزر مسترد کرنے کی وجہ",
-    "company_reject_reason": "کمپنی مسترد کرنے کی وجہ"
+    "company_reject_reason": "کمپنی مسترد کرنے کی وجہ",
+    "escalated": "ایسکلیٹڈ",
+    "escalated_to_company": "کمپنی کو ایسکلیٹ کیا گیا"
   },
   "employee_request": {
     "employee_requests": "ملازم کی درخواستیں"

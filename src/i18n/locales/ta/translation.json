@@ -2568,7 +2568,8 @@
     "manual_entry_approved_details": "Manual Entry அங்கீகரிக்கப்பட்டது",
     "manual_entry_rejected_details": "Manual Entry நிராகரிக்கப்பட்டது",
     "taskRescheduledDetailed": "பணி மறுஅட்டவணை",
-    "task_rescheduled_details": "பணி மறுஅட்டவணை விவரங்கள்"
+    "task_rescheduled_details": "பணி மறுஅட்டவணை விவரங்கள்",
+    "accountDeleteEscalated": "ஊழியர் {{guard}} இன் கணக்கு நீக்கக் கோரிக்கை நிறுவனத்திற்கு மாற்றப்பட்டது."
   },
   "complain": {
     "complain_list": "புகார் பட்டியல்",
@@ -3110,7 +3111,13 @@
     "incidentReportEscalationMinutes_required": "சம்பவ அறிக்கை மேல்முறையீட்டு நேரம் தேவை",
     "incidentReportEscalationMinutes_min": "இடைவெளி குறைந்தபட்சம் 60 நிமிடங்களாக (1 மணி நேரம்) இருக்க வேண்டும்",
     "incidentReportEscalationMinutes_max": "இடைவெளி 10080 நிமிடங்களை (7 நாட்கள்) தாண்டக்கூடாது",
-    "incidentReminderLessThanEscalation": "சம்பவ அறிக்கை நினைவூட்டல் உயர் மட்ட மாற்ற இடைவெளியை விட குறைவாக இருக்க வேண்டும்."
+    "incidentReminderLessThanEscalation": "சம்பவ அறிக்கை நினைவூட்டல் உயர் மட்ட மாற்ற இடைவெளியை விட குறைவாக இருக்க வேண்டும்.",
+    "account_delete_threshold": "கணக்கு நீக்க வரம்பு (நிமிடங்கள்)",
+    "enter_account_delete_threshold": "கணக்கு நீக்க வரம்பை உள்ளிடவும்",
+    "account_delete_threshold_note": "கணக்கு நீக்கக் கோரிக்கை தானாக நிறுவனத்திற்கு மாற்றப்படும் நேரம்.",
+    "accountDeleteThreshold_required": "கணக்கு நீக்க வரம்பு தேவை",
+    "accountDeleteThreshold_min": "குறைந்தபட்சம் 30 நிமிடங்களாக இருக்க வேண்டும்",
+    "accountDeleteThreshold_max": "10080 நிமிடங்களுக்கு மிகாமல் இருக்க வேண்டும்"
   },
   "error": {
     "select_only_svg_file": "SVG கோப்பை மட்டுமே தேர்ந்தெடுக்கவும்",
@@ -3589,12 +3596,16 @@
     "reject_reason_max": "நிராகரிப்பு காரணம் 500 எழுத்துக்களுக்கு மிகாமல் இருக்க வேண்டும்.",
     "reject_success": "கோரிக்கை வெற்றிகரமாக நிராகரிக்கப்பட்டது.",
     "reject_failed": "கோரிக்கையை நிராகரிக்க முடியவில்லை.",
-    "site": "தள மேற்பார்வையாளர்",
+    "site": "தள மேலாண்மை",
     "site_status": "தள மேற்பார்வையாளர் நிலை",
     "company_status": "நிறுவன நிலை",
+    "select_site_status": "தள மேற்பார்வையாளர் நிலையைத் தேர்ந்தெடுக்கவும்",
+    "select_company_status": "நிறுவன நிலையைத் தேர்ந்தெடுக்கவும்",
     "is_expired": "காலாவதியானதாக குறிக்கவும்",
     "site_reject_reason": "தள மேற்பார்வையாளர் நிராகரிப்பு காரணம்",
-    "company_reject_reason": "நிறுவன நிராகரிப்பு காரணம்"
+    "company_reject_reason": "நிறுவன நிராகரிப்பு காரணம்",
+    "escalated": "உயர்த்தப்பட்டது",
+    "escalated_to_company": "நிறுவனத்திற்கு உயர்த்தப்பட்டது"
   },
   "employee_request": {
     "employee_requests": "பணியாளர் கோரிக்கைகள்"

@@ -6,6 +6,7 @@ import { EmployeeActivationRequestPayload } from "@/actions/employeeActivationRe
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import {
+    AccountDeleteStatus,
     getAccountDeleteCompanyActionTooltip,
     getAccountDeleteSiteActionTooltip,
 } from "@/helpers/accountDeleteRequestStatusHelper";
@@ -17,8 +18,14 @@ interface Props {
     t: (key: string, options?: Record<string, string>) => string;
 }
 
-const statusVariant = (s: number): "lightWarning" | "lightSuccess" | "lightDanger" =>
-    s === 2 ? "lightSuccess" : s === 3 ? "lightDanger" : "lightWarning";
+const statusVariant = (
+    s: number
+): "lightWarning" | "lightSuccess" | "lightDanger" | "lightPrimary" => {
+    if (s === AccountDeleteStatus.APPROVED) return "lightSuccess";
+    if (s === AccountDeleteStatus.REJECTED) return "lightDanger";
+    if (s === AccountDeleteStatus.ESCALATED) return "lightPrimary";
+    return "lightWarning";
+};
 
 const EmployeeActivationViewModal: FC<Props> = ({ open, close, viewData, t }) => {
     const useStore = useAuthStore();
@@ -26,8 +33,9 @@ const EmployeeActivationViewModal: FC<Props> = ({ open, close, viewData, t }) =>
     const companyTimezone = adminData?.attendanceTimezone ?? "";
 
     const statusLabel = (s: number) => {
-        if (s === 2) return t("employee_activation_request.approved");
-        if (s === 3) return t("employee_activation_request.rejected");
+        if (s === AccountDeleteStatus.APPROVED) return t("employee_activation_request.approved");
+        if (s === AccountDeleteStatus.REJECTED) return t("employee_activation_request.rejected");
+        if (s === AccountDeleteStatus.ESCALATED) return t("employee_activation_request.escalated");
         return t("employee_activation_request.pending");
     };
 

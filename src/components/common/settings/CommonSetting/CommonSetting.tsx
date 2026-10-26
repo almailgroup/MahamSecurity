@@ -44,6 +44,7 @@ const normalizeAttendanceSettingsPayload = (
             DEFAULT_AUTO_CHECKOUT_AFTER_SHIFT_MINUTES
         ),
         profileUpdateThreshold: toNumber(values.profileUpdateThreshold),
+        accountDeleteThreshold: toNumber(values.accountDeleteThreshold),
         supportTicketReminderInterval: toNumber(values.supportTicketReminderInterval),
         supportTicketEscalationInterval: toNumber(values.supportTicketEscalationInterval),
         complaintReminderMinutes: toNumber(values.complaintReminderMinutes),
@@ -125,6 +126,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
             autoCheckoutAfterShiftMinutes:
                 attendanceSettingData?.[0]?.autoCheckoutAfterShiftMinutes ?? DEFAULT_AUTO_CHECKOUT_AFTER_SHIFT_MINUTES,
             profileUpdateThreshold: attendanceSettingData?.[0]?.profileUpdateThreshold ?? "",
+            accountDeleteThreshold: attendanceSettingData?.[0]?.accountDeleteThreshold ?? "",
             supportTicketReminderInterval: attendanceSettingData?.[0]?.supportTicketReminderInterval ?? "",
             supportTicketEscalationInterval: attendanceSettingData?.[0]?.supportTicketEscalationInterval ?? "",
             complaintReminderMinutes: attendanceSettingData?.[0]?.complaintReminderMinutes ?? "",
@@ -327,6 +329,28 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                             />
                                             <p className="text-xs text-gray-500 mt-1" title={t("common_setting.profile_update_threshold_note")}>{t("common_setting.profile_update_threshold_note")}</p>
                                             <ErrorMessage name="profileUpdateThreshold" component="span" className="text-red-600 text-sm block mt-1" />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="accountDeleteThreshold" className="block text-md font-medium mb-2">
+                                                {t("common_setting.account_delete_threshold")}
+                                            </label>
+                                            <Input
+                                                id="accountDeleteThreshold"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={5}
+                                                placeholder={t("common_setting.enter_account_delete_threshold")}
+                                                {...getFieldProps("accountDeleteThreshold")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue("accountDeleteThreshold", value === "" ? "" : parseInt(value));
+                                                    }
+                                                }}
+                                            />
+                                            <p className="text-xs text-gray-500 mt-1" title={t("common_setting.account_delete_threshold_note")}>{t("common_setting.account_delete_threshold_note")}</p>
+                                            <ErrorMessage name="accountDeleteThreshold" component="span" className="text-red-600 text-sm block mt-1" />
                                         </div>
                                         <div>
                                             <label htmlFor="complaintReminderMinutes" className="block text-md font-medium mb-2">
