@@ -17,7 +17,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { handleApiError } from "@/lib/validation";
 import permissionProvider from "@/context/PermissionProvider";
 import GuardTable from "@/components/common/dashboard/guardTable";
-import GuardAvailabilityTable from "@/components/common/dashboard/GuardAvailabilityTable";
+import WorkforceAvailabilitySection from "@/components/common/dashboard/WorkforceAvailabilitySection";
 import { formatLocalizedNumber } from "@/utils/numeralUtils";
 
 import DashboardSosAlerts from "@/components/common/dashboard/DashboardSosAlerts";
@@ -776,18 +776,18 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         </div>
       </div>
 
-      {[UserType.COMPANY].includes(userType) && (
-        <GuardAvailabilityTable
+      {(isCompany ||
+        (isSupervisor && permissions.includes("employee_availability_list")) ||
+        canViewSiteManagement ||
+        canViewSiteSupervisor) && (
+        <WorkforceAvailabilitySection
           t={t}
           lng={lng}
           tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto"
-        />
-      )}
-      {[UserType.COMPANY_ROLE].includes(userType) && permissions.includes("employee_availability_list") && (
-        <GuardAvailabilityTable
-          t={t}
-          lng={lng}
-          tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto"
+          showAvailability={
+            isCompany || (isSupervisor && permissions.includes("employee_availability_list"))
+          }
+          showUnassigned={isCompany || canViewSiteManagement || canViewSiteSupervisor}
         />
       )}
     </ContentLayout>

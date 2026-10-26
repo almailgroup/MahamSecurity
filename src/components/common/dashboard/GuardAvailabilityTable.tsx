@@ -23,9 +23,10 @@ type GuardAvailabilityTableProps = {
     t: (key: string, options?: Record<string, string | number>) => string;
     lng: string;
     tableClass?: string;
+    workforce?: "guard" | "siteSupervisor";
 };
 
-const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTableProps) => {
+const GuardAvailabilityTable = ({ t, lng, tableClass, workforce = "guard" }: GuardAvailabilityTableProps) => {
     const params = useParams() as { lng: string; webUser: string };
     const { webUser } = params;
     const useStore = useAuthStore();
@@ -34,6 +35,8 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
     const companyId =
         adminData?.companyId ||
         (adminData?.userType === UserType.COMPANY ? adminData?._id : undefined);
+    const isSupervisorWorkforce = workforce === "siteSupervisor";
+    const assigneeUserType = isSupervisorWorkforce ? UserType.SITE_SUPERVISOR : UserType.GUARD;
 
     const {
         rawRows: willBeFreeRawRows,
@@ -45,6 +48,7 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
         daysLeft: "7",
         page: 1,
         limit: SECTION_ROW_LIMIT,
+        assigneeUserType,
     });
 
     const {
@@ -57,6 +61,7 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
         daysLeft: "free",
         page: 1,
         limit: FREE_GUARDS_ROW_LIMIT,
+        assigneeUserType,
     });
 
     const expiringRows = useMemo(
@@ -85,8 +90,9 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
                 idOffset: 0,
                 scheduleFromHeader: t("leave.from"),
                 scheduleToHeader: t("leave.to"),
+                personViewPath: isSupervisorWorkforce ? "site-supervisor/view" : "guard/view",
             }),
-        [t, lng, webUser, companyId, companyTimezone]
+        [t, lng, webUser, companyId, companyTimezone, isSupervisorWorkforce]
     );
 
     const freeColumns: ColumnDef<LabeledGuardAvailabilityRow>[] = useMemo(
@@ -100,22 +106,29 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
                 idOffset: 0,
                 scheduleFromHeader: t("leave.from"),
                 scheduleToHeader: t("leave.to"),
-                timeLeftHeader: t("general_module.status"),
+                showTimeLeft: false,
+                personViewPath: isSupervisorWorkforce ? "site-supervisor/view" : "guard/view",
             }),
-        [t, lng, webUser, companyId, companyTimezone]
+        [t, lng, webUser, companyId, companyTimezone, isSupervisorWorkforce]
     );
 
     const emptyMessage = isError
-        ? t("dashboard.guard_availability_error")
-        : t("dashboard.guard_availability_empty");
+        ? t(isSupervisorWorkforce ? "dashboard.supervisor_availability_error" : "dashboard.guard_availability_error")
+        : t(isSupervisorWorkforce ? "dashboard.supervisor_availability_empty" : "dashboard.guard_availability_empty");
+    const cardTitle = t(
+        isSupervisorWorkforce ? "dashboard.supervisor_availability_list" : "dashboard.guard_availability_list"
+    );
+    const freeSectionTitle = t(
+        isSupervisorWorkforce ? "dashboard.free_supervisors_section" : "dashboard.free_guards_section"
+    );
 
     if (isFetching) {
         return (
-            <Card className="mb-6">
+            <Card>
                 <CardHeader>
-                    <CardTitle>{t("dashboard.guard_availability_list")}</CardTitle>
+                    <CardTitle>{cardTitle}</CardTitle>
                 </CardHeader>
-                <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
+                <CardContent className="p-4 pb-4 pt-0 xl:p-6 xl:pb-6 xl:pt-0">
                     <Loading />
                 </CardContent>
             </Card>
@@ -123,10 +136,10 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
     }
 
     return (
-        <Card className="mb-6">
+        <Card>
             <CardHeader className="flex flex-row items-center justify-between gap-4">
-                <CardTitle>{t("dashboard.guard_availability_list")}</CardTitle>
-                {showViewAll ? (
+                <CardTitle>{cardTitle}</CardTitle>
+                {showViewAll && !isSupervisorWorkforce ? (
                     <Link
                         href={`/${lng}/${webUser}/scheduling/employee-availability`}
                         className="shrink-0 text-sm font-semibold text-secondary hover:underline dark:text-white/80"
@@ -135,9 +148,9 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
                     </Link>
                 ) : null}
             </CardHeader>
-            <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
-                <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2 md:items-stretch xl:mt-6">
-                    <Card className="flex min-h-full flex-col gap-0">
+            <CardContent className="p-4 pb-4 pt-0 xl:p-6 xl:pb-6 xl:pt-0">
+                <div className="mt-4 grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 xl:mt-6">
+                    <Card className="flex h-auto flex-col">
                         <CardHeader className="border-b border-border px-4 py-3 xl:px-6">
                             <h3 className="text-sm font-semibold">
                                 {t("dashboard.expiring_soon_section")}
@@ -152,10 +165,10 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
                             />
                         </CardContent>
                     </Card>
-                    <Card className="flex min-h-full flex-col gap-0">
+                    <Card className="flex h-auto flex-col">
                         <CardHeader className="border-b border-border px-4 py-3 xl:px-6">
                             <h3 className="text-sm font-semibold">
-                                {t("dashboard.free_guards_section")}
+                                {freeSectionTitle}
                             </h3>
                         </CardHeader>
                         <CardContent className="p-4 xl:p-6">

@@ -5,7 +5,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from "@headlessui/react";
 import { AlertTriangle, ArrowLeft, Briefcase, ChevronsUpDownIcon, CircleCheck, List, UserPlus } from "lucide-react";
 import moment from "moment";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { UserType } from "@/actions/clientCommon";
 import ProcessPayrollModal from "@/modals/ProcessPayrollModal";
 import BankDetailsModal from "@/modals/BankDetailsModal";
 import { useQuery } from "react-query";
@@ -33,18 +35,21 @@ enum PayrollStatus {
 
 const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     const { navigateTo } = useAppNavigation();
+    const searchParams = useSearchParams();
+    const isSiteSupervisorPayroll = searchParams.get("workforce") === "siteSupervisor";
+    const assigneeUserType = isSiteSupervisorPayroll ? UserType.SITE_SUPERVISOR : UserType.GUARD;
     const generateMonthData = (year: number, salaryStatusByMonth: any[], startYear: number, startMonthIndex: number) => {
         const today = moment();
         const months = [];
 
         for (let i = 0; i < 12; i++) {
-            // Skip months before company created
-            if (year === startYear && i < startMonthIndex) continue;
-
-            const month = moment().year(year).month(i);
             const monthData = salaryStatusByMonth.find((m) => m.month === i + 1); // month is 1-indexed in API
+            const hasPeople = Number(monthData?.totalGuards) > 0;
+            // Hide months before the company existed, unless people are already on payroll that month.
+            if (year === startYear && i < startMonthIndex && !hasPeople) continue;
+
+            const month = moment({ year, month: i, day: 1 });
             let status: PayrollStatus = PayrollStatus.UPCOMING;
-            // status = PayrollStatus.PENDING;
             if (month.isBefore(today, "month")) {
                 if (!monthData || monthData?.paid === 0 || monthData.totalGuards === 0) {
                     status = PayrollStatus.PENDING;
@@ -59,8 +64,8 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
 
             months.push({
                 label: month.format("MMM YYYY"),
-                start: month.startOf("month").format("MMM DD"),
-                end: month.endOf("month").format("MMM DD"),
+                start: month.clone().startOf("month").format("MMM DD"),
+                end: month.clone().endOf("month").format("MMM DD"),
                 days: month.daysInMonth(),
                 status,
                 statusLabel: t(`payroll_status.${status}`),
@@ -72,11 +77,36 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     };
     const currentYear = moment().year();
     const [selectedYear, setSelectedYear] = useState(currentYear);
-    const [selectedMonthIndex, setSelectedMonthIndex] = useState(
-        moment().year() === selectedYear ? moment().month() : 0
+    // Index into the filtered `months` list, not a calendar month (0–11).
+    // Calendar month 9 is October, but a company that started in October only
+    // has Oct–Dec in the list, so using 9 reads past the end and becomes NaN.
+    const [selectedMonthIndex, setSelectedMonthIndex] = useState(-1);
+
+    // Company start date must come from the query result. Setting it inside the
+    // request handler is lost when that request is shared with an unmounted screen,
+    // which leaves the month list empty and disables every action.
+    const { data: profileData, isLoading: isProfileLoading } = useQuery(
+        useMemo(() => ["adminProfile"], []),
+        async () => {
+            const response = await getProfile({ isPermission: true });
+            if (response?.status === 2) {
+                handleApiError(response);
+            }
+            return response?.data;
+        },
+        {
+            enabled: true,
+            refetchOnWindowFocus: false,
+        }
     );
-    const [startYear, setStartYear] = useState<number | null>(null);
-    const [startMonthIndex, setStartMonthIndex] = useState<number>(0); // createdAt month (0-indexed)
+
+    const profileRecord = profileData?.createdAt || profileData?.startDate ? profileData : profileData?.data;
+    const companyStartedAt =
+        profileRecord?.startDate || profileRecord?.createdAt || profileRecord?.companyDetails?.createdAt;
+    const companyStarted =
+        companyStartedAt && moment(companyStartedAt).isValid() ? moment(companyStartedAt) : null;
+    const startYear = companyStarted ? companyStarted.year() : currentYear;
+    const startMonthIndex = companyStarted ? companyStarted.month() : 0;
 
     const endYear = currentYear;
     const years = useMemo(() => {
@@ -84,22 +114,41 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
         return Array.from({ length: endYear - startYear + 1 }, (_, i) => startYear + i);
     }, [startYear]);
 
-    const [salaryStatusByMonth, setSalaryStatusByMonth] = useState([]);
+    const { data: salaryStatusByMonth = [], isLoading: isMonthlyStatusLoading } = useQuery(
+        ["payroll-monthly-status", selectedYear, assigneeUserType],
+        async () => {
+            const response = await monthlyPayrollStatus({ year: selectedYear, assigneeUserType });
+            return response?.data || [];
+        },
+        {
+            enabled: !!selectedYear,
+            refetchOnWindowFocus: false,
+            keepPreviousData: true,
+        }
+    );
     const months = useMemo(() => {
-        if (!salaryStatusByMonth.length || !startYear) return [];
-        return generateMonthData(selectedYear, salaryStatusByMonth, startYear, startMonthIndex);
+        const rawStatus = salaryStatusByMonth as { data?: { month: number; paid?: number; totalGuards?: number }[] } | { month: number; paid?: number; totalGuards?: number }[];
+        const statusRows = Array.isArray(rawStatus) ? rawStatus : Array.isArray(rawStatus?.data) ? rawStatus.data : [];
+        return generateMonthData(selectedYear, statusRows, startYear, startMonthIndex);
     }, [selectedYear, salaryStatusByMonth, startYear, startMonthIndex]);
 
     const [processPayrollModalOpen, setProcessPayrollModalOpen] = useState(false);
     const [bankDetailsModalOpen, setBankDetailsModalOpen] = useState(false);
-    const [dashboardSummuryData, setdDshboardSummuryData] = useState<any>({});
     const [bonusModalOpen, setBonusModalOpen] = useState(false);
     const [reviewAllGuardModalOpen, setReviewAllGuardModalOpen] = useState(false);
-    const currentMonthData = months[selectedMonthIndex];
+    const resolvedMonthIndex = useMemo(() => {
+        if (!months.length) return -1;
+        if (selectedMonthIndex >= 0 && selectedMonthIndex < months.length) {
+            return selectedMonthIndex;
+        }
+        const currentIdx = months.findIndex((m) => m.status === PayrollStatus.CURRENT);
+        return currentIdx !== -1 ? currentIdx : months.length - 1;
+    }, [months, selectedMonthIndex]);
+    const currentMonthData = resolvedMonthIndex >= 0 ? months[resolvedMonthIndex] : undefined;
     const [leaveModalOpen, setLeaveModalOpen] = useState(false);
     const [penaltyModalOpen, setPenaltyModalOpen] = useState(false);
-    const [salaryUpdateAt, setSalaryUpdateAt] = useState("");
-    const currentMonthIndex = currentMonthData?.month + 1;
+    // 1–12 for the API. 0 means the month list is not ready yet.
+    const currentMonthIndex = currentMonthData ? currentMonthData.month + 1 : 0;
     const prevSelectedMonth = useRef<{ month: number; year: number } | null>(null);
 
     const handleProcessPayroll = () => {
@@ -114,39 +163,6 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
         setBankDetailsModalOpen(true);
     };
 
-    // Get profile
-    const { data: profileData } = useQuery(
-        useMemo(() => ["adminProfile"], []),
-        async () => {
-            const response = await getProfile({ isPermission: true });
-            if (response?.status === 2) {
-                handleApiError(response);
-            }
-            setSalaryUpdateAt(response?.data?.companyDetails?.salaryUpdateAt);
-            const createdAt = response?.data?.startDate || response?.data?.createdAt;
-            if (createdAt) {
-                const createdMoment = moment(createdAt);
-                const createdYear = createdMoment.year();
-                const createdMonth = createdMoment.month();
-
-                setStartYear(createdYear);
-                setStartMonthIndex(createdMonth);
-
-                // Set selected year and month only on first load
-                setSelectedYear((prev) => prev || createdYear);
-                setSelectedMonthIndex((prev) =>
-                    moment().year() === createdYear ? Math.max(createdMonth, moment().month()) : moment().month()
-                );
-            }
-
-            return response?.data;
-        },
-        {
-            enabled: true,
-            refetchOnWindowFocus: false,
-        }
-    );
-
     const handleLeaveDetails = () => {
         setLeaveModalOpen(true);
     };
@@ -157,44 +173,30 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
 
     // Fetch guard list
     const queryKey = useMemo(
-        () => ["payroll-dashboard-summury", selectedMonthIndex, selectedYear],
-        [selectedMonthIndex, selectedYear]
+        () => ["payroll-dashboard-summury", currentMonthIndex, selectedYear, assigneeUserType],
+        [currentMonthIndex, selectedYear, assigneeUserType]
     );
 
-    const { isLoading, refetch: fetchDashboardSummury } = useQuery(
+    const { data: dashboardSummuryData, refetch: fetchDashboardSummury } = useQuery(
         queryKey,
         async () => {
             const params = {
-                month: +currentMonthIndex, // because moment month is 0-indexed
+                month: currentMonthIndex,
                 year: selectedYear,
+                assigneeUserType,
             };
             const response = await dashboardSummuryPayload(params);
-            setdDshboardSummuryData(response?.data);
-            return response.data || [];
+            return response?.data || {};
         },
         {
-            enabled: !!selectedYear,
-            refetchOnWindowFocus: false,
-            keepPreviousData: true,
-        }
-    );
-
-    // Payroll monthly status
-    const { isLoading: isMonthlyStatusLoading } = useQuery(
-        ["payroll-monthly-status", selectedYear],
-        async () => {
-            const response = await monthlyPayrollStatus({ year: selectedYear });
-            setSalaryStatusByMonth(response?.data || []);
-            return response?.data || [];
-        },
-        {
-            enabled: !!selectedYear,
+            enabled: !!selectedYear && currentMonthIndex >= 1,
             refetchOnWindowFocus: false,
             keepPreviousData: true,
         }
     );
 
     useEffect(() => {
+        if (currentMonthIndex < 1) return;
         fetchDashboardSummury();
     }, [currentMonthIndex, selectedYear]);
 
@@ -204,7 +206,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
 
     useEffect(() => {
         // Store the previous selected month before months change
-        if (months.length && selectedMonthIndex < months.length) {
+        if (months.length && selectedMonthIndex >= 0 && selectedMonthIndex < months.length) {
             prevSelectedMonth.current = {
                 month: months[selectedMonthIndex].month,
                 year: selectedYear,
@@ -234,7 +236,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     return (
         <>
             <Card className="">
-                {isMonthlyStatusLoading || isLoading ? (
+                {isProfileLoading || isMonthlyStatusLoading ? (
                     <Loading2 />
                 ) : (
                     <CardContent className="dark:bg-card rounded-lg">
@@ -243,7 +245,13 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                 <Button
                                     variant="lightPrimary"
                                     size="sm"
-                                    onClick={() => navigateTo("payroll/list")}
+                                    onClick={() =>
+                                        navigateTo(
+                                            isSiteSupervisorPayroll
+                                                ? "payroll/list?workforce=siteSupervisor"
+                                                : "payroll/list?workforce=employee"
+                                        )
+                                    }
                                     className="flex items-center gap-2"
                                 >
                                     <ArrowLeft className="w-4 h-4" />
@@ -285,7 +293,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
 
                             <div className="flex justify-between gap-2 border dark:border-gray-600 rounded-lg p-2.5 overflow-x-auto theme-scrollbar">
                                 {months.map((m, idx) => {
-                                    const isSelected = idx === selectedMonthIndex;
+                                    const isSelected = idx === resolvedMonthIndex;
                                     const isDisabled = m.status === PayrollStatus.UPCOMING;
 
                                     return (
@@ -414,18 +422,20 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                                 <Button
                                                                     size="sm"
                                                                     onClick={handleProcessPayroll}
-                                                                    disabled={[PayrollStatus.CURRENT, PayrollStatus.UPCOMING].includes(
-                                                                        currentMonthData?.status || ""
-                                                                    )}
+                                                                    disabled={
+                                                                        !currentMonthData ||
+                                                                        [PayrollStatus.CURRENT, PayrollStatus.UPCOMING].includes(
+                                                                            currentMonthData.status
+                                                                        )
+                                                                    }
                                                                 >
                                                                     {t("payroll.process_payroll")}
                                                                 </Button>
                                                             </span>
                                                         </TooltipTrigger>
 
-                                                        {[PayrollStatus.CURRENT, PayrollStatus.UPCOMING].includes(
-                                                            currentMonthData?.status
-                                                        ) && (
+                                                        {(currentMonthData?.status === PayrollStatus.CURRENT ||
+                                                            currentMonthData?.status === PayrollStatus.UPCOMING) && (
                                                                 <TooltipContent>
                                                                     <p>{t("payroll.current_month_disabled_tooltip")}</p>
                                                                 </TooltipContent>
@@ -434,7 +444,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                 </TooltipProvider>
                                                 <Button
                                                     size={"sm"}
-                                                    disabled={[PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")}
+                                                    disabled={!currentMonthData || currentMonthData.status === PayrollStatus.UPCOMING}
                                                     onClick={handlReviewAllGuard}
                                                 >
                                                     {t("payroll.review_all_employees")}
@@ -451,36 +461,38 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                             bg: "bg-teal-100 dark:bg-teal-900/70",
                                                             title: t("payroll.leaves_summary"),
                                                             onClick: handleLeaveDetails,
-                                                            disabled: [PayrollStatus.UPCOMING].includes(
-                                                                currentMonthData?.status || ""
-                                                            ),
+                                                            disabled:
+                                                                !currentMonthData ||
+                                                                currentMonthData.status === PayrollStatus.UPCOMING,
                                                         },
                                                         {
                                                             icon: <UserPlus className="w-4 h-4 text-pink-700" />,
                                                             bg: "bg-pink-200 dark:bg-pink-900/50",
                                                             title: t("payroll.bank_details"),
                                                             onClick: handleBankDetails,
-                                                            disabled: [PayrollStatus.UPCOMING].includes(
-                                                                currentMonthData?.status || ""
-                                                            ),
+                                                            disabled:
+                                                                !currentMonthData ||
+                                                                currentMonthData.status === PayrollStatus.UPCOMING,
                                                         },
                                                         {
                                                             icon: <Briefcase className="w-4 h-4 text-indigo-600" />,
                                                             bg: "bg-indigo-200 dark:bg-indigo-900/50",
                                                             title: t("payroll.bonus_overtime"),
                                                             onClick: handleBonusOvertime,
-                                                            disabled: [PayrollStatus.CURRENT, PayrollStatus.UPCOMING].includes(
-                                                                currentMonthData?.status || ""
-                                                            ),
+                                                            disabled:
+                                                                !currentMonthData ||
+                                                                [PayrollStatus.CURRENT, PayrollStatus.UPCOMING].includes(
+                                                                    currentMonthData.status
+                                                                ),
                                                         },
                                                         {
                                                             icon: <AlertTriangle className="w-4 h-4 text-amber-600" />,
                                                             bg: "bg-amber-100 dark:bg-amber-900/50",
                                                             title: t("payroll.penalty_list"),
                                                             onClick: handlePenaltyList,
-                                                            disabled: [PayrollStatus.UPCOMING].includes(
-                                                                currentMonthData?.status || ""
-                                                            ),
+                                                            disabled:
+                                                                !currentMonthData ||
+                                                                currentMonthData.status === PayrollStatus.UPCOMING,
                                                         },
                                                     ].map((item: any, index) => {
                                                         const card = (
@@ -497,9 +509,8 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                                     <p className="font-medium text-gray-900 dark:text-gray-100">
                                                                         {item.title}
                                                                     </p>
-                                                                    {[PayrollStatus.COMPLETED, PayrollStatus.UPCOMING].includes(
-                                                                        currentMonthData?.status || ""
-                                                                    ) && (
+                                                                    {(currentMonthData?.status === PayrollStatus.COMPLETED ||
+                                                                        currentMonthData?.status === PayrollStatus.UPCOMING) && (
                                                                             <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                                                                                 {t("payroll.no_action_taken")}
                                                                             </p>
@@ -659,6 +670,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                 onClose={() => setProcessPayrollModalOpen(false)}
                 selectedYear={selectedYear}
                 selectedMonth={currentMonthIndex}
+                assigneeUserType={assigneeUserType}
                 t={t}
             />
 
@@ -667,6 +679,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                 onClose={() => setBankDetailsModalOpen(false)}
                 selectedYear={selectedYear}
                 selectedMonth={currentMonthIndex}
+                assigneeUserType={assigneeUserType}
                 t={t}
             />
 
@@ -675,6 +688,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                 onClose={() => setBonusModalOpen(false)}
                 selectedYear={selectedYear}
                 selectedMonth={currentMonthIndex}
+                assigneeUserType={assigneeUserType}
                 t={t}
             />
 
@@ -684,6 +698,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                 t={t}
                 selectedYear={selectedYear}
                 selectedMonth={currentMonthIndex}
+                assigneeUserType={assigneeUserType}
             />
 
             <BulkLeaveApproveRejectModal
@@ -691,6 +706,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                 onClose={() => setLeaveModalOpen(false)}
                 selectedYear={selectedYear}
                 selectedMonth={currentMonthIndex}
+                assigneeUserType={assigneeUserType}
                 t={t}
             />
 
@@ -699,6 +715,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                 onClose={() => setPenaltyModalOpen(false)}
                 selectedYear={selectedYear}
                 selectedMonth={currentMonthIndex}
+                workforce={isSiteSupervisorPayroll ? "siteSupervisor" : "employee"}
                 t={t}
             />
         </>

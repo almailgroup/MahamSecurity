@@ -43,10 +43,11 @@ interface BonusModalProps {
    onClose: () => void;
    selectedYear: number;
    selectedMonth: number;
+   assigneeUserType?: number;
    t: (key: string) => string;
 }
 
-const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, selectedYear, selectedMonth, t }) => {
+const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, selectedYear, selectedMonth, assigneeUserType, t }) => {
    const [searchText, setSearchText] = useState("");
    const [currentPage, setCurrentPage] = useState(1);
    const [limit, setLimit] = useState(10);
@@ -71,8 +72,8 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
       refetch,
    } = useQuery(
       useMemo(
-         () => ["bulk-leave-list", currentPage, limit, selectedMonth, selectedYear, filterOption],
-         [currentPage, limit, selectedMonth, selectedYear, filterOption]
+         () => ["bulk-leave-list", currentPage, limit, selectedMonth, selectedYear, filterOption, assigneeUserType],
+         [currentPage, limit, selectedMonth, selectedYear, filterOption, assigneeUserType]
       ),
       async () => {
          const startDate = moment(`${selectedYear}-${selectedMonth}`, "YYYY-M").startOf("month").format("YYYY-MM-DD");
@@ -86,6 +87,7 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
             endDate,
             isPermission: true,
             isAll: false,
+            assigneeUserType,
          };
          const response = await leaveList(params);
          setTotal(response.meta?.total || 0);

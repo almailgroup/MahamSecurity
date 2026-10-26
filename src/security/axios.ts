@@ -32,6 +32,7 @@ const ADMIN_API_URL = {
    deleteS3File: path(BASE_URL, "/upload/delete-s3-file"),
    dashboardCards: path(BASE_URL, "/dashboard/get-dashboard"),
    todayAttendanceSummary: path(BASE_URL, "/dashboard/today-attendance-summary"),
+   unassignedSiteManagements: path(BASE_URL, "/dashboard/unassigned-site-managements"),
    packageRevenue: path(BASE_URL, "/package/package-revenue-graph"),
 
    // company Module

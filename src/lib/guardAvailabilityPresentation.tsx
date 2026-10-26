@@ -16,7 +16,7 @@ const DETAIL_LINK_CLASS =
     "block w-full min-w-0 truncate text-sm text-foreground no-underline hover:underline hover:text-foreground visited:text-foreground visited:no-underline active:text-foreground active:no-underline focus:text-foreground focus:no-underline focus-visible:outline-none";
 
 const buildDetailHref = (
-    path: "guard/view" | "site/view",
+    path: "guard/view" | "site-supervisor/view" | "site/view",
     id: string | undefined | null,
     lng: string,
     webUser: string,
@@ -66,6 +66,8 @@ export const buildGuardAvailabilityColumns = ({
     scheduleFromHeader,
     scheduleToHeader,
     timeLeftHeader,
+    showTimeLeft = true,
+    personViewPath = "guard/view",
 }: {
     t: TranslationFn;
     lng: string;
@@ -76,7 +78,10 @@ export const buildGuardAvailabilityColumns = ({
     scheduleFromHeader?: string;
     scheduleToHeader?: string;
     timeLeftHeader?: string;
-}): ColumnDef<LabeledGuardAvailabilityRow>[] => [
+    showTimeLeft?: boolean;
+    personViewPath?: "guard/view" | "site-supervisor/view";
+}): ColumnDef<LabeledGuardAvailabilityRow>[] => {
+    const columns: ColumnDef<LabeledGuardAvailabilityRow>[] = [
     {
         accessorKey: "id",
         header: t("general_module.id"),
@@ -89,7 +94,7 @@ export const buildGuardAvailabilityColumns = ({
         header: t("guard_module.guard_name"),
         cell: ({ row }) => {
             const { guardName, guardId } = row.original;
-            const href = buildDetailHref("guard/view", guardId, lng, webUser, companyId);
+            const href = buildDetailHref(personViewPath, guardId, lng, webUser, companyId);
             if (!href || !guardName) {
                 return <TableTruncatedCell value={guardName} />;
             }
@@ -200,4 +205,11 @@ export const buildGuardAvailabilityColumns = ({
             );
         },
     },
-];
+    ];
+
+    if (!showTimeLeft) {
+        return columns.slice(0, -1);
+    }
+
+    return columns;
+};

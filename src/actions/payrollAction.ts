@@ -281,6 +281,7 @@ export async function updateMultipleBankDetails(payload: UpdateMultipleBankDetai
 interface DashboardSummuryPayload {
   month: number;
   year: number;
+  assigneeUserType?: number;
 }
 
 export async function dashboardSummuryPayload(params: DashboardSummuryPayload) {
@@ -301,6 +302,7 @@ export async function dashboardSummuryPayload(params: DashboardSummuryPayload) {
 
 interface MonthlyPayrollStatusPayload {
   year: number;
+  assigneeUserType?: number;
 }
 
 export async function monthlyPayrollStatus(params: MonthlyPayrollStatusPayload) {
@@ -325,6 +327,7 @@ interface payrollGuardListPayload {
   search?: string;
   month?: number;
   year?: number;
+  assigneeUserType?: number;
 }
 
 // Instruction
@@ -364,6 +367,7 @@ interface ReleaseSalaryPayload {
   guardIds: string[];
   month: number;
   year: number;
+  assigneeUserType?: number;
 }
 
 export const releaseSalaryInBulk = async (payload: ReleaseSalaryPayload) => {
@@ -481,6 +485,7 @@ export async function updateBonusOvertime(payload: updateBonusOvertimePayload) {
 export interface updateSalaryPayload {
   month: number;
   year: number;
+  assigneeUserType?: number;
 }
 
 export async function updateSalary(payload: updateSalaryPayload) {
@@ -506,6 +511,7 @@ export interface BulkMonthlySummaryPayload {
   limit: number;
   search?: string;
   guardTypeId?: string;
+  assigneeUserType?: number;
 }
 
 export async function bulkMonthlySummary(params: BulkMonthlySummaryPayload) {

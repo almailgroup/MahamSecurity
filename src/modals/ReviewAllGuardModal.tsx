@@ -28,6 +28,7 @@ interface ReviewAllGuardModalProps {
    t: (key: string) => string;
    selectedYear: number;
    selectedMonth: number;
+   assigneeUserType?: number;
 }
 
 const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
@@ -36,6 +37,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
    t,
    selectedYear,
    selectedMonth,
+   assigneeUserType,
 }) => {
    const [btnLoading, setBtnLoading] = useState(false);
    const [updatwSalarybtnLoading, setUpdatwSalaryBtnLoading] = useState(false);
@@ -51,13 +53,14 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
       isLoading: isListLoading,
       refetch: fetchBulkMonthlySummary,
    } = useQuery(
-      ["monthlySummary", currentPage, limit, selectedYear, selectedMonth],
+      ["monthlySummary", currentPage, limit, selectedYear, selectedMonth, assigneeUserType],
       async () => {
          const response = await bulkMonthlySummary({
             month: selectedMonth,
             year: selectedYear,
             page: currentPage,
             limit: limit,
+            assigneeUserType,
          });
          if (response?.status === 2) {
             handleApiError(response);
@@ -185,18 +188,29 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
       {
          accessorKey: "guard.email",
          header: t("payroll.contact"),
-         cell: ({ row }) => (
-            <div className="flex flex-col gap-1">
-               <div className="flex items-center gap-1 text-xs min-w-0">
-                  <Mail className="h-3 w-3 shrink-0" />
-                  <TableTruncatedCell value={row.original.guard?.email} className="text-xs" />
+         cell: ({ row }) => {
+            const email = String(row.original.guard?.email ?? "").trim();
+            const mobile = String(row.original.guard?.mobile ?? "").trim();
+            const hasEmail = email.length > 0 && email !== "-";
+            const hasMobile = mobile.length > 0 && mobile !== "-";
+            if (!hasEmail && !hasMobile) return <span className="text-xs text-gray-400">-</span>;
+            return (
+               <div className="flex flex-col gap-1">
+                  {hasEmail && (
+                     <div className="flex items-center gap-1 text-xs min-w-0">
+                        <Mail className="h-3 w-3 shrink-0" />
+                        <TableTruncatedCell value={email} className="text-xs" />
+                     </div>
+                  )}
+                  {hasMobile && (
+                     <div className="flex items-center gap-1 text-xs">
+                        <Phone className="h-3 w-3" />
+                        <span>{mobile}</span>
+                     </div>
+                  )}
                </div>
-               <div className="flex items-center gap-1 text-xs">
-                  <Phone className="h-3 w-3" />
-                  <span>{row.original.guard?.mobile || "-"}</span>
-               </div>
-            </div>
-         ),
+            );
+         },
       },
       {
          accessorKey: "bankDetails",
@@ -367,6 +381,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
       const payload = {
          month: selectedMonth,
          year: selectedYear,
+         assigneeUserType,
       };
       updateBonusOvertimeApi(payload);
    };

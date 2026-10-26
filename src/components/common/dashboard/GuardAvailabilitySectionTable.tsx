@@ -12,6 +12,17 @@ import { DATA_TABLE_TRUNCATABLE_CLASS } from "@/components/common/tables/TableTr
 import type { LabeledGuardAvailabilityRow } from "@/lib/guardAvailabilityPresentation";
 
 export const GUARD_AVAILABILITY_COLUMN_WIDTHS = ["8%", "22%", "18%", "16%", "16%", "20%"] as const;
+const GUARD_AVAILABILITY_COLUMN_WIDTHS_WITHOUT_STATUS = ["10%", "30%", "24%", "18%", "18%"] as const;
+
+const columnWidthsFor = (columnCount: number): readonly string[] => {
+    if (columnCount === GUARD_AVAILABILITY_COLUMN_WIDTHS.length) {
+        return GUARD_AVAILABILITY_COLUMN_WIDTHS;
+    }
+    if (columnCount === GUARD_AVAILABILITY_COLUMN_WIDTHS_WITHOUT_STATUS.length) {
+        return GUARD_AVAILABILITY_COLUMN_WIDTHS_WITHOUT_STATUS;
+    }
+    return Array.from({ length: columnCount }, () => `${100 / Math.max(columnCount, 1)}%`);
+};
 
 type GuardAvailabilitySectionTableProps = {
     columns: ColumnDef<LabeledGuardAvailabilityRow>[];
@@ -34,12 +45,13 @@ const GuardAvailabilitySectionTable = ({
 
     const headerGroups = table.getHeaderGroups();
     const rows = table.getRowModel().rows;
+    const columnWidths = columnWidthsFor(columns.length);
 
     return (
         <div className={cn("w-full overflow-x-auto", DATA_TABLE_TRUNCATABLE_CLASS, tableClass)}>
             <Table className="table-fixed w-full">
                 <colgroup>
-                    {GUARD_AVAILABILITY_COLUMN_WIDTHS.map((width, index) => (
+                    {columnWidths.map((width, index) => (
                         <col key={index} style={{ width }} />
                     ))}
                 </colgroup>
@@ -50,7 +62,7 @@ const GuardAvailabilitySectionTable = ({
                                 <TH
                                     key={header.id}
                                     className="align-top"
-                                    style={{ width: GUARD_AVAILABILITY_COLUMN_WIDTHS[index] }}
+                                    style={{ width: columnWidths[index] }}
                                 >
                                     {header.isPlaceholder
                                         ? null
@@ -71,7 +83,7 @@ const GuardAvailabilitySectionTable = ({
                                     <TD
                                         key={cell.id}
                                         className="max-w-0 align-top"
-                                        style={{ width: GUARD_AVAILABILITY_COLUMN_WIDTHS[index] }}
+                                        style={{ width: columnWidths[index] }}
                                     >
                                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                     </TD>
@@ -81,7 +93,7 @@ const GuardAvailabilitySectionTable = ({
                     ) : (
                         <TR>
                             <TD
-                                colSpan={GUARD_AVAILABILITY_COLUMN_WIDTHS.length}
+                                colSpan={columnWidths.length}
                                 className="py-4 text-center text-sm text-muted-foreground"
                             >
                                 {emptyMessage}
