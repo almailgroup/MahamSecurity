@@ -390,10 +390,14 @@ const countPendingAttendanceApprovals = async (
   }
 
   const filterBy = isSiteDashboardUser(userType) ? "site" : "company";
-  const extraFilters =
-    isSiteDashboardUser(userType)
-      ? { companyStatus: AttendanceApprovalStatus.PENDING }
-      : undefined;
+  const extraFilters = isSiteDashboardUser(userType)
+    ? { companyStatus: AttendanceApprovalStatus.PENDING }
+    : {
+        siteStatusIn: [
+          AttendanceApprovalStatus.APPROVED,
+          AttendanceApprovalStatus.ESCALATED,
+        ],
+      };
   const result = await AttendanceApproval.aggregate([
     { $match: match },
     ...buildApprovalStatusAggregationStages(

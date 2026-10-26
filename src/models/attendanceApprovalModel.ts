@@ -15,6 +15,9 @@ export interface attendanceApprovalModelDoc {
   type: AttendanceApprovalType;
   siteStatus?: AttendanceApprovalStatus;
   companyStatus?: AttendanceApprovalStatus;
+  escalatedAt?: Date | null;
+  createdAt?: Date;
+  updatedAt?: Date;
   scheduledTime: Date;
   actualTime: Date;
   graceMinutes: number;
@@ -79,6 +82,7 @@ const attendanceApprovalSchema = new Schema<attendanceApprovalModelDoc>(
       enum: AttendanceApprovalStatus,
       default: AttendanceApprovalStatus.PENDING,
     },
+    escalatedAt: { type: Date, default: null },
     scheduledTime: { type: Date, required: true },
     actualTime: { type: Date, required: true },
     graceMinutes: { type: Number, required: true },
@@ -128,6 +132,7 @@ const attendanceApprovalSchema = new Schema<attendanceApprovalModelDoc>(
 
 attendanceApprovalSchema.index({ companyId: 1, companyStatus: 1, isDeleted: 1 });
 attendanceApprovalSchema.index({ siteManagementId: 1, siteStatus: 1, isDeleted: 1 });
+attendanceApprovalSchema.index({ siteStatus: 1, companyStatus: 1, isDeleted: 1 });
 attendanceApprovalSchema.index({ attendanceId: 1 });
 
 export const AttendanceApproval = model<attendanceApprovalModelDoc>(

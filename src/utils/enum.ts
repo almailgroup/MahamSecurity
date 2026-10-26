@@ -162,6 +162,7 @@ export enum NotificationType {
   ACCOUNT_DELETE_REJECTED = 39,
   ACCOUNT_DELETE_ESCALATED = 69,
   LEAVE_ESCALATED = 70,
+  ATTENDANCE_APPROVAL_ESCALATED = 71,
   LEAVE_PENDING_REMINDER = 35,
   COMPLAIN_ASSIGNED = 40,
   PENALTY_ISSUED = 36,
@@ -203,6 +204,7 @@ export enum AttendanceApprovalStatus {
   PENDING = 1,
   APPROVED = 2,
   REJECTED = 3,
+  ESCALATED = 4,
 }
 
 /** Action taken when a late check-in or early check-out approval is rejected. */

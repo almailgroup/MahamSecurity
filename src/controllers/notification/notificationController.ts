@@ -751,6 +751,35 @@ export const sendNotification = async (data: any) => {
           });
           break;
         }
+
+    case NotificationType.ATTENDANCE_APPROVAL_ESCALATED: {
+      const resolvedType = await resolveAttendanceApprovalType(approvalType, attendanceId);
+      const guardName = senderData?.name || "An employee";
+      const isEarlyCheckOut = resolvedType != null && isCheckOutApprovalType(resolvedType);
+
+      title = isEarlyCheckOut
+        ? "Early Check-out Escalated"
+        : "Late Check-in Escalated";
+      body =
+        message ||
+        (isEarlyCheckOut
+          ? `Early check-out request for ${guardName} has been escalated to the company.`
+          : `Late check-in request for ${guardName} has been escalated to the company.`);
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.ATTENDANCE_APPROVAL_ESCALATED,
+        attendanceId,
+        schedulingId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
+      });
+      break;
+    }
     case NotificationType.PROFILE_UPDATE_REQUESTED: {
       title = "Profile Update Request";
       body = message || "An employee has requested a profile update. Please review it.";

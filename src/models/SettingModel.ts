@@ -11,6 +11,8 @@ export interface Setting extends Document {
     accountDeleteThreshold: number;
     /** Minutes before a site-pending leave escalates to company (default 2880 = 48 hours). */
     leaveEscalationThreshold: number;
+    /** Minutes before a site-pending attendance approval escalates to company (default 2880 = 48 hours). */
+    attendanceApprovalEscalationThreshold: number;
     supportTicketReminderInterval: number;
     supportTicketEscalationInterval: number;
     complaintReminderMinutes: number;
@@ -77,6 +79,10 @@ const SettingSchema: Schema = new Schema(
             default: 2880,
         },
         leaveEscalationThreshold: {
+            type: Number,
+            default: 2880,
+        },
+        attendanceApprovalEscalationThreshold: {
             type: Number,
             default: 2880,
         },

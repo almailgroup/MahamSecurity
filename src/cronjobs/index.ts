@@ -10,6 +10,7 @@ import { initializeProfileUpdateRequestCron } from "./profileUpdateRequestCron";
 import { initializeSupportTicketRemiderCron } from "./supportTicketCron";
 import { initializeLeavePendingReminderCron } from "./leavePendingReminderCron";
 import { initializeLeaveEscalationCron } from "./leaveEscalationCron";
+import { initializeAttendanceApprovalEscalationCron } from "./attendanceApprovalEscalationCron";
 import { initializeLeaveYearResetCron } from "./leaveYearResetCron";
 import { initializeTaskReminderCron } from "./taskReminderCron";
 import { initializeGuardDocumentExpiryCron } from "./guardDocumentExpiryCron";
@@ -29,6 +30,7 @@ export const initializeCronJobs = () => {
     initializeSupportTicketRemiderCron();
     initializeLeavePendingReminderCron();
     initializeLeaveEscalationCron();
+    initializeAttendanceApprovalEscalationCron();
     initializeLeaveYearResetCron();
     initializeTaskReminderCron();
     initializeGuardDocumentExpiryCron();

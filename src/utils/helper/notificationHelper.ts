@@ -1037,6 +1037,8 @@ export async function sendAttendanceApprovalRequestNotifications({
     schedulingId,
     approvalType,
     skipSiteRecipients = false,
+    escalatedToCompany = false,
+    message,
 }: {
     guardId: mongoose.Types.ObjectId | string;
     siteId: mongoose.Types.ObjectId | string;
@@ -1047,20 +1049,40 @@ export async function sendAttendanceApprovalRequestNotifications({
     approvalType: AttendanceApprovalType;
     /** Site Supervisor attendance skips site-level approval — notify company only. */
     skipSiteRecipients?: boolean;
+    /** No active SS (or cron escalate) — notify company with escalated type. */
+    escalatedToCompany?: boolean;
+    message?: string;
 }) {
+    const isEscalated = escalatedToCompany;
     const base = {
         senderId,
-        notificationType: NotificationType.ATTENDANCE_APPROVAL_REQUEST,
+        notificationType: isEscalated
+            ? NotificationType.ATTENDANCE_APPROVAL_ESCALATED
+            : NotificationType.ATTENDANCE_APPROVAL_REQUEST,
         attendanceId,
         schedulingId,
         approvalType,
         siteManagementId: siteId,
+        ...(message ? { message } : {}),
     };
 
-    if (!skipSiteRecipients) {
-        await sendNotification({ ...base, recipientId: siteId });
+    // Escalated or SS-subject (company-only): notify company immediately.
+    if (skipSiteRecipients || isEscalated) {
+        await sendNotificationToCompanyAndSupervisors(companyId, base, "attendance");
+        return;
     }
-    await sendNotificationToCompanyAndSupervisors(companyId, base, "attendance");
+
+    // Site-pending: notify site management + site supervisors only (not company yet).
+    await sendNotification({ ...base, recipientId: siteId });
+    const supervisorIds = await getSiteSupervisorUserIdsForSite(siteId, companyId);
+    for (const supervisorId of supervisorIds) {
+        if (String(supervisorId) === String(senderId)) continue;
+        await sendNotification({
+            ...base,
+            recipientId: supervisorId,
+            siteSupervisorId: supervisorId,
+        });
+    }
 }
 
 export async function sendAttendanceApprovalGrantedNotification({

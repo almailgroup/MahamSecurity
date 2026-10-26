@@ -12,14 +12,34 @@ export function isAttendanceSiteApprovalRequired(assigneeUserType?: number | nul
   return assigneeUserType !== UserType.SITE_SUPERVISOR;
 }
 
-export function buildInitialAttendanceApprovalStatuses(assigneeUserType?: number | null): {
+export function isAttendanceCompanyVisibleSiteStatus(
+  siteStatus?: AttendanceApprovalStatus | number | null
+): boolean {
+  return (
+    siteStatus === AttendanceApprovalStatus.APPROVED ||
+    siteStatus === AttendanceApprovalStatus.ESCALATED
+  );
+}
+
+export function buildInitialAttendanceApprovalStatuses(
+  assigneeUserType?: number | null,
+  options?: { escalateToCompany?: boolean }
+): {
   siteStatus: AttendanceApprovalStatus;
   companyStatus: AttendanceApprovalStatus;
+  escalatedAt?: Date;
 } {
   if (!isAttendanceSiteApprovalRequired(assigneeUserType)) {
     return {
       siteStatus: AttendanceApprovalStatus.APPROVED,
       companyStatus: AttendanceApprovalStatus.PENDING,
+    };
+  }
+  if (options?.escalateToCompany) {
+    return {
+      siteStatus: AttendanceApprovalStatus.ESCALATED,
+      companyStatus: AttendanceApprovalStatus.PENDING,
+      escalatedAt: new Date(),
     };
   }
   return {
@@ -40,7 +60,10 @@ export function canSiteActOnApproval(meta: ApprovalActorStatuses): boolean {
 }
 
 export function canCompanyActOnApproval(meta: ApprovalActorStatuses): boolean {
-  return meta.companyStatus === AttendanceApprovalStatus.PENDING;
+  return (
+    meta.companyStatus === AttendanceApprovalStatus.PENDING &&
+    isAttendanceCompanyVisibleSiteStatus(meta.siteStatus)
+  );
 }
 
 export function hydrateApprovalActorStatuses(approval: {
@@ -122,7 +145,11 @@ export type ApprovalListStatusFilterBy = "site" | "company";
 export function buildApprovalStatusAggregationStages(
   statusFilter?: number,
   filterBy: ApprovalListStatusFilterBy = "company",
-  extraFilters?: { siteStatus?: number; companyStatus?: number }
+  extraFilters?: {
+    siteStatus?: number;
+    companyStatus?: number;
+    siteStatusIn?: number[];
+  }
 ): mongoose.PipelineStage[] {
   const stages: mongoose.PipelineStage[] = [
     {
@@ -200,7 +227,9 @@ export function buildApprovalStatusAggregationStages(
     stages.push({ $match: { [filterField]: statusFilter } });
   }
 
-  if (extraFilters?.siteStatus != null) {
+  if (extraFilters?.siteStatusIn != null && extraFilters.siteStatusIn.length > 0) {
+    stages.push({ $match: { _siteStatus: { $in: extraFilters.siteStatusIn } } });
+  } else if (extraFilters?.siteStatus != null) {
     stages.push({ $match: { _siteStatus: extraFilters.siteStatus } });
   }
 
