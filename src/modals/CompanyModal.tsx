@@ -8,12 +8,11 @@ import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { useQuery, useMutation, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
-import { Loader, Mail, X } from "lucide-react";
+import { Loader, Mail } from "lucide-react";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import { InputIcon } from "@/components/ui/input-icon";
 import { addCompanyApi, editCompanyApi, getPackageApi } from "@/actions/authAction";
 import PhoneInput from "@/components/ui/phone-input";
-import { useRouter } from "next/navigation";
 import { companyValidationSchema } from "@/validation/validations";
 import {
    Select,
@@ -33,6 +32,10 @@ import {
    mergeTimezoneSelectedIfMissing,
 } from "@/helpers/timezoneHelper";
 import moment from "moment";
+import { uploadS3File } from "@/helpers/uploadImageHelper";
+import CompanyProfileImagePicker from "@/components/common/company/CompanyProfileImagePicker";
+
+const IMAGE_BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 interface CompanyData {
    _id: string;
@@ -44,10 +47,11 @@ interface CompanyData {
    package?: string;
    packageId?: {
       _id: string;
-      name?: string; // Optional: if you are also using package name
+      name?: string;
    };
    expiryDate?: string;
    attendanceTimezone?: string;
+   profileImage?: string | null;
 }
 
 interface Props {
@@ -60,37 +64,33 @@ interface Props {
 const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
    const queryClient = useQueryClient();
    const [btnLoading, setBtnLoading] = useState(false);
-   const router = useRouter();
+   const isEditMode = !!editDeviceData?._id;
 
-   const companySchema = companyValidationSchema(t);
-   const [searchText, setSearchText] = useState("");
-   const [currentPage, setCurrentPage] = useState(1);
-   const [limit, setLimit] = useState(10);
-   const [total, setTotal] = useState(0);
-   const [statusFilter, setStatusFilter] = useState<string>("all");
+   // Keep file in refs so selecting an image does NOT re-render this heavy modal (preview is instant in child).
+   const profileImageFileRef = useRef<File | null>(null);
+   const isProfileImageRemovedRef = useRef(false);
+   const existingProfileImageUrl = editDeviceData?.profileImage
+      ? `${IMAGE_BASE_URL}/${editDeviceData.profileImage}`
+      : null;
+   // Native file picker steals focus; Radix fires onOpenChange(false) before/after select — suppress close.
+   const suppressDialogCloseRef = useRef(false);
+   const suppressDialogCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-   const {
-      data: packageData,
-      isFetching: isLoading,
-      refetch,
-   } = useQuery(
-      useMemo(() => ["packageList", searchText], [searchText]),
-      async () => {
-         const ispermission = true;
-         const response = await getPackageApi(ispermission);
-         if (response?.status == 2) {
-            handleApiError(response);
-         }
-         return response.data;
-      },
-      {
-         enabled: true,
-         refetchOnWindowFocus: false,
+   const armFilePickerCloseGuard = () => {
+      suppressDialogCloseRef.current = true;
+      if (suppressDialogCloseTimerRef.current) {
+         clearTimeout(suppressDialogCloseTimerRef.current);
       }
-   );
-   const timezoneData = useMemo(() => getTimezonesList(), []);
-   const [timezoneSearch, setTimezoneSearch] = useState("");
-   const timezoneSearchInputRef = useRef<HTMLInputElement>(null);
+      suppressDialogCloseTimerRef.current = setTimeout(() => {
+         suppressDialogCloseRef.current = false;
+         suppressDialogCloseTimerRef.current = null;
+      }, 1000);
+   };
+
+   const handleProfileFileChange = (file: File | null, meta: { removed: boolean }) => {
+      profileImageFileRef.current = file;
+      isProfileImageRemovedRef.current = meta.removed;
+   };
 
    const formik = useFormik({
       enableReinitialize: true,
@@ -102,28 +102,47 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
          password: editDeviceData?.password ?? "",
          mobile: editDeviceData?.mobile ?? "",
          package: editDeviceData?.package ?? "",
-         // packageId: editDeviceData?.packageId ?? "",
          packageId: editDeviceData?.packageId?._id ?? "",
-
          expiryDate: editDeviceData?.expiryDate ? new Date(editDeviceData.expiryDate) : null,
          attendanceTimezone: editDeviceData?.attendanceTimezone ?? "",
       },
       validateOnBlur: false,
-      // validate: createZodValidator(companySchema),
-      validate: createZodValidator(companyValidationSchema(t, !!editDeviceData?._id)),
+      validate: createZodValidator(companyValidationSchema(t, isEditMode)),
       onSubmit: async (values) => {
-         const payload = {
-            ...values,
-            expiryDate: values.expiryDate ? new Date(values.expiryDate).toISOString() : "",
-            userId: editDeviceData?._id ?? undefined,
-            packageId: values.packageId,
-         };
          setBtnLoading(true);
+         try {
+            // Add: null unless a new file was chosen
+            // Edit: keep existing path unless removed or replaced
+            let profileImage: string | null = null;
+            if (isEditMode && !isProfileImageRemovedRef.current) {
+               profileImage = editDeviceData?.profileImage ?? null;
+            }
 
-         if (editDeviceData) {
-            await editCompanyApiData(payload);
-         } else {
-            await addCompanyApiData(payload);
+            if (profileImageFileRef.current) {
+               try {
+                  profileImage = await uploadS3File(profileImageFileRef.current, "profile");
+               } catch (uploadError: any) {
+                  toast.error(uploadError?.message || t("common.failed_to_upload"));
+                  setBtnLoading(false);
+                  return;
+               }
+            }
+
+            const payload = {
+               ...values,
+               expiryDate: values.expiryDate ? new Date(values.expiryDate).toISOString() : "",
+               userId: editDeviceData?._id ?? undefined,
+               packageId: values.packageId,
+               profileImage,
+            };
+
+            if (isEditMode) {
+               await editCompanyApiData(payload);
+            } else {
+               await addCompanyApiData(payload);
+            }
+         } catch {
+            setBtnLoading(false);
          }
       },
    });
@@ -146,7 +165,7 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
             }
             setBtnLoading(false);
          },
-         onError: (error: any) => {
+         onError: () => {
             setBtnLoading(false);
          },
       }
@@ -170,13 +189,41 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
             }
             setBtnLoading(false);
          },
-         onError: (error: any) => {
+         onError: () => {
             setBtnLoading(false);
          },
       }
    );
 
+   const {
+      data: packageData,
+      isFetching: isLoading,
+   } = useQuery(
+      ["packageList"],
+      async () => {
+         const response = await getPackageApi(true);
+         if (response?.status == 2) {
+            handleApiError(response);
+         }
+         return response.data;
+      },
+      {
+         enabled: open,
+         refetchOnWindowFocus: false,
+      }
+   );
+   const timezoneData = useMemo(() => getTimezonesList(), []);
+   const [timezoneSearch, setTimezoneSearch] = useState("");
+   const timezoneSearchInputRef = useRef<HTMLInputElement>(null);
+
    const handleClose = () => {
+      suppressDialogCloseRef.current = false;
+      if (suppressDialogCloseTimerRef.current) {
+         clearTimeout(suppressDialogCloseTimerRef.current);
+         suppressDialogCloseTimerRef.current = null;
+      }
+      profileImageFileRef.current = null;
+      isProfileImageRemovedRef.current = false;
       close();
       resetForm();
       setBtnLoading(false);
@@ -197,7 +244,6 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
    const isPackageNotExpired = !!(
       editDeviceData?.expiryDate && moment().startOf("day").isBefore(moment(editDeviceData.expiryDate).startOf("day"))
    );
-   const isEditMode = !!editDeviceData?._id;
 
    const todayInCompanyTz = useMemo(
       () => (values.attendanceTimezone ? getTimezoneTodayLocalDate(values.attendanceTimezone) : undefined),
@@ -217,18 +263,35 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
       <Dialog
          open={open}
          onOpenChange={v => {
+            // File picker focus loss fires onOpenChange(false) — ignore so Add/Edit stay open
             if (!v) {
-               close();
+               if (suppressDialogCloseRef.current) return;
+               handleClose();
             }
          }}>
-         <DialogContent>
-            <DialogHeader><DialogTitle>
+         <DialogContent
+            // File picker moves focus outside the dialog; never dismiss for that reason.
+            onFocusOutside={e => e.preventDefault()}
+         >
+            <DialogHeader>
+               <DialogTitle>
                   {editDeviceData ? t("company_module.edit_company") : t("company_module.add_company")}
-               </DialogTitle></DialogHeader>
+               </DialogTitle>
+            </DialogHeader>
             <div className="px-6 py-4 overflow-y-auto" style={{ maxHeight: "calc(90vh - 80px)" }}>
                <div className="dialog-body">
                   <FormikProvider value={formik}>
-                     <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
+                     <form onSubmit={handleSubmit} className="flex flex-col">
+                        <div className="px-6 pt-5 pb-4 space-y-4">
+                           <div className="mb-2">
+                              <CompanyProfileImagePicker
+                                 existingImageUrl={existingProfileImageUrl}
+                                 t={t}
+                                 onFileChange={handleProfileFileChange}
+                                 onBeforeFileDialogOpen={armFilePickerCloseGuard}
+                              />
+                           </div>
+
                            <label htmlFor="name" className="block text-sm font-medium">
                               {t("company_module.name")}
                               <span className="text-red-600">*</span>
@@ -460,13 +523,13 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
                                  className="text-red-500 text-sm mt-1"
                               />
                            </div>
-
-                        </div><DialogFooter>
+                        </div>
+                        <DialogFooter>
                            <Button type="submit" disabled={btnLoading} className="w-full">
-                              {/* {btnLoading ? <Loader /> : t("company_module.submit")}*/}
                               {btnLoading ? <Loader /> : editDeviceData ? t("common.update") : t("common.submit")}
                            </Button>
-                        </DialogFooter></form>
+                        </DialogFooter>
+                     </form>
                   </FormikProvider>
                </div>
                <div style={{ height: "65px" }} />

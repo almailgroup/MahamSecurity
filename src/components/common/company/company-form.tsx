@@ -488,7 +488,13 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string; webUser:
                 headerActions={
                     ([UserType.ADMIN].includes(adminData.userType) ||
                         ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_add"))) && (
-                        <Button type="button" onClick={() => setCompanyModal(true)}>
+                        <Button
+                            type="button"
+                            onClick={() => {
+                                setEditDeviceData(null);
+                                setCompanyModal(true);
+                            }}
+                        >
                             <Plus className="mr-2 h-4 w-4" />
                             {t("company_module.add_company")}
                         </Button>
