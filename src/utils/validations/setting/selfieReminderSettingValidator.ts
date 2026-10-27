@@ -109,7 +109,7 @@ export const selfieReminderSettingValidator = (req: Request) =>
                             if (
                                 override.selfieWarningUploadMinutes === undefined ||
                                 override.selfieWarningUploadMinutes === null ||
-                                override.selfieWarningUploadMinutes < 3
+                                override.selfieWarningUploadMinutes < 1
                             ) {
                                 ctx.addIssue({
                                     code: z.ZodIssueCode.custom,
@@ -168,7 +168,7 @@ export const selfieReminderSettingValidator = (req: Request) =>
             if (
                 data.selfieWarningUploadMinutes === undefined ||
                 data.selfieWarningUploadMinutes === null ||
-                data.selfieWarningUploadMinutes < 3
+                data.selfieWarningUploadMinutes < 1
             ) {
                 ctx.addIssue({
                     code: z.ZodIssueCode.custom,

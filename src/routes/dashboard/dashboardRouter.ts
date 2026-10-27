@@ -22,7 +22,7 @@ const dashboardRoutesArray: RouteProps[] = [
     ],
   },
   {
-    // Returns today's guard attendance counts: onTime, notIn, late, onLeave
+    // Returns today's attendance counts (guards + site supervisors): onTime, notIn, late, onLeave
     // Accessible by Company, Supervisor, and Site users
     method: "get",
     path: "/attendance-counts",

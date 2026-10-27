@@ -163,6 +163,10 @@ export enum NotificationType {
   ACCOUNT_DELETE_ESCALATED = 69,
   LEAVE_ESCALATED = 70,
   ATTENDANCE_APPROVAL_ESCALATED = 71,
+  /** Site supervisor: selfie missed deadline — needs supervisor review. */
+  SELFIE_REMINDER_NEEDS_REVIEW = 72,
+  /** Company: selfie case escalated (no SS or SS timed out). */
+  SELFIE_REMINDER_ESCALATED = 73,
   LEAVE_PENDING_REMINDER = 35,
   COMPLAIN_ASSIGNED = 40,
   PENALTY_ISSUED = 36,
@@ -256,6 +260,8 @@ export enum SelfieReminderHistoryEventType {
   REJECTED = 2,
   ACTION_UPDATED = 3,
   SUPERSEDED = 4,
+  /** Site supervisor review timed out or no SS — escalated to company. */
+  ESCALATED = 5,
 }
 
 export enum TaskType {

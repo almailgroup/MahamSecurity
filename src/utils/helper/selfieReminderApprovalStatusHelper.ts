@@ -19,11 +19,6 @@ export function isSiteSupervisorSelfieActor(userType: number): boolean {
   return userType === UserType.SITE_SUPERVISOR;
 }
 
-/** Sender type that allows site supervisor to recommend (advisory). */
-export function isSupervisorSentReminder(senderUserType?: number | null): boolean {
-  return senderUserType === UserType.SITE_SUPERVISOR;
-}
-
 export function hydrateSelfieReminderActorStatuses(row: {
   siteStatus?: AttendanceApprovalStatus | null;
   companyStatus?: AttendanceApprovalStatus | null;
@@ -63,22 +58,36 @@ export function hydrateSelfieReminderActorStatuses(row: {
   return { siteStatus, companyStatus };
 }
 
+export function isSelfieCompanyVisibleSiteStatus(
+  siteStatus?: AttendanceApprovalStatus | number | null
+): boolean {
+  return (
+    siteStatus === AttendanceApprovalStatus.APPROVED ||
+    siteStatus === AttendanceApprovalStatus.REJECTED ||
+    siteStatus === AttendanceApprovalStatus.ESCALATED
+  );
+}
+
+/** Site supervisor may recommend while site still pending (before escalate / company final). */
 export function canSiteActOnSelfieReminder(params: {
-  senderUserType?: number | null;
   siteStatus: AttendanceApprovalStatus;
   companyStatus: AttendanceApprovalStatus;
 }): boolean {
-  if (!isSupervisorSentReminder(params.senderUserType)) return false;
   return (
     params.siteStatus === AttendanceApprovalStatus.PENDING &&
     params.companyStatus === AttendanceApprovalStatus.PENDING
   );
 }
 
+/** Company may finalize only after SS acted or case escalated. */
 export function canCompanyActOnSelfieReminder(params: {
+  siteStatus: AttendanceApprovalStatus;
   companyStatus: AttendanceApprovalStatus;
 }): boolean {
-  return params.companyStatus === AttendanceApprovalStatus.PENDING;
+  return (
+    params.companyStatus === AttendanceApprovalStatus.PENDING &&
+    isSelfieCompanyVisibleSiteStatus(params.siteStatus)
+  );
 }
 
 export function attachSelfieReminderStatusMeta<T extends object>(row: T) {

@@ -2028,9 +2028,9 @@
     "selfieActionTimeoutMinutes_min": "سیلفی ایکشن کا وقت کم از کم 1 منٹ ہونا چاہیے۔",
     "selfieActionTimeoutMinutes_max": "سیلفی ایکشن کا وقت 120 منٹ سے زیادہ نہیں ہو سکتا۔",
     "selfieActionTimeoutMinutes_required_when_enabled": "سیلفی ریمائنڈر فعال ہونے پر ایکشن ٹائم آؤٹ ضروری ہے (کم از کم 3 منٹ)۔",
-    "selfieWarningUploadMinutes_min": "وارننگ کے بعد اپ لوڈ کا وقت کم از کم 1 منٹ ہونا چاہیے۔",
-    "selfieWarningUploadMinutes_max": "وارننگ کے بعد اپ لوڈ کا وقت 120 منٹ سے زیادہ نہیں ہو سکتا۔",
-    "selfieWarningUploadMinutes_required_when_enabled": "سیلفی ریمائنڈر فعال ہونے پر وارننگ کے بعد اپ لوڈ کا وقت ضروری ہے (کم از کم 3 منٹ)۔",
+    "selfieWarningUploadMinutes_min": "سائٹ سپروائزر جائزہ وقت کم از کم 1 منٹ ہونا چاہیے۔",
+    "selfieWarningUploadMinutes_max": "سائٹ سپروائزر جائزہ وقت 120 منٹ سے زیادہ نہیں ہو سکتا۔",
+    "selfieWarningUploadMinutes_required_when_enabled": "سیلفی ریمائنڈر فعال ہونے پر سائٹ سپروائزر جائزہ وقت ضروری ہے (کم از کم 1 منٹ)۔",
     "selfieReminderResendCooldownMinutes_min": "دوبارہ بھیجنے کا انتظار کم از کم 1 منٹ ہونا چاہیے۔",
     "selfieReminderResendCooldownMinutes_max": "دوبارہ بھیجنے کا انتظار 1440 منٹ سے زیادہ نہیں ہو سکتا۔",
     "selfieReminderResendCooldownMinutes_required_when_enabled": "سیلفی ریمائنڈر فعال ہونے پر دوبارہ بھیجنے کا انتظار ضروری ہے (کم از کم 1 منٹ)۔",
@@ -2188,6 +2188,7 @@
     "not_ready_for_review": "یہ سیلفی یاد دہانی جائزے کے لیے تیار نہیں ہے۔",
     "already_resolved": "یہ سیلفی یاد دہانی پہلے ہی حل ہو چکی ہے۔",
     "only_sender_can_review": "صرف وہی صارف منظوری یا مسترد کر سکتا ہے جس نے یہ یاد دہانی بھیجی۔",
+    "site_already_acted": "سائٹ سپروائزر نے اس سیلفی یاد دہانی پر پہلے ہی کارروائی کر لی ہے۔",
     "accept_only_for_reason": "قبولیت صرف اس وقت دستیاب ہے جب وجہ جمع کرائی گئی ہو۔",
     "approve_reason_required": "براہ کرم منظوری کی وجہ درج کریں (کم از کم 5 حروف)۔",
     "review_action_required": "براہ کرم غیر حاضر، آدھا دن یا جرمانہ منتخب کریں۔",
@@ -2211,7 +2212,9 @@
       "status_pending": "زیر التوا",
       "no_records": "کوئی چھوٹی سیلفی کارروائی نہیں ملی",
       "invalid_export_type": "برآمد کی قسم درست نہیں ہے"
-    }
+    },
+    "Approval_escalated_to_company": "اس سیلفی یاد دہانی کو کمپنی تک بڑھایا گیا ہے۔",
+    "Site_approval_required": "کمپنی کے اقدام سے پہلے سائٹ سپروائزر کا جائزہ ضروری ہے۔"
   },
   "rate_limit": {
     "too_many_requests": "بہت زیادہ OTP درخواستیں۔ براہ کرم کچھ دیر بعد دوبارہ کوشش کریں۔"
