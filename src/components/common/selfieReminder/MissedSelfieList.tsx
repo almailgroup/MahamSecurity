@@ -17,7 +17,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import DatePickerRange from "@/components/ui/DatePicker";
-import { useParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   EntityDetailLink,
   resolveCompanyIdForDetailLink,
@@ -107,7 +107,7 @@ type MissedSelfieRow = {
 
 const SELFIE_REMINDER_SOURCE_SCHEDULED = 1;
 
-type ListTab = "sent" | "responded" | "review" | "missed" | "resolved";
+type ListTab = "sent" | "responded" | "missed" | "resolved";
 
 const STATUS_SENT = 2;
 const STATUS_RESPONDED = 3;
@@ -128,6 +128,8 @@ const MissedSelfieList = ({
   const { permissions = [] } = permissionProvider();
   const userType = Number(adminData?.userType);
   const params = useParams() as { webUser?: string };
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const webUser = params?.webUser || "";
   const companyId = resolveCompanyIdForDetailLink(adminData);
   const [currentPage, setCurrentPage] = useState(1);
@@ -138,8 +140,16 @@ const MissedSelfieList = ({
   const [siteFilter, setSiteFilter] = useState("");
   const [startDate, setStartDate] = useState<Date | null>(null);
   const [endDate, setEndDate] = useState<Date | null>(null);
-  /** Default to Needs review — matches sidebar badge (pending actions). */
-  const [listTab, setListTab] = useState<ListTab>("review");
+  const tabFromUrl = String(searchParams?.get("tab") || "").toLowerCase();
+  const initialTab: ListTab =
+    tabFromUrl === "sent" ||
+    tabFromUrl === "responded" ||
+    tabFromUrl === "missed" ||
+    tabFromUrl === "resolved"
+      ? tabFromUrl
+      : "missed";
+  /** Default to Missed — matches pending actionable selfie cases. */
+  const [listTab, setListTab] = useState<ListTab>(initialTab);
   const [sendOpen, setSendOpen] = useState(false);
   const [reviewRow, setReviewRow] = useState<MissedSelfieRow | null>(null);
   const [reviewMode, setReviewMode] = useState<"accept" | "reject" | "apply" | "history">(
@@ -236,11 +246,20 @@ const MissedSelfieList = ({
       return (response?.data as MissedSelfieRow[]) || [];
     },
     {
-      keepPreviousData: true,
+      // Do not keep previous tab rows — Sent was briefly showing Missed data.
+      keepPreviousData: false,
       refetchOnWindowFocus: false,
       enabled: !!adminData,
     }
   );
+
+  const selectListTab = (key: ListTab) => {
+    setListTab(key);
+    setCurrentPage(1);
+    const next = new URLSearchParams(searchParams?.toString() || "");
+    next.set("tab", key);
+    router.replace(`?${next.toString()}`, { scroll: false });
+  };
 
   const submitSearch = () => {
     setSearchText(searchInputValue.trim());
@@ -419,20 +438,7 @@ const MissedSelfieList = ({
             : "-";
         },
       },
-      ...(listTab === "review"
-        ? [
-            {
-              id: "guardReason",
-              header: t("selfie_reminder.guard_reason"),
-              cell: ({ row }: { row: { original: MissedSelfieRow } }) => (
-                <span className="text-sm line-clamp-2 max-w-[220px]">
-                  {row.original.guardReason || "-"}
-                </span>
-              ),
-            } as ColumnDef<MissedSelfieRow>,
-          ]
-        : []),
-      ...(listTab === "review" || listTab === "responded"
+      ...(listTab === "responded"
         ? [
             {
               id: "selfieImage",
@@ -473,7 +479,7 @@ const MissedSelfieList = ({
           <Badge variant="secondary">{statusLabel(row.original.status)}</Badge>
         ),
       },
-      ...(listTab === "review" || listTab === "missed" || listTab === "resolved"
+      ...(listTab === "missed" || listTab === "resolved"
         ? [
             {
               id: "siteStatus",
@@ -595,7 +601,6 @@ const MissedSelfieList = ({
           ]
         : []),
       ...(listTab === "responded" ||
-      listTab === "review" ||
       listTab === "missed" ||
       listTab === "resolved"
         ? [
@@ -629,7 +634,7 @@ const MissedSelfieList = ({
                       </Tooltip>
                     ) : null}
 
-                    {listTab === "review" || listTab === "missed" ? (
+                    {listTab === "missed" ? (
                       <>
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -723,7 +728,6 @@ const MissedSelfieList = ({
           [
             ["sent", t("selfie_reminder.tab_sent")],
             ["responded", t("selfie_reminder.tab_responded")],
-            ["review", t("selfie_reminder.tab_review")],
             ["missed", t("selfie_reminder.tab_missed")],
             ["resolved", t("selfie_reminder.tab_resolved")],
           ] as const
@@ -732,10 +736,7 @@ const MissedSelfieList = ({
             key={key}
             size="sm"
             variant={listTab === key ? "default" : "outline"}
-            onClick={() => {
-              setListTab(key);
-              setCurrentPage(1);
-            }}
+            onClick={() => selectListTab(key)}
           >
             {label}
           </Button>
@@ -860,8 +861,7 @@ const MissedSelfieList = ({
         open={sendOpen}
         onClose={() => setSendOpen(false)}
         onSent={() => {
-          setListTab("sent");
-          setCurrentPage(1);
+          selectListTab("sent");
           refetch();
         }}
         t={t}

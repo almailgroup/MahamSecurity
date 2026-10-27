@@ -113,7 +113,14 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
         userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE;
 
     const [activeTab, setActiveTab] = useState("standard");
-    const [workforceTab, setWorkforceTab] = useState<PenaltyWorkforceTab>(lockedWorkforce ?? "employee");
+    const workforceFromUrl = searchParams?.get("workforce")?.trim();
+    const [workforceTab, setWorkforceTab] = useState<PenaltyWorkforceTab>(() => {
+      if (lockedWorkforce) return lockedWorkforce;
+      if (workforceFromUrl === "siteSupervisor" || workforceFromUrl === "employee") {
+        return workforceFromUrl;
+      }
+      return "employee";
+    });
     const queryClient = useQueryClient();
 
     const showWorkforceTabs = [

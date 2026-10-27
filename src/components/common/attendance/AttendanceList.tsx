@@ -47,6 +47,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
   const statusFromUrl = searchParams?.get("status")?.trim();
   const checkInTimingFromUrl = searchParams?.get("checkInTiming")?.trim();
   const todayFromUrl = searchParams?.get("today") === "1";
+  const workforceFromUrl = searchParams?.get("workforce")?.trim();
 
   // All months in descending order (Dec to Jan)
   const allMonthList = [
@@ -123,7 +124,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
 
   useEffect(() => {
     if (urlFiltersApplied.current) return;
-    if (!statusFromUrl && !todayFromUrl && !checkInTimingFromUrl) return;
+    if (!statusFromUrl && !todayFromUrl && !checkInTimingFromUrl && !workforceFromUrl) return;
 
     urlFiltersApplied.current = true;
     if (
@@ -142,6 +143,9 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     ) {
       setCheckInTimingFilter(checkInTimingFromUrl);
     }
+    if (workforceFromUrl === "siteSupervisor" || workforceFromUrl === "employee") {
+      setWorkforceTab(workforceFromUrl);
+    }
     if (todayFromUrl) {
       setTodayOnly(true);
       setFilterMode("range");
@@ -152,7 +156,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
       setRangeStartDate(todayDate);
       setRangeEndDate(todayDate);
     }
-  }, [statusFromUrl, checkInTimingFromUrl, todayFromUrl, companyTimezone]);
+  }, [statusFromUrl, checkInTimingFromUrl, todayFromUrl, workforceFromUrl, companyTimezone]);
 
   const [startYear, setStartYear] = useState<number | null>(null);
   const [startMonthIndex, setStartMonthIndex] = useState(""); // createdAt month (0-indexed)

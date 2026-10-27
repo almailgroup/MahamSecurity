@@ -81,6 +81,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     const statusFromUrl = searchParams?.get("status")?.trim();
     const siteStatusFromUrl = searchParams?.get("siteStatus")?.trim();
     const companyStatusFromUrl = searchParams?.get("companyStatus")?.trim();
+    const workforceFromUrl = searchParams?.get("workforce")?.trim();
     const [filterOption, setFilterOption] = useState("all");
     const [siteFilterOption, setSiteFilterOption] = useState("all");
     const [companyFilterOption, setCompanyFilterOption] = useState("all");
@@ -107,7 +108,11 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         UserType.COMPANY_ROLE,
         UserType.SITE_MANAGEMENT,
     ].includes(adminData?.userType);
-    const [workforceTab, setWorkforceTab] = useState<LeaveWorkforceTab>("employee");
+    const [workforceTab, setWorkforceTab] = useState<LeaveWorkforceTab>(() =>
+        workforceFromUrl === "siteSupervisor" || workforceFromUrl === "employee"
+            ? workforceFromUrl
+            : "employee"
+    );
     const assigneeUserTypeFilter = useMemo(
         () =>
             workforceTab === "siteSupervisor"
@@ -160,17 +165,26 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
 
     useEffect(() => {
         if (!adminData?.userType || urlFiltersApplied.current) return;
-        if (!statusFromUrl && !siteStatusFromUrl && !companyStatusFromUrl) return;
+        if (!statusFromUrl && !siteStatusFromUrl && !companyStatusFromUrl && !workforceFromUrl)
+            return;
 
         urlFiltersApplied.current = true;
 
+        if (workforceFromUrl === "siteSupervisor" || workforceFromUrl === "employee") {
+            setWorkforceTab(workforceFromUrl);
+        }
+
         if (isCompanyView) {
             if (siteStatusFromUrl) setSiteFilterOption(siteStatusFromUrl);
-            setFilterOption(companyStatusFromUrl || statusFromUrl || "all");
+            if (companyStatusFromUrl || statusFromUrl) {
+                setFilterOption(companyStatusFromUrl || statusFromUrl || "all");
+            }
             return;
         }
 
-        setFilterOption(siteStatusFromUrl || statusFromUrl || "all");
+        if (siteStatusFromUrl || statusFromUrl) {
+            setFilterOption(siteStatusFromUrl || statusFromUrl || "all");
+        }
         if (companyStatusFromUrl) {
             setCompanyFilterOption(companyStatusFromUrl);
         } else if (statusFromUrl && adminData.userType === UserType.SITE_MANAGEMENT) {
@@ -182,6 +196,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         statusFromUrl,
         siteStatusFromUrl,
         companyStatusFromUrl,
+        workforceFromUrl,
     ]);
 
     const handleSetStartDate = (date: Date | null) => setStartDate(date);

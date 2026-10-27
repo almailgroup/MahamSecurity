@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, FC } from "react";
+import { useEffect, useMemo, useRef, useState, FC } from "react";
 import { useQuery } from "react-query";
 import { EyeIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,7 @@ import { getProfileUpdateRequestsApi, ProfileUpdateRequestPayload } from "@/acti
 import { sitesList } from "@/actions/siteAction";
 import ProfileUpdateRequestModal from "@/modals/ProfileUpdateRequestModal";
 import moment from "moment";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
 import DatePickerRange from "@/components/ui/DatePicker";
@@ -41,6 +41,11 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
     const val = t(key);
     return val && val !== key ? val : fallback;
   };
+
+  const searchParams = useSearchParams();
+  const siteStatusFromUrl = searchParams?.get("siteStatus")?.trim();
+  const companyStatusFromUrl = searchParams?.get("companyStatus")?.trim();
+  const urlFiltersApplied = useRef(false);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [limit, setLimit] = useState(10);
@@ -72,7 +77,14 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
   const webUser = params?.webUser || "";
 
   const showSiteFilter = userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE;
-  const hasActiveFilters = filterSiteStatus !== "" || filterCompanyStatus !== "" || filterSiteId !== "" || searchText !== "";
+
+  useEffect(() => {
+    if (urlFiltersApplied.current) return;
+    if (!siteStatusFromUrl && !companyStatusFromUrl) return;
+    urlFiltersApplied.current = true;
+    if (siteStatusFromUrl) setFilterSiteStatus(siteStatusFromUrl);
+    if (companyStatusFromUrl) setFilterCompanyStatus(companyStatusFromUrl);
+  }, [siteStatusFromUrl, companyStatusFromUrl]);
 
   // Load Site Management options for filter
   const { data: siteManagementOptions = [], isLoading: isSiteManagementOptionsLoading } = useQuery(
@@ -100,8 +112,27 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
   // Load profile requests
   const { data: listData, isLoading: isListLoading } = useQuery(
     useMemo(
-      () => ["profile-update-requests", currentPage, limit, searchText, filterSiteStatus, filterCompanyStatus, filterSiteId, createdStartDate, createdEndDate],
-      [currentPage, limit, searchText, filterSiteStatus, filterCompanyStatus, filterSiteId, createdStartDate, createdEndDate]
+      () => [
+        "profile-update-requests",
+        currentPage,
+        limit,
+        searchText,
+        filterSiteStatus,
+        filterCompanyStatus,
+        filterSiteId,
+        createdStartDate,
+        createdEndDate,
+      ],
+      [
+        currentPage,
+        limit,
+        searchText,
+        filterSiteStatus,
+        filterCompanyStatus,
+        filterSiteId,
+        createdStartDate,
+        createdEndDate,
+      ]
     ),
     async () => {
       const response = await getProfileUpdateRequestsApi({
@@ -275,118 +306,117 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
 
   const tableData = listData?.data || [];
 
+  const tableContent = (
+    <DataTable
+      tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
+      columns={columns}
+      data={tableData}
+      searchKey="guardId.name"
+      searchPlaceholder={t("general_module.search") || "Search..."}
+      onSearch={handleSearch}
+      totalCount={total}
+      currentPage={currentPage}
+      limit={limit}
+      totalPages={Math.ceil(total / limit)}
+      onPageChange={handlePageChange}
+      handleLimitChange={handleLimitChange}
+      showCheckbox={false}
+      showPagination={true}
+      isLoading={isListLoading}
+      loadingComponent={<Loading />}
+      inlineHeaderFilters
+      headerDatePicker={
+        <DatePickerRange
+          className="!px-0 w-full"
+          noMaxDate
+          startDate={createdStartDate}
+          endDate={createdEndDate}
+          setStartDate={handleSetCreatedStartDate}
+          setEndDate={handleSetCreatedEndDate}
+        />
+      }
+      headerFilters={
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            value={filterSiteStatus}
+            onValueChange={(val) => {
+              setFilterSiteStatus(val.trim());
+              setCurrentPage(1);
+            }}
+          >
+            <SelectTrigger className="input-class text-muted w-[230px]">
+              <SelectValue placeholder={tr("profile_request.select_site_status", tr("leave.filter_site_supervisor_status", "Select Site Supervisor Status"))} />
+            </SelectTrigger>
+            <SelectContent showSearch={false}>
+              <SelectGroup>
+                <SelectItem value=" ">{t("common.all") || "All"}</SelectItem>
+                {!(userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) && (
+                  <SelectItem value="0">{t("profile_request.pending")}</SelectItem>
+                )}
+                <SelectItem value="1">{t("profile_request.approved")}</SelectItem>
+                {!(userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) && (
+                  <SelectItem value="2">{t("profile_request.rejected")}</SelectItem>
+                )}
+                <SelectItem value="3">{t("profile_request.escalated")}</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={filterCompanyStatus}
+            onValueChange={(val) => {
+              setFilterCompanyStatus(val.trim());
+              setCurrentPage(1);
+            }}
+          >
+            <SelectTrigger className="input-class text-muted w-[200px]">
+              <SelectValue placeholder={t("profile_request.select_company_status") || "Select Company Status"} />
+            </SelectTrigger>
+            <SelectContent showSearch={false}>
+              <SelectGroup>
+                <SelectItem value=" ">{t("common.all") || "All"}</SelectItem>
+                <SelectItem value="0">{t("profile_request.pending")}</SelectItem>
+                <SelectItem value="1">{t("profile_request.approved")}</SelectItem>
+                <SelectItem value="2">{t("profile_request.rejected")}</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+
+          {showSiteFilter && (
+            <Select
+              value={filterSiteId}
+              onValueChange={(val) => {
+                setFilterSiteId(val === " " ? "" : val);
+                setCurrentPage(1);
+              }}
+              disabled={isSiteManagementOptionsLoading}
+            >
+              <SelectTrigger className="input-class text-muted w-[220px] min-w-[200px]">
+                <SelectValue placeholder={tr("site.select_site", tr("site.site_management", "Select Site Management"))} />
+              </SelectTrigger>
+              <SelectContent
+                showSearch={true}
+                searchPlaceholder={tr("site.search_site", tr("site.site_management", "Search Site Management..."))}
+              >
+                <SelectGroup>
+                  <SelectItem value=" ">{t("common.all") || "All"}</SelectItem>
+                  {(siteManagementOptions || []).map((site: any) => (
+                    <SelectItem key={site._id} value={site._id}>
+                      {site.name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          )}
+        </div>
+      }
+    />
+  );
+
   return (
     <>
-      <DataTable
-        tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
-        columns={columns}
-        data={tableData}
-        searchKey="guardId.name"
-        searchPlaceholder={t("general_module.search") || "Search..."}
-        onSearch={handleSearch}
-        totalCount={total}
-        currentPage={currentPage}
-        limit={limit}
-        totalPages={Math.ceil(total / limit)}
-        onPageChange={handlePageChange}
-        handleLimitChange={handleLimitChange}
-        showCheckbox={false}
-        showPagination={true}
-        isLoading={isListLoading}
-        loadingComponent={<Loading />}
-        inlineHeaderFilters
-        headerDatePicker={
-          <DatePickerRange
-            className="!px-0 w-full"
-            noMaxDate
-            startDate={createdStartDate}
-            endDate={createdEndDate}
-            setStartDate={handleSetCreatedStartDate}
-            setEndDate={handleSetCreatedEndDate}
-          />
-        }
-        headerFilters={
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Site Status filter */}
-            <Select
-              value={filterSiteStatus}
-              onValueChange={(val) => {
-                setFilterSiteStatus(val.trim());
-                setCurrentPage(1);
-              }}
-            >
-              <SelectTrigger className="input-class text-muted w-[230px]">
-                <SelectValue placeholder={tr("profile_request.select_site_status", tr("leave.filter_site_supervisor_status", "Select Site Supervisor Status"))} />
-              </SelectTrigger>
-              <SelectContent showSearch={false}>
-                <SelectGroup>
-                  <SelectItem value=" ">{t("common.all") || "All"}</SelectItem>
-                  {!(userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) && (
-                    <SelectItem value="0">{t("profile_request.pending")}</SelectItem>
-                  )}
-                  <SelectItem value="1">{t("profile_request.approved")}</SelectItem>
-                  {!(userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) && (
-                    <SelectItem value="2">{t("profile_request.rejected")}</SelectItem>
-                  )}
-                  <SelectItem value="3">{t("profile_request.escalated")}</SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-
-            {/* Company Status filter */}
-            <Select
-              value={filterCompanyStatus}
-              onValueChange={(val) => {
-                setFilterCompanyStatus(val.trim());
-                setCurrentPage(1);
-              }}
-            >
-              <SelectTrigger className="input-class text-muted w-[200px]">
-                <SelectValue placeholder={t("profile_request.select_company_status") || "Select Company Status"} />
-              </SelectTrigger>
-              <SelectContent showSearch={false}>
-                <SelectGroup>
-                  <SelectItem value=" ">{t("common.all") || "All"}</SelectItem>
-                  <SelectItem value="0">{t("profile_request.pending")}</SelectItem>
-                  <SelectItem value="1">{t("profile_request.approved")}</SelectItem>
-                  <SelectItem value="2">{t("profile_request.rejected")}</SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-
-            {/* Site Management filter (Company side only) */}
-            {showSiteFilter && (
-              <Select
-                value={filterSiteId}
-                onValueChange={(val) => {
-                  setFilterSiteId(val === " " ? "" : val);
-                  setCurrentPage(1);
-                }}
-                disabled={isSiteManagementOptionsLoading}
-              >
-                <SelectTrigger className="input-class text-muted w-[220px] min-w-[200px]">
-                  <SelectValue placeholder={tr("site.select_site", tr("site.site_management", "Select Site Management"))} />
-                </SelectTrigger>
-                <SelectContent
-                  showSearch={true}
-                  searchPlaceholder={tr("site.search_site", tr("site.site_management", "Search Site Management..."))}
-                >
-                  <SelectGroup>
-                    <SelectItem value=" ">{t("common.all") || "All"}</SelectItem>
-                    {(siteManagementOptions || []).map((site: any) => (
-                      <SelectItem key={site._id} value={site._id}>
-                        {site.name}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            )}
-
-
-          </div>
-        }
-      />
+      {tableContent}
 
       {openModal && selectedRequest && (
         <ProfileUpdateRequestModal

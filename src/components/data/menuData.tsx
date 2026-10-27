@@ -81,12 +81,16 @@ export function useMenuList(pathname: string): Group[] {
       if (response?.status === 2) return null;
       return response?.data as {
         pendingApprovals?: number;
+        pendingApprovalsSiteSupervisors?: number;
         pendingPenalties?: number;
         pendingPenaltyAttendanceApprovals?: number;
         pendingPenaltyManualEntries?: number;
         pendingManualEntries?: number;
+        pendingManualEntriesSiteSupervisors?: number;
         pendingMissedSelfieActions?: number;
+        pendingPenaltiesSiteSupervisors?: number;
         pendingLeaveRequests?: number;
+        pendingLeaveRequestsSiteSupervisors?: number;
         pendingProfileRequests?: number;
         pendingAccountDeleteRequests?: number;
         pendingSiteManagementIncidentReports?: number;
@@ -117,9 +121,12 @@ export function useMenuList(pathname: string): Group[] {
     permissions
   );
   const pendingAttendanceApprovals = canActOnAttendanceApprovals
-    ? Number(pendingSummary?.pendingApprovals ?? 0)
+    ? Number(pendingSummary?.pendingApprovals ?? 0) +
+      Number(pendingSummary?.pendingApprovalsSiteSupervisors ?? 0)
     : 0;
-  const pendingPenalties = Number(pendingSummary?.pendingPenalties ?? 0);
+  const pendingPenalties =
+    Number(pendingSummary?.pendingPenalties ?? 0) +
+    Number(pendingSummary?.pendingPenaltiesSiteSupervisors ?? 0);
   const pendingPenaltyAttendanceApprovals = Number(
     pendingSummary?.pendingPenaltyAttendanceApprovals ?? 0
   );
@@ -131,9 +138,12 @@ export function useMenuList(pathname: string): Group[] {
     canAddManualEntries(adminData?.userType, permissions) ||
     canReviewManualEntries(adminData?.userType, permissions);
   const pendingManualEntries = canActOnManualEntries
-    ? Number(pendingSummary?.pendingManualEntries ?? 0)
+    ? Number(pendingSummary?.pendingManualEntries ?? 0) +
+      Number(pendingSummary?.pendingManualEntriesSiteSupervisors ?? 0)
     : 0;
-  const pendingLeaveRequests = Number(pendingSummary?.pendingLeaveRequests ?? 0);
+  const pendingLeaveRequests =
+    Number(pendingSummary?.pendingLeaveRequests ?? 0) +
+    Number(pendingSummary?.pendingLeaveRequestsSiteSupervisors ?? 0);
   // Site management: Employee Requests / missed selfie are view-only — hide actionable badges
   const isSiteManagementUser = adminData?.userType === UserType.SITE_MANAGEMENT;
   const pendingMissedSelfieActions = isSiteManagementUser
@@ -1255,7 +1265,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/selfie-reminders/missed`,
+              href: `${webUser}/selfie-reminders/missed?tab=missed`,
               label: t("selfie_reminder.missed_selfie_actions"),
               active: pathname.includes("selfie-reminders"),
               icon: <Camera className="size-5" />,
@@ -1938,7 +1948,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/selfie-reminders/missed`,
+              href: `${webUser}/selfie-reminders/missed?tab=missed`,
               label: t("selfie_reminder.missed_selfie_actions"),
               active: pathname.includes("selfie-reminders"),
               icon: <Camera className="size-5" />,

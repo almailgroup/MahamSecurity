@@ -86,6 +86,7 @@ const AttendanceApprovalList = ({
     const siteStatusFromUrl = searchParams?.get("siteStatus")?.trim();
     const companyStatusFromUrl = searchParams?.get("companyStatus")?.trim();
     const typeFromUrl = searchParams?.get("type")?.trim();
+    const workforceFromUrl = searchParams?.get("workforce")?.trim();
     const revocableStatus = String(AttendanceApprovalStatus.REJECTED);
     const [filterOption, setFilterOption] = useState(revocableOnly ? revocableStatus : "all");
     const [siteFilterOption, setSiteFilterOption] = useState("all");
@@ -113,7 +114,11 @@ const AttendanceApprovalList = ({
         [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT].includes(
             adminData?.userType
         );
-    const [workforceTab, setWorkforceTab] = useState<ApprovalWorkforceTab>("employee");
+    const [workforceTab, setWorkforceTab] = useState<ApprovalWorkforceTab>(() =>
+        workforceFromUrl === "siteSupervisor" || workforceFromUrl === "employee"
+            ? workforceFromUrl
+            : "employee"
+    );
     const assigneeUserTypeFilter = useMemo(() => {
         if (controlledAssigneeUserType != null && String(controlledAssigneeUserType).trim() !== "") {
             return String(controlledAssigneeUserType);
@@ -141,19 +146,33 @@ const AttendanceApprovalList = ({
 
     useEffect(() => {
         if (revocableOnly || !adminData?.userType || urlFiltersApplied.current) return;
-        if (!statusFromUrl && !siteStatusFromUrl && !companyStatusFromUrl && !typeFromUrl) return;
+        if (
+            !statusFromUrl &&
+            !siteStatusFromUrl &&
+            !companyStatusFromUrl &&
+            !typeFromUrl &&
+            !workforceFromUrl
+        )
+            return;
 
         urlFiltersApplied.current = true;
 
+        if (workforceFromUrl === "siteSupervisor" || workforceFromUrl === "employee") {
+            setWorkforceTab(workforceFromUrl);
+        }
         if (typeFromUrl) setTypeFilterOption(typeFromUrl);
 
         if (isCompanyView) {
             if (siteStatusFromUrl) setSiteFilterOption(siteStatusFromUrl);
-            setFilterOption(companyStatusFromUrl || statusFromUrl || "all");
+            if (companyStatusFromUrl || statusFromUrl) {
+                setFilterOption(companyStatusFromUrl || statusFromUrl || "all");
+            }
             return;
         }
 
-        setFilterOption(siteStatusFromUrl || statusFromUrl || "all");
+        if (siteStatusFromUrl || statusFromUrl) {
+            setFilterOption(siteStatusFromUrl || statusFromUrl || "all");
+        }
         if (companyStatusFromUrl) {
             setCompanyFilterOption(companyStatusFromUrl);
         } else if (statusFromUrl && adminData.userType === UserType.SITE_MANAGEMENT) {
@@ -166,6 +185,7 @@ const AttendanceApprovalList = ({
         siteStatusFromUrl,
         companyStatusFromUrl,
         typeFromUrl,
+        workforceFromUrl,
         revocableOnly,
     ]);
 

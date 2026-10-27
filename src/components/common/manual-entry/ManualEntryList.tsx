@@ -136,7 +136,12 @@ export default function ManualEntryList({
         [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT].includes(
             adminData?.userType
         );
-    const [workforceTab, setWorkforceTab] = useState<ManualEntryWorkforceTab>("employee");
+    const workforceFromUrl = searchParams?.get("workforce")?.trim();
+    const [workforceTab, setWorkforceTab] = useState<ManualEntryWorkforceTab>(() =>
+        workforceFromUrl === "siteSupervisor" || workforceFromUrl === "employee"
+            ? workforceFromUrl
+            : "employee"
+    );
     const assigneeUserTypeFilter = useMemo(() => {
         if (controlledAssigneeUserType != null && String(controlledAssigneeUserType).trim() !== "") {
             return String(controlledAssigneeUserType);
