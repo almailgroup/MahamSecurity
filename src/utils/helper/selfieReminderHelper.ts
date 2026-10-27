@@ -787,7 +787,66 @@ export const markMissedSelfieReminders = async (): Promise<void> => {
   await escalateTimedOutSelfieSupervisorReviews();
 };
 
-/** Site-pending past supervisorReviewDeadlineAt → escalate to company. */
+const escalateSelfieRowToCompany = async (
+  row: {
+    _id: mongoose.Types.ObjectId;
+    companyId: mongoose.Types.ObjectId;
+    guardId: mongoose.Types.ObjectId;
+    siteId: mongoose.Types.ObjectId;
+    schedulingId?: mongoose.Types.ObjectId | null;
+    sentAt?: Date | null;
+    scheduledAt?: Date | null;
+  },
+  now: Date,
+  remark: string
+): Promise<void> => {
+  const claimed = await SelfieReminderRequest.findOneAndUpdate(
+    {
+      _id: row._id,
+      isDeleted: 0,
+      siteStatus: AttendanceApprovalStatus.PENDING,
+      companyStatus: AttendanceApprovalStatus.PENDING,
+    },
+    {
+      $set: {
+        siteStatus: AttendanceApprovalStatus.ESCALATED,
+        escalatedAt: now,
+        supervisorReviewDeadlineAt: null,
+      },
+    },
+    { new: true }
+  );
+  if (!claimed) return;
+
+  await recordSelfieEscalationHistory({
+    _id: claimed._id,
+    companyId: claimed.companyId,
+    guardId: claimed.guardId,
+    siteId: claimed.siteId,
+    schedulingId: claimed.schedulingId,
+    sentAt: claimed.sentAt,
+    scheduledAt: claimed.scheduledAt,
+    escalatedAt: now,
+    remark,
+  });
+
+  try {
+    await notifySelfieReminderToCompany(claimed, {
+      escalated: true,
+      message: `Selfie reminder for ${(await resolveGuardName(claimed.guardId))} was escalated to the company because the site supervisor did not respond within the allotted time.`,
+    });
+  } catch (error) {
+    console.error(
+      `Failed to notify company after selfie SS timeout ${claimed._id}:`,
+      error
+    );
+  }
+};
+
+/**
+ * Site-pending past supervisorReviewDeadlineAt → escalate to company.
+ * Also repairs legacy MISSED rows that never got an SS review deadline.
+ */
 export const escalateTimedOutSelfieSupervisorReviews = async (): Promise<void> => {
   const now = new Date();
   const due = await SelfieReminderRequest.find({
@@ -805,44 +864,54 @@ export const escalateTimedOutSelfieSupervisorReviews = async (): Promise<void> =
     );
 
   for (const row of due) {
-    const claimed = await SelfieReminderRequest.findOneAndUpdate(
-      {
-        _id: row._id,
-        isDeleted: 0,
-        siteStatus: AttendanceApprovalStatus.PENDING,
-        companyStatus: AttendanceApprovalStatus.PENDING,
-        supervisorReviewDeadlineAt: { $type: "date", $lte: now },
-      },
-      {
-        $set: {
-          siteStatus: AttendanceApprovalStatus.ESCALATED,
-          escalatedAt: now,
-        },
-      },
-      { new: true }
+    await escalateSelfieRowToCompany(
+      row,
+      now,
+      "Escalated to company: site supervisor did not respond within the allotted time."
     );
-    if (!claimed) continue;
+  }
 
-    await recordSelfieEscalationHistory({
-      _id: claimed._id,
-      companyId: claimed.companyId,
-      guardId: claimed.guardId,
-      siteId: claimed.siteId,
-      schedulingId: claimed.schedulingId,
-      sentAt: claimed.sentAt,
-      scheduledAt: claimed.scheduledAt,
-      escalatedAt: now,
-      remark: "Escalated to company: site supervisor did not respond within the allotted time.",
-    });
+  // Stuck rows: marked missed / reason but never given an SS review deadline.
+  const orphans = await SelfieReminderRequest.find({
+    isDeleted: 0,
+    status: {
+      $in: [SelfieReminderStatus.MISSED, SelfieReminderStatus.REASON_SUBMITTED],
+    },
+    siteStatus: AttendanceApprovalStatus.PENDING,
+    companyStatus: AttendanceApprovalStatus.PENDING,
+    $or: [
+      { supervisorReviewDeadlineAt: null },
+      { supervisorReviewDeadlineAt: { $exists: false } },
+    ],
+  })
+    .limit(200)
+    .select(
+      "_id guardId companyId siteId attendanceId schedulingId requestedBy sentAt scheduledAt deadlineAt updatedAt"
+    );
 
+  for (const row of orphans) {
+    const settings = await resolveSelfieReminderSettings(row.companyId, row.siteId);
+    const baseAt = row.deadlineAt || row.sentAt || row.updatedAt || now;
+    const ssWindowEnd = new Date(
+      new Date(baseAt).getTime() + settings.warningUploadMinutes * 60 * 1000
+    );
+
+    if (ssWindowEnd <= now) {
+      // Guard deadline + SS window already over — escalate now.
+      await escalateSelfieRowToCompany(
+        row,
+        now,
+        "Escalated to company: site supervisor review window elapsed (repaired missing SS deadline)."
+      );
+      continue;
+    }
+
+    // Still within SS window — set deadline and notify supervisors.
     try {
-      await notifySelfieReminderToCompany(claimed, {
-        escalated: true,
-        message: `Selfie reminder for ${(await resolveGuardName(claimed.guardId))} was escalated to the company because the site supervisor did not respond within the allotted time.`,
-      });
+      await finalizeMissedSelfieRouting(row as InstanceType<typeof SelfieReminderRequest>);
     } catch (error) {
       console.error(
-        `Failed to notify company after selfie SS timeout ${claimed._id}:`,
+        `Failed to backfill selfie SS routing for ${row._id}:`,
         error
       );
     }

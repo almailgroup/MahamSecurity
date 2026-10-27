@@ -349,7 +349,7 @@ export const getAttendanceCounts = async (req: Request, res: Response) => {
     const dailyGuardIds = Object.keys(dailyStatusMap);
     const allCandidateGuardIds = [...new Set([...scheduledGuardIds, ...dailyGuardIds])];
 
-    // Count only existing non-deleted guard users
+    // Count only existing non-deleted guard users (legacy endpoint; summary API splits SS)
     const existingGuards = await User.find({
       _id: { $in: allCandidateGuardIds.map((id) => new mongoose.Types.ObjectId(id)) },
       userType: UserType.GUARD,
