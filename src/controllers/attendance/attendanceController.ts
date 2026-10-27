@@ -30,7 +30,10 @@ import newPayrollController from "../../controllers/payroll/newPayrollController
 import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
 import { calculateDistanceInKm } from "../../utils/helper/distanceHelper";
 import { verifyAttendanceSiteLocation, resolveAttendanceCoordinates } from "../../utils/helper/attendanceSiteLocationHelper";
-import { verifyAttendanceProfileFace } from "../../utils/helper/attendanceProfileFaceHelper";
+import {
+  recordAttendanceSelfieWithoutFaceMatch,
+  verifyAttendanceProfileFace,
+} from "../../utils/helper/attendanceProfileFaceHelper";
 import {
   getCompanyGraceSettings,
   getCheckInWindowViolation,
@@ -94,7 +97,7 @@ const buildAssigneeUserTypeMatch = (loginUserType: number) => {
  * 1. QR key — decode, verify in DB, match scheduling site (when qrKey sent)
  * 2. Active scheduling for guard on current UTC day
  * 3. Site geofence — guard coordinates within site allowedRadius
- * 4. Profile face — guard profile image exists; checkInImage matches profile (Rekognition)
+ * 4. Profile face — guard only: profile image exists and checkInImage matches it (Rekognition). Site supervisor image is stored without a match.
  * 5. Check-in window — from (shift start − early allowance) through shift end
  * 6. Late check-in or mid-shift re-check-in → approval required
  * 7. No duplicate open check-in for same scheduling today (company timezone)
@@ -251,18 +254,28 @@ const checkIn = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, locationVerification.messageKey, StatusCodes.BAD_REQUEST);
     }
 
-    // ── Profile + face match on check-in selfie ─────────────────────────────
-    const profileVerification = await verifyAttendanceProfileFace(
-      userId,
-      checkInImage,
-      guardLatitude,
-      guardLongitude,
-      companyTz
-    );
-    if (profileVerification.ok === false) {
-      return prepareErrorResponse(req, res, profileVerification.messageKey, StatusCodes.BAD_REQUEST);
+    // ── Profile face match on check-in selfie (guard only) ──────────────────
+    let verifiedSelfie;
+    if (loginUserType === UserType.SITE_SUPERVISOR) {
+      verifiedSelfie = recordAttendanceSelfieWithoutFaceMatch(
+        checkInImage,
+        guardLatitude,
+        guardLongitude,
+        companyTz
+      );
+    } else {
+      const profileVerification = await verifyAttendanceProfileFace(
+        userId,
+        checkInImage,
+        guardLatitude,
+        guardLongitude,
+        companyTz
+      );
+      if (profileVerification.ok === false) {
+        return prepareErrorResponse(req, res, profileVerification.messageKey, StatusCodes.BAD_REQUEST);
+      }
+      verifiedSelfie = profileVerification.selfie;
     }
-    const { selfie: verifiedSelfie } = profileVerification;
 
     const findCountry = await Country.findOne({
       name: { $regex: new RegExp(`^${country}$`, "i") },
@@ -436,7 +449,7 @@ const checkIn = async (req: Request, res: Response) => {
  * 3. Scheduling linked to attendance
  * 4. Shift window — check-out not before shift start; after shift end is allowed
  * 5. Site geofence — guard coordinates within site allowedRadius
- * 6. Profile face — profile image exists; checkOutImage matches profile (Rekognition)
+ * 6. Profile face — guard only: profile image exists and checkOutImage matches it (Rekognition). Site supervisor image is stored without a match.
  *
  * Persists: checkOut time, checkOutLocation, checkOutSelfieVerifications; updates daily attendance + payroll
  */
@@ -587,19 +600,29 @@ const checkOut = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, locationVerification.messageKey, StatusCodes.BAD_REQUEST);
     }
 
-    // ── Profile + face match on check-out selfie ────────────────────────────
-    const profileVerification = await verifyAttendanceProfileFace(
-      userId,
-      checkOutImage,
-      guardLatitude,
-      guardLongitude,
-      companyTz,
-      "attendance.Profile_image_required_before_checkout"
-    );
-    if (profileVerification.ok === false) {
-      return prepareErrorResponse(req, res, profileVerification.messageKey, StatusCodes.BAD_REQUEST);
+    // ── Profile face match on check-out selfie (guard only) ─────────────────
+    let verifiedCheckOutSelfie;
+    if (loginUserType === UserType.SITE_SUPERVISOR) {
+      verifiedCheckOutSelfie = recordAttendanceSelfieWithoutFaceMatch(
+        checkOutImage,
+        guardLatitude,
+        guardLongitude,
+        companyTz
+      );
+    } else {
+      const profileVerification = await verifyAttendanceProfileFace(
+        userId,
+        checkOutImage,
+        guardLatitude,
+        guardLongitude,
+        companyTz,
+        "attendance.Profile_image_required_before_checkout"
+      );
+      if (profileVerification.ok === false) {
+        return prepareErrorResponse(req, res, profileVerification.messageKey, StatusCodes.BAD_REQUEST);
+      }
+      verifiedCheckOutSelfie = profileVerification.selfie;
     }
-    const { selfie: verifiedCheckOutSelfie } = profileVerification;
 
     // Early check-out approval applies only when the schedule has active shift start/end times.
     const isEarly = shiftWindow

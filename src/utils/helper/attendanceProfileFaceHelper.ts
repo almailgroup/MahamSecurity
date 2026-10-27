@@ -5,6 +5,23 @@ import faceRecognitionService from "../../services/faceRecognitionService";
 import { resolveAttendanceZone } from "./attendanceDateHelper";
 import { AttendanceVerificationError, SelfieVerificationPayload } from "./attendanceVerificationTypes";
 
+/** Store the punch image without comparing it to the profile photo. */
+export function recordAttendanceSelfieWithoutFaceMatch(
+  selfieImage: string,
+  latitude: number,
+  longitude: number,
+  companyTz: string
+): SelfieVerificationPayload {
+  const zone = resolveAttendanceZone(companyTz);
+  const capturedAtUtc = moment.tz(moment.utc().valueOf(), zone).utc().toDate();
+  return {
+    imageUrl: String(selfieImage).trim(),
+    latitude: Number(latitude),
+    longitude: Number(longitude),
+    capturedAt: capturedAtUtc,
+  };
+}
+
 /** Profile image + face match against attendance selfie (check-in or check-out). */
 export async function verifyAttendanceProfileFace(
   userId: string,

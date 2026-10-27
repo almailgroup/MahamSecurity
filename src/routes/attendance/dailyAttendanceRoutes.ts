@@ -48,7 +48,7 @@ const dailyAttendanceRoutesArray: RouteProps[] = [
   },
   {
     method: "get",
-    path: "/list",
+    path: "/user-list",
     handler: dailyAttendanceController.getUserDailyAttendance,
     middleware: [JwtAuth([UserType.GUARD, UserType.SITE_SUPERVISOR])],
   },
