@@ -3,11 +3,14 @@ import { Request } from "express";
 import moment from "moment-timezone";
 import { emailExistsForOtherUser, mobileExistsForOtherUser } from "../../helper/userHelper";
 import { checkValidPhoneNumber } from "../../helper/commonHelper";
-import { objectIdValidator } from "../common/commonValidator";
+import { objectIdValidator, uploadRelativePathValidator } from "../common/commonValidator";
 
 export const companyValidator = (req: Request) =>
   z.object({
     packageId: objectIdValidator(req, "packageId"),
+    profileImage: uploadRelativePathValidator(req, "guard.Profile_image_required")
+      .optional()
+      .nullable(),
     name: z.preprocess(
       (val) => val === "" ? undefined : val,
       z.string({
@@ -115,6 +118,9 @@ export const updatedcompanyValidator = (req: Request) =>
   z.object({
     packageId: objectIdValidator(req, "packageId"),
     userId: objectIdValidator(req, "userId"),
+    profileImage: uploadRelativePathValidator(req, "guard.Profile_image_required")
+      .optional()
+      .nullable(),
     name: z.preprocess(
       (val) => val === "" ? undefined : val,
       z.string({

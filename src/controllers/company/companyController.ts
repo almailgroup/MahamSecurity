@@ -36,7 +36,17 @@ dotenv.config();
 // Create Company
 export const createCompany = async (req: Request, res: Response) => {
     try {
-        const { name, cmpName, email, password, mobile, packageId, expiryDate, attendanceTimezone } = req.body;
+        const {
+            name,
+            cmpName,
+            email,
+            password,
+            mobile,
+            packageId,
+            expiryDate,
+            attendanceTimezone,
+            profileImage,
+        } = req.body;
         // Validate packageId
         const packageExists = await Package.findById(packageId);
         if (!packageExists)
@@ -76,6 +86,7 @@ export const createCompany = async (req: Request, res: Response) => {
             guardLimit: packageExists.guardLimit,
             siteLimit: packageExists.siteLimit,
             expiryDate,
+            ...(profileImage !== undefined ? { profileImage: profileImage || null } : {}),
         });
         await AvailabilitySetting.create({
             user: company._id,
@@ -232,7 +243,18 @@ export const getAllCompany = async (req: Request, res: Response) => {
 // Update Company
 export const updateCompany = async (req: Request, res: Response) => {
     try {
-        const { userId, name, email, cmpName, mobile, password, packageId, expiryDate, attendanceTimezone } = req.body;
+        const {
+            userId,
+            name,
+            email,
+            cmpName,
+            mobile,
+            password,
+            packageId,
+            expiryDate,
+            attendanceTimezone,
+            profileImage,
+        } = req.body;
 
         if (!userId || !mongoose.Types.ObjectId.isValid(userId))
             return throwError("company.Invalid_user_id", StatusCodes.UNPROCESSABLE_ENTITY);
@@ -347,6 +369,9 @@ export const updateCompany = async (req: Request, res: Response) => {
         company.name = name?.trim() || company.name.trim();
         company.email = email || company.email;
         company.mobile = mobile || company.mobile;
+        if (profileImage !== undefined) {
+            company.profileImage = profileImage || null;
+        }
 
         if (password) {
             company.password = bcryptPassword(password);
