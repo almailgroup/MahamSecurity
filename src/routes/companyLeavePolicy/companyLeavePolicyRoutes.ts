@@ -47,7 +47,7 @@ const companyLeavePolicyRoutesArray: RouteProps[] = [
         path: "/company-get-leave-types",
         handler: companyLeavePolicyController.getLeaveTypes,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD]),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD, UserType.SITE_SUPERVISOR]),
             checkUserPermissionMiddleware({
                 [UserType.COMPANY_ROLE]: ["leave_policy_list"],
             }),
