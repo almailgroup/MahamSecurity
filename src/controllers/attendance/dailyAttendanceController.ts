@@ -959,7 +959,8 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
   }
 };
 
-const getGuardDailyAttendance = async (req: Request, res: Response) => {
+/** Daily attendance for the logged-in guard or site supervisor. */
+const getUserDailyAttendance = async (req: Request, res: Response) => {
   try {
     const guardId = req.user._id.toString();
     const companyId = await getCompanyId(req);
@@ -1150,7 +1151,7 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
     });
 
   } catch (error: any) {
-    console.error("Get guard daily attendance error:", error);
+    console.error("Get user daily attendance error:", error);
     return prepareErrorResponse(
       req,
       res,
@@ -1165,5 +1166,5 @@ export default {
   exportDailyAttendanceList,
   updateDailyAttendanceStatus,
   getDailyAttendanceDetails,
-  getGuardDailyAttendance,
+  getUserDailyAttendance,
 };
