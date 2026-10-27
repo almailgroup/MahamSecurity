@@ -128,7 +128,7 @@ const payrollRoutes = [
     path: "/",
     handler: newPayrollController.getSalaryList,
     middleware: [
-      JwtAuth([UserType.GUARD]),
+      JwtAuth([UserType.GUARD, UserType.SITE_SUPERVISOR]),
       checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["payroll_setting_list", "payroll_release"] }),
     ],
   },
