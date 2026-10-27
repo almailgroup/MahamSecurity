@@ -90,7 +90,7 @@ const buildAssigneeUserTypeMatch = (loginUserType: number) => {
 /**
  * POST /attendance/check-in (Guard / Site Supervisor)
  *
- * Required body: schedulingId, checkInImage, coordinates [longitude, latitude]
+ * Required body: schedulingId, coordinates [longitude, latitude]. checkInImage is required for a guard and optional for a site supervisor.
  * Optional: qrKey, deviceInfo, address fields
  *
  * Verification order (all must pass before attendance is created):
@@ -257,12 +257,14 @@ const checkIn = async (req: Request, res: Response) => {
     // ── Profile face match on check-in selfie (guard only) ──────────────────
     let verifiedSelfie;
     if (loginUserType === UserType.SITE_SUPERVISOR) {
-      verifiedSelfie = recordAttendanceSelfieWithoutFaceMatch(
-        checkInImage,
-        guardLatitude,
-        guardLongitude,
-        companyTz
-      );
+      verifiedSelfie = checkInImage
+        ? recordAttendanceSelfieWithoutFaceMatch(
+            checkInImage,
+            guardLatitude,
+            guardLongitude,
+            companyTz
+          )
+        : undefined;
     } else {
       const profileVerification = await verifyAttendanceProfileFace(
         userId,
@@ -308,7 +310,7 @@ const checkIn = async (req: Request, res: Response) => {
       checkIn: checkInTime,
       ipAddress,
       deviceInfo,
-      selfieVerifications: verifiedSelfie,
+      ...(verifiedSelfie ? { selfieVerifications: verifiedSelfie } : {}),
       checkInApprovalStatus: requiresCheckInApproval ? AttendanceApprovalStatus.PENDING : null,
       ...(qrSiteId && {
         checkInMethod: "qr",
@@ -440,7 +442,7 @@ const checkIn = async (req: Request, res: Response) => {
 /**
  * POST /attendance/check-out (Guard)
  *
- * Required body: attendanceId, checkOutImage, coordinates [longitude, latitude]
+ * Required body: attendanceId, coordinates [longitude, latitude]. checkOutImage is required for a guard and optional for a site supervisor.
  * Optional: qrKey, deviceInfo, address fields
  *
  * Verification order (all must pass before check-out is saved):
@@ -603,12 +605,14 @@ const checkOut = async (req: Request, res: Response) => {
     // ── Profile face match on check-out selfie (guard only) ─────────────────
     let verifiedCheckOutSelfie;
     if (loginUserType === UserType.SITE_SUPERVISOR) {
-      verifiedCheckOutSelfie = recordAttendanceSelfieWithoutFaceMatch(
-        checkOutImage,
-        guardLatitude,
-        guardLongitude,
-        companyTz
-      );
+      verifiedCheckOutSelfie = checkOutImage
+        ? recordAttendanceSelfieWithoutFaceMatch(
+            checkOutImage,
+            guardLatitude,
+            guardLongitude,
+            companyTz
+          )
+        : undefined;
     } else {
       const profileVerification = await verifyAttendanceProfileFace(
         userId,
@@ -649,7 +653,9 @@ const checkOut = async (req: Request, res: Response) => {
     attendance.checkOut = checkOutTime;
     attendance.ipAddress = ipAddress || attendance.ipAddress;
     attendance.deviceInfo = deviceInfo || attendance.deviceInfo;
-    attendance.checkOutSelfieVerifications = verifiedCheckOutSelfie;
+    if (verifiedCheckOutSelfie) {
+      attendance.checkOutSelfieVerifications = verifiedCheckOutSelfie;
+    }
     attendance.checkOutLocation = {
       address: {
         fullAddress: address,
