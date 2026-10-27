@@ -6,7 +6,6 @@ import { User } from "../../models/userModel";
 import { HolidaySetting } from "../../models/holidaySettingModel";
 import {
   LeaveDurationType,
-  NotificationType,
   TaskActiveStatus,
   TaskSkipReason,
   TaskStatus,
@@ -14,7 +13,10 @@ import {
   UserType,
 } from "../enum";
 import { getCompanyAttendanceTimezone } from "./userHelper";
-import { sendNotification } from "../../controllers/notification/notificationController";
+import {
+  guardHasCheckedInOnDay,
+  sendGuardTaskScheduledNotification,
+} from "./guardScheduledTaskNotificationHelper";
 import { normalizeJoinDateToStoredInstant } from "./attendanceDateHelper";
 import {
   findApprovedLeaveForGuardDate,
@@ -136,12 +138,14 @@ export async function syncPendingScheduledTasksForGuardDate(options: {
       row.halfDayLeave = nextHalf;
       await row.save();
       if (options.notifyOnBecomeWorking !== false) {
-        await sendNotification({
-          senderId: String(companyUserId),
-          recipientId: String(guardUserId),
-          notificationType: NotificationType.TASK_SCHEDULED,
-          taskMongoId: row._id?.toString(),
-        });
+        const alreadyCheckedIn = await guardHasCheckedInOnDay(guardUserId, startDate, endDate);
+        if (alreadyCheckedIn) {
+          await sendGuardTaskScheduledNotification({
+            scheduledTaskId: row._id.toString(),
+            guardId: String(guardUserId),
+            senderId: String(companyUserId),
+          });
+        }
       }
       continue;
     }

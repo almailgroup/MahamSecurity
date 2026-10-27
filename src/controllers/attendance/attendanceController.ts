@@ -46,6 +46,10 @@ import {
 import { AttendanceApproval } from "../../models/attendanceApprovalModel";
 import { sendAttendanceApprovalRequestNotifications } from "../../utils/helper/notificationHelper";
 import { ensureSelfieReminderSlotsForCheckIn } from "../../utils/helper/selfieReminderHelper";
+import {
+  guardHasCheckedInOnDay,
+  notifyAssigneeScheduledTasksForDay,
+} from "../../utils/helper/guardScheduledTaskNotificationHelper";
 import { resolveGraceConfig } from "../../services/graceConfigService";
 import QRCodeService from "../../services/qrCodeService";
 import {
@@ -365,6 +369,29 @@ const checkIn = async (req: Request, res: Response) => {
       });
     } catch (selfieReminderError) {
       console.error("Failed to create selfie reminder slots after check-in:", selfieReminderError);
+    }
+
+    try {
+      const earlierCheckIn = await guardHasCheckedInOnDay(
+        userId,
+        startOfDay,
+        endOfDay,
+        attendance._id
+      );
+      if (!earlierCheckIn) {
+        await notifyAssigneeScheduledTasksForDay({
+          assigneeId: userId,
+          userType:
+            loginUserType === UserType.SITE_SUPERVISOR
+              ? UserType.SITE_SUPERVISOR
+              : UserType.GUARD,
+          companyId: String(scheduling.companyId),
+          dayStart: startOfDay,
+          dayEnd: endOfDay,
+        });
+      }
+    } catch (taskNotifyError) {
+      console.error("Failed to send scheduled task notifications after check-in:", taskNotifyError);
     }
 
     if (requiresCheckInApproval) {

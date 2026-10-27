@@ -1,7 +1,6 @@
 import { Task } from "../models/taskModel";
 import { ScheduledTask } from "../models/scheduledTaskModel";
 import {
-  NotificationType,
   TaskActiveStatus,
   TaskSkipReason,
   TaskStatus,
@@ -14,13 +13,16 @@ import moment from "moment-timezone";
 import { Scheduling } from "../models/schedulingModel";
 import { User } from "../models/userModel";
 import { Company } from "../models/companyModel";
-import { sendNotification } from "../controllers/notification/notificationController";
 import { getCompanyAttendanceTimezone } from "../utils/helper/userHelper";
 import { acquireLock, releaseLock } from "../utils/redisLock";
 import {
   backfillSkippedScheduledTasksForCompany,
   getGuardTaskDayFlags,
 } from "../utils/helper/taskSkipReasonHelper";
+import {
+  guardHasCheckedInOnDay,
+  sendGuardTaskScheduledNotification,
+} from "../utils/helper/guardScheduledTaskNotificationHelper";
 
 // Re-export for callers that still import day-flag helpers from the scheduler.
 export {
@@ -74,9 +76,12 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
 
   let skipReason: TaskSkipReason | null = null;
   let halfDayLeave = false;
+  let timezone = "UTC";
+  if (guard.companyId) {
+    timezone = await getCompanyAttendanceTimezone(guard.companyId);
+  }
   // Guard tasks only: store leave/holiday/week-off as a company record with skipReason.
   if (!isSiteTask && guard.companyId) {
-    const timezone = await getCompanyAttendanceTimezone(guard.companyId);
     const flags = await getGuardTaskDayFlags(
       assigneeId,
       new mongoose.Types.ObjectId(String(guard.companyId)),
@@ -125,14 +130,22 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
 
   const senderId = task.createdBy ? task.createdBy.toString() : guard?.companyId?.toString();
 
-  // Skipped days are company records only — do not notify the guard.
+  // Skipped days are company records only — do not notify.
+  // Guard and site tasks wait for the first check-in of that day. If the assignee
+  // already checked in (task assigned later the same day), notify immediately.
   if (!skipReason) {
-    await sendNotification({
-      senderId,
-      recipientId: assigneeId?.toString(),
-      notificationType: NotificationType.TASK_SCHEDULED,
-      taskMongoId: savedTask?._id?.toString(),
-    });
+    const todayStart = moment.tz(timezone).startOf("day").toDate();
+    const todayEnd = moment.tz(timezone).endOf("day").toDate();
+    const coversToday = startDate <= todayEnd && endDate >= todayStart;
+    const alreadyCheckedIn =
+      coversToday && (await guardHasCheckedInOnDay(assigneeId, todayStart, todayEnd));
+    if (alreadyCheckedIn) {
+      await sendGuardTaskScheduledNotification({
+        scheduledTaskId: savedTask._id.toString(),
+        guardId: assigneeId.toString(),
+        senderId,
+      });
+    }
   }
 
   /*
