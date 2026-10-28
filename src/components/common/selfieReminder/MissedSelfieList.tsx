@@ -494,36 +494,64 @@ const MissedSelfieList = ({
             : "-";
         },
       },
-      ...(listTab === "responded"
+      ...(listTab === "responded" ||
+      listTab === "missed" ||
+      listTab === "resolved"
         ? [
             {
               id: "selfieImage",
-              header: t("selfie_reminder.uploaded_selfie"),
+              header:
+                t("selfie_reminder.selfie_or_reason") ||
+                t("selfie_reminder.uploaded_selfie"),
               cell: ({ row }: { row: { original: MissedSelfieRow } }) => {
                 const imageUrl = resolveSelfieImageUrl(row.original.selfieImageUrl);
-                if (!imageUrl) return "-";
-                return (
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          type="button"
-                          size="icon-sm"
-                          variant="lightPrimary"
-                          onClick={() => {
-                            setPreviewSelfieUrl(imageUrl);
-                            setPreviewSelfieAlt(row.original.guard?.name || "Selfie");
-                          }}
-                        >
-                          <ImageIcon size={18} />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>{t("selfie_reminder.view_uploaded_selfie")}</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                );
+                const reason = String(row.original.guardReason || "").trim();
+                if (imageUrl) {
+                  return (
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            type="button"
+                            size="icon-sm"
+                            variant="lightPrimary"
+                            onClick={() => {
+                              setPreviewSelfieUrl(imageUrl);
+                              setPreviewSelfieAlt(
+                                row.original.guard?.name || "Selfie"
+                              );
+                            }}
+                          >
+                            <ImageIcon size={18} />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>{t("selfie_reminder.view_uploaded_selfie")}</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  );
+                }
+                if (reason) {
+                  return (
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className="max-w-[220px] truncate text-sm text-foreground cursor-default block">
+                            {reason}
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs">
+                          <p className="text-xs font-medium mb-1">
+                            {t("selfie_reminder.guard_reason")}
+                          </p>
+                          <p className="whitespace-pre-wrap">{reason}</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  );
+                }
+                return "-";
               },
             } as ColumnDef<MissedSelfieRow>,
           ]

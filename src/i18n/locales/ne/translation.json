@@ -3856,6 +3856,8 @@
     "reason_min_length": "कारण कम्तीमा ५ अक्षरको हुनुपर्छ।",
     "warning_reason_required": "चेतावनी पछि सेल्फी अपलोड गर्दा कारण आवश्यक छ (कम्तीमा ५ अक्षर)।",
     "uploaded_selfie": "अपलोड गरिएको सेल्फी",
+    "selfie_or_reason": "सेल्फी / कारण",
+    "no_selfie_or_reason": "कुनै सेल्फी वा कारण पेश गरिएको छैन।",
     "view_uploaded_selfie": "अपलोड गरिएको सेल्फी हेर्नुहोस्",
     "reason_submitted": "कारण सफलतापूर्वक पेश गरियो।",
     "tab_responded": "समयमै",

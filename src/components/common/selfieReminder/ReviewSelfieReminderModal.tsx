@@ -513,12 +513,14 @@ const ReviewSelfieReminderModal = ({ open, row, mode, onClose, onDone, t }: Prop
               </div>
             ) : null}
             {row?.guardReason ? (
-              <p className="text-sm text-muted-foreground">
-                <span className="font-medium text-foreground">
-                  {t("selfie_reminder.guard_reason")}:{" "}
-                </span>
-                {row.guardReason}
-              </p>
+              <div className="rounded-lg border border-border/60 bg-card/40 p-3 space-y-1">
+                <p className="text-xs font-medium text-muted-foreground">
+                  {t("selfie_reminder.guard_reason")}
+                </p>
+                <p className="text-sm text-foreground whitespace-pre-wrap break-words">
+                  {row.guardReason}
+                </p>
+              </div>
             ) : null}
             {resolveSelfieImageUrl(row?.selfieImageUrl) ? (
               <div className="pt-2">
@@ -532,6 +534,10 @@ const ReviewSelfieReminderModal = ({ open, row, mode, onClose, onDone, t }: Prop
                   className="max-h-56 w-auto max-w-full rounded-lg border object-contain"
                 />
               </div>
+            ) : !row?.guardReason ? (
+              <p className="text-sm text-muted-foreground">
+                {t("selfie_reminder.no_selfie_or_reason") || "No selfie or reason submitted."}
+              </p>
             ) : null}
           </div>
 

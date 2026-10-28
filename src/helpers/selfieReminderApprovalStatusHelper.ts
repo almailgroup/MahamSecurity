@@ -1,6 +1,10 @@
 import { AttendanceApprovalStatus, UserType } from "@/actions/clientCommon";
 
+/** Matches backend SelfieReminderStatus.REASON_SUBMITTED */
+const STATUS_REASON_SUBMITTED = 6;
+
 export type SelfieReminderActorRow = {
+  status?: number | null;
   siteStatus?: number | null;
   companyStatus?: number | null;
   siteReviewedBy?: string | null;
@@ -65,10 +69,10 @@ export function canSiteActOnSelfieReminder(row: SelfieReminderActorRow) {
 
 export function canCompanyActOnSelfieReminder(row: SelfieReminderActorRow) {
   const { siteStatus, companyStatus } = getSelfieReminderActorStatus(row);
-  return (
-    companyStatus === AttendanceApprovalStatus.PENDING &&
-    isSelfieCompanyVisibleSiteStatus(siteStatus)
-  );
+  if (companyStatus !== AttendanceApprovalStatus.PENDING) return false;
+  // Guard submitted a reason — company can act without waiting for SS
+  if (Number(row.status) === STATUS_REASON_SUBMITTED) return true;
+  return isSelfieCompanyVisibleSiteStatus(siteStatus);
 }
 
 /** Who may click Approve/Reject on a reminder row. */

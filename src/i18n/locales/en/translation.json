@@ -4079,6 +4079,8 @@
     "reason_min_length": "Reason must be at least 5 characters.",
     "warning_reason_required": "A reason is required when uploading a selfie after the warning notification (minimum 5 characters).",
     "uploaded_selfie": "Uploaded selfie",
+    "selfie_or_reason": "Selfie / Reason",
+    "no_selfie_or_reason": "No selfie or reason submitted.",
     "view_uploaded_selfie": "View uploaded selfie",
     "reason_submitted": "Reason submitted successfully."
   },

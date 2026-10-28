@@ -4006,6 +4006,8 @@
     "reason_min_length": "يجب أن يكون السبب 5 أحرف على الأقل.",
     "warning_reason_required": "يجب إدخال سبب عند رفع السيلفي بعد إشعار التحذير (5 أحرف على الأقل).",
     "uploaded_selfie": "السيلفي المرفوع",
+    "selfie_or_reason": "سيلفي / سبب",
+    "no_selfie_or_reason": "لم يتم تقديم سيلفي أو سبب.",
     "view_uploaded_selfie": "عرض السيلفي المرفوع",
     "reason_submitted": "تم تقديم السبب بنجاح.",
     "tab_responded": "في الوقت",

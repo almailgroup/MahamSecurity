@@ -4006,6 +4006,8 @@
     "reason_min_length": "وجہ کم از کم 5 حروف کی ہونی چاہیے۔",
     "warning_reason_required": "انتباہ کے بعد سیلفی اپ لوڈ کرتے وقت وجہ درکار ہے (کم از کم 5 حروف)۔",
     "uploaded_selfie": "اپ لوڈ شدہ سیلفی",
+    "selfie_or_reason": "سیلفی / وجہ",
+    "no_selfie_or_reason": "کوئی سیلفی یا وجہ جمع نہیں کرائی گئی۔",
     "view_uploaded_selfie": "اپ لوڈ شدہ سیلفی دیکھیں",
     "reason_submitted": "وجہ کامیابی سے جمع کر دی گئی۔",
     "tab_responded": "وقت پر",
