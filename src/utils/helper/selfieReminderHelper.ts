@@ -634,8 +634,8 @@ const recordSelfieEscalationHistory = async (row: {
   }
 };
 
-/** After marking MISSED: route to SS with timer, or escalate immediately if no SS. */
-const finalizeMissedSelfieRouting = async (
+/** After MISSED / REASON_SUBMITTED: route to SS with timer, or escalate immediately if no SS. */
+export const finalizeMissedSelfieRouting = async (
   claimed: InstanceType<typeof SelfieReminderRequest>
 ): Promise<void> => {
   const settings = await resolveSelfieReminderSettings(
@@ -1533,6 +1533,7 @@ export const reviewSelfieReminder = async (params: {
       !canCompanyActOnSelfieReminder({
         siteStatus: actorMeta.siteStatus,
         companyStatus: actorMeta.companyStatus,
+        reminderStatus: row.status,
       })
     ) {
       if (actorMeta.companyStatus !== AttendanceApprovalStatus.PENDING) {

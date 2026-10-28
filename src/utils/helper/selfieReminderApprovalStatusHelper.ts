@@ -3,6 +3,7 @@ import {
   AttendanceApprovalStatus,
   SelfieReminderActionStatus,
   SelfieReminderReviewDecision,
+  SelfieReminderStatus,
   UserType,
 } from "../enum";
 
@@ -79,15 +80,18 @@ export function canSiteActOnSelfieReminder(params: {
   );
 }
 
-/** Company may finalize only after SS acted or case escalated. */
+/** Company may finalize after SS acted / escalated, or immediately on guard reason. */
 export function canCompanyActOnSelfieReminder(params: {
   siteStatus: AttendanceApprovalStatus;
   companyStatus: AttendanceApprovalStatus;
+  reminderStatus?: SelfieReminderStatus | number | null;
 }): boolean {
-  return (
-    params.companyStatus === AttendanceApprovalStatus.PENDING &&
-    isSelfieCompanyVisibleSiteStatus(params.siteStatus)
-  );
+  if (params.companyStatus !== AttendanceApprovalStatus.PENDING) return false;
+  // Guard submitted a reason — company can approve/reject without waiting for SS
+  if (Number(params.reminderStatus) === SelfieReminderStatus.REASON_SUBMITTED) {
+    return true;
+  }
+  return isSelfieCompanyVisibleSiteStatus(params.siteStatus);
 }
 
 export function attachSelfieReminderStatusMeta<T extends object>(row: T) {

@@ -116,7 +116,7 @@ export const uploadSelfieReminderValidator = (req: Request) =>
   z
     .object({
       selfieReminderId: objectIdValidator(req, "selfieReminderId"),
-      // Optional here; controller requires selfie before warning, or selfie OR reason after warning.
+      // After reminder is sent: selfie OR reason (at least one). Controller enforces business rules.
       // Must be relative fileKey from /upload/get-upload-signed-url (e.g. images/….jpg), not a full URL
       selfieImage: uploadRelativePathValidator(req, "validation.image_required")
         .refine(
@@ -133,7 +133,6 @@ export const uploadSelfieReminderValidator = (req: Request) =>
         .length(2, req.t("validation.coordinates_length"))
         .optional()
         .nullable(),
-      // After warning: reason OR selfieImage (enforced in controller)
       reason: z
         .string()
         .trim()
@@ -143,6 +142,14 @@ export const uploadSelfieReminderValidator = (req: Request) =>
     })
     .superRefine((data, ctx) => {
       const hasSelfie = Boolean(String(data.selfieImage || "").trim());
+      const hasReason = String(data.reason || "").trim().length >= 5;
+      if (!hasSelfie && !hasReason) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["reason"],
+          message: req.t("selfie_reminder.selfie_or_reason_required"),
+        });
+      }
       if (hasSelfie && (!data.coordinates || data.coordinates.length !== 2)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
