@@ -68,6 +68,10 @@ export enum MessageType {
   LOCATION = 6,
   /** Group membership events (added / removed / left). Not user-sendable. */
   SYSTEM = 7,
+  /** Support ticket / chat PDF attachment */
+  PDF = 8,
+  /** Support ticket / chat Word document (.doc / .docx) */
+  DOCUMENT = 9,
 }
 
 /** Peer chat vs group chat (Inbox / Chat). */

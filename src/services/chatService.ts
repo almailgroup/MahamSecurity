@@ -214,6 +214,8 @@ const chatPushBody = (msg: string, msgType: number) => {
     if (msgType === MessageType.IMAGE) return "Photo";
     if (msgType === MessageType.VIDEO) return "Video";
     if (msgType === MessageType.AUDIO) return "Audio";
+    if (msgType === MessageType.PDF) return "PDF";
+    if (msgType === MessageType.DOCUMENT) return "Document";
     if (msgType === MessageType.MULTIPLE) return "Media";
     const text = msg.trim();
     if (!text) return "New message";
@@ -544,6 +546,8 @@ const assertValidMessageData = (
             MessageType.AUDIO,
             MessageType.MULTIPLE,
             MessageType.LOCATION,
+            MessageType.PDF,
+            MessageType.DOCUMENT,
         ].includes(msgType)
     ) {
         throw Object.assign(new Error("chat.invalid_msg_type"), { code: "chat.invalid_msg_type" });
