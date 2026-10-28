@@ -50,6 +50,12 @@ export interface ISelfieReminderRequest {
   reviewAction?: SelfieReminderReviewAction | null;
   reviewNotes?: string | null;
   penaltyId?: mongoose.Types.ObjectId | null;
+  /** True after company revokes a day-final selfie rejection. */
+  dayFinalRevoked?: boolean;
+  dayFinalRevokedBy?: mongoose.Types.ObjectId | null;
+  dayFinalRevokedAt?: Date | null;
+  dayFinalRevokeReason?: string | null;
+  revokeAttendanceAction?: "approve" | "keep_previous" | null;
   notificationId?: mongoose.Types.ObjectId | null;
   warningNotificationId?: mongoose.Types.ObjectId | null;
   source: SelfieReminderSource;
@@ -246,6 +252,19 @@ const selfieReminderRequestSchema = new Schema<ISelfieReminderRequest>(
     penaltyId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: AppStatic.modelConstants.PenaltyModel,
+      default: null,
+    },
+    dayFinalRevoked: { type: Boolean, default: false },
+    dayFinalRevokedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.UserModel,
+      default: null,
+    },
+    dayFinalRevokedAt: { type: Date, default: null },
+    dayFinalRevokeReason: { type: String, default: null, maxlength: 2000 },
+    revokeAttendanceAction: {
+      type: String,
+      enum: ["approve", "keep_previous"],
       default: null,
     },
     notificationId: {

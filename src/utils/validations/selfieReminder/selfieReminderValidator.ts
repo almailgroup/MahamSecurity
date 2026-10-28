@@ -219,8 +219,21 @@ export const reviewSelfieReminderValidator = (req: Request) =>
       }
     });
 
+export const revokeSelfieReminderValidator = (req: Request) =>
+  z.object({
+    revokeReason: z
+      .string({ required_error: req.t("penalty.revoke_reason_required") })
+      .trim()
+      .min(1, req.t("penalty.revoke_reason_required")),
+    attendanceAction: z
+      .union([z.literal("approve"), z.literal("keep_previous")])
+      .optional()
+      .nullable(),
+  });
+
 export default {
   sendSelfieReminderValidator,
   uploadSelfieReminderValidator,
   reviewSelfieReminderValidator,
+  revokeSelfieReminderValidator,
 };

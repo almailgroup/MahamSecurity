@@ -11,12 +11,20 @@ import {
   listCheckedInGuardsForReminder,
   listMissedSelfieReminders,
   reviewSelfieReminderHandler,
+  revokeSelfieReminderHandler,
   sendManualSelfieReminder,
   uploadSelfieReminderImage,
 } from "../../controllers/selfieReminder/selfieReminderController";
 const supervisorMissedSelfiePermissionMiddleware = checkUserPermissionMiddleware(
   {
     [UserType.COMPANY_ROLE]: ["missed_selfie_list"],
+  },
+  true
+);
+
+const companyPenaltyReviewPermissionMiddleware = checkUserPermissionMiddleware(
+  {
+    [UserType.COMPANY_ROLE]: ["penalty_review"],
   },
   true
 );
@@ -75,6 +83,16 @@ const selfieReminderRoutesArray: RouteProps[] = [
         UserType.SITE_SUPERVISOR,
       ]),
       supervisorMissedSelfiePermissionMiddleware,
+    ],
+  },
+  {
+    method: "post",
+    path: "/:id/revoke",
+    handler: revokeSelfieReminderHandler,
+    validation: validation("revokeSelfieReminderValidator"),
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      companyPenaltyReviewPermissionMiddleware,
     ],
   },
   {

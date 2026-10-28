@@ -17,6 +17,7 @@ import {
   AttendanceApprovalStatus,
   AttendanceApprovalType,
   AttendanceRejectionActionType,
+  AttendanceShiftHistoryEventType,
   UserType,
 } from "../../utils/enum";
 import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
@@ -49,14 +50,19 @@ import {
 import { buildApprovalActorUserLookupStages } from "../../utils/helper/approvalActorUserLookupHelper";
 import { removePenaltyFromSalary } from "../../utils/helper/attendanceApprovalRejectionHelper";
 import { clearDailyAttendanceRejectionAction, isDailyAttendanceRejectionLocked } from "../../utils/helper/dailyAttendanceApprovalActionHelper";
-import { approveAttendanceAfterApprovalPenaltyRevoke } from "../../utils/helper/dayFinalActionHelper";
+import {
+  approveAttendanceAfterApprovalPenaltyRevoke,
+  clearStaleRevokedApprovalPenaltyStamps,
+  isApprovalDayFinalAttendanceAction,
+} from "../../utils/helper/dayFinalActionHelper";
+import { restorePreviousDayFinalAfterRevoke } from "../../utils/helper/dayFinalRestoreHelper";
+import { DailyAttendance } from "../../models/dailyAttendanceModel";
 import {
   buildShiftActionContext,
   listShiftActionHistory,
   listShiftActionHistoryGroupedByRequest,
   recordShiftActionHistory,
 } from "../../utils/helper/attendanceShiftActionHistoryHelper";
-import { AttendanceShiftHistoryEventType } from "../../utils/enum";
 import {
   updateDailyAttendanceForCheckIn,
   updateDailyAttendanceForCheckOut,
@@ -160,6 +166,7 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
 
     const hasPenalty = req.query.hasPenalty === "true";
     if (hasPenalty) {
+      // Penalties module: only requests where company applied a penalty deduction
       match.rejectionActionType = AttendanceRejectionActionType.PENALTY_DEDUCTION;
       match.penaltyRevoked = { $ne: true };
     }
@@ -199,10 +206,16 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
       siteStatusIn?: number[];
     } = {};
 
-    // Company list: only site-approved or escalated (leave / profile parity).
+    // Company list: site-approved / escalated (actionable) + site-rejected (view / revoke day-final).
+    // Site PENDING stays hidden until site acts or escalates.
     if (isCompanyListActor) {
       if (siteStatusFilter != null) {
-        if (isAttendanceCompanyVisibleSiteStatus(siteStatusFilter)) {
+        const allowedSiteStatuses = [
+          AttendanceApprovalStatus.APPROVED,
+          AttendanceApprovalStatus.ESCALATED,
+          AttendanceApprovalStatus.REJECTED,
+        ];
+        if (allowedSiteStatuses.includes(siteStatusFilter)) {
           extraFilters.siteStatus = siteStatusFilter;
         } else {
           extraFilters.siteStatus = -1;
@@ -211,6 +224,7 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
         extraFilters.siteStatusIn = [
           AttendanceApprovalStatus.APPROVED,
           AttendanceApprovalStatus.ESCALATED,
+          AttendanceApprovalStatus.REJECTED,
         ];
       }
     }
@@ -328,6 +342,7 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
           rejectionReason: 1,
           rejectionActionType: 1,
           penaltyAmount: 1,
+          penaltyRevoked: 1,
           rejectedAt: 1,
           createdAt: 1,
           siteApprovedByUser: 1,
@@ -364,6 +379,39 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
     const enrichedRows = (await enrichApprovalRowsWithRepeatFlags(withScheduleTimes, companyTz, companyIdStr)).map(
       (row) => attachApprovalStatusMeta(row)
     );
+
+    // Repair keep_previous restores that cleared Absent but never re-applied Half day / etc.
+    const repairZone = resolveAttendanceZone(companyTz);
+    await clearStaleRevokedApprovalPenaltyStamps({
+      companyId: String(companyId),
+      startOfDay: fromDate
+        ? moment.tz(fromDate, "YYYY-MM-DD", repairZone).startOf("day").toDate()
+        : undefined,
+      endOfDay: toDate
+        ? moment.tz(toDate, "YYYY-MM-DD", repairZone).endOf("day").toDate()
+        : undefined,
+    });
+
+    // Mark which rejected rows own the active day-final stamp (only those can revoke).
+    const approvalIds = enrichedRows.map((row) => row._id).filter(Boolean);
+    const dayFinalApprovalIds = new Set<string>();
+    if (approvalIds.length) {
+      const stamped = await DailyAttendance.find({
+        companyId,
+        isDeleted: 0,
+        dayFinalActionApprovalId: { $in: approvalIds },
+      })
+        .select("dayFinalActionApprovalId")
+        .lean();
+      for (const daily of stamped) {
+        if (daily.dayFinalActionApprovalId) {
+          dayFinalApprovalIds.add(String(daily.dayFinalActionApprovalId));
+        }
+      }
+    }
+    for (const row of enrichedRows) {
+      row.isDayFinalAttendanceAction = dayFinalApprovalIds.has(String(row._id));
+    }
 
     // Backfill legacy rows where company approved but attendance/payroll finalize never ran.
     await Promise.all(
@@ -565,9 +613,11 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
       : [{ ...approval, sameShiftRequestSequence: 1, isRepeatCheckIn: false, isRepeatCheckOut: false }];
 
     const approvalWithStatus = attachApprovalStatusMeta(enrichedApproval);
+    const isDayFinalAttendanceAction = await isApprovalDayFinalAttendanceAction(approval._id);
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, "attendance.Approval_detail_fetched", {
       ...approvalWithStatus,
+      isDayFinalAttendanceAction,
       shiftContext,
       requestActionHistory,
       shiftActionHistoryByRequest,
@@ -1220,19 +1270,59 @@ const revokeAttendanceApprovalPenalty = async (req: Request, res: Response) => {
     if (actorMeta.companyStatus !== AttendanceApprovalStatus.REJECTED) {
       return prepareErrorResponse(req, res, "penalty.only_rejected_penalty_can_revoke", StatusCodes.BAD_REQUEST);
     }
-    if (Number(approval.rejectionActionType) !== AttendanceRejectionActionType.PENALTY_DEDUCTION) {
+    const rejectionType = Number(approval.rejectionActionType);
+    const revocableRejectionTypes = [
+      AttendanceRejectionActionType.PENALTY_DEDUCTION,
+      AttendanceRejectionActionType.HALF_DAY_LEAVE,
+      AttendanceRejectionActionType.FULL_DAY_ABSENT,
+    ];
+    if (!revocableRejectionTypes.includes(rejectionType)) {
       return prepareErrorResponse(req, res, "penalty.only_penalty_rejection_can_revoke", StatusCodes.BAD_REQUEST);
     }
 
     const penaltyAmount = Number(approval.penaltyAmount ?? 0);
 
-    const { startOfDay } = await companyLocalDayBoundsFromInstant(
+    const { startOfDay, endOfDay } = await companyLocalDayBoundsFromInstant(
       approval.companyId,
       approval.actualTime || approval.scheduledTime
     );
 
-    // Already revoked but stamp left behind (e.g. keep_previous) — clear attendance display.
+    // Already revoked — finish keep_previous restore if prior action never came back.
     if (approval.penaltyRevoked) {
+      const wantsPrevious =
+        attendanceAction === "keep_previous" ||
+        approval.revokeAttendanceAction === "keep_previous" ||
+        (approval.revokeAttendanceAction == null && attendanceAction !== "approve");
+
+      if (wantsPrevious) {
+        await approveAttendanceAfterApprovalPenaltyRevoke({
+          approvalId: approval._id,
+          performedBy: actorId,
+        });
+        const restored = await restorePreviousDayFinalAfterRevoke({
+          guardId: approval.guardId,
+          companyId: approval.companyId,
+          startOfDay,
+          endOfDay,
+          exclude: { approvalId: approval._id },
+          actorId,
+          actorUserType: userType,
+        });
+        if (restored) {
+          if (approval.revokeAttendanceAction == null) {
+            approval.revokeAttendanceAction = "keep_previous";
+            await approval.save();
+          }
+          return prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "penalty.revoked",
+            attachApprovalStatusMeta(approval.toObject())
+          );
+        }
+      }
+
       const cleared = await approveAttendanceAfterApprovalPenaltyRevoke({
         approvalId: approval._id,
         performedBy: actorId,
@@ -1247,6 +1337,26 @@ const revokeAttendanceApprovalPenalty = async (req: Request, res: Response) => {
         );
       }
       return prepareErrorResponse(req, res, "penalty.already_revoked", StatusCodes.BAD_REQUEST);
+    }
+
+    // Only the approval that owns the current day-final stamp can be revoked.
+    const isActiveDayFinal = await isApprovalDayFinalAttendanceAction(approval._id);
+    if (!isActiveDayFinal) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "penalty.only_active_day_final_can_revoke",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    if (!attendanceAction) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "penalty.attendance_action_required",
+        StatusCodes.BAD_REQUEST
+      );
     }
 
     if (penaltyAmount > 0) {
@@ -1270,8 +1380,7 @@ const revokeAttendanceApprovalPenalty = async (req: Request, res: Response) => {
       }
     }
 
-    // Always clear day-final penalty stamp so User Attendance no longer shows the deduction
-    // (includes legacy stamps without dayFinalActionApprovalId; salary already removed above).
+    // Clear this approval's day-final stamp (Absent / Half day / Penalty badge).
     await approveAttendanceAfterApprovalPenaltyRevoke({
       approvalId: approval._id,
       performedBy: actorId,
@@ -1281,7 +1390,48 @@ const revokeAttendanceApprovalPenalty = async (req: Request, res: Response) => {
     approval.penaltyRevokedBy = new mongoose.Types.ObjectId(String(actorId));
     approval.penaltyRevokedAt = new Date();
     approval.penaltyRevokeReason = revokeReason?.trim() || null;
+    approval.revokeAttendanceAction = attendanceAction;
     await approval.save();
+
+    const revokeFollowUp =
+      attendanceAction === "keep_previous"
+        ? "Previous day action restored"
+        : "Attendance approved after revoke";
+    const revokeRemark = [revokeReason?.trim() || null, revokeFollowUp]
+      .filter(Boolean)
+      .join(" · ");
+
+    await recordShiftActionHistory({
+      companyId: approval.companyId,
+      guardId: approval.guardId,
+      siteManagementId: approval.siteManagementId,
+      schedulingId: approval.schedulingId,
+      shiftDate: startOfDay,
+      approvalRequestId: approval._id,
+      eventType: AttendanceShiftHistoryEventType.ACTION_REVOKED,
+      previousStatus: AttendanceApprovalStatus.REJECTED,
+      newStatus: null,
+      previousRejectionActionType: rejectionType,
+      newRejectionActionType: null,
+      previousPenaltyAmount: approval.penaltyAmount ?? null,
+      newPenaltyAmount: null,
+      remark: revokeRemark,
+      performedBy: actorId,
+      performedAt: approval.penaltyRevokedAt,
+    });
+
+    // Re-apply the previous same-day day-final from any connected module.
+    if (attendanceAction === "keep_previous") {
+      await restorePreviousDayFinalAfterRevoke({
+        guardId: approval.guardId,
+        companyId: approval.companyId,
+        startOfDay,
+        endOfDay,
+        exclude: { approvalId: approval._id },
+        actorId,
+        actorUserType: userType,
+      });
+    }
 
     return prepareSuccessResponse(
       StatusCodes.OK,

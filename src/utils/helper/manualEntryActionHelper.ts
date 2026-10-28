@@ -658,20 +658,50 @@ export async function isManualEntryDayFinalAttendanceAction(params: {
   return String(daily.manualEntryRequestId) === String(params.requestId);
 }
 
+const REVOCABLE_MANUAL_ENTRY_ACTION_TYPES = [
+  ManualEntryActionType.PENALTY_DEDUCTION,
+  ManualEntryActionType.HALF_DAY,
+  ManualEntryActionType.ABSENT,
+];
+
 /**
- * Clear manual-entry penalty badge from daily attendance but keep check-in/out sessions.
+ * Clear manual-entry action badge from daily attendance but keep check-in/out sessions.
  * Used when revoke chooses "approve this attendance".
+ * Recalc hours so half-day cuts are undone; restore Present when absent and sessions remain.
  */
 async function clearManualEntryPenaltyStampKeepSessions(params: {
   dailyAttendance: mongoose.HydratedDocument<any>;
 }): Promise<void> {
   const daily = params.dailyAttendance;
+  const priorActionType = Number(daily.manualEntryActionType);
   daily.hasManualEntryAction = false;
   daily.manualEntryActionType = null;
   daily.manualEntryPenaltyAmount = null;
   daily.manualEntryAppliedBy = null;
   daily.manualEntryAppliedAt = null;
   daily.manualEntryRequestId = null;
+
+  if (priorActionType === ManualEntryActionType.ABSENT) {
+    const { startOfDay, endOfDay } = await (async () => {
+      const companyTz = await getCompanyAttendanceTimezone(String(daily.companyId));
+      const zone = resolveAttendanceZone(companyTz);
+      const baseDateStr = calendarDateKeyInZone(daily.date, zone);
+      return {
+        startOfDay: moment.tz(baseDateStr, zone).startOf("day").toDate(),
+        endOfDay: moment.tz(baseDateStr, zone).endOf("day").toDate(),
+      };
+    })();
+    const activeSessions = await Attendance.countDocuments({
+      userId: daily.assigneeId,
+      isDeleted: 0,
+      checkIn: { $gte: startOfDay, $lte: endOfDay },
+    });
+    if (activeSessions > 0) {
+      daily.status = DailyAttendanceStatus.PRESENT;
+      daily.type = DailyAttendanceType.AUTO;
+    }
+  }
+
   if (typeof daily.calculateAndUpdateHours === "function") {
     await daily.calculateAndUpdateHours();
   }
@@ -681,28 +711,35 @@ async function clearManualEntryPenaltyStampKeepSessions(params: {
   await daily.save();
 }
 
-async function findPreviousSupersededManualEntry(params: {
+export async function findPreviousSupersededManualEntry(params: {
   guardId: string | mongoose.Types.ObjectId;
   companyId: string | mongoose.Types.ObjectId;
   startOfDay: Date;
   endOfDay: Date;
-  excludeRequestId: string | mongoose.Types.ObjectId;
+  excludeRequestId?: string | mongoose.Types.ObjectId | null;
 }) {
-  return ManualEntryRequest.findOne({
+  const match: Record<string, unknown> = {
     guardId: params.guardId,
     companyId: params.companyId,
     date: { $gte: params.startOfDay, $lte: params.endOfDay },
     status: ManualEntryRequestStatus.SUPERSEDED,
     isDeleted: 0,
-    _id: { $ne: params.excludeRequestId },
-  }).sort({ appliedAt: -1, createdAt: -1 });
+    $or: [
+      { appliedActionType: { $in: REVOCABLE_MANUAL_ENTRY_ACTION_TYPES } },
+      { actionType: { $in: REVOCABLE_MANUAL_ENTRY_ACTION_TYPES } },
+    ],
+  };
+  if (params.excludeRequestId) {
+    match._id = { $ne: params.excludeRequestId };
+  }
+  return ManualEntryRequest.findOne(match).sort({ appliedAt: -1, createdAt: -1 });
 }
 
 /**
  * Re-apply the most recent SUPERSEDED manual entry for the day (e.g. half day)
  * after a later penalty entry was revoked with keep_previous.
  */
-async function restorePreviousSupersededManualEntry(params: {
+export async function restorePreviousSupersededManualEntry(params: {
   previous: mongoose.HydratedDocument<ManualEntryRequestDoc>;
   companyId: string;
   actorId: string | mongoose.Types.ObjectId;
@@ -747,10 +784,10 @@ async function restorePreviousSupersededManualEntry(params: {
 }
 
 /**
- * Company revoke of an APPLIED penalty manual entry.
- * - approve: remove salary + clear badge; keep this entry's session times
+ * Company revoke of an APPLIED day-level manual entry (penalty / half day / absent).
+ * - approve: remove salary (if any) + clear badge; keep this entry's session times / restore hours
  * - keep_previous: remove salary, remove this entry's sessions, restore the prior
- *   SUPERSEDED day action (e.g. half day) on User Attendance
+ *   SUPERSEDED day action on User Attendance
  */
 export async function revokeAppliedManualEntryPenalty(params: {
   requestId: string | mongoose.Types.ObjectId;
@@ -776,7 +813,7 @@ export async function revokeAppliedManualEntryPenalty(params: {
     throw err;
   }
   const appliedType = Number(request.appliedActionType ?? request.actionType);
-  if (appliedType !== ManualEntryActionType.PENALTY_DEDUCTION) {
+  if (!REVOCABLE_MANUAL_ENTRY_ACTION_TYPES.includes(appliedType)) {
     const err = new Error("penalty.only_penalty_manual_can_revoke");
     (err as any).statusCode = StatusCodes.BAD_REQUEST;
     throw err;
@@ -788,36 +825,29 @@ export async function revokeAppliedManualEntryPenalty(params: {
   const startOfDay = moment.tz(baseDateStr, zone).startOf("day").toDate();
   const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
 
+  // Must own the active daily stamp — older superseded actions cannot be revoked.
   const dailyAttendance = await DailyAttendance.findOne({
     assigneeId: request.guardId,
     companyId: params.companyId,
     date: { $gte: startOfDay, $lte: endOfDay },
     isDeleted: 0,
     hasManualEntryAction: true,
-    manualEntryActionType: ManualEntryActionType.PENALTY_DEDUCTION,
+    manualEntryRequestId: request._id,
   });
+  if (!dailyAttendance) {
+    const err = new Error("penalty.only_active_day_final_can_revoke");
+    (err as any).statusCode = StatusCodes.BAD_REQUEST;
+    throw err;
+  }
 
-  const isDayFinal =
-    Boolean(dailyAttendance) &&
-    (!dailyAttendance!.manualEntryRequestId ||
-      String(dailyAttendance!.manualEntryRequestId) === String(request._id));
-  if (isDayFinal && !params.attendanceAction) {
+  const isDayFinal = true;
+  if (!params.attendanceAction) {
     const err = new Error("penalty.attendance_action_required");
     (err as any).statusCode = StatusCodes.BAD_REQUEST;
     throw err;
   }
 
   const attendanceAction = params.attendanceAction ?? null;
-  const previousSuperseded =
-    isDayFinal && attendanceAction === "keep_previous"
-      ? await findPreviousSupersededManualEntry({
-          guardId: request.guardId,
-          companyId: params.companyId,
-          startOfDay,
-          endOfDay,
-          excludeRequestId: request._id,
-        })
-      : null;
 
   const penaltyAmount = Number(request.appliedPenaltyAmount ?? request.penaltyAmount ?? 0);
   if (penaltyAmount > 0) {
@@ -831,7 +861,7 @@ export async function revokeAppliedManualEntryPenalty(params: {
 
   if (isDayFinal && dailyAttendance) {
     if (attendanceAction === "keep_previous") {
-      // Drop this penalty entry's sessions so the previous action can be restored cleanly.
+      // Drop this entry's sessions so the previous action can be restored cleanly.
       if (request.attendanceId) {
         const linkedAttendance = await Attendance.findOne({
           _id: request.attendanceId,
@@ -854,7 +884,7 @@ export async function revokeAppliedManualEntryPenalty(params: {
       });
       await clearManualEntryPenaltyStampKeepSessions({ dailyAttendance });
     } else {
-      // approve: clear badge only; keep session times as normal attendance
+      // approve: clear badge; restore hours / Present; keep session times as normal attendance
       await clearManualEntryPenaltyStampKeepSessions({ dailyAttendance });
     }
   }
@@ -866,10 +896,15 @@ export async function revokeAppliedManualEntryPenalty(params: {
   request.revokeReason = params.revokeReason?.trim() || null;
   await request.save();
 
-  if (previousSuperseded) {
-    await restorePreviousSupersededManualEntry({
-      previous: previousSuperseded,
+  if (attendanceAction === "keep_previous") {
+    // Lazy import avoids circular dependency with dayFinalRestoreHelper.
+    const { restorePreviousDayFinalAfterRevoke } = await import("./dayFinalRestoreHelper");
+    await restorePreviousDayFinalAfterRevoke({
+      guardId: request.guardId,
       companyId: params.companyId,
+      startOfDay,
+      endOfDay,
+      exclude: { manualEntryId: request._id },
       actorId: params.revokedBy,
       actorUserType: params.revokedByUserType,
     });
@@ -892,7 +927,7 @@ export async function clearStaleRevokedManualEntryPenaltyStamps(params: {
     companyId: params.companyId,
     isDeleted: 0,
     hasManualEntryAction: true,
-    manualEntryActionType: ManualEntryActionType.PENALTY_DEDUCTION,
+    manualEntryActionType: { $in: REVOCABLE_MANUAL_ENTRY_ACTION_TYPES },
   };
   if (params.guardId) {
     match.assigneeId = params.guardId;
@@ -933,7 +968,7 @@ export async function clearStaleRevokedManualEntryPenaltyStamps(params: {
       continue;
     }
 
-    // Legacy stamp without request id: clear only when no APPLIED penalty entry remains that day.
+    // Legacy stamp without request id: clear only when no APPLIED revocable entry remains that day.
     if (!linkedId) {
       const companyTz = await getCompanyAttendanceTimezone(String(daily.companyId));
       const zone = resolveAttendanceZone(companyTz);
@@ -946,8 +981,8 @@ export async function clearStaleRevokedManualEntryPenaltyStamps(params: {
         isDeleted: 0,
         status: ManualEntryRequestStatus.APPLIED,
         $or: [
-          { appliedActionType: ManualEntryActionType.PENALTY_DEDUCTION },
-          { actionType: ManualEntryActionType.PENALTY_DEDUCTION },
+          { appliedActionType: { $in: REVOCABLE_MANUAL_ENTRY_ACTION_TYPES } },
+          { actionType: { $in: REVOCABLE_MANUAL_ENTRY_ACTION_TYPES } },
         ],
         date: { $gte: startOfDay, $lte: endOfDay },
       });
@@ -959,8 +994,8 @@ export async function clearStaleRevokedManualEntryPenaltyStamps(params: {
         isDeleted: 0,
         status: ManualEntryRequestStatus.REVOKED,
         $or: [
-          { appliedActionType: ManualEntryActionType.PENALTY_DEDUCTION },
-          { actionType: ManualEntryActionType.PENALTY_DEDUCTION },
+          { appliedActionType: { $in: REVOCABLE_MANUAL_ENTRY_ACTION_TYPES } },
+          { actionType: { $in: REVOCABLE_MANUAL_ENTRY_ACTION_TYPES } },
         ],
         date: { $gte: startOfDay, $lte: endOfDay },
       });

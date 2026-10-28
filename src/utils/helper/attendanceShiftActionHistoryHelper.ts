@@ -123,6 +123,7 @@ function requestOrdinalNumber(index: number): number {
 export type ShiftActionHistoryEntry = {
   _id: string;
   approvalRequestId: string | null;
+  eventType?: number | null;
   performedAt: Date | string;
   performedBy?: mongoose.Types.ObjectId | null;
   performedByName: string;
@@ -696,6 +697,7 @@ function enrichHistoryRow(
   row: {
     _id: unknown;
     approvalRequestId?: unknown;
+    eventType?: number | null;
     performedBy: mongoose.Types.ObjectId;
     performedAt: Date | string;
     remark?: string | null;
@@ -715,6 +717,7 @@ function enrichHistoryRow(
     ...row,
     _id: String(row._id),
     approvalRequestId: requestId,
+    eventType: row.eventType ?? null,
     performedByName: getPerformerName(performerMap, row.performedBy),
     performedByUserType: getPerformerUserType(performerMap, row.performedBy),
     previousActionLabel: formatHistoryActionLabel(row, "previous"),
@@ -782,6 +785,67 @@ export async function listShiftActionHistory(params: {
   }
 
   return enriched.sort((a, b) => a.requestOrder - b.requestOrder);
+}
+
+function buildSyntheticRevokeHistoryEntry(
+  approval: {
+    _id: unknown;
+    type: number;
+    penaltyRevoked?: boolean | null;
+    penaltyRevokedAt?: Date | null;
+    penaltyRevokedBy?: mongoose.Types.ObjectId | null;
+    penaltyRevokeReason?: string | null;
+    revokeAttendanceAction?: "approve" | "keep_previous" | null;
+    rejectionActionType?: number | null;
+    penaltyAmount?: number | null;
+  },
+  requestMeta: { requestLabel: string; requestType: number; requestOrder: number },
+  performerMap: Map<string, PerformerInfo>,
+  persistedEntries: Pick<ShiftActionHistoryEntry, "eventType" | "newActionLabel">[]
+): ShiftActionHistoryEntry | null {
+  if (!approval.penaltyRevoked || !approval.penaltyRevokedAt) return null;
+
+  const alreadyRecorded = persistedEntries.some(
+    (entry) =>
+      Number(entry.eventType) === AttendanceShiftHistoryEventType.ACTION_REVOKED ||
+      entry.newActionLabel === "Revoked"
+  );
+  if (alreadyRecorded) return null;
+
+  const approvalRequestId = String(approval._id);
+  const followUp =
+    approval.revokeAttendanceAction === "keep_previous"
+      ? "Previous day action restored"
+      : approval.revokeAttendanceAction === "approve"
+        ? "Attendance approved after revoke"
+        : null;
+  const remarkParts = [approval.penaltyRevokeReason?.trim() || null, followUp].filter(Boolean);
+  const row = {
+    eventType: AttendanceShiftHistoryEventType.ACTION_REVOKED,
+    previousStatus: AttendanceApprovalStatus.REJECTED,
+    newStatus: null as number | null,
+    previousRejectionActionType: approval.rejectionActionType ?? null,
+    newRejectionActionType: null as number | null,
+    previousPenaltyAmount: approval.penaltyAmount ?? null,
+    newPenaltyAmount: null as number | null,
+  };
+
+  return {
+    _id: `revoke-${approvalRequestId}`,
+    approvalRequestId,
+    eventType: AttendanceShiftHistoryEventType.ACTION_REVOKED,
+    performedAt: approval.penaltyRevokedAt,
+    performedBy: approval.penaltyRevokedBy,
+    performedByName: getPerformerName(performerMap, approval.penaltyRevokedBy),
+    performedByUserType: getPerformerUserType(performerMap, approval.penaltyRevokedBy),
+    remark: remarkParts.length ? remarkParts.join(" · ") : null,
+    ...row,
+    previousActionLabel: formatHistoryActionLabel(row, "previous"),
+    newActionLabel: formatHistoryActionLabel(row, "new"),
+    requestLabel: requestMeta.requestLabel,
+    requestType: requestMeta.requestType,
+    requestOrder: requestMeta.requestOrder,
+  };
 }
 
 function buildSyntheticSiteStepHistoryEntries(
@@ -927,9 +991,12 @@ export async function listShiftActionHistoryGroupedByRequest(params: {
   const performerIds: mongoose.Types.ObjectId[] = [
     ...rows.map((row) => row.performedBy),
     ...approvals.flatMap((approval) =>
-      [approval.rejectedBy, approval.siteApprovedBy, approval.companyApprovedBy].filter(
-        (id): id is mongoose.Types.ObjectId => id != null
-      )
+      [
+        approval.rejectedBy,
+        approval.siteApprovedBy,
+        approval.companyApprovedBy,
+        (approval as any).penaltyRevokedBy,
+      ].filter((id): id is mongoose.Types.ObjectId => id != null)
     ),
   ];
   const performerMap = await resolvePerformers(performerIds);
@@ -951,7 +1018,16 @@ export async function listShiftActionHistoryGroupedByRequest(params: {
       performerMap,
       persistedEntries
     );
-    const entries = mergeHistoryEntries(persistedEntries, syntheticSiteEntries);
+    const syntheticRevoke = buildSyntheticRevokeHistoryEntry(
+      approval as any,
+      requestMeta,
+      performerMap,
+      persistedEntries
+    );
+    const entries = mergeHistoryEntries(persistedEntries, [
+      ...syntheticSiteEntries,
+      ...(syntheticRevoke ? [syntheticRevoke] : []),
+    ]);
 
     return {
       approvalRequestId,
@@ -967,6 +1043,7 @@ export async function listShiftActionHistoryGroupedByRequest(params: {
 
 function formatHistoryActionLabel(
   row: {
+    eventType?: number | null;
     previousStatus?: number | null;
     newStatus?: number | null;
     previousRejectionActionType?: number | null;
@@ -983,6 +1060,9 @@ function formatHistoryActionLabel(
     }
     if (row.previousStatus === AttendanceApprovalStatus.PENDING) return "Pending";
     return "—";
+  }
+  if (Number(row.eventType) === AttendanceShiftHistoryEventType.ACTION_REVOKED) {
+    return "Revoked";
   }
   if (row.newStatus === AttendanceApprovalStatus.APPROVED) return "Approved";
   if (row.newRejectionActionType) {

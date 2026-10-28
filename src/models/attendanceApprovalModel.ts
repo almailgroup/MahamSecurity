@@ -32,11 +32,13 @@ export interface attendanceApprovalModelDoc {
   penaltyAmount?: number | null;
   penaltyOptionId?: mongoose.Types.ObjectId | null;
   rejectedAt?: Date | null;
-  /** True after company revokes a PENALTY_DEDUCTION rejection. */
+  /** True after company revokes a day-final rejection (penalty / half-day / absent). */
   penaltyRevoked?: boolean;
   penaltyRevokedBy?: mongoose.Types.ObjectId | null;
   penaltyRevokedAt?: Date | null;
   penaltyRevokeReason?: string | null;
+  /** Chosen when revoking the active day-final approval. */
+  revokeAttendanceAction?: "approve" | "keep_previous" | null;
   isDeleted: number;
 }
 
@@ -125,6 +127,11 @@ const attendanceApprovalSchema = new Schema<attendanceApprovalModelDoc>(
     },
     penaltyRevokedAt: { type: Date, default: null },
     penaltyRevokeReason: { type: String, default: null },
+    revokeAttendanceAction: {
+      type: String,
+      enum: ["approve", "keep_previous"],
+      default: null,
+    },
     isDeleted: { type: Number, default: 0 },
   },
   { timestamps: true }

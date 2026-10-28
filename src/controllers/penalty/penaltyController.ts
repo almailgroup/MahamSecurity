@@ -30,6 +30,7 @@ import {
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
 import {
+  companyLocalDayBoundsFromInstant,
   normalizeCompanyLocalDayEndToStoredInstant,
   normalizeJoinDateToStoredInstant,
   resolveAttendanceZone,
@@ -50,6 +51,7 @@ import {
   approveAttendanceAfterPenaltyRevoke,
   isPenaltyDayFinalAttendanceAction,
 } from "../../utils/helper/dayFinalActionHelper";
+import { restorePreviousDayFinalAfterRevoke } from "../../utils/helper/dayFinalRestoreHelper";
 
 /** Site portal login or site supervisor — scoped by siteManagementId. */
 const isSitePenaltyActor = (userType: UserType) =>
@@ -1290,13 +1292,32 @@ export const revokePenalty = async (req: Request, res: Response) => {
     await penalty.save();
 
     // Always clear the User Attendance day-final badge after salary revoke.
-    // "approve" restores hours via clear helper; "keep_previous" also drops the stamp
-    // so a revoked penalty is not still shown as "DEDUCT PENALTY FROM SALARY".
+    // "approve" restores hours via clear helper; "keep_previous" restores prior
+    // Approval / Manual / Selfie day-final when one exists.
     if (isDayFinalAttendanceAction) {
       await approveAttendanceAfterPenaltyRevoke({
         penaltyId: penalty._id,
         performedBy: loggedInUser._id,
       });
+
+      if (attendanceAction === "keep_previous") {
+        const { startOfDay, endOfDay } = await companyLocalDayBoundsFromInstant(
+          penalty.companyId,
+          penalty.date || penalty.createdAt || new Date()
+        );
+        await restorePreviousDayFinalAfterRevoke({
+          guardId: penalty.guardId,
+          companyId: penalty.companyId,
+          startOfDay,
+          endOfDay,
+          exclude: {
+            penaltyId: penalty._id,
+            selfieReminderId: (penalty as any).selfieReminderId ?? null,
+          },
+          actorId: loggedInUser._id,
+          actorUserType: loggedInUser.userType,
+        });
+      }
     }
 
     try {

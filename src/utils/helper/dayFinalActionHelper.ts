@@ -4,6 +4,7 @@ import { AttendanceApproval } from "../../models/attendanceApprovalModel";
 import { DailyAttendance } from "../../models/dailyAttendanceModel";
 import { Penalty } from "../../models/penaltyModel";
 import {
+  AttendanceApprovalStatus,
   AttendanceApprovalType,
   AttendanceRejectionActionType,
   DailyAttendanceStatus,
@@ -15,7 +16,10 @@ import {
   SelfieReminderReviewDecision,
 } from "../enum";
 import { companyLocalDayBoundsFromInstant } from "./attendanceDateHelper";
-import { removePenaltyFromSalary } from "./attendanceApprovalRejectionHelper";
+import {
+  applyAttendanceRejectionAction,
+  removePenaltyFromSalary,
+} from "./attendanceApprovalRejectionHelper";
 import { findDailyAttendanceForDay } from "./dailyAttendanceApprovalActionHelper";
 import { recordSelfieReminderActionHistory } from "./selfieReminderActionHistoryHelper";
 
@@ -229,18 +233,52 @@ export async function isApprovalDayFinalAttendanceAction(
   return Boolean(linked);
 }
 
-const isPenaltyDayFinalStamp = (daily: {
+/** True when this selfie reminder owns the active day-final stamp. */
+export async function isSelfieDayFinalAttendanceAction(
+  selfieReminderId: string | mongoose.Types.ObjectId
+): Promise<boolean> {
+  const linked = await DailyAttendance.exists({
+    dayFinalActionSelfieReminderId: selfieReminderId,
+    isDeleted: 0,
+  });
+  return Boolean(linked);
+}
+
+/** Clear day-final stamp after a selfie day-final revoke (salary already handled). */
+export async function approveAttendanceAfterSelfieRevoke(params: {
+  selfieReminderId: string | mongoose.Types.ObjectId;
+  performedBy?: string | mongoose.Types.ObjectId | null;
+}): Promise<boolean> {
+  const daily = await DailyAttendance.findOne({
+    dayFinalActionSelfieReminderId: params.selfieReminderId,
+    isDeleted: 0,
+  });
+  if (!daily) return false;
+  return clearDayFinalStampAfterSalaryRevoke({
+    daily,
+    performedBy: params.performedBy,
+  });
+}
+
+const REVOCABLE_APPROVAL_DAY_FINAL_TYPES = [
+  AttendanceRejectionActionType.PENALTY_DEDUCTION,
+  AttendanceRejectionActionType.HALF_DAY_LEAVE,
+  AttendanceRejectionActionType.FULL_DAY_ABSENT,
+];
+
+/** True when daily carries a revocable approval day-final stamp (penalty / half-day / absent). */
+const isRevocableApprovalDayFinalStamp = (daily: {
   dayFinalActionType?: number | null;
   hasApprovalRejection?: boolean;
   approvalRejectionActionType?: number | null;
 }): boolean => {
-  if (Number(daily.dayFinalActionType) === AttendanceRejectionActionType.PENALTY_DEDUCTION) {
+  const dayFinalType = Number(daily.dayFinalActionType);
+  if (REVOCABLE_APPROVAL_DAY_FINAL_TYPES.includes(dayFinalType)) {
     return true;
   }
   return (
     daily.hasApprovalRejection === true &&
-    Number(daily.approvalRejectionActionType) ===
-      AttendanceRejectionActionType.PENALTY_DEDUCTION
+    REVOCABLE_APPROVAL_DAY_FINAL_TYPES.includes(Number(daily.approvalRejectionActionType))
   );
 };
 
@@ -274,7 +312,7 @@ export async function approveAttendanceAfterApprovalPenaltyRevoke(params: {
       startOfDay,
       endOfDay,
     });
-    if (!candidate || !isPenaltyDayFinalStamp(candidate)) return false;
+    if (!candidate || !isRevocableApprovalDayFinalStamp(candidate)) return false;
 
     const linkedApprovalId = candidate.dayFinalActionApprovalId
       ? String(candidate.dayFinalActionApprovalId)
@@ -306,10 +344,10 @@ export async function clearStaleRevokedApprovalPenaltyStamps(params: {
     companyId: params.companyId,
     isDeleted: 0,
     $or: [
-      { dayFinalActionType: AttendanceRejectionActionType.PENALTY_DEDUCTION },
+      { dayFinalActionType: { $in: REVOCABLE_APPROVAL_DAY_FINAL_TYPES } },
       {
         hasApprovalRejection: true,
-        approvalRejectionActionType: AttendanceRejectionActionType.PENALTY_DEDUCTION,
+        approvalRejectionActionType: { $in: REVOCABLE_APPROVAL_DAY_FINAL_TYPES },
       },
     ],
   };
@@ -322,7 +360,10 @@ export async function clearStaleRevokedApprovalPenaltyStamps(params: {
 
   // Load full docs — pre-save needs attendanceIds/scheduleId when we clear + save.
   const dailies = await DailyAttendance.find(match);
-  if (!dailies.length) return 0;
+  if (!dailies.length) {
+    await repairKeepPreviousApprovalRestores(params);
+    return 0;
+  }
 
   const linkedApprovalIds = dailies
     .map((row) => row.dayFinalActionApprovalId)
@@ -352,18 +393,23 @@ export async function clearStaleRevokedApprovalPenaltyStamps(params: {
       continue;
     }
 
-    // Legacy stamp without approval id: clear when a revoked penalty approval exists that day.
+    // Legacy stamp without approval id: clear when a revoked day-final approval exists that day.
     if (!linkedId) {
       const { startOfDay, endOfDay } = await companyLocalDayBoundsFromInstant(
         daily.companyId,
         daily.date
+      );
+      const stampType = Number(
+        daily.dayFinalActionType ?? daily.approvalRejectionActionType
       );
       const revokedForDay = await AttendanceApproval.exists({
         companyId: daily.companyId,
         guardId: daily.assigneeId,
         isDeleted: 0,
         penaltyRevoked: true,
-        rejectionActionType: AttendanceRejectionActionType.PENALTY_DEDUCTION,
+        rejectionActionType: REVOCABLE_APPROVAL_DAY_FINAL_TYPES.includes(stampType)
+          ? stampType
+          : { $in: REVOCABLE_APPROVAL_DAY_FINAL_TYPES },
         $or: [
           { actualTime: { $gte: startOfDay, $lte: endOfDay } },
           { scheduledTime: { $gte: startOfDay, $lte: endOfDay } },
@@ -375,6 +421,10 @@ export async function clearStaleRevokedApprovalPenaltyStamps(params: {
       }
     }
   }
+
+  // Finish keep_previous restores that cleared the stamp but did not re-apply prior action.
+  await repairKeepPreviousApprovalRestores(params);
+
   return cleared;
 }
 
@@ -535,4 +585,188 @@ export async function replaceAndStampDayFinalAction<T>(params: {
   await daily.save();
 
   return { skipped: false, result, dailyAttendance: daily };
+}
+
+/** Most recent non-revoked company rejection that can own the day-final stamp again. */
+export async function findPreviousRevocableRejectedApproval(params: {
+  guardId: string | mongoose.Types.ObjectId;
+  companyId: string | mongoose.Types.ObjectId;
+  startOfDay: Date;
+  endOfDay: Date;
+  excludeApprovalId?: string | mongoose.Types.ObjectId | null;
+}) {
+  const match: Record<string, unknown> = {
+    guardId: params.guardId,
+    companyId: params.companyId,
+    isDeleted: 0,
+    companyStatus: AttendanceApprovalStatus.REJECTED,
+    penaltyRevoked: { $ne: true },
+    rejectionActionType: { $in: REVOCABLE_APPROVAL_DAY_FINAL_TYPES },
+    $or: [
+      { actualTime: { $gte: params.startOfDay, $lte: params.endOfDay } },
+      { scheduledTime: { $gte: params.startOfDay, $lte: params.endOfDay } },
+    ],
+  };
+  if (params.excludeApprovalId) {
+    match._id = { $ne: params.excludeApprovalId };
+  }
+  return AttendanceApproval.findOne(match).sort({ rejectedAt: -1, updatedAt: -1, createdAt: -1 });
+}
+
+/**
+ * Re-apply a prior company rejection as the active day-final action
+ * (e.g. half day after a later absent was revoked with keep_previous).
+ */
+export async function restorePreviousApprovalDayFinalAction(params: {
+  previous: mongoose.HydratedDocument<any> | Record<string, any>;
+  performedBy?: string | mongoose.Types.ObjectId | null;
+}): Promise<boolean> {
+  const previous = params.previous;
+  const actionType = Number(previous.rejectionActionType) as AttendanceRejectionActionType;
+  if (!REVOCABLE_APPROVAL_DAY_FINAL_TYPES.includes(actionType)) {
+    return false;
+  }
+
+  const refInstant = previous.actualTime || previous.scheduledTime || new Date();
+  const { startOfDay, endOfDay } = await companyLocalDayBoundsFromInstant(
+    previous.companyId,
+    refInstant
+  );
+
+  const penaltyAmountForStamp =
+    actionType === AttendanceRejectionActionType.PENALTY_DEDUCTION
+      ? Number(previous.penaltyAmount ?? 0)
+      : null;
+
+  const dayFinalResult = await replaceAndStampDayFinalAction({
+    guardId: previous.guardId,
+    companyId: previous.companyId,
+    startOfDay,
+    endOfDay,
+    source: DayFinalActionSource.APPROVAL_REJECTION,
+    actionType,
+    // Use now so restore is never skipped against a leftover newer stamp timestamp.
+    at: new Date(),
+    penaltyAmount: penaltyAmountForStamp,
+    refs: {
+      approvalId: previous._id,
+      approvalType: previous.type,
+    },
+    performedBy: params.performedBy,
+    applyFn: async () => {
+      return applyAttendanceRejectionAction({
+        guardId: previous.guardId,
+        companyId: previous.companyId,
+        startOfDay,
+        endOfDay,
+        schedulingId: previous.schedulingId,
+        attendanceId: previous.attendanceId,
+        refDate: refInstant,
+        input: {
+          actionType,
+          penaltyAmount:
+            previous.penaltyAmount != null ? Number(previous.penaltyAmount) : undefined,
+          penaltyOptionId: previous.penaltyOptionId ?? null,
+        },
+      });
+    },
+  });
+
+  if (dayFinalResult.skipped) {
+    return false;
+  }
+
+  if (
+    actionType === AttendanceRejectionActionType.HALF_DAY_LEAVE &&
+    dayFinalResult.dailyAttendance &&
+    dayFinalResult.result?.penaltyAmount != null &&
+    Number(dayFinalResult.result.penaltyAmount) > 0
+  ) {
+    dayFinalResult.dailyAttendance.dayFinalActionPenaltyAmount = Number(
+      dayFinalResult.result.penaltyAmount
+    );
+    await dayFinalResult.dailyAttendance.save();
+  }
+
+  return true;
+}
+
+/**
+ * If a day-final approval was revoked with keep_previous but the prior action was not
+ * restored (interrupted revoke / older bug), re-apply it onto User Attendance.
+ */
+async function repairKeepPreviousApprovalRestores(params: {
+  companyId: string | mongoose.Types.ObjectId;
+  guardId?: string | mongoose.Types.ObjectId | null;
+  startOfDay?: Date | null;
+  endOfDay?: Date | null;
+}): Promise<void> {
+  const match: Record<string, unknown> = {
+    companyId: params.companyId,
+    isDeleted: 0,
+    penaltyRevoked: true,
+    // keep_previous restores prior action; null covers older revokes before the flag existed
+    revokeAttendanceAction: { $in: ["keep_previous", null] },
+    rejectionActionType: { $in: REVOCABLE_APPROVAL_DAY_FINAL_TYPES },
+  };
+  if (params.guardId) {
+    match.guardId = params.guardId;
+  }
+  if (params.startOfDay && params.endOfDay) {
+    match.$or = [
+      { actualTime: { $gte: params.startOfDay, $lte: params.endOfDay } },
+      { scheduledTime: { $gte: params.startOfDay, $lte: params.endOfDay } },
+    ];
+  }
+
+  const revokedRows = await AttendanceApproval.find(match)
+    .sort({ penaltyRevokedAt: -1, rejectedAt: -1, createdAt: -1 })
+    .limit(50);
+  if (!revokedRows.length) return;
+
+  for (const revoked of revokedRows) {
+    const { startOfDay, endOfDay } = await companyLocalDayBoundsFromInstant(
+      revoked.companyId,
+      revoked.actualTime || revoked.scheduledTime || revoked.penaltyRevokedAt || new Date()
+    );
+
+    const stamped = await DailyAttendance.findOne({
+      assigneeId: revoked.guardId,
+      companyId: revoked.companyId,
+      date: { $gte: startOfDay, $lte: endOfDay },
+      isDeleted: 0,
+      $or: [
+        { dayFinalActionApprovalId: { $ne: null } },
+        { dayFinalActionSelfieReminderId: { $ne: null } },
+        { hasManualEntryAction: true },
+      ],
+    })
+      .select("dayFinalActionApprovalId dayFinalActionSelfieReminderId hasManualEntryAction")
+      .lean();
+    if (
+      stamped?.dayFinalActionApprovalId ||
+      stamped?.dayFinalActionSelfieReminderId ||
+      stamped?.hasManualEntryAction
+    ) {
+      continue;
+    }
+
+    try {
+      const { restorePreviousDayFinalAfterRevoke } = await import("./dayFinalRestoreHelper");
+      const restored = await restorePreviousDayFinalAfterRevoke({
+        guardId: revoked.guardId,
+        companyId: revoked.companyId,
+        startOfDay,
+        endOfDay,
+        exclude: { approvalId: revoked._id },
+        actorId: revoked.penaltyRevokedBy || revoked.rejectedBy || revoked.guardId,
+      });
+      if (restored && revoked.revokeAttendanceAction == null) {
+        revoked.revokeAttendanceAction = "keep_previous";
+        await revoked.save();
+      }
+    } catch (error) {
+      console.error("Failed to repair keep_previous approval restore:", error);
+    }
+  }
 }

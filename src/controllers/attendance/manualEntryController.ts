@@ -3,6 +3,7 @@ import { StatusCodes } from "http-status-codes";
 import moment from "moment-timezone";
 import mongoose from "mongoose";
 import { ManualEntryRequest } from "../../models/manualEntryRequestModel";
+import { DailyAttendance } from "../../models/dailyAttendanceModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { Shifting } from "../../models/shiftingModel";
 import { User } from "../../models/userModel";
@@ -177,8 +178,10 @@ const listManualEntryRequests = async (req: Request, res: Response) => {
 
     const hasPenalty = req.query.hasPenalty === "true";
     if (hasPenalty) {
+      // Penalties module: only requests where penalty deduction was requested or applied.
       // Pending / cancelled / rejected: use requested actionType (never applied).
-      // Applied / superseded: use appliedActionType (what company actually applied).
+      // Applied / superseded / revoked: use appliedActionType (what company actually applied).
+      const penaltyActionTypes = [ManualEntryActionType.PENALTY_DEDUCTION];
       match.$or = [
         {
           status: {
@@ -188,7 +191,7 @@ const listManualEntryRequests = async (req: Request, res: Response) => {
               ManualEntryRequestStatus.REJECTED,
             ],
           },
-          actionType: ManualEntryActionType.PENALTY_DEDUCTION,
+          actionType: { $in: penaltyActionTypes },
         },
         {
           status: {
@@ -198,7 +201,7 @@ const listManualEntryRequests = async (req: Request, res: Response) => {
               ManualEntryRequestStatus.REJECTED,
             ],
           },
-          appliedActionType: ManualEntryActionType.PENALTY_DEDUCTION,
+          appliedActionType: { $in: penaltyActionTypes },
         },
       ];
     }
@@ -417,6 +420,29 @@ const listManualEntryRequests = async (req: Request, res: Response) => {
     ]);
 
     const total = countResult[0]?.total ?? 0;
+
+    // Only the APPLIED request that owns the daily stamp is the active day-final action.
+    const requestIds = rows.map((row: any) => row._id).filter(Boolean);
+    const activeStampIds = new Set<string>();
+    if (requestIds.length) {
+      const stamped = await DailyAttendance.find({
+        companyId,
+        isDeleted: 0,
+        hasManualEntryAction: true,
+        manualEntryRequestId: { $in: requestIds },
+      })
+        .select("manualEntryRequestId")
+        .lean();
+      for (const daily of stamped) {
+        if (daily.manualEntryRequestId) {
+          activeStampIds.add(String(daily.manualEntryRequestId));
+        }
+      }
+    }
+    for (const row of rows as any[]) {
+      row.isDayFinalAttendanceAction = activeStampIds.has(String(row._id));
+    }
+
     return preparePaginationResponse(StatusCodes.OK, req, res, rows, {
       total,
       page,

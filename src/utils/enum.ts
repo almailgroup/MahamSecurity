@@ -250,6 +250,8 @@ export enum AttendanceShiftHistoryEventType {
   APPROVED = 1,
   SHIFT_REJECTED = 2,
   SHIFT_ACTION_UPDATED = 3,
+  /** Company revoked a day-final rejection (penalty / half-day / absent). */
+  ACTION_REVOKED = 4,
 }
 
 /** Source of the day-level Final action (approval reject vs selfie review). */
@@ -266,6 +268,8 @@ export enum SelfieReminderHistoryEventType {
   SUPERSEDED = 4,
   /** Site supervisor review timed out or no SS — escalated to company. */
   ESCALATED = 5,
+  /** Company revoked a day-final selfie rejection (half day / absent / penalty). */
+  REVOKED = 6,
 }
 
 export enum TaskType {

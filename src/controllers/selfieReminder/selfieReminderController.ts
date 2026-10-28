@@ -32,8 +32,10 @@ import {
   isSelfieShiftCompleted,
   listCheckedInGuardsForSelfieReminder,
   reviewSelfieReminder,
+  revokeSelfieDayFinalAttendanceAction,
   sendSelfieRemindersByTarget,
 } from "../../utils/helper/selfieReminderHelper";
+import { DailyAttendance } from "../../models/dailyAttendanceModel";
 import { attachSelfieReminderStatusMeta } from "../../utils/helper/selfieReminderApprovalStatusHelper";
 import {
   listSelfieReminderActionHistory,
@@ -567,6 +569,52 @@ export const reviewSelfieReminderHandler = async (req: Request, res: Response) =
   }
 };
 
+export const revokeSelfieReminderHandler = async (req: Request, res: Response) => {
+  try {
+    const companyId = await getCompanyId(req);
+    const { userType, _id: actorId } = req.user as any;
+
+    if (![UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
+      return prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
+    }
+
+    const reminderId = String(req.params.id || "");
+    if (!reminderId || !mongoose.Types.ObjectId.isValid(reminderId)) {
+      return prepareErrorResponse(req, res, "selfie_reminder.not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const { revokeReason, attendanceAction } = req.body as {
+      revokeReason?: string | null;
+      attendanceAction?: "approve" | "keep_previous" | null;
+    };
+
+    const result = await revokeSelfieDayFinalAttendanceAction({
+      selfieReminderId: reminderId,
+      companyId: String(companyId),
+      revokedBy: actorId,
+      revokedByUserType: userType,
+      revokeReason,
+      attendanceAction,
+    });
+
+    const reminderPayload =
+      typeof result.reminder?.toObject === "function"
+        ? result.reminder.toObject()
+        : result.reminder;
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "penalty.revoked", {
+      ...reminderPayload,
+      isDayFinalAttendanceAction: false,
+    });
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 export const listMissedSelfieReminders = async (req: Request, res: Response) => {
   try {
     const companyId = await getCompanyId(req);
@@ -743,6 +791,10 @@ export const listMissedSelfieReminders = async (req: Request, res: Response) => 
           supervisorReviewDeadlineAt: 1,
           requestedByUserType: 1,
           penaltyId: 1,
+          dayFinalRevoked: 1,
+          dayFinalRevokedAt: 1,
+          dayFinalRevokeReason: 1,
+          revokeAttendanceAction: 1,
           status: 1,
           actionStatus: 1,
           source: 1,
@@ -775,9 +827,29 @@ export const listMissedSelfieReminders = async (req: Request, res: Response) => 
     });
 
     const result = await SelfieReminderRequest.aggregate(pipeline);
-    const data = (result[0]?.data || []).map((row: Record<string, unknown>) =>
+    const rows = (result[0]?.data || []).map((row: Record<string, unknown>) =>
       attachSelfieReminderStatusMeta(row)
     );
+    const reminderIds = rows.map((row: any) => row._id).filter(Boolean);
+    const dayFinalSelfieIds = new Set<string>();
+    if (reminderIds.length) {
+      const stamped = await DailyAttendance.find({
+        companyId,
+        isDeleted: 0,
+        dayFinalActionSelfieReminderId: { $in: reminderIds },
+      })
+        .select("dayFinalActionSelfieReminderId")
+        .lean();
+      for (const daily of stamped) {
+        if (daily.dayFinalActionSelfieReminderId) {
+          dayFinalSelfieIds.add(String(daily.dayFinalActionSelfieReminderId));
+        }
+      }
+    }
+    const data = rows.map((row: any) => ({
+      ...row,
+      isDayFinalAttendanceAction: dayFinalSelfieIds.has(String(row._id)),
+    }));
     const total = result[0]?.total[0]?.count || 0;
 
     return preparePaginationResponse(StatusCodes.OK, req, res, data, {

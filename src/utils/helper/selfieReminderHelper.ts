@@ -37,20 +37,28 @@ import {
   isSiteSupervisorSelfieActor,
 } from "./selfieReminderApprovalStatusHelper";
 import { getCompanyAttendanceTimezone } from "./userHelper";
-import { resolveAttendanceZone } from "./attendanceDateHelper";
 import { sendNotification } from "../../controllers/notification/notificationController";
 import { markDailyAttendanceAbsentForDate } from "./dailyAttendanceHelper";
-import { applyHalfDayLeaveRejection } from "./attendanceApprovalRejectionHelper";
+import {
+  applyHalfDayLeaveRejection,
+  removePenaltyFromSalary,
+} from "./attendanceApprovalRejectionHelper";
 import { assertPenaltyAmountWithinSalaryLimit } from "./penaltySalaryLimitHelper";
 import {
   getSiteSupervisorAssignedSiteIds,
   getSiteSupervisorUserIdsForSite,
 } from "./siteSupervisorHelper";
-import { normalizeJoinDateToStoredInstant } from "./attendanceDateHelper";
+import {
+  companyLocalDayBoundsFromInstant,
+  normalizeJoinDateToStoredInstant,
+  resolveAttendanceZone,
+} from "./attendanceDateHelper";
 import { sendNotificationToCompanyAndSupervisors } from "./notificationHelper";
 import { getScheduledShiftWindow } from "./attendanceGraceHelper";
 import {
+  approveAttendanceAfterSelfieRevoke,
   clearSelfieSourcedDayFinalAction,
+  isSelfieDayFinalAttendanceAction,
   mapSelfieActionToRejectionType,
   replaceAndStampDayFinalAction,
 } from "./dayFinalActionHelper";
@@ -1839,3 +1847,141 @@ export const clearSelfieReminderOnRespond = async (
     dayRef.clone().endOf("day").toDate()
   );
 };
+
+const REVOCABLE_SELFIE_DAY_FINAL_ACTIONS = [
+  SelfieReminderReviewAction.ABSENT,
+  SelfieReminderReviewAction.HALF_DAY,
+  SelfieReminderReviewAction.PENALTY,
+];
+
+/**
+ * Company revoke of an active selfie day-final rejection (half day / absent / penalty).
+ * keep_previous restores prior Approval / Manual / Selfie day-final when present.
+ */
+export async function revokeSelfieDayFinalAttendanceAction(params: {
+  selfieReminderId: string | mongoose.Types.ObjectId;
+  companyId: string;
+  revokedBy: string | mongoose.Types.ObjectId;
+  revokedByUserType: UserType;
+  revokeReason?: string | null;
+  attendanceAction?: "approve" | "keep_previous" | null;
+}): Promise<{ reminder: any; isDayFinalAttendanceAction: boolean }> {
+  const row = await SelfieReminderRequest.findOne({
+    _id: params.selfieReminderId,
+    companyId: params.companyId,
+    isDeleted: 0,
+  });
+  if (!row) {
+    throw fail("selfie_reminder.not_found", StatusCodes.NOT_FOUND);
+  }
+
+  if (row.dayFinalRevoked) {
+    throw fail("penalty.already_revoked", StatusCodes.BAD_REQUEST);
+  }
+
+  if (
+    Number(row.reviewDecision) !== SelfieReminderReviewDecision.REJECTED ||
+    !REVOCABLE_SELFIE_DAY_FINAL_ACTIONS.includes(Number(row.reviewAction))
+  ) {
+    throw fail("penalty.only_penalty_rejection_can_revoke", StatusCodes.BAD_REQUEST);
+  }
+
+  const ownsStamp = await isSelfieDayFinalAttendanceAction(row._id);
+  if (!ownsStamp) {
+    throw fail("penalty.only_active_day_final_can_revoke", StatusCodes.BAD_REQUEST);
+  }
+
+  if (!params.attendanceAction) {
+    throw fail("penalty.attendance_action_required", StatusCodes.BAD_REQUEST);
+  }
+
+  const { startOfDay, endOfDay } = await companyLocalDayBoundsFromInstant(
+    row.companyId,
+    row.reviewedAt || row.scheduledAt || new Date()
+  );
+
+  // Remove linked selfie penalty from salary when present.
+  if (
+    Number(row.reviewAction) === SelfieReminderReviewAction.PENALTY &&
+    row.penaltyId
+  ) {
+    const penalty = await Penalty.findById(row.penaltyId);
+    if (penalty && penalty.status === PenaltyStatus.APPROVED) {
+      const amount = Number(
+        penalty.companyPenaltyAmount ?? penalty.sitePenaltyAmount ?? 0
+      );
+      if (amount > 0) {
+        await removePenaltyFromSalary(
+          row.guardId,
+          params.companyId,
+          startOfDay,
+          amount
+        );
+      }
+      penalty.status = PenaltyStatus.REVOKED;
+      penalty.revokeReason = params.revokeReason?.trim() || null;
+      penalty.actionBy = new mongoose.Types.ObjectId(String(params.revokedBy)) as any;
+      penalty.actionAt = new Date();
+      await penalty.save();
+    }
+  }
+
+  await approveAttendanceAfterSelfieRevoke({
+    selfieReminderId: row._id,
+    performedBy: params.revokedBy,
+  });
+
+  row.dayFinalRevoked = true;
+  row.dayFinalRevokedBy = new mongoose.Types.ObjectId(String(params.revokedBy)) as any;
+  row.dayFinalRevokedAt = new Date();
+  row.dayFinalRevokeReason = params.revokeReason?.trim() || null;
+  row.revokeAttendanceAction = params.attendanceAction;
+  await row.save();
+
+  const followUp =
+    params.attendanceAction === "keep_previous"
+      ? "Previous day action restored"
+      : "Attendance approved after revoke";
+  const remark = [params.revokeReason?.trim() || null, followUp].filter(Boolean).join(" · ");
+
+  try {
+    await recordSelfieReminderActionHistory({
+      companyId: params.companyId,
+      guardId: row.guardId,
+      siteManagementId: row.siteId,
+      schedulingId: row.schedulingId ?? null,
+      shiftDate: startOfDay,
+      selfieReminderId: row._id,
+      eventType: SelfieReminderHistoryEventType.REVOKED,
+      previousDecision: SelfieReminderReviewDecision.REJECTED,
+      newDecision: SelfieReminderReviewDecision.REJECTED,
+      previousReviewAction: row.reviewAction ?? null,
+      newReviewAction: row.reviewAction ?? null,
+      previousPenaltyAmount: null,
+      newPenaltyAmount: null,
+      remark,
+      performedBy: params.revokedBy,
+      performedAt: row.dayFinalRevokedAt,
+    });
+  } catch (historyError) {
+    console.error("Failed to record selfie revoke history:", historyError);
+  }
+
+  if (params.attendanceAction === "keep_previous") {
+    const { restorePreviousDayFinalAfterRevoke } = await import("./dayFinalRestoreHelper");
+    await restorePreviousDayFinalAfterRevoke({
+      guardId: row.guardId,
+      companyId: params.companyId,
+      startOfDay,
+      endOfDay,
+      exclude: {
+        selfieReminderId: row._id,
+        penaltyId: row.penaltyId ?? null,
+      },
+      actorId: params.revokedBy,
+      actorUserType: params.revokedByUserType,
+    });
+  }
+
+  return { reminder: row, isDayFinalAttendanceAction: false };
+}
