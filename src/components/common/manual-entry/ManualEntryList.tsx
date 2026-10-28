@@ -154,8 +154,14 @@ export default function ManualEntryList({
     const canRevokeRow = (row: ManualEntryRequestPayload) => {
         if (!canRevokePenalty) return false;
         if (Number(row.status) !== ManualEntryRequestStatus.APPLIED) return false;
+        // Only the request stamped as the day's current final manual action
+        if (!row.isDayFinalAttendanceAction) return false;
         const action = Number(row.appliedActionType ?? row.actionType);
-        return action === ManualEntryActionType.PENALTY_DEDUCTION;
+        return (
+            action === ManualEntryActionType.PENALTY_DEDUCTION ||
+            action === ManualEntryActionType.HALF_DAY ||
+            action === ManualEntryActionType.ABSENT
+        );
     };
 
     const { mutateAsync: revokePenaltyMutation } = useMutation(
@@ -538,14 +544,50 @@ export default function ManualEntryList({
         {
             accessorKey: "status",
             header: t("general_module.status"),
-            cell: ({ row }) => (
-                <ApprovalActorStatusBadge
-                    status={resolveManualEntryRequestDisplayStatus(row.original) ?? row.original.status}
-                    label={getStatusLabel(t, row.original)}
-                    tooltip={getManualEntryStatusActionTooltip(row.original, t)}
-                    t={t}
-                />
-            ),
+            cell: ({ row }) => {
+                const status = Number(row.original.status);
+                const action = Number(row.original.appliedActionType ?? row.original.actionType);
+                const isRevocableAction =
+                    action === ManualEntryActionType.PENALTY_DEDUCTION ||
+                    action === ManualEntryActionType.HALF_DAY ||
+                    action === ManualEntryActionType.ABSENT;
+                const ownership = row.original.isDayFinalAttendanceAction
+                    ? "current"
+                    : status === ManualEntryRequestStatus.REVOKED && isRevocableAction
+                      ? "revoked"
+                      : status === ManualEntryRequestStatus.SUPERSEDED && isRevocableAction
+                        ? "replaced"
+                        : null;
+
+                return (
+                    <div className="space-y-1">
+                        <ApprovalActorStatusBadge
+                            status={
+                                resolveManualEntryRequestDisplayStatus(row.original) ??
+                                row.original.status
+                            }
+                            label={getStatusLabel(t, row.original)}
+                            tooltip={getManualEntryStatusActionTooltip(row.original, t)}
+                            t={t}
+                        />
+                        {ownership === "current" && (
+                            <Badge variant="lightSuccess" size="sm" className="text-xs">
+                                {t("attendance.approval_current_final_action")}
+                            </Badge>
+                        )}
+                        {ownership === "replaced" && (
+                            <Badge variant="lightGray" size="sm" className="text-xs">
+                                {t("attendance.approval_replaced_by_newer")}
+                            </Badge>
+                        )}
+                        {ownership === "revoked" && (
+                            <Badge variant="lightWarning" size="sm" className="text-xs">
+                                {t("attendance.approval_action_revoked")}
+                            </Badge>
+                        )}
+                    </div>
+                );
+            },
         },
         {
             id: "actions",

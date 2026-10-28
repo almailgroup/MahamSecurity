@@ -61,6 +61,7 @@ export interface ShiftActionContextPayload {
 
 export interface ShiftActionHistoryItem {
     _id: string;
+    eventType?: number | null;
     performedAt: string;
     performedByName: string;
     performedByUserType?: number | null;
@@ -116,6 +117,8 @@ export interface AttendanceApprovalPayload {
     penaltyOptionId?: string | { _id?: string } | null;
     rejectedAt?: string | null;
     penaltyRevoked?: boolean;
+    /** True when this approval owns DailyAttendance.dayFinalActionApprovalId */
+    isDayFinalAttendanceAction?: boolean;
     createdAt?: string;
     guard?: AttendanceApprovalGuard;
     sameShiftRequestSequence?: number;

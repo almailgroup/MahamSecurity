@@ -309,6 +309,9 @@ const ReviewSelfieReminderModal = ({ open, row, mode, onClose, onDone, t }: Prop
     if (entry.eventType === SelfieReminderHistoryEventType.ESCALATED) {
       return t("selfie_reminder.history_event_escalated") || "Escalated to company";
     }
+    if (entry.eventType === SelfieReminderHistoryEventType.REVOKED) {
+      return t("selfie_reminder.history_event_revoked") || t("attendance.approval_action_revoked");
+    }
     const action =
       entry.newReviewAction === SelfieReminderReviewAction.HALF_DAY
         ? t("selfie_reminder.action_half_day")

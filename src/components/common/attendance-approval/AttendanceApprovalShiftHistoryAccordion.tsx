@@ -4,7 +4,10 @@ import {
     ShiftActionHistoryGroup,
     ShiftActionHistoryItem,
 } from "@/actions/attendanceApprovalAction";
-import { formatApprovalActorDisplay } from "@/helpers/attendanceApprovalActionUiHelper";
+import {
+    formatApprovalActorDisplay,
+    isApprovalHistoryRevokeEntry,
+} from "@/helpers/attendanceApprovalActionUiHelper";
 import { getAttendanceApprovalActualTimeLabel } from "@/helpers/attendanceApprovalTypeHelper";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
@@ -70,7 +73,10 @@ export function AttendanceApprovalHistoryTimeline({
                         {entry.remark && (
                             <p>
                                 <span className="text-muted-foreground">
-                                    {t("attendance.approval_reject_reason")}:{" "}
+                                    {isApprovalHistoryRevokeEntry(entry)
+                                        ? t("penalty.revoke_reason") || "Revoke reason"
+                                        : t("attendance.approval_reject_reason")}
+                                    :{" "}
                                 </span>
                                 <span>{entry.remark}</span>
                             </p>

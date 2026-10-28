@@ -142,10 +142,21 @@ function translateLegacyApprovalActionLabel(t: TranslationFn, actionLabel?: stri
         "Pending Early Check-out": "attendance.approval_action_pending_early_checkout",
         "Pending Late Check-in": "attendance.approval_action_pending_late_checkin",
         Unknown: "attendance.approval_action_unknown",
+        Revoked: "attendance.approval_action_revoked",
         "—": "—",
     };
     const key = legacyMap[actionLabel];
     return key ? (key === "—" ? "—" : t(key)) : actionLabel;
+}
+
+/** Matches backend AttendanceShiftHistoryEventType.ACTION_REVOKED */
+const APPROVAL_HISTORY_EVENT_REVOKED = 4;
+
+export function isApprovalHistoryRevokeEntry(entry: Pick<ShiftActionHistoryItem, "eventType" | "newActionLabel">) {
+    return (
+        Number(entry.eventType) === APPROVAL_HISTORY_EVENT_REVOKED ||
+        entry.newActionLabel === "Revoked"
+    );
 }
 
 export function formatHistoryActionDisplayLabel(
@@ -165,6 +176,9 @@ export function formatHistoryActionDisplayLabel(
         if (entry.previousStatus === AttendanceApprovalStatus.PENDING) return t("leave.pending");
         if (entry.previousActionLabel) return translateLegacyApprovalActionLabel(t, entry.previousActionLabel);
         return "—";
+    }
+    if (isApprovalHistoryRevokeEntry(entry)) {
+        return t("attendance.approval_action_revoked");
     }
     if (entry.newStatus === AttendanceApprovalStatus.APPROVED) return t("leave.approved");
     if (entry.newRejectionActionType) {

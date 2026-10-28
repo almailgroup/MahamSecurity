@@ -1,14 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useQuery } from "react-query";
+import { useMutation, useQuery, useQueryClient } from "react-query";
 import moment from "moment-timezone";
-import { Camera, Check, Download, EyeIcon, History, Image as ImageIcon, X } from "lucide-react";
+import { Camera, Check, Download, EyeIcon, History, Image as ImageIcon, Undo2, X } from "lucide-react";
 import { toast } from "react-toastify";
 import {
   exportMissedSelfieRemindersApi,
   getMissedSelfieRemindersApi,
+  revokeSelfieReminderApi,
 } from "@/actions/selfieReminderAction";
+import RevokePenaltyModal from "@/modals/RevokePenaltyModal";
 import { sitesList } from "@/actions/siteAction";
 import { AttendanceApprovalStatus, ExportFormat, UserType } from "@/actions/clientCommon";
 import { handleApiError } from "@/lib/validation";
@@ -99,6 +101,9 @@ type MissedSelfieRow = {
   actionStatus?: number;
   source?: number;
   requestedBy?: string | null;
+  isDayFinalAttendanceAction?: boolean;
+  dayFinalRevoked?: boolean;
+  dayFinalRevokeReason?: string | null;
   guard?: { name?: string };
   site?: { name?: string };
   requestedByUser?: { name?: string; userType?: number } | null;
@@ -155,10 +160,12 @@ const MissedSelfieList = ({
   const [reviewMode, setReviewMode] = useState<"accept" | "reject" | "apply" | "history">(
     "apply"
   );
+  const [revokeRow, setRevokeRow] = useState<MissedSelfieRow | null>(null);
   const [previewSelfieUrl, setPreviewSelfieUrl] = useState("");
   const [previewSelfieAlt, setPreviewSelfieAlt] = useState("");
   const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+  const queryClient = useQueryClient();
   const tz = adminData?.attendanceTimezone || moment.tz.guess();
 
   const showSiteFilter = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType);
@@ -173,6 +180,9 @@ const MissedSelfieList = ({
     userType === UserType.SITE_SUPERVISOR ||
     (userType === UserType.COMPANY_ROLE &&
       permissions.includes("missed_selfie_send"));
+  const canRevokeSelfie =
+    userType === UserType.COMPANY ||
+    (userType === UserType.COMPANY_ROLE && permissions.includes("penalty_review"));
   const currentUserId = String(adminData?._id || (adminData as { id?: string } | null)?.id || "");
 
   /** Company finalizes; site supervisor may recommend on open rows for their sites. */
@@ -180,6 +190,52 @@ const MissedSelfieList = ({
     if (!canTakeSelfieActions) return false;
     return canUserActOnSelfieReminder(row, userType, currentUserId);
   };
+
+  const isRevocableSelfieAction = (action?: number | null) =>
+    action === SelfieReminderReviewAction.ABSENT ||
+    action === SelfieReminderReviewAction.HALF_DAY ||
+    action === SelfieReminderReviewAction.PENALTY;
+
+  const canRevokeRow = (row: MissedSelfieRow) => {
+    if (!canRevokeSelfie || row.dayFinalRevoked) return false;
+    if (!row.isDayFinalAttendanceAction) return false;
+    if (row.reviewDecision !== SelfieReminderReviewDecision.REJECTED) return false;
+    return isRevocableSelfieAction(row.reviewAction);
+  };
+
+  const getDayFinalOwnership = (
+    row: MissedSelfieRow
+  ): "current" | "replaced" | "revoked" | null => {
+    if (row.isDayFinalAttendanceAction) return "current";
+    if (row.reviewDecision !== SelfieReminderReviewDecision.REJECTED) return null;
+    if (!isRevocableSelfieAction(row.reviewAction)) return null;
+    if (row.dayFinalRevoked) return "revoked";
+    return "replaced";
+  };
+
+  const { mutateAsync: revokeSelfieMutation } = useMutation(
+    async (payload: {
+      reminderId: string;
+      revokeReason?: string;
+      attendanceAction?: "approve" | "keep_previous";
+    }) => revokeSelfieReminderApi(payload.reminderId, payload),
+    {
+      onSuccess: (data) => {
+        if (data?.status === 2) {
+          toast.error((data as any)?.error?.error || t("common.failed"));
+          return;
+        }
+        toast.success(data?.message || t("penalty.revoke_success") || "Revoked");
+        setRevokeRow(null);
+        queryClient.invalidateQueries(["missedSelfieReminders"]);
+        queryClient.invalidateQueries(["attendance-list"]);
+        refetch();
+      },
+      onError: (error: any) => {
+        toast.error(error?.message || t("common.failed"));
+      },
+    }
+  );
 
   const formattedFromDate = startDate
     ? formatDateInTimezone(startDate, tz, "YYYY-MM-DD")
@@ -547,14 +603,34 @@ const MissedSelfieList = ({
             {
               id: "reviewAction",
               header: t("selfie_reminder.review_action"),
-              cell: ({ row }: { row: { original: MissedSelfieRow } }) => (
-                <span className="text-sm">
-                  {row.original.reviewDecision ===
-                  SelfieReminderReviewDecision.REJECTED
-                    ? reviewActionLabel(row.original.reviewAction)
-                    : "-"}
-                </span>
-              ),
+              cell: ({ row }: { row: { original: MissedSelfieRow } }) => {
+                const ownership = getDayFinalOwnership(row.original);
+                return (
+                  <div className="space-y-1">
+                    <span className="text-sm">
+                      {row.original.reviewDecision ===
+                      SelfieReminderReviewDecision.REJECTED
+                        ? reviewActionLabel(row.original.reviewAction)
+                        : "-"}
+                    </span>
+                    {ownership === "current" && (
+                      <Badge variant="lightSuccess" size="sm" className="text-xs">
+                        {t("attendance.approval_current_final_action")}
+                      </Badge>
+                    )}
+                    {ownership === "replaced" && (
+                      <Badge variant="lightGray" size="sm" className="text-xs">
+                        {t("attendance.approval_replaced_by_newer")}
+                      </Badge>
+                    )}
+                    {ownership === "revoked" && (
+                      <Badge variant="lightWarning" size="sm" className="text-xs">
+                        {t("attendance.approval_action_revoked")}
+                      </Badge>
+                    )}
+                  </div>
+                );
+              },
             } as ColumnDef<MissedSelfieRow>,
             {
               id: "penaltyAmount",
@@ -611,27 +687,45 @@ const MissedSelfieList = ({
                 <TooltipProvider>
                   <div className="flex items-center gap-2">
                     {listTab === "resolved" || listTab === "responded" ? (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            size="icon-sm"
-                            variant="lightPrimary"
-                            onClick={() => {
-                              setReviewRow(row.original);
-                              setReviewMode("history");
-                            }}
-                          >
-                            {listTab === "responded" ? <EyeIcon size={20} /> : <History size={20} />}
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>
-                            {listTab === "responded"
-                              ? t("selfie_reminder.view_details") || t("selfie_reminder.action_history")
-                              : t("selfie_reminder.action_history")}
-                          </p>
-                        </TooltipContent>
-                      </Tooltip>
+                      <>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              size="icon-sm"
+                              variant="lightPrimary"
+                              onClick={() => {
+                                setReviewRow(row.original);
+                                setReviewMode("history");
+                              }}
+                            >
+                              {listTab === "responded" ? <EyeIcon size={20} /> : <History size={20} />}
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>
+                              {listTab === "responded"
+                                ? t("selfie_reminder.view_details") || t("selfie_reminder.action_history")
+                                : t("selfie_reminder.action_history")}
+                            </p>
+                          </TooltipContent>
+                        </Tooltip>
+                        {listTab === "resolved" && canRevokeRow(row.original) ? (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                size="icon-sm"
+                                variant="lightDanger"
+                                onClick={() => setRevokeRow(row.original)}
+                              >
+                                <Undo2 size={20} />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>{t("attendance.approval_revoke_current_final")}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        ) : null}
+                      </>
                     ) : null}
 
                     {listTab === "missed" ? (
@@ -716,6 +810,7 @@ const MissedSelfieList = ({
       companyId,
       listTab,
       canTakeSelfieActions,
+      canRevokeSelfie,
       currentUserId,
       userType,
     ]
@@ -873,6 +968,20 @@ const MissedSelfieList = ({
         onClose={() => setReviewRow(null)}
         onDone={() => refetch()}
         t={t}
+      />
+      <RevokePenaltyModal
+        open={Boolean(revokeRow)}
+        close={() => setRevokeRow(null)}
+        t={t}
+        isDayFinalAttendanceAction
+        onSubmit={async (payload) => {
+          if (!revokeRow?._id) return;
+          await revokeSelfieMutation({
+            reminderId: revokeRow._id,
+            revokeReason: payload.revokeReason,
+            attendanceAction: payload.attendanceAction,
+          });
+        }}
       />
       {previewSelfieUrl ? (
         <SelfiePreviewModal
