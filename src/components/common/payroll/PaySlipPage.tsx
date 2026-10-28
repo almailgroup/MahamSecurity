@@ -17,6 +17,7 @@ import { toast } from "react-toastify";
 import moment from "moment";
 import { getGuardByIdApi } from "@/actions/authAction";
 import { getOneSiteSupervisor } from "@/actions/siteSupervisorAction";
+import { UserType } from "@/actions/clientCommon";
 import { formatYear } from "@/utils/numeralUtils";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -43,6 +44,8 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
   const printRef = useRef<HTMLDivElement>(null);
   const searchParams = useSearchParams() as { get: (key: string) => string | null };
   const guardId: any = searchParams.get("id");
+  const subjectUserType = Number(searchParams.get("userType") || UserType.GUARD);
+  const isSiteSupervisorSubject = subjectUserType === UserType.SITE_SUPERVISOR;
   const hasSetInitialMonth = useRef(false);
   const [years, setYears] = useState<number[]>([]);
   const [monthsByYear, setMonthsByYear] = useState<any>({});
@@ -125,10 +128,35 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
     }
   };
 
-  // Get profile (Employee/Guard first, then Site Supervisor)
+  // Get profile: Site Supervisor uses site-supervisor/get; Employees use get-guard
   const { data: guardData, isFetching: isGuardDetailFetching } = useQuery(
-    useMemo(() => ["get-payroll-subject-details", guardId], [guardId]),
+    useMemo(
+      () => ["get-payroll-subject-details", guardId, subjectUserType],
+      [guardId, subjectUserType]
+    ),
     async () => {
+      if (isSiteSupervisorSubject) {
+        const ssResponse = await getOneSiteSupervisor(guardId);
+        if (ssResponse?.status == 2) {
+          handleApiError(ssResponse);
+          return null;
+        }
+        if (ssResponse?.data) {
+          await getYearsAndMonthsFromJoinDate(
+            ssResponse.data?.isDeleted,
+            ssResponse.data?.deletedAt,
+            ssResponse.data?.supervisor?.joinDate
+          );
+          return {
+            ...ssResponse.data,
+            guard: ssResponse.data?.supervisor
+              ? { joinDate: ssResponse.data.supervisor.joinDate }
+              : undefined,
+          };
+        }
+        return null;
+      }      
+
       const guardResponse = await getGuardByIdApi(guardId);
       if (guardResponse?.data) {
         await getYearsAndMonthsFromJoinDate(
@@ -137,25 +165,6 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
           guardResponse?.data?.guard?.joinDate
         );
         return guardResponse.data;
-      }
-
-      const ssResponse = await getOneSiteSupervisor(guardId);
-      if (ssResponse?.status == 2) {
-        handleApiError(ssResponse);
-        return null;
-      }
-      if (ssResponse?.data) {
-        await getYearsAndMonthsFromJoinDate(
-          ssResponse.data?.isDeleted,
-          ssResponse.data?.deletedAt,
-          ssResponse.data?.supervisor?.joinDate
-        );
-        return {
-          ...ssResponse.data,
-          guard: ssResponse.data?.supervisor
-            ? { joinDate: ssResponse.data.supervisor.joinDate }
-            : undefined,
-        };
       }
       if (guardResponse?.status == 2) {
         handleApiError(guardResponse);
