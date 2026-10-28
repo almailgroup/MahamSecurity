@@ -715,7 +715,8 @@ export const createIncidentReport = async (req: Request, res: Response) => {
         const normalizedDocs = Array.isArray(rawDoc)
             ? rawDoc.map((doc: any) => ({
                 ...doc,
-                path: doc.fileUrl || "",
+                path: doc.fileUrl || doc.path || doc.url || "",
+                thumbnail: doc.thumbnail ? String(doc.thumbnail) : "",
             }))
             : [];
 
@@ -921,6 +922,7 @@ export const updateIncidentReport = async (req: Request, res: Response) => {
             ? rawDoc.map((doc: any) => ({
                 ...doc,
                 path: doc.path || doc.fileUrl || doc.url || "",
+                thumbnail: doc.thumbnail ? String(doc.thumbnail) : "",
             }))
             : [];
 

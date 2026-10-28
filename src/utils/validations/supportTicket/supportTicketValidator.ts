@@ -52,12 +52,21 @@ const sendMessageValidator = (req: Request) =>
       msgType: z
         .number({ required_error: req.t("validation.msgType_required") })
         .int(),
-      message: z.string().transform((val) => val.trim()).pipe(z.string().min(1)).optional(),
+      // Empty string must become undefined — otherwise .min(1) rejects image-only sends
+      message: z.preprocess(
+        (val) => {
+          if (val == null) return undefined;
+          const trimmed = String(val).trim();
+          return trimmed.length ? trimmed : undefined;
+        },
+        z.string().min(1).optional()
+      ),
       mediaMessage: z.array(z.string()).optional(),
     })
     .refine(
       (data) =>
-        data.message || (data.mediaMessage && data.mediaMessage.length > 0),
+        Boolean(data.message) ||
+        (Array.isArray(data.mediaMessage) && data.mediaMessage.length > 0),
       {
         message: req.t("validation.message_required"),
         path: ["message"],

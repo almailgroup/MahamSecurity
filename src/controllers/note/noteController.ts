@@ -40,6 +40,7 @@ export const createAndUpdateNote = async (req: Request, res: Response) => {
             ? noteDocument.map((doc: any) => ({
                 ...doc,
                 path: doc.path || doc.fileUrl || doc.url || "",
+                thumbnail: doc.thumbnail ? String(doc.thumbnail) : "",
             }))
             : [];
 

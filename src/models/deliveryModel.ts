@@ -13,6 +13,7 @@ export interface DeliveryDocument {
     type: string;
     fileUrl: string;
     size: string;
+    thumbnail?: string | null;
 }
 
 export interface DeliveryActivity {
@@ -52,6 +53,7 @@ const deliveryDocumentSchema = new Schema<DeliveryDocument>(
         type: { type: String, trim: true, default: "" },
         fileUrl: { type: String, required: true, trim: true },
         size: { type: String, trim: true, default: "" },
+        thumbnail: { type: String, required: false, default: null, trim: true },
     },
     { _id: false }
 );

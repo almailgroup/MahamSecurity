@@ -39,6 +39,7 @@ type DeliveryDocInput = {
     url?: string;
     path?: string;
     size?: string | number | null;
+    thumbnail?: string | null;
 };
 
 const normalizeDocuments = (documents?: DeliveryDocInput[] | null) => {
@@ -50,6 +51,7 @@ const normalizeDocuments = (documents?: DeliveryDocInput[] | null) => {
             type: String(document?.type || "").trim(),
             fileUrl: String(document?.fileUrl || document?.url || document?.path || "").trim(),
             size: document?.size == null ? "" : String(document.size),
+            thumbnail: document?.thumbnail ? String(document.thumbnail) : null,
         }))
         .filter((document) => Boolean(document.fileUrl));
 };

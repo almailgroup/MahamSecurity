@@ -29,6 +29,7 @@ export interface IPenalty extends Document {
     path: string;
     size?: number | null;
     type?: string | null;
+    thumbnail?: string | null;
   }[];
   location?: {
     type: "Point";
@@ -153,6 +154,7 @@ const penaltySchema = new Schema<IPenalty>(
           path: { type: String, required: true },
           size: { type: Number, required: false, default: null },
           type: { type: String, required: false, default: null },
+          thumbnail: { type: String, required: false, default: null },
         },
       ],
       required: false,

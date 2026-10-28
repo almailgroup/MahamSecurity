@@ -12,6 +12,7 @@ export type SendEmailAttachment = {
   fileName: string;
   mimeType?: string;
   size?: number;
+  thumbnail?: string | null;
 };
 
 export interface ISendEmail {
@@ -42,6 +43,7 @@ const attachmentSchema = new Schema(
     fileName: { type: String, required: true },
     mimeType: { type: String },
     size: { type: Number },
+    thumbnail: { type: String, required: false, default: null },
   },
   { _id: false }
 );

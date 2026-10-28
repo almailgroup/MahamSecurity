@@ -798,7 +798,18 @@ export const statusUpdateComplain = async (req: Request, res: Response) => {
             .populate("userId", "name email mobile");
 
         if (Array.isArray(replyDocument) && replyDocument.length > 0) {
-            await uploadHelper.createDocuments(replyDocument, userId, UserDocumentType.COMPLAIN_REPLY, undefined, complainId);
+            const normalizedReplyDocs = replyDocument.map((doc: any) => ({
+                ...doc,
+                path: doc.path || doc.fileUrl || doc.url || "",
+                thumbnail: doc.thumbnail ? String(doc.thumbnail) : "",
+            }));
+            await uploadHelper.createDocuments(
+                normalizedReplyDocs,
+                userId,
+                UserDocumentType.COMPLAIN_REPLY,
+                undefined,
+                complainId
+            );
         }
         if (Array.isArray(removereplyDocument) && removereplyDocument.length > 0) {
             await uploadHelper.removeDocuments(removereplyDocument, userId.toString(), UserDocumentType.COMPLAIN_REPLY);

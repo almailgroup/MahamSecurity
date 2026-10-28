@@ -743,8 +743,8 @@ async function sendMessage(req: Request, res: Response) {
         const chatData = await SupportChat.create({
             ticketId,
             senderId: userId,
-            message,
-            mediaMessage,
+            message: message || "",
+            mediaMessage: mediaMessage || [],
             msgType,
             senderType: userType,
         });
@@ -755,11 +755,11 @@ async function sendMessage(req: Request, res: Response) {
             mediaMessage: chatData?.mediaMessage,
             msgType: chatData?.msgType,
             createdAt: new Date(),
-            name: userFind.name,
+            name: userFind?.name || "",
             senderId: chatData?.senderId,
             userData: {
                 profileImage: userFind?.profileImage || null,
-                name: userFind?.name,
+                name: userFind?.name || "",
                 userType: userFind?.userType,
             },
         };

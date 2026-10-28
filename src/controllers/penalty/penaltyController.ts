@@ -402,6 +402,7 @@ export const createPenalty = async (req: Request, res: Response) => {
             path: String(item.path),
             size: item.size != null ? Number(item.size) : null,
             type: item.type != null ? String(item.type) : null,
+            thumbnail: item.thumbnail ? String(item.thumbnail) : null,
           }))
       : [];
 
