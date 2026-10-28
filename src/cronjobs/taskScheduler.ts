@@ -98,6 +98,15 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
     }
   }
 
+  let visibleToAssignee = false;
+  if (!skipReason) {
+    const todayStart = moment.tz(timezone).startOf("day").toDate();
+    const todayEnd = moment.tz(timezone).endOf("day").toDate();
+    const coversToday = startDate <= todayEnd && endDate >= todayStart;
+    visibleToAssignee =
+      coversToday && (await guardHasCheckedInOnDay(assigneeId, todayStart, todayEnd));
+  }
+
   const newScheduledTask = new ScheduledTask({
     guardId: isSiteTask ? null : task.guardId,
     siteSupervisorId: isSiteTask ? task.siteSupervisorId : null,
@@ -114,6 +123,7 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
     status: TaskStatus.PENDING,
     skipReason: skipReason ?? null,
     halfDayLeave: !!halfDayLeave,
+    visibleToAssignee,
     attempts: [{
       attemptNumber: 1,
       status: TaskStatus.PENDING,
@@ -130,22 +140,13 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
 
   const senderId = task.createdBy ? task.createdBy.toString() : guard?.companyId?.toString();
 
-  // Skipped days are company records only — do not notify.
-  // Guard and site tasks wait for the first check-in of that day. If the assignee
-  // already checked in (task assigned later the same day), notify immediately.
-  if (!skipReason) {
-    const todayStart = moment.tz(timezone).startOf("day").toDate();
-    const todayEnd = moment.tz(timezone).endOf("day").toDate();
-    const coversToday = startDate <= todayEnd && endDate >= todayStart;
-    const alreadyCheckedIn =
-      coversToday && (await guardHasCheckedInOnDay(assigneeId, todayStart, todayEnd));
-    if (alreadyCheckedIn) {
-      await sendGuardTaskScheduledNotification({
-        scheduledTaskId: savedTask._id.toString(),
-        guardId: assigneeId.toString(),
-        senderId,
-      });
-    }
+  // Skipped days stay hidden. A same-day assignment after check-in is visible immediately.
+  if (visibleToAssignee) {
+    await sendGuardTaskScheduledNotification({
+      scheduledTaskId: savedTask._id.toString(),
+      guardId: assigneeId.toString(),
+      senderId,
+    });
   }
 
   /*

@@ -71,6 +71,7 @@ import { Scheduling } from "../../models/schedulingModel";
 import { Attendance } from "../../models/attendanceModel";
 import { UserPayload } from "../../utils/interface/user";
 import { createScheduledTask } from "../../cronjobs/taskScheduler";
+import { guardHasCheckedInOnDay } from "../../utils/helper/guardScheduledTaskNotificationHelper";
 import {
   getGuardTaskDayFlags,
   hasTaskSkipReason,
@@ -1964,6 +1965,7 @@ export const getScheduleTaskDetails = async (req: Request, res: Response) => {
           approvedAt: 1,
           scheduleId: 1,
           userType: 1,
+          visibleToAssignee: 1,
           task: 1,
           scheduledTaskDocuments: 1,
           createdAt: 1,
@@ -1976,7 +1978,16 @@ export const getScheduleTaskDetails = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "task.Task_Not_found", StatusCodes.NOT_FOUND);
     }
 
-    return prepareSuccessResponse(StatusCodes.OK, req, res, "task.Task_Details_fetched_successfully", result[0]);
+    const taskRow = result[0];
+    const isOwnAssignedTask =
+      userType === UserType.GUARD ||
+      (userType === UserType.SITE_SUPERVISOR &&
+        Number(taskRow.userType) === UserType.SITE_SUPERVISOR);
+    if (isOwnAssignedTask && taskRow.visibleToAssignee !== true) {
+      return prepareErrorResponse(req, res, "task.Task_Not_found", StatusCodes.NOT_FOUND);
+    }
+
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "task.Task_Details_fetched_successfully", taskRow);
   } catch (error: any) {
     console.log(error);
     return prepareErrorResponse(
@@ -2006,6 +2017,8 @@ export const getScheduledTask = async (req: Request, res: Response) => {
 
     const match: any = {
       isDeleted: 0,
+      // Set once on that day's check-in. Old rows are not rechecked against attendance.
+      visibleToAssignee: true,
     };
 
     if (userType === UserType.SITE_SUPERVISOR) {
@@ -2306,6 +2319,10 @@ export const updateTask = async (req: Request, res: Response) => {
 
     if (hasTaskSkipReason(task)) {
       return prepareErrorResponse(req, res, "task.cannot_update_skipped_task", StatusCodes.BAD_REQUEST);
+    }
+
+    if (task.visibleToAssignee !== true) {
+      return prepareErrorResponse(req, res, "task.Task_Not_found", StatusCodes.NOT_FOUND);
     }
 
     const currentAttempt = getCurrentTaskAttempt(task);
@@ -2901,13 +2918,23 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
         scheduledTask.halfDayLeave = false;
       }
 
-      await scheduledTask.save();
-
       const recipientId =
         scheduledTask.userType === UserType.SITE_SUPERVISOR
           ? scheduledTask.siteSupervisorId
           : scheduledTask.guardId;
-      if (notifyOnReschedule && recipientId) {
+      const alreadyCheckedInOnNewDay =
+        !!recipientId &&
+        notifyOnReschedule &&
+        (await guardHasCheckedInOnDay(
+          recipientId,
+          scheduledTask.startDate,
+          scheduledTask.endDate
+        ));
+      scheduledTask.visibleToAssignee = alreadyCheckedInOnNewDay;
+
+      await scheduledTask.save();
+
+      if (notifyOnReschedule && recipientId && alreadyCheckedInOnNewDay) {
         await sendNotification({
           senderId: userId,
           recipientId: recipientId,

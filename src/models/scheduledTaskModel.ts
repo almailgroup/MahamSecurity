@@ -28,6 +28,11 @@ export interface scheduledTaskModelDoc {
     rescheduledFromSkipReason?: TaskSkipReason | null;
     /** Informational: approved first/second-half leave. Task remains workable. */
     halfDayLeave?: boolean;
+    /**
+     * Assignee can see this day after a saved check-in on this row's date.
+     * Stays true after checkout. Company and site lists do not use it.
+     */
+    visibleToAssignee?: boolean;
     lastRemindedAt?: Date | null;
     isApproved: number;
     approvedAt?: Date | null;
@@ -131,6 +136,7 @@ const scheduledTaskModelSchema = new Schema<scheduledTaskModelDoc>(
             required: false,
         },
         halfDayLeave: { type: Boolean, default: false, required: false },
+        visibleToAssignee: { type: Boolean, default: false, required: false },
         lastRemindedAt: { type: Date, default: null },
         isApproved: { type: Number, enum: TaskApprovedStatus, default: TaskApprovedStatus.PENDING },
         approvedAt: { type: Date, default: null },
@@ -156,6 +162,8 @@ const scheduledTaskModelSchema = new Schema<scheduledTaskModelDoc>(
 );
 
 scheduledTaskModelSchema.index({ taskId: 1, type: 1, startDate: 1, endDate: 1, isDeleted: 1 });
+scheduledTaskModelSchema.index({ guardId: 1, isDeleted: 1, visibleToAssignee: 1, startDate: -1 });
+scheduledTaskModelSchema.index({ siteSupervisorId: 1, isDeleted: 1, visibleToAssignee: 1, startDate: -1 });
 
 export const ScheduledTask = model<scheduledTaskModelDoc>(
     AppStatic.modelConstants.scheduledTaskModel,

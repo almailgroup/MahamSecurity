@@ -488,6 +488,14 @@ async function getSchedules(req: Request, res: Response) {
       isDeleted: 0,
     };
 
+    const requestedAssigneeUserType =
+      assigneeUserTypeRaw !== undefined &&
+      assigneeUserTypeRaw !== null &&
+      String(assigneeUserTypeRaw).trim() !== "" &&
+      !isNaN(parseInt(String(assigneeUserTypeRaw), 10))
+        ? parseInt(String(assigneeUserTypeRaw), 10)
+        : null;
+
     // Set filter based on user type
     if (userType === UserType.GUARD) {
       match.assigneeId = new Types.ObjectId(userId);
@@ -499,20 +507,31 @@ async function getSchedules(req: Request, res: Response) {
       match.siteManagementId = new Types.ObjectId(userId);
     } else if (userType === UserType.SITE_SUPERVISOR) {
       const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(userId, companyId);
-      match.$or = [
-        { siteManagementId: { $in: assignedSiteIds } },
-        {
-          assigneeId: new Types.ObjectId(userId),
-          assigneeUserType: UserType.SITE_SUPERVISOR,
-        },
-      ];
+      const ownSchedule = {
+        assigneeId: new Types.ObjectId(userId),
+        assigneeUserType: UserType.SITE_SUPERVISOR,
+      };
+      const siteGuardSchedules = {
+        siteManagementId: { $in: assignedSiteIds },
+        $or: [
+          { assigneeUserType: { $exists: false } },
+          { assigneeUserType: null },
+          { assigneeUserType: UserType.GUARD },
+        ],
+      };
+      // Site supervisor: own shifts, or guards assigned at their sites.
+      const scope =
+        requestedAssigneeUserType === UserType.SITE_SUPERVISOR
+          ? ownSchedule
+          : requestedAssigneeUserType === UserType.GUARD
+            ? siteGuardSchedules
+            : { $or: [siteGuardSchedules, ownSchedule] };
+      match.$and = [...(match.$and || []), scope];
     }
 
     if (
-      assigneeUserTypeRaw !== undefined &&
-      assigneeUserTypeRaw !== null &&
-      String(assigneeUserTypeRaw).trim() !== "" &&
-      !isNaN(parseInt(String(assigneeUserTypeRaw), 10))
+      userType !== UserType.SITE_SUPERVISOR &&
+      requestedAssigneeUserType !== null
     ) {
       const assigneeUserType = parseInt(String(assigneeUserTypeRaw), 10);
       if (assigneeUserType === UserType.SITE_SUPERVISOR) {
@@ -540,12 +559,17 @@ async function getSchedules(req: Request, res: Response) {
       if (fromDate && toDate) {
         const utcFromDate = toUtcStartOfLocalDay(fromDate, companyTimezone);
         const utcToDate = toUtcEndOfLocalDay(toDate, companyTimezone);
-        match.$or = [
-          { fromDate: { $gte: utcFromDate, $lte: utcToDate } },
-          { toDate: { $gte: utcFromDate, $lte: utcToDate } },
+        match.$and = [
+          ...(match.$and || []),
           {
-            fromDate: { $lte: utcFromDate },
-            toDate: { $gte: utcToDate },
+            $or: [
+              { fromDate: { $gte: utcFromDate, $lte: utcToDate } },
+              { toDate: { $gte: utcFromDate, $lte: utcToDate } },
+              {
+                fromDate: { $lte: utcFromDate },
+                toDate: { $gte: utcToDate },
+              },
+            ],
           },
         ];
       } else if (fromDate) {
