@@ -53,34 +53,79 @@ const profileRoutesArray: RouteProps[] = [
         method: "delete",
         path: "/delete-account",
         handler: profileController.deleteAccount,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD, UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR])],
+        middleware: [
+            JwtAuth([
+                UserType.COMPANY,
+                UserType.COMPANY_ROLE,
+                UserType.GUARD,
+                UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
+                UserType.SUB_ADMIN,
+            ]),
+        ],
     },
     {
         method: "post",
         path: "/account-delete-request",
         handler: profileController.accountDeleteRequest,
-        // middleware: [JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD, UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR])],
-        middleware: [JwtAuth([UserType.GUARD])],
+        middleware: [
+            JwtAuth([
+                UserType.GUARD,
+                UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
+                UserType.COMPANY,
+                UserType.COMPANY_ROLE,
+                UserType.SUB_ADMIN,
+            ]),
+        ],
     },
     {
         method: "get",
         path: "/account-delete-request-list",
         handler: profileController.getAccountDeleteRequestList,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD, UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR])],
+        middleware: [
+            JwtAuth([
+                UserType.ADMIN,
+                UserType.SUB_ADMIN,
+                UserType.COMPANY,
+                UserType.COMPANY_ROLE,
+                UserType.GUARD,
+                UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
+            ]),
+        ],
     },
     {
         method: "post",
         path: "/account-delete-request-approval-reject",
         handler: profileController.accountDeleteRequestApprovalReject,
         validation: validation("accountDeleteRequestApprovalRejectValidator"),
+        // Company Role: Guard/SM/SS only — Company Role self-delete is Company-only
         // Site management: view-only (no approve / reject)
-        middleware: [JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR])],
+        middleware: [
+            JwtAuth([
+                UserType.ADMIN,
+                UserType.SUB_ADMIN,
+                UserType.COMPANY,
+                UserType.COMPANY_ROLE,
+                UserType.SITE_SUPERVISOR,
+            ]),
+        ],
     },
     {
         method: "delete",
         path: "/delete-account-request",
         handler: profileController.deleteAccountRequest,
-        middleware: [JwtAuth([UserType.GUARD])],
+        middleware: [
+            JwtAuth([
+                UserType.GUARD,
+                UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
+                UserType.COMPANY,
+                UserType.COMPANY_ROLE,
+                UserType.SUB_ADMIN,
+            ]),
+        ],
     },
     {
         method: "delete",

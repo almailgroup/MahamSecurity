@@ -77,6 +77,7 @@
     "user_not_login_web": "هذا المستخدم لم يسجل الدخول عبر الويب",
     "account_deleted": "تم حذف حسابك",
     "account_deleted_request": "تم تقديم طلب حذف حسابك بنجاح.",
+    "use_account_delete_request": "يرجى تقديم طلب حذف الحساب بدلاً من الحذف مباشرة.",
     "account_delete_request_updated_successfully": "تم تحديث طلب حذف الحساب بنجاح.",
     "account_delete_request_deleted": "تم حذف طلب حذف الحساب بنجاح.",
     "account_delete_request_already_pending": "طلب حذف الحساب قيد الانتظار بالفعل.",

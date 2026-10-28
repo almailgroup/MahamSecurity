@@ -77,6 +77,7 @@
     "user_not_login_web": "This user has not logged in through the web",
     "account_deleted": "Your account has been deleted",
     "account_deleted_request": "Your account deletion request has been submitted successfully.",
+    "use_account_delete_request": "Please submit an account deletion request instead of deleting directly.",
     "account_delete_request_updated_successfully": "Account delete request updated successfully.",
     "account_delete_request_deleted": "Account delete request deleted successfully.",
     "account_delete_request_already_pending": "Account delete request is already pending.",

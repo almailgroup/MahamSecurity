@@ -77,6 +77,7 @@
     "user_not_login_web": "यो प्रयोगकर्ताले वेबमार्फत लगइन गरेको छैन",
     "account_deleted": "तपाईंको खाता हटाइएको छ",
     "account_deleted_request": "तपाईंको खाता हटाउने अनुरोध सफलतापूर्वक पेश गरिएको छ।",
+    "use_account_delete_request": "कृपया सिधै हटाउनुको सट्टा खाता मेटाउने अनुरोध पेश गर्नुहोस्।",
     "account_delete_request_updated_successfully": "खाता हटाउने अनुरोध सफलतापूर्वक अद्यावधिक गरियो।",
     "account_delete_request_deleted": "खाता हटाउने अनुरोध सफलतापूर्वक हटाइयो।",
     "account_delete_request_already_pending": "खाता हटाउने अनुरोध पहिले नै विचाराधीन छ।",

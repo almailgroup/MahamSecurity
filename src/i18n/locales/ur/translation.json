@@ -77,6 +77,7 @@
     "user_not_login_web": "اس صارف نے ویب کے ذریعے لاگ ان نہیں کیا ہے۔",
     "account_deleted": "آپ کا اکاؤنٹ حذف کر دیا گیا ہے۔",
     "account_deleted_request": "آپ کی اکاؤنٹ حذف کرنے کی درخواست کامیابی کے ساتھ جمع کر دی گئی ہے۔",
+    "use_account_delete_request": "براہ کرم براہ راست حذف کرنے کے بجائے اکاؤنٹ حذف کی درخواست جمع کروائیں۔",
     "account_delete_request_updated_successfully": "اکاؤنٹ حذف کرنے کی درخواست کو کامیابی کے ساتھ اپ ڈیٹ کر دیا گیا۔",
     "account_delete_request_deleted": "اکاؤنٹ حذف کرنے کی درخواست کامیابی کے ساتھ مٹا دی گئی ہے۔",
     "account_delete_request_already_pending": "اکاؤنٹ حذف کرنے کی درخواست پہلے ہی لغو شدہ ہے۔",

@@ -106,6 +106,12 @@ export type DashboardAttendanceCounts = {
   /** Pending missed selfie actions for employees (guards) only. */
   pendingMissedSelfieActions: number;
   pendingAccountDeleteRequests: number;
+  pendingAccountDeleteRequestsEmployee: number;
+  pendingAccountDeleteRequestsSiteManagement: number;
+  pendingAccountDeleteRequestsSiteSupervisor: number;
+  pendingAccountDeleteRequestsCompanyRole: number;
+  pendingAccountDeleteRequestsCompany: number;
+  pendingAccountDeleteRequestsSubAdmin: number;
   pendingSiteManagementIncidentReports: number;
   pendingSiteSupervisorIncidentReports: number;
   pendingGuardIncidentReports: number;
@@ -260,31 +266,64 @@ const countPendingIncidentReports = async (
   return empty;
 };
 
+type PendingAccountDeleteByRole = {
+  total: number;
+  employee: number;
+  siteManagement: number;
+  siteSupervisor: number;
+  companyRole: number;
+  company: number;
+  subAdmin: number;
+};
+
+const emptyPendingAccountDeleteByRole = (): PendingAccountDeleteByRole => ({
+  total: 0,
+  employee: 0,
+  siteManagement: 0,
+  siteSupervisor: 0,
+  companyRole: 0,
+  company: 0,
+  subAdmin: 0,
+});
+
 const countPendingAccountDeleteRequests = async (
   companyId: unknown,
   userType: number,
   userId: unknown
-): Promise<number> => {
+): Promise<PendingAccountDeleteByRole> => {
+  const empty = emptyPendingAccountDeleteByRole();
   const baseMatch: Record<string, unknown> = {
     isDeleted: 0,
   };
 
-  // Site Management has no pending account-delete UI; only Site Supervisor counts.
+  // Site Supervisor: pending Guard site actions only (employee bucket).
   if (userType === UserType.SITE_SUPERVISOR) {
     const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(userId, companyId);
-    if (assignedSiteIds.length === 0) return 0;
-    return AccountDeleteRequest.countDocuments({
+    if (assignedSiteIds.length === 0) return empty;
+    const employee = await AccountDeleteRequest.countDocuments({
       ...baseMatch,
       siteManagementId: { $in: assignedSiteIds },
       siteStatus: AccountDeleteRequestStatus.PENDING,
       companyStatus: { $ne: AccountDeleteRequestStatus.APPROVED },
+      $or: [
+        { requesterUserType: UserType.GUARD },
+        { requesterUserType: null },
+        { requesterUserType: { $exists: false } },
+      ],
     });
+    return { ...empty, total: employee, employee };
+  }
+
+  // Site Management has no account-delete inbox section
+  if (userType === UserType.SITE_MANAGEMENT) {
+    return empty;
   }
 
   if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
-    return AccountDeleteRequest.countDocuments({
+    const companyObjectId = new mongoose.Types.ObjectId(String(companyId));
+    const companyInboxBase = {
       ...baseMatch,
-      companyId: new mongoose.Types.ObjectId(String(companyId)),
+      companyId: companyObjectId,
       companyStatus: AccountDeleteRequestStatus.PENDING,
       siteStatus: {
         $in: [
@@ -292,10 +331,78 @@ const countPendingAccountDeleteRequests = async (
           AccountDeleteRequestStatus.ESCALATED,
         ],
       },
-    });
+    };
+
+    // Company Role cannot act on peer Company Role deletes — Company only
+    const includeCompanyRoleBucket = userType !== UserType.COMPANY_ROLE;
+
+    const [employee, siteManagement, siteSupervisor, companyRole] = await Promise.all([
+      AccountDeleteRequest.countDocuments({
+        ...companyInboxBase,
+        $or: [
+          { requesterUserType: UserType.GUARD },
+          { requesterUserType: null },
+          { requesterUserType: { $exists: false } },
+        ],
+      }),
+      AccountDeleteRequest.countDocuments({
+        ...companyInboxBase,
+        requesterUserType: UserType.SITE_MANAGEMENT,
+      }),
+      AccountDeleteRequest.countDocuments({
+        ...companyInboxBase,
+        requesterUserType: UserType.SITE_SUPERVISOR,
+      }),
+      includeCompanyRoleBucket
+        ? AccountDeleteRequest.countDocuments({
+            ...companyInboxBase,
+            requesterUserType: UserType.COMPANY_ROLE,
+          })
+        : Promise.resolve(0),
+    ]);
+
+    return {
+      ...empty,
+      total: employee + siteManagement + siteSupervisor + companyRole,
+      employee,
+      siteManagement,
+      siteSupervisor,
+      companyRole,
+    };
   }
 
-  return 0;
+  // Admin: Company + Sub-admin pending
+  if (userType === UserType.ADMIN) {
+    const adminInboxBase = {
+      ...baseMatch,
+      adminStatus: AccountDeleteRequestStatus.PENDING,
+      status: AccountDeleteRequestStatus.PENDING,
+    };
+    const [company, subAdmin] = await Promise.all([
+      AccountDeleteRequest.countDocuments({
+        ...adminInboxBase,
+        requesterUserType: UserType.COMPANY,
+      }),
+      AccountDeleteRequest.countDocuments({
+        ...adminInboxBase,
+        requesterUserType: UserType.SUB_ADMIN,
+      }),
+    ]);
+    return { ...empty, total: company + subAdmin, company, subAdmin };
+  }
+
+  // Sub-admin: Company delete requests only (not peer Sub-admin)
+  if (userType === UserType.SUB_ADMIN) {
+    const company = await AccountDeleteRequest.countDocuments({
+      ...baseMatch,
+      adminStatus: AccountDeleteRequestStatus.PENDING,
+      requesterUserType: UserType.COMPANY,
+      status: AccountDeleteRequestStatus.PENDING,
+    });
+    return { ...empty, total: company, company };
+  }
+
+  return empty;
 };
 
 type PendingByAssigneeType = { employee: number; siteSupervisor: number };
@@ -1259,7 +1366,7 @@ export const buildDashboardAttendanceSummary = async (
     pendingSupportTicketCounts,
     pendingPenaltiesByType,
     pendingMissedSelfieActions,
-    pendingAccountDeleteRequests,
+    pendingAccountDeleteByRole,
     pendingIncidentCounts,
     pendingTaskCounts,
   ] = await Promise.all([
@@ -1281,6 +1388,17 @@ export const buildDashboardAttendanceSummary = async (
     countPendingIncidentReports(companyId, userType, _id),
     countPendingTasks(companyId, userType, _id),
   ]);
+
+  const pendingAccountDeleteRequests = pendingAccountDeleteByRole.total;
+  const pendingAccountDeleteRequestsEmployee = pendingAccountDeleteByRole.employee;
+  const pendingAccountDeleteRequestsSiteManagement =
+    pendingAccountDeleteByRole.siteManagement;
+  const pendingAccountDeleteRequestsSiteSupervisor =
+    pendingAccountDeleteByRole.siteSupervisor;
+  const pendingAccountDeleteRequestsCompanyRole =
+    pendingAccountDeleteByRole.companyRole;
+  const pendingAccountDeleteRequestsCompany = pendingAccountDeleteByRole.company;
+  const pendingAccountDeleteRequestsSubAdmin = pendingAccountDeleteByRole.subAdmin;
 
   const pendingApprovals = pendingApprovalsByType.employee;
   const pendingApprovalsSiteSupervisors = pendingApprovalsByType.siteSupervisor;
@@ -1329,6 +1447,12 @@ export const buildDashboardAttendanceSummary = async (
     pendingPenaltiesSiteSupervisors: 0,
     pendingMissedSelfieActions: 0,
     pendingAccountDeleteRequests,
+    pendingAccountDeleteRequestsEmployee,
+    pendingAccountDeleteRequestsSiteManagement,
+    pendingAccountDeleteRequestsSiteSupervisor,
+    pendingAccountDeleteRequestsCompanyRole,
+    pendingAccountDeleteRequestsCompany,
+    pendingAccountDeleteRequestsSubAdmin,
     pendingSiteManagementIncidentReports: pendingIncidentCounts.siteManagement,
     pendingSiteSupervisorIncidentReports: pendingIncidentCounts.siteSupervisor,
     pendingGuardIncidentReports: pendingIncidentCounts.guard,
@@ -1644,6 +1768,12 @@ export const buildDashboardAttendanceSummary = async (
     pendingPenaltiesSiteSupervisors,
     pendingMissedSelfieActions,
     pendingAccountDeleteRequests,
+    pendingAccountDeleteRequestsEmployee,
+    pendingAccountDeleteRequestsSiteManagement,
+    pendingAccountDeleteRequestsSiteSupervisor,
+    pendingAccountDeleteRequestsCompanyRole,
+    pendingAccountDeleteRequestsCompany,
+    pendingAccountDeleteRequestsSubAdmin,
     pendingSiteManagementIncidentReports: pendingIncidentCounts.siteManagement,
     pendingSiteSupervisorIncidentReports: pendingIncidentCounts.siteSupervisor,
     pendingGuardIncidentReports: pendingIncidentCounts.guard,

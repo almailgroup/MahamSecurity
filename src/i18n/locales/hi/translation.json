@@ -77,6 +77,7 @@
     "user_not_login_web": "इस उपयोगकर्ता ने वेब के माध्यम से लॉग इन नहीं किया है",
     "account_deleted": "आपका खाता हटा दिया गया है",
     "account_deleted_request": "आपका खाता हटाने का अनुरोध सफलतापूर्वक सबमिट कर दिया गया है।",
+    "use_account_delete_request": "कृपया सीधे हटाने के बजाय खाता हटाने का अनुरोध सबमिट करें।",
     "account_delete_request_updated_successfully": "अकाउंट हटाने का अनुरोध सफलतापूर्वक अपडेट कर दिया गया है।",
     "account_delete_request_deleted": "अकाउंट हटाने का अनुरोध सफलतापूर्वक हटा दिया गया है।",
     "account_delete_request_already_pending": "अकाउंट हटाने का अनुरोध पहले ही लंबित है।",
