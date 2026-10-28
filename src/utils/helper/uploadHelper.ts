@@ -592,39 +592,57 @@ export const generateS3Thumbnail = async (req: Request, res: Response): Promise<
             if (fs.existsSync(tempVideoPath)) fs.unlinkSync(tempVideoPath);
             if (fs.existsSync(tempThumbPath)) fs.unlinkSync(tempThumbPath);
         } else {
-            // 2️⃣ Normalize all original images to one fixed size for consistent rendering
-            const normalizedOriginalBuffer = await sharp(originalBuffer)
-                .rotate()
-                .resize(IMAGE_WIDTH, IMAGE_HEIGHT, {
-                    fit: "cover",
-                    position: "centre",
-                    withoutEnlargement: false,
-                })
-                .toBuffer();
+            const isSvg =
+                getObject.ContentType === "image/svg+xml" || /\.svg$/i.test(s3Key);
 
-            await getS3Client().send(
-                new PutObjectCommand({
-                    Bucket: bucketName,
-                    Key: s3Key,
-                    Body: normalizedOriginalBuffer,
-                    ContentType: getObject.ContentType || "image/webp",
-                    CacheControl: "public, max-age=31536000",
-                })
-            );
-        
-            // Generate WEBP thumbnail (IN MEMORY)
-            thumbnailBuffer = await sharp(normalizedOriginalBuffer)
-                .rotate()
-                .resize(300, 300, {
-                    fit: "cover",
-                    background: { r: 255, g: 255, b: 255, alpha: 1 },
-                })
-                .webp({
-                    quality: 85,
-                    smartSubsample: true,
-                    effort: 4,
-                })
-                .toBuffer();
+            // SVG: never overwrite the original vector file — only create a raster thumbnail
+            if (isSvg) {
+                thumbnailBuffer = await sharp(originalBuffer)
+                    .resize(300, 300, {
+                        fit: "contain",
+                        background: { r: 255, g: 255, b: 255, alpha: 1 },
+                    })
+                    .webp({
+                        quality: 85,
+                        smartSubsample: true,
+                        effort: 4,
+                    })
+                    .toBuffer();
+            } else {
+                // 2️⃣ Normalize raster originals to one fixed size for consistent rendering
+                const normalizedOriginalBuffer = await sharp(originalBuffer)
+                    .rotate()
+                    .resize(IMAGE_WIDTH, IMAGE_HEIGHT, {
+                        fit: "cover",
+                        position: "centre",
+                        withoutEnlargement: false,
+                    })
+                    .toBuffer();
+
+                await getS3Client().send(
+                    new PutObjectCommand({
+                        Bucket: bucketName,
+                        Key: s3Key,
+                        Body: normalizedOriginalBuffer,
+                        ContentType: getObject.ContentType || "image/webp",
+                        CacheControl: "public, max-age=31536000",
+                    })
+                );
+
+                // Generate WEBP thumbnail (IN MEMORY)
+                thumbnailBuffer = await sharp(normalizedOriginalBuffer)
+                    .rotate()
+                    .resize(300, 300, {
+                        fit: "cover",
+                        background: { r: 255, g: 255, b: 255, alpha: 1 },
+                    })
+                    .webp({
+                        quality: 85,
+                        smartSubsample: true,
+                        effort: 4,
+                    })
+                    .toBuffer();
+            }
         }
 
         // 3️⃣ Upload thumbnail to S3

@@ -430,11 +430,23 @@ async function createSendEmail(req: Request, res: Response) {
       }
     }
 
+    const normalizedAttachments = Array.isArray(attachments)
+      ? attachments
+          .filter((att: any) => att?.path)
+          .map((att: any) => ({
+            path: String(att.path),
+            fileName: String(att.fileName || att.name || "file"),
+            mimeType: att.mimeType ? String(att.mimeType) : undefined,
+            size: att.size != null ? Number(att.size) : undefined,
+            thumbnail: att.thumbnail ? String(att.thumbnail) : null,
+          }))
+      : [];
+
     const created = await SendEmail.create({
       senderId: sender._id,
       senderType: sender.userType,
       contents,
-      attachments,
+      attachments: normalizedAttachments,
       recipientIds,
       targetType,
       targetOwner,

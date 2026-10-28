@@ -8,6 +8,7 @@ export interface IncidentDocument {
     type: string;
     fileUrl: string;
     size: string;
+    thumbnail?: string | null;
 }
 
 export interface IncidentResponseEntry {
@@ -61,7 +62,8 @@ const incidentDocumentSchema = new Schema<IncidentDocument>(
         description: { type: String, trim: true, default: "" },
         type: { type: String, required: true, trim: true },
         fileUrl: { type: String, required: true, trim: true },
-        size: { type: String, required: true, trim: true }
+        size: { type: String, required: true, trim: true },
+        thumbnail: { type: String, required: false, default: null, trim: true },
     },
     { _id: false }
 );

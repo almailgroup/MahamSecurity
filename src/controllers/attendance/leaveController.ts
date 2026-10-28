@@ -1460,6 +1460,7 @@ const getLeaveDetails = async (req: Request, res: Response) => {
                 fileUrl: 1,
                 fileType: 1,
                 fileSize: 1,
+                thumbnail: 1,
               },
             },
           ],
@@ -1883,12 +1884,14 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
           foreignField: "leave",
           as: "document",
           pipeline: [
+            { $match: { isDeleted: 0 } },
             {
               $project: {
                 name: 1,
                 fileUrl: 1,
                 fileType: 1,
                 fileSize: 1,
+                thumbnail: 1,
               },
             },
           ],

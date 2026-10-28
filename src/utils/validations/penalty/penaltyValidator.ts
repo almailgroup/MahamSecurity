@@ -46,6 +46,7 @@ export const createPenaltyValidator = (req: Request) =>
                   ["image/jpeg", "image/jpg", "image/png", "image/webp"].includes(value),
                 { message: req.t("penalty.attachments_invalid_type") }
               ),
+            thumbnail: z.string().nullable().optional(),
           })
         )
         .max(5)

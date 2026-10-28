@@ -99,6 +99,7 @@ const attachmentSchema = (req: Request) =>
       .max(255),
     mimeType: z.string().trim().optional(),
     size: z.number().optional(),
+    thumbnail: z.string().nullable().optional(),
   });
 
 export const sendEmailCreateValidator = (req: Request) =>

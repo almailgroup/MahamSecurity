@@ -31,6 +31,7 @@ const documentSchema = z.object({
     url: z.any().optional(),
     path: z.any().optional(),
     size: z.union([z.string(), z.number()]).optional().nullable(),
+    thumbnail: z.string().nullable().optional(),
 });
 
 const declaredBytes = (size: unknown) => {
@@ -39,9 +40,13 @@ const declaredBytes = (size: unknown) => {
     return Number.isFinite(bytes) ? bytes : null;
 };
 
+/** Accepts signed-upload keys: document/{file} or document/{companyId}/{file}. */
 const companyFilePattern = (companyId: string) => {
     const company = String(companyId).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    return new RegExp(`^(?:uploads/)?document/${company}/[^/]+\\.(png|jpe?g|webp|pdf|doc|docx)$`, "i");
+    return new RegExp(
+        `^(?:uploads/)?document/(?:${company}/)?[^/]+\\.(png|jpe?g|webp|pdf|doc|docx)$`,
+        "i"
+    );
 };
 
 const documentsSchema = (req: Request, min?: number) => {

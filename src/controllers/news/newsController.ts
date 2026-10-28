@@ -71,7 +71,11 @@ export const addOrUpdateNews = async (req: Request, res: Response) => {
 
     // Normalize: frontend may send fileUrl instead of path
     const normalizedDocs = Array.isArray(rawDoc)
-      ? rawDoc.map((doc: any) => ({ ...doc, path: doc.fileUrl || "" }))
+      ? rawDoc.map((doc: any) => ({
+          ...doc,
+          path: doc.path || doc.fileUrl || doc.url || "",
+          thumbnail: doc.thumbnail ?? null,
+        }))
       : [];
 
     // Validate: at minimum English fields must be present
@@ -192,12 +196,10 @@ export const addOrUpdateNews = async (req: Request, res: Response) => {
                 [newDoc],
                 new Types.ObjectId(userId.toString()),
                 UserDocumentType.NEWS,
-                undefined,
-                undefined,
-                undefined,
-                undefined,
-                undefined,
-                new Types.ObjectId(_id)
+                undefined, // taskId
+                undefined, // complainId
+                undefined, // noteId
+                new Types.ObjectId(_id) // newsId
               );
             }
           }
@@ -238,12 +240,10 @@ export const addOrUpdateNews = async (req: Request, res: Response) => {
         normalizedDocs,
         new Types.ObjectId(userId.toString()),
         UserDocumentType.NEWS,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        new Types.ObjectId(created._id.toString())
+        undefined, // taskId
+        undefined, // complainId
+        undefined, // noteId
+        new Types.ObjectId(created._id.toString()) // newsId
       );
     }
 
@@ -450,6 +450,20 @@ export const getNewsList = async (req: Request, res: Response) => {
 
     // ── Batch: fetch all documents in one query ────────────────────────────
     const newsIds = newsList.map((n: any) => n._id);
+
+    // Repair docs previously linked to `announcement` by a wrong createDocuments arg order
+    if (newsIds.length > 0) {
+      await NewsDocumentModel.updateMany(
+        {
+          type: UserDocumentType.NEWS,
+          isDeleted: 0,
+          announcement: { $in: newsIds },
+          $or: [{ news: null }, { news: { $exists: false } }],
+        },
+        [{ $set: { news: "$announcement", announcement: "$$REMOVE" } }]
+      );
+    }
+
     const allDocs = await NewsDocumentModel.find({
       news: { $in: newsIds },
       type: UserDocumentType.NEWS,
@@ -457,7 +471,8 @@ export const getNewsList = async (req: Request, res: Response) => {
     }).lean();
 
     const docsByNewsId = allDocs.reduce((acc: any, doc: any) => {
-      const key = doc.news.toString();
+      const key = doc.news?.toString?.();
+      if (!key) return acc;
       if (!acc[key]) acc[key] = [];
       acc[key].push(doc);
       return acc;

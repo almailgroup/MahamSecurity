@@ -54,7 +54,11 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
     const rawDoc = req.body.document;
 
     const normalizedDocs = Array.isArray(rawDoc)
-      ? rawDoc.map((doc: any) => ({ ...doc, path: doc.fileUrl || "", }))
+      ? rawDoc.map((doc: any) => ({
+          ...doc,
+          path: doc.path || doc.fileUrl || doc.url || "",
+          thumbnail: doc.thumbnail || "",
+        }))
       : [];
 
     // Validate Languages
