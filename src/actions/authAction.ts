@@ -997,6 +997,27 @@ export const deleteAccount = async () => {
     }
 };
 
+export const requestAccountDelete = async (payload?: {
+    accountDeleteReason?: string;
+}) => {
+    try {
+        const response = await createAxiosPrivate().post(
+            AUTH_API_URL.accountDeleteRequest,
+            payload || {}
+        );
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+};
+
 export interface GetNotesParams {
     page?: number;
     limit?: number;

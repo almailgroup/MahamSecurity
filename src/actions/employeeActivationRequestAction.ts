@@ -25,14 +25,20 @@ export interface EmployeeActivationRequestPayload {
     siteId?: string;
     name?: string;
     siteName?: string;
+    requesterUserType?: number | null;
     companyStatus: number; // 1=pending, 2=approved, 3=rejected
     siteStatus: number;    // 1=pending, 2=approved, 3=rejected, 4=escalated
+    adminStatus?: number | null;
     siteActionBy?: ActionByUser | null;
     companyActionBy?: ActionByUser | null;
+    adminActionBy?: ActionByUser | null;
     companyRejectReason?: string | null;
     siteRejectReason?: string | null;
+    adminRejectReason?: string | null;
     accountDeleteReason?: string | null;
     escalatedAt?: string | null;
+    canSiteAct?: boolean;
+    canAdminAct?: boolean;
     status: number;
     createdAt?: string;
     updatedAt?: string;
@@ -44,6 +50,8 @@ export interface ListParams {
     status?: string;
     siteStatus?: string;
     companyStatus?: string;
+    adminStatus?: string;
+    requesterUserType?: string | number;
     siteId?: string;
     search?: string;
     startDate?: string;

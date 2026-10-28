@@ -5,9 +5,12 @@ import { Badge } from "@/components/ui/badge";
 import { EmployeeActivationRequestPayload } from "@/actions/employeeActivationRequestAction";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { UserType } from "@/actions/clientCommon";
 import {
     AccountDeleteStatus,
+    getAccountDeleteAdminActionTooltip,
     getAccountDeleteCompanyActionTooltip,
+    getAccountDeleteRequesterRoleLabel,
     getAccountDeleteSiteActionTooltip,
 } from "@/helpers/accountDeleteRequestStatusHelper";
 
@@ -49,6 +52,12 @@ const EmployeeActivationViewModal: FC<Props> = ({ open, close, viewData, t }) =>
         };
     })();
 
+    const hideSiteSupervisorStatus = [
+        UserType.SITE_MANAGEMENT,
+        UserType.SITE_SUPERVISOR,
+        UserType.COMPANY_ROLE,
+    ].includes(Number(viewData?.requesterUserType));
+
     return (
         <Dialog open={open} onOpenChange={(v) => { if (!v) close(); }}>
             <DialogContent className="max-w-lg rounded-xl shadow-2xl border border-border bg-background">
@@ -73,6 +82,17 @@ const EmployeeActivationViewModal: FC<Props> = ({ open, close, viewData, t }) =>
                             </div>
                             <div>
                                 <span className="text-xs text-muted-foreground mb-1 block">
+                                    {t("employee_activation_request.requester_role") || "Requester Role"}
+                                </span>
+                                <span className="font-semibold text-foreground">
+                                    {getAccountDeleteRequesterRoleLabel(
+                                        viewData?.requesterUserType,
+                                        t
+                                    )}
+                                </span>
+                            </div>
+                            <div>
+                                <span className="text-xs text-muted-foreground mb-1 block">
                                     {t("general_module.site")}
                                 </span>
                                 <span className="font-semibold text-foreground">
@@ -84,7 +104,9 @@ const EmployeeActivationViewModal: FC<Props> = ({ open, close, viewData, t }) =>
 
                     {/* Status grid */}
                     <div className="grid grid-cols-2 gap-3">
-                        {/* Site status */}
+                        {viewData?.adminStatus == null ? (
+                            <>
+                        {!hideSiteSupervisorStatus && (
                         <div className="bg-card/50 rounded-lg p-3 border border-border/60 space-y-1">
                             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
                                 {t("employee_activation_request.site_status")}
@@ -98,9 +120,14 @@ const EmployeeActivationViewModal: FC<Props> = ({ open, close, viewData, t }) =>
                                 </p>
                             ) : null}
                         </div>
+                        )}
 
                         {/* Company status */}
-                        <div className="bg-card/50 rounded-lg p-3 border border-border/60 space-y-1">
+                        <div
+                            className={`bg-card/50 rounded-lg p-3 border border-border/60 space-y-1 ${
+                                hideSiteSupervisorStatus ? "col-span-2" : ""
+                            }`}
+                        >
                             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
                                 {t("employee_activation_request.company_status")}
                             </span>
@@ -113,6 +140,22 @@ const EmployeeActivationViewModal: FC<Props> = ({ open, close, viewData, t }) =>
                                 </p>
                             ) : null}
                         </div>
+                            </>
+                        ) : (
+                        <div className="bg-card/50 rounded-lg p-3 border border-border/60 space-y-1 col-span-2">
+                            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
+                                {t("employee_activation_request.admin_status") || "Admin Status"}
+                            </span>
+                            <Badge variant={statusVariant(viewData?.adminStatus ?? 1)}>
+                                {statusLabel(viewData?.adminStatus ?? 1)}
+                            </Badge>
+                            {viewData && getAccountDeleteAdminActionTooltip(viewData, t) ? (
+                                <p className="text-xs text-muted-foreground">
+                                    {getAccountDeleteAdminActionTooltip(viewData, t)}
+                                </p>
+                            ) : null}
+                        </div>
+                        )}
                     </div>
 
                     {/* Request date */}

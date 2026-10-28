@@ -24,6 +24,8 @@ const AUTH_API_URL = {
    sendOtpForOldCredential: path(BASE_URL, "/user/send-otp-old-cred"),
    changeCredential: path(BASE_URL, "/user/change-credential"),
    deleteAccount: path(BASE_URL, "/user/delete-account"),
+   accountDeleteRequest: path(BASE_URL, "/user/account-delete-request"),
+   deleteAccountRequest: path(BASE_URL, "/user/delete-account-request"),
 };
 
 const ADMIN_API_URL = {
