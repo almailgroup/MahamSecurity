@@ -26,6 +26,8 @@ import {
     onChat,
 } from "@/helpers/inboxSocketHelper";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
+import { generateS3Thumbnail } from "@/aws/fileUpload";
+import { buildS3ThumbnailKey, s3PublicUrl } from "@/helpers/s3ThumbnailHelper";
 import { cn } from "@/lib/utils";
 import {
     MessageSquare,
@@ -82,6 +84,8 @@ type PendingMedia = {
     kind: "image" | "video" | "audio";
     file: File;
     uploadedPath?: string;
+    /** S3 thumbnail key for image/video (chat/.../thumbnail/{name}.webp) */
+    thumbnailPath?: string | null;
     name: string;
 };
 
@@ -122,9 +126,12 @@ const ChatPeerAvatar = ({
     className?: string;
     onOpen?: (src: string) => void;
 }) => {
-    const src = mediaUrl(profileImage);
+    // Prefer derived thumbnail for small avatars; click opens original via onOpen
+    const thumbKey = profileImage ? buildS3ThumbnailKey(profileImage) : null;
+    const originalSrc = mediaUrl(profileImage);
+    const src = s3PublicUrl(thumbKey) || originalSrc;
     const initials = getInitials(name);
-    const clickable = Boolean(src && onOpen);
+    const clickable = Boolean(originalSrc && onOpen);
     return (
         <button
             type="button"
@@ -134,7 +141,8 @@ const ChatPeerAvatar = ({
             )}
             onClick={(e) => {
                 e.stopPropagation();
-                if (src && onOpen) onOpen(src);
+                // Preview opens original; avatar displays thumbnail
+                if (originalSrc && onOpen) onOpen(originalSrc);
             }}
             disabled={!clickable}
             aria-label={name || "Profile"}
@@ -1170,6 +1178,12 @@ export default function InboxPage({ t }: Props) {
                     typeof uploaded === "string"
                         ? uploaded
                         : uploaded?.path || uploaded?.[0]?.path || null;
+                if (imagePath) {
+                    const thumb = await generateS3Thumbnail(imagePath);
+                    if (!thumb.success) {
+                        console.warn("Chat group image thumbnail failed:", thumb.error);
+                    }
+                }
             }
             emitChat(chatClient, "chatUpdateGroup", {
                 commonId: activeCommonId,
@@ -1319,10 +1333,23 @@ export default function InboxPage({ t }: Props) {
                 throw new Error(t("common.failed_to_upload") || "Failed to upload files.");
             }
 
-            setPendingMedia((prev) => [
-                ...prev,
-                ...staged.map((item, i) => ({ ...item, uploadedPath: paths[i] })),
-            ]);
+            const withThumbnails = await Promise.all(
+                staged.map(async (item, i) => {
+                    const uploadedPath = paths[i];
+                    let thumbnailPath: string | null = null;
+                    if (item.kind === "image" || item.kind === "video") {
+                        const thumb = await generateS3Thumbnail(uploadedPath);
+                        if (thumb.success) {
+                            thumbnailPath = thumb.s3Key;
+                        } else {
+                            console.warn("Chat media thumbnail failed:", thumb.error);
+                        }
+                    }
+                    return { ...item, uploadedPath, thumbnailPath };
+                })
+            );
+
+            setPendingMedia((prev) => [...prev, ...withThumbnails]);
         } catch (error: any) {
             staged.forEach((s) => URL.revokeObjectURL(s.localUrl));
             toast.error(error?.message || t("common.failed_to_upload") || "Failed to upload files.");
@@ -1372,7 +1399,7 @@ export default function InboxPage({ t }: Props) {
         const media = pendingMedia.map((m) => ({
             media: m.uploadedPath!,
             name: m.name,
-            thumbnail: null as string | null,
+            thumbnail: m.thumbnailPath ?? null,
             caption: "",
         }));
         const msgType =
@@ -2478,10 +2505,11 @@ export default function InboxPage({ t }: Props) {
                                             >
                                                 <div
                                                     className={cn(
-                                                        "absolute top-1 z-10 flex items-center gap-0.5 rounded-md border border-border bg-card/95 px-1 py-0.5 shadow-md backdrop-blur-sm",
+                                                        "absolute top-1/2 z-10 flex -translate-y-1/2 items-center gap-0.5 rounded-md border border-border bg-card/95 px-1 py-0.5 shadow-md backdrop-blur-sm",
                                                         "opacity-0 pointer-events-none transition-opacity duration-150",
                                                         "group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100",
-                                                        mine ? "start-1" : "end-1"
+                                                        // Sit beside the bubble so short texts stay clickable
+                                                        mine ? "end-full me-1" : "start-full ms-1"
                                                     )}
                                                 >
                                                     {!isStopped && (
@@ -2594,7 +2622,13 @@ export default function InboxPage({ t }: Props) {
                                                 {!!message.messageData?.media?.length && (
                                                     <div className="mb-1.5 flex flex-col gap-2">
                                                         {message.messageData.media.map((item, idx) => {
-                                                            const url = mediaUrl(item.media);
+                                                            const originalUrl = mediaUrl(item.media);
+                                                            const thumbUrl =
+                                                                mediaUrl(item.thumbnail) ||
+                                                                s3PublicUrl(
+                                                                    buildS3ThumbnailKey(item.media || "")
+                                                                ) ||
+                                                                originalUrl;
                                                             const type = Number(
                                                                 message.messageData?.msgType
                                                             );
@@ -2611,7 +2645,8 @@ export default function InboxPage({ t }: Props) {
                                                                 return (
                                                                     <video
                                                                         key={`${message._id}-m-${idx}`}
-                                                                        src={url}
+                                                                        src={originalUrl}
+                                                                        poster={thumbUrl || undefined}
                                                                         controls
                                                                         className="max-h-56 w-full rounded-lg bg-black/40"
                                                                     />
@@ -2625,7 +2660,7 @@ export default function InboxPage({ t }: Props) {
                                                                     >
                                                                         <FileAudio className="h-4 w-4 shrink-0" />
                                                                         <audio
-                                                                            src={url}
+                                                                            src={originalUrl}
                                                                             controls
                                                                             className="min-w-0 flex-1"
                                                                         />
@@ -2638,14 +2673,23 @@ export default function InboxPage({ t }: Props) {
                                                                     type="button"
                                                                     className="block overflow-hidden rounded-lg text-start"
                                                                     onClick={() =>
-                                                                        setAvatarPreviewUrl(url)
+                                                                        setAvatarPreviewUrl(originalUrl)
                                                                     }
                                                                 >
                                                                     {/* eslint-disable-next-line @next/next/no-img-element */}
                                                                     <img
-                                                                        src={url}
+                                                                        src={thumbUrl}
                                                                         alt={name || "image"}
                                                                         className="max-h-56 w-full object-cover"
+                                                                        onError={(e) => {
+                                                                            const el = e.target as HTMLImageElement;
+                                                                            if (
+                                                                                originalUrl &&
+                                                                                el.src !== originalUrl
+                                                                            ) {
+                                                                                el.src = originalUrl;
+                                                                            }
+                                                                        }}
                                                                     />
                                                                 </button>
                                                             );

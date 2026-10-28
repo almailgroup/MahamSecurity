@@ -32,6 +32,7 @@ import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
+import { buildS3ThumbnailKey, s3PublicUrl } from "@/helpers/s3ThumbnailHelper";
 
 type Company = {
     _id: string;
@@ -40,6 +41,21 @@ type Company = {
     cmpName?: string;
     email: string;
     isActive?: number;
+};
+
+const DUMMY_AVATAR = "/assets/images/user-dummy.jpg";
+
+/** List cell: S3 thumbnail derived from original key. */
+const companyListThumbnailSrc = (company: Company) => {
+    if (!company.profileImage) return DUMMY_AVATAR;
+    const thumbKey = buildS3ThumbnailKey(company.profileImage);
+    return s3PublicUrl(thumbKey) || s3PublicUrl(company.profileImage) || DUMMY_AVATAR;
+};
+
+/** Preview modal: original uploaded image. */
+const companyOriginalImageSrc = (company: Company) => {
+    if (!company.profileImage) return DUMMY_AVATAR;
+    return s3PublicUrl(company.profileImage) || DUMMY_AVATAR;
 };
 
 const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string; webUser: string; lng: string }) => {
@@ -260,22 +276,12 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string; webUser:
             cell: ({ row }) => (
                 <div>
                     <Image
-                        src={
-                            row.original.profileImage
-                                ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${row.original.profileImage}`
-                                : "/assets/images/user-dummy.jpg"
-                        }
+                        src={companyListThumbnailSrc(row.original)}
                         width={200}
                         height={200}
                         className="size-11 object-contain rounded-full cursor-pointer"
                         alt=""
-                        onClick={() =>
-                            handleClickImage(
-                                row.original.profileImage
-                                    ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${row.original.profileImage}`
-                                    : "/assets/images/user-dummy.jpg"
-                            )
-                        }
+                        onClick={() => handleClickImage(companyOriginalImageSrc(row.original))}
                     />
                 </div>
             ),

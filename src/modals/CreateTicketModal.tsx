@@ -17,9 +17,9 @@ import { createSupportTicket, fetchSupportTicketRoles, type CreateTicketPayload 
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useQuery } from "react-query";
-import Image from "next/image";
 import IconPdf from "@/components/icons/IconPdf";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
+import { mapUploadedDocumentsWithThumbnails } from "@/helpers/s3ThumbnailHelper";
 import FileUploader from "@/components/ui/FileUploader";
 
 interface Props {
@@ -27,6 +27,15 @@ interface Props {
    close: () => void;
    t: (key: string) => string;
    requireAssignTo?: boolean;
+}
+
+interface TicketMediaPreview {
+   file: File;
+   name: string;
+   size: number;
+   type: string;
+   path: string;
+   thumbnail: string | null;
 }
 
 const CreateTicketModal: FC<Props> = ({ open, close, t, requireAssignTo = false }) => {
@@ -60,7 +69,7 @@ const CreateTicketModal: FC<Props> = ({ open, close, t, requireAssignTo = false 
          subject: "",
          msgType: 1,
          message: "",
-         mediaMessage: [],
+         mediaMessage: [] as TicketMediaPreview[],
          assignToRoleId: "",
       },
       validateOnBlur: false,
@@ -71,10 +80,23 @@ const CreateTicketModal: FC<Props> = ({ open, close, t, requireAssignTo = false 
             let uploadedFilePaths: string[] = [];
             // Handle file uploads if any
             if (values.mediaMessage && values.mediaMessage.length > 0) {
-               const filesToUpload = values.mediaMessage.map((item: any) => item.file);
+               const filesToUpload = values.mediaMessage
+                  .map((item) => item.file)
+                  .filter((file): file is File => file instanceof File);
                try {
                   const uploadedFiles = await uploadS3File(filesToUpload, "support");
-                  uploadedFilePaths = uploadedFiles.map((uploaded: any) => uploaded.path);
+                  const uploadedList = Array.isArray(uploadedFiles)
+                     ? uploadedFiles
+                     : uploadedFiles
+                       ? [{ path: String(uploadedFiles) }]
+                       : [];
+                  uploadedFilePaths = uploadedList.map((item) => item.path).filter(Boolean);
+                  // Generate S3 thumbnails for images (best-effort; API still stores path strings)
+                  try {
+                     await mapUploadedDocumentsWithThumbnails(filesToUpload, uploadedList);
+                  } catch (thumbError) {
+                     console.warn("Ticket thumbnail generation failed:", thumbError);
+                  }
                } catch (uploadError: any) {
                   toast.error(uploadError.message || t("common.failed_to_upload"));
                   setBtnLoading(false);
@@ -174,21 +196,27 @@ const CreateTicketModal: FC<Props> = ({ open, close, t, requireAssignTo = false 
          return;
       }
 
-      const uploadedDocs = files.map((file: File) => ({
-         file, // Actual File object for uploading
-         name: file.name,
-         size: file.size,
-         type: file.type,
-         path: URL.createObjectURL(file), // For preview only
-         thumbnail: null,
-      }));
+      const uploadedDocs: TicketMediaPreview[] = files.map((file: File) => {
+         const previewPath = URL.createObjectURL(file);
+         return {
+            file,
+            name: file.name,
+            size: file.size,
+            type: file.type,
+            path: previewPath,
+            thumbnail: isImage(file.name) ? previewPath : null,
+         };
+      });
 
       formik.setFieldValue("mediaMessage", [...selectedFiles, ...uploadedDocs]);
    };
 
    const handleRemoveImage = (index: number) => {
       const updatedImages = [...formik.values.mediaMessage];
-      updatedImages.splice(index, 1);
+      const [removed] = updatedImages.splice(index, 1);
+      if (removed?.path?.startsWith("blob:")) {
+         URL.revokeObjectURL(removed.path);
+      }
       formik.setFieldValue("mediaMessage", updatedImages);
    };
 
@@ -301,26 +329,25 @@ const CreateTicketModal: FC<Props> = ({ open, close, t, requireAssignTo = false 
                                     }}
                                     className="my-custom-class"
                                     selectedFiles={values.mediaMessage
-                                       .filter((file: any) => file?.file instanceof File)
-                                       .map((doc: any) => doc.file)} // Extract the File objects
+                                       .filter((file) => file?.file instanceof File)
+                                       .map((doc) => doc.file)}
                                     selectFileText={t("common.select_image")}
                                     selectedFilesText={t("common.image_selected")}
                                     fileTypeText={t("common.support_img_pdf_file_types")}
                                  />
 
                                  <div className="flex flex-wrap mt-3 gap-2">
-                                    {formik.values.mediaMessage.map((file: any, index: number) => (
+                                    {formik.values.mediaMessage.map((file, index) => (
                                        <div
                                           key={index}
-                                          className="relative w-24 h-24 border rounded-lg bg-gray-50 dark:bg-gray-800"
+                                          className="relative w-24 h-24 overflow-hidden border rounded-lg bg-gray-50 dark:bg-gray-800"
                                        >
                                           {isImage(file.name) ? (
-                                             <Image
-                                                src={file.path || "/placeholder.svg"}
+                                             // eslint-disable-next-line @next/next/no-img-element
+                                             <img
+                                                src={file.thumbnail || file.path || ""}
                                                 alt={`preview-${index}`}
                                                 className="object-cover w-full h-full rounded-lg"
-                                                fill
-                                                sizes="96px"
                                              />
                                           ) : (
                                              <div className="flex flex-col items-center justify-center h-full p-2">

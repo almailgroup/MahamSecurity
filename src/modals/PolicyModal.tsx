@@ -14,6 +14,7 @@ import { addPolicyApi, editPolicyApi, getPolicyTemplatesApi } from "@/actions/po
 import { policyValidationSchema } from "@/validation/validations";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup } from "@/components/ui/select";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
+import { generateThumbnailForUploadedPath } from "@/helpers/s3ThumbnailHelper";
 import { deleteImageS3Bucket } from "@/aws/fileUpload";
 import FileUploader from "@/components/ui/FileUploader";
 import { IncidentReportFormDocuments } from "@/components/common/incident-report/incidentReportDocuments";
@@ -71,9 +72,22 @@ interface Props {
     t: (key: string) => string;
 }
 
+interface PolicyDocument {
+    _id?: string;
+    name: string;
+    size: number | string;
+    type: string;
+    path: string;
+    fileUrl?: string;
+    url?: string;
+    thumbnail?: string | null;
+    /** Present only for newly selected local files before S3 upload */
+    file?: File;
+}
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-const normalizeExistingDoc = (doc: any) => {
+const normalizeExistingDoc = (doc: any): PolicyDocument => {
     if (typeof doc === "string") {
         return {
             _id: doc,
@@ -91,12 +105,13 @@ const normalizeExistingDoc = (doc: any) => {
     return {
         _id: doc._id || fileUrl,
         name: doc.name || fileUrl.split("/").pop() || "",
-        size: doc.size || 0,
+        size: doc.size || doc.fileSize || 0,
         type: doc.type || doc.fileType || (fileUrl.endsWith(".pdf") ? "application/pdf" : "image/jpeg"),
         path: resolvedPath,
         fileUrl: fileUrl,
         url: fileUrl,
-        thumbnail: null,
+        thumbnail: doc.thumbnail || null,
+        ...(doc.file instanceof File ? { file: doc.file } : {}),
     };
 };
 
@@ -296,7 +311,7 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
                 };
                 const docs = editData ? pickDocs(editData) : [];
                 console.log("PolicyModal edit docs →", { documents: editData?.documents, document: (editData as any)?.document, resolved: docs });
-                return Array.isArray(docs) ? docs.map(normalizeExistingDoc) : [];
+                return (Array.isArray(docs) ? docs.map(normalizeExistingDoc) : []) as PolicyDocument[];
             })(),
         },
         validateOnBlur: false,
@@ -314,16 +329,24 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
                 if (newFiles.length > 0) {
                     try {
                         const uploadedFiles = await uploadS3File(newFiles, "document");
-                        uploadedFileObjects = uploadedFiles.map((uploaded: any, index: number) => {
-                            newlyUploadedFilesRef.current.push(uploaded.path);
-                            return {
-                                name: newFiles[index].name,
-                                type: newFiles[index].type,
-                                fileUrl: uploaded.path,
-                                url: uploaded.path,
-                                size: String(newFiles[index].size),
-                            };
-                        });
+                        uploadedFileObjects = await Promise.all(
+                            uploadedFiles.map(async (uploaded: any, index: number) => {
+                                newlyUploadedFilesRef.current.push(uploaded.path);
+                                const thumbnail = await generateThumbnailForUploadedPath(
+                                    newFiles[index],
+                                    uploaded.path
+                                );
+                                return {
+                                    name: newFiles[index].name,
+                                    type: newFiles[index].type,
+                                    fileUrl: uploaded.path,
+                                    url: uploaded.path,
+                                    path: uploaded.path,
+                                    size: String(newFiles[index].size),
+                                    thumbnail: thumbnail || "",
+                                };
+                            })
+                        );
                     } catch (uploadError: any) {
                         toast.error(uploadError.message || t("common.failed_to_upload"));
                         setBtnLoading(false);
@@ -333,8 +356,14 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
 
                 const allDocuments = [
                     ...existingDocs.map((d: any) => ({
-                        _id: d._id, name: d.name, type: d.type,
-                        fileUrl: d.fileUrl || d.url, url: d.url || d.fileUrl, size: String(d.size ?? ""),
+                        _id: d._id,
+                        name: d.name,
+                        type: d.type,
+                        fileUrl: d.fileUrl || d.url,
+                        url: d.url || d.fileUrl,
+                        path: d.fileUrl || d.url || d.path,
+                        size: String(d.size ?? ""),
+                        thumbnail: d.thumbnail || "",
                     })),
                     ...uploadedFileObjects,
                 ];
@@ -481,18 +510,24 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
         if (files.length + selectedFiles.length > 5) { toast.error(t("leave.max_file_limit")); return; }
         if (files.some((f) => !allowedTypes.includes(f.type))) { toast.error(t("guard_module.invalid_file_type")); return; }
         if (files.some((f) => f.size > 5 * 1024 * 1024)) { toast.error(t("common.file_too_large")); return; }
-        const newFiles = files.map((file) => ({
-            file, name: file.name, size: file.size, type: file.type,
+        const newFiles: PolicyDocument[] = files.map((file) => ({
+            file,
+            name: file.name,
+            size: file.size,
+            type: file.type,
             path: URL.createObjectURL(file),
         }));
         formik.setFieldValue("document", [...selectedFiles, ...newFiles]);
     };
 
     const handleRemoveImage = (index: number) => {
-        const updatedFiles = [...(formik.values.document || [])];
+        const updatedFiles: PolicyDocument[] = [...(formik.values.document || [])];
         const removedFile = updatedFiles.splice(index, 1)[0];
-        if (removedFile && !removedFile.fileUrl && removedFile.fileUrl) {
+        if (removedFile && !removedFile.file && removedFile.fileUrl) {
             pendingDeletionsRef.current.push(removedFile.fileUrl);
+            if (removedFile.thumbnail) {
+                pendingDeletionsRef.current.push(removedFile.thumbnail);
+            }
         }
         formik.setFieldValue("document", updatedFiles);
     };
@@ -718,7 +753,7 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
                                     ))}
                                 </div>
 
-                                {/* Documents */}
+                                {/* Documents — UI kept commented; thumbnail is generated on submit for any docs */}
                                 {/* <div>
                                     <label className="block text-sm font-medium mb-2">
                                         {t("incident_report.documents_attachments")}
@@ -728,7 +763,12 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
                                             onChange={handleFileChange}
                                             multiple
                                             maxFiles={5}
-                                            accept="image/*,.pdf"
+                                            accept={{
+                                                "image/png": [".png"],
+                                                "image/jpeg": [".jpg", ".jpeg"],
+                                                "image/webp": [".webp"],
+                                                "application/pdf": [".pdf"],
+                                            }}
                                             className={cn("my-custom", formik.values.document.length > 0 && "border-none")}
                                             selectedFiles={formik.values.document}
                                             selectFileText={t("common.select_image")}

@@ -8,7 +8,6 @@ import { handleApiError } from "@/lib/validation";
 import Error404Container from "@/components/Other/Error/Error404";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowLeft, History } from "lucide-react";
-import Image from "next/image";
 import SwiperSupportImagePreviewModal from "../SwiperImagePreviewModal";
 import Loading2 from "../loader2";
 import { complainDetails } from "@/actions/complainAction";
@@ -17,6 +16,7 @@ import ComplainReplayModal from "@/modals/ComplainReplayModal";
 import ApproveComplainModal from "@/modals/ApproveComplainModal";
 import ComplainHistoryModal from "@/modals/ComplainHistoryModal";
 import IconPdf from "@/components/icons/IconPdf";
+import { buildS3ThumbnailKey, s3PublicUrl } from "@/helpers/s3ThumbnailHelper";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
 import permissionProvider from "@/context/PermissionProvider";
@@ -252,6 +252,13 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                             const videoTypes = ["video/mp4", "video/mov", "video/avi", "video/mkv", "video/webm", "video/quicktime", "video/x-msvideo"];
                                             const isImageFile = imageTypes.includes(attachment.fileType);
                                             const isVideoFile = videoTypes.includes(attachment.fileType);
+                                            const originalSrc = `${BASE_URL}/${attachment.fileUrl}`;
+                                            const thumbSrc =
+                                                (attachment.thumbnail
+                                                    ? `${BASE_URL}/${attachment.thumbnail}`
+                                                    : null) ||
+                                                s3PublicUrl(buildS3ThumbnailKey(attachment.fileUrl)) ||
+                                                originalSrc;
 
                                             return (
                                                 <div
@@ -260,18 +267,27 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                                     onClick={() => handleMediaClick(complainData.documents, idx)}
                                                 >
                                                     {isImageFile ? (
-                                                        <Image
-                                                            src={`${BASE_URL}/${attachment.fileUrl}`}
+                                                        // eslint-disable-next-line @next/next/no-img-element
+                                                        <img
+                                                            src={thumbSrc}
                                                             alt="attachment"
-                                                            fill
-                                                            className="object-cover group-hover:scale-105 transition-transform duration-200"
+                                                            className="absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-200"
+                                                            onError={(e) => {
+                                                                if (e.currentTarget.src !== originalSrc) {
+                                                                    e.currentTarget.src = originalSrc;
+                                                                }
+                                                            }}
                                                         />
                                                     ) : isVideoFile ? (
-                                                        <video
-                                                            className="object-cover w-full h-full"
-                                                        >
-                                                            <source src={`${BASE_URL}/${attachment.fileUrl}`} />
-                                                        </video>
+                                                        // eslint-disable-next-line @next/next/no-img-element
+                                                        <img
+                                                            src={thumbSrc}
+                                                            alt="video-thumbnail"
+                                                            className="absolute inset-0 h-full w-full object-cover"
+                                                            onError={(e) => {
+                                                                e.currentTarget.style.display = "none";
+                                                            }}
+                                                        />
                                                     ) : (
                                                         <div className="flex flex-col items-center gap-2 text-muted-foreground group-hover:text-primary transition-colors">
                                                             <IconPdf className="w-12 h-12" />
@@ -298,6 +314,13 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                             const videoTypes = ["video/mp4", "video/mov", "video/avi", "video/mkv", "video/webm", "video/quicktime", "video/x-msvideo"];
                                             const isImageFile = imageTypes.includes(attachment.fileType);
                                             const isVideoFile = videoTypes.includes(attachment.fileType);
+                                            const originalSrc = `${BASE_URL}/${attachment.fileUrl}`;
+                                            const thumbSrc =
+                                                (attachment.thumbnail
+                                                    ? `${BASE_URL}/${attachment.thumbnail}`
+                                                    : null) ||
+                                                s3PublicUrl(buildS3ThumbnailKey(attachment.fileUrl)) ||
+                                                originalSrc;
 
                                             return (
                                                 <div
@@ -306,18 +329,27 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                                     onClick={() => handleMediaClick(complainData.replyDocuments, idx)}
                                                 >
                                                     {isImageFile ? (
-                                                        <Image
-                                                            src={`${BASE_URL}/${attachment.fileUrl}`}
+                                                        // eslint-disable-next-line @next/next/no-img-element
+                                                        <img
+                                                            src={thumbSrc}
                                                             alt="reply-attachment"
-                                                            fill
-                                                            className="object-cover group-hover:scale-105 transition-transform duration-200"
+                                                            className="absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-200"
+                                                            onError={(e) => {
+                                                                if (e.currentTarget.src !== originalSrc) {
+                                                                    e.currentTarget.src = originalSrc;
+                                                                }
+                                                            }}
                                                         />
                                                     ) : isVideoFile ? (
-                                                        <video
-                                                            className="object-cover w-full h-full"
-                                                        >
-                                                            <source src={`${BASE_URL}/${attachment.fileUrl}`} />
-                                                        </video>
+                                                        // eslint-disable-next-line @next/next/no-img-element
+                                                        <img
+                                                            src={thumbSrc}
+                                                            alt="reply-video-thumbnail"
+                                                            className="absolute inset-0 h-full w-full object-cover"
+                                                            onError={(e) => {
+                                                                e.currentTarget.style.display = "none";
+                                                            }}
+                                                        />
                                                     ) : (
                                                         <div className="flex flex-col items-center gap-2 text-muted-foreground group-hover:text-primary transition-colors">
                                                             <IconPdf className="w-12 h-12" />

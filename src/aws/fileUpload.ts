@@ -70,3 +70,31 @@ export async function deleteImageS3Bucket({ fileKey, privateBucket }: DeleteImag
         };
     }
 }
+
+type GenerateThumbnailResponse =
+    | { success: true; s3Key: string }
+    | { success: false; error: string };
+
+/** Same flow as Flutter AmazonRepository._thumbnailFor — creates S3 thumbnail beside original. */
+export async function generateS3Thumbnail(s3Key: string): Promise<GenerateThumbnailResponse> {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.generateS3Thumbnail, { s3Key });
+        const resData = response.data;
+        if (resData?.status === 2 || resData?.error) {
+            return {
+                success: false,
+                error: resData.error || "Failed to generate thumbnail.",
+            };
+        }
+        const thumbnailKey = resData?.data?.thumbnail?.s3Key;
+        if (!thumbnailKey) {
+            return { success: false, error: "Thumbnail key missing in response." };
+        }
+        return { success: true, s3Key: thumbnailKey };
+    } catch (error: any) {
+        return {
+            success: false,
+            error: error.message || "Failed to generate thumbnail.",
+        };
+    }
+}

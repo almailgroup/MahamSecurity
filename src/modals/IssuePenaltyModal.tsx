@@ -31,6 +31,7 @@ import {
 import moment from "moment-timezone";
 import FileUploader from "@/components/ui/FileUploader";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
+import { generateThumbnailForUploadedPath } from "@/helpers/s3ThumbnailHelper";
 import {
     getPenaltySalaryValidationError,
     PenaltySalaryLimit,
@@ -215,7 +216,13 @@ const IssuePenaltyModal: FC<Props> = ({
             penaltyOptionId: string;
             date?: string;
             scheduledTaskId?: string;
-            attachments?: { name: string; path: string; size?: number | null; type?: string | null }[];
+            attachments?: {
+                name: string;
+                path: string;
+                size?: number | null;
+                type?: string | null;
+                thumbnail?: string | null;
+            }[];
         }) => {
             return await createPenaltyApi(data);
         },
@@ -283,6 +290,7 @@ const IssuePenaltyModal: FC<Props> = ({
                     path: string;
                     size?: number | null;
                     type?: string | null;
+                    thumbnail?: string | null;
                 }[] = [];
 
                 if (!scheduledTaskId && attachments.length > 0) {
@@ -293,12 +301,22 @@ const IssuePenaltyModal: FC<Props> = ({
                     if (filesToUpload.length > 0) {
                         try {
                             const uploadedFiles = await uploadS3File(filesToUpload, "image");
-                            uploadedAttachments = uploadedFiles.map((uploaded: any, index: number) => ({
-                                name: filesToUpload[index].name,
-                                path: uploaded.path,
-                                size: filesToUpload[index].size,
-                                type: filesToUpload[index].type,
-                            }));
+                            uploadedAttachments = await Promise.all(
+                                uploadedFiles.map(async (uploaded: any, index: number) => {
+                                    const file = filesToUpload[index];
+                                    const thumbnail = await generateThumbnailForUploadedPath(
+                                        file,
+                                        uploaded.path
+                                    );
+                                    return {
+                                        name: file.name,
+                                        path: uploaded.path,
+                                        size: file.size,
+                                        type: file.type,
+                                        thumbnail: thumbnail || "",
+                                    };
+                                })
+                            );
                         } catch (uploadError: any) {
                             toast.error(uploadError?.message || t("common.failed_to_upload"));
                             setBtnLoading(false);

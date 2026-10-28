@@ -17,6 +17,7 @@ import {
     Hash,
     CalendarOff,
     BookOpen,
+    Eye,
 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -32,6 +33,7 @@ import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCel
 import { WEEK_OFF_DAYS } from "@/lib/weekOffDays";
 import IconPdf from "@/components/icons/IconPdf";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
+import { buildS3ThumbnailKey, s3PublicUrl } from "@/helpers/s3ThumbnailHelper";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -157,7 +159,13 @@ const ViewSiteSupervisor = ({ t }: { t: (key: string) => string }) => {
     const presentLocation = data?.presentAddressLocation ?? {};
     const isActive = data?.isActive === 1;
     const sites: { _id: string; name: string; isActive?: number }[] = data?.sites ?? [];
-    const documents: { _id: string; name?: string; fileUrl: string; fileType?: string }[] = data?.documents ?? [];
+    const documents: {
+        _id: string;
+        name?: string;
+        fileUrl: string;
+        fileType?: string;
+        thumbnail?: string | null;
+    }[] = data?.documents ?? [];
     const weekOffLabels = WEEK_OFF_DAYS.filter((day) => (supervisor.weekOffDays ?? []).includes(day.value))
         .map((day) => t(day.labelKey))
         .join(", ");
@@ -182,12 +190,28 @@ const ViewSiteSupervisor = ({ t }: { t: (key: string) => string }) => {
                         <div className="min-h-screen bg-background p-6 rounded-xl">
                             <div className="max-w-6xl mx-auto">
                                 <div className="text-center mb-8">
-                                    <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-600 rounded-full mb-4 overflow-hidden">
+                                    <div
+                                        className="inline-flex items-center justify-center w-16 h-16 bg-blue-600 rounded-full mb-4 overflow-hidden cursor-pointer"
+                                        onClick={() => {
+                                            if (data?.profileImage && BASE_URL) {
+                                                setImagePreviewLink(`${BASE_URL}/${data.profileImage}`);
+                                                setImagePreviewModal(true);
+                                            }
+                                        }}
+                                    >
                                         {data?.profileImage ? (
                                             <img
-                                                src={`${BASE_URL}/${data.profileImage}`}
+                                                src={
+                                                    s3PublicUrl(buildS3ThumbnailKey(data.profileImage)) ||
+                                                    `${BASE_URL}/${data.profileImage}`
+                                                }
                                                 alt="Site Supervisor Profile"
                                                 className="w-full h-full object-cover"
+                                                onError={(e) => {
+                                                    const el = e.target as HTMLImageElement;
+                                                    const original = `${BASE_URL}/${data.profileImage}`;
+                                                    if (el.src !== original) el.src = original;
+                                                }}
                                             />
                                         ) : (
                                             <User className="w-8 h-8 text-white" />
@@ -324,39 +348,90 @@ const ViewSiteSupervisor = ({ t }: { t: (key: string) => string }) => {
                                         {documents.length > 0 ? (
                                             <div className="flex flex-wrap gap-3">
                                                 {documents.map((doc) => {
-                                                    const href = `${BASE_URL}/${doc.fileUrl}`;
-                                                    const isPdf = doc.fileType === "application/pdf";
+                                                    const originalUrl = `${BASE_URL}/${doc.fileUrl}`;
+                                                    const isPdf =
+                                                        doc.fileType === "application/pdf" ||
+                                                        /\.pdf$/i.test(doc.fileUrl || "") ||
+                                                        /\.pdf$/i.test(doc.name || "");
+                                                    const isImage =
+                                                        !isPdf &&
+                                                        (/^image\//i.test(doc.fileType || "") ||
+                                                            /\.(jpe?g|png|gif|bmp|webp)$/i.test(
+                                                                doc.fileUrl || ""
+                                                            ));
+                                                    // Grid shows thumbnail; click opens original
+                                                    const thumbUrl =
+                                                        (doc.thumbnail
+                                                            ? `${BASE_URL}/${doc.thumbnail}`
+                                                            : null) ||
+                                                        (isImage
+                                                            ? s3PublicUrl(buildS3ThumbnailKey(doc.fileUrl))
+                                                            : null) ||
+                                                        originalUrl;
+
                                                     if (isPdf) {
                                                         return (
                                                             <a
                                                                 key={doc._id}
-                                                                href={href}
+                                                                href={originalUrl}
                                                                 target="_blank"
                                                                 rel="noopener noreferrer"
-                                                                className="relative w-24 h-24 border border-input rounded overflow-hidden flex items-center justify-center"
+                                                                className="relative w-24 h-24 border border-input rounded-xl overflow-hidden flex items-center justify-center hover:border-primary transition-colors"
                                                                 title={doc.name}
                                                             >
                                                                 <IconPdf />
                                                             </a>
                                                         );
                                                     }
+
+                                                    if (!isImage) {
+                                                        return (
+                                                            <a
+                                                                key={doc._id}
+                                                                href={originalUrl}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="relative w-24 h-24 border border-input rounded-xl overflow-hidden flex items-center justify-center text-xs text-muted-foreground hover:border-primary transition-colors"
+                                                                title={doc.name}
+                                                            >
+                                                                {doc.name || "File"}
+                                                            </a>
+                                                        );
+                                                    }
+
                                                     return (
                                                         <button
                                                             type="button"
                                                             key={doc._id}
-                                                            title={doc.name}
-                                                            className="relative w-24 h-24 border border-input rounded overflow-hidden flex items-center justify-center"
+                                                            title={doc.name || t("common.preview") || "Preview"}
+                                                            className="group relative w-24 h-24 border border-input rounded-xl overflow-hidden flex items-center justify-center hover:border-primary transition-colors"
                                                             onClick={() => {
-                                                                setImagePreviewLink(href);
+                                                                setImagePreviewLink(originalUrl);
                                                                 setImagePreviewModal(true);
                                                             }}
                                                         >
                                                             {/* eslint-disable-next-line @next/next/no-img-element */}
                                                             <img
-                                                                src={href}
+                                                                src={thumbUrl}
                                                                 alt={doc.name || "document"}
-                                                                className="w-full h-full object-cover"
+                                                                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                                                data-fallback={originalUrl}
+                                                                onError={(e) => {
+                                                                    const fallback =
+                                                                        e.currentTarget.dataset.fallback;
+                                                                    if (
+                                                                        fallback &&
+                                                                        e.currentTarget.src !== fallback
+                                                                    ) {
+                                                                        e.currentTarget.src = fallback;
+                                                                    }
+                                                                }}
                                                             />
+                                                            <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 transition duration-300 group-hover:bg-black/20">
+                                                                <div className="rounded-full bg-white p-1.5 opacity-0 shadow-lg transition-opacity duration-300 group-hover:opacity-100">
+                                                                    <Eye className="h-4 w-4 text-gray-700" />
+                                                                </div>
+                                                            </div>
                                                         </button>
                                                     );
                                                 })}

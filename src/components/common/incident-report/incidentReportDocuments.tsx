@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import Image from "next/image";
 import { Download, EyeIcon, Loader2, X } from "lucide-react";
 import IconPdf from "@/components/icons/IconPdf";
 import SwiperSupportImagePreviewModal from "@/components/common/SwiperImagePreviewModal";
 import type { IncidentReportDocument } from "@/actions/incidentReportTypes";
+import { buildS3ThumbnailKey, s3PublicUrl } from "@/helpers/s3ThumbnailHelper";
+import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -17,6 +18,8 @@ export interface IncidentReportFormDocument {
     fileUrl?: string;
     type?: string;
     file?: File;
+    thumbnail?: string | null;
+    originalPath?: string;
 }
 
 export const IncidentReportDetailRow = ({ label, children }: { label: string; children: ReactNode }) => (
@@ -41,6 +44,8 @@ export const IncidentReportFormDocuments = ({
     t: (key: string) => string;
 }) => {
     const [downloadingIndex, setDownloadingIndex] = useState<number | null>(null);
+    const [imagePreviewOpen, setImagePreviewOpen] = useState(false);
+    const [imagePreviewSrc, setImagePreviewSrc] = useState("");
 
     const handleDownload = async (file: IncidentReportFormDocument, index: number) => {
         setDownloadingIndex(index);
@@ -100,17 +105,30 @@ export const IncidentReportFormDocuments = ({
     if (!documents.length) return null;
 
     return (
+        <>
         <div className="flex flex-wrap p-2 gap-3">
             {documents.map((file, idx) => {
                 const isDownloading = downloadingIndex === idx;
-                // resolve display path: blob URL (new file) or S3 URL (existing)
-                const displayPath = file.path?.startsWith("blob:")
-                    ? file.path
-                    : file.path?.startsWith("http")
-                      ? file.path
-                      : file.fileUrl || file.url
-                        ? `${BASE_URL}/${file.fileUrl || file.url}`
-                        : file.path;
+                const fileKey = file.fileUrl || file.url || "";
+                // Original for download / click-to-view
+                const originalPath =
+                    file.originalPath ||
+                    (file.file instanceof File && file.path?.startsWith("blob:")
+                        ? file.path
+                        : fileKey
+                          ? `${BASE_URL}/${fileKey}`
+                          : file.path?.startsWith("http") || file.path?.startsWith("blob:")
+                            ? file.path
+                            : file.path
+                              ? `${BASE_URL}/${file.path}`
+                              : "");
+                // Grid shows thumbnail when available
+                const thumbPath =
+                    file.file instanceof File && file.path?.startsWith("blob:")
+                        ? file.path
+                        : (file.thumbnail ? `${BASE_URL}/${file.thumbnail}` : null) ||
+                          (fileKey ? s3PublicUrl(buildS3ThumbnailKey(fileKey)) : null) ||
+                          originalPath;
 
                 return (
                     <div
@@ -136,13 +154,27 @@ export const IncidentReportFormDocuments = ({
                                     <IconPdf />
                                 </button>
                             ) : (
-                                <Image
-                                    src={displayPath}
-                                    alt={`preview-${idx}`}
-                                    className="object-cover"
-                                    fill
-                                    unoptimized
-                                />
+                                <button
+                                    type="button"
+                                    className="relative w-full h-full"
+                                    onClick={() => {
+                                        if (!originalPath) return;
+                                        setImagePreviewSrc(originalPath);
+                                        setImagePreviewOpen(true);
+                                    }}
+                                >
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                        src={thumbPath || originalPath}
+                                        alt={`preview-${idx}`}
+                                        className="absolute inset-0 h-full w-full object-cover"
+                                        onError={(e) => {
+                                            if (originalPath && e.currentTarget.src !== originalPath) {
+                                                e.currentTarget.src = originalPath;
+                                            }
+                                        }}
+                                    />
+                                </button>
                             )}
                         </div>
 
@@ -164,6 +196,17 @@ export const IncidentReportFormDocuments = ({
                 );
             })}
         </div>
+        {imagePreviewOpen && (
+            <ImagePreviewModal
+                modalOpen={imagePreviewOpen}
+                modelClose={() => {
+                    setImagePreviewOpen(false);
+                    setImagePreviewSrc("");
+                }}
+                imagePreview={imagePreviewSrc}
+            />
+        )}
+        </>
     );
 };
 
@@ -186,6 +229,7 @@ const normalizeViewDocument = (document: IncidentReportDocument | string) => {
     if (typeof document === "string") {
         return {
             fileUrl: document,
+            thumbnail: null as string | null,
             fileType: isImagePath(document)
                 ? "image/jpeg"
                 : isVideoPath(document)
@@ -211,6 +255,7 @@ const normalizeViewDocument = (document: IncidentReportDocument | string) => {
 
     return {
         fileUrl,
+        thumbnail: document.thumbnail || null,
         fileType,
         name: document.name || fileUrl.split("/").pop() || fileUrl,
     };
@@ -246,6 +291,7 @@ export const IncidentReportViewAttachments = ({
     });
 
     const handleMediaClick = (fileUrl: string) => {
+        // Preview always uses original file URLs
         const mediaUrls = mediaDocuments.map((item) => item.fileUrl);
         const clickedIndex = mediaUrls.indexOf(fileUrl);
 
@@ -300,9 +346,25 @@ export const IncidentReportViewAttachments = ({
                             >
                                 {isImageFile ? (
                                     <img
-                                        src={attachment.fileUrl.startsWith("http") ? attachment.fileUrl : `${BASE_URL}/${attachment.fileUrl}`}
+                                        src={
+                                            (attachment.thumbnail
+                                                ? `${BASE_URL}/${attachment.thumbnail}`
+                                                : null) ||
+                                            s3PublicUrl(buildS3ThumbnailKey(attachment.fileUrl)) ||
+                                            (attachment.fileUrl.startsWith("http")
+                                                ? attachment.fileUrl
+                                                : `${BASE_URL}/${attachment.fileUrl}`)
+                                        }
                                         alt={attachment.name}
                                         className="w-full h-full object-cover rounded-md transition-transform duration-300 group-hover:scale-105"
+                                        onError={(e) => {
+                                            const original = attachment.fileUrl.startsWith("http")
+                                                ? attachment.fileUrl
+                                                : `${BASE_URL}/${attachment.fileUrl}`;
+                                            if (e.currentTarget.src !== original) {
+                                                e.currentTarget.src = original;
+                                            }
+                                        }}
                                     />
                                 ) : isVideoFile ? (
                                     <video

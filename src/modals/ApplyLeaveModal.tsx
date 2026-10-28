@@ -26,6 +26,11 @@ import { format, eachDayOfInterval, isValid } from "date-fns";
 import { applyLeaveValidationSchema, editLeaveValidationSchema } from "@/validation/validations";
 import Image from "next/image";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
+import {
+   buildS3ThumbnailKey,
+   mapUploadedDocumentsWithThumbnails,
+   s3PublicUrl,
+} from "@/helpers/s3ThumbnailHelper";
 import IconPdf from "@/components/icons/IconPdf";
 import { usePathname, useRouter } from "next/navigation";
 import moment from "moment";
@@ -657,7 +662,9 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({
          companyLeaveTypeId: resolveLeaveTypeId(editData),
          reason: editData?.reason || "",
          leaveDate: normalizedLeaveDates,
-         attachments: (editData?.documents as LeaveFormAttachment[] | undefined) ?? [],
+         attachments: ((editData as any)?.documents ||
+            (editData as any)?.document ||
+            []) as LeaveFormAttachment[],
          removeAttachments: [],
          fromDate: sortedDates[0] ?? "",
          toDate: sortedDates[sortedDates.length - 1] ?? "",
@@ -833,15 +840,10 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({
             if (filesToUpload.length > 0) {
                try {
                   const uploadedFiles = await uploadS3File(filesToUpload, "document");
-
-                  const uploadedFileData = uploadedFiles.map((uploaded: any, index: number) => ({
-                     name: filesToUpload[index].name,
-                     size: filesToUpload[index].size,
-                     type: filesToUpload[index].type,
-                     path: uploaded.path,
-                     thumbnail: null,
-                  }));
-
+                  const uploadedFileData = await mapUploadedDocumentsWithThumbnails(
+                     filesToUpload,
+                     uploadedFiles
+                  );
                   uploadedFileObjects = [...uploadedFileObjects, ...uploadedFileData];
                } catch (uploadError: any) {
                   toast.error(uploadError.message || t("common.failed_to_upload"));
@@ -870,13 +872,25 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({
    });
 
    useEffect(() => {
-      if (editData?.documents && editData?.documents.length > 0) {
-         const formattedImages = editData?.documents.map((doc: any) => {
-            const imagePath = `${BASE_URL}/${doc.fileUrl}`;
+      const sourceDocs =
+         (editData as any)?.documents || (editData as any)?.document || [];
+      if (Array.isArray(sourceDocs) && sourceDocs.length > 0) {
+         const formattedImages = sourceDocs.map((doc: any) => {
+            const fileUrl = typeof doc === "string" ? doc : doc.fileUrl || doc.path || "";
+            const originalPath = fileUrl.startsWith("http") ? fileUrl : `${BASE_URL}/${fileUrl}`;
+            const thumbKey = typeof doc === "object" ? doc.thumbnail : null;
+            const thumbPath =
+               (thumbKey ? `${BASE_URL}/${thumbKey}` : null) ||
+               s3PublicUrl(buildS3ThumbnailKey(fileUrl)) ||
+               originalPath;
             return {
-               path: imagePath,
-               name: doc.name,
-               _id: doc._id,
+               path: thumbPath,
+               originalPath,
+               name: typeof doc === "object" ? doc.name || fileUrl : fileUrl,
+               fileUrl,
+               thumbnail: thumbKey || "",
+               type: typeof doc === "object" ? doc.fileType || doc.type : "",
+               _id: typeof doc === "object" ? doc._id : undefined,
             };
          });
 
@@ -1724,34 +1738,59 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({
                                  <span className="text-red-600">*</span>
                               )}
                            </label>
-                           {/* <input type="file" accept="image/*,.pdf" multiple onChange={handleFileChange} /> */}
                            <FileUploader
                               onChange={handleFileChange}
                               multiple
                               maxFiles={5}
-                              accept="image/*,.pdf"
+                              accept={{
+                                 "image/png": [".png"],
+                                 "image/jpeg": [".jpg", ".jpeg"],
+                                 "image/webp": [".webp"],
+                                 "application/pdf": [".pdf"],
+                              }}
                               className="my-custom-class"
                               selectedFiles={values.attachments
                                  .filter((file: any) => file?.file instanceof File)
-                                 .map((doc: any) => doc.file)} // Extract the File objects
+                                 .map((doc: any) => doc.file)}
                               selectFileText={t("common.select_image")}
                               selectedFilesText={t("common.image_selected")}
                               fileTypeText={t("common.support_img_pdf_file_types")}
                            />
 
                            <div className="flex flex-wrap mt-3 gap-2">
-                              {formik.values.attachments.map((file: any, index: number) => (
+                              {formik.values.attachments.map((file: any, index: number) => {
+                                 const originalUrl =
+                                    file.originalPath ||
+                                    (file.fileUrl ? `${BASE_URL}/${file.fileUrl}` : "") ||
+                                    file.path;
+                                 const thumbUrl =
+                                    file.file instanceof File
+                                       ? file.path
+                                       : (file.thumbnail ? `${BASE_URL}/${file.thumbnail}` : null) ||
+                                         (file.fileUrl
+                                            ? s3PublicUrl(buildS3ThumbnailKey(file.fileUrl))
+                                            : null) ||
+                                         file.path ||
+                                         originalUrl;
+                                 const showImage = isImage(file.name) || isImage(file.fileUrl || "");
+                                 return (
                                  <div
                                     key={index}
                                     className="relative w-24 h-24 border rounded-lg bg-gray-50 dark:bg-gray-800"
                                  >
-                                    {isImage(file.name) ? (
+                                    {showImage ? (
                                        <Image
-                                          src={file.path || "/placeholder.svg"}
+                                          src={thumbUrl || "/placeholder.svg"}
                                           alt={`preview-${index}`}
                                           className="object-cover w-full h-full rounded-lg"
                                           fill
                                           sizes="96px"
+                                          unoptimized
+                                          onError={(e) => {
+                                             if (originalUrl && e.currentTarget.src !== originalUrl) {
+                                                e.currentTarget.src = originalUrl;
+                                             }
+                                          }}
                                        />
                                     ) : (
                                        <div className="flex flex-col items-center justify-center h-full p-2">
@@ -1759,7 +1798,6 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({
                                        </div>
                                     )}
 
-                                    {/* Remove button */}
                                     <button
                                        type="button"
                                        onClick={() => handleRemoveImage(index)}
@@ -1768,7 +1806,8 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({
                                        <X className="w-3 h-3" />
                                     </button>
                                  </div>
-                              ))}
+                                 );
+                              })}
                            </div>
                            <ErrorMessage name="attachments" component="p" className="text-red-600 text-sm mt-1" />
                         </div>

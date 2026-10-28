@@ -56,6 +56,12 @@ import {
 } from "@/lib/guardFormPayload";
 import { sanitizeWeekOffDays } from "@/lib/weekOffDays";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
+import { generateS3Thumbnail } from "@/aws/fileUpload";
+import {
+    buildS3ThumbnailKey,
+    mapUploadedDocumentsWithThumbnails,
+    s3PublicUrl,
+} from "@/helpers/s3ThumbnailHelper";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { getTimezoneTodayLocalDate, toCompanyTimezoneLocalDate } from "@/helpers/timezoneHelper";
@@ -131,8 +137,8 @@ const getPasswordDisplayError = (value: string, t: (key: string) => string): str
     return undefined;
 };
 
-type NewDocument = { file: File; name: string; size: number; type: string; path: string; thumbnail: null };
-type ExistingDocument = { _id: string; name?: string; fileUrl: string; fileType?: string };
+type NewDocument = { file: File; name: string; size: number; type: string; path: string; thumbnail: string | null };
+type ExistingDocument = { _id: string; name?: string; fileUrl: string; fileType?: string; thumbnail?: string | null };
 
 type SiteSupervisorFormValues = typeof emptyGuardExtendedFormValues & {
     name: string;
@@ -314,7 +320,10 @@ const AddSiteSupervisor = ({ t, siteSupervisorId }: { t: (key: string) => string
         setProfileImageFile(null);
         setIsProfileImageRemoved(false);
         setProfileImagePreview(
-            supervisorData.profileImage ? `${IMAGE_BASE_URL}/${supervisorData.profileImage}` : null
+            supervisorData.profileImage
+                ? s3PublicUrl(buildS3ThumbnailKey(supervisorData.profileImage)) ||
+                      `${IMAGE_BASE_URL}/${supervisorData.profileImage}`
+                : null
         );
         appliedLeavePolicyIdRef.current =
             supervisor.leavePolicyId != null
@@ -416,13 +425,7 @@ const AddSiteSupervisor = ({ t, siteSupervisorId }: { t: (key: string) => string
                 try {
                     const files = values.guardDocument.map((doc) => doc.file);
                     const uploaded = await uploadS3File(files, "document");
-                    uploadedDocuments = uploaded.map((item: any, index: number) => ({
-                        name: files[index].name,
-                        size: files[index].size,
-                        type: files[index].type,
-                        path: item.path,
-                        thumbnail: null,
-                    }));
+                    uploadedDocuments = await mapUploadedDocumentsWithThumbnails(files, uploaded);
                 } catch (uploadError: any) {
                     toast.error(uploadError?.message || t("common.failed_to_upload"));
                     return;
@@ -432,7 +435,12 @@ const AddSiteSupervisor = ({ t, siteSupervisorId }: { t: (key: string) => string
             let profileImage: string | null = isEdit && !isProfileImageRemoved ? supervisorData?.profileImage ?? null : null;
             if (profileImageFile) {
                 try {
-                    profileImage = await uploadS3File(profileImageFile, "profile");
+                    profileImage = (await uploadS3File(profileImageFile, "profile")) as string;
+                    // Original path in DB; thumbnail at profile/.../thumbnail/{name}.webp
+                    const thumb = await generateS3Thumbnail(profileImage);
+                    if (!thumb.success) {
+                        console.warn("Site supervisor profile thumbnail failed:", thumb.error);
+                    }
                 } catch (uploadError: any) {
                     toast.error(uploadError?.message || t("common.failed_to_upload"));
                     return;
@@ -1206,7 +1214,12 @@ const AddSiteSupervisor = ({ t, siteSupervisorId }: { t: (key: string) => string
                                             onChange={handleFileChange}
                                             multiple
                                             maxFiles={5}
-                                            accept="image/*,.pdf"
+                                            accept={{
+                                                "image/png": [".png"],
+                                                "image/jpeg": [".jpg", ".jpeg"],
+                                                "image/webp": [".webp"],
+                                                "application/pdf": [".pdf"],
+                                            }}
                                             className={cn("my-custom", hasDocuments && "border-none")}
                                             selectedFiles={values.guardDocument.map((doc) => doc.file)}
                                             selectFileText={t("common.select_image")}
@@ -1222,7 +1235,13 @@ const AddSiteSupervisor = ({ t, siteSupervisorId }: { t: (key: string) => string
                                                         <IconPdf />
                                                     ) : (
                                                         <Image
-                                                            src={`${IMAGE_BASE_URL}/${doc.fileUrl}`}
+                                                            src={
+                                                                (doc.thumbnail
+                                                                    ? `${IMAGE_BASE_URL}/${doc.thumbnail}`
+                                                                    : null) ||
+                                                                s3PublicUrl(buildS3ThumbnailKey(doc.fileUrl)) ||
+                                                                `${IMAGE_BASE_URL}/${doc.fileUrl}`
+                                                            }
                                                             alt={doc.name || "document"}
                                                             className="object-cover"
                                                             fill

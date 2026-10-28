@@ -127,16 +127,16 @@ export const resolveSiteCompanyId = (
     };
 
     return (
-        (siteDetails?.companyId as string | undefined) ||
+        fromCompanyField(siteDetails?.companyId) ||
         fromCompanyField(siteDetails?.company) ||
-        (profileData?.companyId as string | undefined) ||
+        fromCompanyField(profileData?.companyId) ||
         fromCompanyField(profileData?.company) ||
-        (profileData?.parentId as string | undefined) ||
-        (profileData?.parentCompanyId as string | undefined) ||
-        (profileData?.createdBy as string | undefined) ||
-        adminData?.companyId ||
+        (typeof profileData?.parentId === "string" ? profileData.parentId : "") ||
+        (typeof profileData?.parentCompanyId === "string" ? profileData.parentCompanyId : "") ||
+        fromCompanyField(profileData?.createdBy) ||
+        fromCompanyField(adminData?.companyId) ||
         fromCompanyField(adminData?.company) ||
-        editData?.companyId ||
+        (editData?.companyId || "") ||
         editData?.company?._id ||
         editData?.company?.companyId ||
         ""

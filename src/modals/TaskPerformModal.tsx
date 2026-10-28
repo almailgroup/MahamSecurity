@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { updateGuardTaskApi } from "@/actions/taskAction";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
+import { mapUploadedDocumentsWithThumbnails } from "@/helpers/s3ThumbnailHelper";
 import Swal from "sweetalert2";
 import Image from "next/image";
 import { Loader, X } from "lucide-react";
@@ -198,12 +199,7 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
          if (images.length > 0) {
             const filesToUpload = images.map((img) => img.file);
             const s3Res = await uploadS3File(filesToUpload, "document");
-            uploadedImages = s3Res.map((uploaded: any, index: number) => ({
-               name: filesToUpload[index].name,
-               size: filesToUpload[index].size,
-               type: filesToUpload[index].type,
-               path: uploaded.path,
-            }));
+            uploadedImages = await mapUploadedDocumentsWithThumbnails(filesToUpload, s3Res);
          }
 
          const remainingImages = editableDocuments.filter((img: string) => !removedImages.includes(img));

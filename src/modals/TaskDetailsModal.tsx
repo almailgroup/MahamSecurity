@@ -11,6 +11,7 @@ import { useQuery, useQueryClient } from "react-query";
 import { X, Eye, FileText, Loader } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
+import { buildS3ThumbnailKey, s3PublicUrl } from "@/helpers/s3ThumbnailHelper";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import {
    Select,
@@ -788,6 +789,16 @@ const TaskDetailsModal: FC<Props> = ({
                                        if (typeof docPath === 'string' && !docPath.startsWith("http") && !docPath.startsWith("blob:") && !docPath.startsWith("data:")) {
                                           docPath = `${BASE_URL}/${docPath}`;
                                        }
+                                       const fileKey =
+                                          typeof doc.fileUrl === "string"
+                                             ? doc.fileUrl
+                                             : typeof doc.path === "string" && !doc.path.startsWith("http")
+                                               ? doc.path
+                                               : "";
+                                       const thumbSrc =
+                                          (doc.thumbnail ? `${BASE_URL}/${doc.thumbnail}` : null) ||
+                                          (fileKey ? s3PublicUrl(buildS3ThumbnailKey(fileKey)) : null) ||
+                                          docPath;
                                        const isImage = typeof docPath === 'string' && !!docPath.match(/\.(jpeg|jpg|gif|png|webp|svg|jfif)$/i) || (doc.type || doc.fileType)?.startsWith("image/");
                                        
                                        if (isImage) {
@@ -798,12 +809,16 @@ const TaskDetailsModal: FC<Props> = ({
                                                    onClick={() => handleClickImage(docPath)}
                                                 >
                                                    <Image
-                                                      src={docPath}
+                                                      src={thumbSrc || docPath}
                                                       alt={`preview-${idx}`}
                                                       width={200}
                                                       height={200}
                                                       className="w-full h-full object-cover rounded-xl transition-transform duration-300 group-hover:scale-105"
                                                       onError={(e) => {
+                                                         if (docPath && e.currentTarget.src !== docPath) {
+                                                            e.currentTarget.src = docPath;
+                                                            return;
+                                                         }
                                                          e.currentTarget.src =
                                                             "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23f3f4f6'/%3E%3Ctext x='50' y='50' font-family='Arial' font-size='12' fill='%23666' text-anchor='middle' dy='0.3em'%3EImage%3C/text%3E%3C/svg%3E";
                                                       }}

@@ -10,11 +10,14 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { Input } from "@/components/ui/input";
 import PhoneInput from "@/components/ui/phone-input";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
+import { generateS3Thumbnail } from "@/aws/fileUpload";
+import { buildS3ThumbnailKey, s3PublicUrl } from "@/helpers/s3ThumbnailHelper";
 import permissionProvider from "@/context/PermissionProvider";
 import { getAccountSchema, getSiteAccountSchema } from "@/validation/validations";
 import NewMobileModal from "@/modals/NewMobileModal";
 import VerifyOtpModal from "@/modals/VerifyOtpModal";
 import NewEmailModal from "@/modals/NewEmailModal";
+import ImagePreviewModal from "../ImagePreviewModal";
 import Image from "next/image";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { UserType } from "@/actions/clientCommon";
@@ -36,6 +39,8 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
     const [verifyOtpModalOpen, setVerifyOtpModalOpen] = useState(false);
     const [selectedImage, setSelectedImage] = useState<string | null>();
     const [uploadedImage, setUploadedImage] = useState("");
+    const [imagePreviewModal, setImagePreviewModal] = useState(false);
+    const [imagePreviewLink, setImagePreviewLink] = useState("");
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [emailChangeLoading, setEmailChangeLoading] = useState(false);
     const [mobileChangeLoading, setMobileChangeLoading] = useState(false);
@@ -132,8 +137,13 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
 
     const { mutateAsync: uploadProfile } = useMutation(
         async (data: any) => {
-            const response = await uploadS3File(data, "profile");
-            return response;
+            const uploadedKey = (await uploadS3File(data, "profile")) as string;
+            // Create profile/.../thumbnail/{name}.webp — DB keeps original path only
+            const thumb = await generateS3Thumbnail(uploadedKey);
+            if (!thumb.success) {
+                console.warn("Profile thumbnail failed:", thumb.error);
+            }
+            return uploadedKey;
         },
         {
             onSuccess: async (res) => {
@@ -268,9 +278,32 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
     };
 
     useEffect(() => {
-        const image = `${BASE_URL}/${profileData?.profileImage}`;
-        setSelectedImage(profileData?.profileImage ? image : null);
+        if (!profileData?.profileImage) {
+            setSelectedImage(null);
+            return;
+        }
+        const originalUrl = `${BASE_URL}/${profileData.profileImage}`;
+        const thumbKey = buildS3ThumbnailKey(profileData.profileImage);
+        // Round avatar shows thumbnail; original remains in S3 for full use
+        setSelectedImage(s3PublicUrl(thumbKey) || originalUrl);
     }, [profileData]);
+
+    const profileOriginalImageSrc = () => {
+        if (uploadedImage && typeof uploadedImage !== "string" && selectedImage?.startsWith("blob:")) {
+            return selectedImage;
+        }
+        if (profileData?.profileImage) {
+            return `${BASE_URL}/${profileData.profileImage}`;
+        }
+        return selectedImage || "";
+    };
+
+    const handleOpenImagePreview = () => {
+        const src = profileOriginalImageSrc();
+        if (!src) return;
+        setImagePreviewLink(src);
+        setImagePreviewModal(true);
+    };
 
     return (
         <Card>
@@ -284,11 +317,13 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                     <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center">
                                         {selectedImage ? (
                                             <Image
-                                                src={selectedImage} // Use the selected image
+                                                src={selectedImage}
                                                 alt="Profile Picture"
                                                 width={240}
                                                 height={240}
-                                                className="w-full h-full object-cover object-center border rounded-full"
+                                                unoptimized
+                                                className="w-full h-full object-cover object-center border rounded-full cursor-pointer"
+                                                onClick={handleOpenImagePreview}
                                             />
                                         ) : (
                                             <div
@@ -466,6 +501,16 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                     setVerifyOtpModalOpen={setVerifyOtpModalOpen}
                     t={t}
                 />
+                {imagePreviewModal && (
+                    <ImagePreviewModal
+                        modalOpen={imagePreviewModal}
+                        modelClose={() => {
+                            setImagePreviewModal(false);
+                            setImagePreviewLink("");
+                        }}
+                        imagePreview={imagePreviewLink}
+                    />
+                )}
             </CardContent>
         </Card>
     );

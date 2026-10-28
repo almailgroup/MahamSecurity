@@ -19,7 +19,7 @@ export interface SiteSupervisorListParams {
     siteId?: string;
 }
 
-type DocumentPayload = { name: string; size: number; type: string; path: string; thumbnail: null };
+type DocumentPayload = { name: string; size: number; type: string; path: string; thumbnail: string | null };
 
 export interface SiteSupervisorPayload {
     name: string;

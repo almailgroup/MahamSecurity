@@ -20,6 +20,7 @@ import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClo
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
+import { mapUploadedDocumentsWithThumbnails } from "@/helpers/s3ThumbnailHelper";
 import {
   getSendEmailRoles,
   sendEmailApi,
@@ -48,6 +49,7 @@ type AttachmentItem = {
   type?: string;
   path: string;
   fileUrl?: string;
+  thumbnail?: string | null;
 };
 
 const SOURCE_TYPES: { label: string; value: TargetType }[] = [
@@ -281,7 +283,13 @@ const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
       roleIds: string[];
       siteIds: string[];
       guardIds: string[];
-      attachments: { path: string; fileName: string; mimeType?: string; size?: number }[];
+      attachments: {
+        path: string;
+        fileName: string;
+        mimeType?: string;
+        size?: number;
+        thumbnail?: string | null;
+      }[];
     }) => sendEmailApi(values),
     {
       onSuccess: (res: any) => {
@@ -324,6 +332,7 @@ const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
           fileName: string;
           mimeType?: string;
           size?: number;
+          thumbnail?: string | null;
         }[] = [];
 
         const filesToUpload = values.attachments
@@ -332,11 +341,21 @@ const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
 
         if (filesToUpload.length > 0) {
           const uploadedFiles = await uploadS3File(filesToUpload, "document");
-          uploadedAttachments = uploadedFiles.map((uploaded: any, index: number) => ({
-            path: uploaded.path,
-            fileName: filesToUpload[index].name,
-            mimeType: filesToUpload[index].type,
-            size: filesToUpload[index].size,
+          const uploadedList = Array.isArray(uploadedFiles)
+            ? uploadedFiles
+            : uploadedFiles
+              ? [{ path: uploadedFiles }]
+              : [];
+          const withThumbs = await mapUploadedDocumentsWithThumbnails(
+            filesToUpload,
+            uploadedList
+          );
+          uploadedAttachments = withThumbs.map((doc) => ({
+            path: doc.path,
+            fileName: doc.name,
+            mimeType: doc.type,
+            size: doc.size,
+            thumbnail: doc.thumbnail || "",
           }));
         }
 
@@ -348,6 +367,7 @@ const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
             fileName: a.name,
             mimeType: a.type,
             size: a.size,
+            thumbnail: a.thumbnail || "",
           }));
         uploadedAttachments = [...existingAttachments, ...uploadedAttachments];
 
@@ -473,13 +493,19 @@ const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
       toast.error(t("common.file_too_large"));
       return;
     }
-    const newFiles = files.map((file) => ({
-      file,
-      name: file.name,
-      size: file.size,
-      type: file.type,
-      path: URL.createObjectURL(file),
-    }));
+    const newFiles = files.map((file) => {
+      const previewPath = URL.createObjectURL(file);
+      const isImage =
+        file.type.startsWith("image/") || /\.(png|jpe?g|webp)$/i.test(file.name);
+      return {
+        file,
+        name: file.name,
+        size: file.size,
+        type: file.type,
+        path: previewPath,
+        thumbnail: isImage ? previewPath : null,
+      };
+    });
     formik.setFieldValue("attachments", [...selectedFiles, ...newFiles], true);
   };
 
@@ -783,7 +809,12 @@ const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
                       onChange={handleFileChange}
                       multiple
                       maxFiles={5}
-                      accept="image/*,.pdf"
+                      accept={{
+                        "image/png": [".png"],
+                        "image/jpeg": [".jpg", ".jpeg"],
+                        "image/webp": [".webp"],
+                        "application/pdf": [".pdf"],
+                      }}
                       className={cn(
                         "my-custom",
                         formik.values.attachments.length > 0 && "border-none"

@@ -24,6 +24,7 @@ import { GuardLeaveBalanceModal } from "@/modals/GuardLeaveBalanceModal";
 import { GuardScheduleHistoryModal } from "@/modals/GuardScheduleHistoryModal";
 import permissionProvider from "@/context/PermissionProvider";
 import { UserType } from "@/actions/clientCommon";
+import { buildS3ThumbnailKey, s3PublicUrl } from "@/helpers/s3ThumbnailHelper";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: string }) => {
@@ -229,6 +230,7 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                      className="relative w-28 h-28 rounded-full overflow-hidden border-4 border-white dark:border-zinc-900 shadow-xl bg-muted flex items-center justify-center cursor-pointer"
                                                      onClick={() => {
                                                          if (guardData?.profileImage && BASE_URL) {
+                                                             // Preview modal: original image
                                                              handleClickImage(`${BASE_URL}/${guardData.profileImage}`);
                                                          }
                                                      }}
@@ -236,14 +238,22 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                      {guardData?.profileImage && BASE_URL ? (
                                                          <>
                                                              <Image
-                                                                 src={`${BASE_URL}/${guardData.profileImage}`}
+                                                                 src={
+                                                                     s3PublicUrl(buildS3ThumbnailKey(guardData.profileImage)) ||
+                                                                     `${BASE_URL}/${guardData.profileImage}`
+                                                                 }
                                                                  alt="Employee Profile"
                                                                  width={112}
                                                                  height={112}
+                                                                 unoptimized
                                                                  className="w-full h-full object-cover object-center transform group-hover:scale-105 transition-transform duration-300"
                                                                  onError={(e) => {
-                                                                     // Handle image load errors gracefully
-                                                                     (e.target as HTMLImageElement).style.display = "none";
+                                                                     // Fallback to original if thumbnail missing
+                                                                     const el = e.target as HTMLImageElement;
+                                                                     const original = `${BASE_URL}/${guardData.profileImage}`;
+                                                                     if (el.src !== original) {
+                                                                         el.src = original;
+                                                                     }
                                                                  }}
                                                              />
                                                              <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 transition duration-300 flex items-center justify-center rounded-full">
@@ -606,6 +616,14 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                                 const fileUrl = `${BASE_URL}/${file.fileUrl}`;
                                                                 const isImage = /\.(jpg|jpeg|png|gif|bmp|webp)$/i.test(file.fileUrl);
                                                                 const isPdfOrDoc = /\.(pdf|doc|docx)$/i.test(file.fileUrl);
+                                                                const thumbUrl =
+                                                                    (file.thumbnail
+                                                                        ? `${BASE_URL}/${file.thumbnail}`
+                                                                        : null) ||
+                                                                    (isImage
+                                                                        ? s3PublicUrl(buildS3ThumbnailKey(file.fileUrl))
+                                                                        : null) ||
+                                                                    fileUrl;
 
                                                                 const handleClick = () => {
                                                                     if (isImage) {
@@ -623,12 +641,16 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                                         >
                                                                             {isImage ? (
                                                                                 <Image
-                                                                                    src={fileUrl}
+                                                                                    src={thumbUrl || fileUrl}
                                                                                     alt={`Employee document ${idx + 1}`}
                                                                                     width={200}
                                                                                     height={200}
                                                                                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                                                                                     onError={(e) => {
+                                                                                        if (e.currentTarget.src !== fileUrl) {
+                                                                                            e.currentTarget.src = fileUrl;
+                                                                                            return;
+                                                                                        }
                                                                                         e.currentTarget.src =
                                                                                             "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23f3f4f6'/%3E%3Ctext x='50' y='50' font-family='Arial' font-size='12' fill='%23666' text-anchor='middle' dy='0.3em'%3EImage%3C/text%3E%3C/svg%3E";
                                                                                     }}

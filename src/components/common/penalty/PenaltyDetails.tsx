@@ -15,6 +15,7 @@ import RejectPenaltyModal from "@/modals/RejectPenaltyModal";
 import ApprovePenaltyModal from "@/modals/ApprovePenaltyModal";
 import RevokePenaltyModal from "@/modals/RevokePenaltyModal";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
+import { buildS3ThumbnailKey, s3PublicUrl } from "@/helpers/s3ThumbnailHelper";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import permissionProvider from "@/context/PermissionProvider";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
@@ -405,27 +406,41 @@ const PenaltyDetails = ({ t, lng }: Props) => {
                                     {penalty.attachments.map((file: any, index: number) => {
                                         const filePath = file?.path || file?.fileUrl || "";
                                         const fileName = file?.name || `Image ${index + 1}`;
-                                        const href = filePath
+                                        const originalHref = filePath
                                             ? filePath.startsWith("http")
                                                 ? filePath
                                                 : `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${filePath}`
                                             : "";
-                                        return href ? (
+                                        const thumbHref =
+                                            (file?.thumbnail
+                                                ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${file.thumbnail}`
+                                                : null) ||
+                                            s3PublicUrl(buildS3ThumbnailKey(filePath)) ||
+                                            originalHref;
+                                        return originalHref ? (
                                             <button
                                                 type="button"
                                                 key={`${filePath}-${index}`}
                                                 title={fileName}
                                                 className="relative h-20 w-20 overflow-hidden rounded-lg border border-border"
                                                 onClick={() => {
-                                                    setImagePreviewLink(href);
+                                                    setImagePreviewLink(originalHref);
                                                     setImagePreviewModal(true);
                                                 }}
                                             >
                                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                                 <img
-                                                    src={href}
+                                                    src={thumbHref}
                                                     alt={fileName}
                                                     className="h-full w-full object-cover"
+                                                    onError={(e) => {
+                                                        if (
+                                                            originalHref &&
+                                                            e.currentTarget.src !== originalHref
+                                                        ) {
+                                                            e.currentTarget.src = originalHref;
+                                                        }
+                                                    }}
                                                 />
                                             </button>
                                         ) : (

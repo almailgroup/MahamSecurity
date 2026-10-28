@@ -26,6 +26,7 @@ export interface DeliveryFile {
     type?: string;
     fileUrl: string;
     size?: string | number;
+    thumbnail?: string | null;
 }
 
 export interface DeliveryUserRef {

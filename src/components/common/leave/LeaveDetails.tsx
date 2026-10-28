@@ -11,6 +11,7 @@ import { ArrowLeft, Calendar, Clock, User, FileText, Activity, History } from "l
 import Image from "next/image";
 import IconPdf from "@/components/icons/IconPdf";
 import ImagePreviewModal from "../ImagePreviewModal";
+import { buildS3ThumbnailKey, s3PublicUrl } from "@/helpers/s3ThumbnailHelper";
 import Loading2 from "../loader2";
 import Swal from "sweetalert2";
 import LeaveRejectedModal from "@/modals/LeaveRejectModal";
@@ -642,7 +643,16 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                                 <div className="flex flex-wrap gap-4">
                                     {leaveData.document.map((attachment: any, idx: number) => {
                                         const imageTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-                                        const isImageFile = imageTypes.includes(attachment.fileType);
+                                        const isImageFile =
+                                            imageTypes.includes(attachment.fileType) ||
+                                            /\.(jpe?g|png|webp)$/i.test(attachment.fileUrl || "");
+                                        const originalUrl = `${BASE_URL}/${attachment.fileUrl}`;
+                                        const thumbUrl =
+                                            (attachment.thumbnail
+                                                ? `${BASE_URL}/${attachment.thumbnail}`
+                                                : null) ||
+                                            s3PublicUrl(buildS3ThumbnailKey(attachment.fileUrl)) ||
+                                            originalUrl;
                                         return (
                                             <div
                                                 key={idx}
@@ -650,12 +660,18 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                                             >
                                                 {isImageFile ? (
                                                     <Image
-                                                        onClick={() => handleClickImage(`${BASE_URL}/${attachment.fileUrl}`)}
-                                                        src={`${BASE_URL}/${attachment.fileUrl}`}
+                                                        onClick={() => handleClickImage(originalUrl)}
+                                                        src={thumbUrl}
                                                         alt="media"
                                                         height={180}
                                                         width={180}
                                                         className="h-[180px] w-full object-cover cursor-pointer rounded-lg"
+                                                        unoptimized
+                                                        onError={(e) => {
+                                                            if (e.currentTarget.src !== originalUrl) {
+                                                                e.currentTarget.src = originalUrl;
+                                                            }
+                                                        }}
                                                     />
                                                 ) : (
                                                     <div

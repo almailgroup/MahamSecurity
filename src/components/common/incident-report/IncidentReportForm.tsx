@@ -26,6 +26,7 @@ import type {
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { IncidentReportValidationSchema } from "@/validation/validations";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
+import { mapUploadedDocumentsWithThumbnails } from "@/helpers/s3ThumbnailHelper";
 import { deleteImageS3Bucket } from "@/aws/fileUpload";
 import { UserType } from "@/actions/clientCommon";
 import {
@@ -71,7 +72,10 @@ const formatReportDocuments = (documents?: IncidentReportPayload["document"]) =>
             name: doc.name,
             _id: doc._id,
             url: fileKey,
+            fileUrl: fileKey,
             type: doc.type || doc.fileType,
+            thumbnail: doc.thumbnail || "",
+            originalPath: fileKey,
         };
     });
 };
@@ -125,7 +129,8 @@ const IncidentReportForm = ({
     const [btnLoading, setBtnLoading] = useState(false);
     const [submitAttempted, setSubmitAttempted] = useState(false);
     const isEditing = Boolean(editData?._id);
-    const isSubmitDisabled = btnLoading || guardsLoading || !companyId;
+    // Guard picker is optional/hidden — don't block submit on guardsLoading.
+    const isSubmitDisabled = btnLoading || !companyId;
     const pendingDeletionsRef = useRef<string[]>([]);
     const newlyUploadedFilesRef = useRef<string[]>([]);
 
@@ -135,7 +140,7 @@ const IncidentReportForm = ({
             isSubmitDisabled,
             isEditing,
         });
-    }, [btnLoading, guardsLoading, companyId, isEditing, isSubmitDisabled, onSubmitStateChange]);
+    }, [btnLoading, companyId, isEditing, isSubmitDisabled, onSubmitStateChange]);
 
     const editCoordinates = resolveIncidentReportAddressCoordinates(
         editData?.address,
@@ -218,16 +223,26 @@ const IncidentReportForm = ({
                 if (filesToUpload.length > 0) {
                     try {
                         const uploadedFiles = await uploadS3File(filesToUpload, "document");
-
-                        uploadedFileObjects = uploadedFiles.map((uploaded: any, index: number) => {
-                            newlyUploadedFilesRef.current.push(uploaded.path);
+                        const uploadedList = Array.isArray(uploadedFiles)
+                            ? uploadedFiles
+                            : uploadedFiles
+                              ? [{ path: uploadedFiles }]
+                              : [];
+                        const withThumbs = await mapUploadedDocumentsWithThumbnails(
+                            filesToUpload,
+                            uploadedList
+                        );
+                        uploadedFileObjects = withThumbs.map((doc) => {
+                            newlyUploadedFilesRef.current.push(doc.path);
                             return {
-                                name: filesToUpload[index].name,
+                                name: doc.name,
                                 description: "",
-                                type: filesToUpload[index].type || "",
-                                fileUrl: uploaded.path,
-                                url: uploaded.path,
-                                size: String(filesToUpload[index].size ?? ""),
+                                type: doc.type || "",
+                                fileUrl: doc.path,
+                                url: doc.path,
+                                path: doc.path,
+                                size: String(doc.size ?? ""),
+                                thumbnail: doc.thumbnail || "",
                             };
                         });
                     } catch (uploadError: any) {
@@ -256,6 +271,7 @@ const IncidentReportForm = ({
                             fileUrl: rawUrl,
                             url: rawUrl,
                             size: file.size != null ? String(file.size) : undefined,
+                            thumbnail: file.thumbnail || "",
                             ...(file._id ? { _id: file._id } : {}),
                         };
                     })

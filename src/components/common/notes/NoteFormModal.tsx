@@ -15,6 +15,7 @@ import { UserType } from "@/actions/clientCommon";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { NoteFormModalValidationSchema } from "@/validation/validations";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
+import { mapUploadedDocumentsWithThumbnails } from "@/helpers/s3ThumbnailHelper";
 import { deleteImageS3Bucket } from "@/aws/fileUpload";
 import { IncidentReportFormDocuments } from "@/components/common/incident-report/incidentReportDocuments";
 
@@ -67,12 +68,13 @@ const normalizeExistingDoc = (doc: any) => {
     return {
         _id: doc._id,
         name: doc.name || "",
-        size: doc.size || 0,
+        size: doc.size || doc.fileSize || 0,
         type: doc.fileType || (typeof doc.type === "string" ? doc.type : "") || "",
         path: resolvedPath,
         fileUrl: doc.fileUrl || doc.url || "",
         url: doc.url || doc.fileUrl || "",
-        thumbnail: null,
+        thumbnail: doc.thumbnail || "",
+        originalPath: fileUrl || resolvedPath,
     };
 };
 
@@ -125,15 +127,26 @@ export const NoteFormModal = ({
                 if (newFiles.length > 0) {
                     try {
                         const uploadedFiles = await uploadS3File(newFiles, "document");
-                        uploadedFileObjects = uploadedFiles.map((uploaded: any, index: number) => {
-                            newlyUploadedFilesRef.current.push(uploaded.path);
+                        const uploadedList = Array.isArray(uploadedFiles)
+                            ? uploadedFiles
+                            : uploadedFiles
+                              ? [{ path: uploadedFiles }]
+                              : [];
+                        const withThumbs = await mapUploadedDocumentsWithThumbnails(
+                            newFiles,
+                            uploadedList
+                        );
+                        uploadedFileObjects = withThumbs.map((doc) => {
+                            newlyUploadedFilesRef.current.push(doc.path);
                             return {
-                                name: newFiles[index].name,
+                                name: doc.name,
                                 description: "",
-                                type: newFiles[index].type,
-                                fileUrl: uploaded.path,
-                                url: uploaded.path,
-                                size: newFiles[index].size,
+                                type: doc.type,
+                                fileUrl: doc.path,
+                                url: doc.path,
+                                path: doc.path,
+                                size: doc.size,
+                                thumbnail: doc.thumbnail || "",
                             };
                         });
                     } catch (uploadError: any) {
@@ -150,9 +163,11 @@ export const NoteFormModal = ({
                         name: d.name,
                         description: "",
                         type: d.type,
-                        fileUrl: d.fileUrl || d.url,
-                        url: d.url || d.fileUrl,
+                        fileUrl: d.fileUrl || d.url || d.path,
+                        url: d.url || d.fileUrl || d.path,
+                        path: d.path || d.fileUrl || d.url,
                         size: d.size,
+                        thumbnail: d.thumbnail || "",
                     })),
                     ...uploadedFileObjects,
                 ];
@@ -251,14 +266,19 @@ export const NoteFormModal = ({
             return;
         }
 
-        const uploadedDocs = files.map((file: File) => ({
-            file,
-            name: file.name,
-            size: file.size,
-            type: file.type,
-            path: URL.createObjectURL(file),
-            thumbnail: null,
-        }));
+        const uploadedDocs = files.map((file: File) => {
+            const previewPath = URL.createObjectURL(file);
+            const isImage =
+                file.type.startsWith("image/") || /\.(png|jpe?g|webp)$/i.test(file.name);
+            return {
+                file,
+                name: file.name,
+                size: file.size,
+                type: file.type,
+                path: previewPath,
+                thumbnail: isImage ? previewPath : null,
+            };
+        });
 
         formik.setFieldValue("document", [...selectedFiles, ...uploadedDocs]);
     };
@@ -339,7 +359,12 @@ export const NoteFormModal = ({
                                         onChange={handleFileChange}
                                         multiple
                                         maxFiles={5}
-                                        accept="image/*,.pdf"
+                                        accept={{
+                                            "image/png": [".png"],
+                                            "image/jpeg": [".jpg", ".jpeg"],
+                                            "image/webp": [".webp"],
+                                            "application/pdf": [".pdf"],
+                                        }}
                                         className={cn("my-custom", formik.values.document.length > 0 && "border-none")}
                                         selectedFiles={formik.values.document}
                                         selectFileText={t("common.select_image")}

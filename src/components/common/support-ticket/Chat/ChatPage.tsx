@@ -16,6 +16,7 @@ import IconPdf from "@/components/icons/IconPdf";
 import { SocketContext } from "@/context/SocketProvider";
 import EmojiPicker from "emoji-picker-react";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
+import { buildS3ThumbnailKey, mapUploadedDocumentsWithThumbnails, s3PublicUrl } from "@/helpers/s3ThumbnailHelper";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import permissionProvider from "@/context/PermissionProvider";
 import { toast } from "react-toastify";
@@ -274,10 +275,22 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
             );
 
             const uploadedFiles = await uploadS3File(files, "support");
-            const uploadedPaths = uploadedFiles.map((uploaded: any) => uploaded.path).filter(Boolean);
+            const uploadedList = Array.isArray(uploadedFiles)
+                ? uploadedFiles
+                : uploadedFiles
+                  ? [{ path: String(uploadedFiles) }]
+                  : [];
+            const uploadedPaths = uploadedList.map((item) => item.path).filter(Boolean);
 
             if (!uploadedPaths.length || uploadedPaths.length !== newFilePreviews.length) {
                 throw new Error(t("translation:common.failed_to_upload"));
+            }
+
+            // Thumbnail generation is best-effort — never block a successful S3 upload
+            try {
+                await mapUploadedDocumentsWithThumbnails(files, uploadedList);
+            } catch (thumbError) {
+                console.warn("Support ticket thumbnail generation failed:", thumbError);
             }
 
             const uploadedPreviews = newFilePreviews.map((preview, index) => ({
@@ -598,7 +611,6 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
 
             if (selectedFiles.length > 0 && uploadedFileNames.length !== selectedFiles.length) {
                 Swal.fire(t("translation:common.error"), t("translation:common.failed_to_upload"), "error");
-                setLoading(false);
                 return;
             }
 
@@ -616,13 +628,42 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                 msgType,
             };
 
-            await sendMessageMutation(payload);
-            // Clean up local object URLs; state reset happens on socket confirmation
+            // sendMessage catches HTTP errors and returns { status: 2 } — check explicitly
+            const res: any = await sendMessageMutation(payload);
+            if (res?.status === 2) {
+                const apiError = res?.error;
+                const fieldErrors =
+                    apiError?.error && typeof apiError.error === "object" && !Array.isArray(apiError.error)
+                        ? Object.values(apiError.error).find((v) => typeof v === "string" && v.trim())
+                        : undefined;
+                const errorMessage =
+                    (typeof apiError?.error === "string" && apiError.error) ||
+                    fieldErrors ||
+                    apiError?.message ||
+                    apiError?.data?.message ||
+                    (Array.isArray(apiError?.errors) && apiError.errors[0]?.message) ||
+                    res?.message ||
+                    t("translation:leavePolicy.something_went_wrong");
+                Swal.fire(t("translation:common.error"), String(errorMessage), "error");
+                return;
+            }
+
+            // Clear composer immediately — do not wait for socket (can leave UI stuck)
             selectedFiles.forEach((file) => URL.revokeObjectURL(file.url));
+            setSelectedFiles([]);
+            setMediaFiles([]);
+            setMessage("");
             setShowEmojiPicker(false);
+            // Fallback refresh if socket event is missed
+            queryClient.invalidateQueries(["getMessageList", ticketId]);
         } catch (error: any) {
+            Swal.fire(
+                t("translation:common.error"),
+                error.message || t("translation:leavePolicy.something_went_wrong"),
+                "error"
+            );
+        } finally {
             setLoading(false);
-            Swal.fire(t("translation:common.error"), error.message || t("translation:leavePolicy.something_went_wrong"), "error");
         }
     };
 
@@ -683,6 +724,12 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
 
     const isVideo = (filename: string) =>
         [".mp4", ".avi", ".mov", ".mkv"].some((ext) => filename.toLowerCase().endsWith(ext));
+
+    const mediaOriginalUrl = (mediaPath: string) =>
+        mediaPath?.startsWith("http") ? mediaPath : `${BASE_PATH}/${mediaPath}`;
+
+    const mediaThumbUrl = (mediaPath: string) =>
+        s3PublicUrl(buildS3ThumbnailKey(mediaPath)) || mediaOriginalUrl(mediaPath);
 
     return (
         <Card>
@@ -926,18 +973,23 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                                                                 className="relative aspect-square w-full rounded-md overflow-hidden bg-gray-100"
                                                                                             >
                                                                                                 {isImage(media) ? (
-                                                                                                    <Image
+                                                                                                    // eslint-disable-next-line @next/next/no-img-element
+                                                                                                    <img
                                                                                                         onClick={() =>
                                                                                                             handleMediaClick(
                                                                                                                 newMessage.mediaMessage,
                                                                                                                 idx
                                                                                                             )
                                                                                                         }
-                                                                                                        src={`${BASE_PATH}/${media}`}
+                                                                                                        src={mediaThumbUrl(media)}
                                                                                                         alt="media"
-                                                                                                        height={180}
-                                                                                                        width={200}
-                                                                                                        className="object-cover cursor-pointer"
+                                                                                                        className="h-[180px] w-full object-cover cursor-pointer"
+                                                                                                        onError={(e) => {
+                                                                                                            const original = mediaOriginalUrl(media);
+                                                                                                            if (e.currentTarget.src !== original) {
+                                                                                                                e.currentTarget.src = original;
+                                                                                                            }
+                                                                                                        }}
                                                                                                     />
                                                                                                 ) : isVideo(media) ? (
                                                                                                     <video
@@ -1005,18 +1057,23 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                                                     return (
                                                                                         <div className="w-full max-w-[200px] rounded-md overflow-hidden mb-2 bg-gray-100">
                                                                                             {isImage(media) ? (
-                                                                                                <Image
+                                                                                                // eslint-disable-next-line @next/next/no-img-element
+                                                                                                <img
                                                                                                     onClick={() =>
                                                                                                         handleMediaClick(
                                                                                                             newMessage.mediaMessage,
                                                                                                             0
                                                                                                         )
                                                                                                     }
-                                                                                                    src={`${BASE_PATH}/${media}`}
+                                                                                                    src={mediaThumbUrl(media)}
                                                                                                     alt="media"
-                                                                                                    height={180}
-                                                                                                    width={200}
-                                                                                                    className="object-cover cursor-pointer"
+                                                                                                    className="h-[180px] w-full object-cover cursor-pointer"
+                                                                                                    onError={(e) => {
+                                                                                                        const original = mediaOriginalUrl(media);
+                                                                                                        if (e.currentTarget.src !== original) {
+                                                                                                            e.currentTarget.src = original;
+                                                                                                        }
+                                                                                                    }}
                                                                                                 />
                                                                                             ) : isVideo(media) ? (
                                                                                                 <video
@@ -1127,21 +1184,19 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                                     className="relative file-preview p-1 bg-card border border-border rounded-md aspect-[8/5] select-none"
                                                                 >
                                                                     {file.type === "image" ? (
-                                                                        <Image
+                                                                        // eslint-disable-next-line @next/next/no-img-element
+                                                                        <img
                                                                             src={file.preview || file.url}
                                                                             alt={`Preview ${index + 1}`}
-                                                                            width={250}
-                                                                            height={250}
                                                                             className="w-full h-full object-contain object-center"
                                                                         />
                                                                     ) : file.type === "video" ? (
                                                                         <div className="relative w-full h-full bg-black rounded-lg overflow-hidden">
                                                                             {file.thumbnail ? (
-                                                                                <Image
+                                                                                // eslint-disable-next-line @next/next/no-img-element
+                                                                                <img
                                                                                     src={file.thumbnail}
                                                                                     alt={`Video thumbnail ${index + 1}`}
-                                                                                    width={250}
-                                                                                    height={250}
                                                                                     className="w-full h-full object-contain object-center"
                                                                                 />
                                                                             ) : (

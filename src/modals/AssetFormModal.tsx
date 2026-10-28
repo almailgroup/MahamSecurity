@@ -23,6 +23,7 @@ import {
 } from "@/actions/assetAction";
 import { AssetCondition } from "@/actions/clientCommon";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
+import { mapUploadedDocumentsWithThumbnails } from "@/helpers/s3ThumbnailHelper";
 import { assetImageUrl } from "@/components/common/assets/assetPresentation";
 import type { FileRejection } from "react-dropzone";
 
@@ -40,6 +41,7 @@ type PhotoItem = {
   fileUrl?: string;
   fileType?: string;
   fileSize?: number;
+  thumbnail?: string | null;
   preview?: string;
 };
 
@@ -129,16 +131,22 @@ const AssetFormModal: FC<Props> = ({ open, close, t, editData, onSuccess }) => {
             fileUrl: photo.fileUrl,
             fileType: photo.fileType ?? null,
             fileSize: photo.fileSize ?? null,
+            thumbnail: photo.thumbnail || "",
           }));
         const toUpload = photos.filter((photo) => photo.file).map((photo) => photo.file as File);
-        const uploaded = toUpload.length ? await uploadS3File(toUpload, "asset") : [];
-        const uploadedList = Array.isArray(uploaded) ? uploaded : uploaded ? [uploaded] : [];
-        const newPhotos: AssetPhoto[] = uploadedList.map((item: any, index: number) => ({
-          name: toUpload[index].name,
-          fileUrl: String(item.path),
-          fileType: toUpload[index].type,
-          fileSize: toUpload[index].size,
-        }));
+        let newPhotos: AssetPhoto[] = [];
+        if (toUpload.length) {
+          const uploaded = await uploadS3File(toUpload, "asset");
+          const uploadedList = Array.isArray(uploaded) ? uploaded : uploaded ? [uploaded] : [];
+          const withThumbs = await mapUploadedDocumentsWithThumbnails(toUpload, uploadedList);
+          newPhotos = withThumbs.map((doc) => ({
+            name: doc.name,
+            fileUrl: doc.path,
+            fileType: doc.type,
+            fileSize: doc.size,
+            thumbnail: doc.thumbnail || "",
+          }));
+        }
 
         const payload: AssetPayload = {
           name: values.name.trim(),
@@ -197,6 +205,7 @@ const AssetFormModal: FC<Props> = ({ open, close, t, editData, onSuccess }) => {
           fileUrl: photo.fileUrl || photo.path,
           fileType: photo.fileType || photo.type,
           fileSize: photo.fileSize || photo.size,
+          thumbnail: photo.thumbnail || "",
         }))
       );
     } else {

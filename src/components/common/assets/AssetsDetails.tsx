@@ -210,6 +210,8 @@ const AssetsDetails = ({ t, lng }: Props) => {
               <div className="flex flex-wrap gap-2">
                 {asset.photos.map((file: any, index: number) => {
                   const href = assetImageUrl(file.fileUrl || file.path);
+                  const thumbHref =
+                    assetImageUrl(file.thumbnail) || href;
                   return href ? (
                     <button
                       type="button"
@@ -222,7 +224,16 @@ const AssetsDetails = ({ t, lng }: Props) => {
                       }}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={href} alt={file.name || `Photo ${index + 1}`} className="h-full w-full object-cover" />
+                      <img
+                        src={thumbHref}
+                        alt={file.name || `Photo ${index + 1}`}
+                        className="h-full w-full object-cover"
+                        onError={(e) => {
+                          if (href && e.currentTarget.src !== href) {
+                            e.currentTarget.src = href;
+                          }
+                        }}
+                      />
                     </button>
                   ) : null;
                 })}

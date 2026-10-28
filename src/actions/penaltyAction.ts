@@ -23,6 +23,7 @@ export interface PenaltyPayload {
     path: string;
     size?: number | null;
     type?: string | null;
+    thumbnail?: string | null;
   }[];
 }
 

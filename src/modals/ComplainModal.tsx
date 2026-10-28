@@ -17,7 +17,7 @@ import type { AddComplainPayload, ComplainPayload, ComplainRoleOption, EditCompl
 import { ComplainPriority, ComplainStatus } from "@/actions/complainTypes";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
-import Image from "next/image";
+import { mapUploadedDocumentsWithThumbnails } from "@/helpers/s3ThumbnailHelper";
 import FileUploader from "@/components/ui/FileUploader";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 import VideoPreviewModal from "@/components/common/VideoPreviewModal";
@@ -189,15 +189,15 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
             if (filesToUpload.length > 0) {
                try {
                   const uploadedFiles = await uploadS3File(filesToUpload, "document");
-
-                  const uploadedFileData = uploadedFiles.map((uploaded: any, index: number) => ({
-                     name: filesToUpload[index].name,
-                     size: filesToUpload[index].size,
-                     type: filesToUpload[index].type,
-                     path: uploaded.path, // This should be the relative path like 'document/filename.jpg'
-                     thumbnail: uploaded.thumbnail || null,
-                  }));
-
+                  const uploadedList = Array.isArray(uploadedFiles)
+                     ? uploadedFiles
+                     : uploadedFiles
+                       ? [{ path: uploadedFiles }]
+                       : [];
+                  const uploadedFileData = await mapUploadedDocumentsWithThumbnails(
+                     filesToUpload,
+                     uploadedList
+                  );
                   uploadedFileObjects = [...uploadedFileObjects, ...uploadedFileData];
                } catch (uploadError: any) {
                   toast.error(uploadError.message || t("common.failed_to_upload"));
@@ -207,19 +207,22 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
             }
 
             // Format existing files for the payload - preserve original structure
-            const formattedExistingFiles = existingFiles.map((file: any) => ({
-               name: file.name,
-               size: file.size,
-               type: file.type,
-               // Extract relative path from full URL if needed
-               path: file.path.startsWith("http")
-                  ? file.path.replace(`${BASE_URL}/`, "") // Remove base URL to get relative path
-                  : file.path,
-               thumbnail: file.thumbnail.startsWith("http")
-                  ? file.thumbnail.replace(`${BASE_URL}/`, "")
-                  : file.thumbnail,
-               _id: file._id, // This is crucial for identifying existing files
-            }));
+            const formattedExistingFiles = existingFiles.map((file: any) => {
+               const rawPath = String(file.path || file.fileUrl || "");
+               const rawThumb = file.thumbnail ? String(file.thumbnail) : "";
+               return {
+                  name: file.name,
+                  size: file.size,
+                  type: file.type,
+                  path: rawPath.startsWith("http")
+                     ? rawPath.replace(`${BASE_URL}/`, "")
+                     : rawPath,
+                  thumbnail: rawThumb.startsWith("http")
+                     ? rawThumb.replace(`${BASE_URL}/`, "")
+                     : rawThumb || "",
+                  _id: file._id,
+               };
+            });
 
             const payload: any = {
                ...values,
@@ -335,14 +338,16 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                   }
                }
 
+               // Local image preview uses blob path; video uses generated frame thumbnail.
+               const previewPath = URL.createObjectURL(file);
                return {
-                  file, // include actual File object here for uploading
+                  file,
                   name: file.name,
                   size: file.size,
                   type: file.type,
-                  path: URL.createObjectURL(file), // only for preview
-                  thumbnail,
-                  isProcessing: false, // Add processing state for individual files
+                  path: previewPath,
+                  thumbnail: thumbnail || (isImage(file.name) ? previewPath : null),
+                  isProcessing: false,
                };
             })
          );
@@ -576,23 +581,21 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                                        >
                                           {/* Image Preview */}
                                           {isImage(file.name) ? (
-                                             <Image
-                                                src={file.path || "/placeholder.svg"}
+                                             // eslint-disable-next-line @next/next/no-img-element
+                                             <img
+                                                src={file.thumbnail || file.path || ""}
                                                 alt={`preview-${index}`}
-                                                className="object-cover w-full h-full"
-                                                fill
-                                                sizes="96px"
+                                                className="object-cover w-full h-full cursor-pointer"
                                                 onClick={() => handleClickImage(file.path)}
                                              />
                                           ) : isVideo(file.name) ? (
                                              <div className="relative w-full h-full">
                                                 {file.thumbnail ? (
-                                                   <Image
+                                                   // eslint-disable-next-line @next/next/no-img-element
+                                                   <img
                                                       src={file.thumbnail}
                                                       alt={`video-thumbnail-${index}`}
                                                       className="object-cover w-full h-full"
-                                                      fill
-                                                      sizes="96px"
                                                    />
                                                 ) : (
                                                    <div className="flex items-center justify-center w-full h-full bg-gray-200 dark:bg-gray-700">

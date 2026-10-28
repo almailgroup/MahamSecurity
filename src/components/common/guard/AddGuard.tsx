@@ -58,7 +58,8 @@ import {
     resolveAttendanceSettingRecord,
 } from "@/lib/guardFormPayload";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
-import { deleteImageS3Bucket } from "@/aws/fileUpload";
+import { deleteImageS3Bucket, generateS3Thumbnail } from "@/aws/fileUpload";
+import { mapUploadedDocumentsWithThumbnails } from "@/helpers/s3ThumbnailHelper";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import {
@@ -370,20 +371,17 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     size: number;
                     type: string;
                     path: string;
-                    thumbnail: null;
+                    thumbnail: string | null;
                 }[] = [];
 
                 const filesToUpload = values.guardDocument.map((item: any) => item.file); // Use actual File objects
                 if (filesToUpload.length > 0) {
                     try {
                         const uploadedFiles = await uploadS3File(filesToUpload, "document");
-                        uploadedFileObjects = uploadedFiles.map((uploaded: any, index: number) => ({
-                            name: filesToUpload[index].name,
-                            size: filesToUpload[index].size,
-                            type: filesToUpload[index].type,
-                            path: uploaded.path,
-                            thumbnail: null, // or generate if needed
-                        }));
+                        uploadedFileObjects = await mapUploadedDocumentsWithThumbnails(
+                            filesToUpload,
+                            uploadedFiles
+                        );
                     } catch (uploadError: any) {
                         toast.error(uploadError.message || t("common.failed_to_upload"));
                         setBtnLoading(false);
@@ -402,7 +400,12 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                 let uploadedProfileImageUrl = null;
                 if (profileImageFile) {
                     try {
-                        uploadedProfileImageUrl = await uploadS3File(profileImageFile, "profile");
+                        uploadedProfileImageUrl = (await uploadS3File(profileImageFile, "profile")) as string;
+                        // Original path saved in DB; thumbnail at profile/.../thumbnail/{name}.webp
+                        const thumb = await generateS3Thumbnail(uploadedProfileImageUrl);
+                        if (!thumb.success) {
+                            console.warn("Employee profile thumbnail failed:", thumb.error);
+                        }
                     } catch (uploadError: any) {
                         toast.error(uploadError.message || t("common.failed_to_upload"));
                         setBtnLoading(false);
@@ -1433,7 +1436,12 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             onChange={handleFileChange}
                                             multiple
                                             maxFiles={5}
-                                            accept="image/*,.pdf"
+                                            accept={{
+                                                "image/png": [".png"],
+                                                "image/jpeg": [".jpg", ".jpeg"],
+                                                "image/webp": [".webp"],
+                                                "application/pdf": [".pdf"],
+                                            }}
                                             className={cn("my-custom", formik.values.guardDocument.length > 0 && "border-none")}
                                             selectedFiles={values.guardDocument
                                                 .filter((file: any) => file?.file instanceof File)

@@ -23,6 +23,8 @@ import Loading2 from "../loader2";
 import { citiesList, countriesList, stateList } from "@/actions/authAction";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
+import { generateS3Thumbnail } from "@/aws/fileUpload";
+import { buildS3ThumbnailKey, s3PublicUrl } from "@/helpers/s3ThumbnailHelper";
 import Image from "next/image";
 import ImagePreviewModal from "../ImagePreviewModal";
 import { InputIcon } from "@/components/ui/input-icon";
@@ -155,8 +157,13 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
     });
     const { mutateAsync: uploadProfile } = useMutation(
         async (data: any) => {
-            const response = await uploadS3File(data, "profile");
-            return response;
+            const uploadedKey = (await uploadS3File(data, "logo")) as string;
+            // Creates logo/.../thumbnail/{name}.webp — original stays in logo/ (SVG is not overwritten)
+            const thumb = await generateS3Thumbnail(uploadedKey);
+            if (!thumb.success) {
+                console.warn("Company logo thumbnail failed:", thumb.error);
+            }
+            return uploadedKey;
         },
         {
             onSuccess: async (res) => {
@@ -233,8 +240,10 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
     };
     useEffect(() => {
         if (companySettingData?.logo) {
-            const image = `${BASE_URL}/${companySettingData?.logo}`;
-            setSelectedImage(image);
+            const originalUrl = `${BASE_URL}/${companySettingData.logo}`;
+            const thumbKey = buildS3ThumbnailKey(companySettingData.logo);
+            // Small UI image = thumbnail; click preview uses original (see onClick below)
+            setSelectedImage(s3PublicUrl(thumbKey) || originalUrl);
         }
     }, [companySettingData]);
 
@@ -528,7 +537,12 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                             {([UserType.COMPANY].includes(adminData.userType) ||
                                                 ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                                                     permissions.includes("company_setting_update"))) && (
-                                                    <input type="file" id="upload-file" accept="image/*" onChange={handleImageChange} />
+                                                    <input
+                                                        type="file"
+                                                        id="upload-file"
+                                                        accept=".svg,image/svg+xml"
+                                                        onChange={handleImageChange}
+                                                    />
                                                 )}
                                             {selectedImage && (
                                                 <div className="mt-4">
@@ -536,13 +550,18 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                                         <span className="absolute -top-0 -right-0 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors">
                                                             <X className="w-3 h-3 text:red" onClick={() => removeImage()} />
                                                         </span>
-                                                        <Image
-                                                            onClick={() => handleClickImage(`${BASE_URL}/${companySettingData?.logo}`)}
+                                                        {/* eslint-disable-next-line @next/next/no-img-element -- SVG logos break with next/image */}
+                                                        <img
+                                                            onClick={() =>
+                                                                handleClickImage(
+                                                                    companySettingData?.logo
+                                                                        ? `${BASE_URL}/${companySettingData.logo}`
+                                                                        : selectedImage || ""
+                                                                )
+                                                            }
                                                             src={selectedImage}
                                                             alt="Preview"
-                                                            height={120}
-                                                            width={120}
-                                                            className="object-contain w-full h-full object-center"
+                                                            className="object-contain w-full h-full object-center cursor-pointer"
                                                         />
                                                     </div>
                                                 </div>

@@ -12,6 +12,7 @@ import { getOnePayroll, editPayrollApi, payrollEditPayload, getPayrollSettingDat
 import { payRollValidationSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
+import { mapUploadedDocumentsWithThumbnails } from "@/helpers/s3ThumbnailHelper";
 import Loading from "../loader";
 import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
@@ -89,7 +90,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                     fileSize: number;
                     type: string;
                     path: string;
-                    thumbnail: null;
+                    thumbnail: string | null;
                 }[] = [];
 
                 const filesToUpload = (values.attachments ?? [])
@@ -99,12 +100,16 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                 if (filesToUpload.length > 0) {
                     try {
                         const uploadedFiles = await uploadS3File(filesToUpload, "document");
-                        uploadedFileObjects = uploadedFiles.map((uploaded: any, index: number) => ({
-                            name: filesToUpload[index].name,
-                            fileSize: filesToUpload[index].size,
-                            type: filesToUpload[index].type,
-                            path: uploaded.path,
-                            thumbnail: null,
+                        const withThumbs = await mapUploadedDocumentsWithThumbnails(
+                            filesToUpload,
+                            uploadedFiles
+                        );
+                        uploadedFileObjects = withThumbs.map((doc) => ({
+                            name: doc.name,
+                            fileSize: doc.size,
+                            type: doc.type,
+                            path: doc.path,
+                            thumbnail: doc.thumbnail,
                         }));
                     } catch (uploadError: any) {
                         toast.error(uploadError.message || t("common.failed_to_upload"));

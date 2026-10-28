@@ -6,6 +6,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { DeliveryActivity, DeliveryActivityAction, DeliveryFile } from "@/actions/deliveryTypes";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
+import { buildS3ThumbnailKey, s3PublicUrl } from "@/helpers/s3ThumbnailHelper";
 import { personName } from "./deliveryLabels";
 
 const IMAGE_BASE = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL || "";
@@ -67,6 +68,10 @@ const FileTile = ({
     const label = file.name || t("delivery.attachment");
     const href = fileHref(file.fileUrl);
     const isImage = isImageName(file.name || file.fileUrl);
+    const thumbHref =
+        (file.thumbnail ? fileHref(file.thumbnail) : null) ||
+        s3PublicUrl(buildS3ThumbnailKey(file.fileUrl)) ||
+        href;
 
     if (isImage) {
         return (
@@ -77,7 +82,16 @@ const FileTile = ({
                 className="relative block h-16 w-16 overflow-hidden rounded-lg border border-border bg-muted/30"
             >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={href} alt={label} className="h-full w-full object-cover" />
+                <img
+                    src={thumbHref}
+                    alt={label}
+                    className="h-full w-full object-cover"
+                    onError={(e) => {
+                        if (href && e.currentTarget.src !== href) {
+                            e.currentTarget.src = href;
+                        }
+                    }}
+                />
             </button>
         );
     }

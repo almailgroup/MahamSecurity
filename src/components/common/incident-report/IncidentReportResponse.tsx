@@ -31,6 +31,7 @@ import type {
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { IncidentReportResponseValidationSchema } from "@/validation/validations";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
+import { mapUploadedDocumentsWithThumbnails } from "@/helpers/s3ThumbnailHelper";
 import { isIncidentResponseStatusRevertToPending } from "@/actions/incidentReportPermissions";
 import {
     buildIncidentReportResponseDocumentPayload,
@@ -155,14 +156,24 @@ const IncidentReportResponseFormBody = ({
                 if (newFiles.length > 0) {
                     try {
                         const uploadedFiles = await uploadS3File(newFiles, "document");
-
-                        uploadedFileObjects = uploadedFiles.map((uploaded: any, index: number) => ({
-                            name: newFiles[index].name,
+                        const uploadedList = Array.isArray(uploadedFiles)
+                            ? uploadedFiles
+                            : uploadedFiles
+                              ? [{ path: uploadedFiles }]
+                              : [];
+                        const withThumbs = await mapUploadedDocumentsWithThumbnails(
+                            newFiles,
+                            uploadedList
+                        );
+                        uploadedFileObjects = withThumbs.map((doc) => ({
+                            name: doc.name,
                             description: "",
-                            type: newFiles[index].type,
-                            fileUrl: uploaded.path,
-                            url: uploaded.path,
-                            size: newFiles[index].size,
+                            type: doc.type,
+                            fileUrl: doc.path,
+                            url: doc.path,
+                            path: doc.path,
+                            size: doc.size,
+                            thumbnail: doc.thumbnail || "",
                         }));
                     } catch (uploadError: any) {
                         toast.error(uploadError.message || t("common.failed_to_upload"));

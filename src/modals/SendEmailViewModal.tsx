@@ -15,7 +15,13 @@ export type SendEmailViewData = {
   subject?: string;
   description?: string;
   message?: string;
-  attachments?: { path?: string; fileName?: string; mimeType?: string; size?: number }[];
+  attachments?: {
+    path?: string;
+    fileName?: string;
+    mimeType?: string;
+    size?: number;
+    thumbnail?: string | null;
+  }[];
   targetType?: "company" | "site" | "guard" | string;
   targetOwner?: boolean;
   selectedTargets?: { id?: string; name?: string }[];
@@ -182,6 +188,7 @@ const SendEmailViewModal: FC<Props> = ({ open, close, data, t, timezone }) => {
                     path: att.path,
                     name: att.fileName || att.path,
                     fileType: att.mimeType,
+                    thumbnail: att.thumbnail || "",
                   }))}
                   t={t}
                   inline

@@ -92,7 +92,12 @@ import {
     normalizeGuardApiErrorPayload,
 } from "@/components/common/guard/guardFormValidation";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
-import { deleteImageS3Bucket } from "@/aws/fileUpload";
+import { deleteImageS3Bucket, generateS3Thumbnail } from "@/aws/fileUpload";
+import {
+    buildS3ThumbnailKey,
+    mapUploadedDocumentsWithThumbnails,
+    s3PublicUrl,
+} from "@/helpers/s3ThumbnailHelper";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 import React, { useRef } from "react";
 import Loading from "../loader";
@@ -426,15 +431,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 if (filesToUpload.length > 0) {
                     try {
                         const uploadedFiles = await uploadS3File(filesToUpload, "document");
-
-                        const uploadedFileData = uploadedFiles.map((uploaded: any, index: number) => ({
-                            name: filesToUpload[index].name,
-                            size: filesToUpload[index].size,
-                            type: filesToUpload[index].type,
-                            path: uploaded.path,
-                            thumbnail: null,
-                        }));
-
+                        const uploadedFileData = await mapUploadedDocumentsWithThumbnails(
+                            filesToUpload,
+                            uploadedFiles
+                        );
                         uploadedFileObjects = [...uploadedFileObjects, ...uploadedFileData];
                     } catch (uploadError: any) {
                         toast.error(uploadError.message || t("common.failed_to_upload"));
@@ -457,14 +457,22 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     uploadedProfileImageUrl = null;
                     if (guardData?.profileImage) {
                         pendingDeletionsRef.current.push(guardData.profileImage);
+                        const oldThumb = buildS3ThumbnailKey(guardData.profileImage);
+                        if (oldThumb) pendingDeletionsRef.current.push(oldThumb);
                     }
                 } else if (profileImageFile) {
                     try {
-                        uploadedProfileImageUrl = await uploadS3File(profileImageFile, "profile");
+                        uploadedProfileImageUrl = (await uploadS3File(profileImageFile, "profile")) as string;
                         newlyUploadedProfileImageRef.current = uploadedProfileImageUrl;
+                        const thumb = await generateS3Thumbnail(uploadedProfileImageUrl);
+                        if (!thumb.success) {
+                            console.warn("Employee profile thumbnail failed:", thumb.error);
+                        }
                         // Automatically queue old profile image for deletion if it exists
                         if (guardData?.profileImage && guardData.profileImage !== uploadedProfileImageUrl) {
                             pendingDeletionsRef.current.push(guardData.profileImage);
+                            const oldThumb = buildS3ThumbnailKey(guardData.profileImage);
+                            if (oldThumb) pendingDeletionsRef.current.push(oldThumb);
                         }
                     } catch (uploadError: any) {
                         toast.error(uploadError.message || t("common.failed_to_upload"));
@@ -548,6 +556,12 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                         docsToRemove.forEach((doc: any) => {
                             if (doc.fileUrl) {
                                 pendingDeletionsRef.current.push(doc.fileUrl);
+                            }
+                            if (doc.thumbnail) {
+                                pendingDeletionsRef.current.push(doc.thumbnail);
+                            } else if (doc.fileUrl) {
+                                const derivedThumb = buildS3ThumbnailKey(doc.fileUrl);
+                                if (derivedThumb) pendingDeletionsRef.current.push(derivedThumb);
                             }
                         });
                     }
@@ -878,10 +892,16 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     useEffect(() => {
         if (guardData?.guardDocuments && guardData.guardDocuments.length > 0) {
             const formattedImages = guardData.guardDocuments.map((doc: any) => {
-                const imagePath = `${BASE_URL}/${doc.fileUrl}`;
+                const originalPath = `${BASE_URL}/${doc.fileUrl}`;
+                const thumbPath =
+                    (doc.thumbnail ? `${BASE_URL}/${doc.thumbnail}` : null) ||
+                    s3PublicUrl(buildS3ThumbnailKey(doc.fileUrl)) ||
+                    originalPath;
                 return {
-                    path: imagePath,
+                    path: thumbPath,
+                    originalPath,
                     name: doc.name,
+                    thumbnail: doc.thumbnail || null,
                     _id: doc._id,
                 };
             });
@@ -1046,7 +1066,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         }
 
         if (site.profileImage && BASE_URL) {
-            setProfileImagePreview(`${BASE_URL}/${site.profileImage}`);
+            const thumbKey = buildS3ThumbnailKey(site.profileImage);
+            setProfileImagePreview(s3PublicUrl(thumbKey) || `${BASE_URL}/${site.profileImage}`);
         } else {
             setProfileImagePreview(null);
         }
@@ -1743,7 +1764,12 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     onChange={handleFileChange}
                                                     multiple
                                                     maxFiles={5}
-                                                    accept="image/*,.pdf"
+                                                    accept={{
+                                                        "image/png": [".png"],
+                                                        "image/jpeg": [".jpg", ".jpeg"],
+                                                        "image/webp": [".webp"],
+                                                        "application/pdf": [".pdf"],
+                                                    }}
                                                     className={cn("my-custom", formik.values.guardDocument.length > 0 && "border-none")}
                                                     selectedFiles={values.guardDocument}
                                                     selectFileText={t("common.select_image")}

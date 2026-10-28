@@ -30,6 +30,7 @@ const ADMIN_API_URL = {
    // uploadFile: path(BASE_URL, "/upload-file"),
    getUploadSignedUrl: path(BASE_URL, "/upload/get-upload-signed-url"),
    deleteS3File: path(BASE_URL, "/upload/delete-s3-file"),
+   generateS3Thumbnail: path(BASE_URL, "/upload/generate-s3-thumbnail"),
    dashboardCards: path(BASE_URL, "/dashboard/get-dashboard"),
    todayAttendanceSummary: path(BASE_URL, "/dashboard/today-attendance-summary"),
    unassignedSiteManagements: path(BASE_URL, "/dashboard/unassigned-site-managements"),

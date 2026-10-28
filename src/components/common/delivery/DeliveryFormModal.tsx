@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import FileUploader from "@/components/ui/FileUploader";
 import ErrorMessage from "@/components/common/ErrorMessage";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
+import { mapUploadedDocumentsWithThumbnails } from "@/helpers/s3ThumbnailHelper";
 import { createDelivery, listDeliveryTypes } from "@/actions/deliveryAction";
 import { DeliveryFile } from "@/actions/deliveryTypes";
 import { formatPickerDateAsYmd, formatTimezoneListLabel, getTimezoneTodayLocalDate } from "@/helpers/timezoneHelper";
@@ -38,29 +39,38 @@ const companyZone = (timezone?: string) =>
     timezone && moment.tz.zone(timezone) ? timezone : "UTC";
 
 const FILE_ACCEPT = {
-    "image/*": [".png", ".jpg", ".jpeg", ".webp"],
+    "image/png": [".png"],
+    "image/jpeg": [".jpg", ".jpeg"],
+    "image/webp": [".webp"],
     "application/pdf": [".pdf"],
     "application/msword": [".doc"],
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
 };
+
+const ALLOWED_DELIVERY_EXT = /\.(png|jpe?g|webp|pdf|docx?)$/i;
+const ALLOWED_DELIVERY_MIME = new Set([
+    "image/png",
+    "image/jpeg",
+    "image/jpg",
+    "image/webp",
+    "application/pdf",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+]);
 
 type SelectedDeliveryFile = {
     file: File;
     preview?: string;
 };
 
+const isAllowedDeliveryFile = (file: File) =>
+    ALLOWED_DELIVERY_MIME.has(file.type) || ALLOWED_DELIVERY_EXT.test(file.name);
+
 const isImageFile = (file: File) =>
-    file.type.startsWith("image/") || /\.(png|jpe?g|webp|gif)$/i.test(file.name);
+    ["image/png", "image/jpeg", "image/jpg", "image/webp"].includes(file.type) ||
+    /\.(png|jpe?g|webp)$/i.test(file.name);
 
 const isPdfFile = (file: File) => file.type === "application/pdf" || /\.pdf$/i.test(file.name);
-
-const toDocuments = (files: File[], uploaded: { path: string }[]): DeliveryFile[] =>
-    uploaded.map((item, index) => ({
-        name: files[index]?.name || "file",
-        type: files[index]?.type || "",
-        fileUrl: item.path,
-        size: String(files[index]?.size || ""),
-    }));
 
 export default function DeliveryFormModal({
     open,
@@ -157,9 +167,19 @@ export default function DeliveryFormModal({
         setSaving(true);
         try {
             const selected = files.map((item) => item.file);
-            const uploaded = selected.length ? await uploadS3File(selected, "document") : [];
-            const uploadedList = Array.isArray(uploaded) ? uploaded : [];
-            const documents = toDocuments(selected, uploadedList);
+            let documents: DeliveryFile[] = [];
+            if (selected.length) {
+                const uploaded = await uploadS3File(selected, "document");
+                const uploadedList = Array.isArray(uploaded) ? uploaded : [];
+                const withThumbs = await mapUploadedDocumentsWithThumbnails(selected, uploadedList);
+                documents = withThumbs.map((doc) => ({
+                    name: doc.name,
+                    type: doc.type,
+                    fileUrl: doc.path,
+                    size: String(doc.size || ""),
+                    thumbnail: doc.thumbnail || "",
+                }));
+            }
             const expectedAt = expectedMoment?.isValid() ? expectedMoment.toISOString() : null;
             const payload = {
                 deliveryType: kind,
@@ -266,6 +286,7 @@ export default function DeliveryFormModal({
                         <div>
                             <Label className="mb-1.5 block" htmlFor="delivery-comment">
                                 {t("delivery.comment")}
+                                <span className="text-red-500 ms-1">*</span>
                             </Label>
                             <Textarea
                                 id="delivery-comment"
@@ -283,7 +304,10 @@ export default function DeliveryFormModal({
                             <ErrorMessage errorData={errors.comment} />
                         </div>
                         <div>
-                            <Label className="mb-1.5 block">{t("delivery.photo_or_file")}</Label>
+                            <Label className="mb-1.5 block">
+                                {t("delivery.upload_document")}
+                                <span className="text-red-500 ms-1">*</span>
+                            </Label>
                             <FileUploader
                                 multiple
                                 maxFiles={5}
@@ -297,18 +321,21 @@ export default function DeliveryFormModal({
                                     else toast.error(t("delivery.file_type_invalid"));
                                 }}
                                 onChange={(incoming) => {
+                                    const valid = incoming.filter(isAllowedDeliveryFile);
+                                    if (valid.length < incoming.length) {
+                                        toast.error(t("delivery.file_type_invalid"));
+                                    }
                                     const room = Math.max(0, 5 - files.length);
-                                    const added = incoming.slice(0, room).map((file) => ({
+                                    const added = valid.slice(0, room).map((file) => ({
                                         file,
                                         preview: isImageFile(file) ? URL.createObjectURL(file) : undefined,
                                     }));
+                                    if (!added.length) return;
                                     const next = [...files, ...added];
                                     setFiles(next);
-                                    if (next.length > 0) {
-                                        setErrors((current) => ({ ...current, attachment: undefined }));
-                                    }
+                                    setErrors((current) => ({ ...current, attachment: undefined }));
                                 }}
-                                selectFileText={t("delivery.photo_or_file")}
+                                selectFileText={t("common.select_file")}
                                 fileTypeText="PNG, JPG, PDF, DOC"
                                 disabled={saving || files.length >= 5}
                                 className={errors.attachment ? "border-red-500" : ""}

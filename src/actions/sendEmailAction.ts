@@ -42,7 +42,13 @@ export async function sendEmailApi(payload: {
   roleIds?: string[];
   siteIds?: string[];
   guardIds?: string[];
-  attachments?: { path: string; fileName: string; mimeType?: string; size?: number }[];
+  attachments?: {
+    path: string;
+    fileName: string;
+    mimeType?: string;
+    size?: number;
+    thumbnail?: string | null;
+  }[];
 }) {
   try {
     const response = await createAxiosPrivate().post(ADMIN_API_URL.sendEmailSend, payload);

@@ -33,6 +33,7 @@ import {
 } from "@/helpers/timezoneHelper";
 import moment from "moment";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
+import { generateS3Thumbnail } from "@/aws/fileUpload";
 import CompanyProfileImagePicker from "@/components/common/company/CompanyProfileImagePicker";
 
 const IMAGE_BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
@@ -113,6 +114,7 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
          try {
             // Add: null unless a new file was chosen
             // Edit: keep existing path unless removed or replaced
+            // DB stores original path only; thumbnail lives in S3 beside it (…/thumbnail/{name}.webp)
             let profileImage: string | null = null;
             if (isEditMode && !isProfileImageRemovedRef.current) {
                profileImage = editDeviceData?.profileImage ?? null;
@@ -120,7 +122,12 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
 
             if (profileImageFileRef.current) {
                try {
-                  profileImage = await uploadS3File(profileImageFileRef.current, "profile");
+                  const uploadedKey = (await uploadS3File(profileImageFileRef.current, "profile")) as string;
+                  profileImage = uploadedKey;
+                  const thumb = await generateS3Thumbnail(uploadedKey);
+                  if (!thumb.success) {
+                     console.warn("Company profile thumbnail failed:", thumb.error);
+                  }
                } catch (uploadError: any) {
                   toast.error(uploadError?.message || t("common.failed_to_upload"));
                   setBtnLoading(false);

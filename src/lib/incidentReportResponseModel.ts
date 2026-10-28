@@ -227,6 +227,7 @@ export const formatIncidentReportResponseDocuments = (
             url: fileKey,
             type: doc.type || doc.fileType,
             size: doc.size,
+            thumbnail: doc.thumbnail || "",
         };
     });
 };
@@ -253,6 +254,7 @@ export const buildIncidentReportResponseDocumentPayload = (documents: any[]) => 
                 fileUrl: rawUrl,
                 url: rawUrl,
                 size: file.size,
+                thumbnail: file.thumbnail || "",
                 ...(file._id ? { _id: file._id } : {}),
             };
         })

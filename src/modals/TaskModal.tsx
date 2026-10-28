@@ -32,6 +32,11 @@ import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import moment from "moment-timezone";
 import Image from "next/image";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
+import {
+   buildS3ThumbnailKey,
+   mapUploadedDocumentsWithThumbnails,
+   s3PublicUrl,
+} from "@/helpers/s3ThumbnailHelper";
 import FileUploader from "@/components/ui/FileUploader";
 import IconPdf from "@/components/icons/IconPdf";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
@@ -318,13 +323,10 @@ const TaskModal: FC<Props> = ({
          if (filesToUpload.length > 0) {
             try {
                const uploadedFiles = await uploadS3File(filesToUpload, "document");
-               const uploadedFileData = uploadedFiles.map((uploaded: any, index: number) => ({
-                  name: filesToUpload[index].name,
-                  size: filesToUpload[index].size,
-                  type: filesToUpload[index].type,
-                  path: uploaded.path,
-                  thumbnail: null,
-               }));
+               const uploadedFileData = await mapUploadedDocumentsWithThumbnails(
+                  filesToUpload,
+                  uploadedFiles
+               );
                uploadedFileObjects = [...uploadedFileObjects, ...uploadedFileData];
             } catch (uploadError: any) {
                toast.error(uploadError.message || t("common.failed_to_upload"));
@@ -615,10 +617,17 @@ const TaskModal: FC<Props> = ({
    useEffect(() => {
       if (editData?.taskDocument && editData.taskDocument.length > 0) {
          const formattedImages = editData.taskDocument.map((doc: any) => {
-            const imagePath = `${BASE_URL}/${doc.fileUrl}`;
+            const originalPath = `${BASE_URL}/${doc.fileUrl}`;
+            const thumbPath =
+               (doc.thumbnail ? `${BASE_URL}/${doc.thumbnail}` : null) ||
+               s3PublicUrl(buildS3ThumbnailKey(doc.fileUrl)) ||
+               originalPath;
             return {
-               path: imagePath,
+               path: thumbPath,
+               originalPath,
                name: doc.name,
+               thumbnail: doc.thumbnail || null,
+               fileUrl: doc.fileUrl,
                _id: doc._id,
             };
          });
@@ -970,7 +979,18 @@ const TaskModal: FC<Props> = ({
                               </span>
                               <div className="flex flex-wrap gap-4">
                                  {values.taskDocument.map((file: any, idx: any) => {
-                                    const fileUrl = file?.path || (file?.fileUrl ? `${BASE_URL}/${file.fileUrl}` : "");
+                                    const originalUrl =
+                                       file?.originalPath ||
+                                       (file?.fileUrl ? `${BASE_URL}/${file.fileUrl}` : "") ||
+                                       file?.path ||
+                                       "";
+                                    const thumbUrl =
+                                       (file?.thumbnail ? `${BASE_URL}/${file.thumbnail}` : null) ||
+                                       (file?.fileUrl
+                                          ? s3PublicUrl(buildS3ThumbnailKey(file.fileUrl))
+                                          : null) ||
+                                       file?.path ||
+                                       originalUrl;
                                     const isPdfOrDoc = isPDF(file);
 
                                     return (
@@ -979,20 +999,24 @@ const TaskModal: FC<Props> = ({
                                              className="relative w-32 h-32 bg-transparent rounded-xl border-2 border-border hover:border-indigo-500 transition-colors duration-300 shadow-sm hover:shadow-lg overflow-hidden flex items-center justify-center"
                                              onClick={() => {
                                                 if (isPdfOrDoc) {
-                                                   window.open(fileUrl, "_blank");
+                                                   window.open(originalUrl, "_blank");
                                                 } else {
-                                                   handleClickImage(fileUrl || "/assets/images/user-dummy.jpg");
+                                                   handleClickImage(originalUrl || "/assets/images/user-dummy.jpg");
                                                 }
                                              }}
                                           >
                                              {!isPdfOrDoc ? (
                                                 <Image
-                                                   src={fileUrl}
+                                                   src={thumbUrl || originalUrl}
                                                    alt={`Task document ${idx + 1}`}
                                                    width={200}
                                                    height={200}
                                                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                                                    onError={(e) => {
+                                                      if (originalUrl && e.currentTarget.src !== originalUrl) {
+                                                         e.currentTarget.src = originalUrl;
+                                                         return;
+                                                      }
                                                       e.currentTarget.src =
                                                          "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23f3f4f6'/%3E%3Ctext x='50' y='50' font-family='Arial' font-size='12' fill='%23666' text-anchor='middle' dy='0.3em'%3EImage%3C/text%3E%3C/svg%3E";
                                                    }}
@@ -1448,7 +1472,12 @@ const TaskModal: FC<Props> = ({
                                     onChange={handleFileChange}
                                     multiple
                                     maxFiles={5}
-                                    accept="image/*,application/pdf"
+                                    accept={{
+                                       "image/png": [".png"],
+                                       "image/jpeg": [".jpg", ".jpeg"],
+                                       "image/webp": [".webp"],
+                                       "application/pdf": [".pdf"],
+                                    }}
                                     className="my-custom-class"
                                     selectedFiles={values.taskDocument || []}
                                     selectFileText={t("common.select_file")}

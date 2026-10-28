@@ -14,6 +14,7 @@ import { addAnnouncementApi, editAnnouncementApi } from "@/actions/announcementA
 import { announcementValidationSchema } from "@/validation/validations";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup } from "@/components/ui/select";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
+import { generateThumbnailForUploadedPath } from "@/helpers/s3ThumbnailHelper";
 import { deleteImageS3Bucket } from "@/aws/fileUpload";
 import FileUploader from "@/components/ui/FileUploader";
 import { IncidentReportFormDocuments } from "@/components/common/incident-report/incidentReportDocuments";
@@ -77,11 +78,13 @@ const normalizeExistingDoc = (doc: any) => {
     return {
         _id: doc._id,
         name: doc.name || "",
-        size: doc.size || 0,
+        size: doc.size || doc.fileSize || 0,
         type: doc.type || doc.fileType || "",
         path: resolvedPath,
-        fileUrl: doc.fileUrl || doc.url || "",
-        thumbnail: null,
+        fileUrl: fileUrl,
+        url: fileUrl,
+        thumbnail: doc.thumbnail || "",
+        originalPath: fileUrl ? undefined : resolvedPath,
     };
 };
 
@@ -165,20 +168,36 @@ const AnnouncementModal: FC<Props> = ({ open, close, editData, t }) => {
     );
     const roles = rolesResponse || [];
 
+    const showApiErrorToast = (data: any) => {
+        handleApiError(data, setFieldError);
+        const nested = data?.error?.error ?? data?.error;
+        const messages =
+            nested && typeof nested === "object"
+                ? Object.values(nested).filter((msg): msg is string => typeof msg === "string")
+                : typeof nested === "string"
+                  ? [nested]
+                  : [];
+        toast.error(messages[0] || data?.message || t("common.something_went_wrong") || "Something went wrong");
+    };
+
     const { mutateAsync: addAnnouncement } = useMutation(
         async (data: any) => await addAnnouncementApi(data),
         {
             onSuccess: (data: any) => {
                 if (data?.status == 2) {
-                    handleApiError(data?.error, setFieldError);
+                    showApiErrorToast(data);
                 } else {
                     toast.success(data?.message);
                     handleClose();
                     queryClient.invalidateQueries(["announcement-create-list"]);
+                    queryClient.invalidateQueries(["announcement-assign-list"]);
                 }
                 setBtnLoading(false);
             },
-            onError: () => setBtnLoading(false),
+            onError: () => {
+                toast.error(t("common.something_went_wrong") || "Something went wrong");
+                setBtnLoading(false);
+            },
         }
     );
 
@@ -190,15 +209,19 @@ const AnnouncementModal: FC<Props> = ({ open, close, editData, t }) => {
         {
             onSuccess: (data: any) => {
                 if (data?.status == 2) {
-                    handleApiError(data?.error, setFieldError);
+                    showApiErrorToast(data);
                 } else {
                     toast.success(data?.message);
                     handleClose();
                     queryClient.invalidateQueries(["announcement-create-list"]);
+                    queryClient.invalidateQueries(["announcement-assign-list"]);
                 }
                 setBtnLoading(false);
             },
-            onError: () => setBtnLoading(false),
+            onError: () => {
+                toast.error(t("common.something_went_wrong") || "Something went wrong");
+                setBtnLoading(false);
+            },
         }
     );
 
@@ -268,16 +291,24 @@ const AnnouncementModal: FC<Props> = ({ open, close, editData, t }) => {
                 if (newFiles.length > 0) {
                     try {
                         const uploadedFiles = await uploadS3File(newFiles, "document");
-                        uploadedFileObjects = uploadedFiles.map((uploaded: any, index: number) => {
-                            newlyUploadedFilesRef.current.push(uploaded.path);
-                            return {
-                                name: newFiles[index].name,
-                                type: newFiles[index].type,
-                                fileUrl: uploaded.path,
-                                url: uploaded.path,
-                                size: String(newFiles[index].size),
-                            };
-                        });
+                        uploadedFileObjects = await Promise.all(
+                            uploadedFiles.map(async (uploaded: any, index: number) => {
+                                newlyUploadedFilesRef.current.push(uploaded.path);
+                                const thumbnail = await generateThumbnailForUploadedPath(
+                                    newFiles[index],
+                                    uploaded.path
+                                );
+                                return {
+                                    name: newFiles[index].name,
+                                    type: newFiles[index].type,
+                                    fileUrl: uploaded.path,
+                                    url: uploaded.path,
+                                    path: uploaded.path,
+                                    size: String(newFiles[index].size),
+                                    thumbnail: thumbnail || "",
+                                };
+                            })
+                        );
                     } catch (uploadError: any) {
                         toast.error(uploadError.message || t("common.failed_to_upload"));
                         setBtnLoading(false);
@@ -287,8 +318,14 @@ const AnnouncementModal: FC<Props> = ({ open, close, editData, t }) => {
 
                 const allDocuments = [
                     ...existingDocs.map((d: any) => ({
-                        _id: d._id, name: d.name, type: d.type,
-                        fileUrl: d.fileUrl || d.url, url: d.url || d.fileUrl, size: String(d.size ?? ""),
+                        _id: d._id,
+                        name: d.name,
+                        type: d.type,
+                        fileUrl: d.fileUrl || d.url,
+                        url: d.url || d.fileUrl,
+                        path: d.fileUrl || d.url || d.path,
+                        size: String(d.size ?? ""),
+                        thumbnail: d.thumbnail || "",
                     })),
                     ...uploadedFileObjects,
                 ];
@@ -415,6 +452,9 @@ const AnnouncementModal: FC<Props> = ({ open, close, editData, t }) => {
         const removedFile = updatedFiles.splice(index, 1)[0];
         if (removedFile && !removedFile.file && removedFile.fileUrl) {
             pendingDeletionsRef.current.push(removedFile.fileUrl);
+            if (removedFile.thumbnail) {
+                pendingDeletionsRef.current.push(removedFile.thumbnail);
+            }
         }
         formik.setFieldValue("document", updatedFiles);
     };
@@ -613,7 +653,12 @@ const AnnouncementModal: FC<Props> = ({ open, close, editData, t }) => {
                                             onChange={handleFileChange}
                                             multiple
                                             maxFiles={5}
-                                            accept="image/*,.pdf"
+                                            accept={{
+                                                "image/png": [".png"],
+                                                "image/jpeg": [".jpg", ".jpeg"],
+                                                "image/webp": [".webp"],
+                                                "application/pdf": [".pdf"],
+                                            }}
                                             className={cn("my-custom", formik.values.document.length > 0 && "border-none")}
                                             selectedFiles={formik.values.document}
                                             selectFileText={t("common.select_image")}

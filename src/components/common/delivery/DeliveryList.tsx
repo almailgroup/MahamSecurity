@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import type { ColumnDef } from "@tanstack/react-table";
-import { EyeIcon, PlusCircle } from "lucide-react";
+import { EyeIcon, Plus } from "lucide-react";
 import { listDeliveries, listDeliveryTypes } from "@/actions/deliveryAction";
 import { sitesList } from "@/actions/siteAction";
 import { DeliveryOrigin, DeliveryRecord, DeliveryStatus } from "@/actions/deliveryTypes";
@@ -338,8 +338,8 @@ export default function DeliveryList({ t, lng }: { t: (key: string) => string; l
                 }
                 headerActions={
                     canCreate ? (
-                        <Button type="button" onClick={() => setFormOpen(true)}>
-                            <PlusCircle className="size-4" />
+                        <Button type="button" className="gap-2" onClick={() => setFormOpen(true)}>
+                            <Plus className="size-4" />
                             {t("delivery.expect")}
                         </Button>
                     ) : null

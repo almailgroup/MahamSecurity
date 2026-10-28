@@ -15,7 +15,7 @@ import { replyComplainStatus } from "@/actions/complainAction";
 import { ComplainPayload, ReplyComplainPayload, ComplainStatus } from "@/actions/complainTypes";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
-import Image from "next/image";
+import { mapUploadedDocumentsWithThumbnails } from "@/helpers/s3ThumbnailHelper";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import FileUploader from "@/components/ui/FileUploader";
@@ -130,16 +130,22 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
             if (filesToUpload.length > 0) {
                try {
                   const uploadedFiles = await uploadS3File(filesToUpload, "document");
-
-                  const uploadedFileData = uploadedFiles.map((uploaded: any, index: number) => ({
-                     name: filesToUpload[index].name,
-                     size: filesToUpload[index].size,
-                     type: filesToUpload[index].type,
-                     path: uploaded.path,
-                     thumbnail: uploaded.thumbnail || null,
+                  const uploadedList = Array.isArray(uploadedFiles)
+                     ? uploadedFiles
+                     : uploadedFiles
+                       ? [{ path: uploadedFiles }]
+                       : [];
+                  const withThumbs = await mapUploadedDocumentsWithThumbnails(
+                     filesToUpload,
+                     uploadedList
+                  );
+                  uploadedFileObjects = withThumbs.map((doc) => ({
+                     name: doc.name,
+                     size: doc.size,
+                     type: doc.type,
+                     path: doc.path,
+                     thumbnail: doc.thumbnail || "",
                   }));
-
-                  uploadedFileObjects = [...uploadedFileObjects, ...uploadedFileData];
                 } catch (uploadError: any) {
                    toast.error(uploadError.message || t("common.failed_to_upload"));
                    setBtnLoading(false);
@@ -242,13 +248,14 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
                   }
                }
 
+               const previewPath = URL.createObjectURL(file);
                return {
-                  file, // include actual File object here for uploading
+                  file,
                   name: file.name,
                   size: file.size,
                   type: file.type,
-                  path: URL.createObjectURL(file), // only for preview
-                  thumbnail,
+                  path: previewPath,
+                  thumbnail: thumbnail || (isImage(file.name) ? previewPath : null),
                };
             })
          );
@@ -396,22 +403,20 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
                                  >
                                     {/* Image Preview */}
                                     {isImage(file.name) ? (
-                                       <Image
-                                          src={file.path || "/placeholder.svg"}
+                                       // eslint-disable-next-line @next/next/no-img-element
+                                       <img
+                                          src={file.thumbnail || file.path || ""}
                                           alt={`preview-${index}`}
                                           className="object-cover w-full h-full"
-                                          fill
-                                          sizes="96px"
                                        />
                                     ) : isVideo(file.name) ? (
                                        <div className="relative w-full h-full">
                                           {file.thumbnail ? (
-                                             <Image
+                                             // eslint-disable-next-line @next/next/no-img-element
+                                             <img
                                                 src={file.thumbnail}
                                                 alt={`video-thumbnail-${index}`}
                                                 className="object-cover w-full h-full"
-                                                fill
-                                                sizes="96px"
                                              />
                                           ) : (
                                              <div className="flex items-center justify-center w-full h-full bg-gray-200 dark:bg-gray-700">
