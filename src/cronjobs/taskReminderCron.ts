@@ -140,6 +140,9 @@ const processTaskReminders = async () => {
 
       if (!recipientId || !companyId) continue;
 
+      // Same gate as the assignee task list. The flag is set on that day's check-in.
+      if (task.visibleToAssignee !== true) continue;
+
       const companySetting = companySettingsCache.get(String(companyId));
       let intervalMinutes: number | undefined;
 

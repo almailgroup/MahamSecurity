@@ -7,7 +7,11 @@ import { NotificationType, TaskStatus, UserType } from "../enum";
 
 const openTaskStatuses = [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED];
 
-/** True when this guard already has a check-in inside the company-local day. */
+/**
+ * True when this assignee already has a saved check-in inside the window.
+ * Any site that day counts. A check-in still waiting for approval counts.
+ * Used for guards and site supervisors.
+ */
 export async function guardHasCheckedInOnDay(
   guardId: mongoose.Types.ObjectId | string,
   dayStart: Date,
@@ -24,6 +28,28 @@ export async function guardHasCheckedInOnDay(
   }
   const existing = await Attendance.exists(filter);
   return !!existing;
+}
+
+/** Marks this assignee's task rows for the day visible. Checkout does not clear it. */
+export async function markAssigneeTasksVisibleForDay(options: {
+  assigneeId: mongoose.Types.ObjectId | string;
+  userType: number;
+  dayStart: Date;
+  dayEnd: Date;
+}): Promise<void> {
+  const isSite = options.userType === UserType.SITE_SUPERVISOR;
+  await ScheduledTask.updateMany(
+    {
+      ...(isSite
+        ? { siteSupervisorId: options.assigneeId, userType: UserType.SITE_SUPERVISOR }
+        : { guardId: options.assigneeId, userType: UserType.GUARD }),
+      isDeleted: 0,
+      startDate: { $lte: options.dayEnd },
+      endDate: { $gte: options.dayStart },
+      visibleToAssignee: { $ne: true },
+    },
+    { $set: { visibleToAssignee: true } }
+  );
 }
 
 /** Sends Task Scheduled once per scheduled-task row. */
@@ -53,7 +79,7 @@ export async function sendGuardTaskScheduledNotification(options: {
 
 /**
  * Scheduled task rows are created around local midnight without a notification.
- * The assignee's first check-in of that day delivers every workable task for the day.
+ * The first saved check-in of that day sets visibleToAssignee and sends the notification.
  * Applies to guards and site supervisors.
  */
 export async function notifyAssigneeScheduledTasksForDay(options: {
@@ -63,6 +89,8 @@ export async function notifyAssigneeScheduledTasksForDay(options: {
   dayStart: Date;
   dayEnd: Date;
 }): Promise<void> {
+  await markAssigneeTasksVisibleForDay(options);
+
   const assigneeId = String(options.assigneeId);
   const isSite = options.userType === UserType.SITE_SUPERVISOR;
   const tasks = await ScheduledTask.find({
