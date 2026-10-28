@@ -5,7 +5,7 @@ import { InputIcon } from "@/components/ui/input-icon";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, History, Loader, PlusIcon, Send, Smile, X } from "lucide-react";
+import { ArrowLeft, FileImage, FileText, History, Loader, PlusIcon, Send, Smile, X } from "lucide-react";
 import Image from "next/image";
 import { useMemo, useState, useRef, useEffect, useContext, useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "react-query";
@@ -13,11 +13,18 @@ import { useParams, usePathname, useRouter, useSearchParams } from "next/navigat
 import Swal from "sweetalert2";
 import moment from "moment-timezone";
 import IconPdf from "@/components/icons/IconPdf";
+import IconDoc from "@/components/icons/IconDoc";
 import { SocketContext } from "@/context/SocketProvider";
 import EmojiPicker from "emoji-picker-react";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { buildS3ThumbnailKey, mapUploadedDocumentsWithThumbnails, s3PublicUrl } from "@/helpers/s3ThumbnailHelper";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import permissionProvider from "@/context/PermissionProvider";
 import { toast } from "react-toastify";
 import SwiperSupportImagePreviewModal from "../../SwiperImagePreviewModal";
@@ -38,6 +45,18 @@ import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCel
 import SupportTicketHistoryModal from "@/modals/SupportTicketHistoryModal";
 
 const BASE_PATH = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
+
+/** Matches backend MessageType for support chat */
+const MSG_TYPE = {
+    TEXT: 1,
+    IMAGE: 2,
+    VIDEO: 3,
+    PDF: 8,
+    DOCUMENT: 9,
+} as const;
+
+type AttachKind = "media" | "pdf" | "document";
+
 interface SendMessagePayload {
     ticketId: string;
     mediaMessage: string[];
@@ -72,7 +91,7 @@ type ChatCompoProps = {
 };
 interface FilePreview {
     url: string;
-    type: "image" | "pdf" | "video";
+    type: "image" | "pdf" | "video" | "doc";
     file: File;
     preview?: string;
     thumbnail?: string;
@@ -81,6 +100,35 @@ interface FilePreview {
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB for images
 const MAX_VIDEO_SIZE = 30 * 1024 * 1024; // 30MB for videos
 const MAX_PDF_SIZE = 30 * 1024 * 1024;
+const MAX_DOC_SIZE = 30 * 1024 * 1024;
+
+const PDF_MIME = "application/pdf";
+const DOC_MIMES = [
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+];
+const MEDIA_MIMES = [
+    "image/jpeg",
+    "image/jpg",
+    "image/png",
+    "image/webp",
+    "video/mp4",
+    "video/avi",
+    "video/quicktime",
+    "video/x-matroska",
+];
+
+const isPdfFile = (file: File) =>
+    file.type === PDF_MIME || file.name.toLowerCase().endsWith(".pdf");
+const isDocFile = (file: File) =>
+    DOC_MIMES.includes(file.type) ||
+    [".doc", ".docx"].some((ext) => file.name.toLowerCase().endsWith(ext));
+const detectPreviewType = (file: File): FilePreview["type"] => {
+    if (file.type.startsWith("video/")) return "video";
+    if (isPdfFile(file)) return "pdf";
+    if (isDocFile(file)) return "doc";
+    return "image";
+};
 
 const generateVideoThumbnail = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -158,6 +206,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
     const [selectedFiles, setSelectedFiles] = useState<FilePreview[]>([]);
     const [previewUrls, setPreviewUrls] = useState<string[]>([]);
+    const [attachKind, setAttachKind] = useState<AttachKind>("media");
     const fileInputRef = useRef<HTMLInputElement>(null);
     const useStore = useAuthStore();
     const { adminData } = useStore();
@@ -197,11 +246,18 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                     message: t("file.image_size_exceeded", { size: sizeInMB }),
                 };
             }
-        } else if (file.type === "application/pdf") {
+        } else if (isPdfFile(file)) {
             if (file.size > MAX_PDF_SIZE) {
                 return {
                     valid: false,
                     message: t("file.pdf_size_exceeded", { size: sizeInMB }),
+                };
+            }
+        } else if (isDocFile(file)) {
+            if (file.size > MAX_DOC_SIZE) {
+                return {
+                    valid: false,
+                    message: t("file.document_size_exceeded", { size: sizeInMB }),
                 };
             }
         }
@@ -209,28 +265,47 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
         return { valid: true, message: "" };
     };
 
+    const isAllowedForAttachKind = (file: File, kind: AttachKind) => {
+        if (kind === "pdf") return isPdfFile(file);
+        if (kind === "document") return isDocFile(file);
+        return MEDIA_MIMES.includes(file.type) || file.type.startsWith("image/") || file.type.startsWith("video/");
+    };
+
+    const openFilePicker = (kind: AttachKind) => {
+        setAttachKind(kind);
+        requestAnimationFrame(() => {
+            if (!fileInputRef.current) return;
+            if (kind === "pdf") {
+                fileInputRef.current.accept = ".pdf,application/pdf";
+            } else if (kind === "document") {
+                fileInputRef.current.accept =
+                    ".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            } else {
+                fileInputRef.current.accept = ".jpg,.jpeg,.png,.webp,.mp4,.avi,.mov,.mkv";
+            }
+            fileInputRef.current.value = "";
+            fileInputRef.current.click();
+        });
+    };
+
     const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(event.target.files || []);
-        const allowedTypes = [
-            "application/pdf",
-            "image/jpeg",
-            "image/jpg",
-            "image/png",
-            "image/webp",
-            "video/mp4",
-            "video/avi",
-            "video/quicktime", // .mov
-            "video/x-matroska", // .mkv
-        ];
+        const kind = attachKind;
 
         if (files.length + selectedFiles.length > 5) {
             showError(t("file.max_files"));
             return;
         }
 
-        const hasInvalidType = files.some((file) => !allowedTypes.includes(file.type));
+        const hasInvalidType = files.some((file) => !isAllowedForAttachKind(file, kind));
         if (hasInvalidType) {
-            showError(t("file.invalid_type"));
+            showError(
+                kind === "pdf"
+                    ? t("file.invalid_pdf_type")
+                    : kind === "document"
+                      ? t("file.invalid_document_type")
+                      : t("file.invalid_media_type")
+            );
             return;
         }
 
@@ -252,7 +327,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                 files.map(async (file) => {
                     const filePreview: FilePreview = {
                         url: URL.createObjectURL(file),
-                        type: file.type.startsWith("video/") ? "video" : file.type === "application/pdf" ? "pdf" : "image",
+                        type: detectPreviewType(file),
                         file: file,
                     };
 
@@ -614,11 +689,18 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                 return;
             }
 
-            // Determine message type based on files
-            let msgType = 1; // Default to text
+            // Determine message type based on files (MessageType: IMAGE=2, VIDEO=3, PDF=8, DOCUMENT=9)
+            let msgType: number = MSG_TYPE.TEXT;
             if (selectedFiles.length > 0) {
                 const firstFile = selectedFiles[0];
-                msgType = firstFile.type === "video" ? 3 : firstFile.type === "pdf" ? 4 : 2;
+                msgType =
+                    firstFile.type === "video"
+                        ? MSG_TYPE.VIDEO
+                        : firstFile.type === "pdf"
+                          ? MSG_TYPE.PDF
+                          : firstFile.type === "doc"
+                            ? MSG_TYPE.DOCUMENT
+                            : MSG_TYPE.IMAGE;
             }
 
             const payload: SendMessagePayload = {
@@ -724,6 +806,12 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
 
     const isVideo = (filename: string) =>
         [".mp4", ".avi", ".mov", ".mkv"].some((ext) => filename.toLowerCase().endsWith(ext));
+
+    const isDocPath = (filename: string) =>
+        [".doc", ".docx"].some((ext) => filename.toLowerCase().endsWith(ext));
+
+    const renderFileIcon = (mediaPath: string) =>
+        isDocPath(mediaPath) ? <IconDoc className="w-[60%]" /> : <IconPdf className="w-[60%]" />;
 
     const mediaOriginalUrl = (mediaPath: string) =>
         mediaPath?.startsWith("http") ? mediaPath : `${BASE_PATH}/${mediaPath}`;
@@ -1017,7 +1105,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                                                                             )
                                                                                                         }
                                                                                                     >
-                                                                                                        <IconPdf className="w-[60%]" />
+                                                                                                        {renderFileIcon(media)}
                                                                                                     </div>
                                                                                                 )}
 
@@ -1096,7 +1184,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                                                                         handleIconClick(`${BASE_PATH}/${media}`)
                                                                                                     }
                                                                                                 >
-                                                                                                    <IconPdf className="w-[60%]" />
+                                                                                                    {renderFileIcon(media)}
                                                                                                 </div>
                                                                                             )}
                                                                                         </div>
@@ -1211,6 +1299,10 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                                                 </div>
                                                                             </div>
                                                                         </div>
+                                                                    ) : file.type === "doc" ? (
+                                                                        <div className="w-full h-full flex items-center justify-center bg-gray-100 rounded-lg p-1">
+                                                                            <IconDoc className="w-full h-full" />
+                                                                        </div>
                                                                     ) : (
                                                                         <div className="w-full h-full flex items-center justify-center bg-gray-100 rounded-lg">
                                                                             <IconPdf className="w-full h-full" />
@@ -1236,18 +1328,44 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                     ref={fileInputRef}
                                                     className="hidden"
                                                     multiple
-                                                    accept=".pdf,.jpg,.jpeg,.png,.webp,.mp4,.avi,.mov,.mkv"
+                                                    accept=".jpg,.jpeg,.png,.webp,.mp4,.avi,.mov,.mkv,.pdf,.doc,.docx"
                                                     onChange={handleFileSelect}
                                                 />
-                                                <Button
-                                                    size={"icon-lg"}
-                                                    className="min-w-10"
-                                                    variant={"lightPrimary"}
-                                                    disabled={loading}
-                                                    onClick={() => fileInputRef.current?.click()}
-                                                >
-                                                    <PlusIcon />
-                                                </Button>
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button
+                                                            size={"icon-lg"}
+                                                            className="min-w-10"
+                                                            variant={"lightPrimary"}
+                                                            disabled={loading}
+                                                        >
+                                                            <PlusIcon />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="start" side="top" className="min-w-[180px]">
+                                                        <DropdownMenuItem
+                                                            className="gap-2 cursor-pointer"
+                                                            onSelect={() => openFilePicker("media")}
+                                                        >
+                                                            <FileImage className="h-4 w-4" />
+                                                            {t("ticket.attach_media")}
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem
+                                                            className="gap-2 cursor-pointer"
+                                                            onSelect={() => openFilePicker("pdf")}
+                                                        >
+                                                            <FileText className="h-4 w-4" />
+                                                            {t("ticket.attach_pdf")}
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem
+                                                            className="gap-2 cursor-pointer"
+                                                            onSelect={() => openFilePicker("document")}
+                                                        >
+                                                            <FileText className="h-4 w-4 text-blue-600" />
+                                                            {t("ticket.attach_document")}
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
 
                                                 <div className="w-full flex flex-col gap-2">
                                                     {/* selected file preview */}
