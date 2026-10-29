@@ -20,15 +20,18 @@ import {
     resolveLeavePolicyApplicableFor,
     usableApplicableForMatch,
 } from "../../utils/helper/companyLeavePolicyHelper";
+import { getActiveAssignment } from "../../services/guardLeavePolicyService";
 import AppStatic from "../../utils/common/AppStatic";
 import {
     CompanyLeavePaidType,
     CompanyLeaveTypeStatus,
     CompanyLeaveYearType,
     LeavePolicyApplicableFor,
+    UserType,
     normalizeCompanyLeaveYearType,
     normalizeLeavePolicyApplicableFor,
 } from "../../utils/enum";
+import { UserPayload } from "../../utils/interface/user";
 
 const calculateFinancialYearEnd = (startDate: Date): Date =>
     moment(startDate).add(1, "year").subtract(1, "day").endOf("day").toDate();
@@ -367,6 +370,8 @@ async function getLeaveTypes(req: Request, res: Response) {
             (req.query.leaveType as string) ||
             (req.query.paidType as string)
         )?.trim();
+        const { userType, _id: loginUserId } = req.user as UserPayload;
+        const isAssigneeCaller = [UserType.GUARD, UserType.SITE_SUPERVISOR].includes(userType);
 
         const query: Record<string, unknown> = { companyId: companyId };
 
@@ -385,6 +390,39 @@ async function getLeaveTypes(req: Request, res: Response) {
             }
 
             query.policyId = new Types.ObjectId(policyId);
+        }
+
+        // Guard / site supervisor leave listing: only snapshot leave types (exclude types
+        // added to the policy after this person was assigned).
+        if (isAssigneeCaller) {
+            const assignment = await getActiveAssignment(loginUserId);
+            if (!assignment?.leaveBalances?.length) {
+                return await preparePaginationResponse(StatusCodes.OK, req, res, [], {
+                    total: 0,
+                    page: page || 1,
+                    limit: limit || 0,
+                });
+            }
+
+            if (
+                policyId &&
+                String(assignment.policyId) !== String(policyId)
+            ) {
+                return await preparePaginationResponse(StatusCodes.OK, req, res, [], {
+                    total: 0,
+                    page: page || 1,
+                    limit: limit || 0,
+                });
+            }
+
+            if (!policyId) {
+                query.policyId = assignment.policyId;
+            }
+
+            const assignedTypeIds = assignment.leaveBalances
+                .map((balance) => balance.companyLeaveTypeId)
+                .filter(Boolean);
+            query._id = { $in: assignedTypeIds };
         }
 
         const parsedStatus = status ? parseCompanyLeaveTypeStatusFilter(status) : undefined;
