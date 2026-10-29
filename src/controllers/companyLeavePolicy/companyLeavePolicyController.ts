@@ -373,11 +373,14 @@ async function getLeaveTypes(req: Request, res: Response) {
         )?.trim();
         const { userType, _id: loginUserId } = req.user as UserPayload;
         const isAssigneeCaller = [UserType.GUARD, UserType.SITE_SUPERVISOR].includes(userType);
+        const canApplyForAnother = [
+            UserType.COMPANY,
+            UserType.COMPANY_ROLE,
+            UserType.SITE_SUPERVISOR,
+        ].includes(userType);
         const subjectIdRaw = String(req.query.assigneeId || req.query.guardId || "").trim();
-        console.log({subjectIdRaw});
-        
         const applyingForAnother =
-            userType === UserType.SITE_SUPERVISOR &&
+            canApplyForAnother &&
             Boolean(subjectIdRaw) &&
             subjectIdRaw !== String(loginUserId);
 
@@ -400,10 +403,10 @@ async function getLeaveTypes(req: Request, res: Response) {
             query.policyId = new Types.ObjectId(policyId);
         }
 
-        // An employee, or a supervisor opening their own leave, only sees types on
-        // their assignment. A supervisor adding leave for a guard passes that guard's
-        // policyId and must receive that policy's types, not an empty list.
-        if (isAssigneeCaller) {
+        // Own leave uses the caller's assignment. Company and site supervisor adding
+        // leave for someone else must pass that person's id and only see types copied
+        // onto their assignment. Types added to the policy later are not included.
+        if (isAssigneeCaller || applyingForAnother) {
             if (applyingForAnother) {
                 if (!mongoose.Types.ObjectId.isValid(subjectIdRaw)) {
                     return throwError("validation.guard_not_found", StatusCodes.NOT_FOUND);
@@ -424,37 +427,23 @@ async function getLeaveTypes(req: Request, res: Response) {
             );
             const requestedPolicyDiffers =
                 Boolean(policyId) && String(assignment?.policyId ?? "") !== String(policyId);
-            const supervisorLookingUpGuardPolicy =
-                userType === UserType.SITE_SUPERVISOR &&
-                !applyingForAnother &&
-                requestedPolicyDiffers;
 
-            if (!supervisorLookingUpGuardPolicy) {
-                if (!assignment?.leaveBalances?.length) {
-                    return await preparePaginationResponse(StatusCodes.OK, req, res, [], {
-                        total: 0,
-                        page: page || 1,
-                        limit: limit || 0,
-                    });
-                }
-
-                if (requestedPolicyDiffers) {
-                    return await preparePaginationResponse(StatusCodes.OK, req, res, [], {
-                        total: 0,
-                        page: page || 1,
-                        limit: limit || 0,
-                    });
-                }
-
-                if (!policyId) {
-                    query.policyId = assignment.policyId;
-                }
-
-                const assignedTypeIds = assignment.leaveBalances
-                    .map((balance) => balance.companyLeaveTypeId)
-                    .filter(Boolean);
-                query._id = { $in: assignedTypeIds };
+            if (!assignment?.leaveBalances?.length || requestedPolicyDiffers) {
+                return await preparePaginationResponse(StatusCodes.OK, req, res, [], {
+                    total: 0,
+                    page: page || 1,
+                    limit: limit || 0,
+                });
             }
+
+            if (!policyId) {
+                query.policyId = assignment.policyId;
+            }
+
+            const assignedTypeIds = assignment.leaveBalances
+                .map((balance) => balance.companyLeaveTypeId)
+                .filter(Boolean);
+            query._id = { $in: assignedTypeIds };
         }
 
         const parsedStatus = status ? parseCompanyLeaveTypeStatusFilter(status) : undefined;
