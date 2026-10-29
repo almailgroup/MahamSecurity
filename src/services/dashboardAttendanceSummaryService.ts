@@ -583,11 +583,6 @@ const countPendingAttendanceApprovals = async (
       };
   const result = await AttendanceApproval.aggregate([
     { $match: match },
-    ...buildApprovalStatusAggregationStages(
-      AttendanceApprovalStatus.PENDING,
-      filterBy,
-      extraFilters
-    ),
     {
       $lookup: {
         from: "users",
@@ -598,6 +593,33 @@ const countPendingAttendanceApprovals = async (
       },
     },
     { $unwind: { path: "$assignee", preserveNullAndEmptyArrays: false } },
+    // Site Supervisor attendance skips site approval (company-only) — same as list API.
+    {
+      $addFields: {
+        siteStatus: {
+          $cond: [
+            {
+              $and: [
+                { $eq: ["$assignee.userType", UserType.SITE_SUPERVISOR] },
+                {
+                  $eq: [
+                    { $ifNull: ["$siteStatus", AttendanceApprovalStatus.PENDING] },
+                    AttendanceApprovalStatus.PENDING,
+                  ],
+                },
+              ],
+            },
+            AttendanceApprovalStatus.APPROVED,
+            "$siteStatus",
+          ],
+        },
+      },
+    },
+    ...buildApprovalStatusAggregationStages(
+      AttendanceApprovalStatus.PENDING,
+      filterBy,
+      extraFilters
+    ),
     {
       $group: {
         _id: "$assignee.userType",
