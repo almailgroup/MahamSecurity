@@ -123,9 +123,38 @@ function resolveAttendanceApprovalType(notification: Record<string, unknown>): n
     return undefined;
 }
 
+function resolveEntityId(value: unknown): string {
+    if (value == null) return "";
+    if (typeof value === "string" || typeof value === "number") return String(value);
+    if (typeof value === "object") {
+        const obj = value as { _id?: unknown; id?: unknown };
+        if (obj._id != null) return String(obj._id);
+        if (obj.id != null) return String(obj.id);
+    }
+    return "";
+}
+
 function resolveLeaveGuardName(notification: Record<string, unknown>): string {
     const leave = notification?.leaves as { guard?: { name?: string }; userId?: { name?: string } } | undefined;
     return leave?.guard?.name?.trim() || leave?.userId?.name?.trim() || "";
+}
+
+/** True when this notification is for the leave applicant (show "Your leave…"). */
+function isOwnLeaveNotification(
+    notification: Record<string, unknown>,
+    userType?: UserType
+): boolean {
+    const leave = notification?.leaves as { userId?: unknown } | undefined;
+    const leaveSubjectId = resolveEntityId(leave?.userId);
+    const recipientId = resolveEntityId(notification?.userId);
+    if (leaveSubjectId && recipientId && leaveSubjectId === recipientId) {
+        return true;
+    }
+    // Fallback for payloads without populated leave.userId
+    return (
+        Number(userType) === UserType.GUARD ||
+        Number(userType) === UserType.SITE_SUPERVISOR
+    );
 }
 
 export function resolveLeaveTotalDays(notification: Record<string, unknown>): number {
@@ -617,10 +646,12 @@ export function resolveNotificationDescription(
 
         case NotificationType.LEAVE_APPLIED: {
             const totalDays = resolveLeaveTotalDays(notification);
+            // Prefer leave subject name over notification sender (site approver ≠ applicant).
+            const applicantName = resolveLeaveGuardName(notification) || senderName;
             if (Number(userType) === UserType.SITE_MANAGEMENT) {
-                return translateNotification("notification.leaveApplied.site", { sender: senderName, days: totalDays }, lng);
+                return translateNotification("notification.leaveApplied.site", { sender: applicantName, days: totalDays }, lng);
             }
-            return translateNotification("notification.leaveApplied.guard", { sender: senderName, days: totalDays }, lng);
+            return translateNotification("notification.leaveApplied.guard", { sender: applicantName, days: totalDays }, lng);
         }
 
         case NotificationType.LEAVE_APPLIED_ON_BEHALF: {
@@ -641,8 +672,9 @@ export function resolveNotificationDescription(
         case NotificationType.APPROVE_LEAVE: {
             const leaveGuardName = resolveLeaveGuardName(notification) || senderName;
             const leave = notification?.leaves as { approvedBy?: { name?: string } } | undefined;
+            const isOwnLeave = isOwnLeaveNotification(notification, userType);
             return translateNotification(
-                "notification.leaveApproved",
+                isOwnLeave ? "notification.leaveApprovedYou" : "notification.leaveApproved",
                 { guard: leaveGuardName, approver: leave?.approvedBy?.name || senderName },
                 lng
             );
@@ -651,8 +683,9 @@ export function resolveNotificationDescription(
         case NotificationType.REJECT_LEAVE: {
             const leaveGuardName = resolveLeaveGuardName(notification) || senderName;
             const leave = notification?.leaves as { approvedBy?: { name?: string } } | undefined;
+            const isOwnLeave = isOwnLeaveNotification(notification, userType);
             return translateNotification(
-                "notification.leaveRejected",
+                isOwnLeave ? "notification.leaveRejectedYou" : "notification.leaveRejected",
                 { guard: leaveGuardName, approver: leave?.approvedBy?.name || senderName },
                 lng
             );
@@ -660,8 +693,9 @@ export function resolveNotificationDescription(
 
         case NotificationType.CANCEL_LEAVE: {
             const leaveGuardName = resolveLeaveGuardName(notification) || senderName;
+            const isOwnLeave = isOwnLeaveNotification(notification, userType);
             return translateNotification(
-                "notification.leaveCancelled",
+                isOwnLeave ? "notification.leaveCancelledYouLeave" : "notification.leaveCancelled",
                 { guard: leaveGuardName, canceller: senderName },
                 lng
             );

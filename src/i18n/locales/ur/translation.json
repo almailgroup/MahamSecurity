@@ -2681,8 +2681,11 @@
       "guard": "{{sender}} نے {{days}} دنوں کی چھٹی کی درخواست جمع کرائی ہے۔ براہ کرم درخواست کا جائزہ لیں اور مناسب کارروائی کریں۔"
     },
     "leaveApproved": "{{guard}} کی چھٹی {{approver}} نے منظور کر لی ہے۔",
+    "leaveApprovedYou": "آپ کی چھٹی {{approver}} نے منظور کر لی ہے۔",
     "leaveRejected": "{{guard}} کی چھٹی {{approver}} نے مسترد کر دی ہے۔",
+    "leaveRejectedYou": "آپ کی چھٹی {{approver}} نے مسترد کر دی ہے۔",
     "leaveCancelled": "{{guard}} کی چھٹی {{canceller}} نے منسوخ کر دی ہے۔",
+    "leaveCancelledYouLeave": "آپ کی چھٹی {{canceller}} نے منسوخ کر دی ہے۔",
     "leavePendingReminder": "{{guard}} کی {{days}} دن(دنوں) کی زیر التواء چھٹی درخواست ہے۔ براہ کرم جائزہ لیں اور کارروائی کریں۔",
     "leaveEscalated": "{{guard}} کی چھٹی درخواست کمپنی کو ایسکلیٹ کر دی گئی ہے۔",
     "penaltyIssued": "{{sender}} نے {{guard}} پر {{amount}} کا جرمانہ عائد کیا ہے۔",

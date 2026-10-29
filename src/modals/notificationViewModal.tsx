@@ -112,11 +112,13 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
       return statusMap[normalized] || status || "-";
    };
 
-   const renderSenderRow = () => (
+   const renderSenderRow = (overrideName?: string | null) => (
       <div className="flex min-w-0">
          <div className="text-sm font-medium w-1/2 shrink-0 pe-2 text-muted">{t("notification.sender")}</div>
          <div className="w-1/2 min-w-0">
-            <TableTruncatedCell value={notificationData?.sender?.name} />
+            <TableTruncatedCell
+               value={overrideName?.trim() || notificationData?.sender?.name}
+            />
          </div>
       </div>
    );
@@ -244,9 +246,16 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
       </>
    );
 
-   const renderLeaveAppliedContent = () => (
+   const renderLeaveAppliedContent = () => {
+      // For leave-applied, show the leave subject (guard/SS) — not a site approver.
+      const leaveSubjectName =
+         notificationData?.leaves?.userId?.name ||
+         notificationData?.leaves?.guard?.name ||
+         notificationData?.sender?.name;
+
+      return (
       <>
-         {renderSenderRow()}
+         {renderSenderRow(leaveSubjectName)}
          {renderNotificationMessageRow()}
          <div className="flex">
             <div className="text-sm font-medium w-1/2 text-muted">{t("notification.leave_type")}</div>
@@ -281,7 +290,8 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             </div>
          </div>
       </>
-   );
+      );
+   };
 
    const renderLeaveStatusUpdateContent = () => (
       <>

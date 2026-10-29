@@ -2539,8 +2539,11 @@
       "guard": "{{sender}} என்பவர் {{days}} நாட்களுக்கு விடுப்புக் கோரிக்கையைச் சமர்ப்பித்துள்ளார்."
     },
     "leaveApproved": "{{guard}} இன் விடுப்பு {{approver}} ஆல் அங்கீகரிக்கப்பட்டது.",
+    "leaveApprovedYou": "உங்கள் விடுப்பு {{approver}} ஆல் அங்கீகரிக்கப்பட்டது.",
     "leaveRejected": "{{guard}} இன் விடுப்பு {{approver}} ஆல் நிராகரிக்கப்பட்டது.",
+    "leaveRejectedYou": "உங்கள் விடுப்பு {{approver}} ஆல் நிராகரிக்கப்பட்டது.",
     "leaveCancelled": "{{guard}} இன் விடுப்பு {{canceller}} ஆல் ரத்து செய்யப்பட்டது.",
+    "leaveCancelledYouLeave": "உங்கள் விடுப்பு {{canceller}} ஆல் ரத்து செய்யப்பட்டது.",
     "leavePendingReminder": "{{guard}} இன் {{days}} நாட்கள் விடுப்புக் கோரிக்கை நிலுவையில் உள்ளது.",
     "leaveEscalated": "{{guard}} இன் விடுப்புக் கோரிக்கை நிறுவனத்திற்கு உயர்த்தப்பட்டுள்ளது.",
     "penaltyIssued": "{{sender}} ஆல் {{guard}} க்கு {{amount}} அபராதம் விதிக்கப்பட்டது.",

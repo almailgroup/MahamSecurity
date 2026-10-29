@@ -2539,8 +2539,11 @@
       "guard": "{{sender}} ले {{days}} दिनको बिदा अनुरोध पेश गर्नुभएको छ।"
     },
     "leaveApproved": "{{guard}} को बिदा {{approver}} द्वारा स्वीकृत भयो।",
+    "leaveApprovedYou": "तपाईंको बिदा {{approver}} द्वारा स्वीकृत भयो।",
     "leaveRejected": "{{guard}} को बिदा {{approver}} द्वारा अस्वीकृत भयो।",
+    "leaveRejectedYou": "तपाईंको बिदा {{approver}} द्वारा अस्वीकृत भयो।",
     "leaveCancelled": "{{guard}} को बिदा {{canceller}} द्वारा रद्द गरियो।",
+    "leaveCancelledYouLeave": "तपाईंको बिदा {{canceller}} द्वारा रद्द गरियो।",
     "leavePendingReminder": "{{guard}} को {{days}} दिनको बिदा अनुरोध विचाराधीन छ।",
     "leaveEscalated": "{{guard}} को बिदा अनुरोध कम्पनीमा एस्केलेट गरिएको छ।",
     "penaltyIssued": "{{sender}} द्वारा {{guard}} लाई {{amount}} जरिवाना गरियो।",

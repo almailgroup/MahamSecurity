@@ -75,10 +75,21 @@ export function isLeaveFinalApproved(
 }
 
 export function canCancelLeave(
-    row: Pick<LeavePayload, "siteStatus" | "companyStatus" | "status" | "isCancelled" | "leaveDate" | "isPolicyChanged">,
+    row: Pick<
+        LeavePayload,
+        | "siteStatus"
+        | "companyStatus"
+        | "status"
+        | "isCancelled"
+        | "leaveDate"
+        | "isPolicyChanged"
+        | "userId"
+        | "user"
+    >,
     userType?: number,
     permissions: string[] = [],
-    timezone?: string
+    timezone?: string,
+    currentUserId?: string
 ) {
     if (isLeaveCancelledRow(row)) return false;
     if (row.isPolicyChanged) return false;
@@ -88,8 +99,11 @@ export function canCancelLeave(
 
     if (!isLeaveWithinCancellationWindow(row.leaveDate, timezone)) return false;
 
+    // Employee / Site Supervisor may cancel only their own leave.
     if (userType === UserType.GUARD || userType === UserType.SITE_SUPERVISOR) {
-        return true;
+        if (!currentUserId) return false;
+        const subjectId = String(row.userId?._id || row.user?._id || "");
+        return Boolean(subjectId) && subjectId === String(currentUserId);
     }
 
     if (userType === UserType.COMPANY) {
