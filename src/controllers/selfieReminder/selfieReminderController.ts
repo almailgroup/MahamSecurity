@@ -660,6 +660,14 @@ export const listMissedSelfieReminders = async (req: Request, res: Response) => 
     const skip = (page - 1) * limit;
     const siteIdFilter = req.query.siteId ? String(req.query.siteId) : null;
     const guardIdFilter = req.query.guardId ? String(req.query.guardId) : null;
+    const assigneeUserTypeRaw = req.query.assigneeUserType
+      ? parseInt(String(req.query.assigneeUserType), 10)
+      : undefined;
+    const assigneeUserTypeFilter =
+      assigneeUserTypeRaw === UserType.GUARD ||
+      assigneeUserTypeRaw === UserType.SITE_SUPERVISOR
+        ? assigneeUserTypeRaw
+        : undefined;
     const search = String(req.query.search || "").trim();
     const fromDate = req.query.fromDate ? String(req.query.fromDate) : null;
     const toDate = req.query.toDate ? String(req.query.toDate) : null;
@@ -682,6 +690,17 @@ export const listMissedSelfieReminders = async (req: Request, res: Response) => 
       match.actionStatus = SelfieReminderActionStatus.PENDING;
     } else if (listType === "resolved") {
       match.status = SelfieReminderStatus.RESOLVED;
+    } else if (listType === "dayFinal") {
+      // Penalties module: resolved Absent / Half day / Penalty outcomes
+      match.status = SelfieReminderStatus.RESOLVED;
+      match.dayFinalRevoked = { $ne: true };
+      match.reviewAction = {
+        $in: [
+          SelfieReminderReviewAction.ABSENT,
+          SelfieReminderReviewAction.HALF_DAY,
+          SelfieReminderReviewAction.PENALTY,
+        ],
+      };
     } else if (listType === "all") {
       match.status = {
         $in: [
@@ -750,7 +769,7 @@ export const listMissedSelfieReminders = async (req: Request, res: Response) => 
           localField: "guardId",
           foreignField: "_id",
           as: "guard",
-          pipeline: [{ $project: { name: 1, email: 1, mobile: 1 } }],
+          pipeline: [{ $project: { name: 1, email: 1, mobile: 1, userType: 1 } }],
         },
       },
       {
@@ -848,6 +867,12 @@ export const listMissedSelfieReminders = async (req: Request, res: Response) => 
         },
       },
     ];
+
+    if (assigneeUserTypeFilter != null) {
+      pipeline.push({
+        $match: { "guard.userType": assigneeUserTypeFilter },
+      });
+    }
 
     if (search) {
       pipeline.push({

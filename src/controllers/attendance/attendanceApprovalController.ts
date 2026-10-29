@@ -166,8 +166,14 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
 
     const hasPenalty = req.query.hasPenalty === "true";
     if (hasPenalty) {
-      // Penalties module: only requests where company applied a penalty deduction
-      match.rejectionActionType = AttendanceRejectionActionType.PENALTY_DEDUCTION;
+      // Penalties module: day-final actions — Absent, Half day, or Penalty
+      match.rejectionActionType = {
+        $in: [
+          AttendanceRejectionActionType.FULL_DAY_ABSENT,
+          AttendanceRejectionActionType.HALF_DAY_LEAVE,
+          AttendanceRejectionActionType.PENALTY_DEDUCTION,
+        ],
+      };
       match.penaltyRevoked = { $ne: true };
     }
 

@@ -178,10 +178,14 @@ const listManualEntryRequests = async (req: Request, res: Response) => {
 
     const hasPenalty = req.query.hasPenalty === "true";
     if (hasPenalty) {
-      // Penalties module: only requests where penalty deduction was requested or applied.
+      // Penalties module: day-final actions — Absent, Half day, or Penalty
       // Pending / cancelled / rejected: use requested actionType (never applied).
       // Applied / superseded / revoked: use appliedActionType (what company actually applied).
-      const penaltyActionTypes = [ManualEntryActionType.PENALTY_DEDUCTION];
+      const dayFinalActionTypes = [
+        ManualEntryActionType.PENALTY_DEDUCTION,
+        ManualEntryActionType.HALF_DAY,
+        ManualEntryActionType.ABSENT,
+      ];
       match.$or = [
         {
           status: {
@@ -191,7 +195,7 @@ const listManualEntryRequests = async (req: Request, res: Response) => {
               ManualEntryRequestStatus.REJECTED,
             ],
           },
-          actionType: { $in: penaltyActionTypes },
+          actionType: { $in: dayFinalActionTypes },
         },
         {
           status: {
@@ -201,7 +205,7 @@ const listManualEntryRequests = async (req: Request, res: Response) => {
               ManualEntryRequestStatus.REJECTED,
             ],
           },
-          appliedActionType: { $in: penaltyActionTypes },
+          appliedActionType: { $in: dayFinalActionTypes },
         },
       ];
     }
