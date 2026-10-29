@@ -587,9 +587,86 @@ export const getUnassignedSiteManagements = async (req: Request, res: Response) 
   }
 };
 
+/** Active site managements with no guard schedule covering today (company timezone). */
+export const getSitesWithoutAssignedGuard = async (req: Request, res: Response) => {
+  try {
+    const companyId = await getCompanyId(req);
+    const { userType, _id: userId } = req.user;
+    const search = String(req.query.search || "").trim();
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.max(1, Math.min(100, Number(req.query.limit) || 10));
+
+    const siteFilter: Record<string, unknown> = {
+      companyId,
+      userType: UserType.SITE_MANAGEMENT,
+      isActive: 1,
+      isDeleted: 0,
+    };
+
+    if (userType === UserType.SITE_MANAGEMENT) {
+      siteFilter._id = userId;
+    }
+
+    if (search) {
+      siteFilter.name = { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
+    }
+
+    const companyTimezone = await getCompanyAttendanceTimezone(companyId);
+    const todayStartUtc = moment().tz(companyTimezone).startOf("day").utc().toDate();
+    const todayEndUtc = moment().tz(companyTimezone).endOf("day").utc().toDate();
+
+    const [sites, assignedSiteIds] = await Promise.all([
+      User.find(siteFilter).select("_id name email").sort({ name: 1 }).lean(),
+      Scheduling.distinct("siteManagementId", {
+        companyId,
+        isDeleted: 0,
+        isCancel: 1,
+        fromDate: { $lte: todayEndUtc },
+        toDate: { $gte: todayStartUtc },
+        $or: [
+          { assigneeUserType: UserType.GUARD },
+          { assigneeUserType: { $exists: false } },
+          { assigneeUserType: null },
+        ],
+      }),
+    ]);
+
+    const assignedSet = new Set(
+      (assignedSiteIds as mongoose.Types.ObjectId[]).map((id) => id.toString())
+    );
+
+    const allRows = sites
+      .filter((site) => !assignedSet.has(site._id.toString()))
+      .map((site) => ({
+        siteManagementId: site._id,
+        siteName: site.name,
+        email: site.email ?? "",
+        status: "no_guard",
+      }));
+
+    const total = allRows.length;
+    const start = (page - 1) * limit;
+    const data = allRows.slice(start, start + limit);
+
+    return await preparePaginationResponse(StatusCodes.OK, req, res, data, {
+      total,
+      page,
+      limit,
+    });
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 export default {
   getDashboard,
   getAttendanceCounts,
   getTodayAttendanceSummary,
   getUnassignedSiteManagements,
+  getSitesWithoutAssignedGuard,
 };
