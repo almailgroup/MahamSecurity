@@ -14,6 +14,7 @@ import { localizeDigitString } from "@/utils/numeralUtils";
 type GuardAvailabilityFiltersProps = {
     t: (key: string, options?: Record<string, string | number>) => string;
     lng: string;
+    searchPlaceholderKey?: string;
     searchInputValue: string;
     daysFilter: string;
     onSearchInputChange: (value: string) => void;
@@ -28,6 +29,7 @@ const DEFAULT_DAYS_ORDER: Array<number | "free"> = ["free", 1, 2, 3, 4, 5, 6, 7]
 const GuardAvailabilityFilters = ({
     t,
     lng,
+    searchPlaceholderKey = "dashboard.search_guard_name_placeholder",
     searchInputValue,
     daysFilter,
     onSearchInputChange,
@@ -39,7 +41,7 @@ const GuardAvailabilityFilters = ({
     <div className="flex w-full flex-col items-stretch gap-2">
         <div className="w-full max-w-[320px]">
             <SearchInput
-                placeholder={t("dashboard.search_guard_name_placeholder")}
+                placeholder={t(searchPlaceholderKey)}
                 value={searchInputValue}
                 onChange={onSearchInputChange}
                 onSearch={onSearchSubmit}

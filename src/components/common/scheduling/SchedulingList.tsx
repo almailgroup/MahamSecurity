@@ -40,12 +40,12 @@ import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { convertToEnglishNumerals, formatTableRowIndex } from "@/utils/numeralUtils";
-import { formatDateInTimezone, formatPickerDateAsYmd } from "@/helpers/timezoneHelper";
+import { formatDateInTimezone, formatPickerDateAsYmd, getTimezoneTodayYmd } from "@/helpers/timezoneHelper";
 import { useParams } from "next/navigation";
 
 type SchedulingWorkforceTab = "employee" | "siteSupervisor";
 
-/** Blocks Change Period after from-date day, or today once shift start time has passed. */
+/** Blocks Change Period once today's shift start has passed in the company timezone. */
 const hasScheduleShiftStarted = (
     fromDateYmd: string | null | undefined,
     shiftStartTime: string | null | undefined,
@@ -53,12 +53,13 @@ const hasScheduleShiftStarted = (
     timezone?: string
 ): boolean => {
     if (!fromDateYmd) return true;
-    if (fromDateYmd < todayYmd) return true;
     if (fromDateYmd > todayYmd) return false;
-    if (!shiftStartTime || !/^\d{1,2}:\d{2}/.test(shiftStartTime)) return true;
+    const startMatch = String(shiftStartTime ?? "").trim().match(/^(\d{1,2}):(\d{2})/);
+    if (!startMatch) return true;
     const tz = timezone && moment.tz.zone(timezone) ? timezone : moment.tz.guess();
-    const startHm = shiftStartTime.slice(0, 5);
+    const startHm = `${startMatch[1].padStart(2, "0")}:${startMatch[2]}`;
     const shiftStart = moment.tz(`${todayYmd} ${startHm}`, "YYYY-MM-DD HH:mm", tz);
+    if (!shiftStart.isValid()) return true;
     return moment.tz(tz).isSameOrAfter(shiftStart);
 };
 
@@ -88,6 +89,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
+    const todayYmd = getTimezoneTodayYmd(companyTimezone);
     const showWorkforceTabs = [
         UserType.COMPANY,
         UserType.COMPANY_ROLE,
@@ -314,9 +316,6 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
         const fromDate = fromDateRaw && fromDateRaw !== "-" ? fromDateRaw : "";
         const toDate = toDateRaw && toDateRaw !== "-" ? toDateRaw : "";
         if (!guardId || !fromDate || !toDate) return;
-        const todayYmd =
-            formatDateInTimezone(new Date(), companyTimezone, "YYYY-MM-DD") ||
-            moment().format("YYYY-MM-DD");
         if (hasScheduleShiftStarted(fromDate, data?.shift?.startTime, todayYmd, companyTimezone)) {
             toast.error(
                 t("scheduling.Cannot_change_started_scheduling") ||
@@ -651,11 +650,11 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             header: t("scheduling.is_cancel"),
             cell: ({ row }) => {
                 const data: any = row.original;
-                const today =
-                    formatDateInTimezone(new Date(), companyTimezone, "YYYY-MM-DD") ||
-                    moment().format("YYYY-MM-DD");
-                const toDate = data.toDate ? moment(data.toDate).format("YYYY-MM-DD") : null;
-                const canChangeStatus = toDate && toDate > today;
+                const toDateRaw = data.toDate
+                    ? formatDateInTimezone(data.toDate, companyTimezone, "YYYY-MM-DD")
+                    : "";
+                const toDate = toDateRaw && toDateRaw !== "-" ? toDateRaw : null;
+                const canChangeStatus = toDate && toDate > todayYmd;
 
                 const isCompany = adminData?.userType === UserType.COMPANY;
                 const isSupervisor = adminData?.userType === UserType.COMPANY_ROLE;
@@ -698,25 +697,26 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             header: t("general_module.action"),
             cell: ({ row }) => {
                 const data: any = row.original;
-                const today =
-                    formatDateInTimezone(new Date(), companyTimezone, "YYYY-MM-DD") ||
-                    moment().format("YYYY-MM-DD");
-                const toDate = data.toDate ? moment(data.toDate).format("YYYY-MM-DD") : null;
-                const fromDate = data.fromDate
+                const toDateRaw = data.toDate
+                    ? formatDateInTimezone(data.toDate, companyTimezone, "YYYY-MM-DD")
+                    : "";
+                const toDate = toDateRaw && toDateRaw !== "-" ? toDateRaw : null;
+                const fromDateRaw = data.fromDate
                     ? formatDateInTimezone(data.fromDate, companyTimezone, "YYYY-MM-DD")
-                    : null;
-                const canEdit = toDate && toDate > today;
-                const hasScheduleStarted = !fromDate || fromDate <= today;
+                    : "";
+                const fromDate = fromDateRaw && fromDateRaw !== "-" ? fromDateRaw : null;
+                const canEdit = toDate && toDate > todayYmd;
+                const hasScheduleStarted = !fromDate || fromDate <= todayYmd;
                 const hasShiftStartedForChange = hasScheduleShiftStarted(
                     fromDate,
                     data?.shift?.startTime,
-                    today,
+                    todayYmd,
                     companyTimezone
                 );
                 const canChangePeriod =
                     !hasShiftStartedForChange &&
                     !!toDate &&
-                    toDate >= today &&
+                    toDate >= todayYmd &&
                     data?.isCancel === 1 &&
                     data?.guard?.isDeleted === 0 &&
                     data?.shift?.isDeleted === 0 &&
