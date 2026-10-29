@@ -2680,8 +2680,11 @@
       "guard": "قدّم {{sender}} طلب إجازة لمدة {{days}} يوم. يُرجى مراجعة الطلب واتخاذ الإجراء المناسب."
     },
     "leaveApproved": "تمت الموافقة على إجازة {{guard}} بواسطة {{approver}}",
+    "leaveApprovedYou": "تمت الموافقة على إجازتك بواسطة {{approver}}.",
     "leaveRejected": "تم رفض إجازة {{guard}} بواسطة {{approver}}",
+    "leaveRejectedYou": "تم رفض إجازتك بواسطة {{approver}}.",
     "leaveCancelled": "تم إلغاء إجازة {{guard}} بواسطة {{canceller}}.",
+    "leaveCancelledYouLeave": "تم إلغاء إجازتك بواسطة {{canceller}}.",
     "leavePendingReminder": "لدى {{guard}} طلب إجازة معلق لمدة {{days}} يوم/أيام. يرجى المراجعة واتخاذ الإجراء.",
     "leaveEscalated": "تم تصعيد طلب إجازة {{guard}} إلى الشركة.",
     "leaveCancelledYou": "ألغى {{sender}} طلب إجازتك.",

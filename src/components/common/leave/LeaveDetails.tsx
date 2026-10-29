@@ -297,7 +297,13 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                                         </Button>
                                     </>
                                 )}
-                            {canCancelLeave(leaveData, adminData.userType, permissions, companyTimezone) && (
+                            {canCancelLeave(
+                                leaveData,
+                                adminData.userType,
+                                permissions,
+                                companyTimezone,
+                                adminData?._id
+                            ) && (
                                 <Button size="sm" variant="lightDanger" onClick={() => handleCancelLeave(leaveData)}>
                                     {t("leave.cancel_leave")}
                                 </Button>

@@ -21,7 +21,7 @@ import LeaveRejectModal from "@/modals/LeaveRejectModal";
 import DatePickerRange from "@/components/ui/DatePicker";
 import { approveRejectLeave, cancelLeave, exportLeaveListApi, leaveList, LeavePayload, siteLeaveList } from "@/actions/leaveAction";
 import ApplyLeaveModal from "@/modals/ApplyLeaveModal";
-import { ExportFormat, UserType } from "@/actions/clientCommon";
+import { AttendanceApprovalStatus, ExportFormat, UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { convertToEnglishNumerals, formatTableRowIndex } from "@/utils/numeralUtils";
@@ -39,11 +39,27 @@ import LeaveActorStatusBadge from "@/components/common/leave/LeaveActorStatusBad
 import {
     getLeaveDurationSummary,
 } from "@/helpers/leaveDurationHelper";
-import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
+import {
+    SIDEBAR_PENDING_COUNTS_QUERY_KEY,
+    formatSidebarBadgeCount,
+} from "@/hooks/useSidebarPendingCounts";
 import moment from "moment";
 import { toast } from "react-toastify";
 
 type LeaveWorkforceTab = "employee" | "siteSupervisor";
+
+const LEAVE_TAB_PENDING_COUNTS_QUERY_KEY = "leave-tabs-pending-counts";
+
+/** Badge only when pending count > 0 */
+const TabPendingBadge = ({ count }: { count?: number }) => {
+    const label = formatSidebarBadgeCount(count);
+    if (!label) return null;
+    return (
+        <span className="ms-1.5 inline-flex shrink-0 min-w-[1.25rem] items-center justify-center rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+            {label}
+        </span>
+    );
+};
 
 const SITE_FILTER_FETCH_LIMIT = 5000;
 
@@ -128,9 +144,71 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             permissions.includes("site_list") ||
             permissions.includes("site_supervisor_list"));
     const queryClient = useQueryClient();
+    const isSiteLeaveViewer =
+        adminData?.userType === UserType.SITE_MANAGEMENT ||
+        adminData?.userType === UserType.SITE_SUPERVISOR;
+    const pendingStatusValue = String(AttendanceApprovalStatus.PENDING);
+
+    const { data: tabPendingCounts } = useQuery(
+        useMemo(
+            () => [
+                LEAVE_TAB_PENDING_COUNTS_QUERY_KEY,
+                adminData?._id,
+                isCompanyView,
+                isSiteLeaveViewer,
+            ],
+            [adminData?._id, isCompanyView, isSiteLeaveViewer]
+        ),
+        async () => {
+            const pendingListParams = (assigneeUserType: string) =>
+                isCompanyView
+                    ? {
+                          page: 1,
+                          limit: 1,
+                          companyStatus: pendingStatusValue,
+                          assigneeUserType,
+                          isAll: true,
+                      }
+                    : {
+                          page: 1,
+                          limit: 1,
+                          siteStatus: pendingStatusValue,
+                          assigneeUserType,
+                      };
+
+            const fetchPending = (assigneeUserType: string) =>
+                isSiteLeaveViewer
+                    ? siteLeaveList(pendingListParams(assigneeUserType))
+                    : leaveList(pendingListParams(assigneeUserType));
+
+            const [employeeRes, siteSupervisorRes] = await Promise.all([
+                fetchPending(String(UserType.GUARD)),
+                fetchPending(String(UserType.SITE_SUPERVISOR)),
+            ]);
+
+            return {
+                employee:
+                    !employeeRes || employeeRes?.status === 2
+                        ? 0
+                        : Number(employeeRes?.meta?.total ?? 0),
+                siteSupervisor:
+                    !siteSupervisorRes || siteSupervisorRes?.status === 2
+                        ? 0
+                        : Number(siteSupervisorRes?.meta?.total ?? 0),
+            };
+        },
+        {
+            enabled: showWorkforceTabs && Boolean(adminData?._id),
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    const pendingEmployeeLeaves = Number(tabPendingCounts?.employee ?? 0);
+    const pendingSiteSupervisorLeaves = Number(tabPendingCounts?.siteSupervisor ?? 0);
 
     const invalidateLeaveSidebarCounts = () => {
         queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+        queryClient.invalidateQueries([LEAVE_TAB_PENDING_COUNTS_QUERY_KEY]);
         queryClient.invalidateQueries(["todayAttendanceSummary"]);
     };
 
@@ -628,7 +706,13 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     };
 
     const canCancelLeaveRow = (row: LeavePayload) =>
-        canCancelLeave(row, adminData?.userType, permissions, companyTimezone);
+        canCancelLeave(
+            row,
+            adminData?.userType,
+            permissions,
+            companyTimezone,
+            adminData?._id
+        );
 
     const buildSubjectHref = (
         employeeId: string | undefined,
@@ -1166,11 +1250,16 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                         className="space-y-6"
                     >
                         <TabsList className="grid w-full max-w-[480px] grid-cols-2">
-                            <TabsTrigger value="employee">
+                            <TabsTrigger value="employee" className="gap-1.5 overflow-visible">
                                 {t("attendance.tab_employees") || "Employees"}
+                                <TabPendingBadge count={pendingEmployeeLeaves} />
                             </TabsTrigger>
-                            <TabsTrigger value="siteSupervisor">
+                            <TabsTrigger
+                                value="siteSupervisor"
+                                className="gap-1.5 overflow-visible"
+                            >
                                 {t("attendance.tab_site_supervisors") || "Site Supervisors"}
+                                <TabPendingBadge count={pendingSiteSupervisorLeaves} />
                             </TabsTrigger>
                         </TabsList>
                         {tableContent}

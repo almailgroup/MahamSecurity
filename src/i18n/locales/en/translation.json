@@ -2751,8 +2751,11 @@
       "guard": "{{sender}} has submitted a leave request for {{days}} days. Please review the request and take appropriate action."
     },
     "leaveApproved": "{{guard}}'s leave has been approved by {{approver}}.",
+    "leaveApprovedYou": "Your leave has been approved by {{approver}}.",
     "leaveRejected": "{{guard}}'s leave has been rejected by {{approver}}.",
+    "leaveRejectedYou": "Your leave has been rejected by {{approver}}.",
     "leaveCancelled": "{{guard}}'s leave has been cancelled by {{canceller}}.",
+    "leaveCancelledYouLeave": "Your leave has been cancelled by {{canceller}}.",
     "leavePendingReminder": "{{guard}} has a pending leave request for {{days}} day(s). Please review and take action.",
     "leaveEscalated": "Leave request for {{guard}} has been escalated to the company.",
     "penaltyIssued": "A penalty of {{amount}} has been issued for {{guard}} by {{sender}}.",

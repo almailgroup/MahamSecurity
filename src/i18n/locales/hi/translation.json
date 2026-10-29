@@ -2751,8 +2751,11 @@
       "guard": "{{sender}} ने {{days}} दिनों की छुट्टी का अनुरोध सबमिट किया है। कृपया अनुरोध की समीक्षा करें और उचित कार्रवाई करें।"
     },
     "leaveApproved": "{{guard}} की छुट्टी {{approver}} द्वारा स्वीकृत कर दी गई है।",
+    "leaveApprovedYou": "आपकी छुट्टी {{approver}} द्वारा स्वीकृत कर दी गई है।",
     "leaveRejected": "{{guard}} की छुट्टी {{approver}} द्वारा अस्वीकार कर दी गई है।",
+    "leaveRejectedYou": "आपकी छुट्टी {{approver}} द्वारा अस्वीकार कर दी गई है।",
     "leaveCancelled": "{{guard}} की छुट्टी {{canceller}} द्वारा रद्द कर दी गई है।",
+    "leaveCancelledYouLeave": "आपकी छुट्टी {{canceller}} द्वारा रद्द कर दी गई है।",
     "leavePendingReminder": "{{guard}} की {{days}} दिन(दिनों) की लंबित अवकाश अनुरोध है। कृपया समीक्षा करें और कार्रवाई करें।",
     "leaveEscalated": "{{guard}} का अवकाश अनुरोध कंपनी को एस्केलेट कर दिया गया है।",
     "leaveCancelledYou": "{{sender}} ने आपका अवकाश अनुरोध रद्द किया।",
