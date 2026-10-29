@@ -69,7 +69,7 @@ const assertSiteActorCanAccessSubject = async (params: {
         const assignedSites = (ssProfile?.siteManagementIds ?? []).map(String);
         if (assignedSites.some((id) => siteScopeIds.includes(id))) return true;
     } else {
-        const guardProfile = await Guard.findOne({ user: subjectUserId, isDeleted: 0 })
+        const guardProfile = await Guard.findOne({ user: subjectUserId })
             .select("siteManagementId")
             .lean();
         if (

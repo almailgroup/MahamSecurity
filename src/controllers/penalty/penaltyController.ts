@@ -565,15 +565,26 @@ export const getPenalties = async (req: Request, res: Response) => {
       query.companyId = resolvedCompanyId;
     }
 
-    // Apply filters
+    // Apply filters. Payroll review sends PENDING,APPROVED.
     if (status) {
-      if (!isNaN(Number(status))) {
-        query.status = Number(status);
-      } else {
-        if (status === "PENDING") query.status = PenaltyStatus.PENDING;
-        else if (status === "APPROVED") query.status = PenaltyStatus.APPROVED;
-        else if (status === "REJECTED") query.status = PenaltyStatus.REJECTED;
-        else if (status === "REVOKED") query.status = PenaltyStatus.REVOKED;
+      const statusTokens = String(status)
+        .split(",")
+        .map((token) => token.trim())
+        .filter(Boolean);
+      const resolvedStatuses = statusTokens
+        .map((token) => {
+          if (!isNaN(Number(token))) return Number(token);
+          if (token === "PENDING") return PenaltyStatus.PENDING;
+          if (token === "APPROVED") return PenaltyStatus.APPROVED;
+          if (token === "REJECTED") return PenaltyStatus.REJECTED;
+          if (token === "REVOKED") return PenaltyStatus.REVOKED;
+          return null;
+        })
+        .filter((value): value is PenaltyStatus => value != null);
+      if (resolvedStatuses.length === 1) {
+        query.status = resolvedStatuses[0];
+      } else if (resolvedStatuses.length > 1) {
+        query.status = { $in: resolvedStatuses };
       }
     }
 
