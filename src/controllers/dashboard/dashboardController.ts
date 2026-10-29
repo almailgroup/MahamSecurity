@@ -632,7 +632,7 @@ export const getSitesWithoutAssignedGuard = async (req: Request, res: Response) 
     ]);
 
     const assignedSet = new Set(
-      (assignedSiteIds as mongoose.Types.ObjectId[]).map((id) => id.toString())
+      assignedSiteIds.map((id) => String(id))
     );
 
     const allRows = sites

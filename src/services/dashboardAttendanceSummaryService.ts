@@ -60,6 +60,7 @@ import { isLateCheckIn } from "../utils/helper/attendanceGraceHelper";
 import { DEFAULT_LATE_CHECK_IN_MINUTES } from "../utils/constants/graceConfigConstants";
 import { getCompanyAttendanceTimezone, getCompanyId } from "../utils/helper/userHelper";
 import { getSiteSupervisorAssignedSiteIds, getSiteSupervisorUserIdsForSite } from "../utils/helper/siteSupervisorHelper";
+import { getLeaveSubjectUserIdsAssignedToSites } from "../utils/helper/leaveListFilterHelper";
 
 /** Site login portal user (userType 6). Keep 8 for older site accounts if any remain. */
 const isSiteDashboardUser = (userType: number) =>
@@ -688,7 +689,6 @@ const countPendingLeaveRequests = async (
   };
 
   const countForUserType = async (
-    assigneeType: number,
     userIds: mongoose.Types.ObjectId[],
     filterBy: "site" | "company"
   ) => {
@@ -700,26 +700,14 @@ const countPendingLeaveRequests = async (
     });
   };
 
-  if (isSiteDashboardUser(userType)) {
-    const schedules = await Scheduling.find({
-      siteManagementId: userId,
-      companyId,
-      isDeleted: 0,
-      isCancel: 1,
-    })
-      .select("assigneeId")
-      .lean();
-    const assigneeIds = [
-      ...new Set(
-        schedules
-          .map((schedule) => schedule.assigneeId?.toString())
-          .filter((id): id is string => Boolean(id))
-      ),
-    ];
-    if (assigneeIds.length === 0) return emptyPendingByAssignee();
+  const splitAssigneeCounts = async (
+    subjectIds: mongoose.Types.ObjectId[],
+    filterBy: "site" | "company"
+  ): Promise<PendingByAssigneeType> => {
+    if (!subjectIds.length) return emptyPendingByAssignee();
 
     const assignees = await User.find({
-      _id: { $in: assigneeIds.map((id) => new mongoose.Types.ObjectId(id)) },
+      _id: { $in: subjectIds },
       userType: { $in: [UserType.GUARD, UserType.SITE_SUPERVISOR] },
       isDeleted: 0,
     })
@@ -734,10 +722,27 @@ const countPendingLeaveRequests = async (
       .map((u) => u._id as mongoose.Types.ObjectId);
 
     const [employee, siteSupervisor] = await Promise.all([
-      countForUserType(UserType.GUARD, employeeIds, "site"),
-      countForUserType(UserType.SITE_SUPERVISOR, ssIds, "site"),
+      countForUserType(employeeIds, filterBy),
+      countForUserType(ssIds, filterBy),
     ]);
     return { employee, siteSupervisor };
+  };
+
+  // Site Management / Site Supervisor: site-pending leaves for people on their sites
+  // (same subject scope as getSiteLeaveList). SS must use assigned site ids — not userId as siteManagementId.
+  if (userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR) {
+    const siteScopeIds =
+      userType === UserType.SITE_MANAGEMENT
+        ? [new mongoose.Types.ObjectId(String(userId))]
+        : await getSiteSupervisorAssignedSiteIds(userId, companyId);
+
+    if (!siteScopeIds.length) return emptyPendingByAssignee();
+
+    const subjectIds = await getLeaveSubjectUserIdsAssignedToSites(
+      siteScopeIds,
+      String(companyId)
+    );
+    return splitAssigneeCounts(subjectIds, "site");
   }
 
   const assignees = await User.find({
@@ -756,8 +761,8 @@ const countPendingLeaveRequests = async (
     .map((u) => u._id as mongoose.Types.ObjectId);
 
   const [employee, siteSupervisor] = await Promise.all([
-    countForUserType(UserType.GUARD, employeeIds, "company"),
-    countForUserType(UserType.SITE_SUPERVISOR, ssIds, "company"),
+    countForUserType(employeeIds, "company"),
+    countForUserType(ssIds, "company"),
   ]);
   return { employee, siteSupervisor };
 };
