@@ -28,7 +28,8 @@ type SitesWithoutGuardPanelProps = {
 const SitesWithoutGuardPanel = ({ t, lng }: SitesWithoutGuardPanelProps) => {
     const params = useParams() as { webUser?: string };
     const webUser = params?.webUser || "";
-    const { adminData } = useAuthStore();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
     const companyId =
         adminData?.companyId ||
         (adminData?.userType === UserType.COMPANY ? adminData?._id : undefined);
