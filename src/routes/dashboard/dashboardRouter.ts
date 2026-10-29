@@ -53,6 +53,14 @@ const dashboardRoutesArray: RouteProps[] = [
     handler: dashboardController.getUnassignedSiteManagements,
     middleware: [JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE])],
   },
+  {
+    method: "get",
+    path: "/sites-without-assigned-guard",
+    handler: dashboardController.getSitesWithoutAssignedGuard,
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT]),
+    ],
+  },
 ];
 
 const router = Router();
