@@ -24,6 +24,31 @@ export interface TimezoneOption {
 
 const REF_DATE = new Date();
 
+/**
+ * Legacy / alternate IANA ids → canonical id used by Flutter + portal.
+ * Same zone: Asia/Calcutta === Asia/Kolkata (store Asia/Kolkata only).
+ */
+const TIMEZONE_ALIASES: Record<string, string> = {
+  "Asia/Calcutta": "Asia/Kolkata",
+  "Asia/Katmandu": "Asia/Kathmandu",
+  "Asia/Saigon": "Asia/Ho_Chi_Minh",
+  "Asia/Rangoon": "Asia/Yangon",
+  "Europe/Kiev": "Europe/Kyiv",
+  "US/Eastern": "America/New_York",
+  "US/Central": "America/Chicago",
+  "US/Mountain": "America/Denver",
+  "US/Pacific": "America/Los_Angeles",
+  "US/Alaska": "America/Anchorage",
+  "US/Hawaii": "Pacific/Honolulu",
+};
+
+/** Normalize timezone for storage, API, and comparisons with Flutter. */
+export const canonicalizeTimezone = (timezone: string | null | undefined): string => {
+  const raw = typeof timezone === "string" ? timezone.trim() : "";
+  if (!raw) return "UTC";
+  return TIMEZONE_ALIASES[raw] || raw;
+};
+
 /** e.g. `(UTC-10:00)` — matches common Windows-style timezone labels */
 export const formatUtcOffsetWindowsStyle = (offsetMinutesFromUtc: number): string => {
   const sign = offsetMinutesFromUtc >= 0 ? "+" : "-";
@@ -109,12 +134,18 @@ export const getTimezonesList = (): TimezoneOption[] => {
     return [{ value: "UTC", name: "(UTC+00:00) Coordinated Universal Time", offset: 0 }];
   }
 
-  const baseOptions = Intl.supportedValuesOf("timeZone")
-    .map((tz) => {
-      const offset = getZoneOffsetMinutesEastOfUtc(tz);
-      return { value: tz, name: formatTimezoneListLabel(tz), offset };
-    })
-    .sort((a, b) => a.offset - b.offset || a.name.localeCompare(b.name));
+  // Canonicalize first so Asia/Calcutta collapses into Asia/Kolkata (Flutter-compatible).
+  const byValue = new Map<string, TimezoneOption>();
+  for (const rawTz of Intl.supportedValuesOf("timeZone")) {
+    const tz = canonicalizeTimezone(rawTz);
+    if (byValue.has(tz)) continue;
+    const offset = getZoneOffsetMinutesEastOfUtc(tz);
+    byValue.set(tz, { value: tz, name: formatTimezoneListLabel(tz), offset });
+  }
+
+  const baseOptions = Array.from(byValue.values()).sort(
+    (a, b) => a.offset - b.offset || a.name.localeCompare(b.name)
+  );
 
   // Different IANA zones can share the same human-readable label (e.g. multiple "Eastern Time").
   // Keep all zones, but disambiguate duplicate labels by appending the IANA id.
@@ -149,11 +180,15 @@ export const mergeTimezoneSelectedIfMissing = (
   all: TimezoneOption[],
   selectedValue: string
 ): TimezoneOption[] => {
-  const v = (selectedValue ?? "").trim();
-  if (!v) return filtered;
+  const raw = (selectedValue ?? "").trim();
+  if (!raw) return filtered;
+  const v = canonicalizeTimezone(raw);
   if (filtered.some((t) => t.value === v)) return filtered;
   const selected = all.find((t) => t.value === v);
-  return selected ? [selected, ...filtered] : filtered;
+  if (selected) return [selected, ...filtered];
+  // Legacy DB value like Asia/Calcutta → still show under canonical Asia/Kolkata label
+  const offset = getZoneOffsetMinutesEastOfUtc(v);
+  return [{ value: v, name: formatTimezoneListLabel(v), offset }, ...filtered];
 };
 
 /**

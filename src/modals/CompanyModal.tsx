@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/select";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import {
+   canonicalizeTimezone,
    filterTimezoneOptions,
    formatDateInTimezone,
    getTimezoneTodayLocalDate,
@@ -105,7 +106,9 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
          package: editDeviceData?.package ?? "",
          packageId: editDeviceData?.packageId?._id ?? "",
          expiryDate: editDeviceData?.expiryDate ? new Date(editDeviceData.expiryDate) : null,
-         attendanceTimezone: editDeviceData?.attendanceTimezone ?? "",
+         attendanceTimezone: editDeviceData?.attendanceTimezone
+            ? canonicalizeTimezone(editDeviceData.attendanceTimezone)
+            : "",
       },
       validateOnBlur: false,
       validate: createZodValidator(companyValidationSchema(t, isEditMode)),

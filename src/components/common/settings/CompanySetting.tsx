@@ -5,6 +5,7 @@ import {
     getCompanySettings,
 } from "@/actions/profileAction";
 import {
+    canonicalizeTimezone,
     filterTimezoneOptions,
     getTimezonesList,
     mergeTimezoneSelectedIfMissing,
@@ -143,7 +144,9 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
             cityId: companySettingData?.cityId ?? "",
             logo: companySettingData?.logo ?? "",
             zipcode: companySettingData?.address?.zipCode ?? "",
-            attendanceTimezone: companySettingData?.attendanceTimezone ?? "",
+            attendanceTimezone: companySettingData?.attendanceTimezone
+                ? canonicalizeTimezone(companySettingData.attendanceTimezone)
+                : "",
         },
         // validateOnBlur: false,
         validate: createZodValidator(schema),
