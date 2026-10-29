@@ -28,6 +28,7 @@ import {
 } from "@/lib/siteRadius";
 import {
     createGuardFormSubmitHandler,
+    scrollToFirstGuardFormError,
     createGuardTextFieldProps,
     handleGuardFieldValueChange,
     handleGuardFormFieldInteraction,
@@ -310,9 +311,17 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
             onSuccess: async (data: any) => {
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
+                    const apiFieldErrors: Record<string, string> = {};
                     handleApiError(data?.error, (field, message) => {
-                        setFieldError(field === "country" ? "countryId" : field, message);
+                        const fieldName = field === "country" ? "countryId" : field;
+                        const text = String(message ?? "").trim();
+                        if (!text) return;
+                        apiFieldErrors[fieldName] = text;
+                        setFieldTouched(fieldName, true, false);
+                        setFieldError(fieldName, text);
                     });
+                    setSubmitAttempted(true);
+                    scrollToFirstGuardFormError(formRef.current, apiFieldErrors);
                     setBtnLoading(false);
                 } else {
                     toast.success(data.message);
@@ -657,6 +666,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                         {/* Mobile */}
                                         <div
                                             id="mobile"
+                                            data-guard-field="mobile"
                                             onFocusCapture={() => {
                                                 mobileFieldFocusedRef.current = true;
                                             }}

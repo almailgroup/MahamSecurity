@@ -933,7 +933,16 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                   className={`header ${ATTENDANCE_LIST_GRID_CLASS} shrink-0 items-center bg-gray-50 dark:bg-muted/40 text-gray-700 dark:text-gray-200 font-semibold text-sm border-b border-border`}
                 >
                   <div className="min-w-0 px-3.5 py-3">{t("attendance.date")}</div>
-                  <div className="min-w-0 px-3.5 py-3">{t("attendance.guard_name")}</div>
+                  <div className="min-w-0 px-3.5 py-3">
+                    {isSiteSupervisorTab
+                      ? t("scheduling.supervisor_name") ||
+                        t("penalty.supervisor_name") ||
+                        "Supervisor Name"
+                      : t("scheduling.employee_name") ||
+                        t("penalty.employee_name") ||
+                        t("penalty.guard_name") ||
+                        "Employee Name"}
+                  </div>
                   <div className="min-w-0 px-3.5 py-3">{t("attendance.site_name")}</div>
                   <div className="py-3 text-center whitespace-nowrap">{t("attendance.visual")}</div>
                   <div className="py-3 text-center">{t("attendance.effective_hours")}</div>

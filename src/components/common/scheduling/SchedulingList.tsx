@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
-import { CalendarClock, Edit, EyeIcon, Plus, Trash2 } from "lucide-react";
+import { CalendarClock, Edit, EyeIcon, Loader, Plus, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import Loading from "../loader";
@@ -32,6 +32,8 @@ import {
 } from "@/actions/schedulingAction";
 import moment from "moment-timezone";
 import { sitesList } from "@/actions/siteAction";
+import { getGuardList } from "@/actions/authAction";
+import { siteSupervisorList } from "@/actions/siteSupervisorAction";
 import DatePickerRange from "@/components/ui/DatePicker";
 import SchedulingViewModal from "@/modals/SchedulingViewModal";
 import { UserType } from "@/actions/clientCommon";
@@ -69,6 +71,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
     const [openModal, setOpenModal] = useState(false);
+    const [isAddBtnLoading, setIsAddBtnLoading] = useState(false);
     const [openChangePeriodModal, setOpenChangePeriodModal] = useState(false);
     const [changePeriodContext, setChangePeriodContext] = useState<ChangePeriodScheduleContext | null>(
         null
@@ -228,6 +231,76 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     const handleEditData = (data: SchedulingPayload) => {
         setEditData(data);
         setOpenModal(true);
+    };
+
+    /** Block Add Scheduling until Site Management + active workforce assignees exist. */
+    const handleAddScheduling = async () => {
+        setIsAddBtnLoading(true);
+        try {
+            const isEmployeeTab = workforceTab === "employee";
+            const [siteRes, assigneeRes] = await Promise.all([
+                sitesList({ page: 1, limit: 500, isActive: "1", isPermission: true }),
+                isEmployeeTab
+                    ? getGuardList({ page: 1, limit: 500, isActive: "1", isPermission: true })
+                    : siteSupervisorList({ page: 1, limit: 500, isActive: "1" }),
+            ]);
+
+            if (siteRes?.status === 2) {
+                toast.error(
+                    (typeof siteRes?.error === "string" && siteRes.error) ||
+                        siteRes?.error?.error ||
+                        t("scheduling.prerequisites_missing_site")
+                );
+                return;
+            }
+            if (assigneeRes?.status === 2) {
+                toast.error(
+                    (typeof assigneeRes?.error === "string" && assigneeRes.error) ||
+                        assigneeRes?.error?.error ||
+                        (isEmployeeTab
+                            ? t("scheduling.prerequisites_missing_employee")
+                            : t("scheduling.prerequisites_missing_site_supervisor"))
+                );
+                return;
+            }
+
+            const sites = ((siteRes?.data ?? []) as { isActive?: number }[]).filter(
+                (item) => item.isActive !== 0
+            );
+            const assignees = Array.isArray(assigneeRes?.data) ? assigneeRes.data : [];
+
+            const missingMessages: string[] = [];
+            if (sites.length === 0) {
+                missingMessages.push(t("scheduling.prerequisites_missing_site"));
+            }
+            if (assignees.length === 0) {
+                missingMessages.push(
+                    isEmployeeTab
+                        ? t("scheduling.prerequisites_missing_employee")
+                        : t("scheduling.prerequisites_missing_site_supervisor")
+                );
+            }
+
+            if (missingMessages.length > 0) {
+                await Swal.fire({
+                    title: t("scheduling.prerequisites_missing_title"),
+                    icon: "warning",
+                    html: `<ul style="text-align:left;margin:0;padding-left:1.25rem;">${missingMessages
+                        .map((msg) => `<li>${msg}</li>`)
+                        .join("")}</ul>`,
+                });
+                return;
+            }
+
+            setEditData(null);
+            setOpenModal(true);
+        } catch (error: unknown) {
+            const message =
+                error instanceof Error ? error.message : t("cms.something_went_wrong");
+            Swal.fire(t("common.error"), message, "error");
+        } finally {
+            setIsAddBtnLoading(false);
+        }
     };
 
     const handleChangePeriodForRow = (data: SchedulingPayload) => {
@@ -419,7 +492,10 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
         // },
         {
             accessorKey: "guard.name",
-            header: t("scheduling.assignee_name") || "Assignee Name",
+            header:
+                workforceTab === "siteSupervisor"
+                    ? t("scheduling.supervisor_name") || "Supervisor Name"
+                    : t("scheduling.employee_name") || "Employee Name",
             cell: ({ row }) => {
                 const data: any = row.original;
                 const guardStatus = data.guard?.isActive;
@@ -458,14 +534,6 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                 className="text-sm"
                             />
                         )}
-                        <Badge
-                            variant={isSiteSupervisorAssignee ? "lightWarning" : "lightPrimary"}
-                            className="text-xs px-1.5 py-0.5"
-                        >
-                            {isSiteSupervisorAssignee
-                                ? t("scheduling.assignee_site_supervisor")
-                                : t("scheduling.assignee_guard")}
-                        </Badge>
                         {guardStatus !== 1 && guardStatus !== undefined && (
                             <Badge variant="lightDanger" className="text-xs px-1.5 py-0.5">
                                 {t("common.inactived")}
@@ -861,8 +929,16 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                             {([UserType.COMPANY].includes(adminData.userType) ||
                                 (adminData.userType === UserType.COMPANY_ROLE &&
                                     permissions.includes("scheduling_add"))) && (
-                                <Button type="button" onClick={() => setOpenModal(true)}>
-                                    <Plus className="mr-2 h-4 w-4" />
+                                <Button
+                                    type="button"
+                                    onClick={handleAddScheduling}
+                                    disabled={isAddBtnLoading}
+                                >
+                                    {isAddBtnLoading ? (
+                                        <Loader className="mr-2 h-4 w-4 animate-spin" />
+                                    ) : (
+                                        <Plus className="mr-2 h-4 w-4" />
+                                    )}
                                     {t("scheduling.add_scheduling")}
                                 </Button>
                             )}

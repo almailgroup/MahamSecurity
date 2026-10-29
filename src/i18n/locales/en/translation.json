@@ -195,7 +195,8 @@
     "name_max": "Name must be at most 100 characters long",
     "cmp_name_required": "Company name is required",
     "cmp_name_min": "Company name must be at least 2 characters long",
-    "cmp_name_max": "Copmany name must be at most 100 characters long",
+    "cmp_name_max": "Company name must be at most 100 characters long",
+    "cmp_name_invalid": "Company name must include letters and may contain numbers, spaces, and . & ' - ( )",
     "email_invalid": "Email must be a valid email address",
     "email_required": "Email is required",
     "password_required": "Password is required",
@@ -719,7 +720,9 @@
     "morning": "Morning",
     "afternoon": "Afternoon",
     "night": "Night",
-    "evening": "Evening"
+    "evening": "Evening",
+    "prerequisites_missing_title": "You cannot add a shift yet.",
+    "prerequisites_missing_site": "At least one Site Management must be created first."
   },
   "scheduling": {
     "scheduling": "Scheduling",
@@ -767,7 +770,13 @@
     "search_site_supervisor": "Search site supervisor...",
     "select_assignee": "Select person",
     "search_assignee": "Search person...",
-    "assignee_name": "Assignee Name"
+    "assignee_name": "Assignee Name",
+    "employee_name": "Employee Name",
+    "supervisor_name": "Supervisor Name",
+    "prerequisites_missing_title": "You cannot add a schedule yet.",
+    "prerequisites_missing_site": "At least one Site Management must be created first.",
+    "prerequisites_missing_employee": "At least one Employee must be created first.",
+    "prerequisites_missing_site_supervisor": "At least one Site Supervisor must be created first."
   },
   "instruction": {
     "instruction_list": "Instruction List",
@@ -2743,6 +2752,7 @@
     },
     "leaveApproved": "{{guard}}'s leave has been approved by {{approver}}.",
     "leaveRejected": "{{guard}}'s leave has been rejected by {{approver}}.",
+    "leaveCancelled": "{{guard}}'s leave has been cancelled by {{canceller}}.",
     "leavePendingReminder": "{{guard}} has a pending leave request for {{days}} day(s). Please review and take action.",
     "leaveEscalated": "Leave request for {{guard}} has been escalated to the company.",
     "penaltyIssued": "A penalty of {{amount}} has been issued for {{guard}} by {{sender}}.",
@@ -4101,6 +4111,8 @@
     "issue_penalty": "Issue Penalty",
     "date": "Date",
     "guard_name": "Employee Name",
+    "employee_name": "Employee Name",
+    "supervisor_name": "Supervisor Name",
     "site_name": "Site Management Name",
     "select_site": "Select Site Management",
     "search_site": "Search Site Management",

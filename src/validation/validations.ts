@@ -296,8 +296,13 @@ export const companyValidationSchema = (t: any, isEdit = false) =>
             .string({
                required_error: t("company_module.cmp_name_required"),
             })
+            .trim()
             .min(2, { message: t("company_module.cmp_name_min") })
             .max(100, { message: t("company_module.cmp_name_max") })
+            // Must include letters — reject numeric-only names like "111111"
+            .regex(/^(?=.*[A-Za-z])[A-Za-z0-9\s.&'\-()]+$/, {
+               message: t("company_module.cmp_name_invalid"),
+            })
       ),
 
       email: z.preprocess(

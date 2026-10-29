@@ -196,6 +196,7 @@
     "cmp_name_required": "कंपनी का नाम आवश्यक है",
     "cmp_name_min": "कंपनी का नाम कम से कम 2 अक्षर लंबा होना चाहिए",
     "cmp_name_max": "कॉपमैनी का नाम अधिकतम 100 अक्षर लंबा होना चाहिए",
+    "cmp_name_invalid": "कंपनी के नाम में अक्षर होने चाहिए; इसमें संख्याएँ, रिक्त स्थान और . & ' - ( ) हो सकते हैं।",
     "email_invalid": "ईमेल एक वैध ईमेल पता होना चाहिए",
     "email_required": "ईमेल की जरूरत है",
     "password_required": "पासवर्ड आवश्यक है",
@@ -719,7 +720,9 @@
     "morning": "सुबह",
     "afternoon": "दोपहर",
     "night": "रात",
-    "evening": "शाम"
+    "evening": "शाम",
+    "prerequisites_missing_title": "आप अभी शिफ्ट नहीं जोड़ सकते।",
+    "prerequisites_missing_site": "पहले कम से कम एक साइट प्रबंधन बनाना आवश्यक है।"
   },
   "scheduling": {
     "scheduling": "निर्धारण",
@@ -767,7 +770,13 @@
     "search_site_supervisor": "साइट सुपरवाइज़र खोजें...",
     "select_assignee": "व्यक्ति चुनें",
     "search_assignee": "व्यक्ति खोजें...",
-    "assignee_name": "असाइनी का नाम"
+    "assignee_name": "असाइनी का नाम",
+    "employee_name": "कर्मचारी का नाम",
+    "supervisor_name": "पर्यवेक्षक का नाम",
+    "prerequisites_missing_title": "आप अभी शेड्यूल नहीं जोड़ सकते।",
+    "prerequisites_missing_site": "पहले कम से कम एक साइट प्रबंधन बनाना आवश्यक है।",
+    "prerequisites_missing_employee": "पहले कम से कम एक कर्मचारी बनाना आवश्यक है।",
+    "prerequisites_missing_site_supervisor": "पहले कम से कम एक साइट पर्यवेक्षक बनाना आवश्यक है।"
   },
   "instruction": {
     "instruction_list": "अनुदेश सूची",
@@ -2743,6 +2752,7 @@
     },
     "leaveApproved": "{{guard}} की छुट्टी {{approver}} द्वारा स्वीकृत कर दी गई है।",
     "leaveRejected": "{{guard}} की छुट्टी {{approver}} द्वारा अस्वीकार कर दी गई है।",
+    "leaveCancelled": "{{guard}} की छुट्टी {{canceller}} द्वारा रद्द कर दी गई है।",
     "leavePendingReminder": "{{guard}} की {{days}} दिन(दिनों) की लंबित अवकाश अनुरोध है। कृपया समीक्षा करें और कार्रवाई करें।",
     "leaveEscalated": "{{guard}} का अवकाश अनुरोध कंपनी को एस्केलेट कर दिया गया है।",
     "leaveCancelledYou": "{{sender}} ने आपका अवकाश अनुरोध रद्द किया।",
@@ -4101,6 +4111,8 @@
     "issue_penalty": "जुर्माना लगाएं",
     "date": "तिथि",
     "guard_name": "कर्मचारी का नाम",
+    "employee_name": "कर्मचारी का नाम",
+    "supervisor_name": "पर्यवेक्षक का नाम",
     "site_name": "साइट प्रबंधन नाम",
     "select_site": "साइट प्रबंधन चुनें",
     "search_site": "साइट प्रबंधन खोजें",

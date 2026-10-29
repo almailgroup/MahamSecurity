@@ -553,7 +553,14 @@ const AttendanceApprovalList = ({
         },
         {
             accessorKey: "guard.name",
-            header: t("attendance.guard_name"),
+            header: isSiteSupervisorTab
+                ? t("scheduling.supervisor_name") ||
+                  t("penalty.supervisor_name") ||
+                  "Supervisor Name"
+                : t("scheduling.employee_name") ||
+                  t("penalty.employee_name") ||
+                  t("penalty.guard_name") ||
+                  "Employee Name",
             cell: ({ row }) => (
                 <EntityDetailLink
                     kind="guard"
@@ -900,11 +907,13 @@ const AttendanceApprovalList = ({
                         onValueChange={(value) => {
                             setWorkforceTab(value as ApprovalWorkforceTab);
                             setCurrentPage(1);
-                            if (value === "siteSupervisor") {
+                            // Status filters are per workforce tab — do not carry over.
+                            if (!revocableOnly) {
+                                setFilterOption("all");
                                 setSiteFilterOption("all");
-                                if (!isCompanyView) {
-                                    setFilterOption("all");
-                                }
+                                setCompanyFilterOption("all");
+                            } else {
+                                setSiteFilterOption("all");
                             }
                         }}
                         className="space-y-6"

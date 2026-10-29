@@ -542,7 +542,6 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
                      </form>
                   </FormikProvider>
                </div>
-               <div style={{ height: "65px" }} />
             </div>
          </DialogContent>
       </Dialog>

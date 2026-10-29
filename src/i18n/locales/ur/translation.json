@@ -196,6 +196,7 @@
     "cmp_name_required": "کمپنی کا نام درکار ہے۔",
     "cmp_name_min": "کمپنی کا نام کم از کم 2 حروف کا ہونا چاہیے۔",
     "cmp_name_max": "کاپی مین کا نام زیادہ سے زیادہ 100 حروف کا ہونا چاہیے۔",
+    "cmp_name_invalid": "کمپنی کے نام میں حروف ہونا ضروری ہیں؛ اس میں نمبر، خالی جگہیں اور . & ' - ( ) ہو سکتے ہیں۔",
     "email_invalid": "ای میل ایک درست ای میل پتہ ہونا چاہیے۔",
     "email_required": "ای میل درکار ہے۔",
     "password_required": "پاس ورڈ درکار ہے۔",
@@ -719,7 +720,9 @@
     "morning": "صبح",
     "afternoon": "دوپہر",
     "night": "رات",
-    "evening": "شام"
+    "evening": "شام",
+    "prerequisites_missing_title": "آپ ابھی شفٹ شامل نہیں کر سکتے۔",
+    "prerequisites_missing_site": "پہلے کم از کم ایک سائٹ مینجمنٹ بنانا ضروری ہے۔"
   },
   "scheduling": {
     "scheduling": "شیڈولنگ",
@@ -767,7 +770,13 @@
     "search_site_supervisor": "سائٹ سپروائزر تلاش کریں...",
     "select_assignee": "شخص منتخب کریں",
     "search_assignee": "شخص تلاش کریں...",
-    "assignee_name": "تفویض کنندہ کا نام"
+    "assignee_name": "تفویض کنندہ کا نام",
+    "employee_name": "ملازم کا نام",
+    "supervisor_name": "سپروائزر کا نام",
+    "prerequisites_missing_title": "آپ ابھی شیڈول شامل نہیں کر سکتے۔",
+    "prerequisites_missing_site": "پہلے کم از کم ایک سائٹ مینجمنٹ بنانا ضروری ہے۔",
+    "prerequisites_missing_employee": "پہلے کم از کم ایک ملازم بنانا ضروری ہے۔",
+    "prerequisites_missing_site_supervisor": "پہلے کم از کم ایک سائٹ سپروائزر بنانا ضروری ہے۔"
   },
   "instruction": {
     "instruction_list": "ہدایات کی فہرست",
@@ -2672,6 +2681,7 @@
     },
     "leaveApproved": "{{guard}} کی چھٹی {{approver}} نے منظور کر لی ہے۔",
     "leaveRejected": "{{guard}} کی چھٹی {{approver}} نے مسترد کر دی ہے۔",
+    "leaveCancelled": "{{guard}} کی چھٹی {{canceller}} نے منسوخ کر دی ہے۔",
     "leavePendingReminder": "{{guard}} کی {{days}} دن(دنوں) کی زیر التواء چھٹی درخواست ہے۔ براہ کرم جائزہ لیں اور کارروائی کریں۔",
     "leaveEscalated": "{{guard}} کی چھٹی درخواست کمپنی کو ایسکلیٹ کر دی گئی ہے۔",
     "penaltyIssued": "{{sender}} نے {{guard}} پر {{amount}} کا جرمانہ عائد کیا ہے۔",
@@ -4030,6 +4040,8 @@
     "issue_penalty": "جرمانہ عائد کریں",
     "date": "تاریخ",
     "guard_name": "ملازم کا نام",
+    "employee_name": "ملازم کا نام",
+    "supervisor_name": "سپروائزر کا نام",
     "site_name": "سائٹ مینجمنٹ کا نام",
     "select_site": "سائٹ مینجمنٹ منتخب کریں",
     "search_site": "سائٹ مینجمنٹ تلاش کریں",

@@ -23,6 +23,7 @@ import {
     createGuardFormSubmitHandler,
     createGuardTextFieldProps,
     handleGuardFormFieldInteraction,
+    scrollToFirstGuardFormError,
 } from "@/components/common/guard/guardFormValidation";
 
 const isValidLatitudeValue = (value: string): boolean => {
@@ -197,9 +198,18 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
             onSuccess: async (data: any) => {
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
+                    const apiFieldErrors: Record<string, string> = {};
                     handleApiError(data?.error, (field, message) => {
-                        setFieldError(field === "country" ? "countryId" : field, message);
+                        const fieldName = field === "country" ? "countryId" : field;
+                        const text = String(message ?? "").trim();
+                        if (!text) return;
+                        apiFieldErrors[fieldName] = text;
+                        setFieldTouched(fieldName, true, false);
+                        setFieldError(fieldName, text);
                     });
+                    setSubmitAttempted(true);
+                    // Keep view on the failing fields instead of jumping to page top
+                    scrollToFirstGuardFormError(formRef.current, apiFieldErrors);
                 } else {
                     toast.success(data.message);
                     router.push(`list`);
@@ -702,6 +712,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                 {/* Mobile */}
                                 <div
                                     id="mobile"
+                                    data-guard-field="mobile"
                                     onPointerDown={markMobileUserInteracted}
                                     onKeyDownCapture={markMobileUserInteracted}
                                     onChange={(event) => {

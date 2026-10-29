@@ -478,7 +478,15 @@ const MissedSelfieList = ({
       },
       {
         accessorKey: "guard.name",
-        header: t("attendance.guard_name"),
+        header:
+          Number(assigneeUserType) === UserType.SITE_SUPERVISOR
+            ? t("scheduling.supervisor_name") ||
+              t("penalty.supervisor_name") ||
+              "Supervisor Name"
+            : t("scheduling.employee_name") ||
+              t("penalty.employee_name") ||
+              t("penalty.guard_name") ||
+              "Employee Name",
         cell: ({ row }) => (
           <EntityDetailLink
             kind="guard"
