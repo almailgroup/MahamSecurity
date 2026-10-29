@@ -1270,6 +1270,7 @@
     "manual_entry_title": "म्यानुअल हाजिरी प्रविष्टि",
     "manual_entry_action": "प्रविष्टि कारबाही",
     "manual_entry_check_in_out_time": "आगमन / प्रस्थान समय",
+    "manual_entry_time_window_hint": "तपाईं कर्मचारी एप जस्तै विन्डोमा समय प्रविष्ट गर्न सक्नुहुन्छ: सिफ्ट सुरु हुनुअघि अर्ली चेक-इन मिनेट, र सिफ्ट सकिएपछि अटो चेक-आउट समयसम्म चेक-आउट।",
     "manual_entry_action_check_in_out": "आगमन / प्रस्थान",
     "manual_entry_action_required": "एउटा प्रविष्टि कारबाही छान्नुहोस्।",
     "manual_entry_reason_required": "म्यानुअल प्रविष्टिको लागि कारण आवश्यक छ।",

@@ -1485,6 +1485,7 @@
     "manual_entry_title": "Manual Attendance Entry",
     "manual_entry_action": "Entry Action",
     "manual_entry_check_in_out_time": "Check-in / Check-out time",
+    "manual_entry_time_window_hint": "You can enter times within the same window as the employee app: early check-in minutes before shift start, and check-out until the auto check-out time after shift end.",
     "manual_entry_action_check_in_out": "Check-in / Check-out",
     "manual_entry_action_required": "Please select an entry action.",
     "manual_entry_reason_required": "Reason is required for manual entry.",

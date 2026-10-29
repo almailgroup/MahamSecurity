@@ -1489,6 +1489,7 @@
     "manual_entry_title": "मैन्युअल उपस्थिति प्रविष्टि",
     "manual_entry_action": "प्रविष्टि कार्रवाई",
     "manual_entry_check_in_out_time": "चेक-इन / चेक-आउट समय",
+    "manual_entry_time_window_hint": "आप कर्मचारी ऐप जैसी ही विंडो में समय दर्ज कर सकते हैं: शिफ्ट शुरू होने से पहले अर्ली चेक-इन मिनट, और शिफ्ट समाप्त होने के बाद ऑटो चेक-आउट समय तक चेक-आउट।",
     "manual_entry_action_check_in_out": "चेक-इन / चेक-आउट",
     "manual_entry_action_required": "कृपया प्रविष्टि कार्रवाई चुनें।",
     "manual_entry_reason_required": "मैन्युअल प्रविष्टि के लिए कारण आवश्यक है।",

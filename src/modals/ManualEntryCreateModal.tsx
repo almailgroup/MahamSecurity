@@ -390,6 +390,9 @@ const ManualEntryCreateModal: FC<Props> = ({ open, close, editData, companyTimez
                             <Label className="text-base font-semibold">
                                 {t("attendance.manual_entry_check_in_out_time")}
                             </Label>
+                            <p className="text-xs text-muted-foreground">
+                                {t("attendance.manual_entry_time_window_hint")}
+                            </p>
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <div className="space-y-1.5">
                                     <Label>
