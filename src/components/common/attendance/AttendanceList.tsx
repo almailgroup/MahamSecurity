@@ -930,15 +930,15 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
               <div className="h-full flex flex-col min-w-[960px] overflow-x-auto max-w-full">
                 {/* Table Header */}
                 <div
-                  className={`header ${ATTENDANCE_LIST_GRID_CLASS} bg-gray-50 dark:bg-card rounded-md text-gray-700 dark:text-gray-200 font-semibold text-sm py-3 border border-gray-200 dark:border-border`}
+                  className={`header ${ATTENDANCE_LIST_GRID_CLASS} shrink-0 items-center bg-gray-50 dark:bg-muted/40 text-gray-700 dark:text-gray-200 font-semibold text-sm border-b border-border`}
                 >
-                  <div className="min-w-0 px-3.5">{t("attendance.date")}</div>
-                  <div className="min-w-0 px-3.5">{t("attendance.guard_name")}</div>
-                  <div className="min-w-0 px-3.5">{t("attendance.site_name")}</div>
-                  <div className="text-center whitespace-nowrap">{t("attendance.visual")}</div>
-                  <div className="text-center">{t("attendance.effective_hours")}</div>
-                  <div className="text-center">{t("attendance.gross_hours")}</div>
-                  <div className="text-center">{t("attendance.log")}</div>
+                  <div className="min-w-0 px-3.5 py-3">{t("attendance.date")}</div>
+                  <div className="min-w-0 px-3.5 py-3">{t("attendance.guard_name")}</div>
+                  <div className="min-w-0 px-3.5 py-3">{t("attendance.site_name")}</div>
+                  <div className="py-3 text-center whitespace-nowrap">{t("attendance.visual")}</div>
+                  <div className="py-3 text-center">{t("attendance.effective_hours")}</div>
+                  <div className="py-3 text-center">{t("attendance.gross_hours")}</div>
+                  <div className="py-3 text-center">{t("attendance.log")}</div>
                 </div>
 
                 {/* Table Body */}

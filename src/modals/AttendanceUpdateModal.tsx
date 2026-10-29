@@ -21,6 +21,7 @@ import {
 } from "@/helpers/penaltyAmountInputHelper";
 import { attendanceDayHasPendingManualEntry } from "@/helpers/attendanceManualApprovalHelper";
 import { PenaltyAmountInput } from "@/components/common/penalty/PenaltyAmountInput";
+import { formatShiftLabelWithTimes } from "@/helpers/shiftNameHelper";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { cn } from "@/lib/utils";
 import { handleApiError } from "@/lib/validation";
@@ -144,8 +145,9 @@ const AttendanceUpdateModal: FC<Props> = ({ open, close, editData, companyTimezo
    useEffect(() => {
       if (!editData || !open) return;
 
+      const shiftLabel = formatShiftLabelWithTimes(editData?.shifting);
       const formattedScheduleName =
-         `${editData?.site?.name || ""} (${editData?.shifting?.shiftName || ""} ${editData?.shifting?.startTime || ""} - ${editData?.shifting?.endTime || ""})` +
+         `${editData?.site?.name || ""} (${shiftLabel})` +
          `${editData?.schedule?.fromDate ? ` - ${moment(editData.schedule.fromDate).format("DD/MM/YYYY")}` : ""}` +
          `${editData?.schedule?.toDate ? ` to ${moment(editData.schedule.toDate).format("DD/MM/YYYY")}` : ""}`;
 

@@ -49,8 +49,26 @@ import {
 } from "@/helpers/attendanceApprovalStatusHelper";
 import ApprovalActorStatusBadge from "@/components/common/approval/ApprovalActorStatusBadge";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
+import {
+    SIDEBAR_PENDING_COUNTS_QUERY_KEY,
+    formatSidebarBadgeCount,
+} from "@/hooks/useSidebarPendingCounts";
 
 type ApprovalWorkforceTab = "employee" | "siteSupervisor";
+
+const ATTENDANCE_APPROVAL_TAB_PENDING_COUNTS_QUERY_KEY =
+    "attendance-approval-tabs-pending-counts";
+
+/** Badge only when pending count > 0 */
+const TabPendingBadge = ({ count }: { count?: number }) => {
+    const label = formatSidebarBadgeCount(count);
+    if (!label) return null;
+    return (
+        <span className="ms-1.5 inline-flex shrink-0 min-w-[1.25rem] items-center justify-center rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+            {label}
+        </span>
+    );
+};
 const AttendanceApprovalList = ({
     t,
     lng,
@@ -129,6 +147,59 @@ const AttendanceApprovalList = ({
     }, [controlledAssigneeUserType, workforceTab]);
     const isSiteSupervisorTab =
         Number(assigneeUserTypeFilter) === UserType.SITE_SUPERVISOR;
+
+    const pendingStatusValue = String(AttendanceApprovalStatus.PENDING);
+    const { data: tabPendingCounts } = useQuery(
+        useMemo(
+            () => [
+                ATTENDANCE_APPROVAL_TAB_PENDING_COUNTS_QUERY_KEY,
+                adminData?._id,
+                isCompanyView,
+                revocableOnly,
+            ],
+            [adminData?._id, isCompanyView, revocableOnly]
+        ),
+        async () => {
+            const pendingListParams = (assigneeUserType: string) =>
+                isCompanyView
+                    ? {
+                          page: 1,
+                          limit: 1,
+                          status: pendingStatusValue,
+                          assigneeUserType,
+                      }
+                    : {
+                          page: 1,
+                          limit: 1,
+                          siteStatus: pendingStatusValue,
+                          companyStatus: pendingStatusValue,
+                          assigneeUserType,
+                      };
+
+            const [employeeRes, siteSupervisorRes] = await Promise.all([
+                attendanceApprovalList(pendingListParams(String(UserType.GUARD))),
+                attendanceApprovalList(pendingListParams(String(UserType.SITE_SUPERVISOR))),
+            ]);
+
+            return {
+                employee:
+                    !employeeRes || employeeRes?.status === 2
+                        ? 0
+                        : Number(employeeRes?.meta?.total ?? 0),
+                siteSupervisor:
+                    !siteSupervisorRes || siteSupervisorRes?.status === 2
+                        ? 0
+                        : Number(siteSupervisorRes?.meta?.total ?? 0),
+            };
+        },
+        {
+            enabled: showWorkforceTabs && !revocableOnly && Boolean(adminData?._id),
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    const pendingEmployeeApprovals = Number(tabPendingCounts?.employee ?? 0);
+    const pendingSiteSupervisorApprovals = Number(tabPendingCounts?.siteSupervisor ?? 0);
 
     const resolveSiteStatusFilter = () => {
         if (revocableOnly) return undefined;
@@ -388,6 +459,9 @@ const AttendanceApprovalList = ({
                 setRevokeData(null);
                 queryClient.invalidateQueries(["attendance-approval-list"]);
                 queryClient.invalidateQueries(["attendance-list"]);
+                queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+                queryClient.invalidateQueries(["todayAttendanceSummary"]);
+                queryClient.invalidateQueries([ATTENDANCE_APPROVAL_TAB_PENDING_COUNTS_QUERY_KEY]);
                 refetch();
             },
             onError: (error: any) => {
@@ -835,12 +909,18 @@ const AttendanceApprovalList = ({
                         }}
                         className="space-y-6"
                     >
-                        <TabsList className="grid w-full max-w-[480px] grid-cols-2">
-                            <TabsTrigger value="employee">
-                                {t("attendance.tab_employees") || "Employees"}
+                        <TabsList className="grid h-auto min-h-10 w-full max-w-[520px] grid-cols-2 overflow-visible">
+                            <TabsTrigger value="employee" className="gap-1.5 overflow-visible">
+                                <span className="truncate">
+                                    {t("attendance.tab_employees") || "Employees"}
+                                </span>
+                                <TabPendingBadge count={pendingEmployeeApprovals} />
                             </TabsTrigger>
-                            <TabsTrigger value="siteSupervisor">
-                                {t("attendance.tab_site_supervisors") || "Site Supervisors"}
+                            <TabsTrigger value="siteSupervisor" className="gap-1.5 overflow-visible">
+                                <span className="truncate">
+                                    {t("attendance.tab_site_supervisors") || "Site Supervisors"}
+                                </span>
+                                <TabPendingBadge count={pendingSiteSupervisorApprovals} />
                             </TabsTrigger>
                         </TabsList>
                         {tableContent}

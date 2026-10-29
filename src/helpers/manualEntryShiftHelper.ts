@@ -6,6 +6,7 @@ import {
 } from "@/helpers/timezoneHelper";
 import { formatAppCurrency } from "@/constants/currency";
 import moment from "moment-timezone";
+import { formatShiftLabelWithTimes } from "@/helpers/shiftNameHelper";
 
 const SESSION_TIME_FORMAT = "HH:mm";
 
@@ -14,15 +15,7 @@ export function formatManualEntryShiftTime(shift?: {
     startTime?: string;
     endTime?: string;
 }): string {
-    if (!shift) return "-";
-
-    const name = shift.shiftName?.trim() || "";
-    const start = shift.startTime?.trim() || "";
-    const end = shift.endTime?.trim() || "";
-    const times = start && end ? `${start} - ${end}` : start || end;
-
-    if (name && times) return `${name} (${times})`;
-    return name || times || "-";
+    return formatShiftLabelWithTimes(shift);
 }
 
 export function formatManualEntryActionSummary(

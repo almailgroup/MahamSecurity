@@ -157,7 +157,13 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
     // Handle pay slip
     const handlePaySlip = (data: Guard) => {
         setPaySlipData(data);
-        router.push(`payslip?id=${data?.guard}`);
+        const subjectType =
+            Number(data?.employeeUserType) === UserType.SITE_SUPERVISOR ||
+            Number(data?.guardDetails?.userType) === UserType.SITE_SUPERVISOR ||
+            isSiteSupervisorTab
+                ? UserType.SITE_SUPERVISOR
+                : UserType.GUARD;
+        router.push(`payslip?id=${data?.guard}&userType=${subjectType}`);
     };
 
     const handleSalaryHistory = (data: Guard) => {

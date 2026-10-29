@@ -284,6 +284,7 @@ const SocketContextProvider = ({ children }: any) => {
                queryClient.invalidateQueries(["todayAttendanceSummary"]);
                if (shouldRefreshAttendanceApprovalCounts(data)) {
                   queryClient.invalidateQueries(["attendance-approval-list"]);
+                  queryClient.invalidateQueries(["attendance-approval-tabs-pending-counts"]);
                }
                if (shouldRefreshPenaltyCounts(data)) {
                   queryClient.invalidateQueries(["penaltiesList"]);

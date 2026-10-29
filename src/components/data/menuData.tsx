@@ -1053,7 +1053,7 @@ export function useMenuList(pathname: string): Group[] {
                       ? [
                         {
                           href: `/${lng}/${webUser}/scheduling/employee-availability`,
-                          label: t("dashboard.guard_availability_list"),
+                          label: t("dashboard.workforce_availability"),
                           active: pathname.includes("employee-availability"),
                         },
                       ]
