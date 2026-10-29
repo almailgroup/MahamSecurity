@@ -112,21 +112,42 @@ type MissedSelfieRow = {
 
 const SELFIE_REMINDER_SOURCE_SCHEDULED = 1;
 
-type ListTab = "sent" | "responded" | "missed" | "resolved";
+type ListTab = "sent" | "responded" | "missed" | "resolved" | "dayFinal";
 
 const STATUS_SENT = 2;
 const STATUS_RESPONDED = 3;
 const STATUS_WARNING = 5;
-const STATUS_REASON = 6;
+  const STATUS_REASON = 6;
 const STATUS_MISSED = 4;
 const STATUS_RESOLVED = 7;
+const DAY_FINAL_REVIEW_ACTIONS = new Set([
+  SelfieReminderReviewAction.ABSENT,
+  SelfieReminderReviewAction.HALF_DAY,
+  SelfieReminderReviewAction.PENALTY,
+]);
+
+const isDayFinalActionRow = (row: MissedSelfieRow): boolean => {
+  if (row.dayFinalRevoked) return false;
+  if (Number(row.status) !== STATUS_RESOLVED) return false;
+  return DAY_FINAL_REVIEW_ACTIONS.has(Number(row.reviewAction) as SelfieReminderReviewAction);
+};
 
 const MissedSelfieList = ({
   t,
   lng,
+  dayFinalActionsOnly = false,
+  lockedDateRange = null,
+  hideSendReminder = false,
+  assigneeUserType,
 }: {
   t: (key: string, options?: Record<string, unknown>) => string;
   lng: string;
+  /** Penalties module: only Absent / Half day / Penalty outcomes */
+  dayFinalActionsOnly?: boolean;
+  lockedDateRange?: { from: Date; to: Date } | null;
+  hideSendReminder?: boolean;
+  /** Penalties workforce tab: Guard or Site Supervisor assignee filter */
+  assigneeUserType?: number;
 }) => {
   const useStore = useAuthStore();
   const { adminData } = useStore();
@@ -143,18 +164,25 @@ const MissedSelfieList = ({
   const [searchText, setSearchText] = useState("");
   const [searchInputValue, setSearchInputValue] = useState("");
   const [siteFilter, setSiteFilter] = useState("");
-  const [startDate, setStartDate] = useState<Date | null>(null);
-  const [endDate, setEndDate] = useState<Date | null>(null);
+  const [startDate, setStartDate] = useState<Date | null>(
+    lockedDateRange?.from ?? null
+  );
+  const [endDate, setEndDate] = useState<Date | null>(lockedDateRange?.to ?? null);
+  const effectiveStartDate = lockedDateRange?.from ?? startDate;
+  const effectiveEndDate = lockedDateRange?.to ?? endDate;
   const tabFromUrl = String(searchParams?.get("tab") || "").toLowerCase();
-  const initialTab: ListTab =
-    tabFromUrl === "sent" ||
-    tabFromUrl === "responded" ||
-    tabFromUrl === "missed" ||
-    tabFromUrl === "resolved"
+  const initialTab: ListTab = dayFinalActionsOnly
+    ? "dayFinal"
+    : tabFromUrl === "sent" ||
+        tabFromUrl === "responded" ||
+        tabFromUrl === "missed" ||
+        tabFromUrl === "resolved"
       ? tabFromUrl
       : "missed";
   /** Default to Missed — matches pending actionable selfie cases. */
   const [listTab, setListTab] = useState<ListTab>(initialTab);
+  /** Penalties Selfie must always request day-final outcomes — never pending missed. */
+  const effectiveListType: ListTab = dayFinalActionsOnly ? "dayFinal" : listTab;
   const [sendOpen, setSendOpen] = useState(false);
   const [reviewRow, setReviewRow] = useState<MissedSelfieRow | null>(null);
   const [reviewMode, setReviewMode] = useState<"accept" | "reject" | "apply" | "history">(
@@ -237,11 +265,11 @@ const MissedSelfieList = ({
     }
   );
 
-  const formattedFromDate = startDate
-    ? formatDateInTimezone(startDate, tz, "YYYY-MM-DD")
+  const formattedFromDate = effectiveStartDate
+    ? formatDateInTimezone(effectiveStartDate, tz, "YYYY-MM-DD")
     : undefined;
-  const formattedToDate = endDate
-    ? formatDateInTimezone(endDate, tz, "YYYY-MM-DD")
+  const formattedToDate = effectiveEndDate
+    ? formatDateInTimezone(effectiveEndDate, tz, "YYYY-MM-DD")
     : undefined;
 
   const { data: siteOptions = [], isLoading: isSiteOptionsLoading } = useQuery(
@@ -274,15 +302,31 @@ const MissedSelfieList = ({
     useMemo(
       () => [
         "missedSelfieReminders",
-        listTab,
+        dayFinalActionsOnly ? "penalties-dayFinal" : "inbox",
+        effectiveListType,
         currentPage,
         limit,
         searchText,
         siteFilter,
         startDate,
         endDate,
+        assigneeUserType,
+        formattedFromDate,
+        formattedToDate,
       ],
-      [listTab, currentPage, limit, searchText, siteFilter, startDate, endDate]
+      [
+        dayFinalActionsOnly,
+        effectiveListType,
+        currentPage,
+        limit,
+        searchText,
+        siteFilter,
+        startDate,
+        endDate,
+        assigneeUserType,
+        formattedFromDate,
+        formattedToDate,
+      ]
     ),
     async () => {
       const response = await getMissedSelfieRemindersApi({
@@ -292,14 +336,26 @@ const MissedSelfieList = ({
         siteId: siteFilter.trim() || undefined,
         fromDate: formattedFromDate,
         toDate: formattedToDate,
-        listType: listTab,
+        listType: effectiveListType,
+        assigneeUserType,
       });
       if (response?.status === 2) {
         handleApiError(response);
         return [];
       }
+      const rows = (response?.data as MissedSelfieRow[]) || [];
+      // Safety net: Penalties Selfie never shows pending missed / in-review rows
+      if (dayFinalActionsOnly) {
+        const dayFinalRows = rows.filter(isDayFinalActionRow);
+        setTotal(
+          dayFinalRows.length === rows.length
+            ? Number(response?.meta?.total || dayFinalRows.length)
+            : dayFinalRows.length
+        );
+        return dayFinalRows;
+      }
       setTotal(response?.meta?.total || 0);
-      return (response?.data as MissedSelfieRow[]) || [];
+      return rows;
     },
     {
       // Do not keep previous tab rows — Sent was briefly showing Missed data.
@@ -338,7 +394,8 @@ const MissedSelfieList = ({
           siteId: siteFilter.trim() || undefined,
           fromDate: formattedFromDate,
           toDate: formattedToDate,
-          listType: listTab,
+          listType: effectiveListType,
+          assigneeUserType,
         },
         exportType
       );
@@ -496,7 +553,8 @@ const MissedSelfieList = ({
       },
       ...(listTab === "responded" ||
       listTab === "missed" ||
-      listTab === "resolved"
+      listTab === "resolved" ||
+      listTab === "dayFinal"
         ? [
             {
               id: "selfieImage",
@@ -563,7 +621,7 @@ const MissedSelfieList = ({
           <Badge variant="secondary">{statusLabel(row.original.status)}</Badge>
         ),
       },
-      ...(listTab === "missed" || listTab === "resolved"
+      ...(listTab === "missed" || listTab === "resolved" || listTab === "dayFinal"
         ? [
             {
               id: "siteStatus",
@@ -617,7 +675,7 @@ const MissedSelfieList = ({
             } as ColumnDef<MissedSelfieRow>,
           ]
         : []),
-      ...(listTab === "resolved"
+      ...(listTab === "resolved" || listTab === "dayFinal"
         ? [
             {
               id: "reviewDecision",
@@ -633,26 +691,39 @@ const MissedSelfieList = ({
               header: t("selfie_reminder.review_action"),
               cell: ({ row }: { row: { original: MissedSelfieRow } }) => {
                 const ownership = getDayFinalOwnership(row.original);
+                const actionText =
+                  listTab === "dayFinal" ||
+                  row.original.reviewDecision ===
+                    SelfieReminderReviewDecision.REJECTED
+                    ? reviewActionLabel(row.original.reviewAction)
+                    : "-";
                 return (
-                  <div className="space-y-1">
-                    <span className="text-sm">
-                      {row.original.reviewDecision ===
-                      SelfieReminderReviewDecision.REJECTED
-                        ? reviewActionLabel(row.original.reviewAction)
-                        : "-"}
-                    </span>
+                  <div className="flex min-w-[9.5rem] flex-col items-start gap-1">
+                    <span className="text-sm whitespace-nowrap">{actionText}</span>
                     {ownership === "current" && (
-                      <Badge variant="lightSuccess" size="sm" className="text-xs">
+                      <Badge
+                        variant="lightSuccess"
+                        size="sm"
+                        className="whitespace-nowrap dark:text-green-400"
+                      >
                         {t("attendance.approval_current_final_action")}
                       </Badge>
                     )}
                     {ownership === "replaced" && (
-                      <Badge variant="lightGray" size="sm" className="text-xs">
+                      <Badge
+                        variant="lightGray"
+                        size="sm"
+                        className="whitespace-nowrap"
+                      >
                         {t("attendance.approval_replaced_by_newer")}
                       </Badge>
                     )}
                     {ownership === "revoked" && (
-                      <Badge variant="lightWarning" size="sm" className="text-xs">
+                      <Badge
+                        variant="lightWarning"
+                        size="sm"
+                        className="whitespace-nowrap"
+                      >
                         {t("attendance.approval_action_revoked")}
                       </Badge>
                     )}
@@ -706,7 +777,8 @@ const MissedSelfieList = ({
         : []),
       ...(listTab === "responded" ||
       listTab === "missed" ||
-      listTab === "resolved"
+      listTab === "resolved" ||
+      listTab === "dayFinal"
         ? [
             {
               id: "actions",
@@ -714,7 +786,9 @@ const MissedSelfieList = ({
               cell: ({ row }: { row: { original: MissedSelfieRow } }) => (
                 <TooltipProvider>
                   <div className="flex items-center gap-2">
-                    {listTab === "resolved" || listTab === "responded" ? (
+                    {listTab === "resolved" ||
+                    listTab === "responded" ||
+                    listTab === "dayFinal" ? (
                       <>
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -737,7 +811,8 @@ const MissedSelfieList = ({
                             </p>
                           </TooltipContent>
                         </Tooltip>
-                        {listTab === "resolved" && canRevokeRow(row.original) ? (
+                        {(listTab === "resolved" || listTab === "dayFinal") &&
+                        canRevokeRow(row.original) ? (
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <Button
@@ -846,6 +921,7 @@ const MissedSelfieList = ({
 
   return (
     <>
+      {!dayFinalActionsOnly ? (
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {(
           [
@@ -864,13 +940,14 @@ const MissedSelfieList = ({
             {label}
           </Button>
         ))}
-        {canSend ? (
+        {canSend && !hideSendReminder ? (
           <Button size="sm" className="ms-auto" onClick={() => setSendOpen(true)}>
             <Camera className="mr-2 h-4 w-4" />
             {t("selfie_reminder.send_reminder")}
           </Button>
         ) : null}
       </div>
+      ) : null}
 
       <DataTable
         columns={columns}
@@ -959,23 +1036,25 @@ const MissedSelfieList = ({
                 </SelectContent>
               </Select>
             ) : null}
-            <div className="w-[220px] shrink-0">
-              <DatePickerRange
-                className="!px-0 w-full"
-                noMaxDate={false}
-                startDate={startDate}
-                endDate={endDate}
-                setStartDate={(d) => {
-                  setStartDate(d);
-                  setCurrentPage(1);
-                }}
-                setEndDate={(d) => {
-                  setEndDate(d);
-                  setCurrentPage(1);
-                }}
-                timezone={tz}
-              />
-            </div>
+            {!lockedDateRange ? (
+              <div className="w-[220px] shrink-0">
+                <DatePickerRange
+                  className="!px-0 w-full"
+                  noMaxDate={false}
+                  startDate={startDate}
+                  endDate={endDate}
+                  setStartDate={(d) => {
+                    setStartDate(d);
+                    setCurrentPage(1);
+                  }}
+                  setEndDate={(d) => {
+                    setEndDate(d);
+                    setCurrentPage(1);
+                  }}
+                  timezone={tz}
+                />
+              </div>
+            ) : null}
           </div>
         }
       />

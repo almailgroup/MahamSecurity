@@ -571,17 +571,29 @@ export default function ManualEntryList({
                             t={t}
                         />
                         {ownership === "current" && (
-                            <Badge variant="lightSuccess" size="sm" className="text-xs">
+                            <Badge
+                                variant="lightSuccess"
+                                size="sm"
+                                className="whitespace-nowrap dark:text-green-400"
+                            >
                                 {t("attendance.approval_current_final_action")}
                             </Badge>
                         )}
                         {ownership === "replaced" && (
-                            <Badge variant="lightGray" size="sm" className="text-xs">
+                            <Badge
+                                variant="lightGray"
+                                size="sm"
+                                className="whitespace-nowrap"
+                            >
                                 {t("attendance.approval_replaced_by_newer")}
                             </Badge>
                         )}
                         {ownership === "revoked" && (
-                            <Badge variant="lightWarning" size="sm" className="text-xs">
+                            <Badge
+                                variant="lightWarning"
+                                size="sm"
+                                className="whitespace-nowrap"
+                            >
                                 {t("attendance.approval_action_revoked")}
                             </Badge>
                         )}

@@ -25,7 +25,9 @@ export interface MissedSelfieListParams {
   search?: string;
   fromDate?: string;
   toDate?: string;
-  listType?: "sent" | "responded" | "missed" | "resolved" | "all";
+  listType?: "sent" | "responded" | "missed" | "resolved" | "dayFinal" | "all";
+  /** Penalties workforce tab: filter assignee as Guard or Site Supervisor */
+  assigneeUserType?: number;
 }
 
 export async function getCheckedInGuardsForSelfieReminderApi() {
