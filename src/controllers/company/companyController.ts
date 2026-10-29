@@ -30,6 +30,7 @@ import { sendEmailAndPwdUser } from "../../email";
 import { CompnaySetting } from "../../models/SettingModel";
 import { createDefaultCompanyRoles } from "../../utils/helper/roleHelper";
 import { handleUserLifecycleStopForChat } from "../../utils/helper/chatSiteChangeHelper";
+import { canonicalizeTimezone } from "../../utils/helper/timezoneCanonicalHelper";
 import { io } from "../../server";
 dotenv.config();
 
@@ -109,7 +110,7 @@ export const createCompany = async (req: Request, res: Response) => {
             {
                 $set: {
                     companyName: cmpName,
-                    attendanceTimezone: attendanceTimezone || "UTC", // Default timezone for new companies
+                    attendanceTimezone: canonicalizeTimezone(attendanceTimezone || "UTC"),
                 },
             },
             { new: true, upsert: true, runValidators: true }
@@ -393,7 +394,9 @@ export const updateCompany = async (req: Request, res: Response) => {
             {
                 $set: {
                     companyName: cmpName,
-                    ...(attendanceTimezone !== undefined && { attendanceTimezone: attendanceTimezone }),
+                    ...(attendanceTimezone !== undefined && {
+                        attendanceTimezone: canonicalizeTimezone(attendanceTimezone),
+                    }),
                 },
             },
             { new: true, upsert: true, runValidators: true }
@@ -785,7 +788,7 @@ export const createCompanySettigs = async (req: Request, res: Response) => {
         if (finalAttendanceTimezone !== undefined) {
             setDoc.attendanceTimezone =
                 typeof finalAttendanceTimezone === "string" && finalAttendanceTimezone.trim()
-                    ? finalAttendanceTimezone.trim()
+                    ? canonicalizeTimezone(finalAttendanceTimezone.trim())
                     : null;
         }
 

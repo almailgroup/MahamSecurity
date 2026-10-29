@@ -26,6 +26,7 @@ import {
 import { addComplainAuditLog } from "./complainHistoryHelper";
 import { addSupportTicketHistoryLog } from "./supportTicketHelper";
 import moment from "moment-timezone";
+import { canonicalizeTimezone } from "./timezoneCanonicalHelper";
 
 export async function findUser(_id: string | Types.ObjectId) {
   const user = await User.findOne({
@@ -144,7 +145,7 @@ export async function getCompanyAttendanceTimezone(
     .lean();
 
   const raw = companyDoc?.attendanceTimezone;
-  const tz = raw && String(raw).trim() ? String(raw).trim() : "UTC";
+  const tz = canonicalizeTimezone(raw && String(raw).trim() ? String(raw).trim() : "UTC");
   return moment.tz.zone(tz) ? tz : "UTC";
 }
 
@@ -547,9 +548,11 @@ export const getCompanySettingsCombo = async (
     .select("attendanceTimezone")
     .lean();
 
-  // Process attendance timezone
+  // Process attendance timezone (canonicalize aliases e.g. Asia/Calcutta → Asia/Kolkata)
   const rawTz = companyDoc?.attendanceTimezone;
-  const attendanceTimezone = rawTz && String(rawTz).trim() ? String(rawTz).trim() : "UTC";
+  const attendanceTimezone = canonicalizeTimezone(
+    rawTz && String(rawTz).trim() ? String(rawTz).trim() : "UTC"
+  );
   const validTimezone = moment.tz.zone(attendanceTimezone) ? attendanceTimezone : "UTC";
 
   return {
