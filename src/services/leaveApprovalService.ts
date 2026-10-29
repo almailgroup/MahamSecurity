@@ -213,10 +213,12 @@ export const applySiteAction = async (
             });
         } else if (guard.companyId) {
             // Site approved → notify company for the next approval step.
+            // Use the leave subject (guard) as sender so company sees whose leave it is,
+            // not the site supervisor who only approved at site level.
             await sendNotificationToCompanyAndSupervisors(
                 String(guard.companyId),
                 {
-                    senderId: String(actorId),
+                    senderId: String(guard._id),
                     leaveId: leave!._id,
                     notificationType: NotificationType.LEAVE_APPLIED,
                     message: `${guard.name || "An employee"} leave request was approved by site supervisor and needs company review.`,

@@ -790,7 +790,7 @@ export const sendLeaveNotifications = async ({
         const applyingSiteId =
             createdByType === UserType.SITE_SUPERVISOR && senderId ? String(senderId) : null;
 
-        // Site-pending create: notify site management + site supervisors only (not company yet).
+        // Site-pending create: notify site supervisors only (not site management / company yet).
         // Escalated / site-already-approved / SS subject: skip site actor notify.
         if (!subjectIsSiteSupervisor && sitePending && !isEscalated) {
             for (const schedule of schedules) {
@@ -806,11 +806,6 @@ export const sendLeaveNotifications = async ({
                             continue;
                         }
                         if (!notifiedSiteIds.has(siteIdStr)) {
-                            await sendNotification({
-                                ...baseNotification,
-                                recipientId: schedule.siteManagementId,
-                                siteManagementId: schedule.siteManagementId,
-                            });
                             notifiedSiteIds.add(siteIdStr);
 
                             const supervisorIds = await getSiteSupervisorUserIdsForSite(

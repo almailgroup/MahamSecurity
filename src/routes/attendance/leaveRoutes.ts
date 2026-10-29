@@ -78,7 +78,12 @@ const leaveRoutesArray: RouteProps[] = [
         handler: leaveController.cancelLeaveHandler,
         validation: validation("leaveCancelValidator"),
         middleware: [
-            JwtAuth([UserType.GUARD, UserType.COMPANY, UserType.COMPANY_ROLE]),
+            JwtAuth([
+                UserType.GUARD,
+                UserType.SITE_SUPERVISOR,
+                UserType.COMPANY,
+                UserType.COMPANY_ROLE,
+            ]),
             checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["leave_list", "leave_update"] }),
         ],
     },
