@@ -39,6 +39,7 @@ import {
   recordManualAttendanceGrace,
   resolveManualCheckOutDateTime,
   validateManualCheckInAgainstShift,
+  validateManualSessionTimes,
 } from "./manualAttendanceHelper";
 import newPayrollController from "../../controllers/payroll/newPayrollController";
 import { DailyAttendance } from "../../models/dailyAttendanceModel";
@@ -326,20 +327,15 @@ async function validateManualEntryShiftTimes(params: {
     zone
   );
 
-  const checkInValidation = validateManualCheckInAgainstShift({
+  const sessionValidation = validateManualSessionTimes({
     checkInTime: checkInDateTime,
+    checkOutTime: checkOutDateTime,
     shiftWindow: shiftContext.shiftWindow,
     graceSettings: shiftContext.graceSettings,
   });
 
-  if (checkInValidation.ok === false) {
-    const err = new Error(checkInValidation.messageKey);
-    (err as any).statusCode = StatusCodes.BAD_REQUEST;
-    throw err;
-  }
-
-  if (checkOutDateTime <= checkInDateTime) {
-    const err = new Error("attendance.Check_out_must_be_after_check_in");
+  if (sessionValidation.ok === false) {
+    const err = new Error(sessionValidation.messageKey);
     (err as any).statusCode = StatusCodes.BAD_REQUEST;
     throw err;
   }
@@ -1540,20 +1536,15 @@ export async function applyManualEntryAction(
     zone
   );
 
-  const checkInValidation = validateManualCheckInAgainstShift({
+  const sessionValidation = validateManualSessionTimes({
     checkInTime: checkInDateTime,
+    checkOutTime: checkOutDateTime,
     shiftWindow,
     graceSettings,
   });
 
-  if (checkInValidation.ok === false) {
-    const err = new Error(checkInValidation.messageKey);
-    (err as any).statusCode = StatusCodes.BAD_REQUEST;
-    throw err;
-  }
-
-  if (checkOutDateTime <= checkInDateTime) {
-    const err = new Error("attendance.Check_out_must_be_after_check_in");
+  if (sessionValidation.ok === false) {
+    const err = new Error(sessionValidation.messageKey);
     (err as any).statusCode = StatusCodes.BAD_REQUEST;
     throw err;
   }
@@ -1871,20 +1862,15 @@ export async function applyManualAttendanceTimesOnly(
     zone
   );
 
-  const checkInValidation = validateManualCheckInAgainstShift({
+  const sessionValidation = validateManualSessionTimes({
     checkInTime: checkInDateTime,
+    checkOutTime: checkOutDateTime,
     shiftWindow,
     graceSettings,
   });
 
-  if (checkInValidation.ok === false) {
-    const err = new Error(checkInValidation.messageKey);
-    (err as any).statusCode = StatusCodes.BAD_REQUEST;
-    throw err;
-  }
-
-  if (checkOutDateTime <= checkInDateTime) {
-    const err = new Error("attendance.Check_out_must_be_after_check_in");
+  if (sessionValidation.ok === false) {
+    const err = new Error(sessionValidation.messageKey);
     (err as any).statusCode = StatusCodes.BAD_REQUEST;
     throw err;
   }
@@ -2722,8 +2708,14 @@ export async function submitSiteAttendanceEditRequest(params: {
       zone
     );
 
-    if (proposedCheckOutDateTime <= proposedCheckInDateTime) {
-      const err = new Error("attendance.Check_out_time_must_be_after_check_in");
+    const sessionValidation = validateManualSessionTimes({
+      checkInTime: proposedCheckInDateTime,
+      checkOutTime: proposedCheckOutDateTime,
+      shiftWindow: shiftContext.shiftWindow,
+      graceSettings: shiftContext.graceSettings,
+    });
+    if (sessionValidation.ok === false) {
+      const err = new Error(sessionValidation.messageKey);
       (err as any).statusCode = StatusCodes.BAD_REQUEST;
       throw err;
     }
@@ -2731,9 +2723,7 @@ export async function submitSiteAttendanceEditRequest(params: {
     const err = new Error("attendance.Check_in_time_must_be_before_check_out");
     (err as any).statusCode = StatusCodes.BAD_REQUEST;
     throw err;
-  }
-
-  if (params.type === 1) {
+  } else if (params.type === 1) {
     const checkInValidation = validateManualCheckInAgainstShift({
       checkInTime: proposedCheckInDateTime,
       shiftWindow: shiftContext.shiftWindow,
@@ -2831,6 +2821,20 @@ export async function finalizeApprovedAttendanceEditRequest(params: {
     throw err;
   }
 
+  const scheduling = await Scheduling.findOne({
+    _id: attendance.schedulingId,
+    isDeleted: 0,
+  }).select("shiftId");
+  const referenceMoment = moment.tz(baseDateStr, zone);
+  const shiftContext = scheduling?.shiftId
+    ? await loadManualShiftContext({
+        shiftId: String(scheduling.shiftId),
+        companyId: params.companyId,
+        companyTz,
+        referenceMoment,
+      })
+    : null;
+
   const checkInDateTime = parseManualDateTimeInZone(baseDateStr, checkInTimeStr, zone);
   let checkOutDateTime: Date | null = null;
   const checkOutTimeStr = params.request.checkOutTime?.trim();
@@ -2843,7 +2847,19 @@ export async function finalizeApprovedAttendanceEditRequest(params: {
       zone
     );
 
-    if (checkOutDateTime <= checkInDateTime) {
+    if (shiftContext?.ok === true) {
+      const sessionValidation = validateManualSessionTimes({
+        checkInTime: checkInDateTime,
+        checkOutTime: checkOutDateTime,
+        shiftWindow: shiftContext.shiftWindow,
+        graceSettings: shiftContext.graceSettings,
+      });
+      if (sessionValidation.ok === false) {
+        const err = new Error(sessionValidation.messageKey);
+        (err as any).statusCode = StatusCodes.BAD_REQUEST;
+        throw err;
+      }
+    } else if (checkOutDateTime <= checkInDateTime) {
       const err = new Error("attendance.Check_out_time_must_be_after_check_in");
       (err as any).statusCode = StatusCodes.BAD_REQUEST;
       throw err;
@@ -2852,6 +2868,17 @@ export async function finalizeApprovedAttendanceEditRequest(params: {
     const err = new Error("attendance.Check_in_time_must_be_before_check_out");
     (err as any).statusCode = StatusCodes.BAD_REQUEST;
     throw err;
+  } else if (shiftContext?.ok === true) {
+    const checkInValidation = validateManualCheckInAgainstShift({
+      checkInTime: checkInDateTime,
+      shiftWindow: shiftContext.shiftWindow,
+      graceSettings: shiftContext.graceSettings,
+    });
+    if (checkInValidation.ok === false) {
+      const err = new Error(checkInValidation.messageKey);
+      (err as any).statusCode = StatusCodes.BAD_REQUEST;
+      throw err;
+    }
   }
 
   if (

@@ -2050,8 +2050,11 @@ async function changePeriodScheduling(req: Request, res: Response) {
         const originalFrom = original.fromDate;
         const originalTo = original.toDate;
         const scheduleStartLocal = moment(originalFrom).tz(companyTimezone).startOf("day");
-        // Block past schedules; for today, only block after the current shift start time
-        if (scheduleStartLocal.isBefore(todayLocal, "day")) {
+        const scheduleEndLocal = moment(originalTo).tz(companyTimezone).startOf("day");
+        // Fully ended schedules cannot be changed. Mid-period change is allowed when the
+        // schedule already started on an earlier day but still covers today/future
+        // (selected period is already validated as today-or-later above).
+        if (scheduleEndLocal.isBefore(todayLocal, "day")) {
           results.push({
             assigneeId,
             success: false,
@@ -2059,6 +2062,7 @@ async function changePeriodScheduling(req: Request, res: Response) {
           });
           continue;
         }
+        // Schedule starts today: block only after today's shift start has passed
         if (scheduleStartLocal.isSame(todayLocal, "day")) {
           const currentShift = await Shifting.findById(original.shiftId).select("startTime").lean();
           const shiftStartHm = normalizeHm((currentShift as any)?.startTime || "");
