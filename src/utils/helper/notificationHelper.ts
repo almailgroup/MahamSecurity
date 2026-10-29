@@ -5,6 +5,7 @@ import notification from "../firebase/firebaseConfig";
 import { emitNotificationToUser } from "./socketHelper";
 import {
     ComplainNotificationOptions,
+    LeaveCancelNotificationOptions,
     LeaveDecisionNotificationOptions,
     LeaveNotificationOptions,
     SchedulingNotificationOptions,
@@ -912,6 +913,57 @@ export const sendLeaveDecisionNotifications = async ({
         }
     } catch (error) {
         console.error("Error sending leave decision notifications:", error);
+    }
+};
+
+/** Notify leave subject (and related sites) when company cancels the leave. */
+export const sendLeaveCancelNotifications = async ({
+    guard,
+    leave,
+    cancelledBy,
+}: LeaveCancelNotificationOptions) => {
+    try {
+        if (!guard?._id || !leave?._id || !cancelledBy?._id) return;
+
+        const baseNotification = {
+            senderId: cancelledBy._id,
+            notificationType: NotificationType.CANCEL_LEAVE,
+            leaveId: leave._id,
+        };
+
+        await sendNotification({
+            ...baseNotification,
+            recipientId: guard._id,
+        });
+
+        const leaveDateStrings = (leave.leaveDate || []).map((ld: any) => ld.date);
+        const schedules = await Scheduling.find({
+            assigneeId: guard._id,
+            isDeleted: 0,
+            isCancel: 1,
+        }).select("siteManagementId fromDate toDate");
+
+        const notifiedSiteIds = new Set<string>();
+        for (const schedule of schedules) {
+            const scheduleFrom = moment(schedule.fromDate).startOf("day").utc();
+            const scheduleTo = moment(schedule.toDate).endOf("day").utc();
+
+            for (const leaveDateStr of leaveDateStrings) {
+                const leaveDay = moment(leaveDateStr, "YYYY-MM-DD").startOf("day").utc();
+                if (!leaveDay.isBetween(scheduleFrom, scheduleTo, undefined, "[]")) continue;
+
+                const siteIdStr = String(schedule.siteManagementId);
+                if (notifiedSiteIds.has(siteIdStr)) continue;
+
+                await sendNotification({
+                    ...baseNotification,
+                    recipientId: schedule.siteManagementId,
+                });
+                notifiedSiteIds.add(siteIdStr);
+            }
+        }
+    } catch (error) {
+        console.error("Error sending leave cancel notifications:", error);
     }
 };
 

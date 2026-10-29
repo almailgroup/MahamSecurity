@@ -25,8 +25,13 @@ export const companyValidator = (req: Request) =>
       z.string({
         required_error: req.t("validation.companyName_required"),
       })
+        .trim()
         .min(2, req.t("validation.companyName_min_length"))
         .max(100, req.t("validation.companyName_max_length"))
+        .regex(
+          /^(?=.*[A-Za-z])[A-Za-z0-9\s.&'\-()]+$/,
+          req.t("validation.companyName_invalid")
+        )
     ),
 
     email: z
@@ -135,8 +140,13 @@ export const updatedcompanyValidator = (req: Request) =>
       z.string({
         required_error: req.t("validation.companyName_required"),
       })
+        .trim()
         .min(2, req.t("validation.companyName_min_length"))
         .max(100, req.t("validation.companyName_max_length"))
+        .regex(
+          /^(?=.*[A-Za-z])[A-Za-z0-9\s.&'\-()]+$/,
+          req.t("validation.companyName_invalid")
+        )
     ),
     email: z
       .string({ required_error: req.t("validation.email_required") })

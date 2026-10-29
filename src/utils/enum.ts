@@ -171,6 +171,8 @@ export enum NotificationType {
   SELFIE_REMINDER_NEEDS_REVIEW = 72,
   /** Company: selfie case escalated (no SS or SS timed out). */
   SELFIE_REMINDER_ESCALATED = 73,
+  /** Company cancelled an employee / site supervisor leave. */
+  CANCEL_LEAVE = 74,
   LEAVE_PENDING_REMINDER = 35,
   COMPLAIN_ASSIGNED = 40,
   PENALTY_ISSUED = 36,

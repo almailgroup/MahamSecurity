@@ -275,12 +275,6 @@
           </td>
         </tr>
         <tr>
-          <td style="font-size: 13px; padding: 3px 0;"><%= labels?.overtimeAmount || 'Overtime Amount' %>:</td>
-          <td class="amount" style="font-size: 13px; padding: 3px 0;">
-            <%= pdf?.overTimeAmount || ((labels?.currency || 'KWD') + ' ' + (payrollSummary?.overTimeAmount || '0')) %>
-          </td>
-        </tr>
-        <tr>
           <td style="font-size: 13px; padding: 3px 0;"><%= labels?.bonus || 'Bonus' %>:</td>
           <td class="amount" style="font-size: 13px; padding: 3px 0;">
             <%= pdf?.bonus || ((labels?.currency || 'KWD') + ' ' + (bonus || '0')) %>

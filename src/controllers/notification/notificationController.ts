@@ -356,6 +356,26 @@ export const sendNotification = async (data: any) => {
       break;
     }
 
+    case NotificationType.CANCEL_LEAVE: {
+      const leaveData: any = await Leave.findOne({ _id: leaveId }).populate("userId", "name");
+      const isLeaveSubject = [UserType.GUARD, UserType.SITE_SUPERVISOR].includes(
+        receiverData?.userType
+      );
+      title = "Leave Cancelled";
+      body = `${isLeaveSubject ? "Your" : leaveData?.userId?.name || "Employee"} leave has been cancelled by ${senderData?.name}.`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        message: body,
+        notificationType: NotificationType.CANCEL_LEAVE,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        leaveId,
+      });
+      break;
+    }
+
     case NotificationType.LEAVE_PENDING_REMINDER: {
       const leaveData: any = await Leave.findOne({ _id: leaveId }).populate("userId", "name");
       title = "Pending Leave Reminder";

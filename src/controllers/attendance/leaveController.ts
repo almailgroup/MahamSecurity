@@ -23,6 +23,7 @@ import {
   applyLeaveListStatusFilters,
   buildLeaveActorStatusMatch,
   buildLeaveListResolvedSiteIdMatchStage,
+  LEAVE_ACTOR_CANCELLED_FILTER,
   parseOptionalLeaveStatusQuery,
   resolveLeaveListSiteManagementFilterIds,
   getLeaveSubjectUserIdsAssignedToSites,
@@ -44,6 +45,7 @@ import { Guard } from "../../models/guardModel";
 import { SiteSupervisor } from "../../models/siteSupervisorModel";
 import { normalizeWeekOffDays } from "../../utils/helper/weekOffDaysHelper";
 import {
+  sendLeaveCancelNotifications,
   sendLeaveDecisionNotifications,
   sendLeaveNotifications,
 } from "../../utils/helper/notificationHelper";
@@ -806,12 +808,15 @@ const getLeaveList = async (req: Request, res: Response) => {
 
     const isCompanyLeaveViewer =
       user.userType === UserType.COMPANY || user.userType === UserType.COMPANY_ROLE;
-    // Company only sees site-approved or escalated leaves (profile / account-delete parity).
+    // Company sees site-approved / escalated leaves, plus cancelled rows
+    // (cancelLeave sets siteStatus/companyStatus to REJECTED, so they would
+    // otherwise disappear from the company list and Cancelled filter).
     if (isCompanyLeaveViewer) {
       if (siteStatusFilter != null) {
         if (
           siteStatusFilter === LeaveApprovalStatus.APPROVED ||
-          siteStatusFilter === LeaveApprovalStatus.ESCALATED
+          siteStatusFilter === LeaveApprovalStatus.ESCALATED ||
+          siteStatusFilter === LEAVE_ACTOR_CANCELLED_FILTER
         ) {
           aggregationPipeline.push({
             $match: buildLeaveActorStatusMatch("siteStatus", siteStatusFilter),
@@ -822,9 +827,15 @@ const getLeaveList = async (req: Request, res: Response) => {
       } else {
         aggregationPipeline.push({
           $match: {
-            siteStatus: {
-              $in: [LeaveApprovalStatus.APPROVED, LeaveApprovalStatus.ESCALATED],
-            },
+            $or: [
+              {
+                isCancelled: { $ne: true },
+                siteStatus: {
+                  $in: [LeaveApprovalStatus.APPROVED, LeaveApprovalStatus.ESCALATED],
+                },
+              },
+              { isCancelled: true },
+            ],
           },
         });
       }
@@ -1752,6 +1763,18 @@ const cancelLeaveHandler = async (req: Request, res: Response) => {
       _id: actor._id,
       userType: actor.userType,
     });
+
+    // Company cancel → notify the leave subject (employee / site supervisor) + related sites.
+    if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(actor.userType)) {
+      const leaveSubject = await User.findById(leave.userId).select("name userType companyId");
+      if (leaveSubject) {
+        await sendLeaveCancelNotifications({
+          guard: leaveSubject,
+          leave,
+          cancelledBy: actor,
+        });
+      }
+    }
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_closed", {
       leaveId: leave._id,

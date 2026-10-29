@@ -36,6 +36,12 @@ export interface LeaveDecisionNotificationOptions {
     isApproved: boolean;
 }
 
+export interface LeaveCancelNotificationOptions {
+    guard: any;
+    leave: any;
+    cancelledBy: any; // company / company-role actor
+}
+
 export interface SchedulingNotificationOptions {
     recipientId: string;
     recipientType: number; // UserType.GUARD or UserType.SITE_SUPERVISOR
