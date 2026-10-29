@@ -5,6 +5,18 @@ export function isCustomShiftName(name?: string | null): boolean {
   return /^Custom\b/i.test(String(name || "").trim());
 }
 
+/** Named shifts first; Custom shifts last (stable within each group). */
+export function sortShiftsCustomLast<T extends { shiftName?: string | null }>(
+  shifts: T[] | null | undefined
+): T[] {
+  if (!shifts?.length) return [];
+  return [...shifts].sort((a, b) => {
+    const aCustom = isCustomShiftName(a.shiftName) ? 1 : 0;
+    const bCustom = isCustomShiftName(b.shiftName) ? 1 : 0;
+    return aCustom - bCustom;
+  });
+}
+
 /**
  * Display label for a shift.
  * Standard: `Morning (09:00 - 18:00)`

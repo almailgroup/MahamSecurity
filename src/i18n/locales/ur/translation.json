@@ -1418,6 +1418,7 @@
     "manual_entry_title": "دستی حاضری اندراج",
     "manual_entry_action": "اندراج کی کارروائی",
     "manual_entry_check_in_out_time": "چیک ان / چیک آؤٹ وقت",
+    "manual_entry_time_window_hint": "آپ ملازم ایپ جیسی ہی ونڈو میں وقت درج کر سکتے ہیں: شفٹ شروع ہونے سے پہلے ارلی چیک اِن منٹ، اور شفٹ ختم ہونے کے بعد آٹو چیک آؤٹ وقت تک چیک آؤٹ۔",
     "manual_entry_action_check_in_out": "چیک ان / چیک آؤٹ",
     "manual_entry_action_required": "براہ کرم اندراج کی کارروائی منتخب کریں۔",
     "manual_entry_reason_required": "دستی اندراج کے لیے وجہ درکار ہے۔",

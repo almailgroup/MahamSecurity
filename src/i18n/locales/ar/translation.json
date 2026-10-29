@@ -1418,6 +1418,7 @@
     "manual_entry_title": "إدخال الحضور اليدوي",
     "manual_entry_action": "إجراء الإدخال",
     "manual_entry_check_in_out_time": "وقت تسجيل الدخول / الخروج",
+    "manual_entry_time_window_hint": "تقدر تدخل الأوقات بنفس نافذة تطبيق الموظف: دقائق الحضور المبكر قبل بداية الوردية، وتسجيل الخروج حتى وقت الخروج التلقائي بعد نهاية الوردية.",
     "manual_entry_action_check_in_out": "تسجيل دخول / خروج",
     "manual_entry_action_required": "يرجى اختيار إجراء الإدخال.",
     "manual_entry_reason_required": "السبب مطلوب للإدخال اليدوي.",
