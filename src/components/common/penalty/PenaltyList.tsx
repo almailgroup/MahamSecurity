@@ -115,8 +115,9 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
     const { navigateTo } = useAppNavigation();
     const searchParams = useSearchParams();
     const statusFromQuery = String(searchParams?.get("status") || "").toUpperCase();
+    const payrollReviewStatuses = "PENDING,APPROVED";
     const initialStatusFilter = revocableOnly
-        ? "APPROVED"
+        ? payrollReviewStatuses
         : statusFromQuery === "PENDING" ||
             statusFromQuery === "APPROVED" ||
             statusFromQuery === "REJECTED" ||
@@ -197,7 +198,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
             ]
         ),
         async () => {
-            const penaltyStatus = revocableOnly ? "APPROVED" : "PENDING";
+            const penaltyStatus = revocableOnly ? "PENDING,APPROVED" : "PENDING";
             const [penaltiesRes, selfieDayFinalRes, attendanceRes, manualRes] =
                 await Promise.all([
                 showCompanyReviewPendingCounts
@@ -294,7 +295,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
     const [limit, setLimit] = useState(10);
     const [searchText, setSearchText] = useState("");
     const [statusFilter, setStatusFilter] = useState(initialStatusFilter);
-    const effectiveStatusFilter = revocableOnly ? "APPROVED" : statusFilter;
+    const effectiveStatusFilter = revocableOnly ? "PENDING,APPROVED" : statusFilter;
     const [siteId, setSiteId] = useState("");
     const [siteSupervisorId, setSiteSupervisorId] = useState("");
     const [startDate, setStartDate] = useState<Date | null>(lockedDateRange?.from ?? null);
