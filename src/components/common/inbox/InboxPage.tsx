@@ -42,6 +42,8 @@ import {
     MapPin,
     Loader,
     FileAudio,
+    FileText,
+    FileImage,
     ArrowLeft,
     Users,
     UserMinus,
@@ -51,6 +53,14 @@ import {
     ImagePlus,
     Info,
 } from "lucide-react";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import IconPdf from "@/components/icons/IconPdf";
+import IconDoc from "@/components/icons/IconDoc";
 import { toast } from "react-toastify";
 import ChatLocationMapModal, { ChatLocationPreview } from "@/modals/ChatLocationMapModal";
 import Swal from "sweetalert2";
@@ -67,6 +77,8 @@ const MAX_CHAT_FILES = 5;
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 const MAX_VIDEO_SIZE = 30 * 1024 * 1024;
 const MAX_AUDIO_SIZE = 15 * 1024 * 1024;
+const MAX_PDF_SIZE = 30 * 1024 * 1024;
+const MAX_DOC_SIZE = 30 * 1024 * 1024;
 const IMAGE_BASE = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL || "";
 
 const MSG_TYPE = {
@@ -77,11 +89,15 @@ const MSG_TYPE = {
     MULTIPLE: 5,
     LOCATION: 6,
     SYSTEM: 7,
+    PDF: 8,
+    DOCUMENT: 9,
 } as const;
+
+type AttachKind = "media" | "pdf" | "document";
 
 type PendingMedia = {
     localUrl: string;
-    kind: "image" | "video" | "audio";
+    kind: "image" | "video" | "audio" | "pdf" | "doc";
     file: File;
     uploadedPath?: string;
     /** S3 thumbnail key for image/video (chat/.../thumbnail/{name}.webp) */
@@ -168,16 +184,27 @@ const ChatPeerAvatar = ({
     );
 };
 
+const isPdfFile = (file: File) =>
+    file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+const isDocFile = (file: File) =>
+    file.type === "application/msword" ||
+    file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+    [".doc", ".docx"].some((ext) => file.name.toLowerCase().endsWith(ext));
+
 const detectKind = (file: File): PendingMedia["kind"] | null => {
     if (file.type.startsWith("image/")) return "image";
     if (file.type.startsWith("video/")) return "video";
     if (file.type.startsWith("audio/")) return "audio";
+    if (isPdfFile(file)) return "pdf";
+    if (isDocFile(file)) return "doc";
     return null;
 };
 
 const msgTypeFromKind = (kind: PendingMedia["kind"]) => {
     if (kind === "video") return MSG_TYPE.VIDEO;
     if (kind === "audio") return MSG_TYPE.AUDIO;
+    if (kind === "pdf") return MSG_TYPE.PDF;
+    if (kind === "doc") return MSG_TYPE.DOCUMENT;
     return MSG_TYPE.IMAGE;
 };
 
@@ -190,10 +217,18 @@ const isAudioPath = (nameOrPath?: string | null, msgType?: number) =>
     (msgType === MSG_TYPE.AUDIO) ||
     /\.(mp3|wav|ogg|m4a|aac)(\?|$)/i.test(nameOrPath || "");
 
+const isPdfPath = (nameOrPath?: string | null, msgType?: number) =>
+    (msgType === MSG_TYPE.PDF) || /\.pdf(\?|$)/i.test(nameOrPath || "");
+
+const isDocPath = (nameOrPath?: string | null, msgType?: number) =>
+    (msgType === MSG_TYPE.DOCUMENT) || /\.docx?(\?|$)/i.test(nameOrPath || "");
+
 const isImagePath = (nameOrPath?: string | null, msgType?: number) =>
     (msgType === MSG_TYPE.IMAGE) ||
     (!isVideoPath(nameOrPath, msgType) &&
         !isAudioPath(nameOrPath, msgType) &&
+        !isPdfPath(nameOrPath, msgType) &&
+        !isDocPath(nameOrPath, msgType) &&
         /\.(jpe?g|png|gif|webp|bmp)(\?|$)/i.test(nameOrPath || ""));
 
 const getChatRoleLabel = (
@@ -459,6 +494,7 @@ export default function InboxPage({ t }: Props) {
     const [editingId, setEditingId] = useState<string | null>(null);
     const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
     const [pendingMedia, setPendingMedia] = useState<PendingMedia[]>([]);
+    const [attachKind, setAttachKind] = useState<AttachKind>("media");
     const [uploading, setUploading] = useState(false);
     const [sharingLocation, setSharingLocation] = useState(false);
     const [locationMapOpen, setLocationMapOpen] = useState(false);
@@ -1279,10 +1315,29 @@ export default function InboxPage({ t }: Props) {
         if (activeCommonId) loadGroupMembers(activeCommonId);
     };
 
+    const openFilePicker = (kind: AttachKind) => {
+        setAttachKind(kind);
+        requestAnimationFrame(() => {
+            if (!fileInputRef.current) return;
+            if (kind === "pdf") {
+                fileInputRef.current.accept = ".pdf,application/pdf";
+            } else if (kind === "document") {
+                fileInputRef.current.accept =
+                    ".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            } else {
+                fileInputRef.current.accept =
+                    "image/jpeg,image/jpg,image/png,image/webp,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/webm,audio/mp4";
+            }
+            fileInputRef.current.value = "";
+            fileInputRef.current.click();
+        });
+    };
+
     const handlePickFiles = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(event.target.files || []);
         event.target.value = "";
         if (!files.length || isStopped || editingId) return;
+        const pickerKind = attachKind;
 
         if (pendingMedia.length + files.length > MAX_CHAT_FILES) {
             toast.error(t("inbox.max_files") || `You can upload up to ${MAX_CHAT_FILES} files.`);
@@ -1291,12 +1346,33 @@ export default function InboxPage({ t }: Props) {
 
         for (const file of files) {
             const kind = detectKind(file);
-            if (!kind) {
-                toast.error(t("inbox.invalid_media_type") || "Only image, video, or audio files are allowed.");
+            const allowedForPicker =
+                pickerKind === "pdf"
+                    ? kind === "pdf"
+                    : pickerKind === "document"
+                      ? kind === "doc"
+                      : kind === "image" || kind === "video" || kind === "audio";
+            if (!kind || !allowedForPicker) {
+                toast.error(
+                    pickerKind === "pdf"
+                        ? t("inbox.invalid_pdf_type") || "Only PDF files are allowed."
+                        : pickerKind === "document"
+                          ? t("inbox.invalid_document_type") || "Only DOC and DOCX files are allowed."
+                          : t("inbox.invalid_media_type") ||
+                            "Only image, video, or audio files are allowed."
+                );
                 return;
             }
             const max =
-                kind === "image" ? MAX_IMAGE_SIZE : kind === "video" ? MAX_VIDEO_SIZE : MAX_AUDIO_SIZE;
+                kind === "image"
+                    ? MAX_IMAGE_SIZE
+                    : kind === "video"
+                      ? MAX_VIDEO_SIZE
+                      : kind === "audio"
+                        ? MAX_AUDIO_SIZE
+                        : kind === "pdf"
+                          ? MAX_PDF_SIZE
+                          : MAX_DOC_SIZE;
             if (file.size > max) {
                 toast.error(
                     t("inbox.file_too_large") ||
@@ -1572,6 +1648,9 @@ export default function InboxPage({ t }: Props) {
             return thread.lastMessage.messageData.msg;
         }
         if (thread.lastMessage?.messageData?.media?.length) {
+            const lastType = Number(thread.lastMessage.messageData.msgType);
+            if (lastType === MSG_TYPE.PDF) return t("inbox.pdf") || "PDF";
+            if (lastType === MSG_TYPE.DOCUMENT) return t("inbox.document") || "Document";
             return t("inbox.media") || "Media";
         }
         if (isGroupThread(thread)) {
@@ -2386,29 +2465,33 @@ export default function InboxPage({ t }: Props) {
                                     const replyMediaUrl = replyMedia
                                         ? mediaUrl(replyMedia.thumbnail || replyMedia.media)
                                         : "";
+                                    const replyPath = replyMedia
+                                        ? replyMedia.name || replyMedia.media
+                                        : "";
+                                    const replyMsgType = Number(replyData?.msgType);
                                     const replyIsImage =
-                                        !!replyMedia &&
-                                        isImagePath(
-                                            replyMedia.name || replyMedia.media,
-                                            Number(replyData?.msgType)
-                                        );
+                                        !!replyMedia && isImagePath(replyPath, replyMsgType);
                                     const replyIsVideo =
-                                        !!replyMedia &&
-                                        isVideoPath(
-                                            replyMedia.name || replyMedia.media,
-                                            Number(replyData?.msgType)
-                                        );
+                                        !!replyMedia && isVideoPath(replyPath, replyMsgType);
+                                    const replyIsPdf =
+                                        !!replyMedia && isPdfPath(replyPath, replyMsgType);
+                                    const replyIsDoc =
+                                        !!replyMedia && isDocPath(replyPath, replyMsgType);
                                     const replyPreviewText =
                                         Number(replyData?.msgType) === MSG_TYPE.LOCATION
                                             ? t("inbox.location") || "Location"
                                             : replyData?.msg ||
-                                        (replyMedia
-                                            ? replyIsImage
-                                                ? t("inbox.photo") || "Photo"
-                                                : replyIsVideo
-                                                  ? t("inbox.video") || "Video"
-                                                  : t("inbox.media") || "Media"
-                                            : "");
+                                              (replyMedia
+                                                  ? replyIsImage
+                                                      ? t("inbox.photo") || "Photo"
+                                                      : replyIsVideo
+                                                        ? t("inbox.video") || "Video"
+                                                        : replyIsPdf
+                                                          ? t("inbox.pdf") || "PDF"
+                                                          : replyIsDoc
+                                                            ? t("inbox.document") || "Document"
+                                                            : t("inbox.media") || "Media"
+                                                  : "");
                                     const replyTargetId =
                                         message.replyMsgId ||
                                         (message.replyMsg?._id
@@ -2582,14 +2665,21 @@ export default function InboxPage({ t }: Props) {
                                                             "Go to original message"
                                                         }
                                                     >
-                                                        {replyMediaUrl && (replyIsImage || replyIsVideo) && (
-                                                            <div className="h-10 w-10 shrink-0 overflow-hidden rounded">
+                                                        {(replyIsImage ||
+                                                            replyIsVideo ||
+                                                            replyIsPdf ||
+                                                            replyIsDoc) && (
+                                                            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded bg-black/10 dark:bg-white/10">
                                                                 {replyIsVideo ? (
                                                                     <video
                                                                         src={replyMediaUrl}
                                                                         className="h-full w-full object-cover"
                                                                         muted
                                                                     />
+                                                                ) : replyIsPdf ? (
+                                                                    <IconPdf className="h-8 w-8" />
+                                                                ) : replyIsDoc ? (
+                                                                    <IconDoc className="h-8 w-8" />
                                                                 ) : (
                                                                     // eslint-disable-next-line @next/next/no-img-element
                                                                     <img
@@ -2614,7 +2704,9 @@ export default function InboxPage({ t }: Props) {
                                                                 </div>
                                                             ) : null}
                                                             <div className="truncate opacity-90">
-                                                                {replyPreviewText}
+                                                                {replyIsPdf || replyIsDoc
+                                                                    ? replyMedia?.name || replyPreviewText
+                                                                    : replyPreviewText}
                                                             </div>
                                                         </div>
                                                     </button>
@@ -2633,14 +2725,11 @@ export default function InboxPage({ t }: Props) {
                                                                 message.messageData?.msgType
                                                             );
                                                             const name = item.name || "";
-                                                            const isVideo = isVideoPath(
-                                                                name || item.media,
-                                                                type
-                                                            );
-                                                            const isAudio = isAudioPath(
-                                                                name || item.media,
-                                                                type
-                                                            );
+                                                            const pathLabel = name || item.media;
+                                                            const isVideo = isVideoPath(pathLabel, type);
+                                                            const isAudio = isAudioPath(pathLabel, type);
+                                                            const isPdf = isPdfPath(pathLabel, type);
+                                                            const isDoc = isDocPath(pathLabel, type);
                                                             if (isVideo) {
                                                                 return (
                                                                     <video
@@ -2665,6 +2754,26 @@ export default function InboxPage({ t }: Props) {
                                                                             className="min-w-0 flex-1"
                                                                         />
                                                                     </div>
+                                                                );
+                                                            }
+                                                            if (isPdf || isDoc) {
+                                                                return (
+                                                                    <a
+                                                                        key={`${message._id}-m-${idx}`}
+                                                                        href={originalUrl}
+                                                                        target="_blank"
+                                                                        rel="noopener noreferrer"
+                                                                        className="flex items-center gap-2 rounded-lg bg-black/10 px-3 py-2 dark:bg-white/10"
+                                                                    >
+                                                                        {isDoc ? (
+                                                                            <IconDoc className="h-8 w-8 shrink-0" />
+                                                                        ) : (
+                                                                            <IconPdf className="h-8 w-8 shrink-0" />
+                                                                        )}
+                                                                        <span className="min-w-0 truncate text-xs font-medium">
+                                                                            {name || (isDoc ? "Document" : "PDF")}
+                                                                        </span>
+                                                                    </a>
                                                                 );
                                                             }
                                                             return (
@@ -2804,6 +2913,20 @@ export default function InboxPage({ t }: Props) {
                                                     />
                                                 );
                                             }
+                                            if (isPdfPath(path, type)) {
+                                                return (
+                                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-foreground/5">
+                                                        <IconPdf className="h-8 w-8" />
+                                                    </div>
+                                                );
+                                            }
+                                            if (isDocPath(path, type)) {
+                                                return (
+                                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-foreground/5">
+                                                        <IconDoc className="h-8 w-8" />
+                                                    </div>
+                                                );
+                                            }
                                             return null;
                                         })()}
                                         <div className="min-w-0">
@@ -2818,26 +2941,34 @@ export default function InboxPage({ t }: Props) {
                                                       "Reply"}
                                             </div>
                                             <div className="truncate text-foreground/60">
-                                                {Number(replyTo.messageData?.msgType) === MSG_TYPE.LOCATION
-                                                    ? t("inbox.location") || "Location"
-                                                    : replyTo.messageData?.msg ||
-                                                    (replyTo.messageData?.media?.length
-                                                        ? isImagePath(
-                                                              replyTo.messageData.media[0]?.name ||
-                                                                  replyTo.messageData.media[0]?.media,
-                                                              Number(replyTo.messageData.msgType)
-                                                          )
-                                                            ? t("inbox.photo") || "Photo"
-                                                            : isVideoPath(
-                                                                    replyTo.messageData.media[0]
-                                                                        ?.name ||
-                                                                        replyTo.messageData.media[0]
-                                                                            ?.media,
-                                                                    Number(replyTo.messageData.msgType)
-                                                                )
-                                                              ? t("inbox.video") || "Video"
-                                                              : t("inbox.media") || "Media"
-                                                        : "")}
+                                                {(() => {
+                                                    if (
+                                                        Number(replyTo.messageData?.msgType) ===
+                                                        MSG_TYPE.LOCATION
+                                                    ) {
+                                                        return t("inbox.location") || "Location";
+                                                    }
+                                                    if (replyTo.messageData?.msg) {
+                                                        return replyTo.messageData.msg;
+                                                    }
+                                                    const m = replyTo.messageData?.media?.[0];
+                                                    if (!m) return "";
+                                                    const type = Number(replyTo.messageData?.msgType);
+                                                    const path = m.name || m.media;
+                                                    if (isImagePath(path, type)) {
+                                                        return t("inbox.photo") || "Photo";
+                                                    }
+                                                    if (isVideoPath(path, type)) {
+                                                        return t("inbox.video") || "Video";
+                                                    }
+                                                    if (isPdfPath(path, type)) {
+                                                        return m.name || t("inbox.pdf") || "PDF";
+                                                    }
+                                                    if (isDocPath(path, type)) {
+                                                        return m.name || t("inbox.document") || "Document";
+                                                    }
+                                                    return t("inbox.media") || "Media";
+                                                })()}
                                             </div>
                                         </div>
                                     </div>
@@ -2871,6 +3002,14 @@ export default function InboxPage({ t }: Props) {
                                                     className="h-full w-full object-cover"
                                                     muted
                                                 />
+                                            ) : item.kind === "pdf" ? (
+                                                <div className="flex h-full w-full items-center justify-center p-1">
+                                                    <IconPdf className="h-10 w-10" />
+                                                </div>
+                                            ) : item.kind === "doc" ? (
+                                                <div className="flex h-full w-full items-center justify-center p-1">
+                                                    <IconDoc className="h-10 w-10" />
+                                                </div>
                                             ) : (
                                                 <div className="flex h-full w-full flex-col items-center justify-center gap-0.5 p-1 text-[9px]">
                                                     <FileAudio className="h-4 w-4" />
@@ -2894,25 +3033,51 @@ export default function InboxPage({ t }: Props) {
                                 type="file"
                                 className="hidden"
                                 multiple
-                                accept="image/jpeg,image/jpg,image/png,image/webp,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/webm,audio/mp4"
+                                accept="image/jpeg,image/jpg,image/png,image/webp,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/webm,audio/mp4,.pdf,.doc,.docx"
                                 onChange={handlePickFiles}
                             />
                             <div className="flex items-end gap-2">
-                                <Button
-                                    type="button"
-                                    size="icon-lg"
-                                    variant="lightPrimary"
-                                    className="shrink-0 rounded-xl"
-                                    disabled={uploading || Boolean(editingId)}
-                                    onClick={() => fileInputRef.current?.click()}
-                                    aria-label={t("inbox.attach") || "Attach"}
-                                >
-                                    {uploading ? (
-                                        <Loader className="h-4 w-4 animate-spin" />
-                                    ) : (
-                                        <Plus className="h-4 w-4" />
-                                    )}
-                                </Button>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button
+                                            type="button"
+                                            size="icon-lg"
+                                            variant="lightPrimary"
+                                            className="shrink-0 rounded-xl"
+                                            disabled={uploading || Boolean(editingId)}
+                                            aria-label={t("inbox.attach") || "Attach"}
+                                        >
+                                            {uploading ? (
+                                                <Loader className="h-4 w-4 animate-spin" />
+                                            ) : (
+                                                <Plus className="h-4 w-4" />
+                                            )}
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="start" side="top" className="min-w-[180px]">
+                                        <DropdownMenuItem
+                                            className="gap-2 cursor-pointer"
+                                            onSelect={() => openFilePicker("media")}
+                                        >
+                                            <FileImage className="h-4 w-4" />
+                                            {t("inbox.attach_media") || "Photos, Videos & Audio"}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem
+                                            className="gap-2 cursor-pointer"
+                                            onSelect={() => openFilePicker("pdf")}
+                                        >
+                                            <FileText className="h-4 w-4" />
+                                            {t("inbox.attach_pdf") || "PDF"}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem
+                                            className="gap-2 cursor-pointer"
+                                            onSelect={() => openFilePicker("document")}
+                                        >
+                                            <FileText className="h-4 w-4 text-blue-600" />
+                                            {t("inbox.attach_document") || "Document"}
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
                                 <Button
                                     type="button"
                                     size="icon-lg"

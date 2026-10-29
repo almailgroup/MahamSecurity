@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Check, EyeIcon, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
@@ -28,7 +28,7 @@ import {
     resolveCompanyIdForDetailLink,
     resolveEntityId,
 } from "@/components/common/EntityDetailLink";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import permissionProvider from "@/context/PermissionProvider";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import { TapFriendlyTooltip } from "@/components/common/TapFriendlyTooltip";
@@ -36,7 +36,9 @@ import DatePickerRange from "@/components/ui/DatePicker";
 import moment from "moment";
 import {
     AccountDeleteStatus,
+    getAccountDeleteAdminActionTooltip,
     getAccountDeleteCompanyActionTooltip,
+    getAccountDeleteRequesterRoleLabel,
     getAccountDeleteSiteActionTooltip,
     isAccountDeleteCompanyVisibleSiteStatus,
 } from "@/helpers/accountDeleteRequestStatusHelper";
@@ -59,6 +61,7 @@ const EmployeeActivationRequestList = ({
     const [total, setTotal] = useState(0);
     const [filterSiteStatus, setFilterSiteStatus] = useState<string>("");
     const [filterCompanyStatus, setFilterCompanyStatus] = useState<string>("");
+    const [filterAdminStatus, setFilterAdminStatus] = useState<string>("");
     const [filterSiteId, setFilterSiteId] = useState<string>("");
     const [createdStartDate, setCreatedStartDate] = useState<Date | null>(null);
     const [createdEndDate, setCreatedEndDate] = useState<Date | null>(null);
@@ -69,9 +72,21 @@ const EmployeeActivationRequestList = ({
     const userType = adminData?.userType;
     const queryClient = useQueryClient();
     const params = useParams() as { webUser?: string };
+    const searchParams = useSearchParams();
     const webUser = params?.webUser || "";
     const companyId = resolveCompanyIdForDetailLink(adminData);
-    const showSiteFilter = userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE;
+    const isAdminActor =
+        userType === UserType.ADMIN || userType === UserType.SUB_ADMIN;
+    const showSiteFilter =
+        !isAdminActor &&
+        (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE);
+    const filterRequesterUserType = searchParams?.get("requesterUserType") || "";
+    // SM / SS / Company Role requests skip site supervisor approval — hide that status UI.
+    const hideSiteSupervisorStatus = [
+        String(UserType.SITE_MANAGEMENT),
+        String(UserType.SITE_SUPERVISOR),
+        String(UserType.COMPANY_ROLE),
+    ].includes(filterRequesterUserType);
 
     const invalidateAccountDeleteSidebarCounts = () => {
         queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
@@ -130,6 +145,8 @@ const EmployeeActivationRequestList = ({
                 searchText,
                 filterSiteStatus,
                 filterCompanyStatus,
+                filterAdminStatus,
+                filterRequesterUserType,
                 filterSiteId,
                 createdStartDate,
                 createdEndDate,
@@ -140,6 +157,8 @@ const EmployeeActivationRequestList = ({
                 searchText,
                 filterSiteStatus,
                 filterCompanyStatus,
+                filterAdminStatus,
+                filterRequesterUserType,
                 filterSiteId,
                 createdStartDate,
                 createdEndDate,
@@ -150,8 +169,13 @@ const EmployeeActivationRequestList = ({
                 search: searchText || undefined,
                 page: currentPage,
                 limit,
-                siteStatus: filterSiteStatus || undefined,
-                companyStatus: filterCompanyStatus || undefined,
+                siteStatus:
+                    isAdminActor || hideSiteSupervisorStatus
+                        ? undefined
+                        : filterSiteStatus || undefined,
+                companyStatus: isAdminActor ? undefined : filterCompanyStatus || undefined,
+                adminStatus: isAdminActor ? filterAdminStatus || undefined : undefined,
+                requesterUserType: filterRequesterUserType || undefined,
                 siteId: filterSiteId || undefined,
                 startDate: createdStartDate ? moment(createdStartDate).format("YYYY-MM-DD") : undefined,
                 endDate: createdEndDate ? moment(createdEndDate).format("YYYY-MM-DD") : undefined,
@@ -171,6 +195,13 @@ const EmployeeActivationRequestList = ({
             },
         }
     );
+
+    useEffect(() => {
+        setCurrentPage(1);
+        if (hideSiteSupervisorStatus) {
+            setFilterSiteStatus("");
+        }
+    }, [filterRequesterUserType, hideSiteSupervisorStatus]);
 
     const handleSearch = (value: string) => {
         setSearchText(value);
@@ -269,15 +300,19 @@ const EmployeeActivationRequestList = ({
 
     const isSite = adminData?.userType === UserType.SITE_MANAGEMENT;
     const isSiteSupervisor = adminData?.userType === UserType.SITE_SUPERVISOR;
-    const isCompanyActor =
-        adminData?.userType === UserType.COMPANY ||
-        adminData?.userType === UserType.COMPANY_ROLE;
+    const isCompanyUser = adminData?.userType === UserType.COMPANY;
+    const isCompanyRoleUser = adminData?.userType === UserType.COMPANY_ROLE;
+    const isCompanyActor = isCompanyUser || isCompanyRoleUser;
+    const isAdminUser = adminData?.userType === UserType.ADMIN;
+    const isSubAdminUser = adminData?.userType === UserType.SUB_ADMIN;
 
-    // COMPANY → always; company-role → permission; site supervisor → site action; site management → view-only
+    // Company → always; company-role → permission (Guard/SM/SS only); SS → site; admin/sub-admin → admin
     const canApproveReject =
-        adminData?.userType === UserType.COMPANY ||
+        isCompanyUser ||
         isSiteSupervisor ||
-        (adminData?.userType === UserType.COMPANY_ROLE &&
+        isAdminUser ||
+        isSubAdminUser ||
+        (isCompanyRoleUser &&
             permissions.includes("account_delete_req_approve_reject"));
 
     const getAccountDeleteReason = (record: EmployeeActivationRequestPayload) => {
@@ -286,19 +321,47 @@ const EmployeeActivationRequestList = ({
     };
 
     // Site supervisor: only while site pending (not escalated) and company has not finalized
-    // Company: only after site approved or escalated, while companyStatus still pending
+    // Company: Guard/SM/SS/Company Role after site ready
+    // Company Role: Guard/SM/SS only (peer Company Role delete is Company-only)
+    // Admin: Company + Sub-admin pending adminStatus
+    // Sub-admin: Company pending only (not own / peer Sub-admin)
     const canAct = (record: EmployeeActivationRequestPayload): boolean => {
+        const requesterType = Number(record.requesterUserType);
+        if (String(record.userId) === String(adminData?._id)) return false;
+
         if (isSiteSupervisor) {
             return (
+                (requesterType === UserType.GUARD || !requesterType) &&
                 record.siteStatus === AccountDeleteStatus.PENDING &&
                 record.companyStatus === AccountDeleteStatus.PENDING &&
                 record.status === AccountDeleteStatus.PENDING
             );
         }
         if (isCompanyActor) {
+            if (
+                isCompanyRoleUser &&
+                requesterType === UserType.COMPANY_ROLE
+            ) {
+                return false;
+            }
             return (
                 record.companyStatus === AccountDeleteStatus.PENDING &&
                 isAccountDeleteCompanyVisibleSiteStatus(record.siteStatus)
+            );
+        }
+        if (isAdminUser) {
+            return (
+                record.adminStatus === AccountDeleteStatus.PENDING &&
+                record.status === AccountDeleteStatus.PENDING &&
+                (requesterType === UserType.COMPANY ||
+                    requesterType === UserType.SUB_ADMIN)
+            );
+        }
+        if (isSubAdminUser) {
+            return (
+                record.adminStatus === AccountDeleteStatus.PENDING &&
+                record.status === AccountDeleteStatus.PENDING &&
+                requesterType === UserType.COMPANY
             );
         }
         return false;
@@ -329,21 +392,32 @@ const EmployeeActivationRequestList = ({
             ),
         },
         {
-            accessorKey: "siteName",
-            header: t("employee_activation_request.site"),
-            cell: ({ row }) => (
-                <EntityDetailLink
-                    kind="site"
-                    name={row.original.siteName}
-                    entityId={resolveEntityId(
-                        row.original.siteManagementId || row.original.siteId
-                    )}
-                    lng={lng}
-                    webUser={webUser}
-                    companyId={companyId}
-                />
-            ),
+            accessorKey: "requesterUserType",
+            header:
+                t("employee_activation_request.requester_role") || "Requester role",
+            cell: ({ row }) =>
+                getAccountDeleteRequesterRoleLabel(row.original.requesterUserType, t),
         },
+        ...(!isAdminActor
+            ? ([
+                  {
+                      accessorKey: "siteName",
+                      header: t("employee_activation_request.site"),
+                      cell: ({ row }: any) => (
+                          <EntityDetailLink
+                              kind="site"
+                              name={row.original.siteName}
+                              entityId={resolveEntityId(
+                                  row.original.siteManagementId || row.original.siteId
+                              )}
+                              lng={lng}
+                              webUser={webUser}
+                              companyId={companyId}
+                          />
+                      ),
+                  },
+              ] as ColumnDef<EmployeeActivationRequestPayload>[])
+            : []),
         {
             accessorKey: "createdAt",
             header: t("employee_activation_request.requested_on"),
@@ -352,19 +426,27 @@ const EmployeeActivationRequestList = ({
                 return val ? formatDateInTimezone(val, companyTimezone, "DD MMM YYYY, hh:mm A") : "-";
             },
         },
-        {
-            accessorKey: "siteStatus",
-            header: t("employee_activation_request.site_status"),
-            cell: ({ row }) => {
-                const status = row.original.siteStatus;
-                return (
-                    <TapFriendlyTooltip content={getAccountDeleteSiteActionTooltip(row.original, t)}>
-                        <Badge variant={getStatusVariant(status)}>{getStatusLabel(status)}</Badge>
-                    </TapFriendlyTooltip>
-                );
-            },
-        },
-        ...(!isSite
+        ...(!isAdminActor && !hideSiteSupervisorStatus
+            ? ([
+                  {
+                      accessorKey: "siteStatus",
+                      header: t("employee_activation_request.site_status"),
+                      cell: ({ row }: any) => {
+                          const status = row.original.siteStatus;
+                          return (
+                              <TapFriendlyTooltip
+                                  content={getAccountDeleteSiteActionTooltip(row.original, t)}
+                              >
+                                  <Badge variant={getStatusVariant(status)}>
+                                      {getStatusLabel(status)}
+                                  </Badge>
+                              </TapFriendlyTooltip>
+                          );
+                      },
+                  },
+              ] as ColumnDef<EmployeeActivationRequestPayload>[])
+            : []),
+        ...(!isSite && !isAdminActor
             ? ([
                   {
                       accessorKey: "companyStatus",
@@ -374,6 +456,28 @@ const EmployeeActivationRequestList = ({
                           return (
                               <TapFriendlyTooltip
                                   content={getAccountDeleteCompanyActionTooltip(row.original, t)}
+                              >
+                                  <Badge variant={getStatusVariant(status)}>
+                                      {getStatusLabel(status)}
+                                  </Badge>
+                              </TapFriendlyTooltip>
+                          );
+                      },
+                  },
+              ] as ColumnDef<EmployeeActivationRequestPayload>[])
+            : []),
+        ...(isAdminActor
+            ? ([
+                  {
+                      accessorKey: "adminStatus",
+                      header:
+                          t("employee_activation_request.admin_status") || "Admin status",
+                      cell: ({ row }: any) => {
+                          const status = (row.original.adminStatus ??
+                              AccountDeleteStatus.PENDING) as number;
+                          return (
+                              <TapFriendlyTooltip
+                                  content={getAccountDeleteAdminActionTooltip(row.original, t)}
                               >
                                   <Badge variant={getStatusVariant(status)}>
                                       {getStatusLabel(status)}
@@ -492,6 +596,40 @@ const EmployeeActivationRequestList = ({
                 }
                 headerFilters={
                     <div className="flex flex-wrap items-center gap-2">
+                        {isAdminActor ? (
+                            <Select
+                                value={filterAdminStatus}
+                                onValueChange={(val) => {
+                                    setFilterAdminStatus(val.trim());
+                                    setCurrentPage(1);
+                                }}
+                            >
+                                <SelectTrigger className="input-class text-muted w-[200px]">
+                                    <SelectValue
+                                        placeholder={
+                                            t("employee_activation_request.select_admin_status") ||
+                                            "Select Admin Status"
+                                        }
+                                    />
+                                </SelectTrigger>
+                                <SelectContent showSearch={false}>
+                                    <SelectGroup>
+                                        <SelectItem value=" ">{t("common.all") || "All"}</SelectItem>
+                                        <SelectItem value={String(AccountDeleteStatus.PENDING)}>
+                                            {t("employee_activation_request.pending")}
+                                        </SelectItem>
+                                        <SelectItem value={String(AccountDeleteStatus.APPROVED)}>
+                                            {t("employee_activation_request.approved")}
+                                        </SelectItem>
+                                        <SelectItem value={String(AccountDeleteStatus.REJECTED)}>
+                                            {t("employee_activation_request.rejected")}
+                                        </SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        ) : (
+                            <>
+                        {!hideSiteSupervisorStatus && (
                         <Select
                             value={filterSiteStatus}
                             onValueChange={(val) => {
@@ -529,6 +667,7 @@ const EmployeeActivationRequestList = ({
                                 </SelectGroup>
                             </SelectContent>
                         </Select>
+                        )}
 
                         <Select
                             value={filterCompanyStatus}
@@ -560,6 +699,8 @@ const EmployeeActivationRequestList = ({
                                 </SelectGroup>
                             </SelectContent>
                         </Select>
+                            </>
+                        )}
 
                         {showSiteFilter && (
                             <Select

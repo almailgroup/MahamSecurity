@@ -93,6 +93,12 @@ export function useMenuList(pathname: string): Group[] {
         pendingLeaveRequestsSiteSupervisors?: number;
         pendingProfileRequests?: number;
         pendingAccountDeleteRequests?: number;
+        pendingAccountDeleteRequestsEmployee?: number;
+        pendingAccountDeleteRequestsSiteManagement?: number;
+        pendingAccountDeleteRequestsSiteSupervisor?: number;
+        pendingAccountDeleteRequestsCompanyRole?: number;
+        pendingAccountDeleteRequestsCompany?: number;
+        pendingAccountDeleteRequestsSubAdmin?: number;
         pendingSiteManagementIncidentReports?: number;
         pendingSiteSupervisorIncidentReports?: number;
         pendingGuardIncidentReports?: number;
@@ -155,6 +161,24 @@ export function useMenuList(pathname: string): Group[] {
   const pendingAccountDeleteRequests = isSiteManagementUser
     ? 0
     : Number(pendingSummary?.pendingAccountDeleteRequests ?? 0);
+  const pendingAccountDeleteRequestsEmployee = isSiteManagementUser
+    ? 0
+    : Number(pendingSummary?.pendingAccountDeleteRequestsEmployee ?? 0);
+  const pendingAccountDeleteRequestsSiteManagement = isSiteManagementUser
+    ? 0
+    : Number(pendingSummary?.pendingAccountDeleteRequestsSiteManagement ?? 0);
+  const pendingAccountDeleteRequestsSiteSupervisor = isSiteManagementUser
+    ? 0
+    : Number(pendingSummary?.pendingAccountDeleteRequestsSiteSupervisor ?? 0);
+  const pendingAccountDeleteRequestsCompanyRole = isSiteManagementUser
+    ? 0
+    : Number(pendingSummary?.pendingAccountDeleteRequestsCompanyRole ?? 0);
+  const pendingAccountDeleteRequestsCompany = Number(
+    pendingSummary?.pendingAccountDeleteRequestsCompany ?? 0
+  );
+  const pendingAccountDeleteRequestsSubAdmin = Number(
+    pendingSummary?.pendingAccountDeleteRequestsSubAdmin ?? 0
+  );
   const pendingSiteManagementIncidentReports = Number(
     pendingSummary?.pendingSiteManagementIncidentReports ?? 0
   );
@@ -193,7 +217,6 @@ export function useMenuList(pathname: string): Group[] {
   /** Sidebar Penalties = sum of all 3 Penalties-page tab pending counts */
   const pendingPenaltiesMenuCount =
     pendingPenalties + pendingPenaltyAttendanceApprovals + pendingPenaltyManualEntries;
-  const pendingEmployeeRequestsMenuCount = pendingProfileRequests + pendingAccountDeleteRequests;
   const pendingIncidentReportsMenuCount = pendingSiteIncidentReports + pendingGuardIncidentReports;
   const pendingComplaintsMenuCount = pendingSiteComplaints + pendingEmployeeComplaints;
   const pendingTasksMenuCount = pendingSiteTasks + pendingEmployeeTasks;
@@ -224,6 +247,9 @@ export function useMenuList(pathname: string): Group[] {
     [UserType.ADMIN].includes(adminData.userType) ||
     ([UserType.SUB_ADMIN].includes(adminData.userType) &&
       (permissions.includes("admin_role_list") || permissions.includes("sub_admin_list")));
+  const adminAccountDeleteRequestList = [UserType.ADMIN, UserType.SUB_ADMIN].includes(
+    adminData.userType
+  );
   const adminSupportTicketList =
     [UserType.ADMIN].includes(adminData.userType) ||
     ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_support_ticket_list"));
@@ -396,7 +422,8 @@ export function useMenuList(pathname: string): Group[] {
     ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("view_request_profile_list"));
   const cmpEmployeeActivationRequestList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("account_delete_req_list"));
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
+      permissions.includes("account_delete_req_list"));
   const cmpIncidentReportList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("incident_report_list"));
@@ -540,7 +567,47 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-
+    ...(adminAccountDeleteRequestList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "",
+              label: t("employee_activation_request.employee_activation_requests"),
+              active: pathname.includes("employee-activation-requests"),
+              icon: <GuardIcon className="size-5" />,
+              badgeCount: pendingAccountDeleteRequests,
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/employee-activation-requests?requesterUserType=${UserType.COMPANY}`,
+                  label: t("company_module.company"),
+                  active:
+                    pathname.includes("employee-activation-requests") &&
+                    searchParams?.get("requesterUserType") ===
+                      String(UserType.COMPANY),
+                  badgeCount: pendingAccountDeleteRequestsCompany,
+                },
+                // Admin only — Sub-admin cannot act on peer Sub-admin deletes
+                ...([UserType.ADMIN].includes(adminData.userType)
+                  ? [
+                      {
+                        href: `/${lng}/${webUser}/employee-activation-requests?requesterUserType=${UserType.SUB_ADMIN}`,
+                        label: t("roles.sub_admin"),
+                        active:
+                          pathname.includes("employee-activation-requests") &&
+                          searchParams?.get("requesterUserType") ===
+                            String(UserType.SUB_ADMIN),
+                        badgeCount: pendingAccountDeleteRequestsSubAdmin,
+                      },
+                    ]
+                  : []),
+              ],
+            },
+          ],
+        },
+      ]
+      : []),
 
     ...(adminNewsList
       ? [
@@ -1449,42 +1516,74 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-    ...(cmpProfileRequestList || cmpEmployeeActivationRequestList
+    ...(cmpProfileRequestList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `/${lng}/${webUser}/profile-update-requests`,
+              label: t("profile_request.profile_update_requests"),
+              active: pathname.includes("profile-update-requests"),
+              icon: <GuardIcon className="size-5" />,
+              badgeCount: pendingProfileRequests,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+    ...(cmpEmployeeActivationRequestList
       ? [
         {
           groupLabel: "",
           menus: [
             {
               href: "",
-              label: t("employee_request.employee_requests") || "Employee Requests",
-              active:
-                pathname.includes("profile-update-requests") ||
-                pathname.includes("employee-activation-requests"),
+              label: t("employee_activation_request.employee_activation_requests"),
+              active: pathname.includes("employee-activation-requests"),
               icon: <GuardIcon className="size-5" />,
-              badgeCount:
-                cmpProfileRequestList || cmpEmployeeActivationRequestList
-                  ? pendingEmployeeRequestsMenuCount
-                  : undefined,
+              badgeCount: pendingAccountDeleteRequests,
               submenus: [
-                ...(cmpProfileRequestList
+                {
+                  href: `/${lng}/${webUser}/employee-activation-requests?requesterUserType=${UserType.GUARD}`,
+                  label: t("guard_module.guard") || "Employee",
+                  active:
+                    pathname.includes("employee-activation-requests") &&
+                    searchParams?.get("requesterUserType") === String(UserType.GUARD),
+                  badgeCount: pendingAccountDeleteRequestsEmployee,
+                },
+                {
+                  href: `/${lng}/${webUser}/employee-activation-requests?requesterUserType=${UserType.SITE_MANAGEMENT}`,
+                  label: t("site.site_management") || "Site Management",
+                  active:
+                    pathname.includes("employee-activation-requests") &&
+                    searchParams?.get("requesterUserType") ===
+                      String(UserType.SITE_MANAGEMENT),
+                  badgeCount: pendingAccountDeleteRequestsSiteManagement,
+                },
+                {
+                  href: `/${lng}/${webUser}/employee-activation-requests?requesterUserType=${UserType.SITE_SUPERVISOR}`,
+                  label: t("site.site_supervisor") || "Site Supervisor",
+                  active:
+                    pathname.includes("employee-activation-requests") &&
+                    searchParams?.get("requesterUserType") ===
+                      String(UserType.SITE_SUPERVISOR),
+                  badgeCount: pendingAccountDeleteRequestsSiteSupervisor,
+                },
+                // Company Role self-delete is Company-only — hide this tab for Company Role actors
+                ...([UserType.COMPANY].includes(adminData.userType)
                   ? [
-                    {
-                      href: `/${lng}/${webUser}/profile-update-requests`,
-                      label: t("profile_request.profile_update_requests"),
-                      active: pathname.includes("profile-update-requests"),
-                      badgeCount: pendingProfileRequests,
-                    },
-                  ]
-                  : []),
-                ...(cmpEmployeeActivationRequestList
-                  ? [
-                    {
-                      href: `/${lng}/${webUser}/employee-activation-requests`,
-                      label: t("employee_activation_request.employee_activation_requests"),
-                      active: pathname.includes("employee-activation-requests"),
-                      badgeCount: pendingAccountDeleteRequests,
-                    },
-                  ]
+                      {
+                        href: `/${lng}/${webUser}/employee-activation-requests?requesterUserType=${UserType.COMPANY_ROLE}`,
+                        label: t("role.company_role"),
+                        active:
+                          pathname.includes("employee-activation-requests") &&
+                          searchParams?.get("requesterUserType") ===
+                            String(UserType.COMPANY_ROLE),
+                        badgeCount: pendingAccountDeleteRequestsCompanyRole,
+                      },
+                    ]
                   : []),
               ],
             },
@@ -2145,27 +2244,12 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "",
-              label: t("employee_request.employee_requests") || "Employee Requests",
-              active:
-                pathname.includes("profile-update-requests") ||
-                pathname.includes("employee-activation-requests"),
+              href: `/${lng}/${webUser}/profile-update-requests`,
+              label: t("profile_request.profile_update_requests"),
+              active: pathname.includes("profile-update-requests"),
               icon: <GuardIcon className="size-5" />,
-              badgeCount: pendingEmployeeRequestsMenuCount,
-              submenus: [
-                {
-                  href: `/${lng}/${webUser}/profile-update-requests`,
-                  label: t("profile_request.profile_update_requests"),
-                  active: pathname.includes("profile-update-requests"),
-                  badgeCount: pendingProfileRequests,
-                },
-                {
-                  href: `/${lng}/${webUser}/employee-activation-requests`,
-                  label: t("employee_activation_request.employee_activation_requests"),
-                  active: pathname.includes("employee-activation-requests"),
-                  badgeCount: pendingAccountDeleteRequests,
-                },
-              ],
+              badgeCount: pendingProfileRequests,
+              submenus: [],
             },
           ],
         },

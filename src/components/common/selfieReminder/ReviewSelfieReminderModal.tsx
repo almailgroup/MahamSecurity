@@ -309,6 +309,9 @@ const ReviewSelfieReminderModal = ({ open, row, mode, onClose, onDone, t }: Prop
     if (entry.eventType === SelfieReminderHistoryEventType.ESCALATED) {
       return t("selfie_reminder.history_event_escalated") || "Escalated to company";
     }
+    if (entry.eventType === SelfieReminderHistoryEventType.REVOKED) {
+      return t("selfie_reminder.history_event_revoked") || t("attendance.approval_action_revoked");
+    }
     const action =
       entry.newReviewAction === SelfieReminderReviewAction.HALF_DAY
         ? t("selfie_reminder.action_half_day")
@@ -510,12 +513,14 @@ const ReviewSelfieReminderModal = ({ open, row, mode, onClose, onDone, t }: Prop
               </div>
             ) : null}
             {row?.guardReason ? (
-              <p className="text-sm text-muted-foreground">
-                <span className="font-medium text-foreground">
-                  {t("selfie_reminder.guard_reason")}:{" "}
-                </span>
-                {row.guardReason}
-              </p>
+              <div className="rounded-lg border border-border/60 bg-card/40 p-3 space-y-1">
+                <p className="text-xs font-medium text-muted-foreground">
+                  {t("selfie_reminder.guard_reason")}
+                </p>
+                <p className="text-sm text-foreground whitespace-pre-wrap break-words">
+                  {row.guardReason}
+                </p>
+              </div>
             ) : null}
             {resolveSelfieImageUrl(row?.selfieImageUrl) ? (
               <div className="pt-2">
@@ -529,6 +534,10 @@ const ReviewSelfieReminderModal = ({ open, row, mode, onClose, onDone, t }: Prop
                   className="max-h-56 w-auto max-w-full rounded-lg border object-contain"
                 />
               </div>
+            ) : !row?.guardReason ? (
+              <p className="text-sm text-muted-foreground">
+                {t("selfie_reminder.no_selfie_or_reason") || "No selfie or reason submitted."}
+              </p>
             ) : null}
           </div>
 

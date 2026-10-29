@@ -10,16 +10,15 @@ import { Ellipsis, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { toast } from "react-toastify";
-import { useContext, useState } from "react";
-import Swal from "sweetalert2";
+import { useState } from "react";
 import { useTranslation } from "@/i18n/client";
-import { cookieKeyName, forgetPawdCookieKeyName, UserType } from "@/actions/clientCommon";
-import { deleteAccount } from "@/actions/authAction";
+import { UserType } from "@/actions/clientCommon";
+import { requestAccountDelete } from "@/actions/authAction";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { isRtlLanguage } from "@/i18n/settings";
-import Cookies from "js-cookie";
-import { SocketContext } from "@/context/SocketProvider";
 import { formatSidebarBadgeCount } from "@/hooks/useSidebarPendingCounts";
+import DeleteAccountConfirmModal from "@/modals/DeleteAccountConfirmModal";
+import { handleApiError } from "@/lib/validation";
 
 interface MenuProps {
   isOpen?: boolean;
@@ -42,82 +41,46 @@ const MenuBadge = ({ count, active }: { count?: number; active?: boolean }) => {
 
 export function Menu({ isOpen }: MenuProps) {
   const useStore = useAuthStore();
-  const { adminData, removeAdminData } = useStore();
+  const { adminData } = useStore();
   const params = useParams() as { lng: string; webUser: string };
   const { lng, webUser } = params;
   const { t } = useTranslation(lng);
   const pathname: any = usePathname();
   const menuList = useMenuList(pathname);
-  const { chatClient } = useContext(SocketContext);
   const {
     state: { sidebarToogleFlag, loading },
   } = useGlobalContext();
   const [isCollapsed, setIsCollapsed] = useState<boolean>();
   const [activeCollapseValue, setActiveCollaseValue] = useState<string | null>(null);
   const [activeInnerCollapseValue, setActiveInnerCollaseValue] = useState<string | null>(null);
+  const [openDeleteAccountModal, setOpenDeleteAccountModal] = useState(false);
 
-  const clearSessionAndGoToLogin = (message?: string) => {
-    const cookieName = cookieKeyName(webUser);
-    const forgetPwdCookieName = forgetPawdCookieKeyName(webUser);
-    Cookies.remove(forgetPwdCookieName);
-    Cookies.remove(cookieName);
-    removeAdminData();
-    if (chatClient) {
-      chatClient.disconnect();
-    }
-    if (message) {
-      toast.success(message);
-    }
-    window.location.href = `/${lng}/${webUser}/auth/login`;
-  };
+  const showDeleteAccountButton = [
+    UserType.COMPANY,
+    UserType.COMPANY_ROLE,
+    UserType.GUARD,
+    UserType.SITE_MANAGEMENT,
+    UserType.SITE_SUPERVISOR,
+    UserType.SUB_ADMIN,
+  ].includes(adminData?.userType);
 
-  const deleteAccountConfirmation = async () => {
-    const confirmed = await Swal.fire({
-      title: t("general_module.logout_confirmation_title"),
-      text: t("general_module.account_delete_confirmation_message"),
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: t("common.yes"),
-      cancelButtonText: t("common.cancel"),
-      showLoaderOnConfirm: true,
-      allowOutsideClick: () => !Swal.isLoading(),
-      preConfirm: async () => {
-        try {
-          const response = await deleteAccount();
-          if (response?.status === 2) {
-            const apiError =
-              (typeof response?.error === "string" && response.error) ||
-              response?.error?.error ||
-              response?.error?.message ||
-              (typeof response?.message === "string" && response.message);
-            Swal.showValidationMessage(
-              apiError || t("general_module.account_delete_failed")
-            );
-            return false;
-          }
-          return response?.message || t("general_module.account_deleted");
-        } catch (error: any) {
-          const apiError =
-            error?.response?.data?.error ||
-            error?.response?.data?.message ||
-            error?.message;
-          Swal.showValidationMessage(
-            apiError || t("general_module.account_delete_failed")
-          );
-          return false;
-        }
-      },
-    });
-
-    if (confirmed.isConfirmed) {
-      clearSessionAndGoToLogin(
-        typeof confirmed.value === "string"
-          ? confirmed.value
-          : t("general_module.account_deleted")
+  const handleAccountDeleteRequest = async () => {
+    const response = await requestAccountDelete();
+    if (response?.status === 2) {
+      handleApiError(response);
+      throw new Error(
+        (typeof response?.error === "string" && response.error) ||
+          response?.error?.error ||
+          response?.error?.message ||
+          t("general_module.account_delete_failed")
       );
     }
+    toast.success(
+      response?.message ||
+        t("general_module.account_delete_request_success") ||
+        "Your account deletion request has been submitted successfully."
+    );
+    setOpenDeleteAccountModal(false);
   };
 
   // useEffect(() => {
@@ -224,15 +187,13 @@ export function Menu({ isOpen }: MenuProps) {
               )}
             </li>
           ))}
-          {[UserType.COMPANY, UserType.GUARD, UserType.SITE_MANAGEMENT].includes(adminData?.userType) && (
+          {showDeleteAccountButton && (
             <li className="w-full grow flex items-end">
               <TooltipProvider disableHoverableContent>
                 <Tooltip delayDuration={100}>
                   <TooltipTrigger asChild>
                     <Button
-                      onClick={() => {
-                        deleteAccountConfirmation();
-                      }}
+                      onClick={() => setOpenDeleteAccountModal(true)}
                       variant="default"
                       className={cn(
                         "w-full justify-center h-10 mt-5 text-gray-800 bg-gray-200 dark:text-white dark:bg-white/20 hover:text-white hover:bg-red-500 dark:hover:bg-primary gap-3",
@@ -261,6 +222,12 @@ export function Menu({ isOpen }: MenuProps) {
           )}
         </ul>
       </nav>
+      <DeleteAccountConfirmModal
+        open={openDeleteAccountModal}
+        close={() => setOpenDeleteAccountModal(false)}
+        onConfirm={handleAccountDeleteRequest}
+        t={t}
+      />
     </ScrollArea>
   );
 }

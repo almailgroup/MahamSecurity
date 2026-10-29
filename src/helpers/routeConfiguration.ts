@@ -570,7 +570,13 @@ export const routeArray = [
    {
       routeName: "/employee-activation-requests",
       permissionName: [{ company: ["account_delete_req_list"] }],
-      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT],
+      userType: [
+         UserType.ADMIN,
+         UserType.SUB_ADMIN,
+         UserType.COMPANY,
+         UserType.COMPANY_ROLE,
+         UserType.SITE_SUPERVISOR,
+      ],
    },
    {
       routeName: "/incident-reports",

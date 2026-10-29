@@ -157,3 +157,27 @@ export async function getSelfieReminderActionHistoryApi(reminderId: string) {
     );
   }
 }
+
+export async function revokeSelfieReminderApi(
+  reminderId: string,
+  payload: {
+    revokeReason?: string | null;
+    attendanceAction?: "approve" | "keep_previous" | null;
+  }
+) {
+  try {
+    const response = await createAxiosPrivate().post(
+      `${ADMIN_API_URL.revokeSelfieReminder}/${reminderId}/revoke`,
+      payload
+    );
+    return response.data as DataResponse;
+  } catch (error: any) {
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
+  }
+}

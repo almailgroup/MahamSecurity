@@ -326,13 +326,50 @@ const AttendanceApprovalList = ({
         adminData?.userType === UserType.COMPANY ||
         (adminData?.userType === UserType.COMPANY_ROLE && permissions.includes("penalty_review"));
 
+    const isRevocableRejectionAction = (actionType?: number | null) => {
+        const action = Number(actionType);
+        return (
+            action === AttendanceRejectionActionType.PENALTY_DEDUCTION ||
+            action === AttendanceRejectionActionType.HALF_DAY_LEAVE ||
+            action === AttendanceRejectionActionType.FULL_DAY_ABSENT
+        );
+    };
+
+    const getSiteRejectionActionLabel = (row: AttendanceApprovalPayload) => {
+        if (!row.rejectionActionType) return null;
+        if (row.rejectionActionType === AttendanceRejectionActionType.FULL_DAY_ABSENT) {
+            return t("attendance.approval_reject_full_day_absent");
+        }
+        if (row.rejectionActionType === AttendanceRejectionActionType.HALF_DAY_LEAVE) {
+            return t("attendance.approval_reject_half_day_leave");
+        }
+        if (row.rejectionActionType === AttendanceRejectionActionType.PENALTY_DEDUCTION) {
+            return row.penaltyAmount
+                ? `${t("attendance.approval_reject_penalty_deduction")} (KWD ${row.penaltyAmount})`
+                : t("attendance.approval_reject_penalty_deduction");
+        }
+        return null;
+    };
+
+    /** Active day-final stamp vs older rejection replaced by a newer final action. */
+    const getDayFinalOwnership = (
+        row: AttendanceApprovalPayload
+    ): "current" | "replaced" | "revoked" | null => {
+        if (row.isDayFinalAttendanceAction) return "current";
+        const { companyStatus } = getApprovalActorStatus(row);
+        if (companyStatus !== AttendanceApprovalStatus.REJECTED) return null;
+        if (!isRevocableRejectionAction(row.rejectionActionType)) return null;
+        if (row.penaltyRevoked) return "revoked";
+        return "replaced";
+    };
+
     const canRevokeRow = (row: AttendanceApprovalPayload) => {
         if (!canRevokePenalty || row.penaltyRevoked) return false;
+        // Only the request that owns the day's current final action can be revoked
+        if (!row.isDayFinalAttendanceAction) return false;
         const { companyStatus } = getApprovalActorStatus(row);
-        return (
-            companyStatus === AttendanceApprovalStatus.REJECTED &&
-            Number(row.rejectionActionType) === AttendanceRejectionActionType.PENALTY_DEDUCTION
-        );
+        if (companyStatus !== AttendanceApprovalStatus.REJECTED) return false;
+        return isRevocableRejectionAction(row.rejectionActionType);
     };
 
     const { mutateAsync: revokePenaltyMutation } = useMutation(
@@ -372,22 +409,6 @@ const AttendanceApprovalList = ({
 
     const getTypeLabel = (type: number) => getAttendanceApprovalTypeLabel(t, type);
 
-    const getSiteRejectionActionLabel = (row: AttendanceApprovalPayload) => {
-        if (!row.rejectionActionType) return null;
-        if (row.rejectionActionType === AttendanceRejectionActionType.FULL_DAY_ABSENT) {
-            return t("attendance.approval_reject_full_day_absent");
-        }
-        if (row.rejectionActionType === AttendanceRejectionActionType.HALF_DAY_LEAVE) {
-            return t("attendance.approval_reject_half_day_leave");
-        }
-        if (row.rejectionActionType === AttendanceRejectionActionType.PENALTY_DEDUCTION) {
-            return row.penaltyAmount
-                ? `${t("attendance.approval_reject_penalty_deduction")} (KWD ${row.penaltyAmount})`
-                : t("attendance.approval_reject_penalty_deduction");
-        }
-        return null;
-    };
-
     const formatDateTime = (value?: string) => formatAttendanceCheckInOutDateTime(value, companyTimezone);
 
     const renderStatusFilterSelect = (
@@ -414,9 +435,7 @@ const AttendanceApprovalList = ({
                         <SelectItem value="1">{t("leave.pending")}</SelectItem>
                     )}
                     <SelectItem value="2">{t("leave.approved")}</SelectItem>
-                    {!options?.companyVisibleOnly && (
-                        <SelectItem value="3">{t("leave.rejected")}</SelectItem>
-                    )}
+                    <SelectItem value="3">{t("leave.rejected")}</SelectItem>
                     {options?.isSiteStatus && (
                         <SelectItem value="4">{t("leave.escalated") || "Escalated"}</SelectItem>
                     )}
@@ -558,12 +577,40 @@ const AttendanceApprovalList = ({
             header: t("attendance.approval_company_status"),
             cell: ({ row }) => {
                 const { companyStatus } = getApprovalActorStatus(row.original);
+                const companyActionLabel =
+                    companyStatus === AttendanceApprovalStatus.REJECTED
+                        ? getSiteRejectionActionLabel(row.original)
+                        : null;
+                const dayFinalOwnership = getDayFinalOwnership(row.original);
+
                 return (
-                    <ApprovalActorStatusBadge
-                        status={companyStatus}
-                        tooltip={getAttendanceCompanyActionTooltip(row.original, t)}
-                        t={t}
-                    />
+                    <div className="space-y-1">
+                        <ApprovalActorStatusBadge
+                            status={companyStatus}
+                            tooltip={getAttendanceCompanyActionTooltip(row.original, t)}
+                            t={t}
+                        />
+                        {companyActionLabel && (
+                            <p className="text-xs text-muted-foreground break-words">
+                                {companyActionLabel}
+                            </p>
+                        )}
+                        {dayFinalOwnership === "current" && (
+                            <Badge variant="lightSuccess" size="sm" className="text-xs">
+                                {t("attendance.approval_current_final_action")}
+                            </Badge>
+                        )}
+                        {dayFinalOwnership === "replaced" && (
+                            <Badge variant="lightGray" size="sm" className="text-xs">
+                                {t("attendance.approval_replaced_by_newer")}
+                            </Badge>
+                        )}
+                        {dayFinalOwnership === "revoked" && (
+                            <Badge variant="lightWarning" size="sm" className="text-xs">
+                                {t("attendance.approval_action_revoked")}
+                            </Badge>
+                        )}
+                    </div>
                 );
             },
         },
@@ -640,7 +687,7 @@ const AttendanceApprovalList = ({
                                     </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                    <p>{t("penalty.revoke") || "Revoke"}</p>
+                                    <p>{t("attendance.approval_revoke_current_final")}</p>
                                 </TooltipContent>
                             </Tooltip>
                         )}

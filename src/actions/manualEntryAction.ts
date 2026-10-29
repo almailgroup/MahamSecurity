@@ -27,6 +27,8 @@ export interface ManualEntryRequestPayload {
     reason?: string | null;
     status: number;
     source: number;
+    /** True when this request owns DailyAttendance.manualEntryRequestId */
+    isDayFinalAttendanceAction?: boolean;
     requestedBy: string;
     requestedByUserType: number;
     requestedByUser?: ManualEntryActionByUser | null;
