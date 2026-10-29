@@ -146,10 +146,14 @@ const AttendanceUpdateModal: FC<Props> = ({ open, close, editData, companyTimezo
       if (!editData || !open) return;
 
       const shiftLabel = formatShiftLabelWithTimes(editData?.shifting);
+      const formatScheduleDay = (value?: string) =>
+         value ? formatDateInTimezone(value, resolvedTimezone, "DD/MM/YYYY") : "";
+      const fromLabel = formatScheduleDay(editData?.schedule?.fromDate);
+      const toLabel = formatScheduleDay(editData?.schedule?.toDate);
       const formattedScheduleName =
          `${editData?.site?.name || ""} (${shiftLabel})` +
-         `${editData?.schedule?.fromDate ? ` - ${moment(editData.schedule.fromDate).format("DD/MM/YYYY")}` : ""}` +
-         `${editData?.schedule?.toDate ? ` to ${moment(editData.schedule.toDate).format("DD/MM/YYYY")}` : ""}`;
+         `${fromLabel && fromLabel !== "-" ? ` - ${fromLabel}` : ""}` +
+         `${toLabel && toLabel !== "-" ? ` to ${toLabel}` : ""}`;
 
       setScheduleName(formattedScheduleName.trim());
       setActionType(null);

@@ -146,6 +146,11 @@ const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
                     <GuardAvailabilityFilters
                         t={t}
                         lng={lng}
+                        searchPlaceholderKey={
+                            isSupervisorWorkforce
+                                ? "dashboard.search_site_supervisor_name_placeholder"
+                                : "dashboard.search_guard_name_placeholder"
+                        }
                         searchInputValue={searchInputValue}
                         daysFilter={daysFilter}
                         onSearchInputChange={setSearchInputValue}

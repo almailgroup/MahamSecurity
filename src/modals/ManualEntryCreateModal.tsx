@@ -151,10 +151,14 @@ const ManualEntryCreateModal: FC<Props> = ({ open, close, editData, companyTimez
     useEffect(() => {
         if (!editData) return;
         const shiftLabel = formatShiftLabelWithTimes(editData?.shifting);
+        const formatScheduleDay = (value?: string) =>
+            value ? formatDateInTimezone(value, resolvedTimezone, "DD/MM/YYYY") : "";
+        const fromLabel = formatScheduleDay(editData?.schedule?.fromDate);
+        const toLabel = formatScheduleDay(editData?.schedule?.toDate);
         const formattedScheduleName =
             `${editData?.site?.name || ""} (${shiftLabel})` +
-            `${editData?.schedule?.fromDate ? ` - ${moment(editData.schedule.fromDate).format("DD/MM/YYYY")}` : ""}` +
-            `${editData?.schedule?.toDate ? ` to ${moment(editData.schedule.toDate).format("DD/MM/YYYY")}` : ""}`;
+            `${fromLabel && fromLabel !== "-" ? ` - ${fromLabel}` : ""}` +
+            `${toLabel && toLabel !== "-" ? ` to ${toLabel}` : ""}`;
         setScheduleName(formattedScheduleName);
         setActionType(null);
         setCheckInTime("");
@@ -162,7 +166,7 @@ const ManualEntryCreateModal: FC<Props> = ({ open, close, editData, companyTimez
         setPenaltyAmount("");
         setReason("");
         setErrors({});
-    }, [editData, open]);
+    }, [editData, open, resolvedTimezone]);
 
     const handleActionTypeChange = (value: string) => {
         if (!value) {

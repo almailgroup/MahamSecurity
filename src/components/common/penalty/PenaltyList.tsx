@@ -167,7 +167,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
         ? formatDateInTimezone(lockedDateRange.to, companyTimezone, "YYYY-MM-DD")
         : undefined;
 
-    // Tab badge counts: pending review, or revocable rows when opened from payroll.
+    // Tab badges count requests still waiting for a decision.
     // Scope selfie / attendance / manual badges to the active Employees | Site Supervisors tab.
     const workforceAssigneeUserType = showWorkforceTabs
         ? Number(assigneeUserTypeFilter)
@@ -221,13 +221,11 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
                           assigneeUserType: workforceAssigneeUserType,
                       })
                     : Promise.resolve(null),
-                canViewAttendance
+                canViewAttendance && !revocableOnly
                     ? attendanceApprovalList({
                           page: 1,
                           limit: 1,
-                          status: revocableOnly
-                              ? String(AttendanceApprovalStatus.REJECTED)
-                              : String(AttendanceApprovalStatus.PENDING),
+                          status: String(AttendanceApprovalStatus.PENDING),
                           hasPenalty: "true",
                           fromDate: lockedFromDate,
                           toDate: lockedToDate,
