@@ -30,6 +30,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone, formatPickerDateAsYmd, getTimezoneTodayLocalDate, parseYmdToLocalDate } from "@/helpers/timezoneHelper";
 import { getCurrentDateInCompanyTimezone, isScheduleCurrentlyActive } from "@/lib/schedulingDateHelper";
 import { UserType } from "@/actions/clientCommon";
+import { sortShiftsCustomLast } from "@/helpers/shiftNameHelper";
 
 // Helper function to convert Arabic numerals to Western numerals
 const convertArabicToEnglishNumbers = (str: string): string => {
@@ -129,6 +130,11 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t, defaultAssigneeUse
          enabled: !!selectedSiteId,
          refetchOnWindowFocus: false,
       }
+   );
+
+   const sortedShiftingData = useMemo(
+      () => sortShiftsCustomLast(Array.isArray(shiftingData) ? shiftingData : []),
+      [shiftingData]
    );
 
    const { data: guardData, isFetching: guardFetching } = useQuery(
@@ -585,8 +591,8 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t, defaultAssigneeUse
                                        <div className="px-3 py-2 text-sm text-muted-foreground">
                                           {t("common.select_site_first")}
                                        </div>
-                                    ) : shiftingData && shiftingData.length > 0 ? (
-                                       shiftingData.map((shift: any) => {
+                                    ) : sortedShiftingData.length > 0 ? (
+                                       sortedShiftingData.map((shift: any) => {
                                           const start = moment(shift.startTime, "HH:mm").format("hh:mm A");
                                           const end = moment(shift.endTime, "HH:mm").format("hh:mm A");
                                           return (

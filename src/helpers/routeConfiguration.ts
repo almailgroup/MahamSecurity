@@ -108,7 +108,6 @@ export const routeArray = [
          UserType.COMPANY,
          UserType.COMPANY_ROLE,
          UserType.SITE_MANAGEMENT,
-         UserType.SITE_SUPERVISOR,
          UserType.GUARD,
       ],
    },
@@ -482,7 +481,7 @@ export const routeArray = [
    {
       routeName: "/support-ticket/company",
       permissionName: [],
-      userType: [UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR],
+      userType: [UserType.SITE_MANAGEMENT],
    },
    {
       routeName: "/support-ticket/guards",
