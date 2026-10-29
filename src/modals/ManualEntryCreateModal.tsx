@@ -24,6 +24,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { sanitizePenaltyAmountInput, isPenaltyAmountFormatValid } from "@/helpers/penaltyAmountInputHelper";
 import { attendanceDayHasPendingManualEntry } from "@/helpers/attendanceManualApprovalHelper";
+import { formatShiftLabelWithTimes } from "@/helpers/shiftNameHelper";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { cn } from "@/lib/utils";
 import { handleApiError } from "@/lib/validation";
@@ -149,8 +150,9 @@ const ManualEntryCreateModal: FC<Props> = ({ open, close, editData, companyTimez
 
     useEffect(() => {
         if (!editData) return;
+        const shiftLabel = formatShiftLabelWithTimes(editData?.shifting);
         const formattedScheduleName =
-            `${editData?.site?.name || ""} (${editData?.shifting?.shiftName || ""} ${editData?.shifting?.startTime || ""} - ${editData?.shifting?.endTime || ""})` +
+            `${editData?.site?.name || ""} (${shiftLabel})` +
             `${editData?.schedule?.fromDate ? ` - ${moment(editData.schedule.fromDate).format("DD/MM/YYYY")}` : ""}` +
             `${editData?.schedule?.toDate ? ` to ${moment(editData.schedule.toDate).format("DD/MM/YYYY")}` : ""}`;
         setScheduleName(formattedScheduleName);
