@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 
@@ -142,10 +142,19 @@ export const GuardSearchSelect = ({
                     </span>
                 ) : (
                     <span className="flex-1 min-w-0 truncate text-sm text-muted-foreground">
-                        {isLoading ? "..." : placeholder}
+                        {placeholder}
                     </span>
                 )}
-                <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-180")} />
+                {isLoading ? (
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" aria-hidden />
+                ) : (
+                    <ChevronDown
+                        className={cn(
+                            "h-4 w-4 shrink-0 text-muted-foreground transition-transform",
+                            isOpen && "rotate-180"
+                        )}
+                    />
+                )}
             </div>
 
             {isOpen && !disabled && !isLoading && (

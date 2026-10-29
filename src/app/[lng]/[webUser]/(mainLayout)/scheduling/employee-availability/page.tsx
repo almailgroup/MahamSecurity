@@ -11,7 +11,7 @@ export default function EmployeeAvailabilityPage() {
     const { t } = useTranslation(lng, "validations");
 
     return (
-        <ContentLayout title={t("dashboard.guard_availability_list")}>
+        <ContentLayout title={t("dashboard.workforce_availability")}>
             <GuardAvailabilityList t={t} lng={lng} />
         </ContentLayout>
     );

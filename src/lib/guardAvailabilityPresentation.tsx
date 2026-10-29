@@ -35,6 +35,23 @@ export const formatGuardAvailabilityScheduleDate = (
     return formatted === "-" ? "—" : formatted;
 };
 
+const formatExpiringTimeLeftLabel = (
+    daysRemaining: number | null | undefined,
+    t: TranslationFn
+) => {
+    const days = daysRemaining ?? 0;
+    if (days <= 0) return t("dashboard.days_remaining_zero");
+    if (days === 1) return t("dashboard.days_remaining_one");
+    return t("dashboard.days_remaining_other", { count: days });
+};
+
+const formatGapTimeLeftLabel = (daysRemaining: number | null | undefined, t: TranslationFn) => {
+    const days = daysRemaining ?? 0;
+    if (days <= 0) return t("dashboard.days_gap_free_zero");
+    if (days === 1) return t("dashboard.days_gap_free_one");
+    return t("dashboard.days_gap_free_other", { count: days });
+};
+
 export const labelGuardAvailabilityRows = (
     rows: GuardAvailabilityRow[],
     t: TranslationFn
@@ -44,16 +61,8 @@ export const labelGuardAvailabilityRows = (
         timeLeftLabel: row.isFreeGuard
             ? t("dashboard.free_guard")
             : row.isGapAlert
-              ? row.daysRemaining === 1
-                  ? t("dashboard.days_gap_free_one")
-                  : t("dashboard.days_gap_free_other", {
-                        count: row.daysRemaining ?? 0,
-                    })
-              : row.daysRemaining === 1
-                ? t("dashboard.days_remaining_one")
-                : t("dashboard.days_remaining_other", {
-                      count: row.daysRemaining ?? 0,
-                  }),
+              ? formatGapTimeLeftLabel(row.daysRemaining, t)
+              : formatExpiringTimeLeftLabel(row.daysRemaining, t),
     }));
 
 export const buildGuardAvailabilityColumns = ({

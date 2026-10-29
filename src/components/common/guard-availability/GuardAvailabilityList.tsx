@@ -13,8 +13,12 @@ import {
     type LabeledGuardAvailabilityRow,
 } from "@/lib/guardAvailabilityPresentation";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { UserType } from "@/actions/clientCommon";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import SitesWithoutGuardPanel from "@/components/common/guard-availability/SitesWithoutGuardPanel";
+
+type AvailabilityWorkforceTab = "employee" | "siteSupervisor" | "sitesWithoutGuard";
 
 type GuardAvailabilityListProps = {
     t: (key: string, options?: Record<string, string | number>) => string;
@@ -23,6 +27,7 @@ type GuardAvailabilityListProps = {
 
 const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
     const params = useParams() as { webUser?: string };
+    const searchParams = useSearchParams();
     const webUser = params?.webUser || "";
     const useStore = useAuthStore();
     const { adminData } = useStore();
@@ -30,6 +35,26 @@ const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
     const companyId =
         adminData?.companyId ||
         (adminData?.userType === UserType.COMPANY ? adminData?._id : undefined);
+    const showWorkforceTabs = [
+        UserType.COMPANY,
+        UserType.COMPANY_ROLE,
+        UserType.SITE_MANAGEMENT,
+    ].includes(adminData?.userType as number);
+
+    const workforceFromUrl = searchParams?.get("workforce")?.trim();
+    const [workforceTab, setWorkforceTab] = useState<AvailabilityWorkforceTab>(() =>
+        workforceFromUrl === "siteSupervisor" ||
+        workforceFromUrl === "employee" ||
+        workforceFromUrl === "sitesWithoutGuard"
+            ? workforceFromUrl
+            : "employee"
+    );
+    const isSitesWithoutGuardTab = workforceTab === "sitesWithoutGuard";
+    const isSupervisorWorkforce = workforceTab === "siteSupervisor";
+    const assigneeUserType = isSupervisorWorkforce
+        ? UserType.SITE_SUPERVISOR
+        : UserType.GUARD;
+
     const [searchName, setSearchName] = useState("");
     const [searchInputValue, setSearchInputValue] = useState("");
     const [daysFilter, setDaysFilter] = useState("");
@@ -42,6 +67,8 @@ const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
         page: currentPage,
         limit,
         exactMatch: true,
+        assigneeUserType: showWorkforceTabs ? assigneeUserType : UserType.GUARD,
+        enabled: !showWorkforceTabs || !isSitesWithoutGuardTab,
     });
 
     const labeledRows = useMemo(() => labelGuardAvailabilityRows(rawRows, t), [rawRows, t]);
@@ -82,11 +109,24 @@ const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
                 companyId,
                 companyTimezone,
                 idOffset: limit * (currentPage - 1),
+                personViewPath: isSupervisorWorkforce ? "site-supervisor/view" : "guard/view",
             }),
-        [t, lng, webUser, companyId, companyTimezone, limit, currentPage]
+        [t, lng, webUser, companyId, companyTimezone, limit, currentPage, isSupervisorWorkforce]
     );
 
-    return (
+    const emptyMessage = isError
+        ? t(
+              isSupervisorWorkforce
+                  ? "dashboard.supervisor_availability_error"
+                  : "dashboard.guard_availability_error"
+          )
+        : t(
+              isSupervisorWorkforce
+                  ? "dashboard.supervisor_availability_empty"
+                  : "dashboard.guard_availability_empty"
+          );
+
+    const tableContent = (
         <DataTable
             columns={columns}
             data={labeledRows}
@@ -116,11 +156,42 @@ const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
                 </div>
             }
             emptyState={
-                <div className="py-8 text-center text-sm text-muted-foreground">
-                    {isError ? t("dashboard.guard_availability_error") : t("dashboard.guard_availability_empty")}
-                </div>
+                <div className="py-8 text-center text-sm text-muted-foreground">{emptyMessage}</div>
             }
         />
+    );
+
+    if (!showWorkforceTabs) {
+        return tableContent;
+    }
+
+    return (
+        <div className="space-y-6">
+            <Tabs
+                value={workforceTab}
+                onValueChange={(value) => {
+                    setWorkforceTab(value as AvailabilityWorkforceTab);
+                    setSearchInputValue("");
+                    setSearchName("");
+                    setDaysFilter("");
+                    setCurrentPage(1);
+                }}
+                className="space-y-6"
+            >
+                <TabsList className="grid w-full max-w-[720px] grid-cols-3">
+                    <TabsTrigger value="employee">
+                        {t("dashboard.tab_guards") || "Guards"}
+                    </TabsTrigger>
+                    <TabsTrigger value="siteSupervisor">
+                        {t("attendance.tab_site_supervisors") || "Site Supervisors"}
+                    </TabsTrigger>
+                    <TabsTrigger value="sitesWithoutGuard">
+                        {t("dashboard.tab_sites_without_guard") || "Sites without guard"}
+                    </TabsTrigger>
+                </TabsList>
+                {isSitesWithoutGuardTab ? <SitesWithoutGuardPanel t={t} lng={lng} /> : tableContent}
+            </Tabs>
+        </div>
     );
 };
 

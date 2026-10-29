@@ -36,6 +36,7 @@ const ADMIN_API_URL = {
    dashboardCards: path(BASE_URL, "/dashboard/get-dashboard"),
    todayAttendanceSummary: path(BASE_URL, "/dashboard/today-attendance-summary"),
    unassignedSiteManagements: path(BASE_URL, "/dashboard/unassigned-site-managements"),
+   sitesWithoutAssignedGuard: path(BASE_URL, "/dashboard/sites-without-assigned-guard"),
    packageRevenue: path(BASE_URL, "/package/package-revenue-graph"),
 
    // company Module

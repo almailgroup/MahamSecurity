@@ -139,9 +139,11 @@ const GuardAvailabilityTable = ({ t, lng, tableClass, workforce = "guard" }: Gua
         <Card>
             <CardHeader className="flex flex-row items-center justify-between gap-4">
                 <CardTitle>{cardTitle}</CardTitle>
-                {showViewAll && !isSupervisorWorkforce ? (
+                {showViewAll ? (
                     <Link
-                        href={`/${lng}/${webUser}/scheduling/employee-availability`}
+                        href={`/${lng}/${webUser}/scheduling/employee-availability${
+                            isSupervisorWorkforce ? "?workforce=siteSupervisor" : ""
+                        }`}
                         className="shrink-0 text-sm font-semibold text-secondary hover:underline dark:text-white/80"
                     >
                         {t("notification.view_all")}
