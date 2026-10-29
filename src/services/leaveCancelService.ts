@@ -73,7 +73,11 @@ export const cancelLeave = async (
         throwError("leave.Cannot_cancel_leave_outside_window", StatusCodes.BAD_REQUEST);
     }
 
-    if (actor.userType === UserType.GUARD) {
+    // Employee / Site Supervisor may cancel only their own leave.
+    if (
+        actor.userType === UserType.GUARD ||
+        actor.userType === UserType.SITE_SUPERVISOR
+    ) {
         if (String(guardId) !== String(actor._id)) {
             throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
         }
@@ -103,7 +107,9 @@ export const cancelLeave = async (
     leave!.cancelledByType =
         actor.userType === UserType.GUARD
             ? LeaveCancelledByType.GUARD
-            : LeaveCancelledByType.COMPANY;
+            : actor.userType === UserType.SITE_SUPERVISOR
+              ? LeaveCancelledByType.SITE_SUPERVISOR
+              : LeaveCancelledByType.COMPANY;
     leave!.status = LeaveStatus.CANCELED;
     leave!.companyStatus = LeaveApprovalStatus.REJECTED;
     leave!.siteStatus = LeaveApprovalStatus.REJECTED;

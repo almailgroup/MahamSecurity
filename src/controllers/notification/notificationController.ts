@@ -298,12 +298,15 @@ export const sendNotification = async (data: any) => {
     case NotificationType.LEAVE_APPLIED_ON_BEHALF: {
       const leaveData: any = await Leave.findOne({ _id: leaveId }).populate("userId", "name");
       const isOnBehalf = notificationType === NotificationType.LEAVE_APPLIED_ON_BEHALF;
+      // Prefer leave subject name so company/site see whose leave it is
+      // (e.g. after site supervisor approval, sender may not be the guard).
+      const leaveSubjectName = leaveData?.userId?.name || senderData?.name;
 
       title = isOnBehalf ? "Leave Assigned on Your Behalf" : "New Leave Request Received";
       body = isOnBehalf
         ? `${senderData?.name} has applied leave on ${receiverData?.userType == UserType.GUARD ? "Your" : leaveData?.userId?.name
         } behalf for ${leaveData?.totalDays ?? 0} days.`
-        : `${senderData?.name} has submitted a leave request for ${leaveData?.totalDays ?? 0} days.` +
+        : `${leaveSubjectName} has submitted a leave request for ${leaveData?.totalDays ?? 0} days.` +
         ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(receiverData?.userType)
           ? " Please review the request and take appropriate action."
           : "");
@@ -322,9 +325,11 @@ export const sendNotification = async (data: any) => {
 
     case NotificationType.APPROVE_LEAVE: {
       const leaveData: any = await Leave.findOne({ _id: leaveId }).populate("userId", "name");
+      const leaveSubjectId = String(leaveData?.userId?._id || leaveData?.userId || "");
+      const isLeaveSubject =
+        Boolean(leaveSubjectId) && String(recipientId) === leaveSubjectId;
       title = "Leave Application Submitted";
-      body = `${receiverData?.userType == UserType.GUARD ? "Your" : leaveData?.userId?.name
-        } leave has been approved by ${senderData?.name}.`;
+      body = `${isLeaveSubject ? "Your" : leaveData?.userId?.name || "Employee"} leave has been approved by ${senderData?.name}.`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -340,9 +345,11 @@ export const sendNotification = async (data: any) => {
 
     case NotificationType.REJECT_LEAVE: {
       const leaveData: any = await Leave.findOne({ _id: leaveId }).populate("userId", "name");
+      const leaveSubjectId = String(leaveData?.userId?._id || leaveData?.userId || "");
+      const isLeaveSubject =
+        Boolean(leaveSubjectId) && String(recipientId) === leaveSubjectId;
       title = "Leave Application Submitted";
-      body = `${receiverData?.userType == UserType.GUARD ? "Your" : leaveData?.userId?.name
-        } leave has been rejected by ${senderData?.name}.`;
+      body = `${isLeaveSubject ? "Your" : leaveData?.userId?.name || "Employee"} leave has been rejected by ${senderData?.name}.`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -358,9 +365,9 @@ export const sendNotification = async (data: any) => {
 
     case NotificationType.CANCEL_LEAVE: {
       const leaveData: any = await Leave.findOne({ _id: leaveId }).populate("userId", "name");
-      const isLeaveSubject = [UserType.GUARD, UserType.SITE_SUPERVISOR].includes(
-        receiverData?.userType
-      );
+      const leaveSubjectId = String(leaveData?.userId?._id || leaveData?.userId || "");
+      const isLeaveSubject =
+        Boolean(leaveSubjectId) && String(recipientId) === leaveSubjectId;
       title = "Leave Cancelled";
       body = `${isLeaveSubject ? "Your" : leaveData?.userId?.name || "Employee"} leave has been cancelled by ${senderData?.name}.`;
 

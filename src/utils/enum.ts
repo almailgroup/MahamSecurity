@@ -518,6 +518,7 @@ export enum LeaveApprovalStatus {
 export enum LeaveCancelledByType {
   GUARD = 1,
   COMPANY = 2,
+  SITE_SUPERVISOR = 3,
 }
 
 export enum GuardLeavePolicyTransitionStatus {
