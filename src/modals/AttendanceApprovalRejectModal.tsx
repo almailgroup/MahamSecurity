@@ -215,6 +215,7 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
                     queryClient.invalidateQueries(["attendance-list"]);
                     queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
                     queryClient.invalidateQueries(["todayAttendanceSummary"]);
+                    queryClient.invalidateQueries(["attendance-approval-tabs-pending-counts"]);
                     onCompleted?.();
                     handleClose();
                 }
