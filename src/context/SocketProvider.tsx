@@ -51,6 +51,7 @@ const LEAVE_NOTIFICATION_TYPES = new Set([
    NotificationType.LEAVE_ESCALATED,
    NotificationType.APPROVE_LEAVE,
    NotificationType.REJECT_LEAVE,
+   NotificationType.CANCEL_LEAVE,
    NotificationType.LEAVE_PENDING_REMINDER,
 ]);
 

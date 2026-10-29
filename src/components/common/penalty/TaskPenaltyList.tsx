@@ -32,6 +32,8 @@ interface Props {
     lng: string;
     revocableOnly?: boolean;
     lockedDateRange?: { from: Date; to: Date } | null;
+    /** Active Employees | Site Supervisors workforce tab from Penalties page. */
+    assigneeUserType?: number;
 }
 
 const TaskPenaltyList = ({
@@ -39,6 +41,7 @@ const TaskPenaltyList = ({
     lng,
     revocableOnly = false,
     lockedDateRange = null,
+    assigneeUserType,
 }: Props) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
@@ -133,6 +136,8 @@ const TaskPenaltyList = ({
         }
     );
 
+    const isSiteSupervisorWorkforceTab = assigneeUserType === UserType.SITE_SUPERVISOR;
+
     const columns: ColumnDef<any>[] = useMemo(
         () => [
             {
@@ -144,7 +149,13 @@ const TaskPenaltyList = ({
             },
             {
                 accessorKey: "guard.name",
-                header: t("penalty.guard_name") || "Employee Name",
+                header: isSiteSupervisorWorkforceTab
+                    ? t("scheduling.supervisor_name") ||
+                      t("penalty.supervisor_name") ||
+                      "Supervisor Name"
+                    : t("penalty.guard_name") ||
+                      t("scheduling.employee_name") ||
+                      "Employee Name",
                 cell: ({ row }) => <TableTruncatedCell value={row.original?.guard?.name} />,
             },
             {
@@ -275,7 +286,16 @@ const TaskPenaltyList = ({
                 },
             },
         ],
-        [canRevokePenalty, companyTimezone, currentPage, limit, lng, navigateTo, t]
+        [
+            canRevokePenalty,
+            companyTimezone,
+            currentPage,
+            isSiteSupervisorWorkforceTab,
+            limit,
+            lng,
+            navigateTo,
+            t,
+        ]
     );
 
     const total = Number(listData?.meta?.total ?? 0);

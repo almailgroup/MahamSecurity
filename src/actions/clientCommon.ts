@@ -68,6 +68,8 @@ export enum NotificationType {
     SELFIE_REMINDER_WARNING = 58,
     SELFIE_REMINDER_NEEDS_REVIEW = 72,
     SELFIE_REMINDER_ESCALATED = 73,
+    /** Company cancelled an employee / site supervisor leave. */
+    CANCEL_LEAVE = 74,
     PENALTY_REVOKED = 60,
     DELIVERY_SUBMITTED = 61,
     DELIVERY_EXPECTED = 62,

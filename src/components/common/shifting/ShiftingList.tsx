@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Edit, Plus, Trash2 } from "lucide-react";
+import { Edit, Loader, Plus, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import Loading from "../loader";
@@ -15,6 +15,7 @@ import {
 } from "@/components/common/tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
 import { handleApiError } from "@/lib/validation";
+import { toast } from "react-toastify";
 import { deleteShifting, shiftingList, updateShiftingStatus } from "@/actions/shiftingAction";
 import ShiftingModal from "@/modals/ShiftingModal";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -63,6 +64,7 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
     const [openModal, setOpenModal] = useState(false);
+    const [isAddBtnLoading, setIsAddBtnLoading] = useState(false);
     const [editData, setEditData] = useState<ShiftingData | null>(null);
     const [filterOption, setFilterOption] = useState("");
     const [siteId, setSiteId] = useState<string>("");
@@ -136,6 +138,52 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
     const handleEditData = (data: any) => {
         setEditData(data);
         setOpenModal(true);
+    };
+
+    /** Block Add Shift until at least one Site Management exists. */
+    const handleAddShift = async () => {
+        setIsAddBtnLoading(true);
+        try {
+            const siteRes = await sitesList({
+                page: 1,
+                limit: 500,
+                isActive: "1",
+                isPermission: true,
+            });
+
+            if (siteRes?.status === 2) {
+                toast.error(
+                    (typeof siteRes?.error === "string" && siteRes.error) ||
+                        siteRes?.error?.error ||
+                        t("shifting.prerequisites_missing_site")
+                );
+                return;
+            }
+
+            const sites = ((siteRes?.data ?? []) as { isActive?: number }[]).filter(
+                (item) => item.isActive !== 0
+            );
+
+            if (sites.length === 0) {
+                await Swal.fire({
+                    title: t("shifting.prerequisites_missing_title"),
+                    icon: "warning",
+                    html: `<ul style="text-align:left;margin:0;padding-left:1.25rem;"><li>${t(
+                        "shifting.prerequisites_missing_site"
+                    )}</li></ul>`,
+                });
+                return;
+            }
+
+            setEditData(null);
+            setOpenModal(true);
+        } catch (error: unknown) {
+            const message =
+                error instanceof Error ? error.message : t("cms.something_went_wrong");
+            Swal.fire(t("common.error"), message, "error");
+        } finally {
+            setIsAddBtnLoading(false);
+        }
     };
 
     // Handle modal close
@@ -462,8 +510,16 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                     adminData?.userType !== UserType.SITE_MANAGEMENT &&
                         ([UserType.COMPANY].includes(adminData.userType) ||
                             (adminData.userType === UserType.COMPANY_ROLE && permissions.includes("shifting_add"))) ? (
-                        <Button type="button" onClick={() => setOpenModal(true)}>
-                            <Plus className="mr-2 h-4 w-4" />
+                        <Button
+                            type="button"
+                            onClick={handleAddShift}
+                            disabled={isAddBtnLoading}
+                        >
+                            {isAddBtnLoading ? (
+                                <Loader className="mr-2 h-4 w-4 animate-spin" />
+                            ) : (
+                                <Plus className="mr-2 h-4 w-4" />
+                            )}
                             {t("shifting.add_shift")}
                         </Button>
                     ) : null

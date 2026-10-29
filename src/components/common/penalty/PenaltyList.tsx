@@ -678,8 +678,12 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
             {
                 accessorKey: "guardName",
                 header: isSiteSupervisorWorkforceTab
-                    ? t("scheduling.assignee_site_supervisor") || "Site Supervisor Name"
-                    : t("penalty.guard_name") || "Employee Name",
+                    ? t("scheduling.supervisor_name") ||
+                      t("penalty.supervisor_name") ||
+                      "Supervisor Name"
+                    : t("penalty.guard_name") ||
+                      t("scheduling.employee_name") ||
+                      "Employee Name",
                 cell: ({ row }) => {
                     const name = row.original.guardName;
                     const employeeId = resolveEntityId(row.original.guardId);
@@ -1165,6 +1169,11 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
                         lng={lng}
                         revocableOnly={revocableOnly}
                         lockedDateRange={lockedDateRange}
+                        assigneeUserType={
+                            showWorkforceTabs
+                                ? Number(assigneeUserTypeFilter)
+                                : undefined
+                        }
                     />
                 </TabsContent>
 

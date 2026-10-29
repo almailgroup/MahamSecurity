@@ -196,6 +196,7 @@
     "cmp_name_required": "اسم الشركة مطلوب",
     "cmp_name_min": "يجب أن يكون اسم الشركة مكونًا من حرفين على الأقل",
     "cmp_name_max": "يجب ألا يزيد اسم الشركة عن 100 حرف",
+    "cmp_name_invalid": "يجب أن يتضمن اسم الشركة حروفًا، ويمكن أن يحتوي على أرقام ومسافات و . & ' - ( )",
     "email_invalid": "يجب أن يكون البريد الإلكتروني صالحًا",
     "email_required": "البريد الإلكتروني مطلوب",
     "password_required": "كلمة المرور مطلوبة",
@@ -719,7 +720,9 @@
     "morning": "صباح",
     "afternoon": "ظهر",
     "night": "ليل",
-    "evening": "مساء"
+    "evening": "مساء",
+    "prerequisites_missing_title": "لا يمكنك إضافة وردية بعد.",
+    "prerequisites_missing_site": "يجب إنشاء إدارة موقع واحدة على الأقل أولاً."
   },
   "scheduling": {
     "scheduling": "الجدولة",
@@ -767,7 +770,13 @@
     "search_site_supervisor": "ابحث عن مشرف الموقع...",
     "select_assignee": "اختر الشخص",
     "search_assignee": "ابحث عن الشخص...",
-    "assignee_name": "اسم المكلف"
+    "assignee_name": "اسم المكلف",
+    "employee_name": "اسم الموظف",
+    "supervisor_name": "اسم المشرف",
+    "prerequisites_missing_title": "لا يمكنك إضافة جدول بعد.",
+    "prerequisites_missing_site": "يجب إنشاء إدارة موقع واحدة على الأقل أولاً.",
+    "prerequisites_missing_employee": "يجب إنشاء موظف واحد على الأقل أولاً.",
+    "prerequisites_missing_site_supervisor": "يجب إنشاء مشرف موقع واحد على الأقل أولاً."
   },
   "instruction": {
     "instruction_list": "قائمة التعليمات",
@@ -2664,6 +2673,7 @@
     },
     "leaveApproved": "تمت الموافقة على إجازة {{guard}} بواسطة {{approver}}",
     "leaveRejected": "تم رفض إجازة {{guard}} بواسطة {{approver}}",
+    "leaveCancelled": "تم إلغاء إجازة {{guard}} بواسطة {{canceller}}.",
     "leavePendingReminder": "لدى {{guard}} طلب إجازة معلق لمدة {{days}} يوم/أيام. يرجى المراجعة واتخاذ الإجراء.",
     "leaveEscalated": "تم تصعيد طلب إجازة {{guard}} إلى الشركة.",
     "leaveCancelledYou": "ألغى {{sender}} طلب إجازتك.",
@@ -4022,6 +4032,8 @@
     "issue_penalty": "إصدار غرامة",
     "date": "التاريخ",
     "guard_name": "اسم الموظف",
+    "employee_name": "اسم الموظف",
+    "supervisor_name": "اسم المشرف",
     "site_name": "اسم إدارة المواقع",
     "select_site": "اختر إدارة المواقع",
     "search_site": "البحث عن إدارة المواقع",

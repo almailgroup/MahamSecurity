@@ -37,6 +37,7 @@ function inferNotificationTypeFromMessage(message: string): number | null {
     }
     if (text.includes("leave has been approved")) return NotificationType.APPROVE_LEAVE;
     if (text.includes("leave has been rejected")) return NotificationType.REJECT_LEAVE;
+    if (text.includes("leave has been cancelled")) return NotificationType.CANCEL_LEAVE;
     if (text.includes("pending leave request")) return NotificationType.LEAVE_PENDING_REMINDER;
     if (text.includes("leave request") && text.includes("escalated")) {
         return NotificationType.LEAVE_ESCALATED;
@@ -653,6 +654,15 @@ export function resolveNotificationDescription(
             return translateNotification(
                 "notification.leaveRejected",
                 { guard: leaveGuardName, approver: leave?.approvedBy?.name || senderName },
+                lng
+            );
+        }
+
+        case NotificationType.CANCEL_LEAVE: {
+            const leaveGuardName = resolveLeaveGuardName(notification) || senderName;
+            return translateNotification(
+                "notification.leaveCancelled",
+                { guard: leaveGuardName, canceller: senderName },
                 lng
             );
         }

@@ -1158,12 +1158,10 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                         onValueChange={(value) => {
                             setWorkforceTab(value as LeaveWorkforceTab);
                             setCurrentPage(1);
-                            if (value === "siteSupervisor") {
-                                setSiteFilterOption("all");
-                                if (!isCompanyView) {
-                                    setFilterOption("all");
-                                }
-                            }
+                            // Status filters are per workforce tab — do not carry over.
+                            setFilterOption("all");
+                            setSiteFilterOption("all");
+                            setCompanyFilterOption("all");
                         }}
                         className="space-y-6"
                     >

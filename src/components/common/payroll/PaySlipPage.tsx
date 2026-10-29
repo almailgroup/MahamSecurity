@@ -579,10 +579,6 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                                 <span>{formatAppCurrency((paySlipData?.payrollSummary?.presentDaysWage ?? 0).toFixed(2))}</span>
                               </div>
                               <div className="flex justify-between">
-                                <span>{t("salary.overtime_amount")}:</span>
-                                <span>{formatAppCurrency((paySlipData?.payrollSummary?.overTimeAmount ?? 0).toFixed(2))}</span>
-                              </div>
-                              <div className="flex justify-between">
                                 <span>{t("salary.bonus")}:</span>
                                 <span>{formatAppCurrency((paySlipData?.bonus ?? 0).toFixed(2))}</span>
                               </div>
