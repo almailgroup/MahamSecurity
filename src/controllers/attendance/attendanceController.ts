@@ -57,6 +57,7 @@ import {
   parseManualDateTimeInZone,
   resolveManualCheckOutDateTime,
   validateManualCheckInAgainstShift,
+  validateManualCheckOutAgainstShift,
 } from "../../utils/helper/manualAttendanceHelper";
 import { softDeleteAttendanceRecord } from "../../utils/helper/manualEntryActionHelper";
 import {
@@ -1111,11 +1112,17 @@ const manualAttendance = async (req: Request, res: Response) => {
         checkOutTime = moment(checkOutTime).add(1, "day").toDate();
       }
 
-      if (checkOutTime <= attendance.checkIn) {
+      const checkOutValidation = validateManualCheckOutAgainstShift({
+        checkOutTime,
+        checkInTime: attendance.checkIn,
+        shiftWindow,
+        graceSettings,
+      });
+      if (checkOutValidation.ok === false) {
         return prepareErrorResponse(
           req,
           res,
-          "attendance.Check_out_time_must_be_after_check_in",
+          checkOutValidation.messageKey,
           StatusCodes.BAD_REQUEST
         );
       }

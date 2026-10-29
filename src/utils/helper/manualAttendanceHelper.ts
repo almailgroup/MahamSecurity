@@ -21,10 +21,17 @@ export function parseManualDateTimeInZone(
   timeStr: string,
   zone: string
 ): Date {
-  const [hours, minutes] = timeStr.split(":").map(Number);
+  const normalizedTime = String(timeStr || "")
+    .trim()
+    .match(/^(\d{1,2}):(\d{2})/);
+  const hh = normalizedTime ? normalizedTime[1].padStart(2, "0") : "00";
+  const mm = normalizedTime ? normalizedTime[2] : "00";
+  // Always parse with an explicit calendar format so west-of-UTC zones do not
+  // shift the day (date-only strings can be treated as UTC midnight).
   return moment
-    .tz(dateStr, zone)
-    .set({ hour: hours, minute: minutes, second: 0, millisecond: 0 })
+    .tz(`${dateStr} ${hh}:${mm}`, "YYYY-MM-DD HH:mm", zone)
+    .seconds(0)
+    .milliseconds(0)
     .toDate();
 }
 
@@ -39,6 +46,15 @@ export function resolveManualCheckOutDateTime(
     checkOutDateTime = moment(checkOutDateTime).add(1, "day").toDate();
   }
   return checkOutDateTime;
+}
+
+/** Latest allowed manual check-out = shift end + company auto-checkout minutes. */
+export function getAllowedManualCheckOutEnd(
+  shiftWindow: ShiftWindow,
+  autoCheckoutAfterShiftMinutes: number
+): Date {
+  const minutes = Math.max(0, Number(autoCheckoutAfterShiftMinutes) || 0);
+  return moment(shiftWindow.shiftEnd).add(minutes, "minutes").toDate();
 }
 
 export function validateManualCheckInAgainstShift(params: {
@@ -60,6 +76,54 @@ export function validateManualCheckInAgainstShift(params: {
   }
 
   return { ok: true };
+}
+
+/**
+ * Manual check-out may be after shift end up to the company auto-checkout
+ * deadline (same window guards/site supervisors remain on duty before auto CO).
+ */
+export function validateManualCheckOutAgainstShift(params: {
+  checkOutTime: Date;
+  checkInTime: Date;
+  shiftWindow: ShiftWindow;
+  graceSettings: CompanyGraceSettings;
+}): { ok: false; messageKey: string } | { ok: true } {
+  if (params.checkOutTime <= params.checkInTime) {
+    return { ok: false, messageKey: "attendance.Check_out_must_be_after_check_in" };
+  }
+
+  const allowedEnd = getAllowedManualCheckOutEnd(
+    params.shiftWindow,
+    params.graceSettings.autoCheckoutAfterShiftMinutes
+  );
+
+  if (moment(params.checkOutTime).isAfter(moment(allowedEnd))) {
+    return { ok: false, messageKey: "attendance.Check_out_after_auto_checkout" };
+  }
+
+  return { ok: true };
+}
+
+/** Validate both manual session times against company early CI + auto CO windows. */
+export function validateManualSessionTimes(params: {
+  checkInTime: Date;
+  checkOutTime: Date;
+  shiftWindow: ShiftWindow;
+  graceSettings: CompanyGraceSettings;
+}): { ok: false; messageKey: string } | { ok: true } {
+  const checkInValidation = validateManualCheckInAgainstShift({
+    checkInTime: params.checkInTime,
+    shiftWindow: params.shiftWindow,
+    graceSettings: params.graceSettings,
+  });
+  if (checkInValidation.ok === false) return checkInValidation;
+
+  return validateManualCheckOutAgainstShift({
+    checkOutTime: params.checkOutTime,
+    checkInTime: params.checkInTime,
+    shiftWindow: params.shiftWindow,
+    graceSettings: params.graceSettings,
+  });
 }
 
 export async function loadManualShiftContext(params: {
