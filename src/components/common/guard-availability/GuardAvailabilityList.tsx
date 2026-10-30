@@ -185,13 +185,13 @@ const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
             >
                 <TabsList className="grid w-full max-w-[720px] grid-cols-3">
                     <TabsTrigger value="employee">
-                        {t("dashboard.tab_guards") || "Guards"}
+                        {t("dashboard.tab_guards") || "Employees"}
                     </TabsTrigger>
                     <TabsTrigger value="siteSupervisor">
                         {t("attendance.tab_site_supervisors") || "Site Supervisors"}
                     </TabsTrigger>
                     <TabsTrigger value="sitesWithoutGuard">
-                        {t("dashboard.tab_sites_without_guard") || "Sites without guard"}
+                        {t("dashboard.tab_sites_without_guard") || "Sites without employee"}
                     </TabsTrigger>
                 </TabsList>
                 {isSitesWithoutGuardTab ? <SitesWithoutGuardPanel t={t} lng={lng} /> : tableContent}

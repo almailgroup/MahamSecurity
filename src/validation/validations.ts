@@ -1767,49 +1767,59 @@ export const instructionEditValidationSchema = (t: any) =>
    });
 
 export const schedulingValidationSchema = (t: any, companyTimezone?: string) =>
-   z.object({
-      assigneeUserType: z.coerce.number().optional(),
-      assigneeId: z
-         .string()
-         .trim()
-         .min(1, { message: t("scheduling.guard_required") }),
-      siteId: z
-         .string()
-         .trim()
-         .min(1, { message: t("scheduling.site_required") }),
-      shiftId: z
-         .string()
-         .trim()
-         .min(1, { message: t("scheduling.shift_required") }),
-      fromDate: z
-         .string()
-         .trim()
-         .min(1, { message: t("scheduling.from_date_required") })
-         .refine(
-            (dateString) => {
-               const date = parseLocalYYYYMMDD(dateString);
-               if (!date) return false;
-               const today = getTodayInTimezone(companyTimezone);
-               return date >= today;
-            },
-            { message: t("scheduling.from_date_cannot_be_past") }
-         ),
-      toDate: z
-         .string()
-         .trim()
-         .min(1, { message: t("scheduling.to_date_required") })
-         .refine(
-            (dateString) => {
-               const date = parseLocalYYYYMMDD(dateString);
-               if (!date) return false;
-               const today = getTodayInTimezone(companyTimezone);
-               return date >= today;
-            },
-            { message: t("scheduling.to_date_cannot_be_past") }
-         ),
-      instructions: z.array(z.string().trim()).optional(),
-      // .min(1, { message: t("scheduling.instruction_required") })
-   });
+   z
+      .object({
+         assigneeUserType: z.coerce.number().optional(),
+         assigneeId: z.string().trim(),
+         siteId: z
+            .string()
+            .trim()
+            .min(1, { message: t("scheduling.site_required") }),
+         shiftId: z
+            .string()
+            .trim()
+            .min(1, { message: t("scheduling.shift_required") }),
+         fromDate: z
+            .string()
+            .trim()
+            .min(1, { message: t("scheduling.from_date_required") })
+            .refine(
+               (dateString) => {
+                  const date = parseLocalYYYYMMDD(dateString);
+                  if (!date) return false;
+                  const today = getTodayInTimezone(companyTimezone);
+                  return date >= today;
+               },
+               { message: t("scheduling.from_date_cannot_be_past") }
+            ),
+         toDate: z
+            .string()
+            .trim()
+            .min(1, { message: t("scheduling.to_date_required") })
+            .refine(
+               (dateString) => {
+                  const date = parseLocalYYYYMMDD(dateString);
+                  if (!date) return false;
+                  const today = getTodayInTimezone(companyTimezone);
+                  return date >= today;
+               },
+               { message: t("scheduling.to_date_cannot_be_past") }
+            ),
+         instructions: z.array(z.string().trim()).optional(),
+         // .min(1, { message: t("scheduling.instruction_required") })
+      })
+      .superRefine((data, ctx) => {
+         if (data.assigneeId?.trim()) return;
+         const isSiteSupervisor =
+            Number(data.assigneeUserType) === UserType.SITE_SUPERVISOR;
+         ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["assigneeId"],
+            message: isSiteSupervisor
+               ? t("scheduling.site_supervisor_required") || "Site Supervisor is required"
+               : t("scheduling.guard_required") || "Employee is required",
+         });
+      });
 
 export const schedulingEditValidationSchema = (t: any) =>
    z.object({

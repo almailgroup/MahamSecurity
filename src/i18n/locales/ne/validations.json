@@ -145,6 +145,7 @@
     "site_required": "साइट आवश्यक छ",
     "shift_required": "शिफ्ट आवश्यक छ",
     "guard_required": "कर्मचारी आवश्यक छ",
+    "site_supervisor_required": "साइट सुपरभाइजर आवश्यक छ",
     "from_date_required": "देखि मिति आवश्यक छ",
     "to_date_required": "सम्म मिति आवश्यक छ",
     "from_date_cannot_be_past": "देखि मिति विगतको हुन सक्दैन",

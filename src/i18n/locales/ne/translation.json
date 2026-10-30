@@ -773,6 +773,8 @@
     "assignee_name": "असाइनीको नाम",
     "employee_name": "कर्मचारीको नाम",
     "supervisor_name": "सुपरभाइजरको नाम",
+    "guard_required": "कर्मचारी आवश्यक छ",
+    "site_supervisor_required": "साइट सुपरभाइजर आवश्यक छ",
     "prerequisites_missing_title": "तपाईं अहिले तालिका थप्न सक्नुहुन्न।",
     "prerequisites_missing_site": "कम्तिमा एउटा साइट व्यवस्थापन पहिले बनाउनुपर्छ।",
     "prerequisites_missing_employee": "कम्तिमा एउटा कर्मचारी पहिले बनाउनुपर्छ।",

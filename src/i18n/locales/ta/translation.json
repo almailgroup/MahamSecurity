@@ -773,6 +773,8 @@
     "assignee_name": "ஒதுக்கீட்டாளர் பெயர்",
     "employee_name": "பணியாளர் பெயர்",
     "supervisor_name": "மேற்பார்வையாளர் பெயர்",
+    "guard_required": "பணியாளர் தேவை",
+    "site_supervisor_required": "தள மேற்பார்வையாளர் தேவை",
     "prerequisites_missing_title": "நீங்கள் இன்னும் ஒரு அட்டவணையைச் சேர்க்க முடியாது.",
     "prerequisites_missing_site": "குறைந்தது ஒரு தள மேலாண்மையாவது முதலில் உருவாக்கப்பட வேண்டும்.",
     "prerequisites_missing_employee": "குறைந்தது ஒரு பணியாளராவது முதலில் உருவாக்கப்பட வேண்டும்.",

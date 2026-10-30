@@ -145,6 +145,7 @@
     "site_required": "தளம் தேவை",
     "shift_required": "முறை தேவை",
     "guard_required": "பணியாளர் தேவை",
+    "site_supervisor_required": "தள மேற்பார்வையாளர் தேவை",
     "from_date_required": "தொடங்கும் தேதி தேவை",
     "to_date_required": "முடியும் தேதி தேவை",
     "from_date_cannot_be_past": "தொடங்கும் தேதி கடந்த காலத்தில் இருக்க முடியாது",
