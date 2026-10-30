@@ -64,6 +64,10 @@ const SELFIE_DAY_FINAL_ACTIONS = new Set([
     SelfieReminderReviewAction.PENALTY,
 ]);
 
+const SELFIE_STATUS_MISSED = 4;
+const SELFIE_STATUS_WARNING = 5;
+const SELFIE_STATUS_REASON = 6;
+
 const isSelfieDayFinalRow = (row: {
     status?: number;
     reviewAction?: number | null;
@@ -72,6 +76,27 @@ const isSelfieDayFinalRow = (row: {
     if (row?.dayFinalRevoked) return false;
     if (Number(row?.status) !== SELFIE_STATUS_RESOLVED) return false;
     return SELFIE_DAY_FINAL_ACTIONS.has(Number(row?.reviewAction));
+};
+
+/** Payroll Selfie badge: pending reviews + current revocable day-finals only. */
+const isPayrollSelfieReviewRow = (row: {
+    status?: number;
+    reviewAction?: number | null;
+    reviewDecision?: number | null;
+    dayFinalRevoked?: boolean;
+    isDayFinalAttendanceAction?: boolean;
+}): boolean => {
+    const status = Number(row?.status);
+    if (
+        status === SELFIE_STATUS_MISSED ||
+        status === SELFIE_STATUS_REASON ||
+        status === SELFIE_STATUS_WARNING
+    ) {
+        return true;
+    }
+    // dayFinal API is scoped to DailyAttendance stamps for the payroll month.
+    if (!isSelfieDayFinalRow(row)) return false;
+    return row?.isDayFinalAttendanceAction !== false;
 };
 
 interface Props {
@@ -279,14 +304,23 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
                               })
                             : Promise.resolve(null),
                         showModuleTabs && showCompanyReviewPendingCounts && includeSelfie
-                            ? getMissedSelfieRemindersApi({
-                                  page: 1,
-                                  limit: 1,
-                                  listType: "dayFinal",
-                                  fromDate: lockedFromDate,
-                                  toDate: lockedToDate,
-                                  assigneeUserType,
-                              })
+                            ? Promise.all([
+                                  getMissedSelfieRemindersApi({
+                                      page: 1,
+                                      limit: revocableOnly ? 500 : 1,
+                                      listType: "missed",
+                                      fromDate: lockedFromDate,
+                                      toDate: lockedToDate,
+                                      assigneeUserType,
+                                  }),
+                                  // Omit month dates for dayFinal so current Revoke rows are counted
+                                  getMissedSelfieRemindersApi({
+                                      page: 1,
+                                      limit: revocableOnly ? 500 : 1,
+                                      listType: "dayFinal",
+                                      assigneeUserType,
+                                  }),
+                              ])
                             : Promise.resolve(null),
                         showModuleTabs && canViewAttendance
                             ? attendanceApprovalList({
@@ -318,15 +352,39 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
                             : Promise.resolve(null),
                     ]);
 
-                const selfieRows = Array.isArray(selfieDayFinalRes?.data)
-                    ? selfieDayFinalRes.data
-                    : [];
-                const selfieCount =
-                    !selfieDayFinalRes || selfieDayFinalRes?.status === 2
-                        ? 0
-                        : selfieRows.length > 0 && !selfieRows.every(isSelfieDayFinalRow)
-                          ? 0
-                          : Number(selfieDayFinalRes?.meta?.total ?? 0);
+                let selfieCount = 0;
+                if (Array.isArray(selfieDayFinalRes)) {
+                    const [pendingRes, dayFinalRes] = selfieDayFinalRes;
+                    if (pendingRes?.status !== 2 && dayFinalRes?.status !== 2) {
+                        if (revocableOnly) {
+                            const pendingRows = Array.isArray(pendingRes?.data)
+                                ? pendingRes.data
+                                : [];
+                            const dayFinalRows = (
+                                Array.isArray(dayFinalRes?.data) ? dayFinalRes.data : []
+                            ).filter(
+                                (row: {
+                                    status?: number;
+                                    reviewAction?: number | null;
+                                    dayFinalRevoked?: boolean;
+                                    isDayFinalAttendanceAction?: boolean;
+                                }) =>
+                                    isSelfieDayFinalRow(row) &&
+                                    row?.isDayFinalAttendanceAction === true
+                            );
+                            const seen = new Set<string>();
+                            selfieCount = [...pendingRows, ...dayFinalRows].filter((row) => {
+                                const id = String(row?._id || "");
+                                if (!id || seen.has(id)) return false;
+                                if (!isPayrollSelfieReviewRow(row)) return false;
+                                seen.add(id);
+                                return true;
+                            }).length;
+                        } else {
+                            selfieCount = Number(dayFinalRes?.meta?.total ?? 0);
+                        }
+                    }
+                }
 
                 const attendanceRows = Array.isArray(attendanceRes?.data)
                     ? attendanceRes.data

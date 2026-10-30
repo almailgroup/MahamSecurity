@@ -513,7 +513,7 @@ const IssuePenaltyModal: FC<Props> = ({
                 if (!v) handleClose();
             }}
         >
-            <DialogContent className="max-w-md overflow-hidden">
+            <DialogContent className="max-w-lg overflow-hidden">
                 <DialogHeader>
                     <DialogTitle>
                         {scheduledTaskId
@@ -774,7 +774,7 @@ const IssuePenaltyModal: FC<Props> = ({
                                         disabled={!formik.values.penaltyOptionId}
                                         className={
                                             !formik.values.penaltyOptionId
-                                                ? "bg-muted cursor-not-allowed"
+                                                ? "cursor-not-allowed"
                                                 : undefined
                                         }
                                         onChange={(e) => {

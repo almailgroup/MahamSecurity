@@ -53,7 +53,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
-import { formatLocalizedShiftLabel } from "@/helpers/shiftNameHelper";
 import SelfiePreviewModal from "@/components/common/attendance/SelfiePreviewModal";
 import SendSelfieReminderModal from "./SendSelfieReminderModal";
 import ReviewSelfieReminderModal from "./ReviewSelfieReminderModal";
@@ -136,6 +135,21 @@ const isDayFinalActionRow = (row: MissedSelfieRow): boolean => {
   if (row.dayFinalRevoked) return false;
   if (Number(row.status) !== STATUS_RESOLVED) return false;
   return DAY_FINAL_REVIEW_ACTIONS.has(Number(row.reviewAction) as SelfieReminderReviewAction);
+};
+
+/** Payroll Penalty Actions → Selfie: pending reviews + current revocable day-finals only. */
+const isPayrollSelfieReviewRow = (row: MissedSelfieRow): boolean => {
+  const status = Number(row.status);
+  if (
+    status === STATUS_MISSED ||
+    status === STATUS_REASON ||
+    status === STATUS_WARNING
+  ) {
+    return true;
+  }
+  // dayFinal API is scoped to DailyAttendance stamps for the payroll month — treat as current.
+  if (!isDayFinalActionRow(row)) return false;
+  return row.isDayFinalAttendanceAction !== false;
 };
 
 const MissedSelfieList = ({
@@ -239,7 +253,13 @@ const MissedSelfieList = ({
   const canRevokeRow = (row: MissedSelfieRow) => {
     if (!canRevokeSelfie || row.dayFinalRevoked) return false;
     if (!row.isDayFinalAttendanceAction) return false;
-    if (row.reviewDecision !== SelfieReminderReviewDecision.REJECTED) return false;
+    // Day-final Absent/Half day/Penalty always come from a company reject.
+    if (
+      row.reviewDecision != null &&
+      row.reviewDecision !== SelfieReminderReviewDecision.REJECTED
+    ) {
+      return false;
+    }
     return isRevocableSelfieAction(row.reviewAction);
   };
 
@@ -314,8 +334,8 @@ const MissedSelfieList = ({
     useMemo(
       () => [
         "missedSelfieReminders",
-        dayFinalActionsOnly ? "penalties-dayFinal" : "inbox",
-        effectiveListType,
+        dayFinalActionsOnly ? "payroll-selfie-review" : "inbox",
+        dayFinalActionsOnly ? "payroll" : effectiveListType,
         currentPage,
         limit,
         searchText,
@@ -341,31 +361,70 @@ const MissedSelfieList = ({
       ]
     ),
     async () => {
-      const response = await getMissedSelfieRemindersApi({
-        page: currentPage,
-        limit,
+      const sharedParams = {
         search: searchText.trim() || undefined,
         siteId: siteFilter.trim() || undefined,
         fromDate: formattedFromDate,
         toDate: formattedToDate,
-        listType: effectiveListType,
         assigneeUserType,
+      };
+
+      // Payroll: pending in month + current revocable day-finals (Absent/Half day/Penalty with Revoke).
+      // dayFinal omits month dates so stamped current finals are not dropped when send-time
+      // falls outside the payroll month (attendance day / review time still matter for salary).
+      if (dayFinalActionsOnly) {
+        const [pendingRes, dayFinalRes] = await Promise.all([
+          getMissedSelfieRemindersApi({
+            ...sharedParams,
+            page: 1,
+            limit: 500,
+            listType: "missed",
+          }),
+          getMissedSelfieRemindersApi({
+            search: sharedParams.search,
+            siteId: sharedParams.siteId,
+            assigneeUserType: sharedParams.assigneeUserType,
+            page: 1,
+            limit: 500,
+            listType: "dayFinal",
+          }),
+        ]);
+        if (pendingRes?.status === 2) {
+          handleApiError(pendingRes);
+          return [];
+        }
+        if (dayFinalRes?.status === 2) {
+          handleApiError(dayFinalRes);
+          return [];
+        }
+        const pendingRows = (pendingRes?.data as MissedSelfieRow[]) || [];
+        const dayFinalRows = ((dayFinalRes?.data as MissedSelfieRow[]) || []).filter(
+          (row) => isDayFinalActionRow(row) && row.isDayFinalAttendanceAction === true
+        );
+        const merged = [...pendingRows, ...dayFinalRows].filter(isPayrollSelfieReviewRow);
+        const seen = new Set<string>();
+        const unique = merged.filter((row) => {
+          const id = String(row._id);
+          if (seen.has(id)) return false;
+          seen.add(id);
+          return true;
+        });
+        setTotal(unique.length);
+        const start = (currentPage - 1) * limit;
+        return unique.slice(start, start + limit);
+      }
+
+      const response = await getMissedSelfieRemindersApi({
+        ...sharedParams,
+        page: currentPage,
+        limit,
+        listType: effectiveListType,
       });
       if (response?.status === 2) {
         handleApiError(response);
         return [];
       }
       const rows = (response?.data as MissedSelfieRow[]) || [];
-      // Safety net: Penalties Selfie never shows pending missed / in-review rows
-      if (dayFinalActionsOnly) {
-        const dayFinalRows = rows.filter(isDayFinalActionRow);
-        setTotal(
-          dayFinalRows.length === rows.length
-            ? Number(response?.meta?.total || dayFinalRows.length)
-            : dayFinalRows.length
-        );
-        return dayFinalRows;
-      }
       setTotal(response?.meta?.total || 0);
       return rows;
     },
@@ -456,16 +515,6 @@ const MissedSelfieList = ({
     return t("selfie_reminder.missed_selfie_status_pending");
   };
 
-  const decisionLabel = (decision?: number | null) => {
-    if (decision === SelfieReminderReviewDecision.ACCEPTED) {
-      return t("selfie_reminder.approve");
-    }
-    if (decision === SelfieReminderReviewDecision.REJECTED) {
-      return t("selfie_reminder.reject");
-    }
-    return "-";
-  };
-
   const reviewActionLabel = (action?: number | null) => {
     if (action === SelfieReminderReviewAction.ABSENT) {
       return t("selfie_reminder.action_absent");
@@ -538,37 +587,6 @@ const MissedSelfieList = ({
             );
           }
           return "-";
-        },
-      },
-      {
-        id: "shift",
-        header: t("selfie_reminder.missed_selfie_shift"),
-        cell: ({ row }) => {
-          const shift = row.original.shift;
-          if (!shift?.shiftName) return "-";
-          return (
-            <span className="text-sm">{formatLocalizedShiftLabel(shift, lng)}</span>
-          );
-        },
-      },
-      {
-        accessorKey: "sentAt",
-        header: t("selfie_reminder.missed_selfie_sent_at"),
-        cell: ({ row }) =>
-          row.original.sentAt
-            ? formatDateInTimezone(row.original.sentAt, tz, "MMM DD, YYYY HH:mm")
-            : "-",
-      },
-      {
-        id: "deadlineAt",
-        header: t("selfie_reminder.missed_selfie_deadline"),
-        cell: ({ row }) => {
-          // After warning, show grace end (2nd window); otherwise first deadline.
-          const endAt =
-            row.original.graceDeadlineAt || row.original.deadlineAt;
-          return endAt
-            ? formatDateInTimezone(endAt, tz, "MMM DD, YYYY HH:mm")
-            : "-";
         },
       },
       ...(listTab === "responded" ||
@@ -695,17 +713,8 @@ const MissedSelfieList = ({
             } as ColumnDef<MissedSelfieRow>,
           ]
         : []),
-      ...(listTab === "resolved" || listTab === "dayFinal"
+      ...(listTab === "resolved" || listTab === "dayFinal" || dayFinalActionsOnly
         ? [
-            {
-              id: "reviewDecision",
-              header: t("selfie_reminder.decision"),
-              cell: ({ row }: { row: { original: MissedSelfieRow } }) => (
-                <Badge variant="secondary">
-                  {decisionLabel(row.original.reviewDecision)}
-                </Badge>
-              ),
-            } as ColumnDef<MissedSelfieRow>,
             {
               id: "reviewAction",
               header: t("selfie_reminder.review_action"),
@@ -713,6 +722,7 @@ const MissedSelfieList = ({
                 const ownership = getDayFinalOwnership(row.original);
                 const actionText =
                   listTab === "dayFinal" ||
+                  dayFinalActionsOnly ||
                   row.original.reviewDecision ===
                     SelfieReminderReviewDecision.REJECTED
                     ? reviewActionLabel(row.original.reviewAction)
@@ -751,174 +761,133 @@ const MissedSelfieList = ({
                 );
               },
             } as ColumnDef<MissedSelfieRow>,
-            {
-              id: "penaltyAmount",
-              header: t("selfie_reminder.penalty_amount"),
-              cell: ({ row }: { row: { original: MissedSelfieRow } }) => {
-                const isPenalty =
-                  row.original.reviewDecision ===
-                    SelfieReminderReviewDecision.REJECTED &&
-                  row.original.reviewAction === SelfieReminderReviewAction.PENALTY;
-                if (!isPenalty) return <span className="text-sm">-</span>;
-                const amount =
-                  row.original.penalty?.sitePenaltyAmount ??
-                  row.original.penalty?.companyPenaltyAmount;
-                return (
-                  <span className="text-sm">
-                    {amount != null && Number(amount) > 0
-                      ? Number(amount).toFixed(2)
-                      : "-"}
-                  </span>
-                );
-              },
-            } as ColumnDef<MissedSelfieRow>,
-            {
-              id: "reviewNotes",
-              header: t("selfie_reminder.review_notes"),
-              cell: ({ row }: { row: { original: MissedSelfieRow } }) => (
-                <span className="text-sm line-clamp-2 max-w-[220px]">
-                  {row.original.reviewNotes || "-"}
-                </span>
-              ),
-            } as ColumnDef<MissedSelfieRow>,
-            {
-              id: "reviewedAt",
-              header: t("selfie_reminder.reviewed_at"),
-              cell: ({ row }: { row: { original: MissedSelfieRow } }) =>
-                row.original.reviewedAt
-                  ? formatDateInTimezone(
-                      row.original.reviewedAt,
-                      tz,
-                      "MMM DD, YYYY HH:mm"
-                    )
-                  : "-",
-            } as ColumnDef<MissedSelfieRow>,
           ]
         : []),
       ...(listTab === "responded" ||
       listTab === "missed" ||
       listTab === "resolved" ||
-      listTab === "dayFinal"
+      listTab === "dayFinal" ||
+      dayFinalActionsOnly
         ? [
             {
               id: "actions",
               header: t("common.actions"),
-              cell: ({ row }: { row: { original: MissedSelfieRow } }) => (
-                <TooltipProvider>
-                  <div className="flex items-center gap-2">
-                    {listTab === "resolved" ||
-                    listTab === "responded" ||
-                    listTab === "dayFinal" ? (
-                      <>
+              cell: ({ row }: { row: { original: MissedSelfieRow } }) => {
+                const original = row.original;
+                const isPendingReview =
+                  listTab === "missed" ||
+                  (dayFinalActionsOnly && canActOnReminder(original));
+                const isHistoryRow =
+                  listTab === "resolved" ||
+                  listTab === "responded" ||
+                  listTab === "dayFinal" ||
+                  dayFinalActionsOnly;
+                const showApproveReject =
+                  isPendingReview && canActOnReminder(original);
+                const showRevoke =
+                  (listTab === "resolved" ||
+                    listTab === "dayFinal" ||
+                    dayFinalActionsOnly) &&
+                  canRevokeRow(original);
+
+                return (
+                  <TooltipProvider>
+                    <div className="flex items-center gap-2">
+                      {isHistoryRow ? (
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Button
                               size="icon-sm"
                               variant="lightPrimary"
                               onClick={() => {
-                                setReviewRow(row.original);
+                                setReviewRow(original);
                                 setReviewMode("history");
                               }}
                             >
-                              {listTab === "responded" ? <EyeIcon size={20} /> : <History size={20} />}
+                              {listTab === "responded" || isPendingReview ? (
+                                <EyeIcon size={20} />
+                              ) : (
+                                <History size={20} />
+                              )}
                             </Button>
                           </TooltipTrigger>
                           <TooltipContent>
                             <p>
-                              {listTab === "responded"
-                                ? t("selfie_reminder.view_details") || t("selfie_reminder.action_history")
+                              {listTab === "responded" || isPendingReview
+                                ? t("general_module.view") ||
+                                  t("common.view") ||
+                                  "View"
                                 : t("selfie_reminder.action_history")}
                             </p>
                           </TooltipContent>
                         </Tooltip>
-                        {(listTab === "resolved" || listTab === "dayFinal") &&
-                        canRevokeRow(row.original) ? (
+                      ) : null}
+
+                      {showApproveReject ? (
+                        <>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                size="icon-sm"
+                                variant="lightSuccess"
+                                onClick={() => {
+                                  setReviewRow(original);
+                                  setReviewMode("accept");
+                                }}
+                              >
+                                <Check size={20} />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>
+                                {t("general_module.approved") ||
+                                  t("selfie_reminder.approve")}
+                              </p>
+                            </TooltipContent>
+                          </Tooltip>
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <Button
                                 size="icon-sm"
                                 variant="lightDanger"
-                                onClick={() => setRevokeRow(row.original)}
+                                onClick={() => {
+                                  setReviewRow(original);
+                                  setReviewMode("reject");
+                                }}
                               >
-                                <Undo2 size={20} />
+                                <X size={20} />
                               </Button>
                             </TooltipTrigger>
                             <TooltipContent>
-                              <p>{t("attendance.approval_revoke_current_final")}</p>
+                              <p>
+                                {t("general_module.rejected") ||
+                                  t("selfie_reminder.reject")}
+                              </p>
                             </TooltipContent>
                           </Tooltip>
-                        ) : null}
-                      </>
-                    ) : null}
+                        </>
+                      ) : null}
 
-                    {listTab === "missed" ? (
-                      <>
+                      {showRevoke ? (
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Button
                               size="icon-sm"
-                              variant="lightPrimary"
-                              onClick={() => {
-                                setReviewRow(row.original);
-                                setReviewMode("history");
-                              }}
+                              variant="lightDanger"
+                              onClick={() => setRevokeRow(original)}
                             >
-                              <EyeIcon size={20} />
+                              <Undo2 size={20} />
                             </Button>
                           </TooltipTrigger>
                           <TooltipContent>
-                            <p>{t("general_module.view") || t("common.view") || "View"}</p>
+                            <p>{t("attendance.approval_revoke_current_final")}</p>
                           </TooltipContent>
                         </Tooltip>
-                        {canActOnReminder(row.original) ? (
-                          <>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  size="icon-sm"
-                                  variant="lightSuccess"
-                                  onClick={() => {
-                                    setReviewRow(row.original);
-                                    setReviewMode("accept");
-                                  }}
-                                >
-                                  <Check size={20} />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p>
-                                  {t("general_module.approved") ||
-                                    t("selfie_reminder.approve")}
-                                </p>
-                              </TooltipContent>
-                            </Tooltip>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  size="icon-sm"
-                                  variant="lightDanger"
-                                  onClick={() => {
-                                    setReviewRow(row.original);
-                                    setReviewMode("reject");
-                                  }}
-                                >
-                                  <X size={20} />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p>
-                                  {t("general_module.rejected") ||
-                                    t("selfie_reminder.reject")}
-                                </p>
-                              </TooltipContent>
-                            </Tooltip>
-                          </>
-                        ) : null}
-                      </>
-                    ) : null}
-                  </div>
-                </TooltipProvider>
-              ),
+                      ) : null}
+                    </div>
+                  </TooltipProvider>
+                );
+              },
             } as ColumnDef<MissedSelfieRow>,
           ]
         : []),
@@ -932,10 +901,12 @@ const MissedSelfieList = ({
       webUser,
       companyId,
       listTab,
+      dayFinalActionsOnly,
       canTakeSelfieActions,
       canRevokeSelfie,
       currentUserId,
       userType,
+      assigneeUserType,
     ]
   );
 
