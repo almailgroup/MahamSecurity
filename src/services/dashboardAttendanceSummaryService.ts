@@ -321,10 +321,16 @@ const countPendingAccountDeleteRequests = async (
   }
 
   if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
-    const companyObjectId = new mongoose.Types.ObjectId(String(companyId));
+    const companyIdStr = String(companyId);
+    const companyObjectId = mongoose.Types.ObjectId.isValid(companyIdStr)
+      ? new mongoose.Types.ObjectId(companyIdStr)
+      : null;
+    // Match ObjectId or string companyId (same docs the list API returns).
     const companyInboxBase = {
       ...baseMatch,
-      companyId: companyObjectId,
+      companyId: companyObjectId
+        ? { $in: [companyObjectId, companyIdStr] }
+        : companyIdStr,
       companyStatus: AccountDeleteRequestStatus.PENDING,
       siteStatus: {
         $in: [
@@ -1528,6 +1534,13 @@ export const buildDashboardAttendanceSummary = async (
     pendingPenalties,
     pendingPenaltiesSiteSupervisors,
     pendingMissedSelfieActions,
+    pendingAccountDeleteRequests,
+    pendingAccountDeleteRequestsEmployee,
+    pendingAccountDeleteRequestsSiteManagement,
+    pendingAccountDeleteRequestsSiteSupervisor,
+    pendingAccountDeleteRequestsCompanyRole,
+    pendingAccountDeleteRequestsCompany,
+    pendingAccountDeleteRequestsSubAdmin,
   };
 
   const tz = await getCompanyAttendanceTimezone(String(companyId));
