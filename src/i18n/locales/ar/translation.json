@@ -729,7 +729,7 @@
     "scheduling_list": "قائمة الجدولة",
     "add_scheduling": "إضافة جدول",
     "change_period": "تغيير الفترة",
-    "change_period_within_hint": "اختر تواريخاً ضمن نطاق هذا الجدول لتحديث الأوقات لتلك الفترة فقط.",
+    "change_period_within_hint": "اختر تواريخاً ضمن هذا الجدول. اليوم الذي بدأت ورديته يبقى كما هو، ويمكن تغيير الأيام اللاحقة.",
     "select_schedule": "اختر الجدول",
     "Multiple_schedules_overlap_period": "عدة جداول تتداخل في هذه الفترة. اختر الجدول الذي تريد تحديثه.",
     "Period_must_be_within_schedule": "يجب أن يكون التاريخ ضمن نطاق الجدول المحدد.",

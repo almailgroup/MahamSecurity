@@ -48,6 +48,60 @@ export const isScheduleUpcoming = (schedule: SchedulingDateRecord, timezone?: st
     return from > today;
 };
 
+/** True once the schedule's shift start for today has passed in the company timezone. */
+export const hasScheduleShiftStarted = (
+    fromDateYmd: string | null | undefined,
+    shiftStartTime: string | null | undefined,
+    todayYmd: string,
+    timezone?: string | null
+): boolean => {
+    if (!fromDateYmd) return true;
+    if (fromDateYmd > todayYmd) return false;
+    const startMatch = String(shiftStartTime ?? "").trim().match(/^(\d{1,2}):(\d{2})/);
+    if (!startMatch) return true;
+    const tz =
+        timezone && moment.tz.zone(timezone) ? timezone : moment.tz.guess();
+    const startHm = `${startMatch[1].padStart(2, "0")}:${startMatch[2]}`;
+    const shiftStart = moment.tz(`${todayYmd} ${startHm}`, "YYYY-MM-DD HH:mm", tz);
+    if (!shiftStart.isValid()) return true;
+    return moment.tz(tz).isSameOrAfter(shiftStart);
+};
+
+/**
+ * First date a period change may use.
+ * After today's shift has started, today stays locked and the next day is the earliest.
+ */
+export const getChangePeriodMinYmd = (params: {
+    todayYmd: string;
+    scheduleFromYmd?: string | null;
+    shiftStartTime?: string | null;
+    timezone?: string | null;
+}): string => {
+    const tz =
+        params.timezone && moment.tz.zone(params.timezone)
+            ? params.timezone
+            : moment.tz.guess();
+    let earliest = params.todayYmd;
+    if (
+        params.scheduleFromYmd &&
+        hasScheduleShiftStarted(
+            params.scheduleFromYmd,
+            params.shiftStartTime,
+            params.todayYmd,
+            tz
+        )
+    ) {
+        earliest = moment
+            .tz(params.todayYmd, "YYYY-MM-DD", tz)
+            .add(1, "day")
+            .format("YYYY-MM-DD");
+    }
+    if (params.scheduleFromYmd && params.scheduleFromYmd > earliest) {
+        earliest = params.scheduleFromYmd;
+    }
+    return earliest;
+};
+
 export const isScheduleActiveOrUpcoming = (
     schedule: SchedulingDateRecord,
     timezone?: string | null

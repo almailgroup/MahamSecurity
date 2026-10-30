@@ -29,7 +29,7 @@ import {
    getTimezoneTodayLocalDate,
    parseYmdToLocalDate,
 } from "@/helpers/timezoneHelper";
-import { getCurrentDateInCompanyTimezone } from "@/lib/schedulingDateHelper";
+import { getChangePeriodMinYmd, getCurrentDateInCompanyTimezone } from "@/lib/schedulingDateHelper";
 import { useParams } from "next/navigation";
 import moment from "moment-timezone";
 import { z } from "zod";
@@ -46,6 +46,8 @@ export type ChangePeriodScheduleContext = {
    fromDate: string;
    /** Existing schedule to date (YYYY-MM-DD) */
    toDate: string;
+   /** Shift start HH:mm, used to lock a day whose shift has already begun */
+   shiftStartTime?: string;
 };
 
 interface Props {
@@ -91,8 +93,13 @@ const ChangeSchedulePeriodModal: FC<Props> = ({
 
    const periodMinYmd = useMemo(() => {
       if (!scheduleContext?.fromDate) return todayYmd;
-      return scheduleContext.fromDate > todayYmd ? scheduleContext.fromDate : todayYmd;
-   }, [scheduleContext?.fromDate, todayYmd]);
+      return getChangePeriodMinYmd({
+         todayYmd,
+         scheduleFromYmd: scheduleContext.fromDate,
+         shiftStartTime: scheduleContext.shiftStartTime,
+         timezone: companyTimezone,
+      });
+   }, [scheduleContext?.fromDate, scheduleContext?.shiftStartTime, todayYmd, companyTimezone]);
 
    const periodMaxYmd = useMemo(
       () => scheduleContext?.toDate || "",

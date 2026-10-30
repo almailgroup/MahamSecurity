@@ -41,28 +41,11 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { convertToEnglishNumerals, formatTableRowIndex } from "@/utils/numeralUtils";
 import { formatDateInTimezone, formatPickerDateAsYmd, getTimezoneTodayYmd } from "@/helpers/timezoneHelper";
+import { getChangePeriodMinYmd } from "@/lib/schedulingDateHelper";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { parseWorkforceTab, syncWorkforceToUrl } from "@/helpers/workforceUrlHelper";
 
 type SchedulingWorkforceTab = "employee" | "siteSupervisor";
-
-/** Blocks Change Period once today's shift start has passed in the company timezone. */
-const hasScheduleShiftStarted = (
-    fromDateYmd: string | null | undefined,
-    shiftStartTime: string | null | undefined,
-    todayYmd: string,
-    timezone?: string
-): boolean => {
-    if (!fromDateYmd) return true;
-    if (fromDateYmd > todayYmd) return false;
-    const startMatch = String(shiftStartTime ?? "").trim().match(/^(\d{1,2}):(\d{2})/);
-    if (!startMatch) return true;
-    const tz = timezone && moment.tz.zone(timezone) ? timezone : moment.tz.guess();
-    const startHm = `${startMatch[1].padStart(2, "0")}:${startMatch[2]}`;
-    const shiftStart = moment.tz(`${todayYmd} ${startHm}`, "YYYY-MM-DD HH:mm", tz);
-    if (!shiftStart.isValid()) return true;
-    return moment.tz(tz).isSameOrAfter(shiftStart);
-};
 
 const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
     const params = useParams() as { webUser?: string };
@@ -323,7 +306,13 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
         const fromDate = fromDateRaw && fromDateRaw !== "-" ? fromDateRaw : "";
         const toDate = toDateRaw && toDateRaw !== "-" ? toDateRaw : "";
         if (!guardId || !fromDate || !toDate) return;
-        if (hasScheduleShiftStarted(fromDate, data?.shift?.startTime, todayYmd, companyTimezone)) {
+        const earliestChangeYmd = getChangePeriodMinYmd({
+            todayYmd,
+            scheduleFromYmd: fromDate,
+            shiftStartTime: data?.shift?.startTime,
+            timezone: companyTimezone,
+        });
+        if (earliestChangeYmd > toDate) {
             toast.error(
                 t("scheduling.Cannot_change_started_scheduling") ||
                     "Cannot change a schedule that has already started."
@@ -339,6 +328,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             assigneeUserType: Number(data?.assigneeUserType) || UserType.GUARD,
             fromDate,
             toDate,
+            shiftStartTime: data?.shift?.startTime,
         });
         setOpenChangePeriodModal(true);
     };
@@ -714,16 +704,15 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 const fromDate = fromDateRaw && fromDateRaw !== "-" ? fromDateRaw : null;
                 const canEdit = toDate && toDate > todayYmd;
                 const hasScheduleStarted = !fromDate || fromDate <= todayYmd;
-                const hasShiftStartedForChange = hasScheduleShiftStarted(
-                    fromDate,
-                    data?.shift?.startTime,
+                const earliestChangeYmd = getChangePeriodMinYmd({
                     todayYmd,
-                    companyTimezone
-                );
+                    scheduleFromYmd: fromDate,
+                    shiftStartTime: data?.shift?.startTime,
+                    timezone: companyTimezone,
+                });
                 const canChangePeriod =
-                    !hasShiftStartedForChange &&
                     !!toDate &&
-                    toDate >= todayYmd &&
+                    earliestChangeYmd <= toDate &&
                     data?.isCancel === 1 &&
                     data?.guard?.isDeleted === 0 &&
                     data?.shift?.isDeleted === 0 &&

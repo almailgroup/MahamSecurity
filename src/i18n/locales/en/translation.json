@@ -729,7 +729,7 @@
     "scheduling_list": "Scheduling List",
     "add_scheduling": "Add Scheduling",
     "change_period": "Change Period",
-    "change_period_within_hint": "Choose dates within this schedule range to update times for that period only.",
+    "change_period_within_hint": "Choose dates within this schedule. A day whose shift has already started stays unchanged; later days can still be changed.",
     "select_schedule": "Select Schedule",
     "Multiple_schedules_overlap_period": "Multiple schedules overlap this period. Select which schedule to update.",
     "Period_must_be_within_schedule": "Date must be within the selected schedule range.",
