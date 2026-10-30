@@ -56,7 +56,6 @@ type TodayAttendanceCardsProps = {
     pendingLeaveRequests?: number;
     pendingLeaveRequestsSiteSupervisors?: number;
     pendingManualEntries?: number;
-    pendingManualEntriesSiteSupervisors?: number;
     pendingProfileRequests?: number;
     pendingEmployeeComplaints?: number;
     pendingSiteComplaints?: number;
@@ -67,7 +66,6 @@ type TodayAttendanceCardsProps = {
     pendingSiteManagementSupportTickets?: number;
     pendingSiteSupervisorSupportTickets?: number;
     pendingPenalties?: number;
-    pendingPenaltiesSiteSupervisors?: number;
     pendingMissedSelfieActions?: number;
   };
 };
@@ -237,173 +235,13 @@ const TodayAttendanceCards = ({
           <p className={`text-sm font-medium text-muted-foreground mb-3 ${showTodayStats ? "mt-6" : ""}`}>
             {t("dashboard.pending_requests")}
           </p>
-          {(showPendingApprovals ||
-            showPendingLeave ||
-            showPendingManualEntry ||
-            showPendingPenalties) && (
-            <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 2xl:gap-6">
-                {showPendingApprovals ? (
-                  <ProjectInfoCard
-                    className={"!border-s-amber-500"}
-                    countClassName={"text-amber-600"}
-                    iconClassName={"bg-amber-100 text-amber-600"}
-                    icon={<ClipboardCheck size={28} />}
-                    title={t("dashboard.pending_attendance_approvals")}
-                    count={formatLocalizedNumber(attendanceCountData?.pendingApprovals ?? 0, lng)}
-                    badgeVariant={"lightPrimary"}
-                    onClick={redirectIfCount(
-                      attendanceCountData?.pendingApprovals,
-                      variant === "site"
-                        ? `/attendance-approval?siteStatus=${AttendanceApprovalStatus.PENDING}&companyStatus=${AttendanceApprovalStatus.PENDING}&workforce=employee`
-                        : `/attendance-approval?companyStatus=${AttendanceApprovalStatus.PENDING}&workforce=employee`
-                    )}
-                  />
-                ) : null}
-                {showPendingLeave ? (
-                  <ProjectInfoCard
-                    className={"!border-s-purple-500"}
-                    countClassName={"text-purple-600"}
-                    iconClassName={"bg-purple-100 text-purple-600"}
-                    icon={<CalendarClock size={28} />}
-                    title={t("dashboard.pending_leave_requests")}
-                    count={formatLocalizedNumber(attendanceCountData?.pendingLeaveRequests ?? 0, lng)}
-                    badgeVariant={"lightPrimary"}
-                    onClick={redirectIfCount(
-                      attendanceCountData?.pendingLeaveRequests,
-                      variant === "site"
-                        ? `/leave?siteStatus=${LeaveStatus.PENDING}&companyStatus=${LeaveStatus.PENDING}&workforce=employee`
-                        : `/leave?companyStatus=${LeaveStatus.PENDING}&workforce=employee`
-                    )}
-                  />
-                ) : null}
-                {showPendingManualEntry ? (
-                  <ProjectInfoCard
-                    className={"!border-s-teal-500"}
-                    countClassName={"text-teal-600"}
-                    iconClassName={"bg-teal-100 text-teal-600"}
-                    icon={<PenLine size={28} />}
-                    title={t("dashboard.pending_manual_entries")}
-                    count={formatLocalizedNumber(attendanceCountData?.pendingManualEntries ?? 0, lng)}
-                    badgeVariant={"lightPrimary"}
-                    onClick={redirectIfCount(
-                      attendanceCountData?.pendingManualEntries,
-                      `/manual-entry?status=${ManualEntryRequestStatus.PENDING}&workforce=employee`
-                    )}
-                  />
-                ) : null}
-                {showPendingPenalties ? (
-                  <ProjectInfoCard
-                    className={"!border-s-yellow-500"}
-                    countClassName={"text-yellow-600"}
-                    iconClassName={"bg-yellow-100 text-yellow-600"}
-                    icon={<Banknote size={28} />}
-                    title={t("dashboard.pending_penalty_requests")}
-                    count={formatLocalizedNumber(attendanceCountData?.pendingPenalties ?? 0, lng)}
-                    badgeVariant={"lightPrimary"}
-                    onClick={redirectIfCount(
-                      attendanceCountData?.pendingPenalties,
-                      `/penalties/list?status=PENDING&workforce=employee`
-                    )}
-                  />
-                ) : null}
-              </div>
-              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 2xl:gap-6">
-                {showPendingApprovals ? (
-                  <ProjectInfoCard
-                    className={"!border-s-amber-500"}
-                    countClassName={"text-amber-600"}
-                    iconClassName={"bg-amber-100 text-amber-600"}
-                    icon={<ClipboardCheck size={28} />}
-                    title={t("dashboard.pending_attendance_approvals_site_supervisors")}
-                    count={formatLocalizedNumber(
-                      attendanceCountData?.pendingApprovalsSiteSupervisors ?? 0,
-                      lng
-                    )}
-                    badgeVariant={"lightPrimary"}
-                    onClick={redirectIfCount(
-                      attendanceCountData?.pendingApprovalsSiteSupervisors,
-                      variant === "site"
-                        ? `/attendance-approval?siteStatus=${AttendanceApprovalStatus.PENDING}&companyStatus=${AttendanceApprovalStatus.PENDING}&workforce=siteSupervisor`
-                        : `/attendance-approval?companyStatus=${AttendanceApprovalStatus.PENDING}&workforce=siteSupervisor`
-                    )}
-                  />
-                ) : null}
-                {showPendingLeave ? (
-                  <ProjectInfoCard
-                    className={"!border-s-purple-500"}
-                    countClassName={"text-purple-600"}
-                    iconClassName={"bg-purple-100 text-purple-600"}
-                    icon={<CalendarClock size={28} />}
-                    title={t("dashboard.pending_leave_requests_site_supervisors")}
-                    count={formatLocalizedNumber(
-                      attendanceCountData?.pendingLeaveRequestsSiteSupervisors ?? 0,
-                      lng
-                    )}
-                    badgeVariant={"lightPrimary"}
-                    onClick={redirectIfCount(
-                      attendanceCountData?.pendingLeaveRequestsSiteSupervisors,
-                      variant === "site"
-                        ? `/leave?siteStatus=${LeaveStatus.PENDING}&companyStatus=${LeaveStatus.PENDING}&workforce=siteSupervisor`
-                        : `/leave?companyStatus=${LeaveStatus.PENDING}&workforce=siteSupervisor`
-                    )}
-                  />
-                ) : null}
-                {showPendingManualEntry ? (
-                  <ProjectInfoCard
-                    className={"!border-s-teal-500"}
-                    countClassName={"text-teal-600"}
-                    iconClassName={"bg-teal-100 text-teal-600"}
-                    icon={<PenLine size={28} />}
-                    title={t("dashboard.pending_manual_entries_site_supervisors")}
-                    count={formatLocalizedNumber(
-                      attendanceCountData?.pendingManualEntriesSiteSupervisors ?? 0,
-                      lng
-                    )}
-                    badgeVariant={"lightPrimary"}
-                    onClick={redirectIfCount(
-                      attendanceCountData?.pendingManualEntriesSiteSupervisors,
-                      `/manual-entry?status=${ManualEntryRequestStatus.PENDING}&workforce=siteSupervisor`
-                    )}
-                  />
-                ) : null}
-                {showPendingPenalties ? (
-                  <ProjectInfoCard
-                    className={"!border-s-yellow-500"}
-                    countClassName={"text-yellow-600"}
-                    iconClassName={"bg-yellow-100 text-yellow-600"}
-                    icon={<Banknote size={28} />}
-                    title={t("dashboard.pending_penalty_requests_site_supervisors")}
-                    count={formatLocalizedNumber(
-                      attendanceCountData?.pendingPenaltiesSiteSupervisors ?? 0,
-                      lng
-                    )}
-                    badgeVariant={"lightPrimary"}
-                    onClick={redirectIfCount(
-                      attendanceCountData?.pendingPenaltiesSiteSupervisors,
-                      `/penalties/list?status=PENDING&workforce=siteSupervisor`
-                    )}
-                  />
-                ) : null}
-              </div>
-            </>
-          )}
           {(showPendingEmployeeComplaints ||
             showPendingSiteComplaints ||
             showPendingEmployeeTickets ||
             showPendingSiteTickets ||
             showPendingProfile ||
             showPendingMissedSelfie) && (
-            <div
-              className={
-                showPendingApprovals ||
-                showPendingLeave ||
-                showPendingManualEntry ||
-                showPendingPenalties
-                  ? "mt-4 space-y-4"
-                  : "space-y-4"
-              }
-            >
+            <div className="space-y-4">
               {(showPendingEmployeeComplaints ||
                 showPendingSiteComplaints ||
                 showPendingMissedSelfie) && (
@@ -584,6 +422,132 @@ const TodayAttendanceCards = ({
                   ) : null}
                 </div>
               )}
+            </div>
+          )}
+          {(showPendingApprovals ||
+            showPendingLeave ||
+            showPendingManualEntry ||
+            showPendingPenalties) && (
+            <div
+              className={
+                showPendingEmployeeComplaints ||
+                showPendingSiteComplaints ||
+                showPendingEmployeeTickets ||
+                showPendingSiteTickets ||
+                showPendingProfile ||
+                showPendingMissedSelfie
+                  ? "mt-4 space-y-4"
+                  : "space-y-4"
+              }
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 2xl:gap-6">
+                {showPendingApprovals ? (
+                  <ProjectInfoCard
+                    className={"!border-s-amber-500"}
+                    countClassName={"text-amber-600"}
+                    iconClassName={"bg-amber-100 text-amber-600"}
+                    icon={<ClipboardCheck size={28} />}
+                    title={t("dashboard.pending_attendance_approvals")}
+                    count={formatLocalizedNumber(attendanceCountData?.pendingApprovals ?? 0, lng)}
+                    badgeVariant={"lightPrimary"}
+                    onClick={redirectIfCount(
+                      attendanceCountData?.pendingApprovals,
+                      variant === "site"
+                        ? `/attendance-approval?siteStatus=${AttendanceApprovalStatus.PENDING}&companyStatus=${AttendanceApprovalStatus.PENDING}&workforce=employee`
+                        : `/attendance-approval?companyStatus=${AttendanceApprovalStatus.PENDING}&workforce=employee`
+                    )}
+                  />
+                ) : null}
+                {showPendingLeave ? (
+                  <ProjectInfoCard
+                    className={"!border-s-purple-500"}
+                    countClassName={"text-purple-600"}
+                    iconClassName={"bg-purple-100 text-purple-600"}
+                    icon={<CalendarClock size={28} />}
+                    title={t("dashboard.pending_leave_requests")}
+                    count={formatLocalizedNumber(attendanceCountData?.pendingLeaveRequests ?? 0, lng)}
+                    badgeVariant={"lightPrimary"}
+                    onClick={redirectIfCount(
+                      attendanceCountData?.pendingLeaveRequests,
+                      variant === "site"
+                        ? `/leave?siteStatus=${LeaveStatus.PENDING}&companyStatus=${LeaveStatus.PENDING}&workforce=employee`
+                        : `/leave?companyStatus=${LeaveStatus.PENDING}&workforce=employee`
+                    )}
+                  />
+                ) : null}
+                {showPendingManualEntry ? (
+                  <ProjectInfoCard
+                    className={"!border-s-teal-500"}
+                    countClassName={"text-teal-600"}
+                    iconClassName={"bg-teal-100 text-teal-600"}
+                    icon={<PenLine size={28} />}
+                    title={t("dashboard.pending_manual_entries")}
+                    count={formatLocalizedNumber(attendanceCountData?.pendingManualEntries ?? 0, lng)}
+                    badgeVariant={"lightPrimary"}
+                    onClick={redirectIfCount(
+                      attendanceCountData?.pendingManualEntries,
+                      `/manual-entry?status=${ManualEntryRequestStatus.PENDING}&workforce=employee`
+                    )}
+                  />
+                ) : null}
+                {showPendingPenalties ? (
+                  <ProjectInfoCard
+                    className={"!border-s-yellow-500"}
+                    countClassName={"text-yellow-600"}
+                    iconClassName={"bg-yellow-100 text-yellow-600"}
+                    icon={<Banknote size={28} />}
+                    title={t("dashboard.pending_penalty_requests")}
+                    count={formatLocalizedNumber(attendanceCountData?.pendingPenalties ?? 0, lng)}
+                    badgeVariant={"lightPrimary"}
+                    onClick={redirectIfCount(
+                      attendanceCountData?.pendingPenalties,
+                      `/penalties/list?status=PENDING&workforce=employee`
+                    )}
+                  />
+                ) : null}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 2xl:gap-6">
+                {showPendingApprovals ? (
+                  <ProjectInfoCard
+                    className={"!border-s-amber-500"}
+                    countClassName={"text-amber-600"}
+                    iconClassName={"bg-amber-100 text-amber-600"}
+                    icon={<ClipboardCheck size={28} />}
+                    title={t("dashboard.pending_attendance_approvals_site_supervisors")}
+                    count={formatLocalizedNumber(
+                      attendanceCountData?.pendingApprovalsSiteSupervisors ?? 0,
+                      lng
+                    )}
+                    badgeVariant={"lightPrimary"}
+                    onClick={redirectIfCount(
+                      attendanceCountData?.pendingApprovalsSiteSupervisors,
+                      variant === "site"
+                        ? `/attendance-approval?siteStatus=${AttendanceApprovalStatus.PENDING}&companyStatus=${AttendanceApprovalStatus.PENDING}&workforce=siteSupervisor`
+                        : `/attendance-approval?companyStatus=${AttendanceApprovalStatus.PENDING}&workforce=siteSupervisor`
+                    )}
+                  />
+                ) : null}
+                {showPendingLeave ? (
+                  <ProjectInfoCard
+                    className={"!border-s-purple-500"}
+                    countClassName={"text-purple-600"}
+                    iconClassName={"bg-purple-100 text-purple-600"}
+                    icon={<CalendarClock size={28} />}
+                    title={t("dashboard.pending_leave_requests_site_supervisors")}
+                    count={formatLocalizedNumber(
+                      attendanceCountData?.pendingLeaveRequestsSiteSupervisors ?? 0,
+                      lng
+                    )}
+                    badgeVariant={"lightPrimary"}
+                    onClick={redirectIfCount(
+                      attendanceCountData?.pendingLeaveRequestsSiteSupervisors,
+                      variant === "site"
+                        ? `/leave?siteStatus=${LeaveStatus.PENDING}&companyStatus=${LeaveStatus.PENDING}&workforce=siteSupervisor`
+                        : `/leave?companyStatus=${LeaveStatus.PENDING}&workforce=siteSupervisor`
+                    )}
+                  />
+                ) : null}
+              </div>
             </div>
           )}
         </>

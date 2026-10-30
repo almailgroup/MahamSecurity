@@ -17,7 +17,10 @@ import { useQuery } from "react-query";
 import { useQueryClient } from "react-query";
 import { toast } from "react-toastify";
 import { loadManualEntryDetailExtras } from "@/helpers/manualEntryActionUiHelper";
-import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
+import {
+    SIDEBAR_PENDING_COUNTS_QUERY_KEY,
+    MANUAL_ENTRY_TAB_PENDING_COUNTS_QUERY_KEY,
+} from "@/hooks/useSidebarPendingCounts";
 
 interface Props {
     open: boolean;
@@ -70,6 +73,7 @@ const ManualEntryRejectModal: FC<Props> = ({ open, close, editData, companyTimez
                 queryClient.invalidateQueries(["manual-entry-list"]);
                 queryClient.invalidateQueries(["attendance-list"]);
                 queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+                queryClient.invalidateQueries([MANUAL_ENTRY_TAB_PENDING_COUNTS_QUERY_KEY]);
                 handleClose();
             } finally {
                 setBtnLoading(false);

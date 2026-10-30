@@ -42,10 +42,28 @@ const EmployeeActivationViewModal: FC<Props> = ({ open, close, viewData, t }) =>
         return t("employee_activation_request.pending");
     };
 
+    const deleteRequestReason = (() => {
+        if (!viewData) return null;
+        const value = String(viewData.accountDeleteReason || "").trim();
+        if (!value) return null;
+        return {
+            label:
+                t("employee_activation_request.account_delete_reason") ||
+                t("user.account_delete_reason") ||
+                "Delete request reason",
+            value,
+        };
+    })();
+
     const rejectReason = (() => {
         if (!viewData) return null;
-        const value = viewData.accountDeleteReason || "";
-        if (!value.trim()) return null;
+        const value = String(
+            viewData.adminRejectReason ||
+                viewData.companyRejectReason ||
+                viewData.siteRejectReason ||
+                ""
+        ).trim();
+        if (!value) return null;
         return {
             label: t("employee_activation_request.reject_reason"),
             value,

@@ -252,8 +252,10 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
         ? formatDateInTimezone(lockedDateRange.to, companyTimezone, "YYYY-MM-DD")
         : undefined;
 
-    // Workforce badges need both groups at once, so load them together.
-    const fetchBothWorkforceCounts = showWorkforceTabs && !lockedWorkforce;
+    // Employees tab badge only — SS assignees are not left PENDING for standard penalties.
+    // Payroll module tabs still load the active workforce (and employee for the Employees badge).
+    const fetchEmployeeWorkforceBadge = showWorkforceTabs && !lockedWorkforce;
+    const fetchBothWorkforceCounts = fetchEmployeeWorkforceBadge && showModuleTabs;
     const workforceAssigneeUserType = showWorkforceTabs
         ? Number(assigneeUserTypeFilter)
         : undefined;
@@ -268,7 +270,11 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
                 showModuleTabs,
                 lockedFromDate,
                 lockedToDate,
-                fetchBothWorkforceCounts ? "both" : workforceAssigneeUserType ?? "all",
+                fetchBothWorkforceCounts
+                    ? "both"
+                    : fetchEmployeeWorkforceBadge
+                      ? "employee"
+                      : workforceAssigneeUserType ?? "all",
                 fetchBothWorkforceCounts ? "both" : showSelfieTab,
             ],
             [
@@ -280,6 +286,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
                 lockedFromDate,
                 lockedToDate,
                 fetchBothWorkforceCounts,
+                fetchEmployeeWorkforceBadge,
                 workforceAssigneeUserType,
                 showSelfieTab,
             ]
@@ -411,11 +418,22 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
             };
 
             if (fetchBothWorkforceCounts) {
+                // Payroll: employee badge + active SS module badges (attendance, etc.).
                 const [employee, siteSupervisor] = await Promise.all([
                     loadCounts(UserType.GUARD, true),
                     loadCounts(UserType.SITE_SUPERVISOR, false),
                 ]);
                 return { employee, siteSupervisor, current: emptyPenaltyTabCounts() };
+            }
+
+            if (fetchEmployeeWorkforceBadge) {
+                // Main Penalties page: Employees pending badge only (no SS pending).
+                const employee = await loadCounts(UserType.GUARD, false);
+                return {
+                    employee,
+                    siteSupervisor: emptyPenaltyTabCounts(),
+                    current: emptyPenaltyTabCounts(),
+                };
             }
 
             return {
@@ -434,7 +452,9 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
         ? isSiteSupervisorWorkforceTab
             ? tabPendingCounts?.siteSupervisor
             : tabPendingCounts?.employee
-        : tabPendingCounts?.current;
+        : fetchEmployeeWorkforceBadge
+          ? tabPendingCounts?.employee
+          : tabPendingCounts?.current;
     const pendingPenalties = Number(activeTabCounts?.penalties ?? 0);
     const pendingSelfiePenalties = Number(activeTabCounts?.selfie ?? 0);
     const pendingAttendanceApprovals = Number(activeTabCounts?.attendance ?? 0);
@@ -442,9 +462,6 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
     const employeeWorkforceCount = showModuleTabs
         ? sumPenaltyTabCounts(tabPendingCounts?.employee)
         : Number(tabPendingCounts?.employee?.penalties ?? 0);
-    const siteSupervisorWorkforceCount = showModuleTabs
-        ? sumPenaltyTabCounts(tabPendingCounts?.siteSupervisor)
-        : Number(tabPendingCounts?.siteSupervisor?.penalties ?? 0);
 
     // ==========================================
     // Tab 1: Standard Penalties State
@@ -1527,9 +1544,8 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
                         {t("attendance.tab_employees") || "Employees"}
                         <TabPendingBadge count={employeeWorkforceCount} />
                     </TabsTrigger>
-                    <TabsTrigger value="siteSupervisor" className="gap-0">
+                    <TabsTrigger value="siteSupervisor">
                         {t("attendance.tab_site_supervisors") || "Site Supervisors"}
-                        <TabPendingBadge count={siteSupervisorWorkforceCount} />
                     </TabsTrigger>
                 </TabsList>
 
