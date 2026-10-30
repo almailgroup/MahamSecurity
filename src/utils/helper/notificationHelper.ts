@@ -870,42 +870,11 @@ export const sendLeaveDecisionNotifications = async ({
             leaveId: leave._id,
         };
 
-        // Notify guard
+        // Notify guard only (Site Management is not notified for leave approve/reject)
         await sendNotification({
             ...baseNotification,
             recipientId: guard._id,
         });
-
-        // Notify relevant sites with scheduled shifts during leave
-        const leaveDateStrings = (leave.leaveDate || []).map((ld: any) => ld.date);
-
-        const schedules = await Scheduling.find({
-            assigneeId: guard._id,
-            isDeleted: 0,
-            isCancel: 1,
-        }).select("siteManagementId fromDate toDate");
-
-        const notifiedSiteIds = new Set<string>();
-
-        for (const schedule of schedules) {
-            const scheduleFrom = moment(schedule.fromDate).startOf("day").utc();
-            const scheduleTo = moment(schedule.toDate).endOf("day").utc();
-
-            for (const leaveDateStr of leaveDateStrings) {
-                const leaveDay = moment(leaveDateStr, "YYYY-MM-DD").startOf("day").utc();
-
-                if (leaveDay.isBetween(scheduleFrom, scheduleTo, undefined, "[]")) {
-                    const siteIdStr = String(schedule.siteManagementId);
-                    if (!notifiedSiteIds.has(siteIdStr)) {
-                        await sendNotification({
-                            ...baseNotification,
-                            recipientId: schedule.siteManagementId,
-                        });
-                        notifiedSiteIds.add(siteIdStr);
-                    }
-                }
-            }
-        }
     } catch (error) {
         console.error("Error sending leave decision notifications:", error);
     }
@@ -926,37 +895,11 @@ export const sendLeaveCancelNotifications = async ({
             leaveId: leave._id,
         };
 
+        // Notify leave subject only (Site Management is not notified for leave cancel)
         await sendNotification({
             ...baseNotification,
             recipientId: guard._id,
         });
-
-        const leaveDateStrings = (leave.leaveDate || []).map((ld: any) => ld.date);
-        const schedules = await Scheduling.find({
-            assigneeId: guard._id,
-            isDeleted: 0,
-            isCancel: 1,
-        }).select("siteManagementId fromDate toDate");
-
-        const notifiedSiteIds = new Set<string>();
-        for (const schedule of schedules) {
-            const scheduleFrom = moment(schedule.fromDate).startOf("day").utc();
-            const scheduleTo = moment(schedule.toDate).endOf("day").utc();
-
-            for (const leaveDateStr of leaveDateStrings) {
-                const leaveDay = moment(leaveDateStr, "YYYY-MM-DD").startOf("day").utc();
-                if (!leaveDay.isBetween(scheduleFrom, scheduleTo, undefined, "[]")) continue;
-
-                const siteIdStr = String(schedule.siteManagementId);
-                if (notifiedSiteIds.has(siteIdStr)) continue;
-
-                await sendNotification({
-                    ...baseNotification,
-                    recipientId: schedule.siteManagementId,
-                });
-                notifiedSiteIds.add(siteIdStr);
-            }
-        }
     } catch (error) {
         console.error("Error sending leave cancel notifications:", error);
     }
@@ -1119,8 +1062,7 @@ export async function sendAttendanceApprovalRequestNotifications({
         return;
     }
 
-    // Site-pending: notify site management + site supervisors only (not company yet).
-    await sendNotification({ ...base, recipientId: siteId });
+    // Site-pending: notify site supervisors only (not Site Management / company yet).
     const supervisorIds = await getSiteSupervisorUserIdsForSite(siteId, companyId);
     for (const supervisorId of supervisorIds) {
         if (String(supervisorId) === String(senderId)) continue;
@@ -1244,60 +1186,21 @@ export async function sendManualEntryRequestNotification({
     );
 }
 
-export async function sendManualEntryApprovedNotification({
-    request,
-    senderId,
-    guardName,
-}: {
+export async function sendManualEntryApprovedNotification(_params: {
     request: ManualEntryNotificationRequest;
     senderId: mongoose.Types.ObjectId | string;
     guardName?: string;
 }) {
-    const resolvedGuardName = guardName ?? (await resolveManualEntryGuardName(request.guardId));
-    const approver = await User.findById(senderId).select("name").lean();
-    const actionSummary = buildManualEntryActionSummary({
-        ...request,
-        status: ManualEntryRequestStatus.APPLIED,
-    });
-
-    await sendNotification({
-        senderId,
-        recipientId: request.siteManagementId,
-        notificationType: NotificationType.MANUAL_ENTRY_APPROVED,
-        manualEntryRequestId: request._id,
-        schedulingId: request.schedulingId,
-        siteManagementId: request.siteManagementId,
-        message: `Manual entry request for ${resolvedGuardName} (${actionSummary}) has been approved by ${approver?.name || "Company"}.`,
-    });
+    // Site Management is no longer notified for manual entry approval.
 }
 
-export async function sendManualEntryRejectedNotification({
-    request,
-    senderId,
-    rejectionReason,
-    guardName,
-}: {
+export async function sendManualEntryRejectedNotification(_params: {
     request: ManualEntryNotificationRequest;
     senderId: mongoose.Types.ObjectId | string;
     rejectionReason?: string | null;
     guardName?: string;
 }) {
-    const resolvedGuardName = guardName ?? (await resolveManualEntryGuardName(request.guardId));
-    const approver = await User.findById(senderId).select("name").lean();
-    const actionSummary = buildManualEntryActionSummary(request);
-    const reasonSuffix = rejectionReason?.trim()
-        ? ` Reason: ${rejectionReason.trim()}`
-        : "";
-
-    await sendNotification({
-        senderId,
-        recipientId: request.siteManagementId,
-        notificationType: NotificationType.MANUAL_ENTRY_REJECTED,
-        manualEntryRequestId: request._id,
-        schedulingId: request.schedulingId,
-        siteManagementId: request.siteManagementId,
-        message: `Manual entry request for ${resolvedGuardName} (${actionSummary}) has been rejected by ${approver?.name || "Company"}.${reasonSuffix}`,
-    });
+    // Site Management is no longer notified for manual entry rejection.
 }
 
 /**

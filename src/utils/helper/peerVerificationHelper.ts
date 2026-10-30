@@ -222,12 +222,7 @@ export const notifyPeerVerificationReviewers = async (params: {
     if (profile.user) recipientIds.add(String(profile.user));
   }
 
-  const siteUser = await User.findOne({
-    _id: params.siteId,
-    isDeleted: 0,
-    isActive: 1,
-  }).select("_id");
-  if (siteUser) recipientIds.add(String(siteUser._id));
+  // Site Management is not notified for peer verification verified/failed.
 
   for (const id of params.alwaysNotifyIds || []) {
     if (id) recipientIds.add(String(id));

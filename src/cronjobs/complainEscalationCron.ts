@@ -122,14 +122,16 @@ const processComplainRemindersAndEscalation = async () => {
                 });
 
                 await Promise.all(
-                    recipients.map((rec) =>
-                        sendNotification({
-                            senderId: companyId,
-                            recipientId: rec.id,
-                            notificationType: NotificationType.COMPLAIN_ESCALATED,
-                            complainId: complaintDoc._id.toString(),
-                        })
-                    )
+                    recipients
+                        .filter((rec) => rec.type !== UserType.SITE_MANAGEMENT)
+                        .map((rec) =>
+                            sendNotification({
+                                senderId: companyId,
+                                recipientId: rec.id,
+                                notificationType: NotificationType.COMPLAIN_ESCALATED,
+                                complainId: complaintDoc._id.toString(),
+                            })
+                        )
                 );
             }
 

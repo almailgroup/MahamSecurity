@@ -515,17 +515,8 @@ const processPendingRequestScheduleTransfer = async () => {
           pendingRequest.isSiteTransferAt = new Date();
           await pendingRequest.save();
 
-          const transferRecipients = [
-            String(schedule.siteManagementId),
-            ...transferSupervisorIds.map(String),
-          ];
-          const uniqueTransferRecipients = [...new Set(transferRecipients)];
           const transferMessage = `Employee ${assigneeUser.name || "Employee"} has requested a profile update. Please review and approve.`;
-
-          const transferSupervisorIdSet = new Set(
-            transferSupervisorIds.map((id) => String(id))
-          );
-          for (const recipientId of uniqueTransferRecipients) {
+          for (const recipientId of [...new Set(transferSupervisorIds.map(String))]) {
             try {
               await sendNotification({
                 senderId: pendingRequest.guardId.toString(),
@@ -534,9 +525,7 @@ const processPendingRequestScheduleTransfer = async () => {
                 profileRequestId: pendingRequest._id.toString(),
                 message: transferMessage,
                 siteManagementId: schedule.siteManagementId,
-                siteSupervisorId: transferSupervisorIdSet.has(String(recipientId))
-                  ? recipientId
-                  : undefined,
+                siteSupervisorId: recipientId,
               });
             } catch (notificationError) {
               console.error(

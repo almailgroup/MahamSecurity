@@ -485,12 +485,7 @@ async function accountDeleteRequest(req: Request, res: Response) {
                 });
             } else {
                 const notifyMessage = `Guard ${user.name || "User"} has requested account deletion.`;
-                const notifyRecipients = [
-                    ...(siteManagementId ? [siteManagementId] : []),
-                    ...siteSupervisorIds,
-                ];
-                const supervisorIdSet = new Set(siteSupervisorIds.map((id) => String(id)));
-                for (const recipientId of [...new Set(notifyRecipients.map((id) => String(id)))]) {
+                for (const recipientId of [...new Set(siteSupervisorIds.map((id) => String(id)))]) {
                     await sendNotification({
                         title: "Account Deletion Request",
                         message: notifyMessage,
@@ -498,9 +493,7 @@ async function accountDeleteRequest(req: Request, res: Response) {
                         recipientId,
                         notificationType: NotificationType.ACCOUNT_DELETE_REQUEST,
                         siteManagementId,
-                        siteSupervisorId: supervisorIdSet.has(String(recipientId))
-                            ? recipientId
-                            : undefined,
+                        siteSupervisorId: recipientId,
                     });
                 }
             }

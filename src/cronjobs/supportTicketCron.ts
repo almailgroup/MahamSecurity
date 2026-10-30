@@ -206,7 +206,11 @@ const processGuardSiteTickets = async (now: moment.Moment) => {
                     const notifiedIds = new Set(ceoRecipients.map((rec) => rec.id));
                     const escalationRecipients = [
                         ...ceoRecipients,
-                        ...previousRecipients.filter((rec) => !notifiedIds.has(rec.id)),
+                        ...previousRecipients.filter(
+                            (rec) =>
+                                !notifiedIds.has(rec.id) &&
+                                rec.type !== UserType.SITE_MANAGEMENT
+                        ),
                     ];
                     await Promise.all(
                         escalationRecipients.map((rec) =>

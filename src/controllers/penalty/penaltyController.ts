@@ -22,7 +22,6 @@ import {
 } from "../../utils/enum";
 import { SelfieReminderRequest } from "../../models/selfieReminderRequestModel";
 import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
-import { sendNotification } from "../notification/notificationController";
 import { sendNotificationToCompanyAndSupervisors } from "../../utils/helper/notificationHelper";
 import {
   prepareErrorResponse,
@@ -1173,24 +1172,6 @@ export const reviewPenalty = async (req: Request, res: Response) => {
 
     await penalty.save();
 
-    // Send notification to Site Supervisor / Site
-    try {
-      const guardUser = await User.findById(penalty.guardId).select("name").lean();
-      await sendNotification({
-        senderId: loggedInUser._id,
-        recipientId: penalty.siteManagementId,
-        notificationType: penalty.status === PenaltyStatus.APPROVED ? NotificationType.PENALTY_APPROVED : NotificationType.PENALTY_REJECTED,
-        guardId: penalty.guardId,
-        siteManagementId: penalty.siteManagementId,
-        penaltyId: penalty._id,
-        guardName: guardUser?.name || "guard",
-        companyPenaltyAmount: penalty.companyPenaltyAmount,
-        rejectionReason: penalty.rejectReason,
-      });
-    } catch (notifError) {
-      console.error("Failed to send penalty review notification:", notifError);
-    }
-
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,
@@ -1318,23 +1299,6 @@ export const revokePenalty = async (req: Request, res: Response) => {
           actorUserType: loggedInUser.userType,
         });
       }
-    }
-
-    try {
-      const guardUser = await User.findById(penalty.guardId).select("name").lean();
-      await sendNotification({
-        senderId: loggedInUser._id,
-        recipientId: penalty.siteManagementId,
-        notificationType: NotificationType.PENALTY_REVOKED,
-        guardId: penalty.guardId,
-        siteManagementId: penalty.siteManagementId,
-        penaltyId: penalty._id,
-        guardName: guardUser?.name || "guard",
-        companyPenaltyAmount: penalty.companyPenaltyAmount,
-        rejectionReason: penalty.revokeReason,
-      });
-    } catch (notifError) {
-      console.error("Failed to send penalty revoke notification:", notifError);
     }
 
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "penalty.revoked", {

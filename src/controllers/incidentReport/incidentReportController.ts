@@ -843,17 +843,6 @@ export const createIncidentReport = async (req: Request, res: Response) => {
         }
 
         if (userType === UserType.GUARD) {
-            if (siteManagementId) {
-                await sendNotification({
-                    senderId: userId,
-                    recipientId: siteManagementId,
-                    notificationType: NotificationType.INCIDENT_REPORT_CREATED,
-                    message: subject,
-                    incidentReportId: incidentData._id,
-                    siteManagementId,
-                });
-            }
-
             if (companyId) {
                 await sendNotification({
                     senderId: userId,

@@ -465,14 +465,7 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
             });
         } else {
             const notifyMessage = `Guard ${guardUser.name} has requested a profile update. Please review and approve.`;
-            const notifyRecipients = [
-                siteManagementId,
-                ...siteSupervisorIds,
-            ];
-            const uniqueRecipients = [...new Set(notifyRecipients.map((id) => String(id)))];
-
-            const supervisorIdSet = new Set(siteSupervisorIds.map((id) => String(id)));
-            for (const recipientId of uniqueRecipients) {
+            for (const recipientId of [...new Set(siteSupervisorIds.map((id) => String(id)))]) {
                 await sendNotification({
                     senderId: userId,
                     recipientId,
@@ -480,9 +473,7 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
                     profileRequestId: request._id,
                     message: notifyMessage,
                     siteManagementId,
-                    siteSupervisorId: supervisorIdSet.has(String(recipientId))
-                        ? recipientId
-                        : undefined,
+                    siteSupervisorId: recipientId,
                 });
             }
         }

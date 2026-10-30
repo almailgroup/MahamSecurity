@@ -215,22 +215,13 @@ async function createScheduling(req: Request, res: Response) {
       );
     }
 
-    await Promise.all([
-      sendSchedulingNotification({
-        senderId: assignedBy.toString(),
-        recipientId: assigneeId,
-        senderType: userType,
-        recipientType: assigneeUserType,
-        scheduling: scheduling,
-      }),
-      sendSchedulingNotification({
-        senderId: assignedBy.toString(),
-        recipientId: siteManagementId,
-        senderType: userType,
-        recipientType: UserType.SITE_MANAGEMENT,
-        scheduling: scheduling,
-      }),
-    ]);
+    await sendSchedulingNotification({
+      senderId: assignedBy.toString(),
+      recipientId: assigneeId,
+      senderType: userType,
+      recipientType: assigneeUserType,
+      scheduling: scheduling,
+    });
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, "scheduling.Scheduling_created");
   } catch (error: any) {
@@ -2225,22 +2216,13 @@ async function changePeriodScheduling(req: Request, res: Response) {
           );
         }
 
-        await Promise.all([
-          sendSchedulingNotification({
-            senderId: assignedBy.toString(),
-            recipientId: assigneeId,
-            senderType: userType,
-            recipientType: rowAssigneeUserType,
-            scheduling: { _id: midScheduleId } as any,
-          }),
-          sendSchedulingNotification({
-            senderId: assignedBy.toString(),
-            recipientId: midSiteId,
-            senderType: userType,
-            recipientType: UserType.SITE_MANAGEMENT,
-            scheduling: { _id: midScheduleId } as any,
-          }),
-        ]);
+        await sendSchedulingNotification({
+          senderId: assignedBy.toString(),
+          recipientId: assigneeId,
+          senderType: userType,
+          recipientType: rowAssigneeUserType,
+          scheduling: { _id: midScheduleId } as any,
+        });
 
         results.push({ assigneeId, success: true });
         successCount += 1;
