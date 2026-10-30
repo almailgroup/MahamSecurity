@@ -17,6 +17,7 @@ import {
   handleGuardSiteChangeForChat,
   handleSiteSupervisorReassignedForChat,
 } from "../utils/helper/chatSiteChangeHelper";
+import { notifyCompanyAccountDeleteInbox } from "../utils/helper/accountDeleteRequestHelper";
 import { io } from "../server";
 import { Types } from "mongoose";
 const DEFAULT_PROFILE_UPDATE_THRESHOLD_MINUTES = 2880;
@@ -285,12 +286,13 @@ const processAccountDeleteRequestEscalation = async () => {
       requestsToEscalate.map(async (request) => {
         const guardUser = activeUserById.get(String(request.userId));
         try {
-          await sendNotification({
+          await notifyCompanyAccountDeleteInbox({
+            companyId: String(request.companyId),
             senderId: String(request.siteManagementId || request.companyId),
-            recipientId: String(request.companyId),
+            title: "Account Deletion Request Escalated",
+            message: `An account deletion request for employee ${guardUser?.name || "Employee"} has been escalated to the company.`,
             notificationType: NotificationType.ACCOUNT_DELETE_ESCALATED,
             siteManagementId: request.siteManagementId || undefined,
-            message: `An account deletion request for employee ${guardUser?.name || "Employee"} has been escalated to the company.`,
           });
         } catch (notificationError) {
           console.error(

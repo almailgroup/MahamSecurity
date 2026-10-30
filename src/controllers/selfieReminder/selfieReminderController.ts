@@ -691,8 +691,9 @@ export const listMissedSelfieReminders = async (req: Request, res: Response) => 
       match.actionStatus = SelfieReminderActionStatus.PENDING;
     } else if (listType === "resolved") {
       match.status = SelfieReminderStatus.RESOLVED;
-    } else if (listType === "dayFinal") {
-      // Penalties module: resolved Absent / Half day / Penalty outcomes
+    } else if (listType === "dayfinal") {
+      // Penalties / payroll: resolved Absent / Half day / Penalty outcomes
+      // (listType is lowercased above — must compare as "dayfinal")
       match.status = SelfieReminderStatus.RESOLVED;
       match.dayFinalRevoked = { $ne: true };
       match.reviewAction = {
@@ -758,12 +759,86 @@ export const listMissedSelfieReminders = async (req: Request, res: Response) => 
       if (toDate) {
         dateQuery.$lte = normalizeCompanyLocalDayEndToStoredInstant(toDate, companyTimezone);
       }
-      match.deadlineAt = dateQuery;
+
+      if (listType === "dayfinal") {
+        // Current day-final selfie stamps for this company, matched by attendance day
+        // OR reminder activity time (send/review) — payroll was missing revocable rows
+        // when only scheduledAt/send-time was used.
+        const companyObjectId = new mongoose.Types.ObjectId(String(companyId));
+        const [stampedByAttendanceDay, allStampedDailies] = await Promise.all([
+          DailyAttendance.find({
+            companyId: companyObjectId,
+            isDeleted: 0,
+            dayFinalActionSelfieReminderId: { $ne: null },
+            date: dateQuery,
+          })
+            .select("dayFinalActionSelfieReminderId")
+            .lean(),
+          DailyAttendance.find({
+            companyId: companyObjectId,
+            isDeleted: 0,
+            dayFinalActionSelfieReminderId: { $ne: null },
+          })
+            .select("dayFinalActionSelfieReminderId")
+            .lean(),
+        ]);
+
+        const allStampedIds = [
+          ...new Set(
+            allStampedDailies
+              .map((d) =>
+                d.dayFinalActionSelfieReminderId
+                  ? String(d.dayFinalActionSelfieReminderId)
+                  : ""
+              )
+              .filter(Boolean)
+          ),
+        ];
+
+        const activityMatched =
+          allStampedIds.length > 0
+            ? await SelfieReminderRequest.find({
+                _id: {
+                  $in: allStampedIds.map((id) => new mongoose.Types.ObjectId(id)),
+                },
+                isDeleted: 0,
+                $or: [
+                  { scheduledAt: dateQuery },
+                  { reviewedAt: dateQuery },
+                  { sentAt: dateQuery },
+                ],
+              })
+                .select("_id")
+                .lean()
+            : [];
+
+        const stampedReminderIds = [
+          ...new Set([
+            ...stampedByAttendanceDay.map((d) =>
+              d.dayFinalActionSelfieReminderId
+                ? String(d.dayFinalActionSelfieReminderId)
+                : ""
+            ),
+            ...activityMatched.map((r) => String(r._id)),
+          ]),
+        ]
+          .filter(Boolean)
+          .map((id) => new mongoose.Types.ObjectId(id));
+
+        match._id = { $in: stampedReminderIds };
+      } else {
+        // Inbox date filters: match send / schedule / review time in range
+        match.$or = [
+          { scheduledAt: dateQuery },
+          { reviewedAt: dateQuery },
+          { sentAt: dateQuery },
+        ];
+      }
     }
 
     const pipeline: any[] = [
       { $match: match },
-      { $sort: { deadlineAt: -1, createdAt: -1 } },
+      { $sort: { scheduledAt: -1, createdAt: -1 } },
       {
         $lookup: {
           from: "users",
