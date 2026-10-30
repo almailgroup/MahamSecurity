@@ -2056,8 +2056,9 @@ async function changePeriodScheduling(req: Request, res: Response) {
           });
           continue;
         }
-        // Schedule starts today: block only after today's shift start has passed
-        if (scheduleStartLocal.isSame(todayLocal, "day")) {
+        // A day whose shift has already started stays unchanged.
+        // A period that begins after today can still be changed through the schedule end date.
+        if (scheduleStartLocal.isSameOrBefore(todayLocal, "day") && periodFromLocal.isSame(todayLocal, "day")) {
           const currentShift = await Shifting.findById(original.shiftId).select("startTime").lean();
           const shiftStartHm = normalizeHm((currentShift as any)?.startTime || "");
           if (shiftStartHm) {
