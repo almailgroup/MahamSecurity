@@ -1836,7 +1836,7 @@
     "leaves_summary": "Leaves Summary",
     "bonus_overtime": "Bonus & Overtime",
     "penalty_list": "Penalty List",
-    "penalty_list_hint": "Only revocable penalties for this payroll month. Review each tab before releasing salary.",
+    "penalty_list_hint": "Pending and approved penalties for this payroll month. Review each tab before releasing salary.",
     "no_action_taken": "No Action taken",
     "guards_payables": "Employees payables",
     "total_guard": "Total Employee",

@@ -77,6 +77,26 @@ const formatAmount = (amount: number | null | undefined): string => {
     return amount % 1 === 0 ? amount.toFixed(0) : amount.toFixed(2);
 };
 
+type PenaltyTabCounts = {
+    penalties: number;
+    selfie: number;
+    attendance: number;
+    manual: number;
+};
+
+const emptyPenaltyTabCounts = (): PenaltyTabCounts => ({
+    penalties: 0,
+    selfie: 0,
+    attendance: 0,
+    manual: 0,
+});
+
+const sumPenaltyTabCounts = (counts?: PenaltyTabCounts) =>
+    (counts?.penalties ?? 0) +
+    (counts?.selfie ?? 0) +
+    (counts?.attendance ?? 0) +
+    (counts?.manual ?? 0);
+
 /** Badge only when pending count > 0 */
 const TabPendingBadge = ({ count }: { count?: number }) => {
     const label = formatSidebarBadgeCount(count);
@@ -115,8 +135,9 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
     const { navigateTo } = useAppNavigation();
     const searchParams = useSearchParams();
     const statusFromQuery = String(searchParams?.get("status") || "").toUpperCase();
+    const payrollReviewStatuses = "PENDING,APPROVED";
     const initialStatusFilter = revocableOnly
-        ? "APPROVED"
+        ? payrollReviewStatuses
         : statusFromQuery === "PENDING" ||
             statusFromQuery === "APPROVED" ||
             statusFromQuery === "REJECTED" ||
@@ -167,8 +188,9 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
         ? formatDateInTimezone(lockedDateRange.to, companyTimezone, "YYYY-MM-DD")
         : undefined;
 
-    // Tab badges count requests still waiting for a decision.
-    // Scope selfie / attendance / manual badges to the active Employees | Site Supervisors tab.
+    // Inner badges follow the open Employees | Site Supervisors tab.
+    // Workforce badges need both groups at once, so load them together.
+    const fetchBothWorkforceCounts = showWorkforceTabs && !lockedWorkforce;
     const workforceAssigneeUserType = showWorkforceTabs
         ? Number(assigneeUserTypeFilter)
         : undefined;
@@ -182,8 +204,8 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
                 revocableOnly,
                 lockedFromDate,
                 lockedToDate,
-                workforceAssigneeUserType,
-                showSelfieTab,
+                fetchBothWorkforceCounts ? "both" : workforceAssigneeUserType ?? "all",
+                fetchBothWorkforceCounts ? "both" : showSelfieTab,
             ],
             [
                 adminData?._id,
@@ -192,87 +214,110 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
                 revocableOnly,
                 lockedFromDate,
                 lockedToDate,
+                fetchBothWorkforceCounts,
                 workforceAssigneeUserType,
                 showSelfieTab,
             ]
         ),
         async () => {
-            const penaltyStatus = revocableOnly ? "APPROVED" : "PENDING";
-            const [penaltiesRes, selfieDayFinalRes, attendanceRes, manualRes] =
-                await Promise.all([
-                showCompanyReviewPendingCounts
-                    ? getPenaltiesApi({
-                          page: 1,
-                          limit: 1,
-                          status: penaltyStatus,
-                          source: "standard",
-                          fromDate: lockedFromDate,
-                          toDate: lockedToDate,
-                          assigneeUserType: workforceAssigneeUserType,
-                      })
-                    : Promise.resolve(null),
-                showCompanyReviewPendingCounts && showSelfieTab
-                    ? getMissedSelfieRemindersApi({
-                          page: 1,
-                          limit: 1,
-                          listType: "dayFinal",
-                          fromDate: lockedFromDate,
-                          toDate: lockedToDate,
-                          assigneeUserType: workforceAssigneeUserType,
-                      })
-                    : Promise.resolve(null),
-                canViewAttendance && !revocableOnly
-                    ? attendanceApprovalList({
-                          page: 1,
-                          limit: 1,
-                          status: String(AttendanceApprovalStatus.PENDING),
-                          hasPenalty: "true",
-                          fromDate: lockedFromDate,
-                          toDate: lockedToDate,
-                          assigneeUserType: workforceAssigneeUserType,
-                      })
-                    : Promise.resolve(null),
-                showCompanyReviewPendingCounts && canViewAttendance
-                    ? manualEntryList({
-                          page: 1,
-                          limit: 1,
-                          status: revocableOnly
-                              ? ManualEntryRequestStatus.APPLIED
-                              : ManualEntryRequestStatus.PENDING,
-                          hasPenalty: "true",
-                          fromDate: lockedFromDate,
-                          toDate: lockedToDate,
-                          assigneeUserType: workforceAssigneeUserType,
-                      })
-                    : Promise.resolve(null),
-            ]);
+            const loadCounts = async (
+                assigneeUserType: number | undefined,
+                includeSelfie: boolean
+            ): Promise<PenaltyTabCounts> => {
+                const penaltyStatus = revocableOnly ? "PENDING,APPROVED" : "PENDING";
+                const [penaltiesRes, selfieDayFinalRes, attendanceRes, manualRes] =
+                    await Promise.all([
+                    showCompanyReviewPendingCounts
+                        ? getPenaltiesApi({
+                              page: 1,
+                              limit: 1,
+                              status: penaltyStatus,
+                              source: "standard",
+                              fromDate: lockedFromDate,
+                              toDate: lockedToDate,
+                              assigneeUserType,
+                          })
+                        : Promise.resolve(null),
+                    showCompanyReviewPendingCounts && includeSelfie
+                        ? getMissedSelfieRemindersApi({
+                              page: 1,
+                              limit: 1,
+                              listType: "dayFinal",
+                              fromDate: lockedFromDate,
+                              toDate: lockedToDate,
+                              assigneeUserType,
+                          })
+                        : Promise.resolve(null),
+                    canViewAttendance && !revocableOnly
+                        ? attendanceApprovalList({
+                              page: 1,
+                              limit: 1,
+                              status: String(AttendanceApprovalStatus.PENDING),
+                              hasPenalty: "true",
+                              fromDate: lockedFromDate,
+                              toDate: lockedToDate,
+                              assigneeUserType,
+                          })
+                        : Promise.resolve(null),
+                    showCompanyReviewPendingCounts && canViewAttendance
+                        ? manualEntryList({
+                              page: 1,
+                              limit: 1,
+                              status: revocableOnly
+                                  ? ManualEntryRequestStatus.APPLIED
+                                  : ManualEntryRequestStatus.PENDING,
+                              hasPenalty: "true",
+                              fromDate: lockedFromDate,
+                              toDate: lockedToDate,
+                              assigneeUserType,
+                          })
+                        : Promise.resolve(null),
+                ]);
 
-            const selfieRows = Array.isArray(selfieDayFinalRes?.data)
-                ? selfieDayFinalRes.data
-                : [];
-            // Badge must match the Selfie table: only day-final rows. Pending missed
-            // must never inflate the count when the list correctly shows empty.
-            const selfieCount =
-                !selfieDayFinalRes || selfieDayFinalRes?.status === 2
-                    ? 0
-                    : selfieRows.length > 0 && !selfieRows.every(isSelfieDayFinalRow)
-                      ? 0
-                      : Number(selfieDayFinalRes?.meta?.total ?? 0);
+                const selfieRows = Array.isArray(selfieDayFinalRes?.data)
+                    ? selfieDayFinalRes.data
+                    : [];
+                // Badge must match the Selfie table: only day-final rows. Pending missed
+                // must never inflate the count when the list correctly shows empty.
+                const selfieCount =
+                    !selfieDayFinalRes || selfieDayFinalRes?.status === 2
+                        ? 0
+                        : selfieRows.length > 0 && !selfieRows.every(isSelfieDayFinalRow)
+                          ? 0
+                          : Number(selfieDayFinalRes?.meta?.total ?? 0);
+
+                return {
+                    penalties:
+                        !penaltiesRes || penaltiesRes?.status === 2
+                            ? 0
+                            : Number(penaltiesRes?.meta?.total ?? 0),
+                    selfie: selfieCount,
+                    attendance:
+                        !attendanceRes || attendanceRes?.status === 2
+                            ? 0
+                            : Number(attendanceRes?.meta?.total ?? 0),
+                    manual:
+                        !manualRes || manualRes?.status === 2
+                            ? 0
+                            : Number(manualRes?.meta?.total ?? 0),
+                };
+            };
+
+            if (fetchBothWorkforceCounts) {
+                const [employee, siteSupervisor] = await Promise.all([
+                    loadCounts(UserType.GUARD, true),
+                    loadCounts(UserType.SITE_SUPERVISOR, false),
+                ]);
+                return { employee, siteSupervisor, current: emptyPenaltyTabCounts() };
+            }
 
             return {
-                penalties:
-                    !penaltiesRes || penaltiesRes?.status === 2
-                        ? 0
-                        : Number(penaltiesRes?.meta?.total ?? 0),
-                selfie: selfieCount,
-                attendance:
-                    !attendanceRes || attendanceRes?.status === 2
-                        ? 0
-                        : Number(attendanceRes?.meta?.total ?? 0),
-                manual:
-                    !manualRes || manualRes?.status === 2
-                        ? 0
-                        : Number(manualRes?.meta?.total ?? 0),
+                employee: emptyPenaltyTabCounts(),
+                siteSupervisor: emptyPenaltyTabCounts(),
+                current: await loadCounts(
+                    workforceAssigneeUserType,
+                    showSelfieTab
+                ),
             };
         },
         {
@@ -281,11 +326,18 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
         }
     );
 
-    const pendingPenalties = Number(tabPendingCounts?.penalties ?? 0);
+    const activeTabCounts = fetchBothWorkforceCounts
+        ? isSiteSupervisorWorkforceTab
+            ? tabPendingCounts?.siteSupervisor
+            : tabPendingCounts?.employee
+        : tabPendingCounts?.current;
+    const pendingPenalties = Number(activeTabCounts?.penalties ?? 0);
     // Selfie tab lists resolved day-final actions only — badge is that count (not pending missed).
-    const pendingSelfiePenalties = Number(tabPendingCounts?.selfie ?? 0);
-    const pendingAttendanceApprovals = Number(tabPendingCounts?.attendance ?? 0);
-    const pendingManualEntries = Number(tabPendingCounts?.manual ?? 0);
+    const pendingSelfiePenalties = Number(activeTabCounts?.selfie ?? 0);
+    const pendingAttendanceApprovals = Number(activeTabCounts?.attendance ?? 0);
+    const pendingManualEntries = Number(activeTabCounts?.manual ?? 0);
+    const employeeWorkforceCount = sumPenaltyTabCounts(tabPendingCounts?.employee);
+    const siteSupervisorWorkforceCount = sumPenaltyTabCounts(tabPendingCounts?.siteSupervisor);
 
     // ==========================================
     // Tab 1: Standard Penalties State
@@ -294,7 +346,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
     const [limit, setLimit] = useState(10);
     const [searchText, setSearchText] = useState("");
     const [statusFilter, setStatusFilter] = useState(initialStatusFilter);
-    const effectiveStatusFilter = revocableOnly ? "APPROVED" : statusFilter;
+    const effectiveStatusFilter = revocableOnly ? "PENDING,APPROVED" : statusFilter;
     const [siteId, setSiteId] = useState("");
     const [siteSupervisorId, setSiteSupervisorId] = useState("");
     const [startDate, setStartDate] = useState<Date | null>(lockedDateRange?.from ?? null);
@@ -1311,11 +1363,13 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
                 className="space-y-6"
             >
                 <TabsList className="grid w-full max-w-[480px] grid-cols-2">
-                    <TabsTrigger value="employee">
+                    <TabsTrigger value="employee" className="gap-0">
                         {t("attendance.tab_employees") || "Employees"}
+                        <TabPendingBadge count={employeeWorkforceCount} />
                     </TabsTrigger>
-                    <TabsTrigger value="siteSupervisor">
+                    <TabsTrigger value="siteSupervisor" className="gap-0">
                         {t("attendance.tab_site_supervisors") || "Site Supervisors"}
+                        <TabPendingBadge count={siteSupervisorWorkforceCount} />
                     </TabsTrigger>
                 </TabsList>
 
