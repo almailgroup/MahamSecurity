@@ -13,7 +13,6 @@ import {
     SettingType,
     UserType,
 } from "../enum";
-import moment from "moment";
 // import { calculateTax } from "./commonHelper";
 import { Salary } from "../../models/salaryModel";
 import { PayrollSetting } from "../../models/payrollSettingModel";
@@ -26,6 +25,10 @@ import {
     PAYROLL_SUBJECT_USER_TYPES,
     payrollProfileCoalesceStages,
 } from "./payrollEmployeeHelper";
+import {
+    companyLocalMonthBoundsForCompany,
+    inclusiveCompanyLocalDays,
+} from "./attendanceDateHelper";
 
 /** Net pay for one guard-month. Bonus is added; absences and penalties stay on their own lines. */
 export const computeMonthlyNetPay = (input: {
@@ -74,20 +77,10 @@ export async function calculateAssigneeMonthEmploymentWage(params: {
     const companyOid = new mongoose.Types.ObjectId(String(companyId));
     const assigneeOid = new mongoose.Types.ObjectId(String(assigneeId));
 
-    const selectedMonthStart = moment()
-        .year(year)
-        .month(month - 1)
-        .startOf("month")
-        .toDate();
-    const selectedMonthEnd = moment()
-        .year(year)
-        .month(month - 1)
-        .endOf("month")
-        .toDate();
-    const totalDaysInMonth = moment()
-        .year(year)
-        .month(month - 1)
-        .daysInMonth();
+    const monthBounds = await companyLocalMonthBoundsForCompany(companyId, year, month);
+    const selectedMonthStart = monthBounds.start;
+    const selectedMonthEnd = monthBounds.end;
+    const totalDaysInMonth = monthBounds.totalDays;
 
     const userDoc = await User.findById(assigneeOid).select("userType deletedAt").lean();
     const profile = await findPayrollSubjectProfile(
@@ -122,12 +115,11 @@ export async function calculateAssigneeMonthEmploymentWage(params: {
         calculateToDate = deletedAt;
     }
 
-    const startDay = moment(calculateFromDate).startOf("day");
-    const endDay = moment(calculateToDate).startOf("day");
-    let activeDays = endDay.diff(startDay, "days") + 1;
-    if (activeDays < 0) {
-        activeDays = 0;
-    }
+    const activeDays = inclusiveCompanyLocalDays(
+        calculateFromDate,
+        calculateToDate,
+        monthBounds.zone
+    );
 
     const currentSetting = await PayrollSetting.findOne({
         assigneeId: assigneeOid,
@@ -264,28 +256,11 @@ export const getMonthlyAttendanceSummaryData = async (
         throw throwError("salary.Invalid_month_or_year", StatusCodes.BAD_REQUEST);
     }
 
-    // Calculate start and end dates for the month
-    const startDate = moment()
-        .year(year)
-        .month(month - 1)
-        .date(1)
-        .utc()
-        .startOf("month")
-        .format("YYYY-MM-DD");
-    const endDate = moment()
-        .year(year)
-        .month(month - 1)
-        .date(1)
-        .utc()
-        .endOf("month")
-        .format("YYYY-MM-DD");
-
-    const selectedMonthStart = moment()
-        .year(year)
-        .month(month - 1)
-        .startOf("month")
-        .utc()
-        .toDate();
+    // Company-local month. YYYY-MM-DD via Date.parse is UTC midnight and drops the last evening.
+    const monthBounds = await companyLocalMonthBoundsForCompany(companyId, year, month);
+    const startDate = monthBounds.start;
+    const endDate = monthBounds.end;
+    const selectedMonthStart = monthBounds.start;
 
     const pipeline: PipelineStage[] = [
         // First get all guards

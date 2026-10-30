@@ -10,8 +10,13 @@ import {
 import {
   findCompanyGuardById,
   findUserByCompany,
+  getCompanyAttendanceTimezone,
   getCompanyId,
 } from "../../utils/helper/userHelper";
+import {
+  companyLocalMonthBounds,
+  companyLocalMonthBoundsForCompany,
+} from "../../utils/helper/attendanceDateHelper";
 import mongoose, { PipelineStage, Types } from "mongoose";
 import {
   LeaveStatus,
@@ -62,27 +67,11 @@ const getMonthlyAttendanceSummaryData = async (
     throw throwError("salary.Invalid_month_or_year", StatusCodes.BAD_REQUEST);
   }
 
-  // Calculate start and end dates for the month
-  const startDate = moment()
-    .year(year)
-    .month(month - 1)
-    .date(1)
-    .utc()
-    .startOf("month")
-    .format("YYYY-MM-DD");
-  const endDate = moment()
-    .year(year)
-    .month(month - 1)
-    .date(1)
-    .utc()
-    .endOf("month")
-    .format("YYYY-MM-DD");
-  const selectedMonthStart = moment()
-    .year(year)
-    .month(month - 1)
-    .startOf("month")
-    .utc()
-    .toDate();
+  // Company-local month. A YYYY-MM-DD string parses as UTC midnight and drops the last evening.
+  const monthBounds = await companyLocalMonthBoundsForCompany(companyId, year, month);
+  const startDate = monthBounds.start;
+  const endDate = monthBounds.end;
+  const selectedMonthStart = monthBounds.start;
 
   const pipeline: PipelineStage[] = [
     // First get all guards
@@ -1182,18 +1171,9 @@ const getPayrollDashboardSummary = async (req: Request, res: Response) => {
       return throwError("salary.Month_year_required", StatusCodes.BAD_REQUEST);
     }
 
-    const selectedMonthStart = moment()
-      .year(year)
-      .month(month - 1)
-      .startOf("month")
-      .utc()
-      .toDate();
-    const selectedMonthEnd = moment()
-      .year(year)
-      .month(month - 1)
-      .endOf("month")
-      .utc()
-      .toDate();
+    const monthBounds = await companyLocalMonthBoundsForCompany(companyId, year, month);
+    const selectedMonthStart = monthBounds.start;
+    const selectedMonthEnd = monthBounds.end;
 
     const [totalGuardsResult, salaryStats] = await Promise.all([
       // Count total guards joined on or before selected month
@@ -1454,18 +1434,9 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
     const skip = (page - 1) * limit;
 
     if (!month || !year) return throwError("salary.Month_year_required", StatusCodes.BAD_REQUEST);
-    const selectedMonthStart = moment()
-      .year(year)
-      .month(month - 1)
-      .startOf("month")
-      .utc()
-      .toDate();
-    const selectedMonthEnd = moment()
-      .year(year)
-      .month(month - 1)
-      .endOf("month")
-      .utc()
-      .toDate();
+    const monthBounds = await companyLocalMonthBoundsForCompany(companyId, year, month);
+    const selectedMonthStart = monthBounds.start;
+    const selectedMonthEnd = monthBounds.end;
     // Fetch all active guards for the company
     const guardQuery = {
       companyId,
@@ -1597,34 +1568,11 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
     const monthName = moment()
       .month(month - 1)
       .format("MMMM");
-    const selectedMonthStart = moment()
-      .year(year)
-      .month(month - 1)
-      .startOf("month")
-      .utc()
-      .toDate();
-    const selectedMonthEnd = moment()
-      .year(year)
-      .month(month - 1)
-      .endOf("month")
-      .utc()
-      .toDate();
-
-    // Calculate start and end dates for the month
-    const startDate = moment()
-      .year(year)
-      .month(month - 1)
-      .date(1)
-      .utc()
-      .startOf("month")
-      .format("YYYY-MM-DD");
-    const endDate = moment()
-      .year(year)
-      .month(month - 1)
-      .date(1)
-      .utc()
-      .endOf("month")
-      .format("YYYY-MM-DD");
+    const monthBounds = await companyLocalMonthBoundsForCompany(companyId, year, month);
+    const selectedMonthStart = monthBounds.start;
+    const selectedMonthEnd = monthBounds.end;
+    const startDate = monthBounds.start;
+    const endDate = monthBounds.end;
 
     const result = await User.aggregate([
       {
@@ -2259,27 +2207,15 @@ const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
     }
 
     const guardDetails: any = await findCompanyGuardById(guardId, companyId);
-    const paddedMonth = String(month).padStart(2, "0");
-    const salaryMonthDate = moment.utc(`${year}-${paddedMonth}-01`);
-    const guardJoinDate = moment.utc(guardDetails.joinDate);
     const joinDate = new Date(guardDetails.joinDate);
     const deletedAt = guard.deletedAt ? new Date(guard.deletedAt) : null;
+    const monthBounds = await companyLocalMonthBoundsForCompany(companyId, year, month);
+    const selectedMonthStart = monthBounds.start;
+    const selectedMonthEnd = monthBounds.end;
 
-    if (salaryMonthDate.isBefore(guardJoinDate, "month") || (deletedAt && deletedAt < joinDate)) {
+    if (joinDate > selectedMonthEnd || (deletedAt && deletedAt < joinDate)) {
       return throwError("salary.Cannot_release_before_joinDate", StatusCodes.BAD_REQUEST);
     }
-    const selectedMonthStart = moment()
-      .year(year)
-      .month(month - 1)
-      .startOf("month")
-      .utc()
-      .toDate();
-    const selectedMonthEnd = moment()
-      .year(year)
-      .month(month - 1)
-      .endOf("month")
-      .utc()
-      .toDate();
 
     // Prevent duplicate salary record
     const existingSalary = await Salary.findOne({
@@ -2356,18 +2292,9 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
     const { guardIds, month, year } = req.body;
     const results = [];
 
-    const selectedMonthStart = moment()
-      .year(year)
-      .month(month - 1)
-      .startOf("month")
-      .utc()
-      .toDate();
-    const selectedMonthEnd = moment()
-      .year(year)
-      .month(month - 1)
-      .endOf("month")
-      .utc()
-      .toDate();
+    const monthBounds = await companyLocalMonthBoundsForCompany(companyId, year, month);
+    const selectedMonthStart = monthBounds.start;
+    const selectedMonthEnd = monthBounds.end;
 
     const guards = await User.find({
       _id: { $in: guardIds },
@@ -2403,9 +2330,6 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
         const guardId = guard._id;
         const guardName = guard.name;
 
-        const paddedMonth = String(month).padStart(2, "0");
-        const salaryMonthDate = moment.utc(`${year}-${paddedMonth}-01`);
-
         const attendanceData = await getMonthlyAttendanceSummaryData(
           companyId,
           guardId,
@@ -2428,10 +2352,8 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
           leaveDate: {
             $elemMatch: {
               date: {
-                $gte: moment(salaryMonthDate).startOf("month").utc().toDate(),
-                $lte: moment(salaryMonthDate).endOf("month").utc().toDate(),
-                // $gte: salaryMonthDate.clone().startOf("month").toDate(),
-                // $lte: salaryMonthDate.clone().endOf("month").toDate(),
+                $gte: selectedMonthStart,
+                $lte: selectedMonthEnd,
               },
             },
           },
@@ -2827,6 +2749,8 @@ const getPayrollMonthlyStatus = async (req: Request, res: Response) => {
     const year = parseInt(req.query.year as string);
     if (!year) return throwError("salary.Year_required", StatusCodes.BAD_REQUEST);
 
+    const companyTimezone = await getCompanyAttendanceTimezone(String(companyId));
+
     const guards = await User.aggregate([
       {
         $match: {
@@ -2870,11 +2794,11 @@ const getPayrollMonthlyStatus = async (req: Request, res: Response) => {
     const result = [];
 
     for (let month = 1; month <= 12; month++) {
-      const monthStart = moment().year(year).month(month).startOf("month").toDate();
+      const { end: monthEnd } = companyLocalMonthBounds(year, month, companyTimezone);
 
       // Only include guards joined before or during the selected month
       const eligibleGuards = guards.filter(
-        (g) => !g.joinDate || new Date(g.joinDate) <= monthStart
+        (g) => !g.joinDate || new Date(g.joinDate) <= monthEnd
       );
       const eligibleGuardIds = eligibleGuards.map((g) => g._id);
 

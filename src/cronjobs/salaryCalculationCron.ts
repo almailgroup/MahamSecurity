@@ -1,7 +1,7 @@
 import cron from "node-cron";
 import { User } from "../models/userModel";
 import { SalaryStatus, UserType } from "../utils/enum";
-import moment from "moment";
+import moment from "moment-timezone";
 import { PayrollSetting } from "../models/payrollSettingModel";
 import { Salary } from "../models/salaryModel";
 import { createSalaryRecord, getMonthlyAttendanceSummaryData } from "../utils/helper/payrollHelper";
@@ -10,19 +10,25 @@ import {
     findPayrollSubjectProfile,
     PAYROLL_SUBJECT_USER_TYPES,
 } from "../utils/helper/payrollEmployeeHelper";
+import {
+    companyLocalMonthBounds,
+    inclusiveCompanyLocalDays,
+} from "../utils/helper/attendanceDateHelper";
+import { getCompanyAttendanceTimezone } from "../utils/helper/userHelper";
 
 const generateMonthlySalariesCron = async () => {
     try {
-        const today = moment.utc();
-        const selectedMonthStart = today.clone().startOf("month").toDate();
-        const selectedMonthEnd = today.clone().endOf("month").toDate();
-        const month = today.month() + 1;
-        const year = today.year();
-
         const companies = await User.find({ userType: UserType.COMPANY });
 
         for (const company of companies) {
             const companyId = company._id;
+            const timezone = await getCompanyAttendanceTimezone(companyId);
+            const today = moment.tz(timezone);
+            const month = today.month() + 1;
+            const year = today.year();
+            const monthBounds = companyLocalMonthBounds(year, month, timezone);
+            const selectedMonthStart = monthBounds.start;
+            const selectedMonthEnd = monthBounds.end;
 
             const guards = await User.find({
                 companyId,
@@ -48,8 +54,10 @@ const generateMonthlySalariesCron = async () => {
                     const effectiveEndDate =
                         deletedAt && deletedAt < selectedMonthEnd ? deletedAt : selectedMonthEnd;
 
-                    const workedDays = Math.ceil(
-                        (effectiveEndDate.getTime() - effectiveStartDate.getTime()) / (1000 * 60 * 60 * 24)
+                    const workedDays = inclusiveCompanyLocalDays(
+                        effectiveStartDate,
+                        effectiveEndDate,
+                        timezone
                     );
 
                     const payrollSetting = await PayrollSetting.findOne({
@@ -122,6 +130,7 @@ export const initializeSalaryCalculationCron = () => {
             const today = moment.utc();
             const lastDay = today.clone().endOf("month").date();
 
+            // Each company then uses its own attendance timezone for the month window.
             if (today.date() === lastDay) {
                 await generateMonthlySalariesCron();
             }

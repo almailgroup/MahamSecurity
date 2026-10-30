@@ -37,6 +37,11 @@ import {
   getMonthlyAttendanceSummaryData,
   updateSalaryRecord,
 } from "../../utils/helper/payrollHelper";
+import {
+  calendarDateKeyInZone,
+  companyLocalMonthBounds,
+  companyLocalMonthBoundsForCompany,
+} from "../../utils/helper/attendanceDateHelper";
 import { sendPayslip } from "../../email";
 import { isAttendanceSessionCountable } from "../../utils/helper/attendanceApprovalStatusHelper";
 import { markSalaryAttendanceUpdateForAttendance } from "../../services/attendanceSalaryGuardService";
@@ -66,18 +71,9 @@ const getPayrollDashboardSummary = async (req: Request, res: Response) => {
       return throwError("salary.Month_year_required", StatusCodes.BAD_REQUEST);
     }
 
-    const selectedMonthStart = moment()
-      .year(year)
-      .month(month - 1)
-      .startOf("month")
-      .utc()
-      .toDate();
-    const selectedMonthEnd = moment()
-      .year(year)
-      .month(month - 1)
-      .endOf("month")
-      .utc()
-      .toDate();
+    const monthBounds = await companyLocalMonthBoundsForCompany(companyId, year, month);
+    const selectedMonthStart = monthBounds.start;
+    const selectedMonthEnd = monthBounds.end;
 
     const subjectUserTypes = resolvePayrollSubjectUserTypes(req.query.assigneeUserType);
 
@@ -508,11 +504,8 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
 
     if (!month || !year) return throwError("salary.Month_year_required", StatusCodes.BAD_REQUEST);
 
-    const selectedMonthStart = moment()
-      .year(year)
-      .month(month - 1)
-      .startOf("month")
-      .toDate();
+    const monthBounds = await companyLocalMonthBoundsForCompany(companyId, year, month);
+    const selectedMonthStart = monthBounds.start;
 
     const pipeline = [
       {
@@ -773,18 +766,9 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
     if (!month || !year) return throwError("salary.Month_year_required", StatusCodes.NOT_FOUND);
 
     const subjectUserTypes = resolvePayrollSubjectUserTypes(req.query.assigneeUserType);
-    const selectedMonthStart = moment()
-      .year(year)
-      .month(month - 1)
-      .startOf("month")
-      .utc()
-      .toDate();
-    const selectedMonthEnd = moment()
-      .year(year)
-      .month(month - 1)
-      .endOf("month")
-      .utc()
-      .toDate();
+    const monthBounds = await companyLocalMonthBoundsForCompany(companyId, year, month);
+    const selectedMonthStart = monthBounds.start;
+    const selectedMonthEnd = monthBounds.end;
     const companyObjectId = new Types.ObjectId(String(companyId));
 
     // List every employee or site supervisor who belongs in this month,
@@ -994,18 +978,9 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
     const subjectUserTypes = resolvePayrollSubjectUserTypes(assigneeUserType);
     const results: any[] = [];
 
-    const selectedMonthStart = moment()
-      .year(year)
-      .month(month - 1)
-      .startOf("month")
-      .utc()
-      .toDate();
-    const selectedMonthEnd = moment()
-      .year(year)
-      .month(month - 1)
-      .endOf("month")
-      .utc()
-      .toDate();
+    const monthBounds = await companyLocalMonthBoundsForCompany(companyId, year, month);
+    const selectedMonthStart = monthBounds.start;
+    const selectedMonthEnd = monthBounds.end;
 
     // 1. Fetch all eligible payroll subjects (Guard + Site Supervisor) for the selected month/year
     const eligibleGuardsList = await User.find({
@@ -1709,11 +1684,11 @@ const getPayrollMonthlyStatus = async (req: Request, res: Response) => {
 
     const result: any[] = [];
 
-    // Prepare months
+    const companyTimezone = await getCompanyAttendanceTimezone(String(companyId));
+    // Prepare months in the company attendance timezone
     const months = Array.from({ length: 12 }, (_, i) => {
-      const start = moment().year(year).month(i).startOf("month").toDate();
-      const end = moment().year(year).month(i).endOf("month").toDate();
-      return { month: i + 1, start, end };
+      const bounds = companyLocalMonthBounds(year, i + 1, companyTimezone);
+      return { month: i + 1, start: bounds.start, end: bounds.end };
     });
 
     // Prepare salary map (guardId+month) -> salary
@@ -1791,12 +1766,16 @@ const getPayrollMonthlyStatus = async (req: Request, res: Response) => {
 // Update salary for leave
 const updateSalaryForLeave = async (leave: any) => {
   try {
-    const leaveDate = moment(leave.leaveDate[0].date);
-    const leaveMonth = leaveDate.month() + 1;
-    const leaveYear = leaveDate.year();
-
-    const currentMonth = moment().month() + 1;
-    const currentYear = moment().year();
+    const assignee = await User.findById(leave.userId).select("companyId").lean();
+    const companyTimezone = assignee?.companyId
+      ? await getCompanyAttendanceTimezone(String(assignee.companyId))
+      : "UTC";
+    const [leaveYear, leaveMonth] = calendarDateKeyInZone(leave.leaveDate[0].date, companyTimezone)
+      .split("-")
+      .map(Number);
+    const [currentYear, currentMonth] = calendarDateKeyInZone(new Date(), companyTimezone)
+      .split("-")
+      .map(Number);
 
     // Don't update if leave is in current month
     if (leaveMonth === currentMonth && leaveYear === currentYear) {
@@ -1842,12 +1821,19 @@ const updateSalaryForAttendance = async (attendance: any) => {
       return;
     }
 
-    const attendanceDate = moment(attendance.checkIn);
-    const attendanceMonth = attendanceDate.month() + 1;
-    const attendanceYear = attendanceDate.year();
-
-    const currentMonth = moment().month() + 1;
-    const currentYear = moment().year();
+    const assignee = await User.findById(attendance.userId).select("companyId").lean();
+    const companyTimezone = assignee?.companyId
+      ? await getCompanyAttendanceTimezone(String(assignee.companyId))
+      : "UTC";
+    const [attendanceYear, attendanceMonth] = calendarDateKeyInZone(
+      attendance.checkIn,
+      companyTimezone
+    )
+      .split("-")
+      .map(Number);
+    const [currentYear, currentMonth] = calendarDateKeyInZone(new Date(), companyTimezone)
+      .split("-")
+      .map(Number);
 
     await markSalaryAttendanceUpdateForAttendance(attendance.userId, attendance.checkIn);
 
@@ -1889,8 +1875,12 @@ const updateSalaryForAttendance = async (attendance: any) => {
 // Update salary on update payroll setting
 const updateSalaryOnUpdatePayrollSetting = async (payrollSetting: any) => {
   try {
-    const currentMonth = moment().month() + 1;
-    const currentYear = moment().year();
+    const companyTimezone = payrollSetting?.company
+      ? await getCompanyAttendanceTimezone(String(payrollSetting.company))
+      : "UTC";
+    const [currentYear, currentMonth] = calendarDateKeyInZone(new Date(), companyTimezone)
+      .split("-")
+      .map(Number);
 
     const remainSalaries = await Salary.find({
       assigneeId: payrollSetting.assigneeId,
@@ -1934,20 +1924,10 @@ const calculateSalaryForGuards = async (req: Request, res: Response) => {
       return throwError("salary.Invalid_month_or_year", StatusCodes.BAD_REQUEST);
     }
 
-    const selectedMonthStart = moment()
-      .year(year)
-      .month(month - 1)
-      .startOf("month")
-      .toDate();
-    const selectedMonthEnd = moment()
-      .year(year)
-      .month(month - 1)
-      .endOf("month")
-      .toDate();
-    const totalDaysInMonth = moment()
-      .year(year)
-      .month(month - 1)
-      .daysInMonth();
+    const monthBounds = await companyLocalMonthBoundsForCompany(companyId, year, month);
+    const selectedMonthStart = monthBounds.start;
+    const selectedMonthEnd = monthBounds.end;
+    const totalDaysInMonth = monthBounds.totalDays;
 
     // await ensureDefaultPayrollSettings(companyId, subjectUserTypes);
 
