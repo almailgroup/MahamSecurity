@@ -30,10 +30,21 @@ export function PenaltyAmountInput({
         type="text"
         inputMode="decimal"
         autoComplete="off"
-        className={cn("ps-12 pe-14", className)}
+        className={cn(
+          // Keep amount readable in dark mode even when disabled (opacity-50 washes out text).
+          "ps-12 pe-14 text-foreground dark:text-white placeholder:text-muted-foreground",
+          "disabled:opacity-100 disabled:text-foreground dark:disabled:text-white",
+          "disabled:bg-muted/60 dark:disabled:bg-muted/40",
+          className
+        )}
         {...props}
       />
-      <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground">
+      <span
+        className={cn(
+          "pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground",
+          props.disabled && "opacity-70"
+        )}
+      >
         {APP_CURRENCY_SYMBOL}
       </span>
     </div>
