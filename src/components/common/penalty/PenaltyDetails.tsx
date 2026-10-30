@@ -584,6 +584,10 @@ const PenaltyDetails = ({ t, lng }: Props) => {
                 onSubmit={handleRevokeSubmit}
                 t={t}
                 isDayFinalAttendanceAction={Boolean(penalty?.isDayFinalAttendanceAction)}
+                previousActionExists={Boolean(penalty?.hasPreviousDayFinalAction)}
+                previousActionLabel={penalty?.previousDayFinalActionLabel}
+                previousRejectionActionType={penalty?.previousDayFinalRejectionActionType}
+                previousPenaltyAmount={penalty?.previousDayFinalPenaltyAmount}
             />
             {imagePreviewModal && (
                 <ImagePreviewModal

@@ -183,6 +183,7 @@ const SendSelfieReminderModal = ({ open, onClose, onSent, t }: Props) => {
   const [selectedSiteIds, setSelectedSiteIds] = useState<string[]>([]);
   const [selectedGuardIds, setSelectedGuardIds] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [selectionError, setSelectionError] = useState("");
 
   const typeNum = Number(targetType);
   const emptyLabel = t("selfie_reminder.no_checked_in_guards");
@@ -264,6 +265,7 @@ const SendSelfieReminderModal = ({ open, onClose, onSent, t }: Props) => {
     setTargetId("");
     setSelectedSiteIds([]);
     setSelectedGuardIds([]);
+    setSelectionError("");
   };
 
   const handleClose = () => {
@@ -273,6 +275,7 @@ const SendSelfieReminderModal = ({ open, onClose, onSent, t }: Props) => {
   };
 
   const toggleSite = (siteId: string, checked: boolean) => {
+    setSelectionError("");
     setSelectedSiteIds((prev) =>
       checked ? Array.from(new Set([...prev, siteId])) : prev.filter((id) => id !== siteId)
     );
@@ -281,6 +284,7 @@ const SendSelfieReminderModal = ({ open, onClose, onSent, t }: Props) => {
   const handleSubmit = async () => {
     try {
       setSubmitting(true);
+      setSelectionError("");
       let payload:
         | {
             targetType: SelfieReminderTargetType;
@@ -292,13 +296,13 @@ const SendSelfieReminderModal = ({ open, onClose, onSent, t }: Props) => {
 
       if (typeNum === SelfieReminderTargetType.SITES) {
         if (selectedSiteIds.length < 1) {
-          toast.error(t("selfie_reminder.site_ids_required"));
+          setSelectionError(t("selfie_reminder.site_ids_required"));
           return;
         }
         payload = { targetType: SelfieReminderTargetType.SITES, siteIds: selectedSiteIds };
       } else if (typeNum === SelfieReminderTargetType.GUARD_GROUP) {
         if (selectedGuardIds.length < 1) {
-          toast.error(t("selfie_reminder.guards_required"));
+          setSelectionError(t("selfie_reminder.guards_required"));
           return;
         }
         payload = {
@@ -308,7 +312,7 @@ const SendSelfieReminderModal = ({ open, onClose, onSent, t }: Props) => {
         };
       } else {
         if (!targetId) {
-          toast.error(t("selfie_reminder.select_target"));
+          setSelectionError(t("selfie_reminder.select_target"));
           return;
         }
         payload = { targetType: typeNum as SelfieReminderTargetType, targetId };
@@ -349,6 +353,7 @@ const SendSelfieReminderModal = ({ open, onClose, onSent, t }: Props) => {
                 setTargetId("");
                 setSelectedSiteIds([]);
                 setSelectedGuardIds([]);
+                setSelectionError("");
               }}
             />
           </div>
@@ -362,8 +367,14 @@ const SendSelfieReminderModal = ({ open, onClose, onSent, t }: Props) => {
                 value={targetId}
                 placeholder={t("selfie_reminder.select_guard")}
                 options={guardOptions.map((g) => ({ value: g.id, label: g.name }))}
-                onChange={setTargetId}
+                onChange={(v) => {
+                  setSelectionError("");
+                  setTargetId(v);
+                }}
               />
+              {selectionError ? (
+                <p className="text-sm text-destructive">{selectionError}</p>
+              ) : null}
             </div>
           )}
 
@@ -376,9 +387,15 @@ const SendSelfieReminderModal = ({ open, onClose, onSent, t }: Props) => {
                 values={selectedGuardIds}
                 placeholder={t("selfie_reminder.select_guards")}
                 options={guardOptions.map((g) => ({ value: g.id, label: g.name }))}
-                onChange={setSelectedGuardIds}
+                onChange={(values) => {
+                  setSelectionError("");
+                  setSelectedGuardIds(values);
+                }}
                 emptyLabel={emptyLabel}
               />
+              {selectionError ? (
+                <p className="text-sm text-destructive">{selectionError}</p>
+              ) : null}
             </div>
           )}
 
@@ -391,8 +408,14 @@ const SendSelfieReminderModal = ({ open, onClose, onSent, t }: Props) => {
                 value={targetId}
                 placeholder={t("selfie_reminder.select_site")}
                 options={sites.map((s) => ({ value: s._id, label: s.name }))}
-                onChange={setTargetId}
+                onChange={(v) => {
+                  setSelectionError("");
+                  setTargetId(v);
+                }}
               />
+              {selectionError ? (
+                <p className="text-sm text-destructive">{selectionError}</p>
+              ) : null}
             </div>
           )}
 
@@ -401,7 +424,11 @@ const SendSelfieReminderModal = ({ open, onClose, onSent, t }: Props) => {
               <Label className="text-sm font-medium text-muted-foreground">
                 {t("selfie_reminder.select_sites")}
               </Label>
-              <div className="max-h-48 overflow-y-auto rounded-md border border-input p-3 space-y-2.5">
+              <div
+                className={`max-h-48 overflow-y-auto rounded-md border p-3 space-y-2.5 ${
+                  selectionError ? "border-destructive" : "border-input"
+                }`}
+              >
                 {sites.map((s) => {
                   const checked = selectedSiteIds.includes(s._id);
                   return (
@@ -421,7 +448,9 @@ const SendSelfieReminderModal = ({ open, onClose, onSent, t }: Props) => {
                   <p className="text-sm text-muted-foreground py-1">{emptyLabel}</p>
                 ) : null}
               </div>
-              {selectedSiteIds.length > 0 ? (
+              {selectionError ? (
+                <p className="text-sm text-destructive">{selectionError}</p>
+              ) : selectedSiteIds.length > 0 ? (
                 <p className="text-xs text-muted-foreground">
                   {selectedSiteIds.length}{" "}
                   {selectedSiteIds.length === 1

@@ -123,7 +123,7 @@ export function formatDisplayApprovalActionLabel(t: TranslationFn, input: Approv
     return "-";
 }
 
-function translateLegacyApprovalActionLabel(t: TranslationFn, actionLabel?: string): string {
+export function translateLegacyApprovalActionLabel(t: TranslationFn, actionLabel?: string): string {
     if (!actionLabel) return "-";
     const penaltyMatch = actionLabel.match(
         new RegExp(`^Rejected \\+ Penalty (?:₹|${APP_CURRENCY_SYMBOL}\\s*)(.+)$`)

@@ -70,7 +70,7 @@ const PayrollPenaltyListModal: React.FC<PayrollPenaltyListModalProps> = ({
                      </CardTitle>
                      <p className="text-sm text-muted-foreground font-normal">
                         {t("payroll.penalty_list_hint") ||
-                           "Only revocable penalties for this payroll month."}
+                           "Pending requests and revocable actions for this payroll month. Review each tab before releasing salary."}
                      </p>
                   </div>
                   <Button

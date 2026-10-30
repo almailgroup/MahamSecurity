@@ -46,6 +46,7 @@ import {
     getApprovalActorStatus,
     getAttendanceSiteActionTooltip,
     getAttendanceCompanyActionTooltip,
+    isPayrollAttendanceReviewRow,
 } from "@/helpers/attendanceApprovalStatusHelper";
 import ApprovalActorStatusBadge from "@/components/common/approval/ApprovalActorStatusBadge";
 import {
@@ -110,7 +111,8 @@ const AttendanceApprovalList = ({
     const companyStatusFromUrl = searchParams?.get("companyStatus")?.trim();
     const typeFromUrl = searchParams?.get("type")?.trim();
     const workforceFromUrl = searchParams?.get("workforce")?.trim();
-    const revocableStatus = String(AttendanceApprovalStatus.REJECTED);
+    /** Payroll review: company pending + rejected day-final (revocable). */
+    const revocableStatus = `${AttendanceApprovalStatus.PENDING},${AttendanceApprovalStatus.REJECTED}`;
     const [filterOption, setFilterOption] = useState(revocableOnly ? revocableStatus : "all");
     const [siteFilterOption, setSiteFilterOption] = useState("all");
     const [companyFilterOption, setCompanyFilterOption] = useState(
@@ -310,8 +312,9 @@ const AttendanceApprovalList = ({
             const siteStatus = isSiteSupervisorTab ? undefined : resolveSiteStatusFilter();
             const companyStatus = resolveCompanyStatusFilter();
             const response = await attendanceApprovalList({
-                page: currentPage,
-                limit,
+                // Payroll filters client-side; load a full month page then slice locally.
+                page: revocableOnly ? 1 : currentPage,
+                limit: revocableOnly ? 500 : limit,
                 status: isCompanyView
                     ? companyStatus
                     : isSiteSupervisorTab
@@ -331,12 +334,27 @@ const AttendanceApprovalList = ({
                 toDate: effectiveEndDate
                     ? formatDateInTimezone(effectiveEndDate, companyTimezone, "YYYY-MM-DD")
                     : undefined,
-                hasPenalty,
+                // Payroll needs company-pending rows too; hasPenalty would exclude them.
+                hasPenalty: revocableOnly ? undefined : hasPenalty,
             });
 
             if (response?.status == 2) {
                 handleApiError(response);
                 return { data: [], meta: { total: 0 } };
+            }
+
+            // Payroll: company pending + rejected rows that still have Revoke (day-final).
+            if (revocableOnly && Array.isArray(response?.data)) {
+                const filtered = (response.data as AttendanceApprovalPayload[]).filter(
+                    isPayrollAttendanceReviewRow
+                );
+                const start = (currentPage - 1) * limit;
+                const pageRows = filtered.slice(start, start + limit);
+                return {
+                    ...response,
+                    data: pageRows,
+                    meta: { ...response.meta, total: filtered.length },
+                };
             }
 
             return response;
@@ -896,7 +914,11 @@ const AttendanceApprovalList = ({
                 open={Boolean(revokeData)}
                 close={() => setRevokeData(null)}
                 t={t}
-                isDayFinalAttendanceAction
+                isDayFinalAttendanceAction={Boolean(revokeData?.isDayFinalAttendanceAction)}
+                previousActionExists={Boolean(revokeData?.hasPreviousDayFinalAction)}
+                previousActionLabel={revokeData?.previousDayFinalActionLabel}
+                previousRejectionActionType={revokeData?.previousDayFinalRejectionActionType}
+                previousPenaltyAmount={revokeData?.previousDayFinalPenaltyAmount}
                 onSubmit={async (payload) => {
                     if (!revokeData?._id) return;
                     await revokePenaltyMutation({

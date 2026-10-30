@@ -5,6 +5,10 @@ import { Input } from "@/components/ui/input";
 import { FC, useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
+import {
+    formatRejectionActionLabel,
+    translateLegacyApprovalActionLabel,
+} from "@/helpers/attendanceApprovalActionUiHelper";
 
 export type AttendanceRevokeChoice = "approve" | "keep_previous";
 
@@ -15,8 +19,13 @@ interface Props {
         revokeReason?: string;
         attendanceAction?: AttendanceRevokeChoice;
     }) => Promise<void>;
-    t: (key: string) => string;
+    t: (key: string, options?: Record<string, unknown>) => string;
     isDayFinalAttendanceAction?: boolean;
+    /** When true, show keep_previous; label comes from structured fields or English API label. */
+    previousActionExists?: boolean;
+    previousActionLabel?: string | null;
+    previousRejectionActionType?: number | null;
+    previousPenaltyAmount?: number | null;
 }
 
 const RevokePenaltyModal: FC<Props> = ({
@@ -25,12 +34,34 @@ const RevokePenaltyModal: FC<Props> = ({
     onSubmit,
     t,
     isDayFinalAttendanceAction = false,
+    previousActionExists = false,
+    previousActionLabel = null,
+    previousRejectionActionType = null,
+    previousPenaltyAmount = null,
 }) => {
     const [btnLoading, setBtnLoading] = useState(false);
     const [revokeReason, setRevokeReason] = useState("");
     const [attendanceAction, setAttendanceAction] = useState<AttendanceRevokeChoice | "">("");
     const [attendanceError, setAttendanceError] = useState("");
     const [reasonError, setReasonError] = useState("");
+
+    const showKeepPrevious = Boolean(
+        isDayFinalAttendanceAction && previousActionExists
+    );
+
+    const resolvedPreviousLabel = (() => {
+        if (previousRejectionActionType != null) {
+            return formatRejectionActionLabel(
+                t,
+                previousRejectionActionType,
+                previousPenaltyAmount
+            );
+        }
+        if (previousActionLabel) {
+            return translateLegacyApprovalActionLabel(t, previousActionLabel);
+        }
+        return "";
+    })();
 
     const handleClose = () => {
         close();
@@ -47,8 +78,13 @@ const RevokePenaltyModal: FC<Props> = ({
             setAttendanceAction("");
             setAttendanceError("");
             setReasonError("");
+            return;
         }
-    }, [open]);
+        // Only one valid follow-up when there is no prior day-final to restore.
+        if (isDayFinalAttendanceAction && !showKeepPrevious) {
+            setAttendanceAction("approve");
+        }
+    }, [open, isDayFinalAttendanceAction, showKeepPrevious]);
 
     useHeadlessDialogEscapeClose(open, handleClose);
 
@@ -116,8 +152,11 @@ const RevokePenaltyModal: FC<Props> = ({
                             {isDayFinalAttendanceAction && (
                                 <div className="space-y-2">
                                     <p className="text-sm font-medium text-foreground">
-                                        {t("penalty.attendance_followup_question") ||
-                                            "Do you want to approve this attendance, or should the previous action apply for this attendance record?"}
+                                        {showKeepPrevious
+                                            ? t("penalty.attendance_followup_question") ||
+                                              "Do you want to approve this attendance, or should the previous action apply for this attendance record?"
+                                            : t("penalty.attendance_approve_only_question") ||
+                                              "Do you want to approve this attendance record?"}
                                         <span className="text-red-500 ms-1">*</span>
                                     </p>
                                     <div className="flex flex-col gap-2">
@@ -138,23 +177,33 @@ const RevokePenaltyModal: FC<Props> = ({
                                                     "Approve this attendance"}
                                             </span>
                                         </label>
-                                        <label className="flex items-start gap-2 text-sm cursor-pointer">
-                                            <input
-                                                type="radio"
-                                                name="attendanceAction"
-                                                value="keep_previous"
-                                                checked={attendanceAction === "keep_previous"}
-                                                onChange={() => {
-                                                    setAttendanceAction("keep_previous");
-                                                    setAttendanceError("");
-                                                }}
-                                                className="mt-1"
-                                            />
-                                            <span>
-                                                {t("penalty.keep_previous_attendance_action") ||
-                                                    "Keep previous action for this attendance record"}
-                                            </span>
-                                        </label>
+                                        {showKeepPrevious ? (
+                                            <label className="flex items-start gap-2 text-sm cursor-pointer">
+                                                <input
+                                                    type="radio"
+                                                    name="attendanceAction"
+                                                    value="keep_previous"
+                                                    checked={attendanceAction === "keep_previous"}
+                                                    onChange={() => {
+                                                        setAttendanceAction("keep_previous");
+                                                        setAttendanceError("");
+                                                    }}
+                                                    className="mt-1"
+                                                />
+                                                <span>
+                                                    {resolvedPreviousLabel
+                                                        ? t(
+                                                              "penalty.keep_previous_attendance_action_named",
+                                                              { action: resolvedPreviousLabel }
+                                                          ) ||
+                                                          `Keep previous action (${resolvedPreviousLabel}) for this attendance record`
+                                                        : t(
+                                                              "penalty.keep_previous_attendance_action"
+                                                          ) ||
+                                                          "Keep previous action for this attendance record"}
+                                                </span>
+                                            </label>
+                                        ) : null}
                                     </div>
                                     {attendanceError ? (
                                         <span className="pt-1 text-red-600 text-sm">{attendanceError}</span>
