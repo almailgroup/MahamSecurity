@@ -563,7 +563,15 @@ const countPendingAttendanceApprovals = async (
     isDeleted: 0,
   };
   if (options?.penaltyLinkedOnly) {
-    match.rejectionActionType = AttendanceRejectionActionType.PENALTY_DEDUCTION;
+    // Same day-final actions as the Penalties → Attendance Approvals tab.
+    match.rejectionActionType = {
+      $in: [
+        AttendanceRejectionActionType.FULL_DAY_ABSENT,
+        AttendanceRejectionActionType.HALF_DAY_LEAVE,
+        AttendanceRejectionActionType.PENALTY_DEDUCTION,
+      ],
+    };
+    match.penaltyRevoked = { $ne: true };
   }
   if (userType === UserType.SITE_MANAGEMENT) {
     match.siteManagementId = new mongoose.Types.ObjectId(String(userId));
@@ -577,10 +585,17 @@ const countPendingAttendanceApprovals = async (
   const extraFilters = isSiteDashboardUser(userType)
     ? { companyStatus: AttendanceApprovalStatus.PENDING }
     : {
-        siteStatusIn: [
-          AttendanceApprovalStatus.APPROVED,
-          AttendanceApprovalStatus.ESCALATED,
-        ],
+        // Penalties tab also lists site-rejected day-final rows still waiting on the company.
+        siteStatusIn: options?.penaltyLinkedOnly
+          ? [
+              AttendanceApprovalStatus.APPROVED,
+              AttendanceApprovalStatus.ESCALATED,
+              AttendanceApprovalStatus.REJECTED,
+            ]
+          : [
+              AttendanceApprovalStatus.APPROVED,
+              AttendanceApprovalStatus.ESCALATED,
+            ],
       };
   const result = await AttendanceApproval.aggregate([
     { $match: match },
@@ -782,7 +797,14 @@ const countPendingManualEntries = async (
     status: ManualEntryRequestStatus.PENDING,
   };
   if (options?.penaltyLinkedOnly) {
-    match.actionType = ManualEntryActionType.PENALTY_DEDUCTION;
+    // Same day-final actions as the Penalties → Manual Attendance Entry tab.
+    match.actionType = {
+      $in: [
+        ManualEntryActionType.PENALTY_DEDUCTION,
+        ManualEntryActionType.HALF_DAY,
+        ManualEntryActionType.ABSENT,
+      ],
+    };
   }
 
   const result = await ManualEntryRequest.aggregate([
