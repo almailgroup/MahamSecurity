@@ -20,7 +20,13 @@ import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { ExportFormat, UserType, PenaltyStatus, AttendanceApprovalStatus, ManualEntryRequestStatus } from "@/actions/clientCommon";
+import {
+    AttendanceApprovalStatus,
+    ExportFormat,
+    ManualEntryRequestStatus,
+    UserType,
+    PenaltyStatus,
+} from "@/actions/clientCommon";
 import IssuePenaltyModal from "@/modals/IssuePenaltyModal";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import permissionProvider from "@/context/PermissionProvider";
@@ -29,6 +35,7 @@ import { attendanceApprovalList } from "@/actions/attendanceApprovalAction";
 import { manualEntryList } from "@/actions/manualEntryAction";
 import { sitesList } from "@/actions/siteAction";
 import { siteSupervisorList } from "@/actions/siteSupervisorAction";
+import { isPayrollAttendanceReviewRow } from "@/helpers/attendanceApprovalStatusHelper";
 import { handleApiError } from "@/lib/validation";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -48,7 +55,6 @@ const SELFIE_DAY_FINAL_ACTIONS = new Set([
     SelfieReminderReviewAction.PENALTY,
 ]);
 
-/** True only for resolved Absent / Half day / Penalty selfie outcomes (Penalties → Selfie). */
 const isSelfieDayFinalRow = (row: {
     status?: number;
     reviewAction?: number | null;
@@ -62,7 +68,7 @@ const isSelfieDayFinalRow = (row: {
 interface Props {
     t: (key: string, options?: any) => string;
     lng: string;
-    /** Payroll modal: only rows that still allow revoke */
+    /** Payroll modal: pending + rejected actions across penalty tabs */
     revocableOnly?: boolean;
     /** Payroll modal: lock list to selected payroll month */
     lockedDateRange?: { from: Date; to: Date } | null;
@@ -135,6 +141,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
     const { navigateTo } = useAppNavigation();
     const searchParams = useSearchParams();
     const statusFromQuery = String(searchParams?.get("status") || "").toUpperCase();
+    /** Payroll review: pending requests + approved (revocable) only — not plain rejected. */
     const payrollReviewStatuses = "PENDING,APPROVED";
     const initialStatusFilter = revocableOnly
         ? payrollReviewStatuses
@@ -150,9 +157,12 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
         userType === UserType.SITE_MANAGEMENT ||
         (userType === UserType.COMPANY_ROLE && permissions.includes("attendance_list"));
 
-    // Company/supervisor review pending penalties & manual entries; site only acts on attendance approvals.
+    // Company/supervisor review pending penalties.
     const showCompanyReviewPendingCounts =
         userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE;
+
+    /** Module tabs (Selfie / Task / Attendance / Manual) only in payroll review modal. */
+    const showModuleTabs = Boolean(revocableOnly);
 
     const [activeTab, setActiveTab] = useState("standard");
     const workforceFromUrl = searchParams?.get("workforce")?.trim();
@@ -178,8 +188,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
         [workforceTab]
     );
     const isSiteSupervisorWorkforceTab = workforceTab === "siteSupervisor";
-    /** Selfie day-final actions apply to employees only — hide on Site Supervisors workforce. */
-    const showSelfieTab = !isSiteSupervisorWorkforceTab;
+    const showSelfieTab = showModuleTabs && !isSiteSupervisorWorkforceTab;
 
     const lockedFromDate = lockedDateRange?.from
         ? formatDateInTimezone(lockedDateRange.from, companyTimezone, "YYYY-MM-DD")
@@ -188,7 +197,6 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
         ? formatDateInTimezone(lockedDateRange.to, companyTimezone, "YYYY-MM-DD")
         : undefined;
 
-    // Inner badges follow the open Employees | Site Supervisors tab.
     // Workforce badges need both groups at once, so load them together.
     const fetchBothWorkforceCounts = showWorkforceTabs && !lockedWorkforce;
     const workforceAssigneeUserType = showWorkforceTabs
@@ -202,6 +210,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
                 canViewAttendance,
                 showCompanyReviewPendingCounts,
                 revocableOnly,
+                showModuleTabs,
                 lockedFromDate,
                 lockedToDate,
                 fetchBothWorkforceCounts ? "both" : workforceAssigneeUserType ?? "all",
@@ -212,6 +221,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
                 canViewAttendance,
                 showCompanyReviewPendingCounts,
                 revocableOnly,
+                showModuleTabs,
                 lockedFromDate,
                 lockedToDate,
                 fetchBothWorkforceCounts,
@@ -224,61 +234,63 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
                 assigneeUserType: number | undefined,
                 includeSelfie: boolean
             ): Promise<PenaltyTabCounts> => {
-                const penaltyStatus = revocableOnly ? "PENDING,APPROVED" : "PENDING";
+                const penaltyStatus = revocableOnly ? payrollReviewStatuses : "PENDING";
                 const [penaltiesRes, selfieDayFinalRes, attendanceRes, manualRes] =
                     await Promise.all([
-                    showCompanyReviewPendingCounts
-                        ? getPenaltiesApi({
-                              page: 1,
-                              limit: 1,
-                              status: penaltyStatus,
-                              source: "standard",
-                              fromDate: lockedFromDate,
-                              toDate: lockedToDate,
-                              assigneeUserType,
-                          })
-                        : Promise.resolve(null),
-                    showCompanyReviewPendingCounts && includeSelfie
-                        ? getMissedSelfieRemindersApi({
-                              page: 1,
-                              limit: 1,
-                              listType: "dayFinal",
-                              fromDate: lockedFromDate,
-                              toDate: lockedToDate,
-                              assigneeUserType,
-                          })
-                        : Promise.resolve(null),
-                    canViewAttendance && !revocableOnly
-                        ? attendanceApprovalList({
-                              page: 1,
-                              limit: 1,
-                              status: String(AttendanceApprovalStatus.PENDING),
-                              hasPenalty: "true",
-                              fromDate: lockedFromDate,
-                              toDate: lockedToDate,
-                              assigneeUserType,
-                          })
-                        : Promise.resolve(null),
-                    showCompanyReviewPendingCounts && canViewAttendance
-                        ? manualEntryList({
-                              page: 1,
-                              limit: 1,
-                              status: revocableOnly
-                                  ? ManualEntryRequestStatus.APPLIED
-                                  : ManualEntryRequestStatus.PENDING,
-                              hasPenalty: "true",
-                              fromDate: lockedFromDate,
-                              toDate: lockedToDate,
-                              assigneeUserType,
-                          })
-                        : Promise.resolve(null),
-                ]);
+                        showCompanyReviewPendingCounts
+                            ? getPenaltiesApi({
+                                  page: 1,
+                                  limit: 1,
+                                  status: penaltyStatus,
+                                  source: "standard",
+                                  fromDate: lockedFromDate,
+                                  toDate: lockedToDate,
+                                  assigneeUserType,
+                              })
+                            : Promise.resolve(null),
+                        showModuleTabs && showCompanyReviewPendingCounts && includeSelfie
+                            ? getMissedSelfieRemindersApi({
+                                  page: 1,
+                                  limit: 1,
+                                  listType: "dayFinal",
+                                  fromDate: lockedFromDate,
+                                  toDate: lockedToDate,
+                                  assigneeUserType,
+                              })
+                            : Promise.resolve(null),
+                        showModuleTabs && canViewAttendance
+                            ? attendanceApprovalList({
+                                  page: 1,
+                                  // Payroll badge must match filtered table (pending + revocable rejects).
+                                  limit: revocableOnly ? 500 : 1,
+                                  status: revocableOnly
+                                      ? `${AttendanceApprovalStatus.PENDING},${AttendanceApprovalStatus.REJECTED}`
+                                      : String(AttendanceApprovalStatus.PENDING),
+                                  // Omit hasPenalty in payroll so company-pending rows are counted.
+                                  hasPenalty: revocableOnly ? undefined : "true",
+                                  fromDate: lockedFromDate,
+                                  toDate: lockedToDate,
+                                  assigneeUserType,
+                              })
+                            : Promise.resolve(null),
+                        showModuleTabs && showCompanyReviewPendingCounts && canViewAttendance
+                            ? manualEntryList({
+                                  page: 1,
+                                  limit: 1,
+                                  status: revocableOnly
+                                      ? `${ManualEntryRequestStatus.PENDING},${ManualEntryRequestStatus.APPLIED}`
+                                      : String(ManualEntryRequestStatus.PENDING),
+                                  hasPenalty: "true",
+                                  fromDate: lockedFromDate,
+                                  toDate: lockedToDate,
+                                  assigneeUserType,
+                              })
+                            : Promise.resolve(null),
+                    ]);
 
                 const selfieRows = Array.isArray(selfieDayFinalRes?.data)
                     ? selfieDayFinalRes.data
                     : [];
-                // Badge must match the Selfie table: only day-final rows. Pending missed
-                // must never inflate the count when the list correctly shows empty.
                 const selfieCount =
                     !selfieDayFinalRes || selfieDayFinalRes?.status === 2
                         ? 0
@@ -286,16 +298,23 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
                           ? 0
                           : Number(selfieDayFinalRes?.meta?.total ?? 0);
 
+                const attendanceRows = Array.isArray(attendanceRes?.data)
+                    ? attendanceRes.data
+                    : [];
+                const attendanceCount =
+                    !attendanceRes || attendanceRes?.status === 2
+                        ? 0
+                        : revocableOnly
+                          ? attendanceRows.filter(isPayrollAttendanceReviewRow).length
+                          : Number(attendanceRes?.meta?.total ?? 0);
+
                 return {
                     penalties:
                         !penaltiesRes || penaltiesRes?.status === 2
                             ? 0
                             : Number(penaltiesRes?.meta?.total ?? 0),
                     selfie: selfieCount,
-                    attendance:
-                        !attendanceRes || attendanceRes?.status === 2
-                            ? 0
-                            : Number(attendanceRes?.meta?.total ?? 0),
+                    attendance: attendanceCount,
                     manual:
                         !manualRes || manualRes?.status === 2
                             ? 0
@@ -314,10 +333,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
             return {
                 employee: emptyPenaltyTabCounts(),
                 siteSupervisor: emptyPenaltyTabCounts(),
-                current: await loadCounts(
-                    workforceAssigneeUserType,
-                    showSelfieTab
-                ),
+                current: await loadCounts(workforceAssigneeUserType, showSelfieTab),
             };
         },
         {
@@ -332,12 +348,15 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
             : tabPendingCounts?.employee
         : tabPendingCounts?.current;
     const pendingPenalties = Number(activeTabCounts?.penalties ?? 0);
-    // Selfie tab lists resolved day-final actions only — badge is that count (not pending missed).
     const pendingSelfiePenalties = Number(activeTabCounts?.selfie ?? 0);
     const pendingAttendanceApprovals = Number(activeTabCounts?.attendance ?? 0);
     const pendingManualEntries = Number(activeTabCounts?.manual ?? 0);
-    const employeeWorkforceCount = sumPenaltyTabCounts(tabPendingCounts?.employee);
-    const siteSupervisorWorkforceCount = sumPenaltyTabCounts(tabPendingCounts?.siteSupervisor);
+    const employeeWorkforceCount = showModuleTabs
+        ? sumPenaltyTabCounts(tabPendingCounts?.employee)
+        : Number(tabPendingCounts?.employee?.penalties ?? 0);
+    const siteSupervisorWorkforceCount = showModuleTabs
+        ? sumPenaltyTabCounts(tabPendingCounts?.siteSupervisor)
+        : Number(tabPendingCounts?.siteSupervisor?.penalties ?? 0);
 
     // ==========================================
     // Tab 1: Standard Penalties State
@@ -346,7 +365,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
     const [limit, setLimit] = useState(10);
     const [searchText, setSearchText] = useState("");
     const [statusFilter, setStatusFilter] = useState(initialStatusFilter);
-    const effectiveStatusFilter = revocableOnly ? "PENDING,APPROVED" : statusFilter;
+    const effectiveStatusFilter = revocableOnly ? payrollReviewStatuses : statusFilter;
     const [siteId, setSiteId] = useState("");
     const [siteSupervisorId, setSiteSupervisorId] = useState("");
     const [startDate, setStartDate] = useState<Date | null>(lockedDateRange?.from ?? null);
@@ -363,6 +382,14 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
     const [revokeModalOpen, setRevokeModalOpen] = useState(false);
     const [revokePenaltyId, setRevokePenaltyId] = useState<string | null>(null);
     const [revokeIsDayFinal, setRevokeIsDayFinal] = useState(false);
+    const [revokePreviousActionExists, setRevokePreviousActionExists] = useState(false);
+    const [revokePreviousActionLabel, setRevokePreviousActionLabel] = useState<string | null>(null);
+    const [revokePreviousRejectionActionType, setRevokePreviousRejectionActionType] = useState<
+        number | null
+    >(null);
+    const [revokePreviousPenaltyAmount, setRevokePreviousPenaltyAmount] = useState<number | null>(
+        null
+    );
     const [approvePenaltyId, setApprovePenaltyId] = useState<string | null>(null);
     const [approveAmount, setApproveAmount] = useState<number | null>(null);
     const [approveComment, setApproveComment] = useState<string | null>(null);
@@ -417,7 +444,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
         }
     );
     
-    // Standard penalties list (Selfie tab uses MissedSelfieList day-final actions)
+    // Issued penalties list (Issue Penalty)
     const { data: listData, isLoading: isListLoading, refetch } = useQuery(
         useMemo(
             () => [
@@ -473,7 +500,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
         {
             keepPreviousData: true,
             refetchOnWindowFocus: false,
-            enabled: activeTab === "standard",
+            enabled: !showModuleTabs || activeTab === "standard",
         }
     );
 
@@ -575,6 +602,10 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
                 setRevokeModalOpen(false);
                 setRevokePenaltyId(null);
                 setRevokeIsDayFinal(false);
+                setRevokePreviousActionExists(false);
+                setRevokePreviousActionLabel(null);
+                setRevokePreviousRejectionActionType(null);
+                setRevokePreviousPenaltyAmount(null);
             },
             onError: (error: any) => {
                 toast.error(error?.message || t("common.failed"));
@@ -582,9 +613,24 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
         }
     );
 
-    const handleOpenRevokeModal = (id: string, isDayFinalAttendanceAction?: boolean) => {
+    const handleOpenRevokeModal = (
+        id: string,
+        options?: {
+            isDayFinalAttendanceAction?: boolean;
+            hasPreviousDayFinalAction?: boolean;
+            previousDayFinalActionLabel?: string | null;
+            previousDayFinalRejectionActionType?: number | null;
+            previousDayFinalPenaltyAmount?: number | null;
+        }
+    ) => {
         setRevokePenaltyId(id);
-        setRevokeIsDayFinal(Boolean(isDayFinalAttendanceAction));
+        setRevokeIsDayFinal(Boolean(options?.isDayFinalAttendanceAction));
+        setRevokePreviousActionExists(Boolean(options?.hasPreviousDayFinalAction));
+        setRevokePreviousActionLabel(options?.previousDayFinalActionLabel ?? null);
+        setRevokePreviousRejectionActionType(
+            options?.previousDayFinalRejectionActionType ?? null
+        );
+        setRevokePreviousPenaltyAmount(options?.previousDayFinalPenaltyAmount ?? null);
         setRevokeModalOpen(true);
     };
 
@@ -919,10 +965,19 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
                                                 size="icon-sm"
                                                 variant="lightDanger"
                                                 onClick={() =>
-                                                    handleOpenRevokeModal(
-                                                        row.original._id,
-                                                        row.original.isDayFinalAttendanceAction
-                                                    )
+                                                    handleOpenRevokeModal(row.original._id, {
+                                                        isDayFinalAttendanceAction:
+                                                            row.original.isDayFinalAttendanceAction,
+                                                        hasPreviousDayFinalAction:
+                                                            row.original.hasPreviousDayFinalAction,
+                                                        previousDayFinalActionLabel:
+                                                            row.original.previousDayFinalActionLabel,
+                                                        previousDayFinalRejectionActionType:
+                                                            row.original
+                                                                .previousDayFinalRejectionActionType,
+                                                        previousDayFinalPenaltyAmount:
+                                                            row.original.previousDayFinalPenaltyAmount,
+                                                    })
                                                 }
                                             >
                                                 <Undo2 size={18} />
@@ -967,7 +1022,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
           ? "grid-cols-3 max-w-[620px]"
           : "grid-cols-2 max-w-[420px]";
 
-    const moduleTabsList = (
+    const moduleTabsList = showModuleTabs ? (
         <TabsList className={`grid w-full ${moduleTabColClass}`}>
             <TabsTrigger value="standard" className="gap-0">
                 {t("penalty.penalties") || "Penalties"}
@@ -995,29 +1050,9 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
                 </>
             )}
         </TabsList>
-    );
+    ) : null;
 
-    const moduleTabContent = (
-        <>
-                {showSelfieTab && activeTab === "selfie" && (
-                    <div className="mt-0">
-                        <MissedSelfieList
-                            key={`selfie-${assigneeUserTypeFilter}`}
-                            t={t}
-                            lng={lng}
-                            dayFinalActionsOnly
-                            hideSendReminder
-                            lockedDateRange={lockedDateRange}
-                            assigneeUserType={
-                                showWorkforceTabs
-                                    ? Number(assigneeUserTypeFilter)
-                                    : undefined
-                            }
-                        />
-                    </div>
-                )}
-
-                {activeTab === "standard" && (
+    const penaltiesListContent = (
                     <div className="mt-0">
                     <DataTable
                         columns={columns}
@@ -1211,58 +1246,74 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
                         }
                     />
                     </div>
-                )}
+    );
 
-                <TabsContent value="task" className="mt-0">
-                    <TaskPenaltyList
+    const moduleTabContent = showModuleTabs ? (
+        <>
+            {showSelfieTab && activeTab === "selfie" && (
+                <div className="mt-0">
+                    <MissedSelfieList
+                        key={`selfie-${assigneeUserTypeFilter}`}
                         t={t}
                         lng={lng}
-                        revocableOnly={revocableOnly}
+                        dayFinalActionsOnly
+                        hideSendReminder
                         lockedDateRange={lockedDateRange}
                         assigneeUserType={
-                            showWorkforceTabs
-                                ? Number(assigneeUserTypeFilter)
-                                : undefined
+                            showWorkforceTabs ? Number(assigneeUserTypeFilter) : undefined
                         }
                     />
-                </TabsContent>
+                </div>
+            )}
 
-                {canViewAttendance && (
-                    <>
-                        <TabsContent value="attendance" className="mt-0">
-                            <AttendanceApprovalList
-                                t={t}
-                                lng={lng}
-                                hasPenalty="true"
-                                revocableOnly={revocableOnly}
-                                lockedDateRange={lockedDateRange}
-                                hideWorkforceTabs
-                                assigneeUserType={
-                                    showWorkforceTabs
-                                        ? Number(assigneeUserTypeFilter)
-                                        : undefined
-                                }
-                            />
-                        </TabsContent>
+            {activeTab === "standard" && penaltiesListContent}
 
-                        <TabsContent value="manual" className="mt-0">
-                            <ManualEntryList
-                                t={t}
-                                lng={lng}
-                                hasPenalty="true"
-                                revocableOnly={revocableOnly}
-                                lockedDateRange={lockedDateRange}
-                                hideWorkforceTabs
-                                assigneeUserType={
-                                    showWorkforceTabs
-                                        ? Number(assigneeUserTypeFilter)
-                                        : undefined
-                                }
-                            />
-                        </TabsContent>
-                    </>
-                )}
+            <TabsContent value="task" className="mt-0">
+                <TaskPenaltyList
+                    t={t}
+                    lng={lng}
+                    revocableOnly={revocableOnly}
+                    lockedDateRange={lockedDateRange}
+                    assigneeUserType={
+                        showWorkforceTabs ? Number(assigneeUserTypeFilter) : undefined
+                    }
+                />
+            </TabsContent>
+
+            {canViewAttendance && (
+                <>
+                    <TabsContent value="attendance" className="mt-0">
+                        <AttendanceApprovalList
+                            t={t}
+                            lng={lng}
+                            hasPenalty="true"
+                            revocableOnly={revocableOnly}
+                            lockedDateRange={lockedDateRange}
+                            hideWorkforceTabs
+                            assigneeUserType={
+                                showWorkforceTabs ? Number(assigneeUserTypeFilter) : undefined
+                            }
+                        />
+                    </TabsContent>
+
+                    <TabsContent value="manual" className="mt-0">
+                        <ManualEntryList
+                            t={t}
+                            lng={lng}
+                            hasPenalty="true"
+                            revocableOnly={revocableOnly}
+                            lockedDateRange={lockedDateRange}
+                            hideWorkforceTabs
+                            assigneeUserType={
+                                showWorkforceTabs ? Number(assigneeUserTypeFilter) : undefined
+                            }
+                        />
+                    </TabsContent>
+                </>
+            )}
         </>
+    ) : (
+        penaltiesListContent
     );
 
     const modals = (
@@ -1316,34 +1367,48 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
                     setRevokeModalOpen(false);
                     setRevokePenaltyId(null);
                     setRevokeIsDayFinal(false);
+                    setRevokePreviousActionExists(false);
+                    setRevokePreviousActionLabel(null);
+                    setRevokePreviousRejectionActionType(null);
+                    setRevokePreviousPenaltyAmount(null);
                 }}
                 onSubmit={handleRevokeSubmit}
                 t={t}
                 isDayFinalAttendanceAction={revokeIsDayFinal}
+                previousActionExists={revokePreviousActionExists}
+                previousActionLabel={revokePreviousActionLabel}
+                previousRejectionActionType={revokePreviousRejectionActionType}
+                previousPenaltyAmount={revokePreviousPenaltyAmount}
             />
         </>
+    );
+
+    const moduleTabsShell = showModuleTabs ? (
+        <Tabs
+            value={activeTab}
+            onValueChange={(val) => {
+                setActiveTab(val);
+                setCurrentPage(1);
+            }}
+            className="space-y-6"
+        >
+            {moduleTabsList}
+            {moduleTabContent}
+        </Tabs>
+    ) : (
+        moduleTabContent
     );
 
     if (!showWorkforceTabs || lockedWorkforce) {
         return (
             <div className="space-y-6">
-                <Tabs
-                    value={activeTab}
-                    onValueChange={(val) => {
-                        setActiveTab(val);
-                        setCurrentPage(1);
-                    }}
-                    className="space-y-6"
-                >
-                    {moduleTabsList}
-                    {moduleTabContent}
-                </Tabs>
+                {moduleTabsShell}
                 {modals}
             </div>
         );
     }
 
-    // Main tabs: Employees | Site Supervisors; module tabs underneath
+    // Main tabs: Employees | Site Supervisors
     return (
         <div className="space-y-6">
             <Tabs
@@ -1353,7 +1418,6 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
                     setWorkforceTab(next);
                     if (next === "siteSupervisor") {
                         setSiteSupervisorId("");
-                        // Selfie is employee-only — leave that module tab if open
                         if (activeTab === "selfie") {
                             setActiveTab("standard");
                         }
@@ -1373,17 +1437,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
                     </TabsTrigger>
                 </TabsList>
 
-                <Tabs
-                    value={activeTab}
-                    onValueChange={(val) => {
-                        setActiveTab(val);
-                        setCurrentPage(1);
-                    }}
-                    className="space-y-6"
-                >
-                    {moduleTabsList}
-                    {moduleTabContent}
-                </Tabs>
+                {moduleTabsShell}
             </Tabs>
             {modals}
         </div>

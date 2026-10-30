@@ -1,5 +1,9 @@
 import { AttendanceApprovalPayload } from "@/actions/attendanceApprovalAction";
-import { AttendanceApprovalStatus, UserType } from "@/actions/clientCommon";
+import {
+    AttendanceApprovalStatus,
+    AttendanceRejectionActionType,
+    UserType,
+} from "@/actions/clientCommon";
 
 const isSiteUserType = (userType?: number) =>
     userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR;
@@ -46,6 +50,40 @@ export function isCompanyApprovalPending(
 ) {
     const { companyStatus } = getApprovalActorStatus(row);
     return companyStatus === AttendanceApprovalStatus.PENDING;
+}
+
+const isRevocableDayFinalRejectionAction = (actionType?: number | null) => {
+    const action = Number(actionType);
+    return (
+        action === AttendanceRejectionActionType.FULL_DAY_ABSENT ||
+        action === AttendanceRejectionActionType.HALF_DAY_LEAVE ||
+        action === AttendanceRejectionActionType.PENALTY_DEDUCTION
+    );
+};
+
+/**
+ * Payroll Penalty Actions → Attendance Approvals:
+ * company-pending requests + rejected current day-final rows that still have Revoke.
+ */
+export function isPayrollAttendanceReviewRow(
+    row: Pick<
+        AttendanceApprovalPayload,
+        | "siteStatus"
+        | "companyStatus"
+        | "siteApprovedBy"
+        | "companyApprovedBy"
+        | "rejectedBy"
+        | "rejectionActionType"
+        | "isDayFinalAttendanceAction"
+        | "penaltyRevoked"
+    >
+): boolean {
+    const { companyStatus } = getApprovalActorStatus(row);
+    if (companyStatus === AttendanceApprovalStatus.PENDING) return true;
+    if (row.penaltyRevoked) return false;
+    if (!row.isDayFinalAttendanceAction) return false;
+    if (companyStatus !== AttendanceApprovalStatus.REJECTED) return false;
+    return isRevocableDayFinalRejectionAction(row.rejectionActionType);
 }
 
 export function canSiteActOnApproval(row: AttendanceApprovalPayload) {

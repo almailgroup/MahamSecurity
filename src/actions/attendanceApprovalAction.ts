@@ -119,6 +119,11 @@ export interface AttendanceApprovalPayload {
     penaltyRevoked?: boolean;
     /** True when this approval owns DailyAttendance.dayFinalActionApprovalId */
     isDayFinalAttendanceAction?: boolean;
+    hasPreviousDayFinalAction?: boolean;
+    previousDayFinalActionLabel?: string | null;
+    previousDayFinalRejectionActionType?: number | null;
+    previousDayFinalPenaltyAmount?: number | null;
+    previousDayFinalSource?: string | null;
     createdAt?: string;
     guard?: AttendanceApprovalGuard;
     sameShiftRequestSequence?: number;

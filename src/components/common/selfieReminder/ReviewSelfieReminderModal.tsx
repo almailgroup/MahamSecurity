@@ -705,7 +705,7 @@ const ReviewSelfieReminderModal = ({ open, row, mode, onClose, onDone, t }: Prop
             </div>
           ) : null}
         </div>
-        <DialogFooter className="shrink-0 border-t px-6 py-4">
+        <DialogFooter className="shrink-0 px-6 py-4">
           <Button variant="outline" onClick={handleClose} disabled={submitting}>
             {historyOnly ? t("common.close") || t("common.cancel") : t("common.cancel")}
           </Button>

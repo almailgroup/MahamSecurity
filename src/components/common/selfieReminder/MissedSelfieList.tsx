@@ -36,6 +36,7 @@ import {
   getActorStatusLabel,
   getActorStatusVariant,
 } from "@/helpers/attendanceApprovalStatusHelper";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import { SearchInput } from "@/components/ui/search-input";
 import {
   Select,
@@ -102,6 +103,11 @@ type MissedSelfieRow = {
   source?: number;
   requestedBy?: string | null;
   isDayFinalAttendanceAction?: boolean;
+  hasPreviousDayFinalAction?: boolean;
+  previousDayFinalActionLabel?: string | null;
+  previousDayFinalRejectionActionType?: number | null;
+  previousDayFinalPenaltyAmount?: number | null;
+  previousDayFinalSource?: string | null;
   dayFinalRevoked?: boolean;
   dayFinalRevokeReason?: string | null;
   guard?: { name?: string };
@@ -196,6 +202,12 @@ const MissedSelfieList = ({
   const queryClient = useQueryClient();
   const tz = adminData?.attendanceTimezone || moment.tz.guess();
 
+  const refreshSelfiePendingCounts = () => {
+    queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+    queryClient.invalidateQueries(["todayAttendanceSummary"]);
+    queryClient.invalidateQueries(["missedSelfieReminders"]);
+  };
+
   const showSiteFilter = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType);
   /** Site management: view list/details only — no send / approve / reject. */
   const canTakeSelfieActions = [
@@ -255,7 +267,7 @@ const MissedSelfieList = ({
         }
         toast.success(data?.message || t("penalty.revoke_success") || "Revoked");
         setRevokeRow(null);
-        queryClient.invalidateQueries(["missedSelfieReminders"]);
+        refreshSelfiePendingCounts();
         queryClient.invalidateQueries(["attendance-list"]);
         refetch();
       },
@@ -1072,6 +1084,7 @@ const MissedSelfieList = ({
         onClose={() => setSendOpen(false)}
         onSent={() => {
           selectListTab("sent");
+          refreshSelfiePendingCounts();
           refetch();
         }}
         t={t}
@@ -1081,14 +1094,21 @@ const MissedSelfieList = ({
         row={reviewRow}
         mode={reviewMode}
         onClose={() => setReviewRow(null)}
-        onDone={() => refetch()}
+        onDone={() => {
+          refreshSelfiePendingCounts();
+          refetch();
+        }}
         t={t}
       />
       <RevokePenaltyModal
         open={Boolean(revokeRow)}
         close={() => setRevokeRow(null)}
         t={t}
-        isDayFinalAttendanceAction
+        isDayFinalAttendanceAction={Boolean(revokeRow?.isDayFinalAttendanceAction)}
+        previousActionExists={Boolean(revokeRow?.hasPreviousDayFinalAction)}
+        previousActionLabel={revokeRow?.previousDayFinalActionLabel}
+        previousRejectionActionType={revokeRow?.previousDayFinalRejectionActionType}
+        previousPenaltyAmount={revokeRow?.previousDayFinalPenaltyAmount}
         onSubmit={async (payload) => {
           if (!revokeRow?._id) return;
           await revokeSelfieMutation({

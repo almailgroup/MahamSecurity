@@ -93,14 +93,12 @@ export default function ManualEntryList({
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
     const [searchText, setSearchText] = useState("");
+    /** Payroll review: pending + applied (revocable day-final) only. */
+    const payrollReviewStatuses = `${ManualEntryRequestStatus.PENDING},${ManualEntryRequestStatus.APPLIED}`;
     const [statusFilter, setStatusFilter] = useState(() =>
-        revocableOnly
-            ? String(ManualEntryRequestStatus.APPLIED)
-            : searchParams?.get("status") ?? "all"
+        revocableOnly ? payrollReviewStatuses : searchParams?.get("status") ?? "all"
     );
-    const effectiveStatusFilter = revocableOnly
-        ? String(ManualEntryRequestStatus.APPLIED)
-        : statusFilter;
+    const effectiveStatusFilter = revocableOnly ? payrollReviewStatuses : statusFilter;
     const [siteFilterId, setSiteFilterId] = useState("");
     const [siteSupervisorFilterId, setSiteSupervisorFilterId] = useState("");
     const [createdStartDate, setCreatedStartDate] = useState<Date | null>(() => {
@@ -286,7 +284,12 @@ export default function ManualEntryList({
                 page: currentPage,
                 limit,
                 search: searchText.trim() || undefined,
-                status: effectiveStatusFilter === "all" ? undefined : Number(effectiveStatusFilter),
+                status:
+                    effectiveStatusFilter === "all"
+                        ? undefined
+                        : effectiveStatusFilter.includes(",")
+                          ? effectiveStatusFilter
+                          : Number(effectiveStatusFilter),
                 fromDate: createdFromParam,
                 toDate: createdToParam,
                 hasPenalty,
@@ -301,8 +304,18 @@ export default function ManualEntryList({
                 handleApiError(response);
                 return [];
             }
+            const rows = (response?.data ?? []) as ManualEntryRequestPayload[];
+            // Payroll: pending + only applied rows that still have Revoke (current day-final).
+            if (revocableOnly) {
+                const filtered = rows.filter((row) => {
+                    if (Number(row.status) === ManualEntryRequestStatus.PENDING) return true;
+                    return canRevokeRow(row);
+                });
+                setTotal(filtered.length);
+                return filtered;
+            }
             setTotal(response?.meta?.total ?? 0);
-            return (response?.data ?? []) as ManualEntryRequestPayload[];
+            return rows;
         },
         { keepPreviousData: true, refetchOnWindowFocus: false }
     );
@@ -791,7 +804,11 @@ export default function ManualEntryList({
                 open={Boolean(revokeRow)}
                 close={() => setRevokeRow(null)}
                 t={t}
-                isDayFinalAttendanceAction
+                isDayFinalAttendanceAction={Boolean(revokeRow?.isDayFinalAttendanceAction)}
+                previousActionExists={Boolean(revokeRow?.hasPreviousDayFinalAction)}
+                previousActionLabel={revokeRow?.previousDayFinalActionLabel}
+                previousRejectionActionType={revokeRow?.previousDayFinalRejectionActionType}
+                previousPenaltyAmount={revokeRow?.previousDayFinalPenaltyAmount}
                 onSubmit={async (payload) => {
                     if (!revokeRow?._id) return;
                     await revokePenaltyMutation({

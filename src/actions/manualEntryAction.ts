@@ -29,6 +29,11 @@ export interface ManualEntryRequestPayload {
     source: number;
     /** True when this request owns DailyAttendance.manualEntryRequestId */
     isDayFinalAttendanceAction?: boolean;
+    hasPreviousDayFinalAction?: boolean;
+    previousDayFinalActionLabel?: string | null;
+    previousDayFinalRejectionActionType?: number | null;
+    previousDayFinalPenaltyAmount?: number | null;
+    previousDayFinalSource?: string | null;
     requestedBy: string;
     requestedByUserType: number;
     requestedByUser?: ManualEntryActionByUser | null;
@@ -141,7 +146,8 @@ export interface CreateManualAttendanceTimesPayload {
 export async function manualEntryList(params: {
     page?: number;
     limit?: number;
-    status?: number;
+    /** Single status or comma-separated statuses (e.g. "1,3") */
+    status?: number | string;
     search?: string;
     fromDate?: string;
     toDate?: string;
