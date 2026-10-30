@@ -124,6 +124,7 @@ export function canCancelLeave(
 export function isLeaveCompanyVisibleSiteStatus(siteStatus?: number | null) {
     return (
         siteStatus === AttendanceApprovalStatus.APPROVED ||
+        siteStatus === AttendanceApprovalStatus.REJECTED ||
         siteStatus === AttendanceApprovalStatus.ESCALATED
     );
 }
@@ -181,8 +182,8 @@ export function canAdminEditLeave(
     if (isLeaveCancelledRow(row)) return false;
     if (row.isSalaryReleased) return false;
     if (row.isPolicyChanged) return false;
-    const { siteStatus, companyStatus } = getLeaveApprovalActorStatus(row);
-    if (siteStatus === AttendanceApprovalStatus.REJECTED) return false;
+    const { companyStatus } = getLeaveApprovalActorStatus(row);
+    // Site reject is not final — company can still edit while company is pending.
     if (companyStatus === AttendanceApprovalStatus.REJECTED) return false;
     return true;
 }

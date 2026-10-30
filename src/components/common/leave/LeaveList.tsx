@@ -603,9 +603,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                         <SelectItem value="1">{t("leave.pending")}</SelectItem>
                     )}
                     <SelectItem value="2">{t("leave.approved")}</SelectItem>
-                    {!options?.companyVisibleOnly && (
-                        <SelectItem value="3">{t("leave.rejected")}</SelectItem>
-                    )}
+                    <SelectItem value="3">{t("leave.rejected")}</SelectItem>
                     {options?.isSiteStatus && (
                         <SelectItem value="4">{t("leave.escalated") || "Escalated"}</SelectItem>
                     )}

@@ -426,8 +426,10 @@ const AttendanceApprovalList = ({
     const getDayFinalOwnership = (
         row: AttendanceApprovalPayload
     ): "current" | "replaced" | "revoked" | null => {
-        if (row.isDayFinalAttendanceAction) return "current";
         const { companyStatus } = getApprovalActorStatus(row);
+        // Site rejection while company is still pending is a proposal, not a company-final action.
+        if (companyStatus === AttendanceApprovalStatus.PENDING) return null;
+        if (row.isDayFinalAttendanceAction) return "current";
         if (companyStatus !== AttendanceApprovalStatus.REJECTED) return null;
         if (!isRevocableRejectionAction(row.rejectionActionType)) return null;
         if (row.penaltyRevoked) return "revoked";

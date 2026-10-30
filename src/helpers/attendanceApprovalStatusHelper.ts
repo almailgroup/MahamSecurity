@@ -35,6 +35,7 @@ export function getApprovalActorStatus(
 export function isAttendanceCompanyVisibleSiteStatus(siteStatus?: number | null) {
     return (
         siteStatus === AttendanceApprovalStatus.APPROVED ||
+        siteStatus === AttendanceApprovalStatus.REJECTED ||
         siteStatus === AttendanceApprovalStatus.ESCALATED
     );
 }
