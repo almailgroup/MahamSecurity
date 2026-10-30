@@ -150,6 +150,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     const isSiteLeaveViewer =
         adminData?.userType === UserType.SITE_MANAGEMENT ||
         adminData?.userType === UserType.SITE_SUPERVISOR;
+    const showLeavePendingCounts = adminData?.userType !== UserType.SITE_MANAGEMENT;
     const pendingStatusValue = String(AttendanceApprovalStatus.PENDING);
 
     const { data: tabPendingCounts } = useQuery(
@@ -201,7 +202,8 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             };
         },
         {
-            enabled: showWorkforceTabs && Boolean(adminData?._id),
+            enabled:
+                showWorkforceTabs && showLeavePendingCounts && Boolean(adminData?._id),
             refetchOnWindowFocus: false,
         }
     );

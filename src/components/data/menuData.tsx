@@ -147,11 +147,12 @@ export function useMenuList(pathname: string): Group[] {
     ? Number(pendingSummary?.pendingManualEntries ?? 0) +
       Number(pendingSummary?.pendingManualEntriesSiteSupervisors ?? 0)
     : 0;
-  const pendingLeaveRequests =
-    Number(pendingSummary?.pendingLeaveRequests ?? 0) +
-    Number(pendingSummary?.pendingLeaveRequestsSiteSupervisors ?? 0);
-  // Site management: Employee Requests / missed selfie are view-only — hide actionable badges
+  // Site management does not show leave, penalty, or task pending counts. Employee Requests / missed selfie stay hidden too.
   const isSiteManagementUser = adminData?.userType === UserType.SITE_MANAGEMENT;
+  const pendingLeaveRequests = isSiteManagementUser
+    ? 0
+    : Number(pendingSummary?.pendingLeaveRequests ?? 0) +
+      Number(pendingSummary?.pendingLeaveRequestsSiteSupervisors ?? 0);
   const pendingMissedSelfieActions = isSiteManagementUser
     ? 0
     : Number(pendingSummary?.pendingMissedSelfieActions ?? 0);
@@ -215,11 +216,14 @@ export function useMenuList(pathname: string): Group[] {
     pendingSiteManagementSupportTickets + pendingSiteSupervisorSupportTickets;
   const pendingAttendanceMenuCount = pendingAttendanceApprovals + pendingManualEntries;
   /** Sidebar Penalties = sum of all 3 Penalties-page tab pending counts */
-  const pendingPenaltiesMenuCount =
-    pendingPenalties + pendingPenaltyAttendanceApprovals + pendingPenaltyManualEntries;
+  const pendingPenaltiesMenuCount = isSiteManagementUser
+    ? 0
+    : pendingPenalties + pendingPenaltyAttendanceApprovals + pendingPenaltyManualEntries;
   const pendingIncidentReportsMenuCount = pendingSiteIncidentReports + pendingGuardIncidentReports;
   const pendingComplaintsMenuCount = pendingSiteComplaints + pendingEmployeeComplaints;
-  const pendingTasksMenuCount = pendingSiteTasks + pendingEmployeeTasks;
+  const pendingTasksMenuCount = isSiteManagementUser
+    ? 0
+    : pendingSiteTasks + pendingEmployeeTasks;
   const pendingSupportTicketsMenuCount =
     pendingEmployeeSupportTickets + pendingSiteSupportTickets;
 
