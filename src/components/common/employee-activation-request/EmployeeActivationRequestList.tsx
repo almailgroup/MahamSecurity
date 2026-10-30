@@ -192,6 +192,9 @@ const EmployeeActivationRequestList = ({
                 if (data?.meta?.total !== undefined) {
                     setTotal(data.meta.total);
                 }
+                // Keep sidebar Employee/Account Delete badges in sync when SS has approved
+                // and company-pending rows are visible (layout query does not remount).
+                invalidateAccountDeleteSidebarCounts();
             },
         }
     );
