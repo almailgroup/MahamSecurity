@@ -163,7 +163,7 @@ const basePayrollSettingObject = (req: Request) =>
       .trim()
       .min(9, req.t("validation.account_number_min"))
       .max(18, req.t("validation.account_number_max"))
-      .regex(/^[A-Za-z0-9]+$/, {
+      .regex(/^[0-9]+$/, {
         message: req.t("validation.account_number_numeric"),
       })
       .refine(val => val !== '', {
@@ -237,6 +237,9 @@ const updateMultipleBankDetailsValidator = (req: Request) =>
           .min(1, req.t("validation.account_number_required"))
           .min(16, req.t("validation.account_number_min"))
           .max(30, req.t("validation.account_number_max"))
+          .regex(/^[0-9]+$/, {
+            message: req.t("validation.account_number_numeric"),
+          })
           .optional(),
         accountHolderName: z
           .string({ required_error: req.t("validation.account_holder_name_required") })

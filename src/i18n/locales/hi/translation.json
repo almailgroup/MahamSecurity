@@ -602,7 +602,7 @@
     "overtime_minutes_required": "ओवरटाइम मिनटों की आवश्यकता है",
     "overtime_minutes_must_be_number": "ओवरटाइम मिनट एक संख्या होनी चाहिए",
     "overtime_minutes_must_be_positive": "ओवरटाइम मिनट एक धनात्मक संख्या होनी चाहिए",
-    "account_number_numeric": "खाता संख्या में केवल संख्याएँ और अक्षर होने चाहिए",
+    "account_number_numeric": "खाता संख्या में केवल अंक होने चाहिए",
     "account_holder_name_alpha_only": "खाताधारक के नाम में केवल अक्षर होने चाहिए",
     "nationality_required": "राष्ट्रीयता आवश्यक है",
     "nationality_string": "राष्ट्रीयता एक स्ट्रिंग होनी चाहिए।",
@@ -2443,7 +2443,8 @@
     "only_applied_task_can_revoke": "केवल लागू टास्क जुर्माना रद्द किया जा सकता है।",
     "already_revoked": "यह जुर्माना पहले ही रद्द किया जा चुका है।",
     "only_active_day_final_can_revoke": "केवल दिन की नवीनतम अंतिम उपस्थिति कार्रवाई रद्द की जा सकती है। एक नई कार्रवाई ने इस अनुरोध को बदल दिया है।",
-    "revoke_reason_required": "रद्द करने का कारण आवश्यक है।"
+    "revoke_reason_required": "रद्द करने का कारण आवश्यक है।",
+    "revoke_reason_invalid": "केवल अंक और विशेष वर्ण अनुमत नहीं हैं।"
   },
   "guard_module": {
     "no_leave_balances_found": "कोई अवकाश शेष नहीं मिला।",

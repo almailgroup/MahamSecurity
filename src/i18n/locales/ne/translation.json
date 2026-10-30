@@ -602,7 +602,7 @@
     "overtime_minutes_required": "ओभरटाइम मिनेट आवश्यक छ",
     "overtime_minutes_must_be_number": "ओभरटाइम मिनेट एउटा सङ्ख्या हुनुपर्छ",
     "overtime_minutes_must_be_positive": "ओभरटाइम मिनेट धनात्मक सङ्ख्या हुनुपर्छ",
-    "account_number_numeric": "खाता नम्बरमा केवल सङ्ख्या र अक्षरहरू मात्र हुनुपर्छ",
+    "account_number_numeric": "खाता नम्बरमा अंक मात्र हुनुपर्छ",
     "account_holder_name_alpha_only": "खातावालाको नाममा केवल अक्षरहरू मात्र हुनुपर्छ",
     "nationality_required": "राष्ट्रियता आवश्यक छ।",
     "nationality_string": "राष्ट्रियता एउटा स्ट्रिङ हुनुपर्छ।",
@@ -2443,7 +2443,8 @@
     "only_applied_task_can_revoke": "लागू गरिएको कार्य जरिवाना मात्र रद्द गर्न सकिन्छ।",
     "already_revoked": "यो जरिवाना पहिले नै रद्द गरिएको छ।",
     "only_active_day_final_can_revoke": "दिनको पछिल्लो अन्तिम उपस्थिति कार्य मात्र रद्द गर्न सकिन्छ। नयाँ कार्यले यो अनुरोध प्रतिस्थापन गरेको छ।",
-    "revoke_reason_required": "रद्द गर्ने कारण आवश्यक छ।"
+    "revoke_reason_required": "रद्द गर्ने कारण आवश्यक छ।",
+    "revoke_reason_invalid": "अंक र विशेष वर्ण मात्र अनुमति छैन।"
   },
   "guard_module": {
     "no_leave_balances_found": "कुनै बिदा मौज्दात भेटिएन।",

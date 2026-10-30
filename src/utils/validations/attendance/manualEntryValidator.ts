@@ -70,7 +70,10 @@ const revokeManualEntryPenaltyValidator = (req: Request) =>
     revokeReason: z
       .string({ required_error: req.t("penalty.revoke_reason_required") })
       .trim()
-      .min(1, req.t("penalty.revoke_reason_required")),
+      .min(1, req.t("penalty.revoke_reason_required"))
+      .regex(/[A-Za-z]/, {
+        message: req.t("penalty.revoke_reason_invalid"),
+      }),
     attendanceAction: z
       .union([z.literal("approve"), z.literal("keep_previous")])
       .optional()

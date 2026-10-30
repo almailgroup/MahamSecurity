@@ -64,6 +64,9 @@ const payrollValidator = (req: Request) =>
       .min(1, req.t("validation.account_number_required"))
       .min(16, req.t("validation.account_number_min"))
       .max(30, req.t("validation.account_number_max"))
+      .regex(/^[0-9]+$/, {
+        message: req.t("validation.account_number_numeric"),
+      })
       .optional(),
     accountHolderName: z
       .string({

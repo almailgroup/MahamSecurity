@@ -602,7 +602,7 @@
     "overtime_minutes_required": "اوور ٹائم منٹ درکار ہیں۔",
     "overtime_minutes_must_be_number": "اوور ٹائم منٹ کا نمبر ہونا چاہیے۔",
     "overtime_minutes_must_be_positive": "اوور ٹائم منٹ ایک مثبت نمبر ہونا چاہیے۔",
-    "account_number_numeric": "اکاؤنٹ نمبر میں صرف نمبر اور حروف شامل ہونے چاہئیں",
+    "account_number_numeric": "اکاؤنٹ نمبر میں صرف ہندسے شامل ہونے چاہئیں",
     "account_holder_name_alpha_only": "اکاؤنٹ ہولڈر کا نام صرف حروف پر مشتمل ہونا چاہیے۔",
     "nationality_required": "قومیت ضروری ہے",
     "nationality_string": "قومیت ایک سٹرنگ ہونی چاہیے۔",
@@ -2443,7 +2443,8 @@
     "only_applied_task_can_revoke": "صرف لاگو شدہ ٹاسک جرمانہ واپس لیا جا سکتا ہے۔",
     "already_revoked": "یہ جرمانہ پہلے ہی واپس لیا جا چکا ہے۔",
     "only_active_day_final_can_revoke": "صرف دن کی تازہ ترین حتمی حاضری کارروائی واپس لی جا سکتی ہے۔ ایک نئی کارروائی نے اس درخواست کو بدل دیا ہے۔",
-    "revoke_reason_required": "منسوخی کی وجہ ضروری ہے۔"
+    "revoke_reason_required": "منسوخی کی وجہ ضروری ہے۔",
+    "revoke_reason_invalid": "صرف ہندسے اور خاص حروف کی اجازت نہیں ہے۔"
   },
   "guard_module": {
     "no_leave_balances_found": "چھٹیوں کا کوئی بیلنس نہیں ملا۔",
