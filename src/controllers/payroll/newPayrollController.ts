@@ -1856,22 +1856,21 @@ const updateSalaryForAttendance = async (attendance: any) => {
     }
 
     const attendanceData = await getMonthlyAttendanceSummaryData(
-        salaryDoc.company.toString(),
-        salaryDoc.assigneeId.toString(),
-        salaryDoc.month,
-        salaryDoc.year
-      );
+      salaryDoc.company.toString(),
+      salaryDoc.assigneeId.toString(),
+      salaryDoc.month,
+      salaryDoc.year
+    );
 
-      const payrollSetting = await PayrollSetting.findOne({
-        assigneeId: salaryDoc.assigneeId,
-        company: salaryDoc.company,
-      });
+    const payrollSetting = await PayrollSetting.findOne({
+      assigneeId: salaryDoc.assigneeId,
+      company: salaryDoc.company,
+    });
 
-      const updatedSalary = await updateSalaryRecord(attendanceData, payrollSetting, salaryDoc);
+    const updatedSalary = await updateSalaryRecord(attendanceData, payrollSetting, salaryDoc);
 
-      Object.assign(salaryDoc, updatedSalary);
-      await salaryDoc.save();
-    }
+    Object.assign(salaryDoc, updatedSalary);
+    await salaryDoc.save();
   } catch (error: any) {
     return throwError(error.message, StatusCodes.INTERNAL_SERVER_ERROR);
   }
