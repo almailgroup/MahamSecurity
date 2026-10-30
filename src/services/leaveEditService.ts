@@ -152,8 +152,8 @@ export const isLeaveBothPending = (leave: leaveModelDoc): boolean =>
 export const isLeaveAdminEditable = (leave: leaveModelDoc): boolean => {
     if (leave.isCancelled) return false;
     if (leave.isPolicyChanged) return false;
+    // Site reject is not final — company can still act / edit while company is pending.
     if (leave.companyStatus === LeaveApprovalStatus.REJECTED) return false;
-    if (leave.siteStatus === LeaveApprovalStatus.REJECTED) return false;
     if (leave.status === LeaveStatus.REJECTED) return false;
     return true;
 };

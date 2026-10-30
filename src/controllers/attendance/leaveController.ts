@@ -808,13 +808,14 @@ const getLeaveList = async (req: Request, res: Response) => {
 
     const isCompanyLeaveViewer =
       user.userType === UserType.COMPANY || user.userType === UserType.COMPANY_ROLE;
-    // Company sees site-approved / escalated leaves, plus cancelled rows
+    // Company sees site-approved / rejected / escalated leaves, plus cancelled rows
     // (cancelLeave sets siteStatus/companyStatus to REJECTED, so they would
     // otherwise disappear from the company list and Cancelled filter).
     if (isCompanyLeaveViewer) {
       if (siteStatusFilter != null) {
         if (
           siteStatusFilter === LeaveApprovalStatus.APPROVED ||
+          siteStatusFilter === LeaveApprovalStatus.REJECTED ||
           siteStatusFilter === LeaveApprovalStatus.ESCALATED ||
           siteStatusFilter === LEAVE_ACTOR_CANCELLED_FILTER
         ) {
@@ -831,7 +832,11 @@ const getLeaveList = async (req: Request, res: Response) => {
               {
                 isCancelled: { $ne: true },
                 siteStatus: {
-                  $in: [LeaveApprovalStatus.APPROVED, LeaveApprovalStatus.ESCALATED],
+                  $in: [
+                    LeaveApprovalStatus.APPROVED,
+                    LeaveApprovalStatus.REJECTED,
+                    LeaveApprovalStatus.ESCALATED,
+                  ],
                 },
               },
               { isCancelled: true },

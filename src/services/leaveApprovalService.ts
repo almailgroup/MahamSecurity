@@ -44,6 +44,7 @@ export const isLeaveCompanyVisibleSiteStatus = (
     siteStatus?: number | null
 ): boolean =>
     siteStatus === LeaveApprovalStatus.APPROVED ||
+    siteStatus === LeaveApprovalStatus.REJECTED ||
     siteStatus === LeaveApprovalStatus.ESCALATED;
 
 /** Resolve site management ids covering the leave dates via overlapping schedules. */
@@ -186,46 +187,31 @@ export const applySiteAction = async (
     leave!.siteRejectionReason =
         action === LeaveApprovalStatus.REJECTED ? rejectionReason ?? null : null;
 
-    // Site reject finalizes the leave (profile / account-delete parity).
-    if (action === LeaveApprovalStatus.REJECTED) {
-        leave!.companyStatus = LeaveApprovalStatus.REJECTED;
-        leave!.companyRejectionReason = rejectionReason ?? null;
-        leave!.rejectionReason = rejectionReason ?? null;
-        leave!.approvedBy = toObjectId(actorId);
-        leave!.approvedAt = moment().utc().toDate();
-    }
+    // Site approve/reject is a recommendation — company stays pending and takes the final action.
+    leave!.companyStatus = LeaveApprovalStatus.PENDING;
+    leave!.companyRejectionReason = null;
+    leave!.rejectionReason =
+        action === LeaveApprovalStatus.REJECTED ? rejectionReason ?? null : null;
+    leave!.approvedBy = null as any;
+    leave!.approvedAt = null as any;
 
     syncLegacyLeaveStatus(leave!);
     await leave!.save();
 
     const guard = await User.findById(leave!.userId);
-    if (guard) {
-        if (action === LeaveApprovalStatus.REJECTED) {
-            if (leave!.leaveCode) {
-                await decrementTakenDays(leave!.userId, leave!.leaveCode, leave!.totalDays);
-            }
-            await updateAttendanceForLeave(leave!, false, leave!.leaveType as LeaveType);
-            await sendLeaveDecisionNotifications({
-                guard,
-                leave,
-                decisionBy: { _id: actorId },
-                isApproved: false,
-            });
-        } else if (guard.companyId) {
-            // Site approved → notify company for the next approval step.
-            // Use the leave subject (guard) as sender so company sees whose leave it is,
-            // not the site supervisor who only approved at site level.
-            await sendNotificationToCompanyAndSupervisors(
-                String(guard.companyId),
-                {
-                    senderId: String(guard._id),
-                    leaveId: leave!._id,
-                    notificationType: NotificationType.LEAVE_APPLIED,
-                    message: `${guard.name || "An employee"} leave request was approved by site supervisor and needs company review.`,
-                },
-                "leave"
-            );
-        }
+    if (guard?.companyId) {
+        const decisionLabel =
+            action === LeaveApprovalStatus.REJECTED ? "rejected" : "approved";
+        await sendNotificationToCompanyAndSupervisors(
+            String(guard.companyId),
+            {
+                senderId: String(guard._id),
+                leaveId: leave!._id,
+                notificationType: NotificationType.LEAVE_APPLIED,
+                message: `${guard.name || "An employee"} leave request was ${decisionLabel} by site supervisor and needs company review.`,
+            },
+            "leave"
+        );
     }
 
     return leave!;
@@ -267,7 +253,7 @@ export const applyCompanyAction = async (
         leave!.siteStatus = LeaveApprovalStatus.APPROVED;
     }
 
-    // Company may act only after site approved or escalated (profile / account-delete parity).
+    // Company may act after site approved, rejected, or escalated.
     if (!isLeaveCompanyVisibleSiteStatus(leave!.siteStatus)) {
         throwError("leave.Site_approval_required", StatusCodes.BAD_REQUEST);
     }

@@ -585,17 +585,12 @@ const countPendingAttendanceApprovals = async (
   const extraFilters = isSiteDashboardUser(userType)
     ? { companyStatus: AttendanceApprovalStatus.PENDING }
     : {
-        // Penalties tab also lists site-rejected day-final rows still waiting on the company.
-        siteStatusIn: options?.penaltyLinkedOnly
-          ? [
-              AttendanceApprovalStatus.APPROVED,
-              AttendanceApprovalStatus.ESCALATED,
-              AttendanceApprovalStatus.REJECTED,
-            ]
-          : [
-              AttendanceApprovalStatus.APPROVED,
-              AttendanceApprovalStatus.ESCALATED,
-            ],
+        // Company pending includes site-approved / escalated / site-rejected (company still finalizes).
+        siteStatusIn: [
+          AttendanceApprovalStatus.APPROVED,
+          AttendanceApprovalStatus.ESCALATED,
+          AttendanceApprovalStatus.REJECTED,
+        ],
       };
   const result = await AttendanceApproval.aggregate([
     { $match: match },
@@ -664,13 +659,17 @@ const pendingLeaveMatch = (filterBy: "site" | "company") => {
   };
 
   if (filterBy === "company") {
-    // Company pending = company still pending AND site already approved or escalated.
+    // Company pending = company still pending AND site already approved, rejected, or escalated.
     return {
       $and: [
         pendingStatusMatch,
         {
           siteStatus: {
-            $in: [LeaveApprovalStatus.APPROVED, LeaveApprovalStatus.ESCALATED],
+            $in: [
+              LeaveApprovalStatus.APPROVED,
+              LeaveApprovalStatus.REJECTED,
+              LeaveApprovalStatus.ESCALATED,
+            ],
           },
         },
       ],

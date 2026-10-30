@@ -212,7 +212,7 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
       siteStatusIn?: number[];
     } = {};
 
-    // Company list: site-approved / escalated (actionable) + site-rejected (view / revoke day-final).
+    // Company list: site-approved / escalated / site-rejected (company still finalizes).
     // Site PENDING stays hidden until site acts or escalates.
     if (isCompanyListActor) {
       if (siteStatusFilter != null) {
@@ -1136,10 +1136,11 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
     };
 
     if (userType === UserType.SITE_SUPERVISOR) {
+      // Site rejection is a recommendation: company stays pending and can confirm/override.
       approval.siteStatus = AttendanceApprovalStatus.REJECTED;
       approval.siteApprovedBy = null;
       approval.siteApprovedAt = null;
-      approval.companyStatus = AttendanceApprovalStatus.REJECTED;
+      approval.companyStatus = AttendanceApprovalStatus.PENDING;
       approval.companyApprovedBy = null;
       approval.companyApprovedAt = null;
       approval.rejectedBy = approverObjectId;
@@ -1172,14 +1173,21 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
         shiftWindow,
       });
 
-      await sendAttendanceApprovalRejectedNotification({
-        guardId: approval.guardId,
-        senderId: approverObjectId,
-        attendanceId: approval.attendanceId,
-        schedulingId: approval.schedulingId,
-        approvalType: approval.type as AttendanceApprovalType,
-        rejectionReason: rejectionReason.trim(),
-      });
+      try {
+        await sendAttendanceApprovalRequestNotifications({
+          guardId: approval.guardId,
+          siteId: approval.siteManagementId,
+          companyId: approval.companyId,
+          senderId: approverObjectId,
+          attendanceId: approval.attendanceId,
+          schedulingId: approval.schedulingId,
+          approvalType: approval.type as AttendanceApprovalType,
+          skipSiteRecipients: true,
+          message: `${guardUser.name || "An employee"} attendance request was rejected by site supervisor and needs company review.`,
+        });
+      } catch (notifyError) {
+        console.error("Failed to notify company after site attendance rejection:", notifyError);
+      }
 
       return prepareSuccessResponse(StatusCodes.OK, req, res, "attendance.Approval_rejected", {
         updatedApprovals: result.updatedApprovals.map((item) =>

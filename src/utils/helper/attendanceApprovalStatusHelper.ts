@@ -17,6 +17,7 @@ export function isAttendanceCompanyVisibleSiteStatus(
 ): boolean {
   return (
     siteStatus === AttendanceApprovalStatus.APPROVED ||
+    siteStatus === AttendanceApprovalStatus.REJECTED ||
     siteStatus === AttendanceApprovalStatus.ESCALATED
   );
 }
