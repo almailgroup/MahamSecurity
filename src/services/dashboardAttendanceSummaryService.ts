@@ -84,9 +84,8 @@ export type DashboardAttendanceCounts = {
   /** Pending leave requests for employees (guards). */
   pendingLeaveRequests: number;
   pendingLeaveRequestsSiteSupervisors: number;
-  /** Pending manual entries for employees (guards). */
+  /** Pending manual entries for employees (guards) only. */
   pendingManualEntries: number;
-  pendingManualEntriesSiteSupervisors: number;
   /** Pending attendance approvals linked to penalty deduction (Penalties page tab). */
   pendingPenaltyAttendanceApprovals: number;
   /** Pending manual entries with penalty action (Penalties page tab). */
@@ -102,8 +101,8 @@ export type DashboardAttendanceCounts = {
   pendingSiteManagementSupportTickets: number;
   pendingSiteSupervisorSupportTickets: number;
   pendingAdminSupportTickets: number;
+  /** Pending penalty requests for employees (guards) only. */
   pendingPenalties: number;
-  pendingPenaltiesSiteSupervisors: number;
   /** Pending missed selfie actions for employees (guards) only. */
   pendingMissedSelfieActions: number;
   pendingAccountDeleteRequests: number;
@@ -519,9 +518,10 @@ const countPendingPenalties = async (
   companyId: unknown,
   userType: number,
   _userId: unknown
-): Promise<PendingByAssigneeType> => {
+): Promise<number> => {
   // Sites issue penalties; only company/supervisor need a pending review count.
-  if (isSiteDashboardUser(userType)) return emptyPendingByAssignee();
+  // Site supervisors do not have pending penalty requests.
+  if (isSiteDashboardUser(userType)) return 0;
 
   const result = await Penalty.aggregate([
     {
@@ -536,26 +536,26 @@ const countPendingPenalties = async (
         localField: "guardId",
         foreignField: "_id",
         as: "assignee",
-        pipeline: [{ $project: { userType: 1 } }],
+        pipeline: [
+          { $match: { userType: UserType.GUARD } },
+          { $project: { _id: 1 } },
+        ],
       },
     },
-    { $unwind: { path: "$assignee", preserveNullAndEmptyArrays: false } },
+    { $match: { "assignee.0": { $exists: true } } },
     {
-      $group: {
-        _id: {
-          $ifNull: ["$assigneeUserType", "$assignee.userType"],
-        },
-        count: { $sum: 1 },
+      $match: {
+        $or: [
+          { assigneeUserType: { $exists: false } },
+          { assigneeUserType: null },
+          { assigneeUserType: UserType.GUARD },
+        ],
       },
     },
+    { $count: "total" },
   ]);
 
-  const counts = emptyPendingByAssignee();
-  for (const row of result) {
-    if (row._id === UserType.SITE_SUPERVISOR) counts.siteSupervisor = row.count;
-    else if (row._id === UserType.GUARD) counts.employee = row.count;
-  }
-  return counts;
+  return result[0]?.total ?? 0;
 };
 
 const countPendingAttendanceApprovals = async (
@@ -790,11 +790,12 @@ const countPendingLeaveRequests = async (
 const countPendingManualEntries = async (
   companyId: unknown,
   userType: number,
-  userId: unknown,
+  _userId: unknown,
   options?: { penaltyLinkedOnly?: boolean }
-): Promise<PendingByAssigneeType> => {
+): Promise<number> => {
   // Sites create manual entries; only company/supervisor need a pending review count.
-  if (isSiteDashboardUser(userType)) return emptyPendingByAssignee();
+  // Site supervisors do not have pending manual-entry requests.
+  if (isSiteDashboardUser(userType)) return 0;
 
   const match: Record<string, unknown> = {
     companyId: new mongoose.Types.ObjectId(String(companyId)),
@@ -820,24 +821,17 @@ const countPendingManualEntries = async (
         localField: "guardId",
         foreignField: "_id",
         as: "assignee",
-        pipeline: [{ $project: { userType: 1 } }],
+        pipeline: [
+          { $match: { userType: UserType.GUARD } },
+          { $project: { _id: 1 } },
+        ],
       },
     },
-    { $unwind: { path: "$assignee", preserveNullAndEmptyArrays: false } },
-    {
-      $group: {
-        _id: "$assignee.userType",
-        count: { $sum: 1 },
-      },
-    },
+    { $match: { "assignee.0": { $exists: true } } },
+    { $count: "total" },
   ]);
 
-  const counts = emptyPendingByAssignee();
-  for (const row of result) {
-    if (row._id === UserType.SITE_SUPERVISOR) counts.siteSupervisor = row.count;
-    else if (row._id === UserType.GUARD) counts.employee = row.count;
-  }
-  return counts;
+  return result[0]?.total ?? 0;
 };
 
 const countPendingProfileRequests = async (
@@ -1412,13 +1406,13 @@ export const buildDashboardAttendanceSummary = async (
   const [
     pendingApprovalsByType,
     pendingLeaveRequestsByType,
-    pendingManualEntriesByType,
+    pendingManualEntries,
     pendingPenaltyAttendanceApprovalsByType,
-    pendingPenaltyManualEntriesByType,
+    pendingPenaltyManualEntries,
     pendingProfileRequests,
     pendingComplaintCounts,
     pendingSupportTicketCounts,
-    pendingPenaltiesByType,
+    pendingPenalties,
     pendingMissedSelfieActions,
     pendingAccountDeleteByRole,
     pendingIncidentCounts,
@@ -1458,16 +1452,9 @@ export const buildDashboardAttendanceSummary = async (
   const pendingApprovalsSiteSupervisors = pendingApprovalsByType.siteSupervisor;
   const pendingLeaveRequests = pendingLeaveRequestsByType.employee;
   const pendingLeaveRequestsSiteSupervisors = pendingLeaveRequestsByType.siteSupervisor;
-  const pendingManualEntries = pendingManualEntriesByType.employee;
-  const pendingManualEntriesSiteSupervisors = pendingManualEntriesByType.siteSupervisor;
   const pendingPenaltyAttendanceApprovals =
     pendingPenaltyAttendanceApprovalsByType.employee +
     pendingPenaltyAttendanceApprovalsByType.siteSupervisor;
-  const pendingPenaltyManualEntries =
-    pendingPenaltyManualEntriesByType.employee +
-    pendingPenaltyManualEntriesByType.siteSupervisor;
-  const pendingPenalties = pendingPenaltiesByType.employee;
-  const pendingPenaltiesSiteSupervisors = pendingPenaltiesByType.siteSupervisor;
 
   const empty: DashboardAttendanceCounts = {
     onTime: 0,
@@ -1484,7 +1471,6 @@ export const buildDashboardAttendanceSummary = async (
     pendingLeaveRequests: 0,
     pendingLeaveRequestsSiteSupervisors: 0,
     pendingManualEntries: 0,
-    pendingManualEntriesSiteSupervisors: 0,
     pendingPenaltyAttendanceApprovals: 0,
     pendingPenaltyManualEntries: 0,
     pendingProfileRequests: 0,
@@ -1498,7 +1484,6 @@ export const buildDashboardAttendanceSummary = async (
     pendingSiteSupervisorSupportTickets: pendingSupportTicketCounts.siteSupervisor,
     pendingAdminSupportTickets: pendingSupportTicketCounts.admin,
     pendingPenalties: 0,
-    pendingPenaltiesSiteSupervisors: 0,
     pendingMissedSelfieActions: 0,
     pendingAccountDeleteRequests,
     pendingAccountDeleteRequestsEmployee,
@@ -1527,12 +1512,10 @@ export const buildDashboardAttendanceSummary = async (
     pendingLeaveRequests,
     pendingLeaveRequestsSiteSupervisors,
     pendingManualEntries,
-    pendingManualEntriesSiteSupervisors,
     pendingPenaltyAttendanceApprovals,
     pendingPenaltyManualEntries,
     pendingProfileRequests,
     pendingPenalties,
-    pendingPenaltiesSiteSupervisors,
     pendingMissedSelfieActions,
     pendingAccountDeleteRequests,
     pendingAccountDeleteRequestsEmployee,
@@ -1812,7 +1795,6 @@ export const buildDashboardAttendanceSummary = async (
     pendingLeaveRequests,
     pendingLeaveRequestsSiteSupervisors,
     pendingManualEntries,
-    pendingManualEntriesSiteSupervisors,
     pendingPenaltyAttendanceApprovals,
     pendingPenaltyManualEntries,
     pendingProfileRequests,
@@ -1826,7 +1808,6 @@ export const buildDashboardAttendanceSummary = async (
     pendingSiteSupervisorSupportTickets: pendingSupportTicketCounts.siteSupervisor,
     pendingAdminSupportTickets: pendingSupportTicketCounts.admin,
     pendingPenalties,
-    pendingPenaltiesSiteSupervisors,
     pendingMissedSelfieActions,
     pendingAccountDeleteRequests,
     pendingAccountDeleteRequestsEmployee,
