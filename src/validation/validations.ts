@@ -2180,7 +2180,7 @@ export const payRollValidationSchema = (t: any, minDateLimit?: string) => {
          .trim()
          .min(9, t("payroll.account_number_min"))
          .max(18, t("payroll.account_number_max"))
-         .regex(/^[A-Za-z0-9]+$/, {
+         .regex(/^[0-9]+$/, {
             message: t("payroll.account_number_numeric"),
          })
          .refine((val) => val !== "", {
@@ -2247,7 +2247,7 @@ export const releaseSalaryValidationSchema = (t: any) => {
          .trim()
          .min(9, t("payroll.account_number_min"))
          .max(18, t("payroll.account_number_max"))
-         .regex(/^[A-Za-z0-9]+$/, {
+         .regex(/^[0-9]+$/, {
             message: t("payroll.account_number_numeric"),
          })
          .refine((val) => val !== "", {
@@ -2950,6 +2950,9 @@ export const backDetailsUpdateValidationSchema = (t: any) =>
                   .trim()
                   .min(16, { message: t("bank_details.accountNumber_min") })
                   .max(30, { message: t("bank_details.accountNumber_max") })
+                  .regex(/^[0-9]+$/, {
+                     message: t("payroll.account_number_numeric"),
+                  })
                   .refine((val) => val !== "", {
                      message: t("bank_details.accountNumber_required"),
                   }),

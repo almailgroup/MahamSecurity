@@ -357,8 +357,15 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                             <Input
                                                 id="accountNumber"
                                                 type="text"
+                                                inputMode="numeric"
+                                                pattern="[0-9]*"
+                                                maxLength={18}
                                                 placeholder={t("payroll.enter_accountNumber")}
                                                 {...getFieldProps("accountNumber")}
+                                                onChange={(e) => {
+                                                    const digitsOnly = e.target.value.replace(/\D/g, "").slice(0, 18);
+                                                    setFieldValue("accountNumber", digitsOnly);
+                                                }}
                                             />
                                             <ErrorMessage
                                                 name="accountNumber"

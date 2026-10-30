@@ -70,6 +70,12 @@ const RevokePenaltyModal: FC<Props> = ({
                 t("penalty.revoke_reason_required") || "Revoke reason is required."
             );
             hasError = true;
+        } else if (!/[A-Za-z]/.test(trimmedReason)) {
+            setReasonError(
+                t("penalty.revoke_reason_invalid") ||
+                    "Only digits and special characters are not allowed."
+            );
+            hasError = true;
         } else {
             setReasonError("");
         }
@@ -97,7 +103,7 @@ const RevokePenaltyModal: FC<Props> = ({
         >
             <DialogContent className="max-w-md">
                 <DialogHeader>
-                    <DialogTitle>{t("penalty.revoke") || "Revoke Penalty"}</DialogTitle>
+                    <DialogTitle>{t("penalty.revoke_title") || "Revoke penalty"}</DialogTitle>
                 </DialogHeader>
                 <div className="dialog-body">
                     <form onSubmit={handleSubmit} className="flex flex-col">

@@ -310,7 +310,7 @@ const ADMIN_API_URL = {
    profileUpdateRequestList: path(BASE_URL, "/profile-update-requests"),
    profileUpdateRequestAction: path(BASE_URL, "/profile-update-requests"),
 
-   // Employee Activation Request Module
+   // Account Delete Request Module
    employeeActivationRequestList: path(BASE_URL, "/user/account-delete-request-list"),
    employeeActivationRequestApproveReject: path(BASE_URL, "/user/account-delete-request-approval-reject"),
 
