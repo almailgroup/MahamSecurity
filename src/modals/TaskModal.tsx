@@ -428,41 +428,63 @@ const TaskModal: FC<Props> = ({
       }
       return null;
    }, [values?.userType, values?.scheduleId, scheduleData]);
-   const getShiftStartTimeForDay = (
+   const getShiftEndTimeForDay = (
       startTime: string,
+      endTime: string,
       dayDate: moment.Moment | Date,
       timezone: string
    ): moment.Moment | null => {
-      if (!startTime || !startTime.includes(":")) return null;
+      if (!startTime || !startTime.includes(":") || !endTime || !endTime.includes(":")) return null;
       const dayStart = moment.tz(dayDate, timezone).startOf("day");
-      const [hours, minutes] = startTime.split(":").map(Number);
-      return dayStart.clone().set({
-         hour: hours,
-         minute: minutes,
+      const [startHours, startMinutes] = startTime.split(":").map(Number);
+      const [endHours, endMinutes] = endTime.split(":").map(Number);
+      const startMoment = dayStart.clone().set({
+         hour: startHours,
+         minute: startMinutes,
          second: 0,
          millisecond: 0,
       });
+      const endMoment = dayStart.clone().set({
+         hour: endHours,
+         minute: endMinutes,
+         second: 0,
+         millisecond: 0,
+      });
+      if (!endMoment.isAfter(startMoment)) {
+         endMoment.add(1, "day");
+      }
+      return endMoment;
    };
 
+   /** Calendar date in the company timezone, as a local-midnight Date for the picker. */
+   const companyCalendarDate = (timezone: string, dayOffset = 0): Date => {
+      const day = moment.tz(timezone).add(dayOffset, "days");
+      return new Date(day.year(), day.month(), day.date());
+   };
+
+   // Today stays selectable until shift end + auto-checkout grace.
+   // Blocking at shift start hid today for a 17:00–23:00 shift that was still open at 23:32.
    const isTodayShiftPassed = useMemo(() => {
-      if (values.type.toString() === String(TaskType.ONE_TIME)) {
-         return false;
-      }
-      if (!isScheduleBoundAssignee(values.userType) || !selectedSchedule?.shift?.startTime) {
+      const shift = selectedSchedule?.shift;
+      if (!isScheduleBoundAssignee(values.userType) || !shift?.startTime || !shift?.endTime) {
          return false;
       }
       const companyTz = companyTimezone || moment.tz.guess();
       const currentLocalTime = moment.tz(companyTz);
       const todayStart = moment.tz(companyTz).startOf("day");
-      const shiftStartToday = getShiftStartTimeForDay(selectedSchedule.shift.startTime, todayStart, companyTz);
-      return shiftStartToday ? currentLocalTime.isAfter(shiftStartToday) : false;
-   }, [values.type, values.userType, selectedSchedule, companyTimezone]);
+      const shiftEndToday = getShiftEndTimeForDay(shift.startTime, shift.endTime, todayStart, companyTz);
+      if (!shiftEndToday) return false;
+      const graceMinutes = Number(selectedSchedule?.autoCheckoutAfterShiftMinutes);
+      const checkoutGrace = Number.isFinite(graceMinutes) ? graceMinutes : 120;
+      const windowEnd = shiftEndToday.clone().add(checkoutGrace, "minutes");
+      return currentLocalTime.isAfter(windowEnd);
+   }, [values.userType, selectedSchedule, companyTimezone]);
 
    const startDateMin = useMemo(() => {
       let minDate = todayInCompanyTz;
       if (isTodayShiftPassed) {
          const companyTz = companyTimezone || moment.tz.guess();
-         minDate = moment.tz(companyTz).add(1, "days").startOf("day").toDate();
+         minDate = companyCalendarDate(companyTz, 1);
       }
 
       if (isScheduleBoundAssignee(values?.userType) && selectedSchedule) {
@@ -493,7 +515,7 @@ const TaskModal: FC<Props> = ({
       let minDate = todayInCompanyTz;
       if (isTodayShiftPassed) {
          const companyTz = companyTimezone || moment.tz.guess();
-         minDate = moment.tz(companyTz).add(1, "days").startOf("day").toDate();
+         minDate = companyCalendarDate(companyTz, 1);
       }
 
       if (isScheduleBoundAssignee(values?.userType) && selectedSchedule) {
