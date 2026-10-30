@@ -12,9 +12,16 @@ import { invalidateAllUserTokens } from "./redisHelper";
 import {
   checkGuardPendingRequests,
   checkSitePendingRequests,
+  findSupervisorsByCompany,
 } from "./userHelper";
 import { sendNotification } from "../../controllers/notification/notificationController";
+import { isPermission } from "../../middlewares/userPermission";
 import { io } from "../../server";
+
+/** Permission company-role users need to see the account-delete inbox */
+export const ACCOUNT_DELETE_COMPANY_ROLE_LIST_PERMISSIONS = {
+  [UserType.COMPANY_ROLE]: ["account_delete_req_list"],
+};
 
 export const COMPANY_INBOX_REQUESTER_TYPES = [
   UserType.GUARD,
@@ -129,13 +136,16 @@ export async function softDeleteCompanyAccountCascade(params: {
   }
 }
 
+/** Accept both mongoose.Types.ObjectId and Schema.Types.ObjectId from documents. */
+type AccountDeleteIdLike = string | mongoose.Types.ObjectId | mongoose.Schema.Types.ObjectId;
+
 export async function notifyAccountDeleteRecipients(params: {
-  recipientIds: Array<string | mongoose.Types.ObjectId>;
-  senderId: string | mongoose.Types.ObjectId;
+  recipientIds: Array<AccountDeleteIdLike>;
+  senderId: AccountDeleteIdLike;
   title: string;
   message: string;
   notificationType: NotificationType;
-  siteManagementId?: string | mongoose.Types.ObjectId | null;
+  siteManagementId?: AccountDeleteIdLike | null;
 }): Promise<void> {
   const unique = [...new Set(params.recipientIds.map((id) => String(id)).filter(Boolean))];
   for (const recipientId of unique) {
@@ -148,6 +158,61 @@ export async function notifyAccountDeleteRecipients(params: {
       siteManagementId: params.siteManagementId || undefined,
     });
   }
+}
+
+/**
+ * Notify company owner + company-role users with account_delete_req_list.
+ * Company Role self-delete is Company-only — set includeCompanyRoles=false for that case.
+ */
+export async function notifyCompanyAccountDeleteInbox(params: {
+  companyId: AccountDeleteIdLike;
+  senderId: AccountDeleteIdLike;
+  title: string;
+  message: string;
+  notificationType: NotificationType;
+  siteManagementId?: AccountDeleteIdLike | null;
+  includeCompanyRoles?: boolean;
+}): Promise<void> {
+  const {
+    companyId,
+    senderId,
+    title,
+    message,
+    notificationType,
+    siteManagementId,
+    includeCompanyRoles = true,
+  } = params;
+
+  if (!companyId) return;
+
+  const recipientIds: string[] = [String(companyId)];
+
+  if (includeCompanyRoles) {
+    const supervisors = await findSupervisorsByCompany(String(companyId));
+    for (const supervisor of supervisors) {
+      const supervisorId = String(supervisor._id);
+      if (supervisorId === String(senderId) || supervisorId === String(companyId)) {
+        continue;
+      }
+      const hasPermission = await isPermission(
+        supervisorId,
+        UserType.COMPANY_ROLE,
+        ACCOUNT_DELETE_COMPANY_ROLE_LIST_PERMISSIONS
+      );
+      if (hasPermission) {
+        recipientIds.push(supervisorId);
+      }
+    }
+  }
+
+  await notifyAccountDeleteRecipients({
+    recipientIds,
+    senderId,
+    title,
+    message,
+    notificationType,
+    siteManagementId,
+  });
 }
 
 export async function findAdminUserIds(): Promise<string[]> {

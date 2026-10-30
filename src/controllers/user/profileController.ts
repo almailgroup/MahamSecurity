@@ -42,6 +42,7 @@ import {
     findAdminAndSubAdminUserIds,
     findAdminUserIds,
     notifyAccountDeleteRecipients,
+    notifyCompanyAccountDeleteInbox,
     softDeleteAccountDeleteTarget,
     softDeleteCompanyAccountCascade,
 } from "../../utils/helper/accountDeleteRequestHelper";
@@ -475,13 +476,15 @@ async function accountDeleteRequest(req: Request, res: Response) {
             await deleteRequest.save();
 
             if (escalateToCompany) {
-                await sendNotification({
+                await notifyCompanyAccountDeleteInbox({
+                    companyId: String(companyId),
+                    senderId: String(siteManagementId || user._id),
                     title: "Account Deletion Request Escalated",
                     message: `An account deletion request for employee ${user.name || "Employee"} has been escalated to the company (no site supervisor assigned).`,
-                    senderId: String(siteManagementId || user._id),
-                    recipientId: String(companyId),
                     notificationType: NotificationType.ACCOUNT_DELETE_ESCALATED,
-                    siteManagementId: siteManagementId || undefined,
+                    siteManagementId: siteManagementId
+                        ? String(siteManagementId)
+                        : undefined,
                 });
             } else {
                 const notifyMessage = `Guard ${user.name || "User"} has requested account deletion.`;
@@ -538,14 +541,18 @@ async function accountDeleteRequest(req: Request, res: Response) {
                       ? "Site Supervisor"
                       : "Company Role";
 
-            await sendNotification({
+            // Company Role self-delete is Company-only (peers cannot act)
+            await notifyCompanyAccountDeleteInbox({
+                companyId: String(companyId),
+                senderId: String(user._id),
                 title: "Account Deletion Request",
                 message: `${roleLabel} ${user.name || "User"} has requested account deletion.`,
-                senderId: user._id,
-                recipientId: String(companyId),
                 notificationType: NotificationType.ACCOUNT_DELETE_REQUEST,
                 siteManagementId:
-                    user.userType === UserType.SITE_MANAGEMENT ? user._id : undefined,
+                    user.userType === UserType.SITE_MANAGEMENT
+                        ? String(user._id)
+                        : undefined,
+                includeCompanyRoles: user.userType !== UserType.COMPANY_ROLE,
             });
 
             return await prepareSuccessResponse(
@@ -1199,13 +1206,15 @@ async function accountDeleteRequestApprovalReject(req: Request, res: Response) {
                 const guardUser = await User.findById(accountDeleteRequest.userId)
                     .select("name")
                     .lean();
-                await sendNotification({
+                await notifyCompanyAccountDeleteInbox({
+                    companyId: String(accountDeleteRequest.companyId),
+                    senderId: String(userId),
                     title: "Account Deletion Request",
                     message: `A site-approved account deletion request for ${guardUser?.name || "Employee"} is ready for company review.`,
-                    senderId: userId,
-                    recipientId: accountDeleteRequest.companyId,
                     notificationType: NotificationType.ACCOUNT_DELETE_REQUEST,
-                    siteManagementId: accountDeleteRequest.siteManagementId || undefined,
+                    siteManagementId: accountDeleteRequest.siteManagementId
+                        ? String(accountDeleteRequest.siteManagementId)
+                        : undefined,
                 });
             }
         } else if (status === AccountDeleteRequestStatus.REJECTED) {
