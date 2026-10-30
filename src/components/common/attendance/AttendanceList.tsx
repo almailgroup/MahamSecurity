@@ -22,9 +22,10 @@ import permissionProvider from "@/context/PermissionProvider";
 import moment from "moment";
 import { formatYear } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import DatePickerRange from "@/components/ui/DatePicker";
 import { toast } from "react-toastify";
+import { parseWorkforceTab, syncWorkforceToUrl } from "@/helpers/workforceUrlHelper";
 
 type AttendanceWorkforceTab = "employee" | "siteSupervisor";
 
@@ -43,6 +44,7 @@ type PersonOption = {
 };
 
 const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const statusFromUrl = searchParams?.get("status")?.trim();
   const checkInTimingFromUrl = searchParams?.get("checkInTiming")?.trim();
@@ -71,7 +73,9 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
   const [total, setTotal] = useState(0);
   const [siteId, setSiteId] = useState<string>("");
   const [guardId, setGuardId] = useState<string>("");
-  const [workforceTab, setWorkforceTab] = useState<AttendanceWorkforceTab>("employee");
+  const [workforceTab, setWorkforceTab] = useState<AttendanceWorkforceTab>(
+    () => (parseWorkforceTab(workforceFromUrl) as AttendanceWorkforceTab | null) ?? "employee"
+  );
   const [statusFilter, setStatusFilter] = useState("all");
   const [checkInTimingFilter, setCheckInTimingFilter] = useState("");
   const [todayOnly, setTodayOnly] = useState(false);
@@ -143,8 +147,9 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     ) {
       setCheckInTimingFilter(checkInTimingFromUrl);
     }
-    if (workforceFromUrl === "siteSupervisor" || workforceFromUrl === "employee") {
-      setWorkforceTab(workforceFromUrl);
+    const parsedWorkforce = parseWorkforceTab(workforceFromUrl) as AttendanceWorkforceTab | null;
+    if (parsedWorkforce) {
+      setWorkforceTab(parsedWorkforce);
     }
     if (todayFromUrl) {
       setTodayOnly(true);
@@ -987,9 +992,11 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
       <Tabs
         value={workforceTab}
         onValueChange={(value) => {
-          setWorkforceTab(value as AttendanceWorkforceTab);
+          const next = value as AttendanceWorkforceTab;
+          setWorkforceTab(next);
           setGuardId("");
           setCurrentPage(1);
+          syncWorkforceToUrl(router, searchParams, next);
         }}
         className="space-y-6"
       >

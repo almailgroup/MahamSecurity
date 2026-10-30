@@ -20,6 +20,7 @@ import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import permissionProvider from "@/context/PermissionProvider";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import { getLocalizedText } from "@/utils/multiLangUtils";
+import { withWorkforceQuery } from "@/helpers/workforceUrlHelper";
 
 interface Props {
     t: (key: string) => string;
@@ -37,7 +38,18 @@ const PenaltyDetails = ({ t, lng }: Props) => {
     const { webUser } = params;
     const searchParams = useSearchParams();
     const penaltyId = searchParams?.get("id");
+    const workforceFromUrl = searchParams?.get("workforce");
     const queryClient = useQueryClient();
+    /** Prefer history so Back returns to payroll penalty modal (or prior list) with the same tab. */
+    const handleBack = () => {
+        if (typeof window !== "undefined" && window.history.length > 1) {
+            router.back();
+            return;
+        }
+        router.push(
+            withWorkforceQuery(`/${lng}/${webUser}/penalties/list`, workforceFromUrl)
+        );
+    };
 
     const useStore = useAuthStore();
     const { adminData } = useStore();
@@ -91,7 +103,7 @@ const PenaltyDetails = ({ t, lng }: Props) => {
                     queryClient.invalidateQueries(["penaltyDetails", penaltyId]);
                     queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
                     setIsRejectModalOpen(false);
-                    router.push(`/${lng}/${webUser}/penalties/list`);
+                    handleBack();
                 }
                 setSubmitLoading(false);
             },
@@ -152,7 +164,7 @@ const PenaltyDetails = ({ t, lng }: Props) => {
                     queryClient.invalidateQueries(["attendance-list"]);
                     queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
                     setIsRevokeModalOpen(false);
-                    router.push(`/${lng}/${webUser}/penalties/list`);
+                    handleBack();
                 }
                 setSubmitLoading(false);
             },
@@ -212,7 +224,7 @@ const PenaltyDetails = ({ t, lng }: Props) => {
             <div className="flex flex-col items-center justify-center py-20 text-muted-foreground bg-card border border-border rounded-xl">
                 <AlertCircle className="w-12 h-12 mb-3 text-destructive" />
                 <p className="text-lg font-medium">{t("common.not_authorized") || "You are not authorized to view this page."}</p>
-                <Button variant="outline" className="mt-4" onClick={() => router.push(`/${lng}/${webUser}/penalties/list`)}>
+                <Button variant="outline" className="mt-4" onClick={handleBack}>
                     {t("common.back") || "Back"}
                 </Button>
             </div>
@@ -224,7 +236,7 @@ const PenaltyDetails = ({ t, lng }: Props) => {
             <div className="flex flex-col items-center justify-center py-20 text-muted-foreground bg-card border border-border rounded-xl">
                 <AlertCircle className="w-12 h-12 mb-3 text-destructive" />
                 <p className="text-lg font-medium">{t("penalty.not_found") || "Penalty request not found"}</p>
-                <Button variant="outline" className="mt-4" onClick={() => router.push(`/${lng}/${webUser}/penalties/list`)}>
+                <Button variant="outline" className="mt-4" onClick={handleBack}>
                     {t("common.back") || "Back"}
                 </Button>
             </div>
@@ -285,7 +297,7 @@ const PenaltyDetails = ({ t, lng }: Props) => {
                 <Button
                     variant="ghost"
                     className="flex items-center gap-1 hover:bg-muted"
-                    onClick={() => router.push(`/${lng}/${webUser}/penalties/list`)}
+                    onClick={handleBack}
                 >
                     <ArrowLeft size={18} />
                     {t("penalty.back") || t("common.back") || "Back"}

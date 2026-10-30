@@ -45,6 +45,11 @@ import {
 } from "@/hooks/useSidebarPendingCounts";
 import moment from "moment";
 import { toast } from "react-toastify";
+import {
+    parseWorkforceTab,
+    syncWorkforceToUrl,
+    withWorkforceQuery,
+} from "@/helpers/workforceUrlHelper";
 
 type LeaveWorkforceTab = "employee" | "siteSupervisor";
 
@@ -124,10 +129,8 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         UserType.COMPANY_ROLE,
         UserType.SITE_MANAGEMENT,
     ].includes(adminData?.userType);
-    const [workforceTab, setWorkforceTab] = useState<LeaveWorkforceTab>(() =>
-        workforceFromUrl === "siteSupervisor" || workforceFromUrl === "employee"
-            ? workforceFromUrl
-            : "employee"
+    const [workforceTab, setWorkforceTab] = useState<LeaveWorkforceTab>(
+        () => (parseWorkforceTab(workforceFromUrl) as LeaveWorkforceTab | null) ?? "employee"
     );
     const assigneeUserTypeFilter = useMemo(
         () =>
@@ -248,8 +251,9 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
 
         urlFiltersApplied.current = true;
 
-        if (workforceFromUrl === "siteSupervisor" || workforceFromUrl === "employee") {
-            setWorkforceTab(workforceFromUrl);
+        const parsedWorkforce = parseWorkforceTab(workforceFromUrl) as LeaveWorkforceTab | null;
+        if (parsedWorkforce) {
+            setWorkforceTab(parsedWorkforce);
         }
 
         if (isCompanyView) {
@@ -562,7 +566,12 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         setOpenModal(true);
     };
     const handleViewData = (data: LeavePayload) => {
-        router.push(`leave/details?id=${data?._id}`);
+        router.push(
+            withWorkforceQuery(
+                `leave/details?id=${data?._id}`,
+                showWorkforceTabs ? workforceTab : null
+            )
+        );
     };
     // Handle modal close
     const handleModalClose = () => {
@@ -1238,12 +1247,14 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                     <Tabs
                         value={workforceTab}
                         onValueChange={(value) => {
-                            setWorkforceTab(value as LeaveWorkforceTab);
+                            const next = value as LeaveWorkforceTab;
+                            setWorkforceTab(next);
                             setCurrentPage(1);
                             // Status filters are per workforce tab — do not carry over.
                             setFilterOption("all");
                             setSiteFilterOption("all");
                             setCompanyFilterOption("all");
+                            syncWorkforceToUrl(router, searchParams, next);
                         }}
                         className="space-y-6"
                     >

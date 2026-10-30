@@ -47,6 +47,7 @@ import {
 } from "@/helpers/taskSkipReasonHelper";
 import TaskModal from "@/modals/TaskModal";
 import IssuePenaltyModal from "@/modals/IssuePenaltyModal";
+import { listPathWithWorkforce } from "@/helpers/workforceUrlHelper";
 
 type task = {
     _id: string;
@@ -92,6 +93,7 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string, options?: any) => string
     const router = useRouter();
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const taskId: any = searchParams.get("id");
+    const workforceFromUrl = searchParams.get("workforce");
     const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
     const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
@@ -234,11 +236,13 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string, options?: any) => string
     const handleBack = () => {
         if (typeof window !== "undefined" && window.history.length > 1) {
             router.back();
-        } else if (adminData?.userType === UserType.SITE_MANAGEMENT) {
-            navigateTo("task?userType=5");
-        } else {
-            navigateTo("task");
+            return;
         }
+        if (adminData?.userType === UserType.SITE_MANAGEMENT) {
+            navigateTo(listPathWithWorkforce("task?userType=5", workforceFromUrl));
+            return;
+        }
+        navigateTo(listPathWithWorkforce("task", workforceFromUrl));
     };
 
     const handleSearch = (value: string) => {

@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import { Badge } from "@/components/ui/badge";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import Error404Container from "@/components/Other/Error/Error404";
 import { approveRejectLeave, cancelLeave, getLeaveDetails, LeavePayload } from "@/actions/leaveAction";
@@ -44,6 +44,7 @@ import {
 import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import LeaveEditHistoryTimeline from "@/components/common/leave/LeaveEditHistoryTimeline";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
+import { listPathWithWorkforce } from "@/helpers/workforceUrlHelper";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 // Enums
@@ -56,9 +57,9 @@ export enum LeaveType {
 
 const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
     const { navigateTo } = useAppNavigation();
-    const router = useRouter();
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const leaveId: any = searchParams.get("id");
+    const workforceFromUrl = searchParams.get("workforce");
     const [showError404, setShowError404] = useState(false);
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
@@ -77,11 +78,16 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
         queryClient.invalidateQueries(["todayAttendanceSummary"]);
     };
 
+    const goToLeaveList = () => {
+        navigateTo(listPathWithWorkforce("leave", workforceFromUrl));
+    };
+
     useEffect(() => {
         if (!leaveId) {
-            router.push("/leave");
+            goToLeaveList();
         }
-    }, [leaveId, router]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- only redirect when id missing
+    }, [leaveId]);
 
     const getLeaveStatusLabel = (status: number) => {
         const keyMap: Record<number, string> = {
@@ -317,7 +323,7 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                         className="ps-2 ms-auto"
                         size="sm"
                         variant="outline"
-                        onClick={() => navigateTo("leave")}
+                        onClick={goToLeaveList}
                     >
                         <ArrowLeft className="me-1 size-4" />
                         {t("general_module.back")}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
 import { UserType } from "@/actions/clientCommon";
@@ -9,6 +9,7 @@ import permissionProvider from "@/context/PermissionProvider";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { handleApiError } from "@/lib/validation";
 import { fireSwal } from "@/lib/swal";
+import { parseWorkforceTab, syncWorkforceToUrl } from "@/helpers/workforceUrlHelper";
 import {
   Building2,
   Clock,
@@ -77,6 +78,8 @@ export default function GraceConfigContainer({
     graceText(t, key, fallback, options);
   const params = useParams() as { lng?: string };
   const lng = params?.lng || "en";
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const useStore = useAuthStore();
   const { adminData } = useStore();
@@ -86,7 +89,11 @@ export default function GraceConfigContainer({
     ([UserType.COMPANY_ROLE].includes(adminData?.userType) &&
       permissions.includes("grace_setting_update"));
   /** Top-level split: Employee settings vs Site Supervisor settings (separate company/site defaults). */
-  const [workforceMode, setWorkforceMode] = useState<GraceWorkforceMode>("employee");
+  const [workforceMode, setWorkforceMode] = useState<GraceWorkforceMode>(
+    () =>
+      (parseWorkforceTab(searchParams?.get("workforce")) as GraceWorkforceMode | null) ??
+      "employee"
+  );
   const assigneeUserType =
     workforceMode === "siteSupervisor" ? UserType.SITE_SUPERVISOR : UserType.GUARD;
   const isSsMode = workforceMode === "siteSupervisor";
@@ -414,7 +421,11 @@ export default function GraceConfigContainer({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Tabs
           value={workforceMode}
-          onValueChange={(value) => setWorkforceMode(value as GraceWorkforceMode)}
+          onValueChange={(value) => {
+            const next = value as GraceWorkforceMode;
+            setWorkforceMode(next);
+            syncWorkforceToUrl(router, searchParams, next);
+          }}
         >
           <TabsList className="h-auto w-full justify-start gap-1 p-1 sm:w-auto">
             <TabsTrigger value="employee" className="gap-2">

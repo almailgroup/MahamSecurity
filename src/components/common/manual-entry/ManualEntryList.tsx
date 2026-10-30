@@ -45,7 +45,12 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { sitesList } from "@/actions/siteAction";
 import { siteSupervisorList } from "@/actions/siteSupervisorAction";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import {
+    parseWorkforceTab,
+    syncWorkforceToUrl,
+    withWorkforceQuery,
+} from "@/helpers/workforceUrlHelper";
 import {
     formatManualEntryShiftTime,
     formatManualEntrySessionTime,
@@ -136,11 +141,11 @@ export default function ManualEntryList({
         [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT].includes(
             adminData?.userType
         );
+    const router = useRouter();
     const workforceFromUrl = searchParams?.get("workforce")?.trim();
-    const [workforceTab, setWorkforceTab] = useState<ManualEntryWorkforceTab>(() =>
-        workforceFromUrl === "siteSupervisor" || workforceFromUrl === "employee"
-            ? workforceFromUrl
-            : "employee"
+    const [workforceTab, setWorkforceTab] = useState<ManualEntryWorkforceTab>(
+        () =>
+            (parseWorkforceTab(workforceFromUrl) as ManualEntryWorkforceTab | null) ?? "employee"
     );
     const assigneeUserTypeFilter = useMemo(() => {
         if (controlledAssigneeUserType != null && String(controlledAssigneeUserType).trim() !== "") {
@@ -346,7 +351,12 @@ export default function ManualEntryList({
     };
 
     const handleView = (row: ManualEntryRequestPayload) => {
-        navigateTo(`manual-entry/details?id=${row._id}`);
+        navigateTo(
+            withWorkforceQuery(
+                `manual-entry/details?id=${row._id}`,
+                showWorkforceTabs ? workforceTab : null
+            )
+        );
     };
 
     const handleCancel = async (row: ManualEntryRequestPayload) => {
@@ -833,8 +843,10 @@ export default function ManualEntryList({
                     <Tabs
                         value={workforceTab}
                         onValueChange={(value) => {
-                            setWorkforceTab(value as ManualEntryWorkforceTab);
+                            const next = value as ManualEntryWorkforceTab;
+                            setWorkforceTab(next);
                             setCurrentPage(1);
+                            syncWorkforceToUrl(router, searchParams, next);
                         }}
                         className="space-y-6"
                     >

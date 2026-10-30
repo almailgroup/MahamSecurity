@@ -39,6 +39,7 @@ import {
     getAttendanceCompanyActionTooltip,
 } from "@/helpers/attendanceApprovalStatusHelper";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { listPathWithWorkforce } from "@/helpers/workforceUrlHelper";
 
 const detailFieldClass = "rounded-lg border bg-muted/20 px-4 py-3 space-y-1";
 const BASE_IMAGE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL || "";
@@ -57,6 +58,7 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
     const router = useRouter();
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const approvalId = searchParams.get("id");
+    const workforceFromUrl = searchParams.get("workforce");
     const [showError404, setShowError404] = useState(false);
     const [openModal, setOpenModal] = useState(false);
     const [openApproveModal, setOpenApproveModal] = useState(false);
@@ -66,11 +68,21 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
     const { permissions } = permissionProvider();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
 
+    /** Prefer history so Back returns to payroll/penalties (or wherever the user opened details from). */
+    const handleBack = () => {
+        if (typeof window !== "undefined" && window.history.length > 1) {
+            router.back();
+            return;
+        }
+        navigateTo(listPathWithWorkforce("attendance-approval", workforceFromUrl));
+    };
+
     useEffect(() => {
         if (!approvalId) {
-            router.push("/attendance-approval");
+            navigateTo(listPathWithWorkforce("attendance-approval", workforceFromUrl));
         }
-    }, [approvalId, router]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- only redirect when id missing
+    }, [approvalId]);
 
     const { data: approvalData, isLoading } = useQuery(
         useMemo(() => ["attendance-approval-detail", approvalId], [approvalId]),
@@ -195,7 +207,7 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                         className="ps-2 ms-auto"
                         size="sm"
                         variant="outline"
-                        onClick={() => router.back()}
+                        onClick={handleBack}
                     >
                         <ArrowLeft className="me-1 size-4" />
                         {t("general_module.back")}

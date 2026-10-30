@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from "@headlessui/react";
 import { AlertTriangle, ArrowLeft, Briefcase, ChevronsUpDownIcon, CircleCheck, List, UserPlus } from "lucide-react";
 import moment from "moment";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { UserType } from "@/actions/clientCommon";
 import ProcessPayrollModal from "@/modals/ProcessPayrollModal";
@@ -24,6 +24,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { formatYear } from "@/utils/numeralUtils";
 import { formatAppCurrency } from "@/constants/currency";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
+import { syncQueryParam } from "@/helpers/workforceUrlHelper";
 
 enum PayrollStatus {
     PENDING = "PENDING",
@@ -35,9 +36,11 @@ enum PayrollStatus {
 
 const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     const { navigateTo } = useAppNavigation();
+    const router = useRouter();
     const searchParams = useSearchParams();
     const isSiteSupervisorPayroll = searchParams.get("workforce") === "siteSupervisor";
     const assigneeUserType = isSiteSupervisorPayroll ? UserType.SITE_SUPERVISOR : UserType.GUARD;
+    const penaltyListFromUrl = searchParams.get("penaltyList") === "1";
     const generateMonthData = (year: number, salaryStatusByMonth: any[], startYear: number, startMonthIndex: number) => {
         const today = moment();
         const months = [];
@@ -146,7 +149,12 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     }, [months, selectedMonthIndex]);
     const currentMonthData = resolvedMonthIndex >= 0 ? months[resolvedMonthIndex] : undefined;
     const [leaveModalOpen, setLeaveModalOpen] = useState(false);
-    const [penaltyModalOpen, setPenaltyModalOpen] = useState(false);
+    const [penaltyModalOpen, setPenaltyModalOpen] = useState(penaltyListFromUrl);
+
+    // Restore penalty list modal after Back from attendance/manual details.
+    useEffect(() => {
+        setPenaltyModalOpen(penaltyListFromUrl);
+    }, [penaltyListFromUrl]);
     // 1–12 for the API. 0 means the month list is not ready yet.
     const currentMonthIndex = currentMonthData ? currentMonthData.month + 1 : 0;
     const prevSelectedMonth = useRef<{ month: number; year: number } | null>(null);
@@ -169,6 +177,16 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
 
     const handlePenaltyList = () => {
         setPenaltyModalOpen(true);
+        syncQueryParam(router, searchParams, "penaltyList", "1");
+    };
+
+    const handleClosePenaltyList = () => {
+        setPenaltyModalOpen(false);
+        const next = new URLSearchParams(searchParams.toString());
+        next.delete("penaltyList");
+        next.delete("module");
+        const qs = next.toString();
+        router.replace(qs ? `?${qs}` : "?", { scroll: false });
     };
 
     // Fetch guard list
@@ -712,7 +730,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
 
             <PayrollPenaltyListModal
                 isOpen={penaltyModalOpen}
-                onClose={() => setPenaltyModalOpen(false)}
+                onClose={handleClosePenaltyList}
                 selectedYear={selectedYear}
                 selectedMonth={currentMonthIndex}
                 workforce={isSiteSupervisorPayroll ? "siteSupervisor" : "employee"}

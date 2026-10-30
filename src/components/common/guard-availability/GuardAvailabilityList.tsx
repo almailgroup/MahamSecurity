@@ -13,12 +13,19 @@ import {
     type LabeledGuardAvailabilityRow,
 } from "@/lib/guardAvailabilityPresentation";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { UserType } from "@/actions/clientCommon";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import SitesWithoutGuardPanel from "@/components/common/guard-availability/SitesWithoutGuardPanel";
+import { parseWorkforceTab, syncWorkforceToUrl } from "@/helpers/workforceUrlHelper";
 
 type AvailabilityWorkforceTab = "employee" | "siteSupervisor" | "sitesWithoutGuard";
+
+const AVAILABILITY_WORKFORCE_TABS: readonly AvailabilityWorkforceTab[] = [
+    "employee",
+    "siteSupervisor",
+    "sitesWithoutGuard",
+];
 
 type GuardAvailabilityListProps = {
     t: (key: string, options?: Record<string, string | number>) => string;
@@ -27,6 +34,7 @@ type GuardAvailabilityListProps = {
 
 const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
     const params = useParams() as { webUser?: string };
+    const router = useRouter();
     const searchParams = useSearchParams();
     const webUser = params?.webUser || "";
     const useStore = useAuthStore();
@@ -42,12 +50,12 @@ const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
     ].includes(adminData?.userType as number);
 
     const workforceFromUrl = searchParams?.get("workforce")?.trim();
-    const [workforceTab, setWorkforceTab] = useState<AvailabilityWorkforceTab>(() =>
-        workforceFromUrl === "siteSupervisor" ||
-        workforceFromUrl === "employee" ||
-        workforceFromUrl === "sitesWithoutGuard"
-            ? workforceFromUrl
-            : "employee"
+    const [workforceTab, setWorkforceTab] = useState<AvailabilityWorkforceTab>(
+        () =>
+            (parseWorkforceTab(
+                workforceFromUrl,
+                AVAILABILITY_WORKFORCE_TABS
+            ) as AvailabilityWorkforceTab | null) ?? "employee"
     );
     const isSitesWithoutGuardTab = workforceTab === "sitesWithoutGuard";
     const isSupervisorWorkforce = workforceTab === "siteSupervisor";
@@ -175,11 +183,13 @@ const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
             <Tabs
                 value={workforceTab}
                 onValueChange={(value) => {
-                    setWorkforceTab(value as AvailabilityWorkforceTab);
+                    const next = value as AvailabilityWorkforceTab;
+                    setWorkforceTab(next);
                     setSearchInputValue("");
                     setSearchName("");
                     setDaysFilter("");
                     setCurrentPage(1);
+                    syncWorkforceToUrl(router, searchParams, next);
                 }}
                 className="space-y-6"
             >

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import DatePickerRange from "@/components/ui/DatePicker";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { EyeIcon, Check, Download, X, NotebookTabs, Undo2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "react-query";
 import { exportPenaltiesApi, getPenaltiesApi, reviewPenaltyApi, revokePenaltyApi } from "@/actions/penaltyAction";
 import RejectPenaltyModal from "@/modals/RejectPenaltyModal";
@@ -40,6 +40,15 @@ import MissedSelfieList from "@/components/common/selfieReminder/MissedSelfieLis
 import { getMissedSelfieRemindersApi } from "@/actions/selfieReminderAction";
 import { SelfieReminderReviewAction } from "@/helpers/selfieReminderTypes";
 import moment from "moment";
+import {
+    parseWorkforceTab,
+    syncQueryParam,
+    syncWorkforceToUrl,
+    withWorkforceQuery,
+} from "@/helpers/workforceUrlHelper";
+
+const PENALTY_MODULE_TABS = ["standard", "selfie", "task", "attendance", "manual"] as const;
+type PenaltyModuleTab = (typeof PENALTY_MODULE_TABS)[number];
 
 const SELFIE_STATUS_RESOLVED = 7;
 const SELFIE_DAY_FINAL_ACTIONS = new Set([
@@ -154,16 +163,38 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
     const showCompanyReviewPendingCounts =
         userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE;
 
-    const [activeTab, setActiveTab] = useState("standard");
+    const moduleFromUrl = searchParams?.get("module")?.trim();
+    const [activeTab, setActiveTab] = useState<PenaltyModuleTab>(() =>
+        moduleFromUrl && (PENALTY_MODULE_TABS as readonly string[]).includes(moduleFromUrl)
+            ? (moduleFromUrl as PenaltyModuleTab)
+            : "standard"
+    );
     const workforceFromUrl = searchParams?.get("workforce")?.trim();
     const [workforceTab, setWorkforceTab] = useState<PenaltyWorkforceTab>(() => {
       if (lockedWorkforce) return lockedWorkforce;
-      if (workforceFromUrl === "siteSupervisor" || workforceFromUrl === "employee") {
-        return workforceFromUrl;
-      }
-      return "employee";
+      return (
+        (parseWorkforceTab(workforceFromUrl) as PenaltyWorkforceTab | null) ?? "employee"
+      );
     });
     const queryClient = useQueryClient();
+
+    useEffect(() => {
+        if (
+            moduleFromUrl &&
+            (PENALTY_MODULE_TABS as readonly string[]).includes(moduleFromUrl)
+        ) {
+            setActiveTab(moduleFromUrl as PenaltyModuleTab);
+        }
+    }, [moduleFromUrl]);
+
+    const selectModuleTab = (val: string) => {
+        const next = (PENALTY_MODULE_TABS as readonly string[]).includes(val)
+            ? (val as PenaltyModuleTab)
+            : "standard";
+        setActiveTab(next);
+        setCurrentPage(1);
+        syncQueryParam(router, searchParams, "module", next);
+    };
 
     const showWorkforceTabs = [
         UserType.COMPANY,
@@ -859,7 +890,16 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
                                             <Button
                                                 size="icon-sm"
                                                 variant="lightPrimary"
-                                                onClick={() => navigateTo(`penalties/details?id=${row.original._id}`)}
+                                                onClick={() =>
+                                                    navigateTo(
+                                                        withWorkforceQuery(
+                                                            `penalties/details?id=${row.original._id}`,
+                                                            showWorkforceTabs && !lockedWorkforce
+                                                                ? workforceTab
+                                                                : null
+                                                        )
+                                                    )
+                                                }
                                             >
                                                 <EyeIcon size={18} />
                                             </Button>
@@ -1329,10 +1369,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
             <div className="space-y-6">
                 <Tabs
                     value={activeTab}
-                    onValueChange={(val) => {
-                        setActiveTab(val);
-                        setCurrentPage(1);
-                    }}
+                    onValueChange={selectModuleTab}
                     className="space-y-6"
                 >
                     {moduleTabsList}
@@ -1356,9 +1393,11 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
                         // Selfie is employee-only — leave that module tab if open
                         if (activeTab === "selfie") {
                             setActiveTab("standard");
+                            syncQueryParam(router, searchParams, "module", "standard");
                         }
                     }
                     setCurrentPage(1);
+                    syncWorkforceToUrl(router, searchParams, next);
                 }}
                 className="space-y-6"
             >
@@ -1375,10 +1414,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
 
                 <Tabs
                     value={activeTab}
-                    onValueChange={(val) => {
-                        setActiveTab(val);
-                        setCurrentPage(1);
-                    }}
+                    onValueChange={selectModuleTab}
                     className="space-y-6"
                 >
                     {moduleTabsList}

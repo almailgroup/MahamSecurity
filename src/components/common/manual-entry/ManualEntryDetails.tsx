@@ -46,6 +46,7 @@ import { ArrowLeft, Clock, Mail, User } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
+import { listPathWithWorkforce } from "@/helpers/workforceUrlHelper";
 
 const detailFieldClass = "rounded-lg border bg-muted/20 px-4 py-3 space-y-1";
 
@@ -63,6 +64,7 @@ export default function ManualEntryDetails({ t, lng = "" }: { t: (key: string) =
     const queryClient = useQueryClient();
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const requestId = searchParams.get("id");
+    const workforceFromUrl = searchParams.get("workforce");
     const [showError404, setShowError404] = useState(false);
     const [openRejectModal, setOpenRejectModal] = useState(false);
     const [openApproveModal, setOpenApproveModal] = useState(false);
@@ -72,11 +74,21 @@ export default function ManualEntryDetails({ t, lng = "" }: { t: (key: string) =
     const companyTimezone = adminData?.attendanceTimezone ?? "";
     const canApprove = canReviewManualEntries(adminData?.userType, permissions);
 
+    /** Prefer history so Back returns to payroll/penalties when opened from there. */
+    const handleBack = () => {
+        if (typeof window !== "undefined" && window.history.length > 1) {
+            router.back();
+            return;
+        }
+        navigateTo(listPathWithWorkforce("manual-entry", workforceFromUrl));
+    };
+
     useEffect(() => {
         if (!requestId) {
-            navigateTo("manual-entry");
+            navigateTo(listPathWithWorkforce("manual-entry", workforceFromUrl));
         }
-    }, [requestId, navigateTo]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- only redirect when id missing
+    }, [requestId]);
 
     const { data: entryData, isFetching } = useQuery(
         useMemo(() => ["manual-entry-detail", requestId], [requestId]),
@@ -204,7 +216,7 @@ export default function ManualEntryDetails({ t, lng = "" }: { t: (key: string) =
                         className="ps-2 ms-auto"
                         size="sm"
                         variant="outline"
-                        onClick={() => router.back()}
+                        onClick={handleBack}
                     >
                         <ArrowLeft className="me-1 size-4" />
                         {t("general_module.back")}

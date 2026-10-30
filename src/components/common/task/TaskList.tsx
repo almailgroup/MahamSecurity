@@ -36,6 +36,11 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import DatePickerRange from "@/components/ui/DatePicker";
 import { formatTableRowIndex, formatLocalizedNumber } from "@/utils/numeralUtils";
 import { formatSidebarBadgeCount } from "@/hooks/useSidebarPendingCounts";
+import {
+    parseWorkforceTab,
+    syncWorkforceToUrl,
+    withWorkforceQuery,
+} from "@/helpers/workforceUrlHelper";
 
 type TaskWorkforceTab = "employee" | "siteSupervisor";
 
@@ -97,7 +102,13 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
         UserType.SITE_MANAGEMENT,
         UserType.SUB_ADMIN,
     ].includes(adminData?.userType);
-    const [workforceTab, setWorkforceTab] = useState<TaskWorkforceTab>("employee");
+    const searchParams = useSearchParams();
+    const userType = searchParams?.get("userType") || "";
+    const [workforceTab, setWorkforceTab] = useState<TaskWorkforceTab>(
+        () =>
+            (parseWorkforceTab(searchParams?.get("workforce")) as TaskWorkforceTab | null) ??
+            "employee"
+    );
     const filterUserType = useMemo(
         () =>
             showWorkforceTabs
@@ -111,8 +122,6 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
     const tabDefaultUserType = isSiteSupervisorTab
         ? UserType.SITE_SUPERVISOR
         : UserType.GUARD;
-    const searchParams = useSearchParams();
-    const userType = searchParams?.get("userType") || "";
 
     const handleExportExcel = async () => {
         try {
@@ -262,7 +271,12 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
     // }
 
     const handleTaskDetailsData = (data: task) => {
-        router.push(`task-details?id=${data?._id}`);
+        router.push(
+            withWorkforceQuery(
+                `task-details?id=${data?._id}`,
+                showWorkforceTabs ? workforceTab : null
+            )
+        );
     };
 
     const handleEditData = (data: any) => {
@@ -836,8 +850,10 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
             <Tabs
                 value={workforceTab}
                 onValueChange={(value) => {
-                    setWorkforceTab(value as TaskWorkforceTab);
+                    const next = value as TaskWorkforceTab;
+                    setWorkforceTab(next);
                     setCurrentPage(1);
+                    syncWorkforceToUrl(router, searchParams, next);
                 }}
                 className="space-y-6"
             >

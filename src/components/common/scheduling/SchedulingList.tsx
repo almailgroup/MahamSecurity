@@ -41,7 +41,8 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { convertToEnglishNumerals, formatTableRowIndex } from "@/utils/numeralUtils";
 import { formatDateInTimezone, formatPickerDateAsYmd, getTimezoneTodayYmd } from "@/helpers/timezoneHelper";
-import { useParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { parseWorkforceTab, syncWorkforceToUrl } from "@/helpers/workforceUrlHelper";
 
 type SchedulingWorkforceTab = "employee" | "siteSupervisor";
 
@@ -80,7 +81,13 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     const [editData, setEditData] = useState<SchedulingPayload | null>(null);
     const [filterOption, setFilterOption] = useState("");
     const [siteId, setSiteId] = useState<string>("");
-    const [workforceTab, setWorkforceTab] = useState<SchedulingWorkforceTab>("employee");
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const [workforceTab, setWorkforceTab] = useState<SchedulingWorkforceTab>(
+        () =>
+            (parseWorkforceTab(searchParams?.get("workforce")) as SchedulingWorkforceTab | null) ??
+            "employee"
+    );
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
     const [openViewModal, setViewOpenModal] = useState(false);
@@ -1005,8 +1012,10 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             <Tabs
                 value={workforceTab}
                 onValueChange={(value) => {
-                    setWorkforceTab(value as SchedulingWorkforceTab);
+                    const next = value as SchedulingWorkforceTab;
+                    setWorkforceTab(next);
                     setCurrentPage(1);
+                    syncWorkforceToUrl(router, searchParams, next);
                 }}
                 className="space-y-6"
             >

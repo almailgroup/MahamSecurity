@@ -48,6 +48,11 @@ import {
     getAttendanceCompanyActionTooltip,
 } from "@/helpers/attendanceApprovalStatusHelper";
 import ApprovalActorStatusBadge from "@/components/common/approval/ApprovalActorStatusBadge";
+import {
+    parseWorkforceTab,
+    syncWorkforceToUrl,
+    withWorkforceQuery,
+} from "@/helpers/workforceUrlHelper";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import {
     SIDEBAR_PENDING_COUNTS_QUERY_KEY,
@@ -132,10 +137,8 @@ const AttendanceApprovalList = ({
         [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT].includes(
             adminData?.userType
         );
-    const [workforceTab, setWorkforceTab] = useState<ApprovalWorkforceTab>(() =>
-        workforceFromUrl === "siteSupervisor" || workforceFromUrl === "employee"
-            ? workforceFromUrl
-            : "employee"
+    const [workforceTab, setWorkforceTab] = useState<ApprovalWorkforceTab>(
+        () => (parseWorkforceTab(workforceFromUrl) as ApprovalWorkforceTab | null) ?? "employee"
     );
     const assigneeUserTypeFilter = useMemo(() => {
         if (controlledAssigneeUserType != null && String(controlledAssigneeUserType).trim() !== "") {
@@ -228,8 +231,9 @@ const AttendanceApprovalList = ({
 
         urlFiltersApplied.current = true;
 
-        if (workforceFromUrl === "siteSupervisor" || workforceFromUrl === "employee") {
-            setWorkforceTab(workforceFromUrl);
+        const parsedWorkforce = parseWorkforceTab(workforceFromUrl) as ApprovalWorkforceTab | null;
+        if (parsedWorkforce) {
+            setWorkforceTab(parsedWorkforce);
         }
         if (typeFromUrl) setTypeFilterOption(typeFromUrl);
 
@@ -380,7 +384,12 @@ const AttendanceApprovalList = ({
     };
 
     const handleViewData = (data: AttendanceApprovalPayload) => {
-        navigateTo(`attendance-approval/details?id=${data?._id}`);
+        navigateTo(
+            withWorkforceQuery(
+                `attendance-approval/details?id=${data?._id}`,
+                showWorkforceTabs ? workforceTab : null
+            )
+        );
     };
 
     const handleModalClose = () => {
@@ -907,7 +916,8 @@ const AttendanceApprovalList = ({
                     <Tabs
                         value={workforceTab}
                         onValueChange={(value) => {
-                            setWorkforceTab(value as ApprovalWorkforceTab);
+                            const next = value as ApprovalWorkforceTab;
+                            setWorkforceTab(next);
                             setCurrentPage(1);
                             // Status filters are per workforce tab — do not carry over.
                             if (!revocableOnly) {
@@ -917,6 +927,7 @@ const AttendanceApprovalList = ({
                             } else {
                                 setSiteFilterOption("all");
                             }
+                            syncWorkforceToUrl(router, searchParams, next);
                         }}
                         className="space-y-6"
                     >

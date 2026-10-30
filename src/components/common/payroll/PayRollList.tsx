@@ -23,6 +23,7 @@ import permissionProvider from "@/context/PermissionProvider";
 import { UserType } from "@/actions/clientCommon";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { formatAppCurrency } from "@/constants/currency";
+import { parseWorkforceTab, syncWorkforceToUrl } from "@/helpers/workforceUrlHelper";
 
 type PayrollWorkforceTab = "employee" | "siteSupervisor";
 
@@ -69,8 +70,11 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
         UserType.COMPANY_ROLE,
         UserType.SITE_MANAGEMENT,
     ].includes(adminData?.userType);
+    const router = useRouter();
     const [workforceTab, setWorkforceTab] = useState<PayrollWorkforceTab>(
-        searchParams.get("workforce") === "siteSupervisor" ? "siteSupervisor" : "employee"
+        () =>
+            (parseWorkforceTab(searchParams.get("workforce")) as PayrollWorkforceTab | null) ??
+            "employee"
     );
     const assigneeUserTypeFilter = useMemo(
         () =>
@@ -84,7 +88,6 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
     const [editDeviceData, setEditDeviceData] = useState<Guard | null>(null);
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
-    const router = useRouter();
     const [editData, setEditData] = useState<Guard | null>(null);
     const [viewData, setViewData] = useState<Guard | null>(null);
     const [paySlipData, setPaySlipData] = useState<Guard | null>(null);
@@ -475,8 +478,10 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
             <Tabs
                 value={workforceTab}
                 onValueChange={(value) => {
-                    setWorkforceTab(value as PayrollWorkforceTab);
+                    const next = value as PayrollWorkforceTab;
+                    setWorkforceTab(next);
                     setCurrentPage(1);
+                    syncWorkforceToUrl(router, searchParams, next);
                 }}
                 className="space-y-6"
             >
