@@ -1851,8 +1851,11 @@ const updateSalaryForAttendance = async (attendance: any) => {
       isDeleted: 0,
     });
 
-    if (!salaryDoc?.isSalaryGiven) {
-      const attendanceData = await getMonthlyAttendanceSummaryData(
+    if (!salaryDoc || salaryDoc.isSalaryGiven) {
+      return;
+    }
+
+    const attendanceData = await getMonthlyAttendanceSummaryData(
         salaryDoc.company.toString(),
         salaryDoc.assigneeId.toString(),
         salaryDoc.month,
