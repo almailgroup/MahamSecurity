@@ -39,6 +39,7 @@ import {
   assertPenaltyAmountWithinSalaryLimit,
   getPenaltySalaryLimit,
 } from "../../utils/helper/penaltySalaryLimitHelper";
+import { computeMonthlyNetPay } from "../../utils/helper/payrollHelper";
 import {
   applyIncompleteTaskPenaltyOnTask,
 } from "../../utils/helper/incompleteTaskPenaltyHelper";
@@ -1306,13 +1307,15 @@ export const revokePenalty = async (req: Request, res: Response) => {
         Math.max(0, (salary.penaltyDeductions ?? 0) - finalAmount).toFixed(2)
       );
       salary.isPenaltyUpdate = true;
-      const basePay =
-        (salary.presentDaysWage ?? 0) +
-        (salary.overtimeAmount ?? 0) +
-        (salary.bonus ?? 0) -
-        (salary.leaveDeductions ?? 0) -
-        salary.penaltyDeductions;
-      salary.finalSalary = basePay > 0 ? Number(basePay.toFixed(2)) : 0;
+      salary.finalSalary = computeMonthlyNetPay({
+        presentDaysWage: salary.presentDaysWage,
+        overtimeAmount: salary.overtimeAmount,
+        bonus: salary.bonus,
+        leaveDeductions: salary.leaveDeductions,
+        absentDeductions: salary.absentDeductions,
+        penaltyDeductions: salary.penaltyDeductions,
+        taxAmount: salary.taxAmount,
+      });
       await salary.save();
     }
 

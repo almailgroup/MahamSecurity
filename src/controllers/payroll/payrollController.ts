@@ -1006,25 +1006,13 @@ const getMonthlyAttendanceSummaryData = async (
         payrollSummary: {
           $let: {
             vars: {
-              totalWage: {
-                $add: [
-                  { $ifNull: ["$payrollSetting.basicWage", 0] },
-                  { $ifNull: ["$payrollSetting.grossWage", 0] },
-                  { $ifNull: ["$payrollSetting.netWage", 0] },
-                ],
-              },
+              totalWage: { $ifNull: ["$payrollSetting.netWage", 0] },
               perDayWage: {
                 $cond: [
                   { $gt: ["$summary.totalWorkingDays", 0] },
                   {
                     $divide: [
-                      {
-                        $add: [
-                          { $ifNull: ["$payrollSetting.basicWage", 0] },
-                          { $ifNull: ["$payrollSetting.grossWage", 0] },
-                          { $ifNull: ["$payrollSetting.netWage", 0] },
-                        ],
-                      },
+                      { $ifNull: ["$payrollSetting.netWage", 0] },
                       "$summary.totalWorkingDays",
                     ],
                   },
@@ -2151,7 +2139,7 @@ const formatSalaryResponse = (
       overtimeMinutes,
     },
     payrollSummary: {
-      totalWage: grossWage,
+      totalWage: netWage,
       perDayWage,
       presentDaysWage,
       overTimeAmount: overtimeAmount,

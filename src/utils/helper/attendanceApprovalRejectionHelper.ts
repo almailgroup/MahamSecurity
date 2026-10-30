@@ -13,9 +13,16 @@ import {
   markDailyAttendanceAbsentForDate,
 } from "./dailyAttendanceHelper";
 import { DailyAttendance } from "../../models/dailyAttendanceModel";
-import { getMonthlyAttendanceSummaryData } from "./payrollHelper";
+import {
+  computeMonthlyNetPay,
+  getMonthlyAttendanceSummaryData,
+  perDayWageFromNetWage,
+} from "./payrollHelper";
 import { recordDailyAttendanceRejectionAction } from "./dailyAttendanceApprovalActionHelper";
-import { assertPenaltyAmountWithinSalaryLimit } from "./penaltySalaryLimitHelper";
+import {
+  assertPenaltyAmountWithinSalaryLimit,
+  getPenaltySalaryLimit,
+} from "./penaltySalaryLimitHelper";
 
 export type RejectionActionInput = {
   actionType: AttendanceRejectionActionType;
@@ -28,6 +35,11 @@ export async function getGuardPerDayWage(
   companyId: string | mongoose.Types.ObjectId,
   refDate: Date
 ): Promise<number> {
+  const limit = await getPenaltySalaryLimit(guardId, companyId, refDate);
+  if (limit.hasSalary && limit.monthlySalary > 0) {
+    return perDayWageFromNetWage(limit.monthlySalary, limit.daysInMonth);
+  }
+
   const month = moment(refDate).month() + 1;
   const year = moment(refDate).year();
 
@@ -47,20 +59,11 @@ export async function getGuardPerDayWage(
     assigneeId: guardId,
     company: companyId,
   })
-    .select("basicWage grossWage netWage")
+    .select("netWage")
     .lean();
 
-  const totalWage =
-    (payrollSetting?.basicWage ?? 0) +
-    (payrollSetting?.grossWage ?? 0) +
-    (payrollSetting?.netWage ?? 0);
-
-  const totalWorkingDays = summaryData?.summary?.totalWorkingDays ?? 0;
-  if (totalWorkingDays > 0) {
-    return Number((totalWage / totalWorkingDays).toFixed(2));
-  }
-
-  return 0;
+  const daysInMonth = moment(refDate).daysInMonth() || 1;
+  return perDayWageFromNetWage(payrollSetting?.netWage ?? 0, daysInMonth);
 }
 
 export async function applyHalfDayLeaveRejection(
@@ -165,13 +168,15 @@ export async function removePenaltyFromSalary(
   salary.penaltyDeductions = Number(
     Math.max(0, (salary.penaltyDeductions ?? 0) - penaltyAmount).toFixed(2)
   );
-  const basePay =
-    (salary.presentDaysWage ?? 0) +
-    (salary.overtimeAmount ?? 0) +
-    (salary.bonus ?? 0) -
-    (salary.leaveDeductions ?? 0) -
-    salary.penaltyDeductions;
-  salary.finalSalary = basePay > 0 ? Number(basePay.toFixed(2)) : 0;
+  salary.finalSalary = computeMonthlyNetPay({
+    presentDaysWage: salary.presentDaysWage,
+    overtimeAmount: salary.overtimeAmount,
+    bonus: salary.bonus,
+    leaveDeductions: salary.leaveDeductions,
+    absentDeductions: salary.absentDeductions,
+    penaltyDeductions: salary.penaltyDeductions,
+    taxAmount: salary.taxAmount,
+  });
   await salary.save();
   return salary;
 }
@@ -226,13 +231,15 @@ export async function applyPenaltyDeductionToSalary(
   }
 
   salary.penaltyDeductions = Number(((salary.penaltyDeductions ?? 0) + penaltyAmount).toFixed(2));
-  const basePay =
-    (salary.presentDaysWage ?? 0) +
-    (salary.overtimeAmount ?? 0) +
-    (salary.bonus ?? 0) -
-    (salary.leaveDeductions ?? 0) -
-    salary.penaltyDeductions;
-  salary.finalSalary = basePay > 0 ? Number(basePay.toFixed(2)) : 0;
+  salary.finalSalary = computeMonthlyNetPay({
+    presentDaysWage: salary.presentDaysWage,
+    overtimeAmount: salary.overtimeAmount,
+    bonus: salary.bonus,
+    leaveDeductions: salary.leaveDeductions,
+    absentDeductions: salary.absentDeductions,
+    penaltyDeductions: salary.penaltyDeductions,
+    taxAmount: salary.taxAmount,
+  });
   await salary.save();
   return salary;
 }
