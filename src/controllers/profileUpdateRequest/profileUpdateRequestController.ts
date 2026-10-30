@@ -818,6 +818,8 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
 
         const now = new Date();
         const isEscalated = request.siteStatus === ProfileUpdateStatus.ESCALATED;
+        // Defer notifications until after save so company list/count refetch sees the new status.
+        let notifyAfterSave: (() => Promise<void>) | null = null;
 
         if (userType === UserType.SITE_SUPERVISOR) {
             const companyId = await getCompanyId(req);
@@ -880,43 +882,43 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                     );
                 }
 
-                await sendNotification({
-                    senderId: userId,
-                    recipientId: request.companyId,
-                    notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
-                    profileRequestId: request._id,
-                    guardId: request.guardId,
-                    siteManagementId: request.siteManagementId,
-                    siteSupervisorId:
-                      userType === UserType.SITE_SUPERVISOR ? userId : undefined,
-                    message: `${guardUser?.name || "Employee"}'s profile update request has been approved by the site supervisor and is pending your approval.`,
-                });
+                notifyAfterSave = async () => {
+                    await sendNotification({
+                        senderId: userId,
+                        recipientId: request.companyId,
+                        notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
+                        profileRequestId: request._id,
+                        guardId: request.guardId,
+                        siteManagementId: request.siteManagementId,
+                        siteSupervisorId:
+                          userType === UserType.SITE_SUPERVISOR ? userId : undefined,
+                        message: `${guardUser?.name || "Employee"}'s profile update request has been approved by the site supervisor and is pending your approval.`,
+                    });
 
-                // send notification to supervisor
-                const supervisors = await findSupervisorsByCompany(request.companyId.toString());
-
-                if (supervisors.length > 0) {
-                    for (const supervisor of supervisors) {
-                        const isUserPermission = await isPermission(
-                            supervisor?._id.toString(),
-                            UserType.COMPANY_ROLE,
-                            { [UserType.COMPANY_ROLE]: ["view_request_profile_list"] }
-                        );
-                        if (isUserPermission) {
-                            await sendNotification({
-                                senderId: userId,
-                                recipientId: supervisor?._id.toString(),
-                                notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
-                                profileRequestId: request._id,
-                                guardId: request.guardId,
-                                siteManagementId: request.siteManagementId,
-                                siteSupervisorId:
-                                  userType === UserType.SITE_SUPERVISOR ? userId : undefined,
-                                message: `${guardUser?.name || "Employee"}'s profile update request has been approved by the site supervisor and is pending your approval.`,
-                            });
+                    const supervisors = await findSupervisorsByCompany(request.companyId.toString());
+                    if (supervisors.length > 0) {
+                        for (const supervisor of supervisors) {
+                            const isUserPermission = await isPermission(
+                                supervisor?._id.toString(),
+                                UserType.COMPANY_ROLE,
+                                { [UserType.COMPANY_ROLE]: ["view_request_profile_list"] }
+                            );
+                            if (isUserPermission) {
+                                await sendNotification({
+                                    senderId: userId,
+                                    recipientId: supervisor?._id.toString(),
+                                    notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
+                                    profileRequestId: request._id,
+                                    guardId: request.guardId,
+                                    siteManagementId: request.siteManagementId,
+                                    siteSupervisorId:
+                                      userType === UserType.SITE_SUPERVISOR ? userId : undefined,
+                                    message: `${guardUser?.name || "Employee"}'s profile update request has been approved by the site supervisor and is pending your approval.`,
+                                });
+                            }
                         }
                     }
-                }
+                };
             } else {
                 request.siteStatus = ProfileUpdateStatus.REJECTED;
                 request.status = ProfileUpdateStatus.REJECTED;
@@ -924,17 +926,19 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                 request.siteActionBy = new mongoose.Types.ObjectId(userId) as any;
                 request.siteActionedAt = now;
 
-                await sendNotification({
-                    senderId: userId,
-                    recipientId: request.guardId,
-                    notificationType: NotificationType.PROFILE_UPDATE_REJECTED,
-                    profileRequestId: request._id,
-                    siteManagementId: request.siteManagementId,
-                    siteSupervisorId:
-                      userType === UserType.SITE_SUPERVISOR ? userId : undefined,
-                    message: `Your profile update request has been rejected by the site supervisor. Reason: ${rejectionReason}`,
-                    rejectionReason,
-                });
+                notifyAfterSave = async () => {
+                    await sendNotification({
+                        senderId: userId,
+                        recipientId: request.guardId,
+                        notificationType: NotificationType.PROFILE_UPDATE_REJECTED,
+                        profileRequestId: request._id,
+                        siteManagementId: request.siteManagementId,
+                        siteSupervisorId:
+                          userType === UserType.SITE_SUPERVISOR ? userId : undefined,
+                        message: `Your profile update request has been rejected by the site supervisor. Reason: ${rejectionReason}`,
+                        rejectionReason,
+                    });
+                };
             }
         }
 
@@ -1040,14 +1044,16 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                     await Guard.updateOne({ user: request.guardId }, { $set: guardUpdate });
                 }
 
-                await sendNotification({
-                    senderId: userId,
-                    recipientId: request.guardId,
-                    notificationType: NotificationType.PROFILE_UPDATE_APPROVED,
-                    profileRequestId: request._id,
-                    siteManagementId: request.siteManagementId,
-                    message: "Your profile update request has been approved and successfully updated.",
-                });
+                notifyAfterSave = async () => {
+                    await sendNotification({
+                        senderId: userId,
+                        recipientId: request.guardId,
+                        notificationType: NotificationType.PROFILE_UPDATE_APPROVED,
+                        profileRequestId: request._id,
+                        siteManagementId: request.siteManagementId,
+                        message: "Your profile update request has been approved and successfully updated.",
+                    });
+                };
             } else {
                 request.companyStatus = ProfileUpdateStatus.REJECTED;
                 request.status = ProfileUpdateStatus.REJECTED;
@@ -1055,19 +1061,24 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                 request.companyApprovedBy = new mongoose.Types.ObjectId(userId) as any;
                 request.companyActionedAt = now;
 
-                await sendNotification({
-                    senderId: userId,
-                    recipientId: request.guardId,
-                    notificationType: NotificationType.PROFILE_UPDATE_REJECTED,
-                    profileRequestId: request._id,
-                    siteManagementId: request.siteManagementId,
-                    message: `Your profile update request has been rejected by the company. Reason: ${rejectionReason}`,
-                    rejectionReason,
-                });
+                notifyAfterSave = async () => {
+                    await sendNotification({
+                        senderId: userId,
+                        recipientId: request.guardId,
+                        notificationType: NotificationType.PROFILE_UPDATE_REJECTED,
+                        profileRequestId: request._id,
+                        siteManagementId: request.siteManagementId,
+                        message: `Your profile update request has been rejected by the company. Reason: ${rejectionReason}`,
+                        rejectionReason,
+                    });
+                };
             }
         }
 
         await request.save();
+        if (notifyAfterSave) {
+            await notifyAfterSave();
+        }
 
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.profile_request_updated");
     } catch (error: any) {

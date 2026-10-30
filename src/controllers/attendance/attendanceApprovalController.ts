@@ -55,7 +55,11 @@ import {
   clearStaleRevokedApprovalPenaltyStamps,
   isApprovalDayFinalAttendanceAction,
 } from "../../utils/helper/dayFinalActionHelper";
-import { restorePreviousDayFinalAfterRevoke } from "../../utils/helper/dayFinalRestoreHelper";
+import {
+  attachPreviousDayFinalPreviews,
+  resolvePreviousDayFinalPreview,
+  restorePreviousDayFinalAfterRevoke,
+} from "../../utils/helper/dayFinalRestoreHelper";
 import { DailyAttendance } from "../../models/dailyAttendanceModel";
 import {
   buildShiftActionContext,
@@ -141,9 +145,27 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
       return Number.isNaN(parsed) ? undefined : parsed;
     };
 
-    const status = parseOptionalStatusQuery(req.query.status);
+    const parseStatusListQuery = (value: unknown): number[] => {
+      if (value == null || String(value).trim() === "") return [];
+      return String(value)
+        .split(",")
+        .map((token) => token.trim())
+        .filter(Boolean)
+        .map((token) => parseInt(token, 10))
+        .filter((n) => !Number.isNaN(n));
+    };
+
+    const statusTokens = parseStatusListQuery(req.query.status);
+    const companyStatusTokens = parseStatusListQuery(req.query.companyStatus);
+    const status =
+      statusTokens.length === 1 ? statusTokens[0] : parseOptionalStatusQuery(req.query.status);
+    const statusIn = statusTokens.length > 1 ? statusTokens : undefined;
     const siteStatusFilter = parseOptionalStatusQuery(req.query.siteStatus);
-    const companyStatusFilter = parseOptionalStatusQuery(req.query.companyStatus);
+    const companyStatusFilter =
+      companyStatusTokens.length === 1
+        ? companyStatusTokens[0]
+        : parseOptionalStatusQuery(req.query.companyStatus);
+    const companyStatusIn = companyStatusTokens.length > 1 ? companyStatusTokens : undefined;
     const typeFilter = parseOptionalStatusQuery(req.query.type);
     const assigneeUserTypeFilter = parseOptionalStatusQuery(req.query.assigneeUserType);
     const search = (req.query.search as string)?.trim();
@@ -209,6 +231,7 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
     const extraFilters: {
       siteStatus?: number;
       companyStatus?: number;
+      companyStatusIn?: number[];
       siteStatusIn?: number[];
     } = {};
 
@@ -235,8 +258,12 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
       }
     }
 
-    if (isSiteSideAttendanceActor(userType) && companyStatusFilter != null) {
-      extraFilters.companyStatus = companyStatusFilter;
+    if (isSiteSideAttendanceActor(userType)) {
+      if (companyStatusIn?.length) {
+        extraFilters.companyStatusIn = companyStatusIn;
+      } else if (companyStatusFilter != null) {
+        extraFilters.companyStatus = companyStatusFilter;
+      }
     }
 
     // Site "pending" = actionable for site: site pending AND company still pending.
@@ -244,7 +271,9 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
     if (
       isSiteSideAttendanceActor(userType) &&
       status === AttendanceApprovalStatus.PENDING &&
-      extraFilters.companyStatus == null
+      !statusIn?.length &&
+      extraFilters.companyStatus == null &&
+      !extraFilters.companyStatusIn?.length
     ) {
       extraFilters.companyStatus = AttendanceApprovalStatus.PENDING;
     }
@@ -296,7 +325,11 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
           },
         },
       },
-      ...buildApprovalStatusAggregationStages(status, statusFilterBy, extraFiltersArg)
+      ...buildApprovalStatusAggregationStages(
+        statusIn?.length ? statusIn : status,
+        statusFilterBy,
+        extraFiltersArg
+      )
     );
 
     if (search) {
@@ -418,6 +451,15 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
     for (const row of enrichedRows) {
       row.isDayFinalAttendanceAction = dayFinalApprovalIds.has(String(row._id));
     }
+
+    await attachPreviousDayFinalPreviews({
+      rows: enrichedRows,
+      companyId: companyIdStr,
+      getGuardId: (row) => row.guardId?._id || row.guardId,
+      getInstant: (row) =>
+        row.actualTime || row.scheduledTime || row.rejectedAt || row.createdAt,
+      getExclude: (row) => ({ approvalId: row._id }),
+    });
 
     // Backfill legacy rows where company approved but attendance/payroll finalize never ran.
     await Promise.all(
@@ -620,10 +662,31 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
 
     const approvalWithStatus = attachApprovalStatusMeta(enrichedApproval);
     const isDayFinalAttendanceAction = await isApprovalDayFinalAttendanceAction(approval._id);
+    let previousPreview = {
+      hasPreviousDayFinalAction: false,
+      previousDayFinalActionLabel: null as string | null,
+      previousDayFinalRejectionActionType: null as number | null,
+      previousDayFinalPenaltyAmount: null as number | null,
+      previousDayFinalSource: null as string | null,
+    };
+    if (isDayFinalAttendanceAction) {
+      const { startOfDay, endOfDay } = await companyLocalDayBoundsFromInstant(
+        approval.companyId ?? companyId,
+        approval.actualTime || approval.scheduledTime || approval.rejectedAt || approval.createdAt
+      );
+      previousPreview = await resolvePreviousDayFinalPreview({
+        guardId: approval.guardId,
+        companyId: approval.companyId ?? companyId,
+        startOfDay,
+        endOfDay,
+        exclude: { approvalId: approval._id },
+      });
+    }
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, "attendance.Approval_detail_fetched", {
       ...approvalWithStatus,
       isDayFinalAttendanceAction,
+      ...previousPreview,
       shiftContext,
       requestActionHistory,
       shiftActionHistoryByRequest,

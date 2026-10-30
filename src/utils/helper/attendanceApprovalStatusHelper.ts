@@ -144,11 +144,12 @@ export function syncApprovalDocumentStatuses(
 export type ApprovalListStatusFilterBy = "site" | "company";
 
 export function buildApprovalStatusAggregationStages(
-  statusFilter?: number,
+  statusFilter?: number | number[],
   filterBy: ApprovalListStatusFilterBy = "company",
   extraFilters?: {
     siteStatus?: number;
     companyStatus?: number;
+    companyStatusIn?: number[];
     siteStatusIn?: number[];
   }
 ): mongoose.PipelineStage[] {
@@ -225,7 +226,15 @@ export function buildApprovalStatusAggregationStages(
 
   if (statusFilter != null) {
     const filterField = filterBy === "site" ? "_siteStatus" : "_companyStatus";
-    stages.push({ $match: { [filterField]: statusFilter } });
+    if (Array.isArray(statusFilter)) {
+      if (statusFilter.length === 1) {
+        stages.push({ $match: { [filterField]: statusFilter[0] } });
+      } else if (statusFilter.length > 1) {
+        stages.push({ $match: { [filterField]: { $in: statusFilter } } });
+      }
+    } else {
+      stages.push({ $match: { [filterField]: statusFilter } });
+    }
   }
 
   if (extraFilters?.siteStatusIn != null && extraFilters.siteStatusIn.length > 0) {
@@ -234,7 +243,9 @@ export function buildApprovalStatusAggregationStages(
     stages.push({ $match: { _siteStatus: extraFilters.siteStatus } });
   }
 
-  if (extraFilters?.companyStatus != null) {
+  if (extraFilters?.companyStatusIn != null && extraFilters.companyStatusIn.length > 0) {
+    stages.push({ $match: { _companyStatus: { $in: extraFilters.companyStatusIn } } });
+  } else if (extraFilters?.companyStatus != null) {
     stages.push({ $match: { _companyStatus: extraFilters.companyStatus } });
   }
 

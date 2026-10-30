@@ -37,6 +37,7 @@ import {
   sendSelfieRemindersByTarget,
 } from "../../utils/helper/selfieReminderHelper";
 import { DailyAttendance } from "../../models/dailyAttendanceModel";
+import { attachPreviousDayFinalPreviews } from "../../utils/helper/dayFinalRestoreHelper";
 import { attachSelfieReminderStatusMeta } from "../../utils/helper/selfieReminderApprovalStatusHelper";
 import {
   listSelfieReminderActionHistory,
@@ -913,6 +914,18 @@ export const listMissedSelfieReminders = async (req: Request, res: Response) => 
       ...row,
       isDayFinalAttendanceAction: dayFinalSelfieIds.has(String(row._id)),
     }));
+
+    await attachPreviousDayFinalPreviews({
+      rows: data,
+      companyId,
+      getGuardId: (row) => row.guardId?._id || row.guardId,
+      getInstant: (row) => row.scheduledAt || row.reviewedAt || row.createdAt,
+      getExclude: (row) => ({
+        selfieReminderId: row._id,
+        penaltyId: row.penaltyId?._id || row.penaltyId || null,
+      }),
+    });
+
     const total = result[0]?.total[0]?.count || 0;
 
     return preparePaginationResponse(StatusCodes.OK, req, res, data, {

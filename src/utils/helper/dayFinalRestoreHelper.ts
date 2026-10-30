@@ -3,6 +3,7 @@ import { ManualEntryRequest } from "../../models/manualEntryRequestModel";
 import { Penalty } from "../../models/penaltyModel";
 import { SelfieReminderRequest } from "../../models/selfieReminderRequestModel";
 import {
+  AttendanceRejectionActionType,
   DayFinalActionSource,
   ManualEntryActionType,
   ManualEntryRequestStatus,
@@ -15,6 +16,8 @@ import {
   applyHalfDayLeaveRejection,
   applyPenaltyDeductionToSalary,
 } from "./attendanceApprovalRejectionHelper";
+import { companyLocalDayBoundsFromInstant } from "./attendanceDateHelper";
+import { formatRejectionActionLabel } from "./attendanceShiftActionHistoryHelper";
 import { markDailyAttendanceAbsentForDate } from "./dailyAttendanceHelper";
 import {
   findPreviousRevocableRejectedApproval,
@@ -55,6 +58,191 @@ export type DayFinalExcludeRefs = {
   selfieReminderId?: string | mongoose.Types.ObjectId | null;
   penaltyId?: string | mongoose.Types.ObjectId | null;
 };
+
+export type PreviousDayFinalPreview = {
+  hasPreviousDayFinalAction: boolean;
+  previousDayFinalActionLabel: string | null;
+  previousDayFinalRejectionActionType: number | null;
+  previousDayFinalPenaltyAmount: number | null;
+  previousDayFinalSource: DayFinalCandidateSource | null;
+};
+
+const EMPTY_PREVIOUS_DAY_FINAL_PREVIEW: PreviousDayFinalPreview = {
+  hasPreviousDayFinalAction: false,
+  previousDayFinalActionLabel: null,
+  previousDayFinalRejectionActionType: null,
+  previousDayFinalPenaltyAmount: null,
+  previousDayFinalSource: null,
+};
+
+function mapManualActionToRejectionType(
+  actionType?: number | null
+): AttendanceRejectionActionType | null {
+  switch (Number(actionType)) {
+    case ManualEntryActionType.ABSENT:
+      return AttendanceRejectionActionType.FULL_DAY_ABSENT;
+    case ManualEntryActionType.HALF_DAY:
+      return AttendanceRejectionActionType.HALF_DAY_LEAVE;
+    case ManualEntryActionType.PENALTY_DEDUCTION:
+      return AttendanceRejectionActionType.PENALTY_DEDUCTION;
+    default:
+      return null;
+  }
+}
+
+/** Human-readable preview of what keep_previous would restore. */
+export function describeDayFinalCandidate(
+  candidate: DayFinalCandidate
+): Omit<PreviousDayFinalPreview, "hasPreviousDayFinalAction"> {
+  if (candidate.source === "approval" && candidate.approval) {
+    const rejectionActionType =
+      candidate.approval.rejectionActionType != null
+        ? Number(candidate.approval.rejectionActionType)
+        : null;
+    const penaltyAmount =
+      candidate.approval.penaltyAmount != null
+        ? Number(candidate.approval.penaltyAmount)
+        : null;
+    return {
+      previousDayFinalSource: "approval",
+      previousDayFinalRejectionActionType: rejectionActionType,
+      previousDayFinalPenaltyAmount: Number.isFinite(penaltyAmount as number)
+        ? penaltyAmount
+        : null,
+      previousDayFinalActionLabel: formatRejectionActionLabel(
+        rejectionActionType,
+        penaltyAmount
+      ),
+    };
+  }
+
+  if (candidate.source === "manual" && candidate.manual) {
+    const actionType =
+      candidate.manual.appliedActionType ?? candidate.manual.actionType ?? null;
+    const rejectionActionType = mapManualActionToRejectionType(actionType);
+    const rawAmount =
+      candidate.manual.appliedPenaltyAmount ?? candidate.manual.penaltyAmount ?? null;
+    const penaltyAmount =
+      rawAmount != null && Number.isFinite(Number(rawAmount)) ? Number(rawAmount) : null;
+    return {
+      previousDayFinalSource: "manual",
+      previousDayFinalRejectionActionType: rejectionActionType,
+      previousDayFinalPenaltyAmount: penaltyAmount,
+      previousDayFinalActionLabel: rejectionActionType
+        ? formatRejectionActionLabel(rejectionActionType, penaltyAmount)
+        : "Unknown",
+    };
+  }
+
+  if (candidate.source === "selfie" && candidate.selfie) {
+    const reviewAction = Number(candidate.selfie.reviewAction);
+    const rejectionActionType = mapSelfieActionToRejectionType(
+      reviewAction as SelfieReminderReviewAction
+    );
+    let penaltyAmount: number | null = null;
+    if (rejectionActionType === AttendanceRejectionActionType.PENALTY_DEDUCTION) {
+      const linked = candidate.selfie.penaltyId;
+      // Amount may live on the linked penalty; prefer stamp/review fields when present.
+      const rawAmount =
+        candidate.selfie.penaltyAmount ??
+        candidate.selfie.companyPenaltyAmount ??
+        candidate.selfie.sitePenaltyAmount ??
+        null;
+      if (rawAmount != null && Number.isFinite(Number(rawAmount))) {
+        penaltyAmount = Number(rawAmount);
+      } else if (linked) {
+        // Leave amount null — label still reads "Rejected + Penalty".
+        penaltyAmount = null;
+      }
+    }
+    return {
+      previousDayFinalSource: "selfie",
+      previousDayFinalRejectionActionType: rejectionActionType ?? null,
+      previousDayFinalPenaltyAmount: penaltyAmount,
+      previousDayFinalActionLabel: formatRejectionActionLabel(
+        rejectionActionType,
+        penaltyAmount
+      ),
+    };
+  }
+
+  return {
+    previousDayFinalSource: candidate.source,
+    previousDayFinalRejectionActionType: null,
+    previousDayFinalPenaltyAmount: null,
+    previousDayFinalActionLabel: "Unknown",
+  };
+}
+
+export async function resolvePreviousDayFinalPreview(params: {
+  guardId: string | mongoose.Types.ObjectId;
+  companyId: string | mongoose.Types.ObjectId;
+  startOfDay: Date;
+  endOfDay: Date;
+  exclude?: DayFinalExcludeRefs;
+}): Promise<PreviousDayFinalPreview> {
+  const candidate = await findPreviousDayFinalCandidate(params);
+  if (!candidate) return { ...EMPTY_PREVIOUS_DAY_FINAL_PREVIEW };
+  return {
+    hasPreviousDayFinalAction: true,
+    ...describeDayFinalCandidate(candidate),
+  };
+}
+
+type CompanyIdLike =
+  | string
+  | mongoose.Types.ObjectId
+  | mongoose.Schema.Types.ObjectId
+  | { toString(): string };
+
+/** Attach keep_previous preview fields onto day-final list/detail rows. */
+export async function attachPreviousDayFinalPreviews(params: {
+  rows: any[];
+  companyId: CompanyIdLike;
+  getGuardId: (row: any) => CompanyIdLike | null | undefined;
+  getInstant: (row: any) => Date | string | null | undefined;
+  getExclude: (row: any) => DayFinalExcludeRefs;
+}): Promise<void> {
+  const { rows } = params;
+  const companyId = String(params.companyId);
+
+  for (const row of rows) {
+    if (!row?.isDayFinalAttendanceAction) {
+      Object.assign(row, EMPTY_PREVIOUS_DAY_FINAL_PREVIEW);
+    }
+  }
+
+  const dayFinalRows = rows.filter((row) => row?.isDayFinalAttendanceAction);
+  if (!dayFinalRows.length) return;
+
+  await Promise.all(
+    dayFinalRows.map(async (row) => {
+      const guardId = params.getGuardId(row);
+      const instant = params.getInstant(row);
+      if (!guardId || !instant) {
+        Object.assign(row, EMPTY_PREVIOUS_DAY_FINAL_PREVIEW);
+        return;
+      }
+      try {
+        const instantDate = instant instanceof Date ? instant : new Date(instant);
+        const { startOfDay, endOfDay } = await companyLocalDayBoundsFromInstant(
+          companyId,
+          instantDate
+        );
+        const preview = await resolvePreviousDayFinalPreview({
+          guardId: String(guardId),
+          companyId,
+          startOfDay,
+          endOfDay,
+          exclude: params.getExclude(row),
+        });
+        Object.assign(row, preview);
+      } catch {
+        Object.assign(row, EMPTY_PREVIOUS_DAY_FINAL_PREVIEW);
+      }
+    })
+  );
+}
 
 /**
  * Find the most recent prior day-final candidate for a guard+day across
