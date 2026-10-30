@@ -1657,7 +1657,7 @@
     "cannot_modify_immutable_fields": "The assigned Type, Assignee, and Schedule cannot be modified once execution has started. Please delete and recreate the task instead.",
     "guard_shift_has_started": "Employee shift has started, so you cannot assign task for today.",
     "guard_unavailable_on_task_date": "Cannot assign task because the employee has leave, week-off, or holiday on the selected date.",
-    "guard_shift_has_ended": "Employee shift has ended, so you cannot assign a one-time task for today.",
+    "guard_shift_has_ended": "Employee shift has ended, so you cannot assign a task for today.",
     "site_cannot_create_task_for_itself": "A Site cannot create a task for itself.",
     "only_creator_can_approve": "Only the creator of this task can approve or reject it.",
     "scheduled_task_approved": "Scheduled task approval status updated successfully.",

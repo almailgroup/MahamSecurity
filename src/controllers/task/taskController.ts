@@ -19,13 +19,13 @@ import {
   findSupervisorsByCompany,
   getCompanyAttendanceTimezone,
   getCompanyId,
-  getShiftStartTimeForDay,
   getShiftEndTimeForDay,
 } from "../../utils/helper/userHelper";
 import {
   getSiteSupervisorAssignedSiteIds,
   getSiteSupervisorUserIdsForSite,
 } from "../../utils/helper/siteSupervisorHelper";
+import { getCompanyGraceSettings } from "../../utils/helper/attendanceGraceHelper";
 import {
   calendarDateKeyInZone,
   companyLocalDayEndContainingInstant,
@@ -466,6 +466,7 @@ export const getActiveSchedulesForGuard = async (req: Request, res: Response) =>
       .sort({ fromDate: 1 });
 
     const lng = resolveExportLanguage(req);
+    const graceSettings = await getCompanyGraceSettings(String(companyId));
     const formattedSchedules = activeSchedules
       .filter(schedule => schedule.siteManagementId)
       .map(schedule => {
@@ -487,6 +488,7 @@ export const getActiveSchedulesForGuard = async (req: Request, res: Response) =>
             startTime: (schedule.shiftId as any).startTime,
             endTime: (schedule.shiftId as any).endTime,
           } : null,
+          autoCheckoutAfterShiftMinutes: graceSettings.autoCheckoutAfterShiftMinutes,
         };
       });
 
@@ -979,12 +981,12 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
           }
         }
 
-        // Check if daily task is being assigned, priority is not URGENT, and shift has already started today
-        // Check if task is being assigned and shift has already started today
+        // Today stays a valid start day until the shift ends, plus auto-checkout grace.
+        // A 17:00–23:00 shift is still running at 23:32 when grace is 120 minutes.
         const populatedSchedule = await Scheduling.findById(selectedSchedule._id).populate("shiftId");
         if (populatedSchedule && populatedSchedule.shiftId) {
           const shift = populatedSchedule.shiftId as any;
-          if (shift.startTime) {
+          if (shift.startTime && shift.endTime) {
             const currentLocalTime = moment.tz(companyAttendanceTz);
 
             const targetStartDate = taskStartDateToSave ? normalizeJoinDateToStoredInstant(taskStartDateToSave, companyAttendanceTz) : (task ? task.startDate : new Date());
@@ -1002,22 +1004,14 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
             const isTodayActive = !daysOfWeek || daysOfWeek.length === 0 || daysOfWeek.includes(currentDayOfWeek);
 
             if (isWithinRange && isTodayActive) {
-              const shiftStartToday = getShiftStartTimeForDay(shift.startTime, todayStart, companyAttendanceTz);
               const shiftEndToday = getShiftEndTimeForDay(shift.startTime, shift.endTime, todayStart, companyAttendanceTz);
-
-              if (shiftStartToday && currentLocalTime.isAfter(shiftStartToday)) {
-                if (type !== TaskType.ONE_TIME) {
-                  return prepareErrorResponse(
-                    req,
-                    res,
-                    "task.guard_shift_has_started",
-                    StatusCodes.BAD_REQUEST
-                  );
-                }
-              }
-
-              if (shiftEndToday && currentLocalTime.isAfter(shiftEndToday)) {
-                if (type === TaskType.ONE_TIME) {
+              if (shiftEndToday) {
+                const graceSettings = await getCompanyGraceSettings(companyId);
+                const windowEnd = shiftEndToday.clone().add(
+                  graceSettings.autoCheckoutAfterShiftMinutes || 0,
+                  "minutes"
+                );
+                if (currentLocalTime.isAfter(windowEnd)) {
                   return prepareErrorResponse(
                     req,
                     res,
