@@ -602,7 +602,7 @@
     "overtime_minutes_required": "دقائق الوقت الإضافي مطلوبة",
     "overtime_minutes_must_be_number": "دقائق الوقت الإضافي لازم تكون رقم",
     "overtime_minutes_must_be_positive": "دقائق الوقت الإضافي لازم تكون رقم موجب",
-    "account_number_numeric": "رقم الحساب لازم يحتوي أرقام وحروف فقط",
+    "account_number_numeric": "رقم الحساب يجب أن يحتوي على أرقام فقط",
     "account_holder_name_alpha_only": "اسم صاحب الحساب لازم يحتوي حروف فقط",
     "nationality_required": "الجنسية مطلوبة",
     "nationality_string": "يجب أن تكون الجنسية نصًا.",
@@ -2443,7 +2443,8 @@
     "only_applied_task_can_revoke": "يمكن إلغاء غرامة المهمة المطبقة فقط.",
     "already_revoked": "تم إلغاء هذه الغرامة بالفعل.",
     "only_active_day_final_can_revoke": "يمكن إلغاء أحدث إجراء حضور نهائي لليوم فقط. تم استبدال هذا الطلب بإجراء أحدث.",
-    "revoke_reason_required": "سبب الإلغاء مطلوب."
+    "revoke_reason_required": "سبب الإلغاء مطلوب.",
+    "revoke_reason_invalid": "الأرقام والرموز الخاصة فقط غير مسموح بها."
   },
   "guard_module": {
     "no_leave_balances_found": "لم يتم العثور على أرصدة إجازات.",
