@@ -51,6 +51,28 @@ export const computeMonthlyNetPay = (input: {
     return net > 0 ? Number(net.toFixed(2)) : 0;
 };
 
+/**
+ * Same employment window as salary calculation.
+ * Someone who left before the month started is excluded.
+ * Someone who left during the month stays included.
+ */
+export function isEmployedDuringPayrollMonth(input: {
+    joinDate?: Date | string | null;
+    deletedAt?: Date | string | null;
+    monthStart: Date;
+    monthEnd: Date;
+}): boolean {
+    if (!input.joinDate) return false;
+    const joinDate = new Date(input.joinDate);
+    if (Number.isNaN(joinDate.getTime()) || joinDate > input.monthEnd) return false;
+    if (!input.deletedAt) return true;
+    const deletedAt = new Date(input.deletedAt);
+    if (Number.isNaN(deletedAt.getTime())) return true;
+    if (deletedAt < input.monthStart) return false;
+    if (deletedAt < joinDate) return false;
+    return true;
+}
+
 export type MonthEmploymentWageParts = {
     settingToUse: any;
     totalDaysInMonth: number;

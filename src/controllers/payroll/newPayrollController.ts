@@ -35,6 +35,7 @@ import {
   computeMonthlyNetPay,
   formatSalaryResponse,
   getMonthlyAttendanceSummaryData,
+  isEmployedDuringPayrollMonth,
   updateSalaryRecord,
 } from "../../utils/helper/payrollHelper";
 import {
@@ -1707,13 +1708,14 @@ const getPayrollMonthlyStatus = async (req: Request, res: Response) => {
 
     // Process all months in memory
     for (const { month, start: monthStart, end: monthEnd } of months) {
-      const eligibleGuards = guards.filter((g) => {
-        const joinDate = g.joinDate ? new Date(g.joinDate) : null;
-        const deletedAt = g.deletedAt ? new Date(g.deletedAt) : null;
-        if (!joinDate || joinDate > monthEnd) return false;
-        if (deletedAt && deletedAt < joinDate) return false;
-        return true;
-      });
+      const eligibleGuards = guards.filter((g) =>
+        isEmployedDuringPayrollMonth({
+          joinDate: g.joinDate,
+          deletedAt: g.deletedAt,
+          monthStart,
+          monthEnd,
+        })
+      );
 
       const eligibleGuardIds = eligibleGuards.map((g) => g._id);
       if (eligibleGuardIds.length === 0) {

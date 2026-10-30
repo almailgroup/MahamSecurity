@@ -17,6 +17,7 @@ import {
   companyLocalMonthBounds,
   companyLocalMonthBoundsForCompany,
 } from "../../utils/helper/attendanceDateHelper";
+import { isEmployedDuringPayrollMonth } from "../../utils/helper/payrollHelper";
 import mongoose, { PipelineStage, Types } from "mongoose";
 import {
   LeaveStatus,
@@ -2787,6 +2788,7 @@ const getPayrollMonthlyStatus = async (req: Request, res: Response) => {
         $project: {
           _id: 1,
           joinDate: "$guardDetails.joinDate",
+          deletedAt: 1,
         },
       },
     ]);
@@ -2794,11 +2796,19 @@ const getPayrollMonthlyStatus = async (req: Request, res: Response) => {
     const result = [];
 
     for (let month = 1; month <= 12; month++) {
-      const { end: monthEnd } = companyLocalMonthBounds(year, month, companyTimezone);
+      const { start: monthStart, end: monthEnd } = companyLocalMonthBounds(
+        year,
+        month,
+        companyTimezone
+      );
 
-      // Only include guards joined before or during the selected month
-      const eligibleGuards = guards.filter(
-        (g) => !g.joinDate || new Date(g.joinDate) <= monthEnd
+      const eligibleGuards = guards.filter((g) =>
+        isEmployedDuringPayrollMonth({
+          joinDate: g.joinDate,
+          deletedAt: g.deletedAt,
+          monthStart,
+          monthEnd,
+        })
       );
       const eligibleGuardIds = eligibleGuards.map((g) => g._id);
 
