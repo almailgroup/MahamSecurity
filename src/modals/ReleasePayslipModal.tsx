@@ -56,7 +56,7 @@ const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
       initialData?.payrollSummary?.leaveDeductions ||
       0;
    const penaltyDeductions = initialData?.payrollSummary?.penaltyDeductions || 0;
-   const taxAmount = initialData?.payrollSummary?.taxAmount || 0;
+   // const taxAmount = initialData?.payrollSummary?.taxAmount || 0;
 
    const formik = useFormik({
       enableReinitialize: true,
@@ -136,8 +136,8 @@ const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
       overtimeAmount +
       Number(values.bonus || 0) -
       unpaidLeaveCut -
-      penaltyDeductions -
-      taxAmount;
+      penaltyDeductions;
+      // - taxAmount;
 
    // Helper to show disabled fields
    const DisabledField = ({ label, value, highlight = false }: { label: string; value: any; highlight?: boolean }) => (

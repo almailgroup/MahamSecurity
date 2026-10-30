@@ -50,9 +50,9 @@ const computeNetPay = (guard: any, bonus: number | string, penalty: number | str
    const overtime = Number(guard?.salaryData?.overtimeAmount || 0);
    const leave = Number(guard?.salaryData?.leaveDeductions || 0);
    const absent = Number(guard?.salaryData?.absentDeductions || 0);
-   const tax = Number(guard?.salaryData?.taxAmount || 0);
+   // const tax = Number(guard?.salaryData?.taxAmount || 0);
    const net =
-      wage + overtime + Number(bonus || 0) - leave - absent - Number(penalty || 0) - tax;
+      wage + overtime + Number(bonus || 0) - leave - absent - Number(penalty || 0);
    return net > 0 ? net : 0;
 };
 

@@ -101,8 +101,8 @@ export interface payrollEditPayload {
   netWage?: number;
   hourlyWage?: number;
   overTimeWage?: number;
-  taxDeductions?: number;
-  taxDeductionsType?: number;
+  // taxDeductions?: number;
+  // taxDeductionsType?: number;
   pfContribution?: number;
   pfContributionType?: number;
   bonus?: number;

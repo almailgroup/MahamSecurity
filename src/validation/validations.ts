@@ -2155,14 +2155,14 @@ export const payRollValidationSchema = (t: any, minDateLimit?: string) => {
             }
          ),
 
-      taxDeductions: z
-         .number({
-            invalid_type_error: t("payroll.tax_deductions_must_be_number"),
-         })
-         .min(0, t("payroll.tax_deductions_must_be_positive"))
-         .optional(),
+      // taxDeductions: z
+      //    .number({
+      //       invalid_type_error: t("payroll.tax_deductions_must_be_number"),
+      //    })
+      //    .min(0, t("payroll.tax_deductions_must_be_positive"))
+      //    .optional(),
 
-      taxDeductionsType: z.number().int().min(1).max(2).optional(),
+      // taxDeductionsType: z.number().int().min(1).max(2).optional(),
 
       pfContribution: z
          .number({

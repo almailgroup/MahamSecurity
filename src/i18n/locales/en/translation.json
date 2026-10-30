@@ -3132,7 +3132,7 @@
     "bonus_note_issues_dismiss": "Dismiss",
     "nothing_changed": "Nothing has changed.",
     "net_pay": "Net pay",
-    "net_pay_hint": "Net pay = present-days wage + overtime + bonus − unpaid leave − absences − penalties − tax",
+    "net_pay_hint": "Net pay = present-days wage + overtime + bonus − unpaid leave − absences − penalties",
     "overtime": "Overtime (Minutes)",
     "enter_bonus": "Enter Bonus",
     "enter_overtime": "Enter overtime",
