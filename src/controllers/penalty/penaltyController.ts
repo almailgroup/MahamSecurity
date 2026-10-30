@@ -50,7 +50,11 @@ import {
   approveAttendanceAfterPenaltyRevoke,
   isPenaltyDayFinalAttendanceAction,
 } from "../../utils/helper/dayFinalActionHelper";
-import { restorePreviousDayFinalAfterRevoke } from "../../utils/helper/dayFinalRestoreHelper";
+import {
+  attachPreviousDayFinalPreviews,
+  resolvePreviousDayFinalPreview,
+  restorePreviousDayFinalAfterRevoke,
+} from "../../utils/helper/dayFinalRestoreHelper";
 
 /** Site portal login or site supervisor — scoped by siteManagementId. */
 const isSitePenaltyActor = (userType: UserType) =>
@@ -735,6 +739,17 @@ export const getPenalties = async (req: Request, res: Response) => {
       isDayFinalAttendanceAction: dayFinalPenaltyIds.has(String(item._id)),
     }));
 
+    await attachPreviousDayFinalPreviews({
+      rows: formattedPenalties,
+      companyId: resolvedCompanyId,
+      getGuardId: (row) => row.guardId?._id || row.guardId,
+      getInstant: (row) => row.date || row.createdAt,
+      getExclude: (row) => ({
+        penaltyId: row._id,
+        selfieReminderId: row.selfieReminderId?._id || row.selfieReminderId || null,
+      }),
+    });
+
     const meta = {
       total,
       page,
@@ -1073,6 +1088,29 @@ export const getPenaltyById = async (req: Request, res: Response) => {
     }
 
     const isDayFinalAttendanceAction = await isPenaltyDayFinalAttendanceAction(penalty._id);
+    let previousPreview = {
+      hasPreviousDayFinalAction: false,
+      previousDayFinalActionLabel: null as string | null,
+      previousDayFinalRejectionActionType: null as number | null,
+      previousDayFinalPenaltyAmount: null as number | null,
+      previousDayFinalSource: null as string | null,
+    };
+    if (isDayFinalAttendanceAction) {
+      const { startOfDay, endOfDay } = await companyLocalDayBoundsFromInstant(
+        penalty.companyId?._id || penalty.companyId || resolvedCompanyId,
+        penalty.date || penalty.createdAt || new Date()
+      );
+      previousPreview = await resolvePreviousDayFinalPreview({
+        guardId: penalty.guardId?._id || penalty.guardId,
+        companyId: penalty.companyId?._id || penalty.companyId || resolvedCompanyId,
+        startOfDay,
+        endOfDay,
+        exclude: {
+          penaltyId: penalty._id,
+          selfieReminderId: (penalty as any).selfieReminderId ?? null,
+        },
+      });
+    }
 
     const formattedPenalty = {
       ...penalty,
@@ -1082,6 +1120,7 @@ export const getPenaltyById = async (req: Request, res: Response) => {
       actionByName: penalty.actionBy?.name || null,
       createdByName: penalty.createdBy?.name || penalty.siteManagementId?.name || null,
       isDayFinalAttendanceAction,
+      ...previousPreview,
     };
 
     return await prepareSuccessResponse(

@@ -832,8 +832,8 @@ export const sendNotification = async (data: any) => {
       body =
         message ||
         (isEarlyCheckOut
-          ? `Early check-out request for ${guardName} has been escalated to the company.`
-          : `Late check-in request for ${guardName} has been escalated to the company.`);
+          ? `Early check-out request for ${guardName} has been escalated.`
+          : `Late check-in request for ${guardName} has been escalated.`);
 
       notification = await createNotification({
         userId: recipientId,

@@ -140,7 +140,7 @@ const processAttendanceApprovalEscalation = async () => {
               schedulingId: item.schedulingId,
               approvalType: item.approvalType,
               siteManagementId: item.siteManagementId,
-              message: `Attendance approval request for ${item.guardName} has been escalated to the company.`,
+              message: `Attendance approval request for ${item.guardName} has been escalated.`,
             },
             "attendance"
           );

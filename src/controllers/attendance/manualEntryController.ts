@@ -46,6 +46,7 @@ import {
 } from "../../utils/helper/attendanceRedisLockHelper";
 import { Attendance } from "../../models/attendanceModel";
 import { buildManualEntryShiftContext, buildManualEntryShiftContextForDay } from "../../utils/helper/manualEntryShiftContextHelper";
+import { attachPreviousDayFinalPreviews } from "../../utils/helper/dayFinalRestoreHelper";
 import { buildManualEntryActorUserLookupStages } from "../../utils/helper/approvalActorUserLookupHelper";
 import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 import {
@@ -154,7 +155,14 @@ const listManualEntryRequests = async (req: Request, res: Response) => {
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 10;
     const skip = (page - 1) * limit;
-    const status = req.query.status ? parseInt(req.query.status as string) : undefined;
+    const statusTokens = String(req.query.status ?? "")
+      .split(",")
+      .map((token) => token.trim())
+      .filter(Boolean)
+      .map((token) => parseInt(token, 10))
+      .filter((value) => !Number.isNaN(value));
+    const status = statusTokens.length === 1 ? statusTokens[0] : undefined;
+    const statusIn = statusTokens.length > 1 ? statusTokens : undefined;
     const search = (req.query.search as string)?.trim();
     const fromDate = (req.query.fromDate as string)?.trim();
     const toDate = (req.query.toDate as string)?.trim();
@@ -252,7 +260,9 @@ const listManualEntryRequests = async (req: Request, res: Response) => {
       }
     }
 
-    if (status) {
+    if (statusIn?.length) {
+      match.status = { $in: statusIn };
+    } else if (status) {
       match.status = status;
     }
 
@@ -446,6 +456,14 @@ const listManualEntryRequests = async (req: Request, res: Response) => {
     for (const row of rows as any[]) {
       row.isDayFinalAttendanceAction = activeStampIds.has(String(row._id));
     }
+
+    await attachPreviousDayFinalPreviews({
+      rows: rows as any[],
+      companyId,
+      getGuardId: (row) => row.guardId?._id || row.guardId,
+      getInstant: (row) => row.date || row.appliedAt || row.createdAt,
+      getExclude: (row) => ({ manualEntryId: row._id }),
+    });
 
     return preparePaginationResponse(StatusCodes.OK, req, res, rows, {
       total,
