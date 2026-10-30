@@ -175,8 +175,9 @@ export async function removePenaltyFromSalary(
     leaveDeductions: salary.leaveDeductions,
     absentDeductions: salary.absentDeductions,
     penaltyDeductions: salary.penaltyDeductions,
-    taxAmount: salary.taxAmount,
+    // taxAmount: salary.taxAmount,
   });
+  salary.taxAmount = 0;
   await salary.save();
   return salary;
 }
@@ -238,8 +239,9 @@ export async function applyPenaltyDeductionToSalary(
     leaveDeductions: salary.leaveDeductions,
     absentDeductions: salary.absentDeductions,
     penaltyDeductions: salary.penaltyDeductions,
-    taxAmount: salary.taxAmount,
+    // taxAmount: salary.taxAmount,
   });
+  salary.taxAmount = 0;
   await salary.save();
   return salary;
 }

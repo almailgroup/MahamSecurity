@@ -434,8 +434,8 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                 effectedDate: {
                   $dateToString: { format: "%Y-%m", date: "$effectedDate" },
                 },
-                taxDeductions: 1,
-                taxDeductionsType: 1,
+                // taxDeductions: 1,
+                // taxDeductionsType: 1,
                 pfContribution: 1,
                 pfContributionType: 1,
                 bankDetails: 1,

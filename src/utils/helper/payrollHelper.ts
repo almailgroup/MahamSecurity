@@ -14,7 +14,7 @@ import {
     UserType,
 } from "../enum";
 import moment from "moment";
-import { calculateTax } from "./commonHelper";
+// import { calculateTax } from "./commonHelper";
 import { Salary } from "../../models/salaryModel";
 import { PayrollSetting } from "../../models/payrollSettingModel";
 import { PayrollHistory } from "../../models/payrollHistoryModel";
@@ -35,7 +35,7 @@ export const computeMonthlyNetPay = (input: {
     leaveDeductions?: number;
     absentDeductions?: number;
     penaltyDeductions?: number;
-    taxAmount?: number;
+    // taxAmount?: number;
 }): number => {
     const net =
         Number(input.presentDaysWage ?? 0) +
@@ -43,8 +43,8 @@ export const computeMonthlyNetPay = (input: {
         Number(input.bonus ?? 0) -
         Number(input.leaveDeductions ?? 0) -
         Number(input.absentDeductions ?? 0) -
-        Number(input.penaltyDeductions ?? 0) -
-        Number(input.taxAmount ?? 0);
+        Number(input.penaltyDeductions ?? 0);
+        // - Number(input.taxAmount ?? 0);
     return net > 0 ? Number(net.toFixed(2)) : 0;
 };
 
@@ -1163,7 +1163,7 @@ export const createSalaryRecord = async (
     workedDays: number
 ) => {
     const summary = attendanceData?.summary || {};
-    const taxSlabs = attendanceData?.taxSettings?.taxSlabs || [];
+    // const taxSlabs = attendanceData?.taxSettings?.taxSlabs || [];
 
     const hourlyWage = 0;
     const overTimeWage = 1;
@@ -1187,16 +1187,16 @@ export const createSalaryRecord = async (
     const penaltyDeductions = existingSalary?.penaltyDeductions ?? 0;
     const bonus = existingSalary?.bonus ?? 0;
 
-    const preTaxPay = computeMonthlyNetPay({
-        presentDaysWage,
-        overtimeAmount: calculatedOvertimeAmount,
-        bonus,
-        leaveDeductions,
-        absentDeductions,
-        penaltyDeductions,
-        taxAmount: 0,
-    });
-    const taxAmount = taxSlabs.length ? calculateTax(preTaxPay, taxSlabs) : existingSalary?.taxAmount || 0;
+    // const preTaxPay = computeMonthlyNetPay({
+    //     presentDaysWage,
+    //     overtimeAmount: calculatedOvertimeAmount,
+    //     bonus,
+    //     leaveDeductions,
+    //     absentDeductions,
+    //     penaltyDeductions,
+    //     taxAmount: 0,
+    // });
+    // const taxAmount = taxSlabs.length ? calculateTax(preTaxPay, taxSlabs) : existingSalary?.taxAmount || 0;
     const finalSalary = computeMonthlyNetPay({
         presentDaysWage,
         overtimeAmount: calculatedOvertimeAmount,
@@ -1204,7 +1204,6 @@ export const createSalaryRecord = async (
         leaveDeductions,
         absentDeductions,
         penaltyDeductions,
-        taxAmount,
     });
 
     const commonFields = {
@@ -1227,7 +1226,8 @@ export const createSalaryRecord = async (
         absentDeductions,
         penaltyDeductions,
         bankDetails: setting.bankDetails || payrollSetting?.bankDetails || {},
-        taxAmount,
+        // taxAmount,
+        taxAmount: 0,
         finalSalary,
     };
 
@@ -1252,7 +1252,7 @@ export const createSalaryRecord = async (
 // Update salary — same employment-days / netWage model as Process Payroll
 export const updateSalaryRecord = async (attendanceData: any, payrollSetting: any, existingSalary: any) => {
     const summary = attendanceData?.summary || {};
-    const taxSlabs = attendanceData?.taxSettings?.taxSlabs || [];
+    // const taxSlabs = attendanceData?.taxSettings?.taxSlabs || [];
 
     const hourlyWage = 0;
     const overTimeWage = 1;
@@ -1280,16 +1280,16 @@ export const updateSalaryRecord = async (attendanceData: any, payrollSetting: an
     const penaltyDeductions = existingSalary?.penaltyDeductions ?? 0;
     const bonus = existingSalary?.bonus ?? 0;
 
-    const preTaxPay = computeMonthlyNetPay({
-        presentDaysWage,
-        overtimeAmount: calculatedOvertimeAmount,
-        bonus,
-        leaveDeductions,
-        absentDeductions,
-        penaltyDeductions,
-        taxAmount: 0,
-    });
-    const taxAmount = taxSlabs.length ? calculateTax(preTaxPay, taxSlabs) : existingSalary?.taxAmount || 0;
+    // const preTaxPay = computeMonthlyNetPay({
+    //     presentDaysWage,
+    //     overtimeAmount: calculatedOvertimeAmount,
+    //     bonus,
+    //     leaveDeductions,
+    //     absentDeductions,
+    //     penaltyDeductions,
+    //     taxAmount: 0,
+    // });
+    // const taxAmount = taxSlabs.length ? calculateTax(preTaxPay, taxSlabs) : existingSalary?.taxAmount || 0;
     const finalSalary = computeMonthlyNetPay({
         presentDaysWage,
         overtimeAmount: calculatedOvertimeAmount,
@@ -1297,7 +1297,6 @@ export const updateSalaryRecord = async (attendanceData: any, payrollSetting: an
         leaveDeductions,
         absentDeductions,
         penaltyDeductions,
-        taxAmount,
     });
 
     return {
@@ -1325,7 +1324,8 @@ export const updateSalaryRecord = async (attendanceData: any, payrollSetting: an
             payrollSetting?.bankDetails ||
             {},
         bonus: existingSalary?.bonus,
-        taxAmount,
+        // taxAmount,
+        taxAmount: 0,
         finalSalary,
         status: SalaryStatus.PENDING,
     };
@@ -1363,7 +1363,7 @@ export const formatSalaryResponse = (
         leaveDeductions,
         absentDeductions,
         penaltyDeductions,
-        taxAmount,
+        // taxAmount,
         finalSalary,
         isSalaryGiven,
         isEmailSent,
@@ -1438,7 +1438,8 @@ export const formatSalaryResponse = (
             leaveDeductions: leaveDeductions ?? 0,
             absentDeductions: absentDeductions ?? 0,
             penaltyDeductions: penaltyDeductions ?? 0,
-            taxAmount,
+            // taxAmount,
+            taxAmount: 0,
             finalPay: finalSalary,
             netSalary: finalSalary,
         },

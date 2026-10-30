@@ -14,7 +14,7 @@ import { LeaveStatus, UserType, SalaryStatus, SettingType, ManualEntryRequestSta
 import { throwError } from "../../utils/handler/errorHandler";
 import { PayrollSetting } from "../../models/payrollSettingModel";
 import moment from "moment";
-import { calculateTax } from "../../utils/helper/commonHelper";
+// import { calculateTax } from "../../utils/helper/commonHelper";
 import { UserPayload } from "../../utils/interface/user";
 import { launchPuppeteerBrowser } from "../../utils/helper/puppeteerHelper";
 
@@ -452,7 +452,8 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
             leaveDeductions: "$leaveDeductions",
             absentDeductions: "$absentDeductions",
             penaltyDeductions: "$penaltyDeductions",
-            taxAmount: "$taxAmount",
+            // taxAmount: "$taxAmount",
+            taxAmount: { $literal: 0 },
             finalPay: "$finalSalary",
             netSalary: "$finalSalary",
           },
@@ -699,7 +700,8 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
             leaveDeductions: "$leaveDeductions",
             absentDeductions: "$absentDeductions",
             penaltyDeductions: "$penaltyDeductions",
-            taxAmount: "$taxAmount",
+            // taxAmount: "$taxAmount",
+            taxAmount: { $literal: 0 },
             finalPay: "$finalSalary",
             netSalary: "$finalSalary",
           },
@@ -917,7 +919,8 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
             leaveDeductions: { $ifNull: ["$salaryRow.leaveDeductions", 0] },
             absentDeductions: { $ifNull: ["$salaryRow.absentDeductions", 0] },
             penaltyDeductions: { $ifNull: ["$salaryRow.penaltyDeductions", 0] },
-            taxAmount: { $ifNull: ["$salaryRow.taxAmount", 0] },
+            // taxAmount: { $ifNull: ["$salaryRow.taxAmount", 0] },
+            taxAmount: 0,
             isSalaryGiven: { $ifNull: ["$salaryRow.isSalaryGiven", false] },
             isEmailSent: { $ifNull: ["$salaryRow.isEmailSent", false] },
             bankDetails: {
@@ -1449,8 +1452,9 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
             leaveDeductions: existingSalary.leaveDeductions,
             absentDeductions: existingSalary.absentDeductions,
             penaltyDeductions: roundedPenalty,
-            taxAmount: existingSalary.taxAmount,
+            // taxAmount: existingSalary.taxAmount,
           });
+          existingSalary.taxAmount = 0;
           existingSalary.isBonusUpdate = false;
           existingSalary.isPenaltyUpdate = false;
           await existingSalary.save();
@@ -1595,11 +1599,14 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
     ) as any;
 
     // Calculate taxes for each guard's salary
-    if (result && result.payrollSummary?.finalPay && result.taxSettings?.taxSlabs) {
-      const taxAmount = calculateTax(result.payrollSummary.finalPay, result.taxSettings.taxSlabs);
-
-      result.payrollSummary.taxAmount = taxAmount;
-      result.payrollSummary.netSalary = result.payrollSummary.finalPay - taxAmount;
+    // if (result && result.payrollSummary?.finalPay && result.taxSettings?.taxSlabs) {
+    //   const taxAmount = calculateTax(result.payrollSummary.finalPay, result.taxSettings.taxSlabs);
+    //
+    //   result.payrollSummary.taxAmount = taxAmount;
+    //   result.payrollSummary.netSalary = result.payrollSummary.finalPay - taxAmount;
+    // }
+    if (result?.payrollSummary) {
+      result.payrollSummary.taxAmount = 0;
     }
 
     // Add salary status flag
@@ -2059,7 +2066,7 @@ const calculateSalaryForGuards = async (req: Request, res: Response) => {
           leaveDeductions: leaveDeduction,
           absentDeductions: absentDeduction,
           penaltyDeductions,
-          taxAmount: salaryRecord?.taxAmount || 0,
+          // taxAmount: salaryRecord?.taxAmount || 0,
         });
 
         const salaryFields = {
@@ -2088,7 +2095,8 @@ const calculateSalaryForGuards = async (req: Request, res: Response) => {
           bankDetails: settingToUse.bankDetails || {},
           bonus: bonus,
           bonusNote,
-          taxAmount: salaryRecord?.taxAmount || 0,
+          // taxAmount: salaryRecord?.taxAmount || 0,
+          taxAmount: 0,
           finalSalary,
           status: salaryRecord?.status ?? SalaryStatus.PENDING,
           isSalaryGiven: salaryRecord?.isSalaryGiven ?? false,

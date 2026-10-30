@@ -1314,8 +1314,9 @@ export const revokePenalty = async (req: Request, res: Response) => {
         leaveDeductions: salary.leaveDeductions,
         absentDeductions: salary.absentDeductions,
         penaltyDeductions: salary.penaltyDeductions,
-        taxAmount: salary.taxAmount,
+        // taxAmount: salary.taxAmount,
       });
+      salary.taxAmount = 0;
       await salary.save();
     }
 

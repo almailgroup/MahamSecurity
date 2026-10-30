@@ -25,7 +25,7 @@ import { throwError } from "../../utils/handler/errorHandler";
 import { Attendance } from "../../models/attendanceModel";
 import { PayrollSetting } from "../../models/payrollSettingModel";
 import moment from "moment";
-import { calculateTax } from "../../utils/helper/commonHelper";
+// import { calculateTax } from "../../utils/helper/commonHelper";
 import { UserPayload } from "../../utils/interface/user";
 import { launchPuppeteerBrowser } from "../../utils/helper/puppeteerHelper";
 
@@ -1406,15 +1406,15 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
 
     // Calculate taxes for each guard's salary
     if (!isEmpty(result)) {
-      if (result && result.payrollSummary?.finalPay && result.taxSettings?.taxSlabs) {
-        const taxAmount = calculateTax(result.payrollSummary.finalPay, result.taxSettings.taxSlabs);
-
-        result.payrollSummary.taxAmount = taxAmount;
-        result.payrollSummary.netSalary = result.payrollSummary.finalPay - taxAmount;
-      } else {
-        result.payrollSummary.taxAmount = 0;
-        result.payrollSummary.netSalary = result.payrollSummary.finalPay;
-      }
+      // if (result && result.payrollSummary?.finalPay && result.taxSettings?.taxSlabs) {
+      //   const taxAmount = calculateTax(result.payrollSummary.finalPay, result.taxSettings.taxSlabs);
+      //
+      //   result.payrollSummary.taxAmount = taxAmount;
+      //   result.payrollSummary.netSalary = result.payrollSummary.finalPay - taxAmount;
+      // } else {
+      result.payrollSummary.taxAmount = 0;
+      result.payrollSummary.netSalary = result.payrollSummary.finalPay;
+      // }
 
       // Add salary status flag
       result.isEmailSent = false;
@@ -1538,17 +1538,17 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
           year
         );
         if (!isEmpty(result)) {
-          if (result?.payrollSummary?.finalPay && result?.taxSettings?.taxSlabs) {
-            const taxAmount = calculateTax(
-              result.payrollSummary.finalPay,
-              result.taxSettings.taxSlabs
-            );
-            result.payrollSummary.taxAmount = taxAmount;
-            result.payrollSummary.netSalary = result.payrollSummary.finalPay - taxAmount;
-          } else {
-            result.payrollSummary.taxAmount = 0;
-            result.payrollSummary.netSalary = result.payrollSummary.finalPay;
-          }
+          // if (result?.payrollSummary?.finalPay && result?.taxSettings?.taxSlabs) {
+          //   const taxAmount = calculateTax(
+          //     result.payrollSummary.finalPay,
+          //     result.taxSettings.taxSlabs
+          //   );
+          //   result.payrollSummary.taxAmount = taxAmount;
+          //   result.payrollSummary.netSalary = result.payrollSummary.finalPay - taxAmount;
+          // } else {
+          result.payrollSummary.taxAmount = 0;
+          result.payrollSummary.netSalary = result.payrollSummary.finalPay;
+          // }
           result.isEmailSent = false;
           result.isSalaryGiven = false;
           result.salaryReleasedAt = null;
@@ -2075,7 +2075,7 @@ const formatSalaryResponse = (
     leaveDeductions,
     absentDeductions,
     penaltyDeductions,
-    taxAmount,
+    // taxAmount,
     finalSalary,
     isSalaryGiven,
     isEmailSent,
@@ -2147,7 +2147,8 @@ const formatSalaryResponse = (
       leaveDeductions: leaveDeductions,
       absentDeductions: absentDeductions,
       penaltyDeductions: penaltyDeductions,
-      taxAmount,
+      // taxAmount,
+      taxAmount: 0,
       finalPay: finalSalary,
       netSalary: finalSalary,
     },
@@ -2178,12 +2179,13 @@ const createSalaryRecord = async (
   const payrollSummary = attendanceData?.payrollSummary || {};
   const summary = attendanceData?.summary || {};
   const setting = attendanceData?.payrollSetting || {};
-  const taxSlabs = attendanceData?.taxSettings?.taxSlabs || [];
+  // const taxSlabs = attendanceData?.taxSettings?.taxSlabs || [];
 
   // Tax Calculation
   const finalPay = payrollSummary.finalPay || 0;
-  const taxAmount = taxSlabs.length ? calculateTax(finalPay, taxSlabs) : 0;
-  const netSalary = finalPay - taxAmount;
+  // const taxAmount = taxSlabs.length ? calculateTax(finalPay, taxSlabs) : 0;
+  // const netSalary = finalPay - taxAmount;
+  const netSalary = finalPay;
 
   // Overtime Calculation
   const hourlyWage = 0;
@@ -2219,7 +2221,8 @@ const createSalaryRecord = async (
     overtimeAmount: calculatedOvertimeAmount,
     leaveDeductions: unpaidLeaveCut,
     bonus,
-    taxAmount,
+    // taxAmount,
+    taxAmount: 0,
     finalSalary,
     status: SalaryStatus.RELEASED,
     isSalaryGiven: true,
@@ -2753,11 +2756,14 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
     ) as any;
 
     // Calculate taxes for each guard's salary
-    if (result && result.payrollSummary?.finalPay && result.taxSettings?.taxSlabs) {
-      const taxAmount = calculateTax(result.payrollSummary.finalPay, result.taxSettings.taxSlabs);
-
-      result.payrollSummary.taxAmount = taxAmount;
-      result.payrollSummary.netSalary = result.payrollSummary.finalPay - taxAmount;
+    // if (result && result.payrollSummary?.finalPay && result.taxSettings?.taxSlabs) {
+    //   const taxAmount = calculateTax(result.payrollSummary.finalPay, result.taxSettings.taxSlabs);
+    //
+    //   result.payrollSummary.taxAmount = taxAmount;
+    //   result.payrollSummary.netSalary = result.payrollSummary.finalPay - taxAmount;
+    // }
+    if (result?.payrollSummary) {
+      result.payrollSummary.taxAmount = 0;
     }
 
     // Add salary status flag
@@ -2958,11 +2964,14 @@ const sendEmailFunction = async (req: Request, res: Response) => {
     ) as any;
 
     // Calculate taxes for each guard's salary
-    if (result && result.payrollSummary?.finalPay && result.taxSettings?.taxSlabs) {
-      const taxAmount = calculateTax(result.payrollSummary.finalPay, result.taxSettings.taxSlabs);
-
-      result.payrollSummary.taxAmount = taxAmount;
-      result.payrollSummary.netSalary = result.payrollSummary.finalPay - taxAmount;
+    // if (result && result.payrollSummary?.finalPay && result.taxSettings?.taxSlabs) {
+    //   const taxAmount = calculateTax(result.payrollSummary.finalPay, result.taxSettings.taxSlabs);
+    //
+    //   result.payrollSummary.taxAmount = taxAmount;
+    //   result.payrollSummary.netSalary = result.payrollSummary.finalPay - taxAmount;
+    // }
+    if (result?.payrollSummary) {
+      result.payrollSummary.taxAmount = 0;
     }
 
     // Add salary status flag

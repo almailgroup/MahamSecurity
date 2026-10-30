@@ -23,7 +23,7 @@ import sosValidator from "./sos/sosValidator";
 import payrollSettingValidator from "./payroll/payrollSettingValidator";
 import payrollValidator from "./payroll/payrollValidator";
 import noteValidator from "./note/noteValidator";
-import taxSettingValidator from "./tax/taxSettingValidator";
+// import taxSettingValidator from "./tax/taxSettingValidator";
 import taskValidator from "./task/taskValidator";
 import permissionValidator from "./permission/permissionValidator";
 import roleValidator from "./role/roleValidator";
@@ -181,7 +181,7 @@ export default {
   sosResponseValidator: sosValidator.sosResponseValidator,
 
   //tax validator
-  taxSettingValidator: taxSettingValidator.taxSettingValidator,
+  // taxSettingValidator: taxSettingValidator.taxSettingValidator,
 
   //task validator
   taskCreteAndUpdateValidator: taskValidator.taskCreteAndUpdateValidator,
