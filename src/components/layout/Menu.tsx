@@ -136,7 +136,10 @@ export function Menu({ isOpen }: MenuProps) {
                             )}
                             asChild
                           >
-                            <Link href={`/${lng}/${href}`} className="w-full flex items-center gap-3">
+                            <Link
+                              href={href.startsWith("/") ? href : `/${lng}/${href}`}
+                              className="w-full flex items-center gap-3"
+                            >
                               <span className="relative">
                                 {icon}
                                 {sidebarToogleFlag === false && formatSidebarBadgeCount(badgeCount) && (

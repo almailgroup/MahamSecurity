@@ -1522,7 +1522,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `/${lng}/${webUser}/profile-update-requests`,
+              href: `${webUser}/profile-update-requests`,
               label: t("profile_request.profile_update_requests"),
               active: pathname.includes("profile-update-requests"),
               icon: <GuardIcon className="size-5" />,
@@ -2244,7 +2244,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `/${lng}/${webUser}/profile-update-requests`,
+              href: `${webUser}/profile-update-requests`,
               label: t("profile_request.profile_update_requests"),
               active: pathname.includes("profile-update-requests"),
               icon: <GuardIcon className="size-5" />,
