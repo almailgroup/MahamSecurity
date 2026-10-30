@@ -318,9 +318,18 @@ const EmployeeActivationRequestList = ({
         (isCompanyRoleUser &&
             permissions.includes("account_delete_req_approve_reject"));
 
-    const getAccountDeleteReason = (record: EmployeeActivationRequestPayload) => {
-        const value = record.accountDeleteReason  || "";
-        return value.trim() ? value : null;
+    /** Company / site / admin reject note — not the requester's delete reason. */
+    const getRejectReason = (record: EmployeeActivationRequestPayload) => {
+        if (isAdminActor) {
+            const adminReason = String(record.adminRejectReason || "").trim();
+            if (adminReason) return adminReason;
+        }
+        const companyReason = String(record.companyRejectReason || "").trim();
+        if (companyReason) return companyReason;
+        const siteReason = String(record.siteRejectReason || "").trim();
+        if (siteReason) return siteReason;
+        const adminReason = String(record.adminRejectReason || "").trim();
+        return adminReason || null;
     };
 
     // Site supervisor: only while site pending (not escalated) and company has not finalized
@@ -495,7 +504,7 @@ const EmployeeActivationRequestList = ({
             id: "reason",
             header: t("employee_activation_request.reject_reason"),
             cell: ({ row }) => {
-                const reason = getAccountDeleteReason(row.original);
+                const reason = getRejectReason(row.original);
                 return (
                     <span className="max-w-[220px] truncate" title={reason || ""}>
                         {reason || "-"}

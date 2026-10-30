@@ -35,7 +35,10 @@ import moment from "moment";
 import { FC, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
-import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
+import {
+    SIDEBAR_PENDING_COUNTS_QUERY_KEY,
+    MANUAL_ENTRY_TAB_PENDING_COUNTS_QUERY_KEY,
+} from "@/hooks/useSidebarPendingCounts";
 
 interface Props {
     open: boolean;
@@ -261,6 +264,7 @@ const ManualEntryCreateModal: FC<Props> = ({ open, close, editData, companyTimez
                 queryClient.invalidateQueries(["manual-entry-list"]);
                 queryClient.invalidateQueries(["manual-entry-shift-context"]);
                 queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+                queryClient.invalidateQueries([MANUAL_ENTRY_TAB_PENDING_COUNTS_QUERY_KEY]);
                 handleClose();
                 return;
             }
@@ -296,6 +300,7 @@ const ManualEntryCreateModal: FC<Props> = ({ open, close, editData, companyTimez
             queryClient.invalidateQueries(["manual-entry-list"]);
             queryClient.invalidateQueries(["manual-entry-shift-context"]);
             queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+            queryClient.invalidateQueries([MANUAL_ENTRY_TAB_PENDING_COUNTS_QUERY_KEY]);
             handleClose();
         } finally {
             setBtnLoading(false);

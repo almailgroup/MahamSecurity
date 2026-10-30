@@ -39,7 +39,11 @@ import Swal from "sweetalert2";
 import ManualEntryRejectModal from "@/modals/ManualEntryRejectModal";
 import ManualEntryApproveModal from "@/modals/ManualEntryApproveModal";
 import RevokePenaltyModal from "@/modals/RevokePenaltyModal";
-import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
+import {
+    SIDEBAR_PENDING_COUNTS_QUERY_KEY,
+    MANUAL_ENTRY_TAB_PENDING_COUNTS_QUERY_KEY,
+    formatSidebarBadgeCount,
+} from "@/hooks/useSidebarPendingCounts";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { sitesList } from "@/actions/siteAction";
@@ -64,6 +68,17 @@ import ApprovalActorStatusBadge from "@/components/common/approval/ApprovalActor
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 type ManualEntryWorkforceTab = "employee" | "siteSupervisor";
+
+/** Badge only when pending count > 0 */
+const TabPendingBadge = ({ count }: { count?: number }) => {
+    const label = formatSidebarBadgeCount(count);
+    if (!label) return null;
+    return (
+        <span className="ms-1.5 inline-flex shrink-0 min-w-[1.25rem] items-center justify-center rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+            {label}
+        </span>
+    );
+};
 
 const getStatusLabel = (
     t: (key: string) => string,
@@ -154,6 +169,38 @@ export default function ManualEntryList({
             : String(UserType.GUARD);
     }, [controlledAssigneeUserType, workforceTab]);
 
+    // Site Supervisor assignees are never left PENDING (company applies immediately),
+    // so only Employees need a tab pending badge.
+    const pendingStatusValue = String(ManualEntryRequestStatus.PENDING);
+    const { data: pendingEmployeeEntries = 0 } = useQuery(
+        useMemo(
+            () => [MANUAL_ENTRY_TAB_PENDING_COUNTS_QUERY_KEY, adminData?._id, hasPenalty],
+            [adminData?._id, hasPenalty]
+        ),
+        async () => {
+            const employeeRes = await manualEntryList({
+                page: 1,
+                limit: 1,
+                status: pendingStatusValue,
+                assigneeUserType: String(UserType.GUARD),
+                ...(hasPenalty != null && String(hasPenalty).trim() !== ""
+                    ? { hasPenalty }
+                    : {}),
+            });
+            if (!employeeRes || employeeRes?.status === 2) return 0;
+            return Number(employeeRes?.meta?.total ?? 0);
+        },
+        {
+            enabled: showWorkforceTabs && !revocableOnly && Boolean(adminData?._id),
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    const invalidateManualEntryCounts = () => {
+        queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+        queryClient.invalidateQueries([MANUAL_ENTRY_TAB_PENDING_COUNTS_QUERY_KEY]);
+    };
+
     const canRevokeRow = (row: ManualEntryRequestPayload) => {
         if (!canRevokePenalty) return false;
         if (Number(row.status) !== ManualEntryRequestStatus.APPLIED) return false;
@@ -187,7 +234,7 @@ export default function ManualEntryList({
                 setRevokeRow(null);
                 queryClient.invalidateQueries(["manual-entry-list"]);
                 queryClient.invalidateQueries(["attendance-list"]);
-                queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+                invalidateManualEntryCounts();
             },
             onError: (error: any) => {
                 toast.error(error?.message || t("common.failed"));
@@ -393,7 +440,7 @@ export default function ManualEntryList({
         toast.success(response?.message || t("attendance.manual_entry_request_cancelled"));
         queryClient.invalidateQueries(["manual-entry-list"]);
         queryClient.invalidateQueries(["attendance-list"]);
-        queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+        invalidateManualEntryCounts();
     };
 
     const renderStatusFilterSelect = (
@@ -868,8 +915,9 @@ export default function ManualEntryList({
                         className="space-y-6"
                     >
                         <TabsList className="grid w-full max-w-[480px] grid-cols-2">
-                            <TabsTrigger value="employee">
+                            <TabsTrigger value="employee" className="gap-1.5 overflow-visible">
                                 {t("attendance.tab_employees") || "Employees"}
+                                <TabPendingBadge count={pendingEmployeeEntries} />
                             </TabsTrigger>
                             <TabsTrigger value="siteSupervisor">
                                 {t("attendance.tab_site_supervisors") || "Site Supervisors"}

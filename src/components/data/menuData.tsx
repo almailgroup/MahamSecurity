@@ -86,9 +86,7 @@ export function useMenuList(pathname: string): Group[] {
         pendingPenaltyAttendanceApprovals?: number;
         pendingPenaltyManualEntries?: number;
         pendingManualEntries?: number;
-        pendingManualEntriesSiteSupervisors?: number;
         pendingMissedSelfieActions?: number;
-        pendingPenaltiesSiteSupervisors?: number;
         pendingLeaveRequests?: number;
         pendingLeaveRequestsSiteSupervisors?: number;
         pendingProfileRequests?: number;
@@ -130,9 +128,7 @@ export function useMenuList(pathname: string): Group[] {
     ? Number(pendingSummary?.pendingApprovals ?? 0) +
       Number(pendingSummary?.pendingApprovalsSiteSupervisors ?? 0)
     : 0;
-  const pendingPenalties =
-    Number(pendingSummary?.pendingPenalties ?? 0) +
-    Number(pendingSummary?.pendingPenaltiesSiteSupervisors ?? 0);
+  const pendingPenalties = Number(pendingSummary?.pendingPenalties ?? 0);
   const pendingPenaltyAttendanceApprovals = Number(
     pendingSummary?.pendingPenaltyAttendanceApprovals ?? 0
   );
@@ -144,8 +140,7 @@ export function useMenuList(pathname: string): Group[] {
     canAddManualEntries(adminData?.userType, permissions) ||
     canReviewManualEntries(adminData?.userType, permissions);
   const pendingManualEntries = canActOnManualEntries
-    ? Number(pendingSummary?.pendingManualEntries ?? 0) +
-      Number(pendingSummary?.pendingManualEntriesSiteSupervisors ?? 0)
+    ? Number(pendingSummary?.pendingManualEntries ?? 0)
     : 0;
   // Site management does not show leave, penalty, or task pending counts. Employee Requests / missed selfie stay hidden too.
   const isSiteManagementUser = adminData?.userType === UserType.SITE_MANAGEMENT;
