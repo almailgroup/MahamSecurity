@@ -728,8 +728,11 @@ async function validateRunningSchedulingUpdate(
 
   // From date is locked once the schedule has started (today or earlier).
 
-  // Allow toDate only if it is in future
-  if (updateData.toDate && moment(updateData.toDate).tz(timezone).startOf("day").isAfter(todayLocal, "day")) {
+  // Allow ending today or extending into the future (past end dates are blocked).
+  if (
+    updateData.toDate &&
+    moment(updateData.toDate).tz(timezone).startOf("day").isSameOrAfter(todayLocal, "day")
+  ) {
     allowedUpdates.toDate = updateData.toDate;
   }
 

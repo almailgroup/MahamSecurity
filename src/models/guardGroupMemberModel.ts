@@ -88,7 +88,7 @@ export function ensureGuardGroupMemberIndexes() {
     })().catch((error: any) => {
       memberIndexReady = null;
       console.error("Guard group member index setup failed", error);
-      const failure = new Error(error?.message || "Guard group member index setup failed");
+      const failure = new Error(error?.message || "Employee group member index setup failed");
       (failure as any).memberIndexSetupFailed = true;
       throw failure;
     });

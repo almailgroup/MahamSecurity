@@ -439,7 +439,7 @@ export const reassignPeerVerification = async (req: Request, res: Response) => {
       await notifyPeerVerificationColleagues({
         senderId: String(req.user._id),
         colleagueIds,
-        guardName: guardUser?.name || "the guard",
+        guardName: guardUser?.name || "the employee",
         siteId: String(existing.siteId),
         attendanceId: existing.attendanceId ? String(existing.attendanceId) : null,
         peerVerificationId: String(existing._id),

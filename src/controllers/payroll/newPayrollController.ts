@@ -2231,7 +2231,7 @@ const calculateSalaryForGuards = async (req: Request, res: Response) => {
         results.push({
           guardId: guard._id,
           status: "FAILED",
-          message: err.message || "Internal error during guard processing",
+          message: err.message || "Internal error during employee processing",
         });
       }
     }
