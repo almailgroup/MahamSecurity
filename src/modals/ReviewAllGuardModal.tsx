@@ -135,7 +135,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
             [t("payroll.comp_offs") || "Comp Offs"]: guard.summary?.leaves?.compOffs || 0,
             [t("payroll.floater_leaves") || "Floater Leaves"]: guard.summary?.leaves?.floater || 0,
             [t("payroll.basic_wage") || "Basic Wage"]:
-               `$${(+guard.payrollSetting?.basicWage + +guard.payrollSetting?.grossWage + +guard.payrollSetting?.netWage || 0).toLocaleString()}`,
+               `$${(+guard.payrollSetting?.netWage || 0).toLocaleString()}`,
             [t("payroll.per_day_wage") || "Per Day Wage"]:
                `$${guard.payrollSummary?.perDayWage?.toLocaleString() || 0}`,
             [t("payroll.present_days_wage") || "Present Days Wage"]:
@@ -258,10 +258,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
          cell: ({ row }) => (
             <div className="flex flex-col gap-1">
                <span className="font-medium text-secondary/90 dark:text-gray-200">
-                  $
-                  {+row.original.payrollSetting?.basicWage +
-                     +row.original.payrollSetting?.grossWage +
-                     +row.original.payrollSetting?.netWage || 0}
+                  ${+row.original.payrollSetting?.netWage || 0}
                </span>
                <span className="text-xs text-gray-400">
                   {t("payroll.per_day")}: ${row.original.payrollSummary?.perDayWage?.toLocaleString() || 0}
