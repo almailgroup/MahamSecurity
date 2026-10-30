@@ -465,7 +465,9 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                     disabled={!currentMonthData || currentMonthData.status === PayrollStatus.UPCOMING}
                                                     onClick={handlReviewAllGuard}
                                                 >
-                                                    {t("payroll.review_all_employees")}
+                                                    {isSiteSupervisorPayroll
+                                                        ? t("payroll.review_all_site_supervisors")
+                                                        : t("payroll.review_all_employees")}
                                                 </Button>
                                                 {/* <Button size={'sm'}>
                                                 Lock Payroll
@@ -614,12 +616,16 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                     {/* <div className="border dark:border-gray-600 rounded-lg p-4 mb-6 pt-2 bg-gray-50 dark:bg-card"> */}
                                     <div>
                                         <h3 className="text-base font-medium mb-2 text-gray-900 dark:text-gray-100">
-                                            {t("payroll.guards_payables")}
+                                            {isSiteSupervisorPayroll
+                                                ? t("payroll.site_supervisors_payables")
+                                                : t("payroll.guards_payables")}
                                         </h3>
                                         <div className="grid grid-cols-5 gap-4 items-center">
                                             <div>
                                                 <p className="text-sm text-gray-500 dark:text-gray-400">
-                                                    {t("payroll.total_guard")}
+                                                    {isSiteSupervisorPayroll
+                                                        ? t("payroll.total_site_supervisor")
+                                                        : t("payroll.total_guard")}
                                                 </p>
                                                 <p className="font-medium text-base text-gray-900 dark:text-gray-100">
                                                     {dashboardSummuryData?.totalGuards || 0}
@@ -627,7 +633,9 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                             </div>
                                             <div>
                                                 <p className="text-sm text-gray-500 dark:text-gray-400">
-                                                    {t("payroll.guard_to_be_paid")}
+                                                    {isSiteSupervisorPayroll
+                                                        ? t("payroll.site_supervisor_to_be_paid")
+                                                        : t("payroll.guard_to_be_paid")}
                                                 </p>
                                                 <p className="font-medium text-base text-gray-900 dark:text-gray-100">
                                                     {dashboardSummuryData?.guardToBePaid || 0}
