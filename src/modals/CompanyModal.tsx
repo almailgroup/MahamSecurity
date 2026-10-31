@@ -12,6 +12,7 @@ import { Loader, Mail } from "lucide-react";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import { InputIcon } from "@/components/ui/input-icon";
 import { addCompanyApi, editCompanyApi, getPackageApi } from "@/actions/authAction";
+import { formatAppCurrency } from "@/constants/currency";
 import PhoneInput from "@/components/ui/phone-input";
 import { companyValidationSchema } from "@/validation/validations";
 import {
@@ -400,7 +401,7 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
                                           {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
                                           {packageData?.map((pkg: any) => (
                                              <SelectItem key={pkg._id} value={pkg._id}>
-                                                {`${pkg.title} - $${pkg.amount} | Site: ${pkg.siteLimit} | Guards: ${pkg.guardLimit}`}
+                                                {`${pkg.title} - ${formatAppCurrency(pkg.amount)} | Site: ${pkg.siteLimit} | Guards: ${pkg.guardLimit}`}
                                              </SelectItem>
                                           ))}
                                        </SelectGroup>

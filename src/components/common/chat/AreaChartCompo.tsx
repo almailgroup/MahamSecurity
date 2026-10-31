@@ -8,6 +8,7 @@ import moment from "moment";
 import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";
 import { formatYear } from "@/utils/numeralUtils";
+import { formatAppCurrency } from "@/constants/currency";
 
 const chartConfig = {
     packageRevenue: {
@@ -76,7 +77,7 @@ export function AreaChartCompo({ className, rightGraph, onYearChange, selectedYe
                             }}
                             interval={0}
                         />
-                        <YAxis tickLine={false} axisLine={false} tickMargin={5} tickFormatter={(value) => `$${value}`} />
+                        <YAxis tickLine={false} axisLine={false} tickMargin={5} tickFormatter={(value) => formatAppCurrency(value)} />
                         <ChartTooltip
                             cursor={false}
                             content={

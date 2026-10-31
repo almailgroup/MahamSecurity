@@ -194,6 +194,87 @@ div:where(.swal2-container) div:where(.swal2-popup) {
   pointer-events: auto !important;
 }
 
+.payroll-failure-swal .swal2-html-container {
+  overflow: visible !important;
+  text-align: start !important;
+  margin-top: 0.75em !important;
+}
+
+.payroll-failure-block + .payroll-failure-block {
+  margin-top: 14px;
+}
+
+.payroll-failure-count {
+  margin: 0 0 6px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: start;
+}
+
+.payroll-failure-message {
+  margin: 0;
+  line-height: 1.5;
+  text-align: start;
+}
+
+.payroll-failure-swal .swal2-styled.swal2-confirm {
+  background-color: hsl(var(--primary)) !important;
+  color: hsl(var(--primary-foreground)) !important;
+  border-radius: var(--radius) !important;
+  box-shadow: none !important;
+}
+
+.payroll-failure-toggle {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: hsl(var(--primary));
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.dark .payroll-failure-toggle {
+  color: hsl(var(--foreground));
+}
+
+.payroll-failure-names {
+  display: none;
+  flex-wrap: wrap;
+  gap: 8px;
+  box-sizing: border-box;
+  max-height: 168px;
+  margin: 12px 0 0;
+  padding: 10px;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  list-style: none;
+  text-align: start;
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+
+.payroll-failure-names.is-open {
+  display: flex;
+}
+
+.payroll-failure-names li {
+  box-sizing: border-box;
+  flex: 1 1 calc(50% - 8px);
+  max-width: calc(50% - 4px);
+  margin: 0;
+  padding: 8px 10px;
+  list-style: none;
+  line-height: 1.35;
+  text-align: start;
+  border-radius: 8px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+
 
 
 .line-clamp-2 {

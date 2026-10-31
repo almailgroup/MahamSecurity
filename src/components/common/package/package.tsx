@@ -17,6 +17,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { UserType } from "@/actions/clientCommon";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
+import { formatAppCurrency } from "@/constants/currency";
 
 type Package = {
     _id: string;
@@ -168,7 +169,7 @@ const PackageList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
         {
             accessorKey: "amount",
             header: t("package.amount"),
-            cell: ({ row }) => `KD ${Number(row.original.amount).toFixed(2)}`,
+            cell: ({ row }) => formatAppCurrency(Number(row.original.amount).toFixed(2)),
         },
         {
             accessorKey: "guardLimit",

@@ -16,11 +16,14 @@ import { Calendar, Building, Phone, Mail, CheckCircle, XCircle, X, Loader, Downl
 import moment from "moment";
 import { downloadExcel } from "@/lib/excelUtils";
 import { toast } from "react-toastify";
+import Swal from "sweetalert2";
 import Loading from "@/components/common/loader";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { formatYear } from "@/utils/numeralUtils";
+import { formatAppCurrency } from "@/constants/currency";
+import { showPayrollFailureAlert } from "@/utils/payrollFailureList";
 
 interface ReviewAllGuardModalProps {
    isOpen: boolean;
@@ -89,8 +92,25 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
             if (errorStatus == 2) {
                handleApiError(data?.error);
             } else {
-               const message = data?.message;
-               toast.success(message);
+               const rows = Array.isArray(data?.data) ? data.data : [];
+               const missingWage = rows.filter((row: { code?: string }) => row.code === "NET_WAGE_NOT_SET");
+               if (missingWage.length) {
+                  showPayrollFailureAlert({
+                     title: t("payroll.update_salary_before_payroll"),
+                     rows: missingWage,
+                     labels: {
+                        many: t("payroll.could_not_release_many"),
+                        one: t("payroll.could_not_release_one"),
+                        wageMany: t("payroll.net_wage_missing_many"),
+                        wageOne: t("payroll.net_wage_missing_one"),
+                        viewList: t("payroll.view_employees"),
+                        hideList: t("payroll.hide_employees"),
+                     },
+                     confirmButtonText: "Okay",
+                  });
+               } else {
+                  toast.success(data?.message);
+               }
                queryClient.invalidateQueries(["monthlySummary"]);
             }
             setUpdatwSalaryBtnLoading(false);
@@ -133,16 +153,16 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
             [t("payroll.paid_leaves") || "Paid Leaves"]: guard.summary?.leaves?.paid || 0,
             [t("payroll.unpaid_leaves") || "Unpaid Leaves"]: guard.summary?.leaves?.unpaid || 0,
             [t("payroll.basic_wage") || "Basic Wage"]:
-               `$${(+guard.payrollSetting?.netWage || 0).toLocaleString()}`,
+               formatAppCurrency(+guard.payrollSetting?.netWage || 0),
             [t("payroll.per_day_wage") || "Per Day Wage"]:
-               `$${guard.payrollSummary?.perDayWage?.toLocaleString() || 0}`,
+               formatAppCurrency(guard.payrollSummary?.perDayWage || 0),
             [t("payroll.present_days_wage") || "Present Days Wage"]:
-               `$${guard.payrollSummary?.presentDaysWage?.toLocaleString() || 0}`,
-            [t("payroll.bonus") || "Bonus"]: `$${guard.bonus?.toLocaleString() || 0}`,
-            [t("payroll.leave_deductions") || "Leave Deductions"]: `$${guard.payrollSummary?.leaveDeductions?.toLocaleString() || 0}`,
-            [t("payroll.absent_deductions") || "Absent Deductions"]: `$${guard.payrollSummary?.absentDeductions?.toLocaleString() || 0}`,
-            [t("payroll.penalty_deductions") || "Penalty Deductions"]: `$${guard.payrollSummary?.penaltyDeductions?.toLocaleString() || 0}`,
-            [t("payroll.net_salary") || "Net Salary"]: `$${guard.payrollSummary?.netSalary?.toLocaleString() || 0}`,
+               formatAppCurrency(guard.payrollSummary?.presentDaysWage || 0),
+            [t("payroll.bonus") || "Bonus"]: formatAppCurrency(guard.bonus || 0),
+            [t("payroll.leave_deductions") || "Leave Deductions"]: formatAppCurrency(guard.payrollSummary?.leaveDeductions || 0),
+            [t("payroll.absent_deductions") || "Absent Deductions"]: formatAppCurrency(guard.payrollSummary?.absentDeductions || 0),
+            [t("payroll.penalty_deductions") || "Penalty Deductions"]: formatAppCurrency(guard.payrollSummary?.penaltyDeductions || 0),
+            [t("payroll.net_salary") || "Net Salary"]: formatAppCurrency(guard.payrollSummary?.netSalary || 0),
             [t("payroll.salary_status") || "Salary Status"]: guard.isSalaryGiven
                ? t("payroll.paid") || "Paid"
                : t("payroll.pending") || "Pending",
@@ -256,10 +276,10 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
          cell: ({ row }) => (
             <div className="flex flex-col gap-1">
                <span className="font-medium text-secondary/90 dark:text-gray-200">
-                  ${+row.original.payrollSetting?.netWage || 0}
+                  {formatAppCurrency(+row.original.payrollSetting?.netWage || 0)}
                </span>
                <span className="text-xs text-gray-400">
-                  {t("payroll.per_day")}: ${row.original.payrollSummary?.perDayWage?.toLocaleString() || 0}
+                  {t("payroll.per_day")}: {formatAppCurrency(row.original.payrollSummary?.perDayWage || 0)}
                </span>
             </div>
          ),
@@ -270,7 +290,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
          cell: ({ row }) => (
             <div className="flex flex-col gap-1">
                <span className="font-medium text-secondary/90 dark:text-gray-200">
-                  ${row.original.payrollSummary?.presentDaysWage?.toLocaleString() || 0}
+                  {formatAppCurrency(row.original.payrollSummary?.presentDaysWage || 0)}
                </span>
                <span className="text-xs text-gray-400">
                   {row.original.summary?.totalPresentDays || 0} {t("payroll.days")}
@@ -284,7 +304,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
          cell: ({ row }) => (
             <div className="flex flex-col ">
                <span className="font-medium text-secondary/90 dark:text-gray-200">
-                  ${row.original?.bonus?.toLocaleString() || 0}
+                  {formatAppCurrency(row.original?.bonus || 0)}
                </span>
             </div>
          ),
@@ -295,7 +315,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
          cell: ({ row }) => (
             <div className="flex flex-col">
                <span className="font-medium text-red-500">
-                  ${row.original.payrollSummary?.leaveDeductions?.toLocaleString() || 0}
+                  {formatAppCurrency(row.original.payrollSummary?.leaveDeductions || 0)}
                </span>
             </div>
          ),
@@ -306,7 +326,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
          cell: ({ row }) => (
             <div className="flex flex-col">
                <span className="font-medium text-red-500">
-                  ${row.original.payrollSummary?.absentDeductions?.toLocaleString() || 0}
+                  {formatAppCurrency(row.original.payrollSummary?.absentDeductions || 0)}
                </span>
             </div>
          ),
@@ -317,7 +337,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
          cell: ({ row }) => (
             <div className="flex flex-col">
                <span className="font-medium text-red-500">
-                  ${row.original.payrollSummary?.penaltyDeductions?.toLocaleString() || 0}
+                  {formatAppCurrency(row.original.payrollSummary?.penaltyDeductions || 0)}
                </span>
             </div>
          ),
@@ -329,7 +349,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
          cell: ({ row }) => (
             <div className="flex flex-col">
                <span className="font-semibold text-lg text-secondary/80 dark:text-gray-300">
-                  ${row.original.payrollSummary?.netSalary?.toLocaleString() || 0}
+                  {formatAppCurrency(row.original.payrollSummary?.netSalary || 0)}
                </span>
             </div>
          ),

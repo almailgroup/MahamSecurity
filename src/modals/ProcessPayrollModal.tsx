@@ -21,6 +21,8 @@ import { downloadExcel } from "@/lib/excelUtils";
 import { handleApiError } from "@/lib/validation";
 import moment from "moment";
 import { formatYear } from "@/utils/numeralUtils";
+import { formatAppCurrency } from "@/constants/currency";
+import { showPayrollFailureAlert } from "@/utils/payrollFailureList";
 
 const formatError = (error: any): string => {
    if (!error) return "";
@@ -199,7 +201,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
                .month(selectedMonth - 1)
                .format("MMMM"),
             [t("payroll.year")]: selectedYear,
-            [t("payroll.net_salary")]: `$${data?.payrollSummary?.netSalary.toLocaleString()}` || 0,
+            [t("payroll.net_salary")]: formatAppCurrency(data?.payrollSummary?.netSalary ?? 0),
             [t("payroll.payslip_release")]: data?.isSalaryGiven ? t("common.yes") : t("common.no"),
             [t("payroll.email_sent")]: data?.isEmailSent ? t("common.yes") : t("common.no"),
          }));
@@ -230,6 +232,8 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
          text: t("salary.release_payslips_confirmation"),
          icon: "warning",
          showCancelButton: true,
+         confirmButtonColor: "#3085d6",
+         cancelButtonColor: "#d33",
          confirmButtonText: t("salary.yes_release"),
          cancelButtonText: t("common.cancel"),
          reverseButtons: true,
@@ -263,6 +267,8 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
                   text: t("salary.recalculation_warning_text") || "Salary calculations are not up to date for all employees. Some payroll-related changes have been made and the salaries need to be recalculated before release. Please calculate the salaries first and then proceed with the release.",
                   icon: "warning",
                   showCancelButton: true,
+                  confirmButtonColor: "#3085d6",
+                  cancelButtonColor: "#d33",
                   confirmButtonText: t("salary.calculate") || "Calculate",
                   cancelButtonText: t("common.cancel") || "Cancel",
                   reverseButtons: true,
@@ -290,6 +296,25 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
                      }
 
                      Swal.close();
+                     const calcRows = Array.isArray(calcResponse?.data) ? calcResponse.data : [];
+                     const missingWage = calcRows.filter(
+                        (row: { code?: string }) => row.code === "NET_WAGE_NOT_SET"
+                     );
+                     if (missingWage.length) {
+                        await showPayrollFailureAlert({
+                           title: t("payroll.update_salary_before_payroll"),
+                           rows: missingWage,
+                           labels: {
+                              many: t("payroll.could_not_release_many"),
+                              one: t("payroll.could_not_release_one"),
+                              wageMany: t("payroll.net_wage_missing_many"),
+                              wageOne: t("payroll.net_wage_missing_one"),
+                              viewList: t("payroll.view_employees"),
+                              hideList: t("payroll.hide_employees"),
+                           },
+                           confirmButtonText: "Okay",
+                        });
+                     }
                      handleReleasePayslips();
                   } catch (calcError) {
                      Swal.fire(t("common.error"), "Failed to calculate salary", "error");
@@ -303,16 +328,18 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
 
          const failedGuards = response?.data || [];
          if (failedGuards.length > 0) {
-            const errorListHtml = failedGuards
-               .map((item: any) => `<li><strong>${item.name}:</strong> ${item.error}</li>`)
-               .join("");
-
-            Swal.fire({
-               icon: "warning",
+            showPayrollFailureAlert({
                title: t("salary.some_salaries_were_not_released"),
-               html: `<ul style="text-align:left">${errorListHtml}</ul>`,
+               rows: failedGuards,
+               labels: {
+                  many: t("payroll.could_not_release_many"),
+                  one: t("payroll.could_not_release_one"),
+                  wageMany: t("payroll.net_wage_missing_many"),
+                  wageOne: t("payroll.net_wage_missing_one"),
+                  viewList: t("payroll.view_employees"),
+                  hideList: t("payroll.hide_employees"),
+               },
                confirmButtonText: "Okay",
-               width: 600,
             });
          } else {
             Swal.fire(t("common.success"), t("salary.Bulk_release_success"), "success");
@@ -375,6 +402,8 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
          text: t("salary.send_payslips_confirmation"),
          icon: "warning",
          showCancelButton: true,
+         confirmButtonColor: "#3085d6",
+         cancelButtonColor: "#d33",
          confirmButtonText: t("salary.yes_send"),
          cancelButtonText: t("common.cancel"),
          reverseButtons: true,
@@ -407,16 +436,18 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
 
          const failedGuards = response?.data || [];
          if (failedGuards.length > 0) {
-            const errorListHtml = failedGuards
-               .map((item: any) => `<li><strong>${item.name}:</strong> ${item.error}</li>`)
-               .join("");
-
-            Swal.fire({
-               icon: "warning",
+            showPayrollFailureAlert({
                title: t("salary.some_salaries_were_not_sent"),
-               html: `<ul style="text-align:left">${errorListHtml}</ul>`,
+               rows: failedGuards,
+               labels: {
+                  many: t("payroll.could_not_release_many"),
+                  one: t("payroll.could_not_release_one"),
+                  wageMany: t("payroll.net_wage_missing_many"),
+                  wageOne: t("payroll.net_wage_missing_one"),
+                  viewList: t("payroll.view_employees"),
+                  hideList: t("payroll.hide_employees"),
+               },
                confirmButtonText: "Okay",
-               width: 600,
             });
          } else {
             Swal.fire(t("common.success"), t("salary.Email_send_success"), "success");
@@ -648,8 +679,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
                                                          </TD>
                                                          <TD>{guard?.jobTitle || "Security Employee"}</TD>
                                                          <TD>
-                                                            {`$${guard?.payrollSummary?.netSalary.toLocaleString()}` ||
-                                                               0}
+                                                            {formatAppCurrency(guard?.payrollSummary?.netSalary ?? 0)}
                                                          </TD>
                                                          <TD>
                                                             {guard?.isSalaryGiven
