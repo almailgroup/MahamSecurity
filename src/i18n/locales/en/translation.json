@@ -2260,6 +2260,7 @@
     "Site_response_updated_successfully": "Site response updated successfully.",
     "Incident_create_in_progress": "Incident creation is already in progress. Please try again.",
     "Incident_closed_by_company": "This incident report is closed by the company. No further response can be added or updated.",
+    "Cannot_assign_site_management_to_itself": "A site management incident cannot be assigned to site management. Assign it to a company role instead.",
     "Assigned_role_response_only": "This incident is assigned. Only the assigned role can add a response.",
     "Incident_acted_by_company": "The company has closed this incident. Site cannot add or update a response.",
     "Invalid_incident_report_id": "Invalid incident report id",
