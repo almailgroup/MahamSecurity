@@ -32,7 +32,7 @@ import permissionProvider from "@/context/PermissionProvider";
 import { canReviewManualEntries } from "@/helpers/attendanceManualApprovalHelper";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Check, X, Ban, Eye, Undo2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
@@ -114,7 +114,6 @@ export default function ManualEntryList({
     const webUser = params?.webUser || "";
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
-    const [total, setTotal] = useState(0);
     const [searchText, setSearchText] = useState("");
     /** Payroll review: pending + applied (revocable day-final) only. */
     const payrollReviewStatuses = `${ManualEntryRequestStatus.PENDING},${ManualEntryRequestStatus.APPLIED}`;
@@ -172,6 +171,13 @@ export default function ManualEntryList({
     }, [controlledAssigneeUserType, workforceTab]);
     const isSiteSupervisorWorkforceTab =
         Number(assigneeUserTypeFilter) === UserType.SITE_SUPERVISOR;
+
+    // Always land on page 1 when switching Employees ↔ Site Supervisors
+    useEffect(() => {
+        if (controlledAssigneeUserType != null) return;
+        setCurrentPage(1);
+    }, [workforceTab, controlledAssigneeUserType]);
+
     // Site Supervisors: no status filter in UI; always load all statuses.
     const effectiveStatusFilter = revocableOnly
         ? payrollReviewStatuses
@@ -311,7 +317,7 @@ export default function ManualEntryList({
         { enabled: showSiteFilters, refetchOnWindowFocus: false }
     );
 
-    const { data: listData, isLoading: isListLoading } = useQuery(
+    const { data: listResult, isLoading: isListLoading } = useQuery(
         useMemo(
             () => [
                 "manual-entry-list",
@@ -364,7 +370,7 @@ export default function ManualEntryList({
             });
             if (response?.status === 2) {
                 handleApiError(response);
-                return [];
+                return { rows: [] as ManualEntryRequestPayload[], total: 0 };
             }
             const rows = (response?.data ?? []) as ManualEntryRequestPayload[];
             // Payroll: pending + only applied rows that still have Revoke (current day-final).
@@ -374,21 +380,31 @@ export default function ManualEntryList({
                     return canRevokeRow(row);
                 });
                 const nextTotal = filtered.length;
-                setTotal(nextTotal);
                 // Badge: pending actions only (applied/revocable stay in the list).
                 const pendingOnly = filtered.filter(
                     (row) => Number(row.status) === ManualEntryRequestStatus.PENDING
                 ).length;
                 onReviewCountChange?.(pendingOnly);
-                return filtered;
+                return { rows: filtered, total: nextTotal };
             }
             const nextTotal = Number(response?.meta?.total ?? 0) || 0;
-            setTotal(nextTotal);
             onReviewCountChange?.(nextTotal);
-            return rows;
+            // Keep total on the active query (avoid stale Employees total on Site Supervisors)
+            return { rows, total: nextTotal };
         },
-        { keepPreviousData: true, refetchOnWindowFocus: false }
+        { refetchOnWindowFocus: false }
     );
+
+    const listData = listResult?.rows ?? [];
+    const total = Number(listResult?.total ?? 0);
+    const totalPages = Math.max(1, Math.ceil(total / limit) || 1);
+
+    // If filters/tab shrink results, don't stay on an out-of-range page
+    useEffect(() => {
+        if (currentPage > totalPages) {
+            setCurrentPage(1);
+        }
+    }, [currentPage, totalPages]);
 
     const handleSearch = (value: string) => {
         setSearchText(value);
@@ -762,7 +778,7 @@ export default function ManualEntryList({
         <>
             <DataTable
                 columns={columns}
-                data={listData ?? []}
+                data={listData}
                 tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 searchKey="guard.name"
                 searchPlaceholder={t("general_module.search")}
@@ -770,7 +786,7 @@ export default function ManualEntryList({
                 totalCount={total}
                 currentPage={currentPage}
                 limit={limit}
-                totalPages={Math.ceil(total / limit) || 1}
+                totalPages={totalPages}
                 onPageChange={handlePageChange}
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}

@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Edit, History } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import { getPayrollList } from "@/actions/payrollAction";
 import Loading from "../loader";
@@ -56,9 +56,12 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
     const webUser = params?.webUser || "";
     const searchParams = useSearchParams();
     const [searchText, setSearchText] = useState("");
-    const [currentPage, setCurrentPage] = useState(1);
+    /** Remember page per tab so Employees page 2 is restored after visiting Site Supervisors. */
+    const [pageByTab, setPageByTab] = useState<Record<PayrollWorkforceTab, number>>({
+        employee: 1,
+        siteSupervisor: 1,
+    });
     const [limit, setLimit] = useState(10);
-    const [total, setTotal] = useState(0);
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
@@ -76,6 +79,10 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
             (parseWorkforceTab(searchParams.get("workforce")) as PayrollWorkforceTab | null) ??
             "employee"
     );
+    const currentPage = pageByTab[workforceTab] || 1;
+    const setCurrentPage = (page: number) => {
+        setPageByTab((prev) => ({ ...prev, [workforceTab]: page }));
+    };
     const assigneeUserTypeFilter = useMemo(
         () =>
             workforceTab === "siteSupervisor"
@@ -96,7 +103,7 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
 
     // Create query key for react-query
     const {
-        data: payrollData,
+        data: payrollResult,
         isLoading: isListLoading,
         refetch,
     } = useQuery(
@@ -116,23 +123,30 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
             const response = await getPayrollList(params);
             if (response?.status == 2) {
                 handleApiError(response);
-                return [];
+                return { rows: [] as Guard[], total: 0 };
             }
-            setTotal(response.meta.total);
-            return response.data;
+            return {
+                rows: Array.isArray(response?.data) ? response.data : [],
+                total: Number(response?.meta?.total) || 0,
+            };
         },
         {
             enabled: true,
             refetchOnWindowFocus: false,
             retry: 1,
-            onSuccess: (data) => {
-                // Move setTotal to onSuccess callback
-                if (data?.meta?.total !== undefined) {
-                    setTotal(data.meta.total);
-                }
-            },
         }
     );
+
+    const payrollData = payrollResult?.rows ?? [];
+    const total = Number(payrollResult?.total ?? 0);
+    const totalPages = Math.max(1, Math.ceil(total / limit) || 1);
+
+    // Clamp only the active tab if its remembered page is now out of range
+    useEffect(() => {
+        if (currentPage > totalPages) {
+            setCurrentPage(1);
+        }
+    }, [currentPage, totalPages, workforceTab]);
 
     // Handle search input
     const handleSearch = (value: string) => {
@@ -148,7 +162,7 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
     // Handle rows per page change
     const handleLimitChange = (newLimit: number) => {
         setLimit(newLimit);
-        setCurrentPage(1); // Reset to first page when changing limit
+        setPageByTab({ employee: 1, siteSupervisor: 1 });
     };
 
     // Handle edit Guard
@@ -424,14 +438,14 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
             <DataTable
                 tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 columns={columns}
-                data={payrollData || []}
+                data={payrollData}
                 searchKey="name, email"
                 searchPlaceholder={t("common.search")}
                 onSearch={handleSearch}
                 totalCount={total}
                 currentPage={currentPage}
                 limit={limit}
-                totalPages={Math.ceil(total / limit)}
+                totalPages={totalPages}
                 onPageChange={handlePageChange}
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
@@ -480,7 +494,7 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
                 onValueChange={(value) => {
                     const next = value as PayrollWorkforceTab;
                     setWorkforceTab(next);
-                    setCurrentPage(1);
+                    // Keep each tab's page (Employees page 2 restored when coming back)
                     syncWorkforceToUrl(router, searchParams, next);
                 }}
                 className="space-y-6"

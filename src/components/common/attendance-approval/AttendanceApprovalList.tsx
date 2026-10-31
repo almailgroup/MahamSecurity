@@ -103,7 +103,6 @@ const AttendanceApprovalList = ({
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
-    const [total, setTotal] = useState(0);
     const [openModal, setOpenModal] = useState(false);
     const [openApproveModal, setOpenApproveModal] = useState(false);
     const [editData, setEditData] = useState<AttendanceApprovalPayload | null>(null);
@@ -156,6 +155,12 @@ const AttendanceApprovalList = ({
     }, [controlledAssigneeUserType, workforceTab]);
     const isSiteSupervisorTab =
         Number(assigneeUserTypeFilter) === UserType.SITE_SUPERVISOR;
+
+    // Always land on page 1 when switching Employees ↔ Site Supervisors
+    useEffect(() => {
+        if (controlledAssigneeUserType != null) return;
+        setCurrentPage(1);
+    }, [workforceTab, controlledAssigneeUserType]);
 
     const pendingStatusValue = String(AttendanceApprovalStatus.PENDING);
     const { data: tabPendingCounts } = useQuery(
@@ -368,23 +373,32 @@ const AttendanceApprovalList = ({
         {
             refetchOnWindowFocus: false,
             onSuccess: (data) => {
-                if (data?.meta?.total !== undefined) {
-                    const nextTotal = Number(data.meta.total) || 0;
-                    setTotal(nextTotal);
-                    // Badge: pending company actions only (list may still include revocable rejects).
-                    const badgeCount = revocableOnly
-                        ? Number(
-                              (data as { pendingCount?: number })?.pendingCount ??
-                                  (Array.isArray(data?.data) ? data.data : []).filter(
-                                      isCompanyApprovalPending
-                                  ).length
-                          ) || 0
-                        : nextTotal;
-                    onReviewCountChange?.(badgeCount);
-                }
+                if (data?.meta?.total === undefined) return;
+                const nextTotal = Number(data.meta.total) || 0;
+                // Badge: pending company actions only (list may still include revocable rejects).
+                const badgeCount = revocableOnly
+                    ? Number(
+                          (data as { pendingCount?: number })?.pendingCount ??
+                              (Array.isArray(data?.data) ? data.data : []).filter(
+                                  isCompanyApprovalPending
+                              ).length
+                      ) || 0
+                    : nextTotal;
+                onReviewCountChange?.(badgeCount);
             },
         }
     );
+
+    // Keep total on the active query (avoid stale Employees total on Site Supervisors)
+    const total = Number(listData?.meta?.total ?? 0);
+    const totalPages = Math.max(1, Math.ceil(total / limit) || 1);
+
+    // If filters/tab shrink results, don't stay on an out-of-range page
+    useEffect(() => {
+        if (currentPage > totalPages) {
+            setCurrentPage(1);
+        }
+    }, [currentPage, totalPages]);
 
     const handleSearch = (value: string) => {
         setSearchText(value);
@@ -849,7 +863,7 @@ const AttendanceApprovalList = ({
                 totalCount={total}
                 currentPage={currentPage}
                 limit={limit}
-                totalPages={Math.ceil(total / limit)}
+                totalPages={totalPages}
                 onPageChange={handlePageChange}
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
