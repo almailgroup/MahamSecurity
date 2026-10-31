@@ -643,18 +643,35 @@ function resolveAttendanceBadgeStatus(
     return DailyAttendanceStatus.CMP_NOT_AVAILABLE;
   }
   if (status === DailyAttendanceStatus.SCHEDULED && !hasSessions) {
-    const startTime = data.shifting?.startTime;
     const tz =
       timezone && moment.tz.zone(timezone) ? timezone : moment.tz.guess();
-    if (isCompanyDateToday(data.date, tz)) {
-      return null;
-    }
-    if (!startTime) {
+    const startTime = data.shifting?.startTime;
+    const endTime = data.shifting?.endTime;
+    const now = moment.tz(tz);
+    const dayStart = moment.tz(data.date, tz).startOf("day");
+
+    const parseClock = (value?: string) => {
+      if (!value || !value.includes(":")) return null;
+      const [hour, minute] = value.split(":").map(Number);
+      if (!Number.isFinite(hour) || !Number.isFinite(minute)) return null;
+      return { hour, minute };
+    };
+
+    const end = parseClock(endTime);
+    if (!end) {
+      if (isCompanyDateToday(data.date, tz)) return null;
       return DailyAttendanceStatus.ABSENT;
     }
-    const [hh, mm] = startTime.split(":").map(Number);
-    const shiftStart = moment.tz(data.date, tz).startOf("day").hour(hh).minute(mm).second(0);
-    if (moment.tz(tz).isSameOrAfter(shiftStart)) {
+
+    const start = parseClock(startTime);
+    const shiftEnd = dayStart.clone().hour(end.hour).minute(end.minute).second(0);
+    const endsNextDay =
+      !!start &&
+      (end.hour < start.hour || (end.hour === start.hour && end.minute <= start.minute));
+    if (endsNextDay) {
+      shiftEnd.add(1, "day");
+    }
+    if (now.isSameOrAfter(shiftEnd)) {
       return DailyAttendanceStatus.ABSENT;
     }
     return null;

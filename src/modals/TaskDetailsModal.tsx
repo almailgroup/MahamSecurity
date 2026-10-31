@@ -673,7 +673,17 @@ const TaskDetailsModal: FC<Props> = ({
                                        ) {
                                           return <Badge variant="lightDanger">{t("task_status.incomplete")}</Badge>;
                                        }
-                                       const s = selectedAttempt?.status ?? TaskStatus.PENDING;
+                                       const isLatestAttempt =
+                                          selectedAttempt?.attemptNumber === latestAttempt?.attemptNumber;
+                                       const attemptStatus = selectedAttempt?.status ?? TaskStatus.PENDING;
+                                       // After reschedule the task stays RESCHEDULED and the new attempt is PENDING.
+                                       // Show the task status so this badge matches the list.
+                                       const s =
+                                          isLatestAttempt &&
+                                          Number(editData?.status) === TaskStatus.RESCHEDULED &&
+                                          attemptStatus === TaskStatus.PENDING
+                                             ? TaskStatus.RESCHEDULED
+                                             : attemptStatus;
                                        let label = t("task_status.pending");
                                        let variant = "lightWarning";
                                        if (skipReasonLabel && skipReasonVariant && s === TaskStatus.PENDING) {
@@ -983,11 +993,21 @@ const TaskDetailsModal: FC<Props> = ({
                                     <div className="mb-4 ml-2 mt-1">
                                        <div className="relative space-y-6 pb-2">
                                           {history.map((entry, idx) => {
+                                             const showRescheduledTaskStatus =
+                                                idx === history.length - 1 &&
+                                                selectedAttempt?.attemptNumber === latestAttempt?.attemptNumber &&
+                                                Number(editData?.status) === TaskStatus.RESCHEDULED &&
+                                                entry.status === TaskStatus.PENDING;
                                              let borderColor = "border-slate-400";
                                              let dotColor = "bg-slate-400";
                                              let titleColor = "text-slate-700 dark:text-slate-200";
                                              let title = t("task.pending");
-                                             if (entry.status === TaskStatus.IN_PROGRESS) {
+                                             if (showRescheduledTaskStatus || entry.status === TaskStatus.RESCHEDULED) {
+                                                borderColor = "border-amber-500";
+                                                dotColor = "bg-amber-500";
+                                                titleColor = "text-amber-700 dark:text-amber-400";
+                                                title = t("task.rescheduled", "Rescheduled");
+                                             } else if (entry.status === TaskStatus.IN_PROGRESS) {
                                                 borderColor = "border-blue-500";
                                                 dotColor = "bg-blue-500";
                                                 titleColor = "text-blue-600 dark:text-blue-400";
@@ -997,11 +1017,6 @@ const TaskDetailsModal: FC<Props> = ({
                                                 dotColor = "bg-green-600";
                                                 titleColor = "text-green-700 dark:text-green-400";
                                                 title = t("task.completed");
-                                             } else if (entry.status === TaskStatus.RESCHEDULED) {
-                                                borderColor = "border-amber-500";
-                                                dotColor = "bg-amber-500";
-                                                titleColor = "text-amber-700 dark:text-amber-400";
-                                                title = t("task.rescheduled", "Rescheduled");
                                              }
 
                                              const statusDocuments = Array.from(
