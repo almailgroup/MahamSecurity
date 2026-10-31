@@ -520,14 +520,32 @@ export const getTodayAttendanceSummary = async (req: Request, res: Response) => 
 export const getUnassignedSiteManagements = async (req: Request, res: Response) => {
   try {
     const companyId = await getCompanyId(req);
+    const { userType, _id: userId } = req.user;
+    const search = String(req.query.search || "").trim();
+    const hasPaging = req.query.page != null || req.query.limit != null;
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.max(1, Math.min(100, Number(req.query.limit) || 10));
+
+    const siteFilter: Record<string, unknown> = {
+      companyId,
+      userType: UserType.SITE_MANAGEMENT,
+      isActive: 1,
+      isDeleted: 0,
+    };
+
+    if (userType === UserType.SITE_MANAGEMENT) {
+      siteFilter._id = userId;
+    }
+
+    if (search) {
+      siteFilter.name = {
+        $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+        $options: "i",
+      };
+    }
 
     const [sites, supervisorProfiles] = await Promise.all([
-      User.find({
-        companyId,
-        userType: UserType.SITE_MANAGEMENT,
-        isActive: 1,
-        isDeleted: 0,
-      })
+      User.find(siteFilter)
         .select("_id name email")
         .sort({ name: 1 })
         .lean(),
@@ -563,7 +581,7 @@ export const getUnassignedSiteManagements = async (req: Request, res: Response) 
       }
     }
 
-    const data = sites
+    const allRows = sites
       .filter((site) => !assignedSiteIds.has(site._id.toString()))
       .map((site) => ({
         siteManagementId: site._id,
@@ -572,10 +590,13 @@ export const getUnassignedSiteManagements = async (req: Request, res: Response) 
         status: "no_supervisor",
       }));
 
+    const total = allRows.length;
+    const data = hasPaging ? allRows.slice((page - 1) * limit, page * limit) : allRows;
+
     return await preparePaginationResponse(StatusCodes.OK, req, res, data, {
-      total: data.length,
-      page: 1,
-      limit: data.length || 10,
+      total,
+      page: hasPaging ? page : 1,
+      limit: hasPaging ? limit : total || 10,
     });
   } catch (error: any) {
     return prepareErrorResponse(
@@ -593,6 +614,7 @@ export const getSitesWithoutAssignedGuard = async (req: Request, res: Response) 
     const companyId = await getCompanyId(req);
     const { userType, _id: userId } = req.user;
     const search = String(req.query.search || "").trim();
+    const hasPaging = req.query.page != null || req.query.limit != null;
     const page = Math.max(1, Number(req.query.page) || 1);
     const limit = Math.max(1, Math.min(100, Number(req.query.limit) || 10));
 
@@ -646,12 +668,12 @@ export const getSitesWithoutAssignedGuard = async (req: Request, res: Response) 
 
     const total = allRows.length;
     const start = (page - 1) * limit;
-    const data = allRows.slice(start, start + limit);
+    const data = hasPaging ? allRows.slice(start, start + limit) : allRows;
 
     return await preparePaginationResponse(StatusCodes.OK, req, res, data, {
       total,
-      page,
-      limit,
+      page: hasPaging ? page : 1,
+      limit: hasPaging ? limit : total || 10,
     });
   } catch (error: any) {
     return prepareErrorResponse(
