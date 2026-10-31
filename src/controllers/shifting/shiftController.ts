@@ -17,9 +17,9 @@ import {
 import { Types } from "mongoose";
 import { UserType } from "../../utils/enum";
 import { UserPayload } from "../../utils/interface/user";
-import { Scheduling } from "../../models/schedulingModel";
 import { recalculateGrossMinutesIfShiftNotStarted } from "../../utils/helper/dailyAttendanceHelper";
 import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
+import { findOverlappingShift } from "../../utils/helper/shiftTimeConflictHelper";
 
 // Create Shifting
 async function createShifting(req: Request, res: Response) {
@@ -40,8 +40,8 @@ async function createShifting(req: Request, res: Response) {
     );
     if (!site) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
 
-    // Conflict check: same site, overlapping shift time
-    const conflict = await hasShiftConflict({
+    // Conflict check: same site + identical start/end only (name / partial overlap allowed).
+    const conflict = await findOverlappingShift({
       siteManagementId,
       startTime,
       endTime,
@@ -223,7 +223,7 @@ async function updateShifting(req: Request, res: Response) {
 
     // If site, startTime and endTime are all present after update, check conflicts
     if (newSiteManagementId && newStartTime && newEndTime) {
-      const conflict = await hasShiftConflict({
+      const conflict = await findOverlappingShift({
         siteManagementId: newSiteManagementId,
         startTime: newStartTime,
         endTime: newEndTime,
@@ -293,9 +293,9 @@ async function updateShiftingStatus(req: Request, res: Response) {
     // Toggle isActive
     const newStatus = existingShift.isActive === 1 ? 2 : 1;
 
-    // If activating, check conflicts on the same site
+    // If activating, block only identical start/end on the same site
     if (newStatus === 1) {
-      const conflict = await hasShiftConflict({
+      const conflict = await findOverlappingShift({
         siteManagementId: existingShift.siteManagementId.toString(),
         startTime: existingShift.startTime,
         endTime: existingShift.endTime,
@@ -376,114 +376,6 @@ async function deleteShifting(req: Request, res: Response) {
     );
   }
 }
-
-// Utility to convert "HH:mm" => minutes
-const toMinutes = (time: string) => {
-  const [h, m] = time.split(":").map(Number);
-  return h * 60 + m;
-};
-
-// Reusable conflict check function
-async function hasShiftConflict({
-  siteManagementId,
-  startTime,
-  endTime,
-  excludeId,
-}: {
-  siteManagementId: string;
-  startTime: string;
-  endTime: string;
-  excludeId?: string;
-}) {
-  const query: any = {
-    siteManagementId,
-    // isActive: 1,
-    isDeleted: 0,
-    startTime,
-    endTime,
-  };
-
-  if (excludeId) {
-    query._id = { $ne: excludeId };
-  }
-  return await Shifting.findOne(query);
-}
-
-// Validate start < end time
-function validateStartEndTime(startTime: string, endTime: string) {
-  if (toMinutes(startTime) >= toMinutes(endTime)) {
-    throw new Error("validation.start_must_be_less_than_end");
-  }
-}
-
-// Check for existing scheduling
-async function checkExistingScheduling(shiftingId: string) {
-  const today = new Date();
-
-  // Check for existing schedules
-  const existingSchedules = await Scheduling.findOne({
-    shiftId: shiftingId,
-    isDeleted: 0,
-    isCancel: 1,
-    $or: [
-      // Schedule starts today or in future
-      {
-        $expr: {
-          $gte: [
-            { $dateToString: { format: "%Y-%m-%d", date: "$fromDate" } },
-            { $dateToString: { format: "%Y-%m-%d", date: today } },
-          ],
-        },
-      },
-      // Schedule ends today or in future
-      {
-        $expr: {
-          $gte: [
-            { $dateToString: { format: "%Y-%m-%d", date: "$toDate" } },
-            { $dateToString: { format: "%Y-%m-%d", date: today } },
-          ],
-        },
-      },
-    ],
-  });
-  return existingSchedules;
-}
-
-// async function hasShiftConflict({
-//   siteId,
-//   startTime,
-//   endTime,
-//   excludeId,
-// }: {
-//   siteId: string;
-//   startTime: string;
-//   endTime: string;
-//   excludeId?: string;
-// }) {
-//   return await Shifting.findOne({
-//     _id: { $ne: excludeId },
-//     siteId,
-//     isActive: 1,
-//     isDeleted: 0,
-//     $or: [
-//       {
-//         $and: [
-//           { startTime: { $lte: startTime } },
-//           { endTime: { $gt: startTime } },
-//         ],
-//       },
-//       {
-//         $and: [{ startTime: { $lt: endTime } }, { endTime: { $gte: endTime } }],
-//       },
-//       {
-//         $and: [
-//           { startTime: { $gte: startTime } },
-//           { endTime: { $lte: endTime } },
-//         ],
-//       },
-//     ],
-//   });
-// }
 
 export default {
   createShifting,

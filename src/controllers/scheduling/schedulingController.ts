@@ -1849,7 +1849,8 @@ async function getEmployeeAvailability(req: Request, res: Response) {
 
 /**
  * Change schedule for a mid-range period across one or more guards.
- * Derives site from overlapping schedule; find-or-creates Custom shift by times; auto-splits ranges.
+ * Derives site from overlapping schedule; find-or-creates shift by times
+ * (uses shiftName theme when provided instead of Custom); auto-splits ranges.
  */
 async function changePeriodScheduling(req: Request, res: Response) {
   try {
@@ -1862,6 +1863,7 @@ async function changePeriodScheduling(req: Request, res: Response) {
       toDate,
       startTime,
       endTime,
+      shiftName: bodyShiftName,
       instructions,
       schedulingId: bodySchedulingId,
       siteId: bodySiteId,
@@ -1873,12 +1875,14 @@ async function changePeriodScheduling(req: Request, res: Response) {
       toDate: string;
       startTime: string;
       endTime: string;
+      shiftName?: string;
       instructions?: string[];
       schedulingId?: string;
       siteId?: string;
       siteManagementId?: string;
       assigneeUserType?: number;
     };
+    const preferredShiftName = String(bodyShiftName || "").trim();
     const assigneeIds = bodyAssigneeIds || [];
     const requestedMidSiteId = (bodySiteManagementId || bodySiteId || "").trim();
     const requestedSchedulingId = (bodySchedulingId || "").trim();
@@ -2090,6 +2094,31 @@ async function changePeriodScheduling(req: Request, res: Response) {
           ? original.instructions.map((id: any) => String(id))
           : [];
 
+        // Same site + same start/end as current schedule shift → no real change; block split/duplicate
+        const currentShiftTimes = await Shifting.findById(original.shiftId)
+          .select("startTime endTime")
+          .lean();
+        const currentStartHm = normalizeHm((currentShiftTimes as any)?.startTime || "");
+        const currentEndHm = normalizeHm((currentShiftTimes as any)?.endTime || "");
+        const requestedStartHm = normalizeHm(startTime);
+        const requestedEndHm = normalizeHm(endTime);
+        if (
+          !siteChanged &&
+          currentStartHm &&
+          currentEndHm &&
+          requestedStartHm &&
+          requestedEndHm &&
+          currentStartHm === requestedStartHm &&
+          currentEndHm === requestedEndHm
+        ) {
+          results.push({
+            assigneeId,
+            success: false,
+            error: "scheduling.Same_shift_already_exists_for_period",
+          });
+          continue;
+        }
+
         // Site Supervisor: any site allowed; auto-added to siteManagementIds when period starts
 
         // Instructions are site-scoped — do not carry them to a different site
@@ -2104,7 +2133,7 @@ async function changePeriodScheduling(req: Request, res: Response) {
           await validateInstructions(midInstructions, midSiteId);
         }
 
-        const cacheKey = `${midSiteId}|${startTime}|${endTime}`;
+        const cacheKey = `${midSiteId}|${startTime}|${endTime}|${preferredShiftName}`;
         let newShiftId = shiftCache.get(cacheKey);
         if (!newShiftId) {
           newShiftId = await resolveShiftForTimes({
@@ -2113,6 +2142,7 @@ async function changePeriodScheduling(req: Request, res: Response) {
             createdBy: assignedBy,
             startTime,
             endTime,
+            preferredShiftName: preferredShiftName || undefined,
           });
           shiftCache.set(cacheKey, newShiftId);
         }
