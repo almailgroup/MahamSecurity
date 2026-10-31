@@ -320,8 +320,6 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
             $add: [
               { $ifNull: ["$leaves.paid", 0] },
               { $ifNull: ["$leaves.unpaid", 0] },
-              { $ifNull: ["$leaves.compOffs", 0] },
-              { $ifNull: ["$leaves.floater", 0] },
             ],
           },
         },
@@ -622,8 +620,6 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
             $add: [
               { $ifNull: ["$leaves.paid", 0] },
               { $ifNull: ["$leaves.unpaid", 0] },
-              { $ifNull: ["$leaves.compOffs", 0] },
-              { $ifNull: ["$leaves.floater", 0] },
             ],
           },
         },

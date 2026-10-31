@@ -233,22 +233,18 @@ export async function calculateAssigneeMonthEmploymentWage(params: {
 
         if (att.hasLeaveApplied) {
             if (att.leaveDurationType === LeaveDurationType.FULL_DAY) {
-                if (att.leaveType === LeaveType.PAID) {
-                    processed = true;
-                } else if (att.leaveType === LeaveType.UNPAID) {
+                if (att.leaveType === LeaveType.UNPAID) {
                     leaveDeductDays += 1.0;
-                    processed = true;
                 }
+                processed = true;
             } else if (
                 att.leaveDurationType === LeaveDurationType.FIRST_HALF ||
                 att.leaveDurationType === LeaveDurationType.SECOND_HALF
             ) {
-                if (att.leaveType === LeaveType.PAID) {
-                    processed = true;
-                } else if (att.leaveType === LeaveType.UNPAID) {
+                if (att.leaveType === LeaveType.UNPAID) {
                     leaveDeductDays += 0.5;
-                    processed = true;
                 }
+                processed = true;
             }
         }
 
@@ -815,68 +811,6 @@ export const getMonthlyAttendanceSummaryData = async (
                                     },
                                 },
                             },
-                            compOffLeaves: {
-                                $sum: {
-                                    $map: {
-                                        input: {
-                                            $filter: {
-                                                input: "$leaves",
-                                                as: "l",
-                                                cond: { $eq: ["$$l.leaveType", LeaveType.COMP_OFFS] },
-                                            },
-                                        },
-                                        as: "l",
-                                        in: {
-                                            $sum: {
-                                                $map: {
-                                                    input: "$$l.currentMonthLeaves",
-                                                    as: "ld",
-                                                    in: {
-                                                        $cond: {
-                                                            if: {
-                                                                $eq: ["$$ld.durationType", LeaveDurationType.FULL_DAY],
-                                                            },
-                                                            then: 1,
-                                                            else: 0.5,
-                                                        },
-                                                    },
-                                                },
-                                            },
-                                        },
-                                    },
-                                },
-                            },
-                            floaterLeaves: {
-                                $sum: {
-                                    $map: {
-                                        input: {
-                                            $filter: {
-                                                input: "$leaves",
-                                                as: "l",
-                                                cond: { $eq: ["$$l.leaveType", LeaveType.FLOATER] },
-                                            },
-                                        },
-                                        as: "l",
-                                        in: {
-                                            $sum: {
-                                                $map: {
-                                                    input: "$$l.currentMonthLeaves",
-                                                    as: "ld",
-                                                    in: {
-                                                        $cond: {
-                                                            if: {
-                                                                $eq: ["$$ld.durationType", LeaveDurationType.FULL_DAY],
-                                                            },
-                                                            then: 1,
-                                                            else: 0.5,
-                                                        },
-                                                    },
-                                                },
-                                            },
-                                        },
-                                    },
-                                },
-                            },
                             // total gross minutes calculation
                             totalGrossMinutes: {
                                 $sum: "$dailyAttendances.grossMinutes",
@@ -920,11 +854,9 @@ export const getMonthlyAttendanceSummaryData = async (
                             leaves: {
                                 paid: "$$paidLeaves",
                                 unpaid: "$$unpaidLeaves",
-                                compOffs: "$$compOffLeaves",
-                                floater: "$$floaterLeaves",
                             },
                             totalLeaves: {
-                                $add: ["$$paidLeaves", "$$unpaidLeaves", "$$compOffLeaves", "$$floaterLeaves"],
+                                $add: ["$$paidLeaves", "$$unpaidLeaves"],
                             },
                             totalHolidays: {
                                 $size: {
@@ -1426,8 +1358,8 @@ export const formatSalaryResponse = (
     companyDetails: any,
     payrollSetting: any
 ) => {
-    const leaves = salary.leaves || { paid: 0, unpaid: 0, compOffs: 0, floater: 0 };
-    const totalLeaves = leaves.paid + leaves.unpaid + leaves.compOffs + leaves.floater;
+    const leaves = salary.leaves || { paid: 0, unpaid: 0 };
+    const totalLeaves = leaves.paid + leaves.unpaid;
 
     const {
         _id,

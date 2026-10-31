@@ -892,8 +892,8 @@ const formatSalaryResponse = (
   companyDetails: any,
   payrollSetting: any
 ) => {
-  const leaves = salary.leaves || { paid: 0, unpaid: 0, compOffs: 0, floater: 0 };
-  const totalLeaves = leaves.paid + leaves.unpaid + leaves.compOffs + leaves.floater;
+  const leaves = salary.leaves || { paid: 0, unpaid: 0 };
+  const totalLeaves = leaves.paid + leaves.unpaid;
 
   const {
     _id,
