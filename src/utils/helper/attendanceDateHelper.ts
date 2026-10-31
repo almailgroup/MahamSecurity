@@ -178,6 +178,20 @@ export function inclusiveCompanyLocalDays(
   return days > 0 ? days : 0;
 }
 
+/** Inclusive YYYY-MM-DD keys from `fromKey` through `toKey`. Empty when `toKey` is earlier. */
+export function inclusiveCalendarDateKeys(fromKey: string, toKey: string): string[] {
+  if (!fromKey || !toKey || toKey < fromKey) return [];
+  const cursor = moment.utc(fromKey, "YYYY-MM-DD", true);
+  const end = moment.utc(toKey, "YYYY-MM-DD", true);
+  if (!cursor.isValid() || !end.isValid()) return [];
+  const keys: string[] = [];
+  while (cursor.isSameOrBefore(end, "day")) {
+    keys.push(cursor.format("YYYY-MM-DD"));
+    cursor.add(1, "day");
+  }
+  return keys;
+}
+
 /** Start/end of the company-local day containing `instant`. */
 export async function companyLocalDayBoundsFromInstant(
   companyUserId: string | mongoose.Types.ObjectId | { toString(): string },

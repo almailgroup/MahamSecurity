@@ -26,7 +26,9 @@ import {
     payrollProfileCoalesceStages,
 } from "./payrollEmployeeHelper";
 import {
+    calendarDateKeyInZone,
     companyLocalMonthBoundsForCompany,
+    inclusiveCalendarDateKeys,
     inclusiveCompanyLocalDays,
 } from "./attendanceDateHelper";
 
@@ -90,8 +92,36 @@ export type MonthEmploymentWageParts = {
 };
 
 /**
+ * Employed days on or before `asOf` that have no daily-attendance row.
+ * Later days in the month are not expected to have a row yet.
+ */
+export function absentDaysWithNoAttendanceRow(input: {
+    from: Date;
+    to: Date;
+    zone: string;
+    attendanceDates: Array<Date | string>;
+    asOf?: Date;
+}): number {
+    const zone = input.zone;
+    const todayKey = calendarDateKeyInZone(input.asOf ?? new Date(), zone);
+    const windowStartKey = calendarDateKeyInZone(input.from, zone);
+    const windowEndKey = calendarDateKeyInZone(input.to, zone);
+    const elapsedEndKey = windowEndKey < todayKey ? windowEndKey : todayKey;
+    const coveredDayKeys = new Set(
+        input.attendanceDates.map((date) => calendarDateKeyInZone(date, zone))
+    );
+
+    let missingDays = 0;
+    for (const dayKey of inclusiveCalendarDateKeys(windowStartKey, elapsedEndKey)) {
+        if (!coveredDayKeys.has(dayKey)) missingDays += 1;
+    }
+    return missingDays;
+}
+
+/**
  * Single payroll wage model (Process Payroll / Path A):
  * monthly package = netWage only; pay employed calendar days; subtract unpaid leave, absence, penalties.
+ * An employed day on or before today with no daily-attendance row is an absence.
  */
 export async function calculateAssigneeMonthEmploymentWage(params: {
     assigneeId: string | mongoose.Types.ObjectId;
@@ -257,6 +287,14 @@ export async function calculateAssigneeMonthEmploymentWage(params: {
             absentDeductDays += 1.0;
         }
     }
+
+    // A day that already occurred and never got a row is not in the loop above, so it would stay paid.
+    absentDeductDays += absentDaysWithNoAttendanceRow({
+        from: calculateFromDate,
+        to: calculateToDate,
+        zone: monthBounds.zone,
+        attendanceDates: dailyAttendances.map((att) => att.date),
+    });
 
     const netWage = settingToUse.netWage || 0;
     const perDayWage = totalDaysInMonth > 0 ? netWage / totalDaysInMonth : 0;
