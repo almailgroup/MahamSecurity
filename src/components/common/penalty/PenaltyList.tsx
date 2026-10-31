@@ -491,7 +491,12 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
     const [limit, setLimit] = useState(10);
     const [searchText, setSearchText] = useState("");
     const [statusFilter, setStatusFilter] = useState(initialStatusFilter);
-    const effectiveStatusFilter = revocableOnly ? payrollReviewStatuses : statusFilter;
+    // Site Supervisors: no status filter in UI; always load all statuses.
+    const effectiveStatusFilter = revocableOnly
+        ? payrollReviewStatuses
+        : isSiteSupervisorWorkforceTab
+          ? "ALL"
+          : statusFilter;
     const [siteId, setSiteId] = useState("");
     const [siteSupervisorId, setSiteSupervisorId] = useState("");
     const [startDate, setStartDate] = useState<Date | null>(lockedDateRange?.from ?? null);
@@ -1466,7 +1471,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
                                         )}
                                     </>
                                 )}
-                                {!revocableOnly && (
+                                {!revocableOnly && !isSiteSupervisorWorkforceTab && (
                                     <Select
                                         value={statusFilter === "ALL" ? "" : statusFilter}
                                         onValueChange={(val) => {

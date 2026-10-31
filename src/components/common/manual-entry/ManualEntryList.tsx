@@ -121,7 +121,6 @@ export default function ManualEntryList({
     const [statusFilter, setStatusFilter] = useState(() =>
         revocableOnly ? payrollReviewStatuses : searchParams?.get("status") ?? "all"
     );
-    const effectiveStatusFilter = revocableOnly ? payrollReviewStatuses : statusFilter;
     const [siteFilterId, setSiteFilterId] = useState("");
     const [siteSupervisorFilterId, setSiteSupervisorFilterId] = useState("");
     const [createdStartDate, setCreatedStartDate] = useState<Date | null>(() => {
@@ -171,6 +170,14 @@ export default function ManualEntryList({
             ? String(UserType.SITE_SUPERVISOR)
             : String(UserType.GUARD);
     }, [controlledAssigneeUserType, workforceTab]);
+    const isSiteSupervisorWorkforceTab =
+        Number(assigneeUserTypeFilter) === UserType.SITE_SUPERVISOR;
+    // Site Supervisors: no status filter in UI; always load all statuses.
+    const effectiveStatusFilter = revocableOnly
+        ? payrollReviewStatuses
+        : isSiteSupervisorWorkforceTab
+          ? "all"
+          : statusFilter;
 
     // Site Supervisor assignees are never left PENDING (company applies immediately),
     // so only Employees need a tab pending badge.
@@ -787,6 +794,7 @@ export default function ManualEntryList({
                 headerFilters={
                     <>
                         {!revocableOnly &&
+                            !isSiteSupervisorWorkforceTab &&
                             renderStatusFilterSelect(
                                 statusFilter,
                                 setStatusFilter,
