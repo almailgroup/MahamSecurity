@@ -2259,6 +2259,7 @@
     "Site_response_updated_successfully": "سائٹ کا جواب کامیابی سے اپ ڈیٹ ہو گیا۔",
     "Incident_create_in_progress": "واقعے کی رپورٹ بنانا پہلے سے جاری ہے۔ براہ کرم دوبارہ کوشش کریں۔",
     "Incident_closed_by_company": "یہ واقعے کی رپورٹ کمپنی نے بند کر دی ہے۔ مزید کوئی جواب شامل یا اپ ڈیٹ نہیں کیا جا سکتا۔",
+    "Cannot_assign_site_management_to_itself": "سائٹ مینجمنٹ واقعہ کو سائٹ مینجمنٹ کو تفویض نہیں کیا جا سکتا۔ اسے کمپنی رول کو تفویض کریں۔",
     "Incident_acted_by_company": "کمپنی نے یہ واقعہ بند کر دیا ہے۔ سائٹ جواب شامل یا اپ ڈیٹ نہیں کر سکتی۔",
     "Invalid_incident_report_id": "رپورٹ",
     "Incident_cannot_be_deleted_after_action_taken": "کارروائی_کے_بعد_واقعہ_نہیں_ہٹایا جا سکتا",

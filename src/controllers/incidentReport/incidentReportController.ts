@@ -1998,6 +1998,16 @@ export const assignIncidentReport = async (req: Request, res: Response) => {
         let assignToUsers: { _id: mongoose.Types.ObjectId; name?: string }[] = [];
 
         if (assignType === IncidentAssignType.SITE_MANAGEMENT) {
+            // Site Management–created reports cannot be assigned back to Site Management.
+            if (Number(incident.createdByType) === UserType.SITE_MANAGEMENT) {
+                return await prepareErrorResponse(
+                    req,
+                    res,
+                    "incident.Cannot_assign_site_management_to_itself",
+                    StatusCodes.BAD_REQUEST
+                );
+            }
+
             const bodySiteId =
                 typeof req.body.assignToSiteManagementId === "string"
                     ? req.body.assignToSiteManagementId.trim()

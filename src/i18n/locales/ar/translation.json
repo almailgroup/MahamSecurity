@@ -2259,6 +2259,7 @@
     "Site_response_updated_successfully": "تم تحديث رد الموقع بنجاح.",
     "Incident_create_in_progress": "إنشاء بلاغ الحادث قيد التنفيذ بالفعل. يرجى المحاولة مرة أخرى.",
     "Incident_closed_by_company": "تم إغلاق تقرير الحادث من قبل الشركة. لا يمكن إضافة أو تعديل أي رد آخر.",
+    "Cannot_assign_site_management_to_itself": "لا يمكن تعيين حادث إدارة الموقع إلى إدارة الموقع. عيّنه إلى دور الشركة بدلاً من ذلك.",
     "Incident_acted_by_company": "أغلقت الشركة هذه الحادثة. لا يمكن للموقع إضافة أو تعديل أي رد.",
     "Invalid_incident_report_id": "معرّف تقرير الحادثة غير صالح",
     "Incident_cannot_be_deleted_after_action_taken": "لا يمكن حذف الحادثة بعد اتخاذ إجراء بشأنها.",

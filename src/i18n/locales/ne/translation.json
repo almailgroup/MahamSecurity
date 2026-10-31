@@ -2259,6 +2259,7 @@
     "Site_response_updated_successfully": "साइटको प्रतिक्रिया अद्यावधिक गरियो।",
     "Incident_create_in_progress": "घटना सिर्जना पहिले नै प्रगतिमा छ। पुन: प्रयास गर्नुहोस्।",
     "Incident_closed_by_company": "यो घटना प्रतिवेदन कम्पनीद्वारा बन्द गरिएको छ।",
+    "Cannot_assign_site_management_to_itself": "साइट व्यवस्थापन घटनालाई साइट व्यवस्थापनलाई तोक्न सकिँदैन। यसलाई कम्पनी भूमिकामा तोक्नुहोस्।",
     "Incident_acted_by_company": "कम्पनीले यो घटना बन्द गरिसकेको छ।",
     "Invalid_incident_report_id": "अमान्य घटना प्रतिवेदन आईडी",
     "Incident_cannot_be_deleted_after_action_taken": "कारबाही भइसकेपछि घटना हटाउन सकिँदैन",
