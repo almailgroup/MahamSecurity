@@ -2316,6 +2316,7 @@
     "workforce_availability": "उपलब्धता",
     "tab_guards": "गार्डहरू",
     "tab_sites_without_guard": "गार्ड नभएका साइटहरू",
+    "tab_sites_without_supervisor": "सुपरभाइजर नभएका साइटहरू",
     "sites_without_guard_empty": "प्रत्येक सक्रिय साइटमा आज गार्ड तालिका छ।",
     "sites_without_guard_error": "गार्ड नभएका साइटहरू लोड गर्न सकिएन।",
     "search_site_name_placeholder": "साइट नाम खोज्नुहोस्",

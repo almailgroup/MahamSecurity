@@ -2458,6 +2458,7 @@
     "workforce_availability": "التوفر",
     "tab_guards": "الموظفون",
     "tab_sites_without_guard": "مواقع بدون حارس",
+    "tab_sites_without_supervisor": "مواقع بدون مشرف",
     "sites_without_guard_empty": "كل موقع نشط لديه حارس مجدول اليوم.",
     "sites_without_guard_error": "تعذر تحميل المواقع بدون حارس مخصص.",
     "search_site_name_placeholder": "ابحث عن اسم الموقع",

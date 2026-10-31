@@ -65,7 +65,15 @@ const WorkforceAvailabilitySection = ({
                         </>
                     ) : null}
                     {showUnassigned ? (
-                        <UnassignedSiteManagements t={t} lng={lng} tableClass={tableClass} />
+                        <>
+                            <UnassignedSiteManagements
+                                t={t}
+                                lng={lng}
+                                tableClass={tableClass}
+                                variant="employee"
+                            />
+                            <UnassignedSiteManagements t={t} lng={lng} tableClass={tableClass} />
+                        </>
                     ) : null}
                 </CardContent>
             ) : null}

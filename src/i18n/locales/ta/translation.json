@@ -2316,6 +2316,7 @@
     "workforce_availability": "கிடைக்கும் தன்மை",
     "tab_guards": "காவலர்கள்",
     "tab_sites_without_guard": "காவலர் இல்லாத தளங்கள்",
+    "tab_sites_without_supervisor": "மேற்பார்வையாளர் இல்லாத தளங்கள்",
     "sites_without_guard_empty": "ஒவ்வொரு செயலில் உள்ள தளத்திற்கும் இன்று காவலர் அட்டவணை உள்ளது.",
     "sites_without_guard_error": "காவலர் இல்லாத தளங்களை ஏற்ற முடியவில்லை.",
     "search_site_name_placeholder": "தள பெயரைத் தேடுங்கள்",

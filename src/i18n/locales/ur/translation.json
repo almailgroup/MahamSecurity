@@ -2458,6 +2458,7 @@
     "workforce_availability": "دستیابی",
     "tab_guards": "ملازمین",
     "tab_sites_without_guard": "بغیر ملازم سائٹس",
+    "tab_sites_without_supervisor": "بغیر سپروائزر سائٹس",
     "sites_without_guard_empty": "ہر فعال سائٹ پر آج ملازم شیڈول ہے۔",
     "sites_without_guard_error": "بغیر ملازم والی سائٹس لوڈ نہیں ہو سکیں۔",
     "search_site_name_placeholder": "سائٹ کا نام تلاش کریں",

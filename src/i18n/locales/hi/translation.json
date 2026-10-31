@@ -2529,6 +2529,7 @@
     "workforce_availability": "उपलब्धता",
     "tab_guards": "कर्मचारी",
     "tab_sites_without_guard": "बिना कर्मचारी वाली साइटें",
+    "tab_sites_without_supervisor": "बिना सुपरवाइज़र वाली साइटें",
     "sites_without_guard_empty": "हर सक्रिय साइट पर आज कर्मचारी शेड्यूल है।",
     "sites_without_guard_error": "बिना कर्मचारी वाली साइटें लोड नहीं हो सकीं।",
     "search_site_name_placeholder": "साइट नाम खोजें",

@@ -928,9 +928,15 @@ export const dashboardCards = async () => {
     }
 };
 
-export const unassignedSiteManagements = async () => {
+export const unassignedSiteManagements = async (params?: {
+    search?: string;
+    page?: number;
+    limit?: number;
+}) => {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.unassignedSiteManagements);
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.unassignedSiteManagements, {
+            params,
+        });
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {

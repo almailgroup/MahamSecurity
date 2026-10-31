@@ -19,12 +19,17 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import SitesWithoutGuardPanel from "@/components/common/guard-availability/SitesWithoutGuardPanel";
 import { parseWorkforceTab, syncWorkforceToUrl } from "@/helpers/workforceUrlHelper";
 
-type AvailabilityWorkforceTab = "employee" | "siteSupervisor" | "sitesWithoutGuard";
+type AvailabilityWorkforceTab =
+    | "employee"
+    | "siteSupervisor"
+    | "sitesWithoutGuard"
+    | "sitesWithoutSupervisor";
 
 const AVAILABILITY_WORKFORCE_TABS: readonly AvailabilityWorkforceTab[] = [
     "employee",
     "siteSupervisor",
     "sitesWithoutGuard",
+    "sitesWithoutSupervisor",
 ];
 
 type GuardAvailabilityListProps = {
@@ -58,6 +63,8 @@ const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
             ) as AvailabilityWorkforceTab | null) ?? "employee"
     );
     const isSitesWithoutGuardTab = workforceTab === "sitesWithoutGuard";
+    const isSitesWithoutSupervisorTab = workforceTab === "sitesWithoutSupervisor";
+    const isSitesListTab = isSitesWithoutGuardTab || isSitesWithoutSupervisorTab;
     const isSupervisorWorkforce = workforceTab === "siteSupervisor";
     const assigneeUserType = isSupervisorWorkforce
         ? UserType.SITE_SUPERVISOR
@@ -76,7 +83,7 @@ const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
         limit,
         exactMatch: true,
         assigneeUserType: showWorkforceTabs ? assigneeUserType : UserType.GUARD,
-        enabled: !showWorkforceTabs || !isSitesWithoutGuardTab,
+        enabled: !showWorkforceTabs || !isSitesListTab,
     });
 
     const labeledRows = useMemo(() => labelGuardAvailabilityRows(rawRows, t), [rawRows, t]);
@@ -193,7 +200,7 @@ const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
                 }}
                 className="space-y-6"
             >
-                <TabsList className="grid w-full max-w-[720px] grid-cols-3">
+                <TabsList className="inline-flex h-auto w-fit max-w-full flex-wrap justify-start">
                     <TabsTrigger value="employee">
                         {t("dashboard.tab_guards") || "Employees"}
                     </TabsTrigger>
@@ -203,8 +210,20 @@ const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
                     <TabsTrigger value="sitesWithoutGuard">
                         {t("dashboard.tab_sites_without_guard") || "Sites without employee"}
                     </TabsTrigger>
+                    <TabsTrigger value="sitesWithoutSupervisor">
+                        {t("dashboard.tab_sites_without_supervisor") || "Sites without supervisor"}
+                    </TabsTrigger>
                 </TabsList>
-                {isSitesWithoutGuardTab ? <SitesWithoutGuardPanel t={t} lng={lng} /> : tableContent}
+                {isSitesListTab ? (
+                    <SitesWithoutGuardPanel
+                        key={isSitesWithoutSupervisorTab ? "supervisor" : "guard"}
+                        t={t}
+                        lng={lng}
+                        mode={isSitesWithoutSupervisorTab ? "supervisor" : "guard"}
+                    />
+                ) : (
+                    tableContent
+                )}
             </Tabs>
         </div>
     );

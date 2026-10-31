@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useQuery } from "react-query";
 import type { ColumnDef } from "@tanstack/react-table";
-import { unassignedSiteManagements } from "@/actions/authAction";
+import { sitesWithoutAssignedGuard, unassignedSiteManagements } from "@/actions/authAction";
 import Loading from "@/components/common/loader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
@@ -22,15 +22,22 @@ type UnassignedSiteManagementsProps = {
     t: (key: string) => string;
     lng: string;
     tableClass?: string;
+    variant?: "supervisor" | "employee";
 };
 
-const UnassignedSiteManagements = ({ t, lng, tableClass }: UnassignedSiteManagementsProps) => {
+const UnassignedSiteManagements = ({
+    t,
+    lng,
+    tableClass,
+    variant = "supervisor",
+}: UnassignedSiteManagementsProps) => {
+    const isEmployee = variant === "employee";
     const query = useQuery(
-        ["unassigned-site-managements"],
+        [isEmployee ? "sites-without-assigned-guard-dashboard" : "unassigned-site-managements"],
         async () => {
-            const response = await unassignedSiteManagements();
+            const response = isEmployee ? await sitesWithoutAssignedGuard() : await unassignedSiteManagements();
             if (response?.status === 2) {
-                throw new Error("unassigned-site-managements");
+                throw new Error(isEmployee ? "sites-without-assigned-guard" : "unassigned-site-managements");
             }
             const rows = Array.isArray(response?.data) ? response.data : [];
             return rows.map((row: UnassignedSiteRow) => ({
@@ -64,12 +71,12 @@ const UnassignedSiteManagements = ({ t, lng, tableClass }: UnassignedSiteManagem
                 header: t("general_module.status"),
                 cell: () => (
                     <span className="inline-flex whitespace-normal break-words rounded border border-amber-200 bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase leading-tight text-amber-800 dark:border-amber-500/40 dark:bg-amber-900/40 dark:text-amber-200">
-                        {t("dashboard.no_supervisor")}
+                        {t(isEmployee ? "dashboard.no_guard" : "dashboard.no_supervisor")}
                     </span>
                 ),
             },
         ],
-        [t, lng, query.data?.length]
+        [t, lng, query.data?.length, isEmployee]
     );
 
     const table = useReactTable({
@@ -79,13 +86,15 @@ const UnassignedSiteManagements = ({ t, lng, tableClass }: UnassignedSiteManagem
     });
 
     const emptyMessage = query.isError
-        ? t("dashboard.unassigned_site_managements_error")
-        : t("dashboard.unassigned_site_managements_empty");
+        ? t(isEmployee ? "dashboard.sites_without_guard_error" : "dashboard.unassigned_site_managements_error")
+        : t(isEmployee ? "dashboard.sites_without_guard_empty" : "dashboard.unassigned_site_managements_empty");
 
     return (
         <Card>
             <CardHeader>
-                <CardTitle>{t("dashboard.unassigned_site_managements")}</CardTitle>
+                <CardTitle>
+                    {t(isEmployee ? "dashboard.tab_sites_without_guard" : "dashboard.unassigned_site_managements")}
+                </CardTitle>
             </CardHeader>
             <CardContent className="p-4 pt-0 xl:p-6 xl:pt-0">
                 {query.isLoading ? (

@@ -2533,6 +2533,7 @@
     "workforce_availability": "Availability",
     "tab_guards": "Employees",
     "tab_sites_without_guard": "Sites without employee",
+    "tab_sites_without_supervisor": "Sites without supervisor",
     "sites_without_guard_empty": "Every active site has a employee scheduled today.",
     "sites_without_guard_error": "Unable to load sites without an assigned employee.",
     "search_site_name_placeholder": "Search site name",

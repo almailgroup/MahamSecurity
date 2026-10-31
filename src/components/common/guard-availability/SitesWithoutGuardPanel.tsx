@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useQuery } from "react-query";
-import { sitesWithoutAssignedGuard } from "@/actions/authAction";
+import { sitesWithoutAssignedGuard, unassignedSiteManagements } from "@/actions/authAction";
 import { DataTable } from "@/components/common/tables/DataTable";
 import { DATA_TABLE_TRUNCATABLE_CLASS, TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import Loading from "@/components/common/loader";
@@ -23,9 +23,10 @@ type SitesWithoutGuardRow = {
 type SitesWithoutGuardPanelProps = {
     t: (key: string, options?: Record<string, string | number>) => string;
     lng: string;
+    mode?: "guard" | "supervisor";
 };
 
-const SitesWithoutGuardPanel = ({ t, lng }: SitesWithoutGuardPanelProps) => {
+const SitesWithoutGuardPanel = ({ t, lng, mode = "guard" }: SitesWithoutGuardPanelProps) => {
     const params = useParams() as { webUser?: string };
     const webUser = params?.webUser || "";
     const useStore = useAuthStore();
@@ -39,10 +40,12 @@ const SitesWithoutGuardPanel = ({ t, lng }: SitesWithoutGuardPanelProps) => {
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
 
+    const isSupervisor = mode === "supervisor";
     const query = useQuery(
-        ["sites-without-assigned-guard", searchName, currentPage, limit],
+        [isSupervisor ? "sites-without-supervisor" : "sites-without-assigned-guard", searchName, currentPage, limit],
         async () => {
-            const response = await sitesWithoutAssignedGuard({
+            const request = isSupervisor ? unassignedSiteManagements : sitesWithoutAssignedGuard;
+            const response = await request({
                 search: searchName || undefined,
                 page: currentPage,
                 limit,
@@ -114,17 +117,17 @@ const SitesWithoutGuardPanel = ({ t, lng }: SitesWithoutGuardPanelProps) => {
                 header: t("general_module.status"),
                 cell: () => (
                     <span className="inline-flex whitespace-normal break-words rounded border border-amber-200 bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase leading-tight text-amber-800 dark:border-amber-500/40 dark:bg-amber-900/40 dark:text-amber-200">
-                        {t("dashboard.no_guard")}
+                        {t(isSupervisor ? "dashboard.no_supervisor" : "dashboard.no_guard")}
                     </span>
                 ),
             },
         ],
-        [t, lng, webUser, companyId, idOffset]
+        [t, lng, webUser, companyId, idOffset, isSupervisor]
     );
 
     const emptyMessage = query.isError
-        ? t("dashboard.sites_without_guard_error")
-        : t("dashboard.sites_without_guard_empty");
+        ? t(isSupervisor ? "dashboard.unassigned_site_managements_error" : "dashboard.sites_without_guard_error")
+        : t(isSupervisor ? "dashboard.unassigned_site_managements_empty" : "dashboard.sites_without_guard_empty");
 
     return (
         <DataTable
