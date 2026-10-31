@@ -31,11 +31,13 @@ const PayrollPenaltyListModal: React.FC<PayrollPenaltyListModalProps> = ({
    const params = useParams() as { lng?: string };
    const lng = params?.lng || "en";
 
+   // Calendar month bounds (local wall dates) — format with formatPickerDateAsYmd downstream.
    const lockedDateRange = useMemo(() => {
       if (!selectedYear || !selectedMonth) return null;
+      const lastDay = new Date(selectedYear, selectedMonth, 0).getDate();
       return {
-         from: new Date(selectedYear, selectedMonth - 1, 1),
-         to: new Date(selectedYear, selectedMonth, 0),
+         from: new Date(selectedYear, selectedMonth - 1, 1, 0, 0, 0, 0),
+         to: new Date(selectedYear, selectedMonth - 1, lastDay, 0, 0, 0, 0),
       };
    }, [selectedYear, selectedMonth]);
 
@@ -84,6 +86,7 @@ const PayrollPenaltyListModal: React.FC<PayrollPenaltyListModalProps> = ({
                <div className="flex-1 overflow-y-auto p-4 xl:p-6">
                   {isOpen ? (
                      <PenaltyList
+                        key={`payroll-penalties-${workforce || "employee"}-${selectedYear}-${selectedMonth}`}
                         t={t}
                         lng={lng}
                         revocableOnly

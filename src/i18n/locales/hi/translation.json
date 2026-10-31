@@ -3877,6 +3877,8 @@
     "request_details": "अकाउंट डिलीट अनुरोध विवरण",
     "employee_info": "कर्मचारी जानकारी",
     "employee_name": "कर्मचारी का नाम",
+    "supervisor_name": "सुपरवाइज़र का नाम",
+    "member_name": "सदस्य का नाम",
     "employee_email": "कर्मचारी का ईमेल",
     "employee_mobile": "कर्मचारी का मोबाइल",
     "requested_on": "अनुरोध की तिथि",
@@ -4202,7 +4204,9 @@
     "salary_required": "कृपया जुर्माना कार्रवाई से पहले पहले वेतन विवरण जोड़ें।",
     "amount_exceeds_daily_salary": "जुर्माना राशि {{max}} (कर्मचारी का मासिक वेतन) से अधिक नहीं हो सकती।",
     "amount_exceeds_monthly_salary": "जुर्माना राशि कर्मचारी के मासिक वेतन से अधिक नहीं हो सकती ({{max}}).",
+    "amount_exceeds_monthly_salary_supervisor": "जुर्माना राशि सुपरवाइज़र के मासिक वेतन से अधिक नहीं हो सकती ({{max}}).",
     "max_one_day_salary": "अधिकतम: {{max}} (कर्मचारी का मासिक वेतन)",
+    "max_one_day_salary_supervisor": "अधिकतम: {{max}} (सुपरवाइज़र का मासिक वेतन)",
     "amount": "जुर्माना राशि",
     "incomplete_decisions_saved": "अधूरे कार्य जुर्माना निर्णय सफलतापूर्वक सहेजे गए।"
   },

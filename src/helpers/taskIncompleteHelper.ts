@@ -108,8 +108,13 @@ export function canAddPenaltyOnIncomplete(
 ): boolean {
   if (!task) return false;
   const taskUserType = Number(task?.userType ?? task?.task?.userType);
-  // Penalty only for guard tasks
-  if (taskUserType !== UserType.GUARD) return false;
+  // Incomplete-task penalties apply to Employees and Site Supervisors.
+  if (
+    taskUserType !== UserType.GUARD &&
+    taskUserType !== UserType.SITE_SUPERVISOR
+  ) {
+    return false;
+  }
   if (!canViewIncompleteStatus(viewerUserType, taskUserType)) return false;
 
   const isIncomplete = isTaskIncompleteDisplay(task, viewerUserType);

@@ -4,7 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import moment from "moment";
 import { useRouter, useSearchParams } from "next/navigation";
 import { TaskType, TaskStatus, TaskApprovedStatus } from "@/actions/clientCommon";
-import { useQuery } from "react-query";
+import { useQuery, useQueryClient } from "react-query";
 import { getTaskDetailList } from "@/actions/taskAction";
 import Loading from "../loader";
 import TaskDetailsModal from "@/modals/TaskDetailsModal";
@@ -62,6 +62,7 @@ type task = {
 const TaskDetailList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: string }) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
+    const queryClient = useQueryClient();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
     const [searchText, setSearchText] = useState("");
     const [taskDetailsModal, setTaskDetailsModal] = useState(false);
@@ -76,6 +77,9 @@ const TaskDetailList = ({ t, lng }: { t: (key: string, options?: any) => string;
     const [penaltyGuard, setPenaltyGuard] = useState<any>(null);
     const [penaltyDefaultDate, setPenaltyDefaultDate] = useState<string | null>(null);
     const [penaltyScheduledTaskId, setPenaltyScheduledTaskId] = useState<string | null>(null);
+    const [penaltyAssigneeUserType, setPenaltyAssigneeUserType] = useState<number | undefined>(
+        undefined
+    );
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
@@ -420,7 +424,13 @@ const TaskDetailList = ({ t, lng }: { t: (key: string, options?: any) => string;
                                             size="icon-sm"
                                             variant="lightDanger"
                                             onClick={() => {
-                                                const assignee = data?.guard;
+                                                const taskUserType =
+                                                    Number(data?.userType ?? data?.task?.userType) ||
+                                                    UserType.GUARD;
+                                                const assignee =
+                                                    taskUserType === UserType.SITE_SUPERVISOR
+                                                        ? data?.siteSupervisor || data?.guard
+                                                        : data?.guard;
                                                 setPenaltyGuard(
                                                     assignee?._id
                                                         ? { _id: assignee._id, name: assignee.name || "" }
@@ -434,6 +444,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string, options?: any) => string;
                                                     ) || null;
                                                 setPenaltyDefaultDate(taskDate);
                                                 setPenaltyScheduledTaskId(data?._id || null);
+                                                setPenaltyAssigneeUserType(taskUserType);
                                                 setPenaltyModal(true);
                                             }}
                                         >
@@ -626,7 +637,12 @@ const TaskDetailList = ({ t, lng }: { t: (key: string, options?: any) => string;
                     t={t}
                     viewMode={viewMode}
                     onIncompleteAddPenalty={(task) => {
-                        const assignee = task?.guard;
+                        const taskUserType =
+                            Number(task?.userType ?? task?.task?.userType) || UserType.GUARD;
+                        const assignee =
+                            taskUserType === UserType.SITE_SUPERVISOR
+                                ? task?.siteSupervisor || task?.guard
+                                : task?.guard;
                         setPenaltyGuard(
                             assignee?._id
                                 ? { _id: assignee._id, name: assignee.name || "" }
@@ -637,6 +653,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string, options?: any) => string;
                             null;
                         setPenaltyDefaultDate(taskDate);
                         setPenaltyScheduledTaskId(task?._id || null);
+                        setPenaltyAssigneeUserType(taskUserType);
                         setPenaltyModal(true);
                     }}
                     onAddTask={(task) => {
@@ -673,12 +690,17 @@ const TaskDetailList = ({ t, lng }: { t: (key: string, options?: any) => string;
                         setPenaltyGuard(null);
                         setPenaltyDefaultDate(null);
                         setPenaltyScheduledTaskId(null);
+                        setPenaltyAssigneeUserType(undefined);
                     }}
                     guardData={penaltyGuard}
                     t={t}
                     defaultDate={penaltyDefaultDate}
                     scheduledTaskId={penaltyScheduledTaskId}
-                    onSuccess={() => refetch()}
+                    defaultAssigneeUserType={penaltyAssigneeUserType}
+                    onSuccess={() => {
+                        refetch();
+                        queryClient.invalidateQueries(["incomplete-task-penalty-list"]);
+                    }}
                 />
             )}
 

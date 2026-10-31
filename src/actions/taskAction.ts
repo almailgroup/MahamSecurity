@@ -347,6 +347,13 @@ export interface incompleteTaskPenaltyListPayload {
     decision?: string | number;
     startDate?: string;
     endDate?: string;
+    /**
+     * decidedAt (default) — filter by incompletePenaltyDecidedAt
+     * startDate — filter by task startDate (payroll month)
+     */
+    dateField?: "decidedAt" | "startDate";
+    /** UserType.GUARD or UserType.SITE_SUPERVISOR */
+    assigneeUserType?: string | number;
 }
 
 /** Penalties page — Task Penalties tab (ScheduledTask fields only). */

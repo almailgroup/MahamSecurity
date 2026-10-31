@@ -3877,6 +3877,8 @@
     "request_details": "Account Delete Request Details",
     "employee_info": "Employee Information",
     "employee_name": "Employee Name",
+    "supervisor_name": "Supervisor Name",
+    "member_name": "Member Name",
     "employee_email": "Employee Email",
     "employee_mobile": "Employee Mobile",
     "requested_on": "Requested On",
@@ -4204,7 +4206,9 @@
     "salary_required": "Please add salary details first before taking a penalty action.",
     "amount_exceeds_daily_salary": "Penalty amount cannot exceed {{max}} (employee monthly salary).",
     "amount_exceeds_monthly_salary": "Penalty amount cannot exceed employee monthly salary ({{max}}).",
-    "max_one_day_salary": "Max: {{max}} (employee monthly salary)"
+    "amount_exceeds_monthly_salary_supervisor": "Penalty amount cannot exceed supervisor monthly salary ({{max}}).",
+    "max_one_day_salary": "Max: {{max}} (employee monthly salary)",
+    "max_one_day_salary_supervisor": "Max: {{max}} (supervisor monthly salary)"
   },
   "asset": {
     "assets": "Assets",

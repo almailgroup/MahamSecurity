@@ -3664,6 +3664,8 @@
     "request_details": "कर्मचारी खाता हटाउने अनुरोध विवरण",
     "employee_info": "कर्मचारी जानकारी",
     "employee_name": "कर्मचारीको नाम",
+    "supervisor_name": "सुपरभाइजरको नाम",
+    "member_name": "सदस्यको नाम",
     "employee_email": "कर्मचारीको ईमेल",
     "employee_mobile": "कर्मचारीको मोबाइल",
     "requested_on": "अनुरोध मिति",
@@ -3989,7 +3991,9 @@
     "salary_required": "जरिवाना कारबाही गर्नु अघि पहिले तलब विवरण थप्नुहोस्।",
     "amount_exceeds_daily_salary": "जरिवाना रकम {{max}} (कर्मचारीको मासिक तलब) भन्दा बढी हुन सक्दैन।",
     "amount_exceeds_monthly_salary": "जरिवाना रकम कर्मचारीको मासिक तलब भन्दा बढी हुन सक्दैन ({{max}}).",
+    "amount_exceeds_monthly_salary_supervisor": "जरिवाना रकम सुपरभाइजरको मासिक तलब भन्दा बढी हुन सक्दैन ({{max}}).",
     "max_one_day_salary": "अधिकतम: {{max}} (कर्मचारीको मासिक तलब)",
+    "max_one_day_salary_supervisor": "अधिकतम: {{max}} (सुपरभाइजरको मासिक तलब)",
     "amount": "जरिवाना रकम",
     "incomplete_decisions_saved": "अपूर्ण कार्य जरिवाना निर्णयहरू सफलतापूर्वक सुरक्षित गरियो।"
   },

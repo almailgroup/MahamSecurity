@@ -159,6 +159,7 @@ const MissedSelfieList = ({
   lockedDateRange = null,
   hideSendReminder = false,
   assigneeUserType,
+  onReviewCountChange,
 }: {
   t: (key: string, options?: Record<string, unknown>) => string;
   lng: string;
@@ -168,6 +169,8 @@ const MissedSelfieList = ({
   hideSendReminder?: boolean;
   /** Penalties workforce tab: Guard or Site Supervisor assignee filter */
   assigneeUserType?: number;
+  /** Payroll Penalty Actions: report filtered review-row total for the tab badge. */
+  onReviewCountChange?: (count: number) => void;
 }) => {
   const useStore = useAuthStore();
   const { adminData } = useStore();
@@ -409,7 +412,18 @@ const MissedSelfieList = ({
           seen.add(id);
           return true;
         });
-        setTotal(unique.length);
+        const nextTotal = unique.length;
+        setTotal(nextTotal);
+        // Badge: pending selfie reviews only (day-final revoke rows stay in the list).
+        const pendingBadge = unique.filter((row) => {
+          const status = Number(row.status);
+          return (
+            status === STATUS_MISSED ||
+            status === STATUS_REASON ||
+            status === STATUS_WARNING
+          );
+        }).length;
+        onReviewCountChange?.(pendingBadge);
         const start = (currentPage - 1) * limit;
         return unique.slice(start, start + limit);
       }
@@ -425,7 +439,9 @@ const MissedSelfieList = ({
         return [];
       }
       const rows = (response?.data as MissedSelfieRow[]) || [];
-      setTotal(response?.meta?.total || 0);
+      const nextTotal = Number(response?.meta?.total || 0) || 0;
+      setTotal(nextTotal);
+      onReviewCountChange?.(nextTotal);
       return rows;
     },
     {

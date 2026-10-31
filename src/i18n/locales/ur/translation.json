@@ -3806,6 +3806,8 @@
     "request_details": "اکاؤنٹ حذف کرنے کی درخواست کی تفصیلات",
     "employee_info": "ملازم کی معلومات",
     "employee_name": "ملازم کا نام",
+    "supervisor_name": "سپروائزر کا نام",
+    "member_name": "ممبر کا نام",
     "employee_email": "ملازم کی ای میل",
     "employee_mobile": "ملازم کا موبائل",
     "requested_on": "درخواست کی تاریخ",
@@ -4131,7 +4133,9 @@
     "salary_required": "براہ کرم جرمانہ کارروائی سے پہلے تنخواہ کی تفصیلات شامل کریں۔",
     "amount_exceeds_daily_salary": "جرمانے کی رقم {{max}} (ملازم کی ماہانہ تنخواہ) سے زیادہ نہیں ہو سکتی۔",
     "amount_exceeds_monthly_salary": "جرمانے کی رقم ملازم کی ماہانہ تنخواہ سے زیادہ نہیں ہو سکتی ({{max}}).",
+    "amount_exceeds_monthly_salary_supervisor": "جرمانے کی رقم سپروائزر کی ماہانہ تنخواہ سے زیادہ نہیں ہو سکتی ({{max}}).",
     "max_one_day_salary": "زیادہ سے زیادہ: {{max}} (ملازم کی ماہانہ تنخواہ)",
+    "max_one_day_salary_supervisor": "زیادہ سے زیادہ: {{max}} (سپروائزر کی ماہانہ تنخواہ)",
     "amount": "جرمانے کی رقم",
     "incomplete_decisions_saved": "نامکمل ٹاسک جرمانہ فیصلے کامیابی سے محفوظ ہو گئے۔"
   },

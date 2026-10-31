@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import Swal from "sweetalert2";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
 import { handleApiError } from "@/lib/validation";
 import {
@@ -38,7 +39,6 @@ import {
     AccountDeleteStatus,
     getAccountDeleteAdminActionTooltip,
     getAccountDeleteCompanyActionTooltip,
-    getAccountDeleteRequesterRoleLabel,
     getAccountDeleteSiteActionTooltip,
     isAccountDeleteCompanyVisibleSiteStatus,
 } from "@/helpers/accountDeleteRequestStatusHelper";
@@ -77,16 +77,32 @@ const EmployeeActivationRequestList = ({
     const companyId = resolveCompanyIdForDetailLink(adminData);
     const isAdminActor =
         userType === UserType.ADMIN || userType === UserType.SUB_ADMIN;
+    const filterRequesterUserType = searchParams?.get("requesterUserType") || "";
+    const requesterUserTypeNum = Number(filterRequesterUserType) || UserType.GUARD;
+    const isSiteManagementRequesterList =
+        requesterUserTypeNum === UserType.SITE_MANAGEMENT;
+    const isSiteSupervisorRequesterList =
+        requesterUserTypeNum === UserType.SITE_SUPERVISOR;
+    const isCompanyRoleRequesterList =
+        requesterUserTypeNum === UserType.COMPANY_ROLE;
+    // Site filter only for requester types that have a site (Employees / Site Supervisors).
     const showSiteFilter =
         !isAdminActor &&
-        (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE);
-    const filterRequesterUserType = searchParams?.get("requesterUserType") || "";
+        (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) &&
+        !isCompanyRoleRequesterList &&
+        !isSiteManagementRequesterList;
     // SM / SS / Company Role requests skip site supervisor approval — hide that status UI.
     const hideSiteSupervisorStatus = [
         String(UserType.SITE_MANAGEMENT),
         String(UserType.SITE_SUPERVISOR),
         String(UserType.COMPANY_ROLE),
     ].includes(filterRequesterUserType);
+    // Site column is redundant/empty for SM, SS, and Company Role lists.
+    const hideSiteColumn =
+        isAdminActor ||
+        isSiteManagementRequesterList ||
+        isSiteSupervisorRequesterList ||
+        isCompanyRoleRequesterList;
 
     const invalidateAccountDeleteSidebarCounts = () => {
         queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
@@ -204,7 +220,10 @@ const EmployeeActivationRequestList = ({
         if (hideSiteSupervisorStatus) {
             setFilterSiteStatus("");
         }
-    }, [filterRequesterUserType, hideSiteSupervisorStatus]);
+        if (!showSiteFilter) {
+            setFilterSiteId("");
+        }
+    }, [filterRequesterUserType, hideSiteSupervisorStatus, showSiteFilter]);
 
     const handleSearch = (value: string) => {
         setSearchText(value);
@@ -391,26 +410,44 @@ const EmployeeActivationRequestList = ({
         },
         {
             accessorKey: "name",
-            header: t("employee_activation_request.employee_name"),
-            cell: ({ row }) => (
-                <EntityDetailLink
-                    kind="guard"
-                    name={row.original.name}
-                    entityId={resolveEntityId(row.original.userId)}
-                    lng={lng}
-                    webUser={webUser}
-                    companyId={companyId}
-                />
-            ),
-        },
-        {
-            accessorKey: "requesterUserType",
-            header:
-                t("employee_activation_request.requester_role") || "Requester role",
+            header: isSiteManagementRequesterList
+                ? t("employee_activation_request.site") || "Site Management"
+                : isSiteSupervisorRequesterList
+                  ? t("scheduling.supervisor_name") ||
+                    t("employee_activation_request.supervisor_name") ||
+                    "Supervisor Name"
+                  : isCompanyRoleRequesterList
+                    ? t("subadmin.supervisor_name") ||
+                      t("employee_activation_request.member_name") ||
+                      "Member Name"
+                    : t("employee_activation_request.employee_name"),
             cell: ({ row }) =>
-                getAccountDeleteRequesterRoleLabel(row.original.requesterUserType, t),
+                isCompanyRoleRequesterList ? (
+                    <TableTruncatedCell value={row.original.name} />
+                ) : (
+                    <EntityDetailLink
+                        kind={
+                            isSiteManagementRequesterList
+                                ? "site"
+                                : isSiteSupervisorRequesterList
+                                  ? "siteSupervisor"
+                                  : "guard"
+                        }
+                        name={row.original.name}
+                        entityId={resolveEntityId(
+                            isSiteManagementRequesterList
+                                ? row.original.siteManagementId ||
+                                      row.original.siteId ||
+                                      row.original.userId
+                                : row.original.userId
+                        )}
+                        lng={lng}
+                        webUser={webUser}
+                        companyId={companyId}
+                    />
+                ),
         },
-        ...(!isAdminActor
+        ...(!hideSiteColumn
             ? ([
                   {
                       accessorKey: "siteName",

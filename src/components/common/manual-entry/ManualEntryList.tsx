@@ -96,6 +96,7 @@ export default function ManualEntryList({
     lockedDateRange = null,
     hideWorkforceTabs = false,
     assigneeUserType: controlledAssigneeUserType,
+    onReviewCountChange,
 }: {
     t: (key: string) => string;
     lng: string;
@@ -105,6 +106,8 @@ export default function ManualEntryList({
     /** When embedded (e.g. Penalties page), parent owns Employees | Site Supervisors */
     hideWorkforceTabs?: boolean;
     assigneeUserType?: number | string;
+    /** Payroll Penalty Actions: report list total for the tab badge. */
+    onReviewCountChange?: (count: number) => void;
 }) {
     const searchParams = useSearchParams();
     const params = useParams() as { webUser?: string };
@@ -363,10 +366,18 @@ export default function ManualEntryList({
                     if (Number(row.status) === ManualEntryRequestStatus.PENDING) return true;
                     return canRevokeRow(row);
                 });
-                setTotal(filtered.length);
+                const nextTotal = filtered.length;
+                setTotal(nextTotal);
+                // Badge: pending actions only (applied/revocable stay in the list).
+                const pendingOnly = filtered.filter(
+                    (row) => Number(row.status) === ManualEntryRequestStatus.PENDING
+                ).length;
+                onReviewCountChange?.(pendingOnly);
                 return filtered;
             }
-            setTotal(response?.meta?.total ?? 0);
+            const nextTotal = Number(response?.meta?.total ?? 0) || 0;
+            setTotal(nextTotal);
+            onReviewCountChange?.(nextTotal);
             return rows;
         },
         { keepPreviousData: true, refetchOnWindowFocus: false }

@@ -46,6 +46,7 @@ import {
     getApprovalActorStatus,
     getAttendanceSiteActionTooltip,
     getAttendanceCompanyActionTooltip,
+    isCompanyApprovalPending,
     isPayrollAttendanceReviewRow,
 } from "@/helpers/attendanceApprovalStatusHelper";
 import ApprovalActorStatusBadge from "@/components/common/approval/ApprovalActorStatusBadge";
@@ -83,6 +84,7 @@ const AttendanceApprovalList = ({
     lockedDateRange = null,
     hideWorkforceTabs = false,
     assigneeUserType: controlledAssigneeUserType,
+    onReviewCountChange,
 }: {
     t: (key: string) => string;
     lng: string;
@@ -92,6 +94,8 @@ const AttendanceApprovalList = ({
     /** When embedded (e.g. Penalties page), parent owns Employees | Site Supervisors */
     hideWorkforceTabs?: boolean;
     assigneeUserType?: number | string;
+    /** Payroll Penalty Actions: report filtered review-row total for the tab badge. */
+    onReviewCountChange?: (count: number) => void;
 }) => {
     const searchParams = useSearchParams();
     const params = useParams() as { webUser?: string };
@@ -348,12 +352,14 @@ const AttendanceApprovalList = ({
                 const filtered = (response.data as AttendanceApprovalPayload[]).filter(
                     isPayrollAttendanceReviewRow
                 );
+                const pendingCount = filtered.filter(isCompanyApprovalPending).length;
                 const start = (currentPage - 1) * limit;
                 const pageRows = filtered.slice(start, start + limit);
                 return {
                     ...response,
                     data: pageRows,
                     meta: { ...response.meta, total: filtered.length },
+                    pendingCount,
                 };
             }
 
@@ -363,7 +369,18 @@ const AttendanceApprovalList = ({
             refetchOnWindowFocus: false,
             onSuccess: (data) => {
                 if (data?.meta?.total !== undefined) {
-                    setTotal(data.meta.total);
+                    const nextTotal = Number(data.meta.total) || 0;
+                    setTotal(nextTotal);
+                    // Badge: pending company actions only (list may still include revocable rejects).
+                    const badgeCount = revocableOnly
+                        ? Number(
+                              (data as { pendingCount?: number })?.pendingCount ??
+                                  (Array.isArray(data?.data) ? data.data : []).filter(
+                                      isCompanyApprovalPending
+                                  ).length
+                          ) || 0
+                        : nextTotal;
+                    onReviewCountChange?.(badgeCount);
                 }
             },
         }

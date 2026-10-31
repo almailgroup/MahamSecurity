@@ -529,7 +529,11 @@ const IssuePenaltyModal: FC<Props> = ({
                                     <div className="space-y-3">
                                         <div>
                                             <label className="block text-sm font-medium text-muted-foreground mb-1">
-                                                {t("penalty.guard_name")}
+                                                {isSsAssignee
+                                                    ? t("penalty.supervisor_name") ||
+                                                      t("scheduling.supervisor_name") ||
+                                                      "Supervisor Name"
+                                                    : t("penalty.guard_name")}
                                             </label>
                                             <Input
                                                 type="text"
@@ -792,10 +796,15 @@ const IssuePenaltyModal: FC<Props> = ({
                                     />
                                     {salaryLimit?.hasSalary && salaryLimit.maxPenaltyAmount > 0 && (
                                         <p className="pt-1 text-xs text-muted-foreground">
-                                            {t("penalty.max_one_day_salary", {
-                                                max: Number(salaryLimit.maxPenaltyAmount).toFixed(2),
-                                            }) ||
-                                                `Max: ${Number(salaryLimit.maxPenaltyAmount).toFixed(2)} (employee monthly salary)`}
+                                            {isSsAssignee
+                                                ? t("penalty.max_one_day_salary_supervisor", {
+                                                      max: Number(salaryLimit.maxPenaltyAmount).toFixed(2),
+                                                  }) ||
+                                                  `Max: ${Number(salaryLimit.maxPenaltyAmount).toFixed(2)} (supervisor monthly salary)`
+                                                : t("penalty.max_one_day_salary", {
+                                                      max: Number(salaryLimit.maxPenaltyAmount).toFixed(2),
+                                                  }) ||
+                                                  `Max: ${Number(salaryLimit.maxPenaltyAmount).toFixed(2)} (employee monthly salary)`}
                                         </p>
                                     )}
                                     {formik.touched.sitePenaltyAmount && formik.errors.sitePenaltyAmount && (
