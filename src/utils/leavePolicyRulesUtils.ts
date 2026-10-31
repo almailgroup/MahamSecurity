@@ -87,6 +87,8 @@ export const validateLeavePolicyRulesClient = (
         timezone?: string;
         /** When false, medicalDocumentRequired is not enforced (site/company). Defaults to true. */
         enforceMedicalDocument?: boolean;
+        /** When false, advance-notice is not enforced (company/site on behalf). Defaults to true. */
+        enforceAdvanceNotice?: boolean;
     }
 ): LeavePolicyRuleValidationResult => {
     const errors: LeavePolicyRuleValidationResult = {};
@@ -101,6 +103,7 @@ export const validateLeavePolicyRulesClient = (
         attachmentCount,
         t,
         enforceMedicalDocument = true,
+        enforceAdvanceNotice = true,
     } = params;
 
     if (
@@ -116,7 +119,12 @@ export const validateLeavePolicyRulesClient = (
         errors.medicalDocument = t("leave.medical_document_required");
     }
 
-    if (balance.advanceNoticeRequired && earliestLeaveDate && balance.advanceNoticeDays?.length) {
+    if (
+        enforceAdvanceNotice &&
+        balance.advanceNoticeRequired &&
+        earliestLeaveDate &&
+        balance.advanceNoticeDays?.length
+    ) {
         const rule = resolveAdvanceNoticeRule(balance.advanceNoticeDays, totalDays);
         if (rule) {
             const today = new Date();

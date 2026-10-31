@@ -801,17 +801,16 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({
             );
             const attachmentCount = countLeaveAttachments(values.attachments);
 
-            const policyErrors =
-               policyContext.isSelfLeaveApplicant && !isEditMode
-                  ? validateLeavePolicyRulesClient(selectedBalance, {
-                    totalDays: submissionTotalDays,
-                    earliestLeaveDate,
-                    joinDate: policyContext.guardJoinDate,
-                    attachmentCount,
-                    t,
-                    enforceMedicalDocument: true,
-                 })
-               : {};
+            const enforceSelfOnlyRules = policyContext.isSelfLeaveApplicant && !isEditMode;
+            const policyErrors = validateLeavePolicyRulesClient(selectedBalance, {
+               totalDays: submissionTotalDays,
+               earliestLeaveDate,
+               joinDate: policyContext.guardJoinDate,
+               attachmentCount,
+               t,
+               enforceMedicalDocument: enforceSelfOnlyRules,
+               enforceAdvanceNotice: enforceSelfOnlyRules,
+            });
 
             if (policyErrors.eligibility) {
                toast.error(policyErrors.eligibility);
@@ -961,7 +960,9 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({
 
    const guardJoinDate = useMemo(() => {
       const joinDate = isSsSubject
-         ? selectedSsProfile?.supervisor?.joinDate
+         ? selectedSsProfile?.supervisor?.joinDate ??
+           selectedGuardData?.joinDate ??
+           selectedGuardData?.supervisor?.joinDate
          : selectedGuardData?.guard?.joinDate ?? selectedGuardProfile?.guard?.joinDate;
       if (!joinDate) return undefined;
       return toCompanyTimezoneLocalDate(joinDate, companyTimezone) ?? undefined;
@@ -998,7 +999,6 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({
             : baseRemaining;
 
          if (
-            isSelfLeaveApplicant &&
             guardJoinDate &&
             balance.eligibleAfterDays &&
             balance.eligibleAfterDays > 0 &&
