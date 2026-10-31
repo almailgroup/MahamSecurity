@@ -85,35 +85,46 @@ export async function findIncompleteGuardTasksForMonth(options: {
     .endOf("month")
     .format("YYYY-MM-DD");
 
+  const assigneeObjectIds = guardIds.map(
+    (id) => new mongoose.Types.ObjectId(String(id))
+  );
+  const andClauses: any[] = [
+    {
+      $or: [
+        { guardId: { $in: assigneeObjectIds } },
+        { siteSupervisorId: { $in: assigneeObjectIds } },
+      ],
+    },
+    // Leave / holiday / week-off rows are company records only — never incomplete.
+    {
+      $or: [{ skipReason: null }, { skipReason: { $exists: false } }],
+    },
+  ];
+  if (undecidedOnly) {
+    andClauses.push({
+      $or: [
+        { incompletePenaltyDecision: null },
+        { incompletePenaltyDecision: { $exists: false } },
+      ],
+    });
+  }
+
   const match: any = {
     isDeleted: 0,
-    userType: UserType.GUARD,
-    guardId: {
-      $in: guardIds.map((id) => new mongoose.Types.ObjectId(String(id))),
-    },
+    // Incomplete-task penalties apply to Employees and Site Supervisors.
+    userType: { $in: [UserType.GUARD, UserType.SITE_SUPERVISOR] },
     status: { $in: OPEN_STATUSES },
-    // Leave / holiday / week-off rows are company records only — never incomplete.
-    $and: [
-      {
-        $or: [{ skipReason: null }, { skipReason: { $exists: false } }],
-      },
-    ],
     startDate: {
       $gte: normalizeJoinDateToStoredInstant(monthStartYmd, timezone),
       $lte: normalizeCompanyLocalDayEndToStoredInstant(monthEndYmd, timezone),
     },
+    $and: andClauses,
   };
-
-  if (undecidedOnly) {
-    match.$or = [
-      { incompletePenaltyDecision: null },
-      { incompletePenaltyDecision: { $exists: false } },
-    ];
-  }
 
   const rows = await ScheduledTask.find(match)
     .populate("taskId", "title createdBy")
     .populate("guardId", "name email")
+    .populate("siteSupervisorId", "name email")
     .lean();
 
   const withDeadline = await attachDeadlineAtToScheduledTasks(rows, companyId);
@@ -122,20 +133,25 @@ export async function findIncompleteGuardTasksForMonth(options: {
     (row) => isOpenTaskStatus(row.status) && isPastDeadline(row.deadlineAt, now)
   );
 
-  return incomplete.map((row: any) => ({
-    _id: row._id,
-    startDate: row.startDate,
-    endDate: row.endDate,
-    deadlineAt: row.deadlineAt,
-    status: row.status,
-    incompletePenaltyDecision: row.incompletePenaltyDecision ?? null,
-    incompletePenaltyAmount: row.incompletePenaltyAmount ?? null,
-    incompletePenaltyComments: row.incompletePenaltyComments ?? null,
-    guardId: row.guardId?._id || row.guardId,
-    guardName: row.guardId?.name || "",
-    taskTitle: row.taskId?.title || "",
-    taskId: row.taskId?._id || row.taskId,
-  }));
+  return incomplete.map((row: any) => {
+    const isSs = Number(row.userType) === UserType.SITE_SUPERVISOR;
+    const assignee = isSs ? row.siteSupervisorId : row.guardId;
+    return {
+      _id: row._id,
+      startDate: row.startDate,
+      endDate: row.endDate,
+      deadlineAt: row.deadlineAt,
+      status: row.status,
+      userType: row.userType,
+      incompletePenaltyDecision: row.incompletePenaltyDecision ?? null,
+      incompletePenaltyAmount: row.incompletePenaltyAmount ?? null,
+      incompletePenaltyComments: row.incompletePenaltyComments ?? null,
+      guardId: assignee?._id || assignee || row.guardId?._id || row.guardId,
+      guardName: assignee?.name || row.guardId?.name || "",
+      taskTitle: row.taskId?.title || "",
+      taskId: row.taskId?._id || row.taskId,
+    };
+  });
 }
 
 export async function assertCanApplyIncompleteTaskPenalty(options: {
@@ -149,7 +165,11 @@ export async function assertCanApplyIncompleteTaskPenalty(options: {
     (err as any).statusCode = StatusCodes.NOT_FOUND;
     throw err;
   }
-  if (Number(scheduledTask.userType) !== UserType.GUARD) {
+  const assigneeType = Number(scheduledTask.userType);
+  if (
+    assigneeType !== UserType.GUARD &&
+    assigneeType !== UserType.SITE_SUPERVISOR
+  ) {
     const err = new Error("penalty.only_guard_incomplete_task");
     (err as any).statusCode = StatusCodes.BAD_REQUEST;
     throw err;
@@ -185,7 +205,10 @@ export async function assertCanApplyIncompleteTaskPenalty(options: {
     throw err;
   }
 
-  const guardId = scheduledTask.guardId?._id || scheduledTask.guardId;
+  const guardId =
+    Number(scheduledTask.userType) === UserType.SITE_SUPERVISOR
+      ? scheduledTask.siteSupervisorId?._id || scheduledTask.siteSupervisorId
+      : scheduledTask.guardId?._id || scheduledTask.guardId;
   const released = await isSalaryReleasedForTaskDate(
     guardId,
     companyId,
@@ -276,7 +299,11 @@ export async function applyIncompleteTaskPenaltyOnTask(options: {
     timezone,
   });
 
-  const guardId = String(scheduledTask.guardId?._id || scheduledTask.guardId);
+  const guardId = String(
+    Number(scheduledTask.userType) === UserType.SITE_SUPERVISOR
+      ? scheduledTask.siteSupervisorId?._id || scheduledTask.siteSupervisorId
+      : scheduledTask.guardId?._id || scheduledTask.guardId
+  );
   const penaltyDate = normalizeJoinDateToStoredInstant(
     moment(scheduledTask.startDate || scheduledTask.endDate).format("YYYY-MM-DD"),
     timezone
@@ -366,7 +393,11 @@ export async function revokeIncompleteTaskPenaltyOnTask(options: {
   const local = moment.tz(scheduledTask.startDate || scheduledTask.endDate, zone);
   const month = local.month() + 1;
   const year = local.year();
-  const guardId = String(scheduledTask.guardId?._id || scheduledTask.guardId);
+  const guardId = String(
+    Number(scheduledTask.userType) === UserType.SITE_SUPERVISOR
+      ? scheduledTask.siteSupervisorId?._id || scheduledTask.siteSupervisorId
+      : scheduledTask.guardId?._id || scheduledTask.guardId
+  );
 
   const salary = await Salary.findOne({
     assigneeId: guardId,
@@ -419,8 +450,22 @@ export async function attachIncompletePenaltyLockMeta(
   const guardMonthKeys = new Map<string, { guardId: string; month: number; year: number }>();
 
   for (const task of tasks) {
-    if (Number(task.userType) !== UserType.GUARD) continue;
-    const guardId = String(task.guard?._id || task.guardId || "");
+    const assigneeType = Number(task.userType);
+    if (
+      assigneeType !== UserType.GUARD &&
+      assigneeType !== UserType.SITE_SUPERVISOR
+    ) {
+      continue;
+    }
+    const guardId = String(
+      assigneeType === UserType.SITE_SUPERVISOR
+        ? task.siteSupervisorId?._id ||
+            task.siteSupervisorId ||
+            task.guard?._id ||
+            task.guardId ||
+            ""
+        : task.guard?._id || task.guardId || ""
+    );
     if (!guardId || !task.startDate) continue;
     const local = moment.tz(task.startDate, zone);
     const month = local.month() + 1;
@@ -448,8 +493,21 @@ export async function attachIncompletePenaltyLockMeta(
   return tasks.map((task) => {
     const decided = hasIncompletePenaltyDecision(task);
     let isSalaryReleasedForTaskMonth = false;
-    if (Number(task.userType) === UserType.GUARD && task.startDate) {
-      const guardId = String(task.guard?._id || task.guardId || "");
+    const assigneeType = Number(task.userType);
+    if (
+      (assigneeType === UserType.GUARD ||
+        assigneeType === UserType.SITE_SUPERVISOR) &&
+      task.startDate
+    ) {
+      const guardId = String(
+        assigneeType === UserType.SITE_SUPERVISOR
+          ? task.siteSupervisorId?._id ||
+              task.siteSupervisorId ||
+              task.guard?._id ||
+              task.guardId ||
+              ""
+          : task.guard?._id || task.guardId || ""
+      );
       const local = moment.tz(task.startDate, zone);
       const key = `${guardId}:${local.month() + 1}:${local.year()}`;
       isSalaryReleasedForTaskMonth = releasedSet.has(key);
@@ -483,6 +541,14 @@ export async function listIncompleteTaskPenalties(options: {
   startDate?: string;
   endDate?: string;
   timezone?: string;
+  /** UserType.GUARD or UserType.SITE_SUPERVISOR — defaults to GUARD. */
+  assigneeUserType?: number | null;
+  /**
+   * Which date the startDate/endDate filter applies to.
+   * - decidedAt (default): incompletePenaltyDecidedAt (Task Penalties page)
+   * - startDate: task startDate (payroll month / salary period)
+   */
+  dateField?: "decidedAt" | "startDate" | null;
 }): Promise<{ data: any[]; total: number }> {
   const {
     companyId,
@@ -499,9 +565,16 @@ export async function listIncompleteTaskPenalties(options: {
     (await getCompanyAttendanceTimezone(String(companyId))) ||
     "UTC";
 
+  const assigneeUserType =
+    Number(options.assigneeUserType) === UserType.SITE_SUPERVISOR
+      ? UserType.SITE_SUPERVISOR
+      : UserType.GUARD;
+  const isSiteSupervisorAssignee = assigneeUserType === UserType.SITE_SUPERVISOR;
+  const filterByTaskStartDate = options.dateField === "startDate";
+
   const match: any = {
     isDeleted: 0,
-    userType: UserType.GUARD,
+    userType: assigneeUserType,
     incompletePenaltyDecision: {
       $in:
         decision != null && !Number.isNaN(Number(decision))
@@ -515,9 +588,13 @@ export async function listIncompleteTaskPenalties(options: {
   };
 
   if (guardIds && guardIds.length > 0) {
-    match.guardId = {
-      $in: guardIds.map((id) => new mongoose.Types.ObjectId(String(id))),
-    };
+    const ids = guardIds.map((id) => new mongoose.Types.ObjectId(String(id)));
+    // Employees use guardId; site supervisors use siteSupervisorId.
+    if (isSiteSupervisorAssignee) {
+      match.siteSupervisorId = { $in: ids };
+    } else {
+      match.guardId = { $in: ids };
+    }
   } else if (guardIds && guardIds.length === 0) {
     return { data: [], total: 0 };
   }
@@ -530,7 +607,11 @@ export async function listIncompleteTaskPenalties(options: {
     if (endDate) {
       dateQuery.$lte = normalizeCompanyLocalDayEndToStoredInstant(endDate, timezone);
     }
-    match.incompletePenaltyDecidedAt = dateQuery;
+    if (filterByTaskStartDate) {
+      match.startDate = dateQuery;
+    } else {
+      match.incompletePenaltyDecidedAt = dateQuery;
+    }
   }
 
   const pipeline: any[] = [
@@ -538,25 +619,40 @@ export async function listIncompleteTaskPenalties(options: {
     {
       $lookup: {
         from: "users",
-        localField: "guardId",
-        foreignField: "_id",
-        as: "guard",
+        let: {
+          assigneeId: {
+            $cond: [
+              { $eq: ["$userType", UserType.SITE_SUPERVISOR] },
+              "$siteSupervisorId",
+              "$guardId",
+            ],
+          },
+        },
         pipeline: [
+          {
+            $match: {
+              $expr: { $eq: ["$_id", "$$assigneeId"] },
+            },
+          },
           {
             $project: {
               _id: 1,
               name: 1,
               email: 1,
               companyId: 1,
+              userType: 1,
             },
           },
         ],
+        as: "guard",
       },
     },
-    { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
+    { $unwind: { path: "$guard", preserveNullAndEmptyArrays: false } },
     {
       $match: {
         "guard.companyId": new mongoose.Types.ObjectId(String(companyId)),
+        // Belt-and-suspenders: assignee profile must match the workforce tab.
+        "guard.userType": assigneeUserType,
       },
     },
     {

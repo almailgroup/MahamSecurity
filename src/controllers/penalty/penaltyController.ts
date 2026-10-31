@@ -275,7 +275,10 @@ export const createPenalty = async (req: Request, res: Response) => {
 
     let linkedScheduledTask: any = null;
     if (scheduledTaskId) {
-      if (assigneeUserType !== UserType.GUARD) {
+      if (
+        assigneeUserType !== UserType.GUARD &&
+        assigneeUserType !== UserType.SITE_SUPERVISOR
+      ) {
         return await prepareErrorResponse(
           req,
           res,
@@ -286,8 +289,10 @@ export const createPenalty = async (req: Request, res: Response) => {
       linkedScheduledTask = await ScheduledTask.findOne({
         _id: scheduledTaskId,
         isDeleted: 0,
-        guardId,
-        userType: UserType.GUARD,
+        userType: assigneeUserType,
+        ...(assigneeUserType === UserType.SITE_SUPERVISOR
+          ? { siteSupervisorId: guardId }
+          : { guardId }),
       });
       if (!linkedScheduledTask) {
         return await prepareErrorResponse(req, res, "task.Scheduled_Task_Not_found", StatusCodes.NOT_FOUND);
@@ -515,7 +520,14 @@ export const getPenalties = async (req: Request, res: Response) => {
       const assigneeUserType = parseInt(String(assigneeUserTypeRaw), 10);
       if (assigneeUserType === UserType.SITE_SUPERVISOR) {
         assigneeUserTypeFilter = UserType.SITE_SUPERVISOR;
-        query.assigneeUserType = UserType.SITE_SUPERVISOR;
+        // Accept numeric or string-stored assigneeUserType (legacy rows).
+        if (!query.$and) query.$and = [];
+        query.$and.push({
+          $or: [
+            { assigneeUserType: UserType.SITE_SUPERVISOR },
+            { assigneeUserType: String(UserType.SITE_SUPERVISOR) },
+          ],
+        });
       } else if (assigneeUserType === UserType.GUARD) {
         assigneeUserTypeFilter = UserType.GUARD;
         // Legacy rows may omit assigneeUserType; treat missing as Employee
@@ -525,6 +537,7 @@ export const getPenalties = async (req: Request, res: Response) => {
             { assigneeUserType: { $exists: false } },
             { assigneeUserType: null },
             { assigneeUserType: UserType.GUARD },
+            { assigneeUserType: String(UserType.GUARD) },
           ],
         });
       }
@@ -661,11 +674,10 @@ export const getPenalties = async (req: Request, res: Response) => {
         dateQuery.$lte = normalizeCompanyLocalDayEndToStoredInstant(toDate, companyTimezone);
       }
       if (!query.$and) query.$and = [];
+      // Include rows whose penalty `date` OR `createdAt` falls in the payroll month.
+      // (Some rows have a salary `date` outside the selected month but were created in-month.)
       query.$and.push({
-        $or: [
-          { date: dateQuery },
-          { date: { $exists: false }, createdAt: dateQuery },
-        ],
+        $or: [{ date: dateQuery }, { createdAt: dateQuery }],
       });
     }
 

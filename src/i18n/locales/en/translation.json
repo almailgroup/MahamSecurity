@@ -2410,7 +2410,7 @@
     "cannot_revoke_released_salary": "Cannot revoke penalty, the salary for the applicable month and year is already released.",
     "already_applied_for_task": "A penalty has already been applied for this task.",
     "already_decided_for_task": "Penalty decision is already saved for this incomplete task.",
-    "only_guard_incomplete_task": "Penalty for incomplete tasks applies only to employee tasks.",
+    "only_guard_incomplete_task": "Penalty for incomplete tasks applies only to employee or site supervisor tasks.",
     "task_not_incomplete": "Penalty can only be applied on incomplete tasks.",
     "scheduled_task_id_invalid": "Invalid scheduled task ID.",
     "incomplete_decisions_saved": "Incomplete task penalty decisions saved successfully.",

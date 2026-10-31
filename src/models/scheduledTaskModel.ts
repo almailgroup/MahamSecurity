@@ -143,7 +143,11 @@ const scheduledTaskModelSchema = new Schema<scheduledTaskModelDoc>(
         attempts: { type: [taskAttemptSchema], default: [] },
         incompletePenaltyDecision: {
             type: Number,
-            enum: [IncompleteTaskPenaltyDecision.APPLIED, IncompleteTaskPenaltyDecision.WAIVED],
+            enum: [
+                IncompleteTaskPenaltyDecision.APPLIED,
+                IncompleteTaskPenaltyDecision.WAIVED,
+                IncompleteTaskPenaltyDecision.REVOKED,
+            ],
             default: null,
             required: false,
         },
