@@ -354,6 +354,11 @@ export const routeArray = [
       userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT],
    },
    {
+      routeName: "/task/penalties",
+      permissionName: [{ company: ["penalty_list"] }],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT],
+   },
+   {
       routeName: "/task-details",
       permissionName: [{ company: ["task_main_list", "task_scheduled_list"] }],
       userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT],

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { EyeIcon, Undo2 } from "lucide-react";
@@ -13,27 +13,37 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import DatePickerRange from "@/components/ui/DatePicker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { IncompleteTaskPenaltyDecision, UserType } from "@/actions/clientCommon";
 import { getIncompleteTaskPenaltyListApi, revokeIncompleteTaskPenaltyApi } from "@/actions/taskAction";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import permissionProvider from "@/context/PermissionProvider";
-import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { formatDateInTimezone, formatPickerDateAsYmd } from "@/helpers/timezoneHelper";
 import { formatAppCurrency } from "@/constants/currency";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { handleApiError } from "@/lib/validation";
 import RevokePenaltyModal from "@/modals/RevokePenaltyModal";
 import { toast } from "react-toastify";
-import moment from "moment";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+    parseWorkforceTab,
+    syncWorkforceToUrl,
+} from "@/helpers/workforceUrlHelper";
+
+type TaskPenaltyWorkforceTab = "employee" | "siteSupervisor";
 
 interface Props {
     t: (key: string, options?: any) => string;
     lng: string;
     revocableOnly?: boolean;
     lockedDateRange?: { from: Date; to: Date } | null;
-    /** Active Employees | Site Supervisors workforce tab from Penalties page. */
+    /** When set (e.g. payroll Penalties page), parent owns Employees | Site Supervisors tabs. */
     assigneeUserType?: number;
+    hideWorkforceTabs?: boolean;
+    /** Payroll Penalty Actions: report list total for the tab badge. */
+    onReviewCountChange?: (count: number) => void;
 }
 
 const TaskPenaltyList = ({
@@ -41,7 +51,9 @@ const TaskPenaltyList = ({
     lng,
     revocableOnly = false,
     lockedDateRange = null,
-    assigneeUserType,
+    assigneeUserType: controlledAssigneeUserType,
+    hideWorkforceTabs = false,
+    onReviewCountChange,
 }: Props) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
@@ -49,8 +61,43 @@ const TaskPenaltyList = ({
     const { navigateTo } = useAppNavigation();
     const { permissions } = permissionProvider();
     const queryClient = useQueryClient();
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const workforceFromUrl = searchParams?.get("workforce")?.trim();
+
+    const showWorkforceTabs =
+        !hideWorkforceTabs &&
+        controlledAssigneeUserType == null &&
+        [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT].includes(
+            adminData?.userType as number
+        );
+    const [workforceTab, setWorkforceTab] = useState<TaskPenaltyWorkforceTab>(
+        () =>
+            (parseWorkforceTab(workforceFromUrl) as TaskPenaltyWorkforceTab | null) ??
+            "employee"
+    );
+    const assigneeUserTypeFilter = useMemo(() => {
+        if (controlledAssigneeUserType != null) {
+            return Number(controlledAssigneeUserType) === UserType.SITE_SUPERVISOR
+                ? UserType.SITE_SUPERVISOR
+                : UserType.GUARD;
+        }
+        return workforceTab === "siteSupervisor"
+            ? UserType.SITE_SUPERVISOR
+            : UserType.GUARD;
+    }, [controlledAssigneeUserType, workforceTab]);
+    const isSiteSupervisorWorkforceTab =
+        Number(assigneeUserTypeFilter) === UserType.SITE_SUPERVISOR;
 
     const [currentPage, setCurrentPage] = useState(1);
+    useEffect(() => {
+        const fromUrl = parseWorkforceTab(workforceFromUrl) as TaskPenaltyWorkforceTab | null;
+        if (fromUrl && fromUrl !== workforceTab) {
+            setWorkforceTab(fromUrl);
+            setCurrentPage(1);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- sync URL → tab only
+    }, [workforceFromUrl]);
     const [limit, setLimit] = useState(10);
     const [searchText, setSearchText] = useState("");
     const [decisionFilter, setDecisionFilter] = useState<string>(
@@ -61,9 +108,22 @@ const TaskPenaltyList = ({
         : decisionFilter;
     const [startDate, setStartDate] = useState<Date | null>(lockedDateRange?.from ?? null);
     const [endDate, setEndDate] = useState<Date | null>(lockedDateRange?.to ?? null);
+    const [revokeRow, setRevokeRow] = useState<any | null>(null);
+    const lockedFromMs = lockedDateRange?.from?.getTime() ?? null;
+    const lockedToMs = lockedDateRange?.to?.getTime() ?? null;
+    useEffect(() => {
+        if (lockedFromMs == null || lockedToMs == null || !lockedDateRange) return;
+        setStartDate(lockedDateRange.from);
+        setEndDate(lockedDateRange.to);
+        setCurrentPage(1);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- sync locked payroll month only
+    }, [lockedFromMs, lockedToMs]);
     const effectiveStartDate = lockedDateRange?.from ?? startDate;
     const effectiveEndDate = lockedDateRange?.to ?? endDate;
-    const [revokeRow, setRevokeRow] = useState<any | null>(null);
+    /** Payroll locks the month — filter by task startDate so rows match the salary period. */
+    const dateField = lockedDateRange ? ("startDate" as const) : ("decidedAt" as const);
+    const startDateYmd = formatPickerDateAsYmd(effectiveStartDate) || "";
+    const endDateYmd = formatPickerDateAsYmd(effectiveEndDate) || "";
 
     const canRevokePenalty =
         adminData?.userType === UserType.COMPANY ||
@@ -81,6 +141,7 @@ const TaskPenaltyList = ({
                 toast.success(data?.message || t("penalty.revoke_success") || "Penalty revoked");
                 setRevokeRow(null);
                 queryClient.invalidateQueries(["incomplete-task-penalty-list"]);
+                queryClient.invalidateQueries(["penalty-tabs-pending-counts"]);
             },
             onError: (error: any) => {
                 toast.error(error?.message || t("common.failed"));
@@ -88,40 +149,32 @@ const TaskPenaltyList = ({
         }
     );
 
-    const { data: listData, isLoading: isListLoading } = useQuery(
-        useMemo(
-            () => [
-                "incomplete-task-penalty-list",
-                currentPage,
-                limit,
-                searchText,
-                effectiveDecisionFilter,
-                effectiveStartDate ? moment(effectiveStartDate).format("YYYY-MM-DD") : "",
-                effectiveEndDate ? moment(effectiveEndDate).format("YYYY-MM-DD") : "",
-                revocableOnly,
-            ],
-            [
-                currentPage,
-                limit,
-                searchText,
-                effectiveDecisionFilter,
-                effectiveStartDate,
-                effectiveEndDate,
-                revocableOnly,
-            ]
-        ),
+    const listQueryKey = [
+        "incomplete-task-penalty-list",
+        currentPage,
+        limit,
+        searchText,
+        effectiveDecisionFilter,
+        startDateYmd,
+        endDateYmd,
+        dateField,
+        revocableOnly,
+        assigneeUserTypeFilter,
+    ] as const;
+
+    const { data: listData, isLoading: isListLoading, isFetching: isListFetching } = useQuery(
+        listQueryKey,
         async () => {
             const response = await getIncompleteTaskPenaltyListApi({
                 page: currentPage,
                 limit,
                 search: searchText || undefined,
                 decision: effectiveDecisionFilter === "ALL" ? undefined : effectiveDecisionFilter,
-                startDate: effectiveStartDate
-                    ? moment(effectiveStartDate).format("YYYY-MM-DD")
-                    : undefined,
-                endDate: effectiveEndDate
-                    ? moment(effectiveEndDate).format("YYYY-MM-DD")
-                    : undefined,
+                startDate: startDateYmd || undefined,
+                endDate: endDateYmd || undefined,
+                dateField,
+                // Always send explicitly so the SS tab never falls back to Employees on the API.
+                assigneeUserType: Number(assigneeUserTypeFilter),
             });
             if (response?.status === 2) {
                 handleApiError(response);
@@ -132,11 +185,21 @@ const TaskPenaltyList = ({
         {
             enabled: Boolean(adminData?._id),
             refetchOnWindowFocus: false,
-            keepPreviousData: true,
+            refetchOnMount: true,
+            // Payroll: keep rows while refetching so count/table do not flash empty.
+            // Workforce tab switch still clears via assigneeUserType in the query key + false below.
+            keepPreviousData: Boolean(lockedDateRange),
+            onSuccess: (data) => {
+                if (!onReviewCountChange) return;
+                // Payroll badges are pending-actions only; task rows are already APPLIED.
+                if (revocableOnly) {
+                    onReviewCountChange(0);
+                    return;
+                }
+                onReviewCountChange(Number(data?.meta?.total ?? 0) || 0);
+            },
         }
     );
-
-    const isSiteSupervisorWorkforceTab = assigneeUserType === UserType.SITE_SUPERVISOR;
 
     const columns: ColumnDef<any>[] = useMemo(
         () => [
@@ -300,7 +363,7 @@ const TaskPenaltyList = ({
 
     const total = Number(listData?.meta?.total ?? 0);
 
-    return (
+    const tableContent = (
         <>
             <DataTable
                 tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
@@ -324,7 +387,7 @@ const TaskPenaltyList = ({
                 }}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isListLoading}
+                isLoading={isListLoading || (Boolean(lockedDateRange) && isListFetching && !listData)}
                 headerDatePicker={
                     lockedDateRange ? undefined : (
                         <DatePickerRange
@@ -385,6 +448,35 @@ const TaskPenaltyList = ({
                 }}
             />
         </>
+    );
+
+    if (!showWorkforceTabs) {
+        return tableContent;
+    }
+
+    return (
+        <div className="space-y-6">
+            <Tabs
+                value={workforceTab}
+                onValueChange={(value) => {
+                    const next = value as TaskPenaltyWorkforceTab;
+                    setWorkforceTab(next);
+                    setCurrentPage(1);
+                    syncWorkforceToUrl(router, searchParams, next);
+                }}
+                className="space-y-6"
+            >
+                <TabsList className="grid w-full max-w-[480px] grid-cols-2">
+                    <TabsTrigger value="employee">
+                        {t("attendance.tab_employees") || "Employees"}
+                    </TabsTrigger>
+                    <TabsTrigger value="siteSupervisor">
+                        {t("attendance.tab_site_supervisors") || "Site Supervisors"}
+                    </TabsTrigger>
+                </TabsList>
+                {tableContent}
+            </Tabs>
+        </div>
     );
 };
 

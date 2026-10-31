@@ -79,10 +79,11 @@ export function isPayrollAttendanceReviewRow(
     >
 ): boolean {
     const { companyStatus } = getApprovalActorStatus(row);
-    if (companyStatus === AttendanceApprovalStatus.PENDING) return true;
+    const company = Number(companyStatus);
+    if (company === AttendanceApprovalStatus.PENDING) return true;
     if (row.penaltyRevoked) return false;
     if (!row.isDayFinalAttendanceAction) return false;
-    if (companyStatus !== AttendanceApprovalStatus.REJECTED) return false;
+    if (company !== AttendanceApprovalStatus.REJECTED) return false;
     return isRevocableDayFinalRejectionAction(row.rejectionActionType);
 }
 

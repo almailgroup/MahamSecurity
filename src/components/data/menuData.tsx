@@ -1369,10 +1369,27 @@ export function useMenuList(pathname: string): Group[] {
             {
               href: `${webUser}/task`,
               label: t("task.task"),
-              active: pathname.includes("/task"),
+              active:
+                pathname.includes("/task") || pathname.includes("task-details"),
               icon: <ListTodo className="size-5" />,
               badgeCount: pendingTasksMenuCount,
-              submenus: [],
+              submenus: cmpPenaltyList
+                ? [
+                    {
+                      href: `/${lng}/${webUser}/task`,
+                      label: t("task.task_list") || "Task List",
+                      active:
+                        (pathname.includes("/task") ||
+                          pathname.includes("task-details")) &&
+                        !pathname.includes("/task/penalties"),
+                    },
+                    {
+                      href: `/${lng}/${webUser}/task/penalties`,
+                      label: t("penalty.task_penalties") || "Task Penalties",
+                      active: pathname.includes("/task/penalties"),
+                    },
+                  ]
+                : [],
             },
           ],
         },
@@ -2089,10 +2106,27 @@ export function useMenuList(pathname: string): Group[] {
               active:
                 pathname.includes("/task-detail") ||
                 pathname.includes("/guard-task") ||
-                pathname.includes("/task"),
+                pathname.includes("/task") ||
+                pathname.includes("task-details"),
               icon: <TaskIcon className="size-5" />,
               badgeCount: pendingTasksMenuCount,
-              submenus: [],
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/task`,
+                  label: t("task.task_list") || "Task List",
+                  active:
+                    (pathname.includes("/task") ||
+                      pathname.includes("task-details") ||
+                      pathname.includes("/guard-task") ||
+                      pathname.includes("/task-detail")) &&
+                    !pathname.includes("/task/penalties"),
+                },
+                {
+                  href: `/${lng}/${webUser}/task/penalties`,
+                  label: t("penalty.task_penalties") || "Task Penalties",
+                  active: pathname.includes("/task/penalties"),
+                },
+              ],
             },
           ],
         },

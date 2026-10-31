@@ -3806,6 +3806,8 @@
     "request_details": "تفاصيل طلب حذف الحساب",
     "employee_info": "معلومات الموظف",
     "employee_name": "اسم الموظف",
+    "supervisor_name": "اسم المشرف",
+    "member_name": "اسم العضو",
     "employee_email": "بريد الموظف",
     "employee_mobile": "هاتف الموظف",
     "requested_on": "تاريخ الطلب",
@@ -4131,7 +4133,9 @@
     "salary_required": "يرجى إضافة تفاصيل الراتب أولاً قبل اتخاذ إجراء الغرامة.",
     "amount_exceeds_daily_salary": "لا يمكن أن يتجاوز مبلغ الغرامة {{max}} (الراتب الشهري للموظف).",
     "amount_exceeds_monthly_salary": "لا يمكن أن يتجاوز مبلغ الغرامة الراتب الشهري للموظف ({{max}}).",
+    "amount_exceeds_monthly_salary_supervisor": "لا يمكن أن يتجاوز مبلغ الغرامة الراتب الشهري للمشرف ({{max}}).",
     "max_one_day_salary": "الحد الأقصى: {{max}} (الراتب الشهري للموظف)",
+    "max_one_day_salary_supervisor": "الحد الأقصى: {{max}} (الراتب الشهري للمشرف)",
     "amount": "مبلغ الغرامة",
     "incomplete_decisions_saved": "تم حفظ قرارات غرامة المهام غير المكتملة بنجاح."
   },
