@@ -73,7 +73,12 @@ const AssignIncidentReportModal: FC<Props> = ({ open, close, report, t }) => {
     const [assignmentNotes, setAssignmentNotes] = useState("");
     const prevOpenRef = useRef(false);
 
-    const isSiteAssignment = Number(assignType) === ASSIGN_TYPE_SITE_MANAGEMENT;
+    // Site Management–created incidents cannot be re-assigned to Site Management (self-assign).
+    const isCreatedBySiteManagement =
+        Number(report?.createdByType) === UserType.SITE_MANAGEMENT;
+    const canAssignToSiteManagement = !isCreatedBySiteManagement;
+    const isSiteAssignment =
+        canAssignToSiteManagement && Number(assignType) === ASSIGN_TYPE_SITE_MANAGEMENT;
     const knownSiteId = resolveReportSiteId(report);
     const knownSiteName = resolveReportSiteName(report);
 
@@ -153,9 +158,11 @@ const AssignIncidentReportModal: FC<Props> = ({ open, close, report, t }) => {
         }
         if (prevOpenRef.current) return;
 
-        const nextType = openingAsSite
-            ? String(ASSIGN_TYPE_SITE_MANAGEMENT)
-            : String(ASSIGN_TYPE_ROLE);
+        // Never default SM-created reports to Site Management assignment.
+        const nextType =
+            openingAsSite && canAssignToSiteManagement
+                ? String(ASSIGN_TYPE_SITE_MANAGEMENT)
+                : String(ASSIGN_TYPE_ROLE);
         if (nextType === String(ASSIGN_TYPE_ROLE) && !rolesLoaded) return;
 
         setAssignType(nextType);
@@ -173,7 +180,16 @@ const AssignIncidentReportModal: FC<Props> = ({ open, close, report, t }) => {
             setAssignToUserIds([]);
         }
         prevOpenRef.current = true;
-    }, [open, report, rolesLoaded, roles, openingAsSite]);
+    }, [open, report, rolesLoaded, roles, openingAsSite, canAssignToSiteManagement]);
+
+    useEffect(() => {
+        if (!open || canAssignToSiteManagement) return;
+        if (Number(assignType) !== ASSIGN_TYPE_SITE_MANAGEMENT) return;
+        setAssignType(String(ASSIGN_TYPE_ROLE));
+        setAssignToSiteManagementId("");
+        setAssignToRoleId(roles[0]?._id ?? "");
+        setAssignToUserIds([]);
+    }, [open, canAssignToSiteManagement, assignType, roles]);
 
     const handleRoleChange = (roleId: string) => {
         setAssignToRoleId(roleId);
@@ -181,6 +197,12 @@ const AssignIncidentReportModal: FC<Props> = ({ open, close, report, t }) => {
     };
 
     const handleAssignTypeChange = (value: string) => {
+        if (
+            value === String(ASSIGN_TYPE_SITE_MANAGEMENT) &&
+            !canAssignToSiteManagement
+        ) {
+            return;
+        }
         setAssignType(value);
         if (value === String(ASSIGN_TYPE_SITE_MANAGEMENT)) {
             setAssignToRoleId("");
@@ -304,8 +326,11 @@ const AssignIncidentReportModal: FC<Props> = ({ open, close, report, t }) => {
                                         {isSiteAssignment
                                             ? t("ticket.incident_assign_site_hint") ||
                                               "This incident will be assigned to its site management. The pending count moves to that site management panel."
-                                            : t("ticket.incident_assign_type_hint") ||
-                                              "Assign this incident to a company role or to site management."}
+                                            : canAssignToSiteManagement
+                                              ? t("ticket.incident_assign_type_hint") ||
+                                                "Assign this incident to a company role or to site management."
+                                              : t("ticket.incident_assign_role_only_hint") ||
+                                                "Assign this site management incident to a company role."}
                                     </p>
 
                                     <div>
@@ -327,9 +352,14 @@ const AssignIncidentReportModal: FC<Props> = ({ open, close, report, t }) => {
                                                     <SelectItem value={String(ASSIGN_TYPE_ROLE)}>
                                                         {t("ticket.assign_to_role") || "Company Role"}
                                                     </SelectItem>
-                                                    <SelectItem value={String(ASSIGN_TYPE_SITE_MANAGEMENT)}>
-                                                        {t("site.site_management") || "Site Management"}
-                                                    </SelectItem>
+                                                    {canAssignToSiteManagement && (
+                                                        <SelectItem
+                                                            value={String(ASSIGN_TYPE_SITE_MANAGEMENT)}
+                                                        >
+                                                            {t("site.site_management") ||
+                                                                "Site Management"}
+                                                        </SelectItem>
+                                                    )}
                                                 </SelectGroup>
                                             </SelectContent>
                                         </Select>

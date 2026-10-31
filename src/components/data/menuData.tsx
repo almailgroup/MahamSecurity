@@ -129,12 +129,6 @@ export function useMenuList(pathname: string): Group[] {
       Number(pendingSummary?.pendingApprovalsSiteSupervisors ?? 0)
     : 0;
   const pendingPenalties = Number(pendingSummary?.pendingPenalties ?? 0);
-  const pendingPenaltyAttendanceApprovals = Number(
-    pendingSummary?.pendingPenaltyAttendanceApprovals ?? 0
-  );
-  const pendingPenaltyManualEntries = Number(
-    pendingSummary?.pendingPenaltyManualEntries ?? 0
-  );
   // Hide Manual Entry pending badges when the user cannot create/cancel/review them.
   const canActOnManualEntries =
     canAddManualEntries(adminData?.userType, permissions) ||
@@ -210,10 +204,9 @@ export function useMenuList(pathname: string): Group[] {
   const pendingSiteSupportTickets =
     pendingSiteManagementSupportTickets + pendingSiteSupervisorSupportTickets;
   const pendingAttendanceMenuCount = pendingAttendanceApprovals + pendingManualEntries;
-  /** Sidebar Penalties = sum of all 3 Penalties-page tab pending counts */
-  const pendingPenaltiesMenuCount = isSiteManagementUser
-    ? 0
-    : pendingPenalties + pendingPenaltyAttendanceApprovals + pendingPenaltyManualEntries;
+  // Sidebar Penalties = pending Penalty module reviews only.
+  // Attendance/manual day-final (absent / half-day / penalty) stay under Attendance — not Penalties.
+  const pendingPenaltiesMenuCount = isSiteManagementUser ? 0 : pendingPenalties;
   const pendingIncidentReportsMenuCount = pendingSiteIncidentReports + pendingGuardIncidentReports;
   const pendingComplaintsMenuCount = pendingSiteComplaints + pendingEmployeeComplaints;
   const pendingTasksMenuCount = isSiteManagementUser
