@@ -82,6 +82,11 @@ export type MonthEmploymentWageParts = {
     presentDaysWage: number;
     leaveDeductions: number;
     absentDeductions: number;
+    /** Attendance display stats from DailyAttendance (same rules as monthly summary). */
+    totalPresentDays: number;
+    totalHolidays: number;
+    totalGrossMinutes: number;
+    totalEffectiveMinutes: number;
 };
 
 /**
@@ -180,8 +185,20 @@ export async function calculateAssigneeMonthEmploymentWage(params: {
 
     let leaveDeductDays = 0;
     let absentDeductDays = 0;
+    let totalPresentDays = 0;
+    let totalHolidays = 0;
+    let totalGrossMinutes = 0;
+    let totalEffectiveMinutes = 0;
 
     for (const att of dailyAttendances) {
+        if (att.autoAttendanceStatus === DailyAttendanceStatus.PRESENT) {
+            totalPresentDays += 1;
+        } else if (att.autoAttendanceStatus === DailyAttendanceStatus.HOLIDAY) {
+            totalHolidays += 1;
+        }
+        totalGrossMinutes += Number(att.grossMinutes ?? 0);
+        totalEffectiveMinutes += Number(att.effectiveMinutes ?? 0);
+
         let processed = false;
 
         if (att.hasLeaveApplied) {
@@ -209,7 +226,7 @@ export async function calculateAssigneeMonthEmploymentWage(params: {
             if (att.manualEntryActionType === ManualEntryActionType.PENALTY_DEDUCTION) {
                 processed = true;
             } else if (att.manualEntryActionType === ManualEntryActionType.DELETE_ATTENDANCE) {
-                // no salary deduction
+                // Deleting the session does not add its own cut. A remaining Absent status is handled below.
             } else if (att.manualEntryActionType === ManualEntryActionType.HALF_DAY) {
                 absentDeductDays += 0.5;
                 processed = true;
@@ -234,6 +251,11 @@ export async function calculateAssigneeMonthEmploymentWage(params: {
                 processed = true;
             }
         }
+
+        // A day marked Absent, with no leave, manual absence, or approval already counted.
+        if (!processed && att.status === DailyAttendanceStatus.ABSENT) {
+            absentDeductDays += 1.0;
+        }
     }
 
     const netWage = settingToUse.netWage || 0;
@@ -250,6 +272,10 @@ export async function calculateAssigneeMonthEmploymentWage(params: {
         presentDaysWage,
         leaveDeductions,
         absentDeductions,
+        totalPresentDays,
+        totalHolidays,
+        totalGrossMinutes,
+        totalEffectiveMinutes,
     };
 }
 
@@ -1209,10 +1235,11 @@ export const createSalaryRecord = async (
         netWage: setting.netWage || 0,
         totalAttendanceDays: wageParts?.activeDays ?? workedDays,
         totalWorkingDays: wageParts?.totalDaysInMonth || summary.totalWorkingDays || 0,
-        totalPresentDays: summary.totalPresentDays || 0,
-        totalHolidays: summary.totalHolidays || 0,
-        totalGrossMinutes: summary.totalGrossMinutes || 0,
-        totalEffectiveMinutes: summary.totalEffectiveMinutes || 0,
+        totalPresentDays: wageParts?.totalPresentDays ?? summary.totalPresentDays ?? 0,
+        totalHolidays: wageParts?.totalHolidays ?? summary.totalHolidays ?? 0,
+        totalGrossMinutes: wageParts?.totalGrossMinutes ?? summary.totalGrossMinutes ?? 0,
+        totalEffectiveMinutes:
+            wageParts?.totalEffectiveMinutes ?? summary.totalEffectiveMinutes ?? 0,
         perDayWage,
         presentDaysWage,
         hourlyWage,
@@ -1302,10 +1329,11 @@ export const updateSalaryRecord = async (attendanceData: any, payrollSetting: an
         netWage: setting.netWage || 0,
         totalWorkingDays: wageParts?.totalDaysInMonth || summary.totalWorkingDays || 0,
         totalAttendanceDays: wageParts?.activeDays ?? existingSalary.totalAttendanceDays,
-        totalPresentDays: summary.totalPresentDays || 0,
-        totalHolidays: summary.totalHolidays || 0,
-        totalGrossMinutes: summary.totalGrossMinutes || 0,
-        totalEffectiveMinutes: summary.totalEffectiveMinutes || 0,
+        totalPresentDays: wageParts?.totalPresentDays ?? summary.totalPresentDays ?? 0,
+        totalHolidays: wageParts?.totalHolidays ?? summary.totalHolidays ?? 0,
+        totalGrossMinutes: wageParts?.totalGrossMinutes ?? summary.totalGrossMinutes ?? 0,
+        totalEffectiveMinutes:
+            wageParts?.totalEffectiveMinutes ?? summary.totalEffectiveMinutes ?? 0,
         perDayWage,
         presentDaysWage,
         hourlyWage,

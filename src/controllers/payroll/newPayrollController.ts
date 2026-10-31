@@ -2037,15 +2037,22 @@ const calculateSalaryForGuards = async (req: Request, res: Response) => {
           presentDaysWage: baseNetWage,
           leaveDeductions: leaveDeduction,
           absentDeductions: absentDeduction,
+          totalPresentDays,
+          totalHolidays,
+          totalGrossMinutes,
+          totalEffectiveMinutes,
         } = wageParts;
 
         const bonus = salaryRecord?.bonus || 0;
         const bonusNote = salaryRecord?.bonusNote || "";
         const penaltyDeductions = salaryRecord?.penaltyDeductions || 0;
+        // Keep any previously saved OT; Process Payroll does not recompute OT from sessions.
+        const overtimeMinutes = salaryRecord?.overtimeMinutes || 0;
+        const overtimeAmount = salaryRecord?.overtimeAmount || 0;
 
         const finalSalary = computeMonthlyNetPay({
           presentDaysWage: baseNetWage,
-          overtimeAmount: 0,
+          overtimeAmount,
           bonus,
           leaveDeductions: leaveDeduction,
           absentDeductions: absentDeduction,
@@ -2063,16 +2070,16 @@ const calculateSalaryForGuards = async (req: Request, res: Response) => {
           netWage: settingToUse.netWage || 0,
           totalWorkingDays: totalDaysInMonth,
           totalAttendanceDays: activeDays,
-          totalPresentDays: 0,
-          totalHolidays: 0,
-          totalGrossMinutes: 0,
-          totalEffectiveMinutes: 0,
+          totalPresentDays,
+          totalHolidays,
+          totalGrossMinutes,
+          totalEffectiveMinutes,
           perDayWage: perDayWage,
           presentDaysWage: baseNetWage,
           hourlyWage: 0,
           overTimeWage: 1,
-          overtimeMinutes: 0,
-          overtimeAmount: 0,
+          overtimeMinutes,
+          overtimeAmount,
           leaveDeductions: leaveDeduction,
           absentDeductions: absentDeduction,
           penaltyDeductions: penaltyDeductions,
