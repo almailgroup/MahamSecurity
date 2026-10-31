@@ -370,6 +370,7 @@ async function getAllSiteSupervisors(req: Request, res: Response) {
                             isActive: 1,
                             createdAt: 1,
                             supervisorNumber: "$profile.supervisorNumber",
+                            joinDate: "$profile.joinDate",
                             sites: 1,
                         },
                     },

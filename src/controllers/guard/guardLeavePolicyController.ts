@@ -6,6 +6,7 @@ import {
     confirmPolicyChange,
     getActiveAssignment,
     hasPendingLeaves,
+    overlayEligibleAfterDaysFromLeaveType,
 } from "../../services/guardLeavePolicyService";
 import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
@@ -130,10 +131,12 @@ async function getLeaveBalances(req: Request, res: Response) {
             });
         }
 
-        const leaveBalances = assignment.leaveBalances.map((balance) => ({
-            ...balance,
-            remainingDays: Math.max(0, balance.allocatedDays - (balance.takenDays ?? 0)),
-        }));
+        const leaveBalances = await overlayEligibleAfterDaysFromLeaveType(
+            assignment.leaveBalances.map((balance) => ({
+                ...balance,
+                remainingDays: Math.max(0, balance.allocatedDays - (balance.takenDays ?? 0)),
+            }))
+        );
 
         return prepareSuccessResponse(StatusCodes.OK, req, res, "guard.leave_balances_fetched", {
             assignment: {

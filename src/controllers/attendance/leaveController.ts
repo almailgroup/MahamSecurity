@@ -559,15 +559,17 @@ const  applyLeave = async (req: Request, res: Response) => {
       userId,
       companyLeaveTypeId,
       totalDays,
-      isSubjectApplicant
-        ? {
-            totalDays,
-            earliestLeaveDate: getEarliestLeaveDate(finalValidDates, attendanceZone),
-            attendanceZone,
-            joinDate: subjectProfile?.joinDate,
-            attachmentCount: attachments.length,
-          }
-        : undefined
+      {
+        totalDays,
+        earliestLeaveDate: getEarliestLeaveDate(finalValidDates, attendanceZone),
+        attendanceZone,
+        joinDate: subjectProfile?.joinDate,
+        attachmentCount: attachments.length,
+        // Company and site-on-behalf skip medical document and advance notice.
+        // Eligible-after-join (for example 200 days) still applies to guard and supervisor.
+        enforceMedicalDocument: isSubjectApplicant,
+        enforceApplicantTimingRules: isSubjectApplicant,
+      }
     );
     const resolvedLeaveType = snapshotLeaveFields.leaveType;
 

@@ -118,6 +118,35 @@ export const buildLeaveBalancesFromPolicyTypes = (
     }));
 };
 
+/** Use the current leave-type waiting period, including site-supervisor policies. */
+export const overlayEligibleAfterDaysFromLeaveType = async <
+    T extends { companyLeaveTypeId?: Types.ObjectId | string; eligibleAfterDays?: number }
+>(
+    balances: T[]
+): Promise<T[]> => {
+    const typeIds = balances
+        .map((balance) => balance.companyLeaveTypeId)
+        .filter((id): id is Types.ObjectId | string => Boolean(id));
+    if (!typeIds.length) {
+        return balances;
+    }
+
+    const leaveTypes = await CompanyLeaveType.find({ _id: { $in: typeIds } })
+        .select("eligibleAfterDays")
+        .lean();
+    const eligibleAfterByTypeId = new Map(
+        leaveTypes.map((leaveType) => [String(leaveType._id), Number(leaveType.eligibleAfterDays ?? 0)])
+    );
+
+    return balances.map((balance) => {
+        const liveEligibleAfter = eligibleAfterByTypeId.get(String(balance.companyLeaveTypeId));
+        if (liveEligibleAfter === undefined || !Number.isFinite(liveEligibleAfter)) {
+            return balance;
+        }
+        return { ...balance, eligibleAfterDays: liveEligibleAfter };
+    });
+};
+
 export const hasPendingLeaves = async (guardId: string | Types.ObjectId): Promise<boolean> => {
     const guardObjectId = toObjectId(guardId);
     const pendingCount = await Leave.countDocuments({
@@ -467,7 +496,8 @@ export const validateLeaveBalanceByTypeId = async (
         throwError("leave.insufficient_leave_balance", StatusCodes.BAD_REQUEST);
     }
 
-    return { assignment: assignment!, balance: balance! };
+    const [balanceWithCurrentRule] = await overlayEligibleAfterDaysFromLeaveType([balance!]);
+    return { assignment: assignment!, balance: balanceWithCurrentRule };
 };
 
 export const validateLeaveBalance = async (

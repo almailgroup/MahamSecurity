@@ -214,7 +214,7 @@ const performLeaveCoreUpdate = async (
         session?: ClientSession;
         /** Site/company edits skip medical document requirement. */
         enforceMedicalDocument?: boolean;
-        /** Site/company apply/edit skip eligible-after and advance-notice checks. */
+        /** Site/company apply/edit skip advance-notice. Eligible-after-join still applies. */
         enforceApplicantTimingRules?: boolean;
     }
 ) => {
@@ -516,7 +516,7 @@ export const editLeaveByActor = async (
         session: options?.session,
         // Site/company/supervisor may apply/edit without medical documents even when leave type requires them.
         enforceMedicalDocument: false,
-        // Same as apply: eligibility + advance-notice apply only when the employee applies.
+        // Advance notice applies only when the employee applies. Eligible-after-join still applies.
         enforceApplicantTimingRules: false,
     });
 
