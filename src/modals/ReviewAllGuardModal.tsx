@@ -132,8 +132,6 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
             [t("payroll.total_leaves") || "Total Leaves"]: guard.summary?.totalLeaves || 0,
             [t("payroll.paid_leaves") || "Paid Leaves"]: guard.summary?.leaves?.paid || 0,
             [t("payroll.unpaid_leaves") || "Unpaid Leaves"]: guard.summary?.leaves?.unpaid || 0,
-            [t("payroll.comp_offs") || "Comp Offs"]: guard.summary?.leaves?.compOffs || 0,
-            [t("payroll.floater_leaves") || "Floater Leaves"]: guard.summary?.leaves?.floater || 0,
             [t("payroll.basic_wage") || "Basic Wage"]:
                `$${(+guard.payrollSetting?.netWage || 0).toLocaleString()}`,
             [t("payroll.per_day_wage") || "Per Day Wage"]:
