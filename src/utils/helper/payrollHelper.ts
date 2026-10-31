@@ -627,7 +627,10 @@ export const getMonthlyAttendanceSummaryData = async (
                         $project: {
                             _id: 1,
                             overtimeMinutes: 1,
+                            overtimeAmount: 1,
+                            isOvertimeUpdated: 1,
                             bonus: 1,
+                            penaltyDeductions: 1,
                         },
                     },
                 ],
@@ -1073,32 +1076,15 @@ export const getMonthlyAttendanceSummaryData = async (
                 payrollSummary: {
                     $let: {
                         vars: {
-                            // Monthly package = netWage only (aligned with Process Payroll)
+                            // Placeholder — overwritten below with Path A (employed-days) wage parts
                             totalWage: { $ifNull: ["$payrollSetting.netWage", 0] },
-                            perDayWage: {
-                                $cond: [
-                                    { $gt: ["$summary.totalWorkingDays", 0] },
-                                    {
-                                        $divide: [
-                                            { $ifNull: ["$payrollSetting.netWage", 0] },
-                                            "$summary.totalWorkingDays",
-                                        ],
-                                    },
-                                    0,
-                                ],
-                            },
+                            perDayWage: 0,
                             hourlyRate: 0,
                         },
                         in: {
                             totalWage: { $round: ["$$totalWage", 2] },
-
-                            perDayWage: { $round: ["$$perDayWage", 2] },
-
-                            // Preview only — persisted salary uses employed-days base via updateSalaryRecord
-                            presentDaysWage: {
-                                $round: [{ $multiply: ["$summary.totalPresentDays", "$$perDayWage"] }, 2],
-                            },
-
+                            perDayWage: 0,
+                            presentDaysWage: 0,
                             overTimeAmount: {
                                 $round: [
                                     {
@@ -1112,44 +1098,13 @@ export const getMonthlyAttendanceSummaryData = async (
                                     2,
                                 ],
                             },
-
-                            unpaidLeaveCut: {
-                                $round: [{ $multiply: ["$summary.leaves.unpaid", "$$perDayWage"] }, 2],
-                            },
+                            unpaidLeaveCut: 0,
+                            leaveDeductions: 0,
+                            absentDeductions: 0,
+                            penaltyDeductions: { $ifNull: ["$salary.penaltyDeductions", 0] },
+                            finalPay: 0,
                         },
                     },
-                },
-            },
-        },
-
-        {
-            $addFields: {
-                "payrollSummary.finalPay": {
-                    $round: [
-                        {
-                            $max: [
-                                {
-                                    $subtract: [
-                                        {
-                                            $add: [
-                                                { $ifNull: ["$payrollSummary.presentDaysWage", 0] },
-                                                { $ifNull: ["$payrollSummary.overTimeAmount", 0] },
-                                                { $ifNull: ["$salary.bonus", 0] },
-                                            ],
-                                        },
-                                        {
-                                            $add: [
-                                                { $ifNull: ["$payrollSummary.unpaidLeaveCut", 0] },
-                                                { $ifNull: ["$salary.penaltyDeductions", 0] },
-                                            ],
-                                        },
-                                    ],
-                                },
-                                0,
-                            ],
-                        },
-                        2,
-                    ],
                 },
             },
         },
@@ -1163,6 +1118,13 @@ export const getMonthlyAttendanceSummaryData = async (
                 payrollSetting: 1,
                 payrollSummary: 1,
                 salarySetting: 1,
+                salary: {
+                    bonus: { $ifNull: ["$salary.bonus", 0] },
+                    overtimeMinutes: { $ifNull: ["$salary.overtimeMinutes", 0] },
+                    overtimeAmount: { $ifNull: ["$salary.overtimeAmount", 0] },
+                    isOvertimeUpdated: { $ifNull: ["$salary.isOvertimeUpdated", false] },
+                    penaltyDeductions: { $ifNull: ["$salary.penaltyDeductions", 0] },
+                },
                 deletedDayOfMonth: 1,
                 isEligibleForSalary: 1,
             },
@@ -1171,7 +1133,68 @@ export const getMonthlyAttendanceSummaryData = async (
     ];
 
     const [result] = await Attendance.aggregate(pipeline);
-    return result || {};
+    if (!result || !Object.keys(result).length) {
+        return {};
+    }
+
+    // Align preview with Process Payroll / updateSalaryRecord (employed days, not present days)
+    const wageParts = await calculateAssigneeMonthEmploymentWage({
+        assigneeId: guardId,
+        companyId,
+        month,
+        year,
+        userType: guard.userType,
+    });
+
+    if (wageParts) {
+        const bonus = Number(result.salary?.bonus ?? 0);
+        const penaltyDeductions = Number(
+            result.salary?.penaltyDeductions ?? result.payrollSummary?.penaltyDeductions ?? 0
+        );
+        const overtimeAmount = Number(result.salary?.overtimeAmount ?? 0);
+        const presentDaysWage = Number(wageParts.presentDaysWage.toFixed(2));
+        const perDayWage = Number(wageParts.perDayWage.toFixed(2));
+        const leaveDeductions = Number(wageParts.leaveDeductions.toFixed(2));
+        const absentDeductions = Number(wageParts.absentDeductions.toFixed(2));
+        const finalPay = computeMonthlyNetPay({
+            presentDaysWage,
+            overtimeAmount,
+            bonus,
+            leaveDeductions,
+            absentDeductions,
+            penaltyDeductions,
+        });
+
+        result.payrollSummary = {
+            ...(result.payrollSummary || {}),
+            totalWage: Number(wageParts.settingToUse?.netWage || 0),
+            perDayWage,
+            presentDaysWage,
+            unpaidLeaveCut: leaveDeductions,
+            leaveDeductions,
+            absentDeductions,
+            penaltyDeductions,
+            overTimeAmount: overtimeAmount,
+            finalPay,
+            netSalary: finalPay,
+        };
+
+        if (result.summary) {
+            result.summary.totalWorkingDays = wageParts.totalDaysInMonth;
+            result.summary.totalPresentDays = wageParts.totalPresentDays;
+            result.summary.totalHolidays = wageParts.totalHolidays;
+            result.summary.totalGrossMinutes = wageParts.totalGrossMinutes;
+            result.summary.totalEffectiveMinutes = wageParts.totalEffectiveMinutes;
+        }
+
+        if (result.payrollSetting) {
+            result.payrollSetting.basicWage = wageParts.settingToUse?.basicWage ?? result.payrollSetting.basicWage;
+            result.payrollSetting.grossWage = wageParts.settingToUse?.grossWage ?? result.payrollSetting.grossWage;
+            result.payrollSetting.netWage = wageParts.settingToUse?.netWage ?? result.payrollSetting.netWage;
+        }
+    }
+
+    return result;
 };
 
 // Create/Update Salary
