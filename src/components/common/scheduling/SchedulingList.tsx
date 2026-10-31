@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
 import { CalendarClock, Edit, EyeIcon, Loader, Plus, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -54,7 +54,6 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     const [searchInputValue, setSearchInputValue] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
-    const [total, setTotal] = useState(0);
     const [openModal, setOpenModal] = useState(false);
     const [isAddBtnLoading, setIsAddBtnLoading] = useState(false);
     const [openChangePeriodModal, setOpenChangePeriodModal] = useState(false);
@@ -93,7 +92,10 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
         [workforceTab]
     );
 
-
+    // Always land on page 1 when switching Employees ↔ Site Supervisors
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [workforceTab]);
 
     const { data: siteData } = useQuery(
         useMemo(() => ["siteList"], []),
@@ -113,7 +115,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     );
 
     const {
-        data: listData,
+        data: listResult,
         isFetching,
         refetch,
     } = useQuery(
@@ -153,9 +155,13 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             });
             if (response?.status == 2) {
                 handleApiError(response);
+                return { rows: [] as any[], total: 0 };
             }
-            setTotal(response.meta.total);
-            return response.data;
+            // Keep total on the active query (avoid stale Employees total on Site Supervisors)
+            return {
+                rows: Array.isArray(response?.data) ? response.data : [],
+                total: Number(response?.meta?.total) || 0,
+            };
         },
         {
             enabled: adminData?.userType !== UserType.SITE_MANAGEMENT,
@@ -163,7 +169,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
         }
     );
 
-    const { data: listSchedulingData, isFetching: isFetchingSiteData } = useQuery(
+    const { data: listSchedulingResult, isFetching: isFetchingSiteData } = useQuery(
         useMemo(
             () => [
                 "site-scheduling-list",
@@ -188,15 +194,33 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             });
             if (response?.status == 2) {
                 handleApiError(response);
+                return { rows: [] as any[], total: 0 };
             }
-            setTotal(response.meta.total);
-            return response.data;
+            return {
+                rows: Array.isArray(response?.data) ? response.data : [],
+                total: Number(response?.meta?.total) || 0,
+            };
         },
         {
             enabled: adminData?.userType === UserType.SITE_MANAGEMENT,
             refetchOnWindowFocus: false,
         }
     );
+
+    const listData = listResult?.rows;
+    const listSchedulingData = listSchedulingResult?.rows;
+    const total =
+        adminData?.userType === UserType.SITE_MANAGEMENT
+            ? listSchedulingResult?.total ?? 0
+            : listResult?.total ?? 0;
+    const totalPages = Math.max(1, Math.ceil(total / limit) || 1);
+
+    // If filters/tab shrink results, don't stay on an out-of-range page
+    useEffect(() => {
+        if (currentPage > totalPages) {
+            setCurrentPage(1);
+        }
+    }, [currentPage, totalPages]);
 
     // Handle search input
     const handleSearch = (value: string) => {
@@ -823,7 +847,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 totalCount={total}
                 currentPage={currentPage}
                 limit={limit}
-                totalPages={Math.ceil(total / limit)}
+                totalPages={totalPages}
                 onPageChange={handlePageChange}
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}

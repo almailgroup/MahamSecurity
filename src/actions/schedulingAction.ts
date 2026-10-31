@@ -209,6 +209,8 @@ export interface ChangeSchedulePeriodPayload {
     toDate: string;
     startTime: string;
     endTime: string;
+    /** Morning / Afternoon / Evening — used instead of Custom when a new shift row is created */
+    shiftName?: string;
     instructions?: string[];
 }
 

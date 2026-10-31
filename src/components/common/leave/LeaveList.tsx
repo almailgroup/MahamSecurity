@@ -95,7 +95,6 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
-    const [total, setTotal] = useState(0);
     const [openModal, setOpenModal] = useState(false);
     const [openLeaveModal, setOpenLeaveModal] = useState(false);
     const [editData, setEditData] = useState<LeavePayload | null>(null);
@@ -140,6 +139,11 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         [workforceTab]
     );
     const isSiteSupervisorTab = workforceTab === "siteSupervisor";
+
+    // Always land on page 1 when switching Employees ↔ Site Supervisors
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [workforceTab]);
     const canFilterBySite =
         adminData?.userType !== UserType.SITE_MANAGEMENT &&
         adminData?.userType !== UserType.SITE_SUPERVISOR &&
@@ -457,12 +461,6 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 adminData?.userType !== UserType.SITE_MANAGEMENT &&
                 adminData?.userType !== UserType.SITE_SUPERVISOR,
             refetchOnWindowFocus: false,
-            onSuccess: (data) => {
-                // Move setTotal to onSuccess callback
-                if (data?.meta?.total !== undefined) {
-                    setTotal(data.meta.total);
-                }
-            },
         }
     );
 
@@ -518,12 +516,6 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 adminData?.userType === UserType.SITE_MANAGEMENT ||
                 adminData?.userType === UserType.SITE_SUPERVISOR,
             refetchOnWindowFocus: false,
-            onSuccess: (data) => {
-                // Move setTotal to onSuccess callback
-                if (data?.meta?.total !== undefined) {
-                    setTotal(data.meta.total);
-                }
-            },
         }
     );
 
@@ -1027,6 +1019,18 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         adminData?.userType === UserType.SITE_SUPERVISOR;
     const isLoading = usesSiteLeaveList ? isFetchingSiteData : isFetching;
     const tableData = usesSiteLeaveList ? listSiteData?.data || [] : listData?.data || [];
+    // Keep total on the active query (avoid stale Employees total on Site Supervisors)
+    const total = Number(
+        (usesSiteLeaveList ? listSiteData?.meta?.total : listData?.meta?.total) ?? 0
+    );
+    const totalPages = Math.max(1, Math.ceil(total / limit) || 1);
+
+    // If filters/tab shrink results, don't stay on an out-of-range page
+    useEffect(() => {
+        if (currentPage > totalPages) {
+            setCurrentPage(1);
+        }
+    }, [currentPage, totalPages]);
 
     const tableContent = (
         <>
@@ -1040,7 +1044,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                     totalCount={total}
                     currentPage={currentPage}
                     limit={limit}
-                    totalPages={Math.ceil(total / limit)}
+                    totalPages={totalPages}
                     onPageChange={handlePageChange}
                     handleLimitChange={handleLimitChange}
                     showCheckbox={false}

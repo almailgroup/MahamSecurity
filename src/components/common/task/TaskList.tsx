@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Edit, Trash2, Plus, EyeIcon, FileText, Download } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import { getTaskList, deleteTaskAPi, updateTaskActiveStatusApi, exportTaskSummaryApi } from "@/actions/taskAction";
 import { ExportFormat } from "@/actions/clientCommon";
@@ -71,10 +71,12 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
     const [taskModal, setTaskModal] = useState(false);
     const [editData, setEditData] = useState(null);
     const [viewMode, setViewMode] = useState(false);
-    const [currentPage, setCurrentPage] = useState(1);
+    /** Remember page per tab so Employees page 2 is restored after visiting Site Supervisors. */
+    const [pageByTab, setPageByTab] = useState<Record<TaskWorkforceTab, number>>({
+        employee: 1,
+        siteSupervisor: 1,
+    });
     const [limit, setLimit] = useState(10);
-    const [total, setTotal] = useState(0);
-    const [listData, setListData] = useState([]);
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
     const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -109,6 +111,10 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
             (parseWorkforceTab(searchParams?.get("workforce")) as TaskWorkforceTab | null) ??
             "employee"
     );
+    const currentPage = pageByTab[workforceTab] || 1;
+    const setCurrentPage = (page: number) => {
+        setPageByTab((prev) => ({ ...prev, [workforceTab]: page }));
+    };
     const filterUserType = useMemo(
         () =>
             showWorkforceTabs
@@ -209,9 +215,8 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
     );
 
     const {
-        data: taskData,
+        data: taskResult,
         isLoading: isListLoading,
-                isLoading,
         refetch,
     } = useQuery(
         useMemo(
@@ -235,18 +240,30 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
             };
             const response = await getTaskList(params);
             if (response?.status === 2) {
-                setTotal(0);
-                return response;
+                return { rows: [] as task[], total: 0 };
             }
-            setTotal(response?.meta?.total || 0);
-            return response;
+            // Keep total on the active query (avoid stale Employees total on Site Supervisors)
+            return {
+                rows: Array.isArray(response?.data) ? response.data : [],
+                total: Number(response?.meta?.total) || 0,
+            };
         },
         {
             enabled: true,
             refetchOnWindowFocus: false,
-            keepPreviousData: true,
         }
     );
+
+    const taskData = taskResult?.rows ?? [];
+    const total = Number(taskResult?.total ?? 0);
+    const totalPages = Math.max(1, Math.ceil(total / limit) || 1);
+
+    // Clamp only the active tab if its remembered page is now out of range
+    useEffect(() => {
+        if (currentPage > totalPages) {
+            setCurrentPage(1);
+        }
+    }, [currentPage, totalPages, workforceTab]);
 
     const handleSearch = (value: string) => {
         setSearchText(value);
@@ -292,14 +309,13 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
         setViewMode(true);
     };
 
-    const totalPages = useMemo(() => Math.ceil(total / limit), [total, limit]);
-
     const handlePageChange = (page: number) => {
         setCurrentPage(page);
     };
 
-    const handleLimitChange = (limit: number) => {
-        setLimit(limit);
+    const handleLimitChange = (newLimit: number) => {
+        setLimit(newLimit);
+        setPageByTab({ employee: 1, siteSupervisor: 1 });
     };
 
     const handleClickImage = (imageUrl: string) => {
@@ -674,14 +690,14 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
                 tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 // title={t("instruction.guard_type_list")}
                 columns={columns}
-                data={taskData?.data || []}
+                data={taskData}
                 searchKey="title guard.name"
                 searchPlaceholder={t("common.search")}
                 onSearch={handleSearch}
                 totalCount={total}
                 currentPage={currentPage}
                 limit={limit}
-                totalPages={Math.ceil(total / limit)}
+                totalPages={totalPages}
                 onPageChange={handlePageChange}
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
@@ -852,7 +868,6 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
                 onValueChange={(value) => {
                     const next = value as TaskWorkforceTab;
                     setWorkforceTab(next);
-                    setCurrentPage(1);
                     syncWorkforceToUrl(router, searchParams, next);
                 }}
                 className="space-y-6"

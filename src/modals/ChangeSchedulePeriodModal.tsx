@@ -17,10 +17,12 @@ import {
    schedulingListApi,
    type ChangeSchedulePeriodPayload,
 } from "@/actions/schedulingAction";
+import { shiftingList } from "@/actions/shiftingAction";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { SingleDatePicker } from "@/components/ui/CustomDatePicker";
 import TimeInput from "@/components/ui/TimeInput";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { EmployeeSelectOption } from "@/components/common/EmployeeSelectOption";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import {
@@ -29,11 +31,17 @@ import {
    getTimezoneTodayLocalDate,
    parseYmdToLocalDate,
 } from "@/helpers/timezoneHelper";
+import { isCustomShiftName, sortShiftsCustomLast } from "@/helpers/shiftNameHelper";
 import { getChangePeriodMinYmd, getCurrentDateInCompanyTimezone } from "@/lib/schedulingDateHelper";
+import { cn } from "@/lib/utils";
 import { useParams } from "next/navigation";
 import moment from "moment-timezone";
 import { z } from "zod";
 import { UserType } from "@/actions/clientCommon";
+
+const STANDARD_SHIFT_THEMES = ["Morning", "Afternoon", "Evening"] as const;
+type StandardShiftTheme = (typeof STANDARD_SHIFT_THEMES)[number];
+type ShiftPickMode = "old" | "new";
 
 export type ChangePeriodScheduleContext = {
    schedulingId?: string;
@@ -132,14 +140,54 @@ const ChangeSchedulePeriodModal: FC<Props> = ({
                schedulingId: z.string().optional(),
                fromDate: z.string().min(1, t("validation.from_date_required") || "From date is required"),
                toDate: z.string().min(1, t("validation.to_date_required") || "To date is required"),
-               startTime: z
-                  .string()
-                  .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, t("shifting.select_start_time") || "Select start time"),
-               endTime: z
-                  .string()
-                  .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, t("shifting.select_end_time") || "Select end time"),
+               shiftPickMode: z.enum(["old", "new"]),
+               shiftId: z.string().optional(),
+               shiftName: z.string().optional(),
+               startTime: z.string().optional(),
+               endTime: z.string().optional(),
             })
             .superRefine((data, ctx) => {
+               if (data.shiftPickMode === "old") {
+                  if (!data.shiftId) {
+                     ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message: t("scheduling.select_shift") || "Select shift",
+                        path: ["shiftId"],
+                     });
+                  }
+               } else {
+                  if (
+                     !data.shiftName ||
+                     !STANDARD_SHIFT_THEMES.includes(data.shiftName as StandardShiftTheme)
+                  ) {
+                     ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message:
+                           t("shifting.select_shift_name") ||
+                           t("scheduling.select_shift") ||
+                           "Select shift",
+                        path: ["shiftName"],
+                     });
+                  }
+               }
+
+               const startOk = /^([01]\d|2[0-3]):([0-5]\d)$/.test(String(data.startTime || ""));
+               const endOk = /^([01]\d|2[0-3]):([0-5]\d)$/.test(String(data.endTime || ""));
+               if (!startOk) {
+                  ctx.addIssue({
+                     code: z.ZodIssueCode.custom,
+                     message: t("shifting.select_start_time") || "Select start time",
+                     path: ["startTime"],
+                  });
+               }
+               if (!endOk) {
+                  ctx.addIssue({
+                     code: z.ZodIssueCode.custom,
+                     message: t("shifting.select_end_time") || "Select end time",
+                     path: ["endTime"],
+                  });
+               }
+
                if (data.fromDate && data.fromDate < todayYmd) {
                   ctx.addIssue({
                      code: z.ZodIssueCode.custom,
@@ -260,6 +308,9 @@ const ChangeSchedulePeriodModal: FC<Props> = ({
          schedulingId: scheduleContext?.schedulingId || "",
          fromDate: "",
          toDate: "",
+         shiftPickMode: "old" as ShiftPickMode,
+         shiftId: "",
+         shiftName: "" as "" | StandardShiftTheme | string,
          startTime: "",
          endTime: "",
       },
@@ -284,6 +335,12 @@ const ChangeSchedulePeriodModal: FC<Props> = ({
       },
       onSubmit: async (formValues) => {
          setBtnLoading(true);
+         const themeName = String(formValues.shiftName || "").trim();
+         const preferTheme =
+            formValues.shiftPickMode === "new" ||
+            (themeName &&
+               STANDARD_SHIFT_THEMES.includes(themeName as StandardShiftTheme) &&
+               !isCustomShiftName(themeName));
          await submitChangePeriod({
             assigneeIds: formValues.assigneeIds,
             schedulingId:
@@ -294,11 +351,85 @@ const ChangeSchedulePeriodModal: FC<Props> = ({
             toDate: formValues.toDate,
             startTime: formValues.startTime,
             endTime: formValues.endTime,
+            // Add New: always send theme. Old: send theme only for Morning/Afternoon/Evening.
+            shiftName: preferTheme ? themeName : undefined,
          });
       },
    });
 
    const { handleSubmit, values, setFieldValue, getFieldProps, resetForm } = formik;
+
+   const selectedSiteId = values.siteId || "";
+
+   const { data: shiftingData, isFetching: shiftIsFetching } = useQuery(
+      ["change-period-shift-list", selectedSiteId],
+      async () => {
+         if (!selectedSiteId) return [];
+         const response = await shiftingList({
+            siteId: selectedSiteId,
+            isActive: "1",
+            isPermission: true,
+         });
+         if (response?.status === 2) {
+            handleApiError(response);
+            return [];
+         }
+         return Array.isArray(response?.data) ? response.data : [];
+      },
+      {
+         enabled: open && !!selectedSiteId,
+         refetchOnWindowFocus: false,
+      }
+   );
+
+   const siteShiftOptions = useMemo(
+      () => sortShiftsCustomLast(Array.isArray(shiftingData) ? shiftingData : []),
+      [shiftingData]
+   );
+
+   const clearShiftFields = () => {
+      setFieldValue("shiftId", "");
+      setFieldValue("shiftName", "");
+      setFieldValue("startTime", "");
+      setFieldValue("endTime", "");
+   };
+
+   const applyShiftPickMode = (mode: ShiftPickMode) => {
+      setFieldValue("shiftPickMode", mode);
+      clearShiftFields();
+   };
+
+   /** Old shift: pick an existing site shift and lock times from it. */
+   const applyExistingShift = (shiftId: string) => {
+      const selected = siteShiftOptions.find((s: any) => String(s._id) === String(shiftId));
+      if (!selected) {
+         clearShiftFields();
+         return;
+      }
+      setFieldValue("shiftId", String(selected._id));
+      setFieldValue("shiftName", String(selected.shiftName || "").trim());
+      setFieldValue("startTime", selected.startTime || "");
+      setFieldValue("endTime", selected.endTime || "");
+   };
+
+   /** Add New: theme only; optionally prefill times from first matching site shift. */
+   const applyShiftTheme = (theme: string) => {
+      setFieldValue("shiftName", theme);
+      setFieldValue("shiftId", "");
+      const match = siteShiftOptions.find(
+         (s: any) =>
+            String(s.shiftName || "").trim().toLowerCase() === String(theme).toLowerCase() &&
+            s.startTime &&
+            s.endTime
+      );
+      if (match?.startTime && match?.endTime) {
+         setFieldValue("startTime", match.startTime);
+         setFieldValue("endTime", match.endTime);
+      } else {
+         setFieldValue("startTime", "");
+         setFieldValue("endTime", "");
+      }
+   };
 
    const isSiteSupervisorAssignee =
       Number(values.assigneeUserType) === UserType.SITE_SUPERVISOR;
@@ -520,7 +651,10 @@ const ChangeSchedulePeriodModal: FC<Props> = ({
                            </label>
                            <Select
                               value={getFieldProps("siteId").value || ""}
-                              onValueChange={(value) => setFieldValue("siteId", value)}
+                              onValueChange={(value) => {
+                                 setFieldValue("siteId", value);
+                                 clearShiftFields();
+                              }}
                               disabled={isSiteFetching}
                            >
                               <SelectTrigger className="input-class h-10 text-sm">
@@ -675,36 +809,217 @@ const ChangeSchedulePeriodModal: FC<Props> = ({
                            </div>
                         )}
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 relative z-0">
-                           <div className="min-w-0 w-full">
-                              <label className="block text-sm font-medium mb-1">
-                                 {t("shifting.start_time")}
-                                 <span className="text-red-600">*</span>
-                              </label>
-                              <TimeInput
-                                 value={values.startTime}
-                                 onChange={(value) => setFieldValue("startTime", value)}
-                                 placeholder={t("shifting.select_start_time")}
-                                 t={t}
-                                 lng={lng}
-                              />
-                              <ErrorMessage name="startTime" component="p" className="text-red-600 text-sm mt-1" />
-                           </div>
-                           <div className="min-w-0 w-full">
-                              <label className="block text-sm font-medium mb-1">
-                                 {t("shifting.end_time")}
-                                 <span className="text-red-600">*</span>
-                              </label>
-                              <TimeInput
-                                 value={values.endTime}
-                                 onChange={(value) => setFieldValue("endTime", value)}
-                                 placeholder={t("shifting.select_end_time")}
-                                 t={t}
-                                 lng={lng}
-                              />
-                              <ErrorMessage name="endTime" component="p" className="text-red-600 text-sm mt-1" />
-                           </div>
+                        <div className="space-y-3">
+                           <label className="block text-sm font-medium">
+                              {t("shifting.shifting") || t("shifting.shift_name")}
+                              <span className="text-red-600">*</span>
+                           </label>
+                           <RadioGroup
+                              value={values.shiftPickMode || "old"}
+                              onValueChange={(value) =>
+                                 applyShiftPickMode(value === "new" ? "new" : "old")
+                              }
+                              className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+                              disabled={!selectedSiteId}
+                           >
+                              {[
+                                 {
+                                    value: "old",
+                                    id: "change-period-old-shift",
+                                    label:
+                                       t("scheduling.old_shift") || "Old Shift",
+                                 },
+                                 {
+                                    value: "new",
+                                    id: "change-period-add-new-shift",
+                                    label:
+                                       t("scheduling.add_new_shift") || "Add New",
+                                 },
+                              ].map(({ value, id, label }) => {
+                                 const isSelected = values.shiftPickMode === value;
+                                 return (
+                                    <label
+                                       key={value}
+                                       htmlFor={id}
+                                       className={cn(
+                                          "flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 transition-colors",
+                                          !selectedSiteId && "pointer-events-none opacity-60",
+                                          isSelected
+                                             ? "border-primary bg-muted/30"
+                                             : "border-border bg-card hover:bg-muted/10"
+                                       )}
+                                    >
+                                       <RadioGroupItem value={value} id={id} className="shrink-0" />
+                                       <span className="min-w-0 flex-1 text-sm font-semibold leading-snug">
+                                          {label}
+                                       </span>
+                                    </label>
+                                 );
+                              })}
+                           </RadioGroup>
                         </div>
+
+                        {values.shiftPickMode === "old" ? (
+                           <div>
+                              <label className="block text-sm font-medium mb-1">
+                                 {t("scheduling.select_shift") || t("shifting.select_shift")}
+                                 <span className="text-red-600">*</span>
+                              </label>
+                              <Select
+                                 value={values.shiftId || ""}
+                                 onValueChange={applyExistingShift}
+                                 disabled={!selectedSiteId || shiftIsFetching}
+                              >
+                                 {shiftIsFetching ? (
+                                    <div className="flex items-center justify-center h-10">
+                                       <Loader className="w-4 h-4 animate-spin" />
+                                    </div>
+                                 ) : (
+                                    <SelectTrigger className="input-class h-10 text-sm">
+                                       <SelectValue
+                                          placeholder={
+                                             t("scheduling.select_shift") || "Select shift"
+                                          }
+                                       />
+                                    </SelectTrigger>
+                                 )}
+                                 <SelectContent>
+                                    {!selectedSiteId ? (
+                                       <div className="px-3 py-2 text-sm text-muted-foreground">
+                                          {t("common.select_site_first") || "Select site first"}
+                                       </div>
+                                    ) : siteShiftOptions.length > 0 ? (
+                                       <SelectGroup>
+                                          {siteShiftOptions.map((shift: any) => {
+                                             const start = shift.startTime
+                                                ? moment(shift.startTime, "HH:mm").format("hh:mm A")
+                                                : "";
+                                             const end = shift.endTime
+                                                ? moment(shift.endTime, "HH:mm").format("hh:mm A")
+                                                : "";
+                                             const label =
+                                                start && end
+                                                   ? `${shift.shiftName} (${start} - ${end})`
+                                                   : String(shift.shiftName || "");
+                                             return (
+                                                <SelectItem
+                                                   key={shift._id}
+                                                   value={String(shift._id)}
+                                                >
+                                                   {label}
+                                                </SelectItem>
+                                             );
+                                          })}
+                                       </SelectGroup>
+                                    ) : (
+                                       <div className="px-3 py-2 text-sm text-muted-foreground">
+                                          {t("general_module.no_shifts_found") ||
+                                             "No shifts found"}
+                                       </div>
+                                    )}
+                                 </SelectContent>
+                              </Select>
+                              <ErrorMessage
+                                 name="shiftId"
+                                 component="p"
+                                 className="text-red-600 text-sm mt-1"
+                              />
+                           </div>
+                        ) : (
+                           <>
+                              <div>
+                                 <label className="block text-sm font-medium mb-1">
+                                    {t("shifting.shift_name") || t("shifting.shifting")}
+                                    <span className="text-red-600">*</span>
+                                 </label>
+                                 <Select
+                                    value={
+                                       STANDARD_SHIFT_THEMES.includes(
+                                          values.shiftName as StandardShiftTheme
+                                       )
+                                          ? values.shiftName
+                                          : ""
+                                    }
+                                    onValueChange={applyShiftTheme}
+                                    disabled={!selectedSiteId}
+                                 >
+                                    <SelectTrigger className="input-class h-10 text-sm">
+                                       <SelectValue
+                                          placeholder={
+                                             t("shifting.select_shift_name") ||
+                                             t("scheduling.select_shift") ||
+                                             "Select shift"
+                                          }
+                                       />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                       {!selectedSiteId ? (
+                                          <div className="px-3 py-2 text-sm text-muted-foreground">
+                                             {t("common.select_site_first") ||
+                                                "Select site first"}
+                                          </div>
+                                       ) : (
+                                          <SelectGroup>
+                                             <SelectItem value="Morning">
+                                                {t("shifting.morning")}
+                                             </SelectItem>
+                                             <SelectItem value="Afternoon">
+                                                {t("shifting.afternoon")}
+                                             </SelectItem>
+                                             <SelectItem value="Evening">
+                                                {t("shifting.evening")}
+                                             </SelectItem>
+                                          </SelectGroup>
+                                       )}
+                                    </SelectContent>
+                                 </Select>
+                                 <ErrorMessage
+                                    name="shiftName"
+                                    component="p"
+                                    className="text-red-600 text-sm mt-1"
+                                 />
+                              </div>
+
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 relative z-0">
+                                 <div className="min-w-0 w-full">
+                                    <label className="block text-sm font-medium mb-1">
+                                       {t("shifting.start_time")}
+                                       <span className="text-red-600">*</span>
+                                    </label>
+                                    <TimeInput
+                                       value={values.startTime}
+                                       onChange={(value) => setFieldValue("startTime", value)}
+                                       placeholder={t("shifting.select_start_time")}
+                                       t={t}
+                                       lng={lng}
+                                    />
+                                    <ErrorMessage
+                                       name="startTime"
+                                       component="p"
+                                       className="text-red-600 text-sm mt-1"
+                                    />
+                                 </div>
+                                 <div className="min-w-0 w-full">
+                                    <label className="block text-sm font-medium mb-1">
+                                       {t("shifting.end_time")}
+                                       <span className="text-red-600">*</span>
+                                    </label>
+                                    <TimeInput
+                                       value={values.endTime}
+                                       onChange={(value) => setFieldValue("endTime", value)}
+                                       placeholder={t("shifting.select_end_time")}
+                                       t={t}
+                                       lng={lng}
+                                    />
+                                    <ErrorMessage
+                                       name="endTime"
+                                       component="p"
+                                       className="text-red-600 text-sm mt-1"
+                                    />
+                                 </div>
+                              </div>
+                           </>
+                        )}
                      </div>
                      <DialogFooter>
                         <Button type="submit" disabled={btnLoading} className="w-full">
