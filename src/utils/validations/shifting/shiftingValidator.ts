@@ -1,7 +1,8 @@
 import { Request } from "express";
 import { z } from "zod";
 import { objectIdValidator } from "../common/commonValidator";
-import { findShiftById, findShiftByName } from "../../helper/userHelper";
+import { findShiftById } from "../../helper/userHelper";
+import { findOverlappingShift } from "../../helper/shiftTimeConflictHelper";
 
 const baseShiftingSchema = (req: Request) =>
   z.object({
@@ -17,7 +18,7 @@ const baseShiftingSchema = (req: Request) =>
       .regex(/^[a-zA-Z0-9\s:_().-]+$/, {
         message: req.t("validation.shift_name_format"),
       })
-    .transform((val) => val.trim()),
+      .transform((val) => val.trim()),
     startTime: z
       .string({ required_error: req.t("validation.start_time_required") })
       .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, req.t("validation.time_format")),
@@ -38,81 +39,74 @@ const shiftingValidator = (req: Request) =>
       });
       return;
     }
-    const existing = await findShiftByName(siteManagementId, data.shiftName);
-    if (existing) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: req.t("validation.shift_name_already_exists"),
-        path: ["shiftName"],
-      });
-
-    }
+    // Same name / partial overlap allowed. Block only identical start+end on same site.
     if (data.startTime === data.endTime) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: req.t("validation.start_time_and_end_time_cannot_be_same"),
         path: ["endTime"],
       });
+      return;
     }
-    // const toMinutes = (time: string) => {
-    //   const [h, m] = time.split(":").map(Number);
-    //   return h * 60 + m;
-    // };
-    // if (toMinutes(data.startTime) >= toMinutes(data.endTime)) {
-    //   ctx.addIssue({
-    //     code: z.ZodIssueCode.custom,
-    //     message: req.t("validation.start_must_be_less_than_end"),
-    //     path: ["startTime"],
-    //   });
-    // }
+    const overlap = await findOverlappingShift({
+      siteManagementId,
+      startTime: data.startTime,
+      endTime: data.endTime,
+    });
+    if (overlap) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          req.t("shifting.Shift_conflict") ||
+          "A shift with the same start and end time already exists for this site.",
+        path: ["startTime"],
+      });
+    }
   });
 
-// Now for update, extend base schema first
 const updateShiftingValidator = (req: Request) =>
   baseShiftingSchema(req)
-    .partial() // all fields optional
+    .partial()
     .extend({
       shiftingId: objectIdValidator(req, "shiftingId"),
     })
     .superRefine(async (data, ctx) => {
-      const shif = await findShiftById(data?.shiftingId)
-      if (data.shiftName) {
-        const existing = await findShiftByName(
-          data?.siteManagementId ||
-            data?.siteId ||
-            (shif as any)?.siteManagementId,
-          data.shiftName,
-          data.shiftingId
-        );
-        if (existing) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: req.t("validation.shift_name_already_exists"),
-            path: ["shiftName"],
-          });
-        }
-      }
-      if (data.startTime && data.endTime && data.startTime === data.endTime) {
+      const existing = await findShiftById(data?.shiftingId);
+      const siteManagementId =
+        data?.siteManagementId ||
+        data?.siteId ||
+        (existing?.siteManagementId != null
+          ? String(existing.siteManagementId)
+          : undefined);
+      const startTime = data.startTime || existing?.startTime;
+      const endTime = data.endTime || existing?.endTime;
+
+      if (startTime && endTime && startTime === endTime) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: req.t("validation.start_time_and_end_time_cannot_be_same"),
           path: ["endTime"],
         });
+        return;
       }
-      // Only check if both startTime and endTime present in update payload
-      // if (data.startTime && data.endTime) {
-      //   const toMinutes = (time: string) => {
-      //     const [h, m] = time.split(":").map(Number);
-      //     return h * 60 + m;
-      //   };
-      //   if (toMinutes(data.startTime) >= toMinutes(data.endTime)) {
-      //     ctx.addIssue({
-      //       code: z.ZodIssueCode.custom,
-      //       message: req.t("validation.start_must_be_less_than_end"),
-      //       path: ["startTime"],
-      //     });
-      //   }
-      // }
+
+      if (siteManagementId && startTime && endTime) {
+        const overlap = await findOverlappingShift({
+          siteManagementId,
+          startTime,
+          endTime,
+          excludeId: data.shiftingId,
+        });
+        if (overlap) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message:
+              req.t("shifting.Shift_conflict") ||
+              "A shift with the same start and end time already exists for this site.",
+            path: ["startTime"],
+          });
+        }
+      }
     });
 
 export default { shiftingValidator, updateShiftingValidator };

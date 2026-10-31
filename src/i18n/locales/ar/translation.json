@@ -984,7 +984,7 @@
   },
   "shifting": {
     "Shift_created": "تم إنشاء الوردية بنجاح",
-    "Shift_conflict": "توقيت الوردية متداخل مع وردية ثانية بهالموقع",
+    "Shift_conflict": "توجد بالفعل وردية بنفس وقت البداية والنهاية لهذا الموقع.",
     "Shift_not_found": "الوردية غير موجودة",
     "Shift_deleted": "تم حذف الوردية بنجاح",
     "Shift_activated": "تم تفعيل الوردية بنجاح",
@@ -1036,7 +1036,8 @@
     "Cannot_change_past_period": "لا يمكن تغيير فترة جدول تبدأ في الماضي.",
     "Cannot_change_period_with_checkin": "لا يمكن تغيير فترة جدول اليوم لأن الموظف قد سجّل الحضور بالفعل.",
     "Cannot_change_started_scheduling": "لا يمكن تغيير جدول بدأ بالفعل.",
-    "Cannot_change_to_past_time": "لا يمكن تغيير الجدول إلى وقت مضى."
+    "Cannot_change_to_past_time": "لا يمكن تغيير الجدول إلى وقت مضى.",
+    "Same_shift_already_exists_for_period": "هذا الموظف لديه نفس توقيت الوردية بالفعل للفترة المحددة. اختر وردية أو وقتاً مختلفاً."
   },
   "leavePolicy": {
     "Leave_policy_created": "تمت إضافة سياسة الإجازات بنجاح",

@@ -192,6 +192,12 @@ const changePeriodSchedulingValidator = (req: Request) =>
       toDate: z.string({ required_error: req.t("validation.to_date_required") }),
       startTime: timeHHmm(req),
       endTime: timeHHmm(req),
+      shiftName: z
+        .string()
+        .trim()
+        .max(55)
+        .optional()
+        .or(z.literal("")),
       instructions: z.array(objectIdValidator(req, "instructionId")).optional().default([]),
     })
     .superRefine(async (data, ctx) => {

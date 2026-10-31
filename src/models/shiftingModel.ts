@@ -47,11 +47,9 @@ const shiftingModelSchema = new Schema<shiftingModelDoc>(
     { timestamps: true }
 );
 
-// Unique per site only for active rows (soft-deleted rows must not block the same name).
-shiftingModelSchema.index(
-  { siteManagementId: 1, shiftName: 1 },
-  { unique: true, partialFilterExpression: { isDeleted: { $eq: 0 } } }
-);
+// Same site may have multiple shifts with the same name; uniqueness is by time overlap.
+shiftingModelSchema.index({ siteManagementId: 1, shiftName: 1, isDeleted: 1 });
+shiftingModelSchema.index({ siteManagementId: 1, isDeleted: 1, startTime: 1, endTime: 1 });
 
 export const Shifting = model<shiftingModelDoc>(
     AppStatic.modelConstants.ShiftingModel,

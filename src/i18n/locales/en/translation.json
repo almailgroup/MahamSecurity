@@ -984,7 +984,7 @@
   },
   "shifting": {
     "Shift_created": "Shift created successfully.",
-    "Shift_conflict": "Shift timing overlaps with an existing shift at this site.",
+    "Shift_conflict": "A shift with the same start and end time already exists for this site.",
     "Shift_not_found": "Shift not found.",
     "Shift_deleted": "Shift deleted successfully.",
     "Shift_activated": "Shift activated successfully.",
@@ -1036,7 +1036,8 @@
     "Cannot_change_past_period": "Cannot change a schedule period that starts in the past.",
     "Cannot_change_period_with_checkin": "Cannot change today's schedule period because the employee has already checked in.",
     "Cannot_change_started_scheduling": "Cannot change a schedule that has already started.",
-    "Cannot_change_to_past_time": "Cannot change the schedule to a past time."
+    "Cannot_change_to_past_time": "Cannot change the schedule to a past time.",
+    "Same_shift_already_exists_for_period": "This employee already has the same shift timing for the selected period. Choose a different shift or time."
   },
   "leavePolicy": {
     "Leave_policy_created": "Leave policy has been successfully added.",

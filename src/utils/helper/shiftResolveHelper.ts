@@ -1,6 +1,8 @@
 import { Types } from "mongoose";
 import { Shifting } from "../../models/shiftingModel";
 
+const STANDARD_SHIFT_NAMES = ["Morning", "Afternoon", "Evening"] as const;
+
 const normalizeTime = (time: string): string => {
   const trimmed = String(time || "").trim();
   const match = trimmed.match(/^(\d{1,2}):(\d{2})$/);
@@ -10,8 +12,21 @@ const normalizeTime = (time: string): string => {
   return `${hours}:${minutes}`;
 };
 
+const normalizePreferredShiftName = (name?: string | null): string => {
+  const trimmed = String(name || "").trim();
+  if (!trimmed) return "";
+  const standard = STANDARD_SHIFT_NAMES.find(
+    (n) => n.toLowerCase() === trimmed.toLowerCase()
+  );
+  if (standard) return standard;
+  // Never persist a new row as "Custom …" when a theme was intended
+  if (/^Custom\b/i.test(trimmed)) return "";
+  return trimmed.slice(0, 55);
+};
+
 /**
- * Find an active shift for the site with exact times, or create Custom HH:mm-HH:mm.
+ * Find an active shift for the site with exact times, or create one.
+ * Uses preferredShiftName (Morning/Afternoon/Evening) instead of Custom when provided.
  * Never mutates existing Morning/Afternoon/Evening rows.
  */
 export async function resolveShiftForTimes(params: {
@@ -20,12 +35,15 @@ export async function resolveShiftForTimes(params: {
   createdBy: string | Types.ObjectId;
   startTime: string;
   endTime: string;
+  /** When set (e.g. Morning), new shifts use this name instead of Custom HH:mm-HH:mm */
+  preferredShiftName?: string | null;
 }): Promise<Types.ObjectId> {
   const startTime = normalizeTime(params.startTime);
   const endTime = normalizeTime(params.endTime);
   const siteManagementId = new Types.ObjectId(String(params.siteManagementId));
   const companyId = new Types.ObjectId(String(params.companyId));
   const createdBy = new Types.ObjectId(String(params.createdBy));
+  const preferredName = normalizePreferredShiftName(params.preferredShiftName);
 
   const existing = await Shifting.findOne({
     siteManagementId,
@@ -39,36 +57,14 @@ export async function resolveShiftForTimes(params: {
     return existing._id as Types.ObjectId;
   }
 
-  let shiftName = `Custom ${startTime}-${endTime}`;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const nameTaken = await Shifting.findOne({
-      siteManagementId,
-      shiftName,
-      isDeleted: 0,
-    }).select("_id");
-
-    if (!nameTaken) {
-      const created = await Shifting.create({
-        companyId,
-        siteManagementId,
-        createdBy,
-        shiftName,
-        startTime,
-        endTime,
-        isActive: 1,
-        isDeleted: 0,
-      });
-      return created._id as Types.ObjectId;
-    }
-
-    shiftName = `Custom ${startTime}-${endTime} (${attempt + 2})`;
-  }
+  // Prefer selected theme (Morning/Afternoon/Evening); only fall back to Custom when none given
+  const shiftName = preferredName || `Custom ${startTime}-${endTime}`;
 
   const created = await Shifting.create({
     companyId,
     siteManagementId,
     createdBy,
-    shiftName: `Custom ${startTime}-${endTime} ${Date.now()}`,
+    shiftName,
     startTime,
     endTime,
     isActive: 1,
