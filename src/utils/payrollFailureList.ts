@@ -57,14 +57,14 @@ export function payrollFailureListHtml(rows: PayrollFailureRow[], labels: Payrol
    for (const item of otherRows) {
       groups.set(item.message, (groups.get(item.message) ?? 0) + 1);
    }
-   for (const [message, count] of groups) {
+   groups.forEach((count, message) => {
       const heading =
          count === 1
             ? fill(labels.one, { name: otherRows.find((item) => item.message === message)?.name || "-" })
             : fill(labels.many, { count });
       const reason = message ? paragraph(message) : "";
       blocks.push(`<div class="payroll-failure-block"><p class="payroll-failure-count">${escapeHtml(heading)}</p>${reason}</div>`);
-   }
+   });
 
    if (items.length > 1) {
       const names = items.map((item) => `<li>${escapeHtml(item.name)}</li>`).join("");
