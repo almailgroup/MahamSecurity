@@ -96,7 +96,10 @@ import {
   listIncompleteTaskPenalties,
   revokeIncompleteTaskPenaltyOnTask,
 } from "../../utils/helper/incompleteTaskPenaltyHelper";
-import { getGuardUserIdsAssignedToSite } from "../../utils/helper/leaveListFilterHelper";
+import {
+  getGuardUserIdsAssignedToSite,
+  getGuardUserIdsAssignedToSites,
+} from "../../utils/helper/leaveListFilterHelper";
 
 // Helper function to schedule immediate task if needed
 // const scheduleImmediateTaskIfNeeded = async (task: any, isUpdate = false) => {
@@ -3828,6 +3831,16 @@ export const getIncompleteTaskPenaltyList = async (req: Request, res: Response) 
     const decisionRaw = req.query.decision as string;
     const startDate = req.query.startDate as string;
     const endDate = req.query.endDate as string;
+    const dateFieldRaw = String(req.query.dateField || "").trim().toLowerCase();
+    const dateField =
+      dateFieldRaw === "startdate" || dateFieldRaw === "start_date"
+        ? ("startDate" as const)
+        : ("decidedAt" as const);
+    const assigneeUserTypeRaw = Number(req.query.assigneeUserType);
+    const assigneeUserType =
+      assigneeUserTypeRaw === UserType.SITE_SUPERVISOR
+        ? UserType.SITE_SUPERVISOR
+        : UserType.GUARD;
 
     let decision: number | null = null;
     if (decisionRaw != null && String(decisionRaw).trim() !== "" && String(decisionRaw).toLowerCase() !== "all") {
@@ -3841,11 +3854,26 @@ export const getIncompleteTaskPenaltyList = async (req: Request, res: Response) 
       }
     }
 
+    // Resolve assignee ids for the workforce tab (Employees vs Site Supervisors).
+    // Company / company-role: null → all company assignees of that userType.
     let guardIds: Array<string | mongoose.Types.ObjectId> | null = null;
     if (userType === UserType.GUARD) {
-      guardIds = [userId];
+      guardIds =
+        assigneeUserType === UserType.GUARD ? [userId] : [];
     } else if (userType === UserType.SITE_SUPERVISOR) {
-      guardIds = await getGuardUserIdsAssignedToSite(userId, companyId);
+      if (assigneeUserType === UserType.SITE_SUPERVISOR) {
+        // Own incomplete-task penalties (siteSupervisorId on ScheduledTask).
+        guardIds = [userId];
+      } else {
+        const siteIds = await getSiteSupervisorAssignedSiteIds(userId, companyId);
+        guardIds = await getGuardUserIdsAssignedToSites(siteIds, companyId);
+      }
+    } else if (userType === UserType.SITE_MANAGEMENT) {
+      if (assigneeUserType === UserType.SITE_SUPERVISOR) {
+        guardIds = await getSiteSupervisorUserIdsForSite(userId, companyId);
+      } else {
+        guardIds = await getGuardUserIdsAssignedToSite(userId, companyId);
+      }
     }
 
     const { data, total } = await listIncompleteTaskPenalties({
@@ -3858,6 +3886,8 @@ export const getIncompleteTaskPenaltyList = async (req: Request, res: Response) 
       startDate,
       endDate,
       timezone: companyAttendanceTz,
+      assigneeUserType,
+      dateField,
     });
 
     return await preparePaginationResponse(StatusCodes.OK, req, res, data, {
@@ -3891,12 +3921,30 @@ export const revokeIncompleteTaskPenalty = async (req: Request, res: Response) =
       return prepareErrorResponse(req, res, "task.not_found", StatusCodes.BAD_REQUEST);
     }
 
+    // ScheduledTask has no companyId field — ownership is via assignee user.
     const scheduledTask = await ScheduledTask.findOne({
       _id: scheduledTaskId,
-      companyId,
       isDeleted: 0,
     });
     if (!scheduledTask) {
+      return prepareErrorResponse(req, res, "task.not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const assigneeId =
+      Number(scheduledTask.userType) === UserType.SITE_SUPERVISOR
+        ? scheduledTask.siteSupervisorId
+        : scheduledTask.guardId;
+    if (!assigneeId) {
+      return prepareErrorResponse(req, res, "task.not_found", StatusCodes.NOT_FOUND);
+    }
+    const assignee = await User.findOne({
+      _id: assigneeId,
+      companyId,
+      isDeleted: 0,
+    })
+      .select("_id")
+      .lean();
+    if (!assignee) {
       return prepareErrorResponse(req, res, "task.not_found", StatusCodes.NOT_FOUND);
     }
 

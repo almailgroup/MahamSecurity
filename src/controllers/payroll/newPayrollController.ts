@@ -2194,7 +2194,7 @@ const decideIncompleteTaskPenalties = async (req: Request, res: Response) => {
         const scheduledTask: any = await ScheduledTask.findOne({
           _id: scheduledTaskId,
           isDeleted: 0,
-          userType: UserType.GUARD,
+          userType: { $in: [UserType.GUARD, UserType.SITE_SUPERVISOR] },
         });
         if (!scheduledTask) {
           results.push({
