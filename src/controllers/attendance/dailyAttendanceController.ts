@@ -28,6 +28,7 @@ import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervi
 import { alignDailyAttendanceListRow } from "../../utils/helper/dailyAttendanceHelper";
 import { clearStaleRevokedApprovalPenaltyStamps } from "../../utils/helper/dayFinalActionHelper";
 import { clearStaleRevokedManualEntryPenaltyStamps } from "../../utils/helper/manualEntryActionHelper";
+import { markElapsedScheduledNoShowsAbsent } from "../../utils/helper/scheduledNoShowHelper";
 import { buildIsWeekOffDateFromGuardStage } from "../../utils/helper/weekoffPlanHelper";
 import { UserPayload } from "../../utils/interface/user";
 import {
@@ -108,6 +109,13 @@ const fetchDailyAttendanceListRows = async (
     guardId: staleGuardId,
     startOfDay: startDate,
     endOfDay: endDate,
+  });
+  await markElapsedScheduledNoShowsAbsent({
+    companyId,
+    zone: tz,
+    assigneeId: staleGuardId,
+    from: startDate,
+    to: endDate,
   });
 
   const matchStage: any = {

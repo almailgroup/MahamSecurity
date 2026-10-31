@@ -21,6 +21,7 @@ import {
   isSiteSupervisorProfileWeekoffOnDate,
 } from "../utils/helper/weekoffPlanHelper";
 import { isLocalAttendanceDayOnOrAfterJoinUtcDay } from "../utils/helper/attendanceDateHelper";
+import { markElapsedScheduledNoShowsAbsent } from "../utils/helper/scheduledNoShowHelper";
 
 const calculateBackfillDaysAfterSalaryMonth = async (
   guardId: string,
@@ -320,6 +321,9 @@ export const initializeDailyAttendanceCron = async () => {
         // 2️⃣ Then run backfill after completion
         await runDynamicBackfillIfMissed();
 
+        // 3️⃣ Scheduled days with no check-in become ABSENT only after the shift end (overnight shifts end the next day)
+        await markElapsedScheduledNoShowsForActiveCompanies();
+
         console.log("✅ Cron completed");
       } catch (error) {
         console.error("❌ Error in cron execution:", error);
@@ -332,6 +336,24 @@ export const initializeDailyAttendanceCron = async () => {
   );
 
   console.log("✅ Daily attendance cron job initialized to run every 30 minutes (UTC)");
+
+  void markElapsedScheduledNoShowsForActiveCompanies().catch((error) => {
+    console.error("❌ Error marking scheduled no-shows absent:", error);
+  });
+};
+
+const markElapsedScheduledNoShowsForActiveCompanies = async () => {
+  const { companies, tzByCompanyUserId } = await loadActiveCompanyUsersWithTimezoneMap();
+  for (const company of companies) {
+    const zone = resolveZone(tzByCompanyUserId.get(String(company._id)));
+    const updated = await markElapsedScheduledNoShowsAbsent({
+      companyId: company._id,
+      zone,
+    });
+    if (updated > 0) {
+      console.log(`Marked ${updated} scheduled no-show(s) absent for company ${company._id}`);
+    }
+  }
 };
 
 // const generateDailyAttendanceRecords = async () => {

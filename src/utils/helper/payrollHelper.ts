@@ -31,6 +31,7 @@ import {
     inclusiveCalendarDateKeys,
     inclusiveCompanyLocalDays,
 } from "./attendanceDateHelper";
+import { markElapsedScheduledNoShowsAbsent } from "./scheduledNoShowHelper";
 
 /** Net pay for one guard-month. Bonus is added; absences and penalties stay on their own lines. */
 export const computeMonthlyNetPay = (input: {
@@ -222,6 +223,7 @@ export function capDeductDaysToEmployedDays(
  * Single payroll wage model (Process Payroll / Path A):
  * monthly package = netWage only; pay employed calendar days; subtract unpaid leave, absence, penalties.
  * An employed day on or before today with no daily-attendance row is an absence.
+ * A scheduled day with no check-in is saved as ABSENT only after the shift has ended.
  */
 export async function calculateAssigneeMonthEmploymentWage(params: {
     assigneeId: string | mongoose.Types.ObjectId;
@@ -305,6 +307,14 @@ export async function calculateAssigneeMonthEmploymentWage(params: {
     } else {
         settingToUse = currentSetting;
     }
+
+    await markElapsedScheduledNoShowsAbsent({
+        companyId: companyOid,
+        assigneeId: assigneeOid,
+        zone: monthBounds.zone,
+        from: calculateFromDate,
+        to: calculateToDate,
+    });
 
     const dailyAttendances = await DailyAttendance.find({
         assigneeId: assigneeOid,
