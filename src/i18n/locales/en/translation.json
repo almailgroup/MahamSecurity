@@ -1423,6 +1423,7 @@
     "guard_details_or_joindate_not_found": "Employee details or joining date not found.",
     "joining_date_in_future": "Joining date is in the future relative to the selected month.",
     "payroll_settings_not_found": "Payroll settings not found for this employee.",
+    "net_wage_not_set": "Net wage is not set for this employee. Update the salary package before running payroll.",
     "salary_calculation_completed": "Salary calculation completed successfully.",
     "salary_already_released": "Salary record already released for this month, update skipped.",
     "manual_entry_pending_error": "There is a pending manual entry request for this month. Please resolve it before releasing salary.",

@@ -73,6 +73,7 @@ const processAttendanceApprovalEscalation = async () => {
       siteManagementId: string;
       schedulingId: string;
       approvalType: AttendanceApprovalType;
+      guardId: string;
       guardName: string;
     }> = [];
 
@@ -100,6 +101,7 @@ const processAttendanceApprovalEscalation = async () => {
           siteManagementId: String(approval.siteManagementId),
           schedulingId: String(approval.schedulingId),
           approvalType: approval.type as AttendanceApprovalType,
+          guardId: String(approval.guardId),
           guardName: guardNameById.get(String(approval.guardId)) || "Employee",
         });
       }
@@ -134,13 +136,15 @@ const processAttendanceApprovalEscalation = async () => {
           await sendNotificationToCompanyAndSupervisors(
             item.companyId,
             {
-              senderId: item.companyId,
+              senderId: item.guardId,
               notificationType: NotificationType.ATTENDANCE_APPROVAL_ESCALATED,
               attendanceId: item.attendanceId,
               schedulingId: item.schedulingId,
               approvalType: item.approvalType,
               siteManagementId: item.siteManagementId,
-              message: `Attendance approval request for ${item.guardName} has been escalated.`,
+              message: item.approvalType === AttendanceApprovalType.EARLY_CHECK_OUT
+                ? `Early check-out request for ${item.guardName} has been escalated.`
+                : `Late check-in request for ${item.guardName} has been escalated.`,
             },
             "attendance"
           );

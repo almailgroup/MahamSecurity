@@ -64,7 +64,7 @@ const generateMonthlySalariesCron = async () => {
                         assigneeId: guard._id,
                         company: companyId,
                     });
-                    if (!payrollSetting) continue;
+                    if (!payrollSetting || !Number(payrollSetting.netWage)) continue;
 
                     const attendanceData = await getMonthlyAttendanceSummaryData(
                         companyId.toString(),

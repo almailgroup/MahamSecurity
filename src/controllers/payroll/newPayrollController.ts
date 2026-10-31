@@ -1203,6 +1203,16 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
             continue;
           }
 
+          if (!Number(salary.netWage)) {
+            results.push({
+              guardId: guard._id,
+              name: guard.name,
+              code: "NET_WAGE_NOT_SET",
+              error: req.t("payroll.net_wage_not_set"),
+            });
+            continue;
+          }
+
           salary.status = SalaryStatus.RELEASED;
           salary.releasedAt = new Date();
           salary.releasedBy = req?.user?._id;
@@ -2022,6 +2032,18 @@ const calculateSalaryForGuards = async (req: Request, res: Response) => {
             guardId: guard._id,
             status: "FAILED",
             message: req.t("payroll.payroll_settings_not_found"),
+          });
+          continue;
+        }
+
+        // A new employee is created with netWage 0. Do not store that as a processed salary.
+        if (!Number(wageParts.settingToUse?.netWage)) {
+          results.push({
+            guardId: guard._id,
+            name: guard.name,
+            status: "SKIPPED",
+            code: "NET_WAGE_NOT_SET",
+            message: req.t("payroll.net_wage_not_set"),
           });
           continue;
         }

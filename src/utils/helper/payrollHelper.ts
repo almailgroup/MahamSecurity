@@ -118,6 +118,106 @@ export function absentDaysWithNoAttendanceRow(input: {
     return missingDays;
 }
 
+type DayDeduction = { leave: number; absent: number };
+
+/** Leave and absence cut for one daily-attendance row. One row is at most one day. */
+function deductionForAttendanceRow(att: {
+    hasLeaveApplied?: boolean;
+    leaveDurationType?: number;
+    leaveType?: number;
+    hasManualEntryAction?: boolean;
+    manualEntryActionType?: number;
+    hasApprovalRejection?: boolean;
+    approvalRejectionActionType?: number;
+    status?: number;
+}): DayDeduction {
+    let leave = 0;
+    let absent = 0;
+    let processed = false;
+
+    if (att.hasLeaveApplied) {
+        if (att.leaveDurationType === LeaveDurationType.FULL_DAY) {
+            if (att.leaveType === LeaveType.UNPAID) {
+                leave += 1;
+            }
+            processed = true;
+        } else if (
+            att.leaveDurationType === LeaveDurationType.FIRST_HALF ||
+            att.leaveDurationType === LeaveDurationType.SECOND_HALF
+        ) {
+            if (att.leaveType === LeaveType.UNPAID) {
+                leave += 0.5;
+            }
+            processed = true;
+        }
+    }
+
+    if (!processed && att.hasManualEntryAction) {
+        if (att.manualEntryActionType === ManualEntryActionType.PENALTY_DEDUCTION) {
+            processed = true;
+        } else if (att.manualEntryActionType === ManualEntryActionType.HALF_DAY) {
+            absent += 0.5;
+            processed = true;
+        } else if (att.manualEntryActionType === ManualEntryActionType.ABSENT) {
+            absent += 1;
+            processed = true;
+        }
+    }
+
+    if (!processed && att.hasApprovalRejection) {
+        if (att.approvalRejectionActionType === AttendanceRejectionActionType.PENALTY_DEDUCTION) {
+            processed = true;
+        } else if (
+            att.approvalRejectionActionType === AttendanceRejectionActionType.FULL_DAY_ABSENT
+        ) {
+            absent += 1;
+            processed = true;
+        } else if (
+            att.approvalRejectionActionType === AttendanceRejectionActionType.HALF_DAY_LEAVE
+        ) {
+            leave += 0.5;
+            processed = true;
+        }
+    }
+
+    if (!processed && att.status === DailyAttendanceStatus.ABSENT) {
+        absent += 1;
+    }
+
+    return { leave, absent };
+}
+
+/** One calendar day cannot be cut by more than one day. Unpaid leave is kept ahead of absence. */
+function capDayDeduction(cut: DayDeduction): DayDeduction {
+    const total = cut.leave + cut.absent;
+    if (total <= 1) return cut;
+    const excess = total - 1;
+    const absentReduce = Math.min(cut.absent, excess);
+    return {
+        absent: cut.absent - absentReduce,
+        leave: Math.max(0, cut.leave - (excess - absentReduce)),
+    };
+}
+
+/** Leave plus absence cannot be more than the employed days in the month. */
+export function capDeductDaysToEmployedDays(
+    leaveDays: number,
+    absentDays: number,
+    employedDays: number
+): { leaveDays: number; absentDays: number } {
+    const limit = Math.max(0, employedDays);
+    const total = leaveDays + absentDays;
+    if (total <= limit) {
+        return { leaveDays, absentDays };
+    }
+    const excess = total - limit;
+    const absentReduce = Math.min(absentDays, excess);
+    return {
+        absentDays: absentDays - absentReduce,
+        leaveDays: Math.max(0, leaveDays - (excess - absentReduce)),
+    };
+}
+
 /**
  * Single payroll wage model (Process Payroll / Path A):
  * monthly package = netWage only; pay employed calendar days; subtract unpaid leave, absence, penalties.
@@ -213,12 +313,11 @@ export async function calculateAssigneeMonthEmploymentWage(params: {
         isDeleted: 0,
     }).lean();
 
-    let leaveDeductDays = 0;
-    let absentDeductDays = 0;
     let totalPresentDays = 0;
     let totalHolidays = 0;
     let totalGrossMinutes = 0;
     let totalEffectiveMinutes = 0;
+    const deductionByDay = new Map<string, DayDeduction>();
 
     for (const att of dailyAttendances) {
         if (att.autoAttendanceStatus === DailyAttendanceStatus.PRESENT) {
@@ -229,59 +328,25 @@ export async function calculateAssigneeMonthEmploymentWage(params: {
         totalGrossMinutes += Number(att.grossMinutes ?? 0);
         totalEffectiveMinutes += Number(att.effectiveMinutes ?? 0);
 
-        let processed = false;
+        const cut = deductionForAttendanceRow(att);
+        if (cut.leave === 0 && cut.absent === 0) continue;
 
-        if (att.hasLeaveApplied) {
-            if (att.leaveDurationType === LeaveDurationType.FULL_DAY) {
-                if (att.leaveType === LeaveType.UNPAID) {
-                    leaveDeductDays += 1.0;
-                }
-                processed = true;
-            } else if (
-                att.leaveDurationType === LeaveDurationType.FIRST_HALF ||
-                att.leaveDurationType === LeaveDurationType.SECOND_HALF
-            ) {
-                if (att.leaveType === LeaveType.UNPAID) {
-                    leaveDeductDays += 0.5;
-                }
-                processed = true;
-            }
-        }
+        const dayKey = calendarDateKeyInZone(att.date, monthBounds.zone);
+        const current = deductionByDay.get(dayKey) ?? { leave: 0, absent: 0 };
+        deductionByDay.set(
+            dayKey,
+            capDayDeduction({
+                leave: current.leave + cut.leave,
+                absent: current.absent + cut.absent,
+            })
+        );
+    }
 
-        if (!processed && att.hasManualEntryAction) {
-            if (att.manualEntryActionType === ManualEntryActionType.PENALTY_DEDUCTION) {
-                processed = true;
-            } else if (att.manualEntryActionType === ManualEntryActionType.DELETE_ATTENDANCE) {
-                // Deleting the session does not add its own cut. A remaining Absent status is handled below.
-            } else if (att.manualEntryActionType === ManualEntryActionType.HALF_DAY) {
-                absentDeductDays += 0.5;
-                processed = true;
-            } else if (att.manualEntryActionType === ManualEntryActionType.ABSENT) {
-                absentDeductDays += 1.0;
-                processed = true;
-            }
-        }
-
-        if (!processed && att.hasApprovalRejection) {
-            if (att.approvalRejectionActionType === AttendanceRejectionActionType.PENALTY_DEDUCTION) {
-                processed = true;
-            } else if (
-                att.approvalRejectionActionType === AttendanceRejectionActionType.FULL_DAY_ABSENT
-            ) {
-                absentDeductDays += 1.0;
-                processed = true;
-            } else if (
-                att.approvalRejectionActionType === AttendanceRejectionActionType.HALF_DAY_LEAVE
-            ) {
-                leaveDeductDays += 0.5;
-                processed = true;
-            }
-        }
-
-        // A day marked Absent, with no leave, manual absence, or approval already counted.
-        if (!processed && att.status === DailyAttendanceStatus.ABSENT) {
-            absentDeductDays += 1.0;
-        }
+    let leaveDeductDays = 0;
+    let absentDeductDays = 0;
+    for (const cut of deductionByDay.values()) {
+        leaveDeductDays += cut.leave;
+        absentDeductDays += cut.absent;
     }
 
     // A day that already occurred and never got a row is not in the loop above, so it would stay paid.
@@ -292,11 +357,25 @@ export async function calculateAssigneeMonthEmploymentWage(params: {
         attendanceDates: dailyAttendances.map((att) => att.date),
     });
 
+    const cappedDays = capDeductDaysToEmployedDays(
+        leaveDeductDays,
+        absentDeductDays,
+        activeDays
+    );
+    leaveDeductDays = cappedDays.leaveDays;
+    absentDeductDays = cappedDays.absentDays;
+
     const netWage = settingToUse.netWage || 0;
     const perDayWage = totalDaysInMonth > 0 ? netWage / totalDaysInMonth : 0;
     const presentDaysWage = perDayWage * activeDays;
-    const leaveDeductions = perDayWage * leaveDeductDays;
-    const absentDeductions = perDayWage * absentDeductDays;
+    let leaveDeductions = perDayWage * leaveDeductDays;
+    let absentDeductions = perDayWage * absentDeductDays;
+    const dayCutMoney = leaveDeductions + absentDeductions;
+    if (dayCutMoney > presentDaysWage && dayCutMoney > 0) {
+        const scale = presentDaysWage / dayCutMoney;
+        leaveDeductions *= scale;
+        absentDeductions *= scale;
+    }
 
     return {
         settingToUse,
