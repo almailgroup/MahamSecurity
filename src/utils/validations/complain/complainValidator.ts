@@ -31,7 +31,7 @@ const complainValidator = (req: Request) =>
       .trim()
       .min(2, req.t("complain.subject_name_min"))
       .max(50, req.t("complain.subject_name_max"))
-      .regex(/^[A-Za-z0-9\s]+$/, req.t("complain.subject_no_special_characters")),
+      .regex(/^[\p{L}\p{M}0-9\s]+$/u, req.t("complain.subject_no_special_characters")),
     description: z
       .string({
         required_error: req.t("complain.description_required"),
@@ -75,7 +75,7 @@ const updateComplainValidator = (req: Request) =>
       .trim()
       .min(2, req.t("complain.subject_name_min"))
       .max(50, req.t("complain.subject_name_max"))
-      .regex(/^[A-Za-z0-9\s]+$/, req.t("complain.subject_no_special_characters"))
+      .regex(/^[\p{L}\p{M}0-9\s]+$/u, req.t("complain.subject_no_special_characters"))
       .optional(),
     description: z
       .string({

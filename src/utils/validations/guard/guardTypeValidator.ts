@@ -4,6 +4,7 @@ import { z } from "zod";
 import moment from "moment-timezone";
 import {
   objectIdValidator,
+  PERSON_NAME_PATTERN,
   uploadRelativePathValidator,
 } from "../common/commonValidator";
 import {
@@ -286,7 +287,7 @@ const guardTypeValidator = (req: Request) =>
       .trim()
       .min(5, req.t("validation.title_min"))
       .max(50, req.t("validation.title_max"))
-      .regex(/^[A-Za-z\s]+$/, req.t("validation.title_alpha_only"))
+      .regex(PERSON_NAME_PATTERN, req.t("validation.title_alpha_only"))
       .superRefine(async (title, ctx) => {
         const companyId = await getCompanyId(req);
         const exists = await someCheckTitleExists(title, companyId, undefined, true);
@@ -366,7 +367,7 @@ const guardValidator = (req: Request) =>
       })
       .min(2, req.t("validation.name_min"))
       .max(50, req.t("validation.name_max"))
-      .regex(/^[A-Za-z\s]+$/, req.t("validation.name_only_letters")),
+      .regex(PERSON_NAME_PATTERN, req.t("validation.name_only_letters")),
 
     email: optionalEmailValidator(req),
 
@@ -693,7 +694,7 @@ const guardupdateValidator = (req: Request) =>
         })
         .min(2, req.t("validation.name_min"))
         .max(50, req.t("validation.name_max"))
-        .regex(/^[A-Za-z\s]+$/, req.t("validation.name_only_letters")),
+        .regex(PERSON_NAME_PATTERN, req.t("validation.name_only_letters")),
 
       email: optionalEmailValidator(req),
 

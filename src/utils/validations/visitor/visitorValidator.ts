@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { Request } from "express";
 import { Purpose } from "../../../models/visitorModel";
-import { objectIdValidator } from "../common/commonValidator";
+import { objectIdValidator, PERSON_NAME_PATTERN } from "../common/commonValidator";
 import { checkValidPhoneNumber } from "../../helper/commonHelper";
 
 // Helper function to handle empty strings
@@ -183,7 +183,7 @@ export const visitorValidator = (req: Request) =>
           .trim()
           .min(2, req.t("validation.name_min"))
           .max(255, req.t("validation.name_max"))
-          .regex(/^[A-Za-z\s]+$/, req.t("validation.name_no_special_characters"))
+          .regex(PERSON_NAME_PATTERN, req.t("validation.name_no_special_characters"))
       ),
       mobile: z.preprocess(
         preprocessEmptyToUndefined,
@@ -338,7 +338,7 @@ export const visitorUpdateValidator = (req: Request) =>
           .trim()
           .min(2, req.t("validation.name_min"))
           .max(255, req.t("validation.name_max"))
-          .regex(/^[A-Za-z\s]+$/, req.t("validation.name_no_special_characters"))
+          .regex(PERSON_NAME_PATTERN, req.t("validation.name_no_special_characters"))
           .optional()
       ),
       mobile: z.preprocess(

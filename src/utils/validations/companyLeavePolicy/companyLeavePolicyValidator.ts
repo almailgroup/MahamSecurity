@@ -25,8 +25,8 @@ const preprocessNonNegativeInteger = (val: unknown, defaultValue = 0) => {
     return val;
 };
 
-const ALPHABETIC_NAME_REGEX = /^[A-Za-z]+(?: [A-Za-z]+)*$/;
-const ALPHANUMERIC_NAME_REGEX = /^[A-Za-z0-9]+(?: [A-Za-z0-9]+)*$/;
+const ALPHABETIC_NAME_REGEX = /^(?=.*\p{L})[\p{L}\p{M}]+(?: [\p{L}\p{M}]+)*$/u;
+const ALPHANUMERIC_NAME_REGEX = /^[\p{L}\p{M}0-9]+(?: [\p{L}\p{M}0-9]+)*$/u;
 
 const buildAlphabeticNameField = (
     req: Request,
