@@ -837,22 +837,22 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-    // ...(adminCmsList
-    //   ? [
-    //     {
-    //       groupLabel: "",
-    //       menus: [
-    //         {
-    //           href: `${webUser}/cms`,
-    //           label: t("cms.cms"),
-    //           active: pathname.includes("/cms"),
-    //           icon: <LeavePolicyIcon className="size-5" />,
-    //           submenus: [],
-    //         },
-    //       ],
-    //     },
-    //   ]
-    //   : []),
+    ...(adminCmsList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/cms`,
+              label: t("cms.cms"),
+              active: pathname.includes("/cms"),
+              icon: <LeavePolicyIcon className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
 
     // For company and supervisor
     ...(cmpLeavePolicyList || cmpLeaveList
