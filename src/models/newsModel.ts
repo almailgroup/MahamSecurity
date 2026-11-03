@@ -2,8 +2,13 @@ import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
 import { UserType } from "../utils/enum";
 
-// targetType = UserType values: COMPANY=3, GUARD=5, SITES=8
-export const TargetTypeValues = [UserType.COMPANY, UserType.GUARD, UserType.SITES] as const;
+// targetType = UserType values: COMPANY=3, GUARD=5, SITE_MANAGEMENT=6, SITE_SUPERVISOR=8
+export const TargetTypeValues = [
+  UserType.COMPANY,
+  UserType.GUARD,
+  UserType.SITE_MANAGEMENT,
+  UserType.SITE_SUPERVISOR,
+] as const;
 export type TargetType = typeof TargetTypeValues[number];
 
 export interface ILanguage {
@@ -46,7 +51,7 @@ const newsSchema = new Schema<newsModelDoc>(
       type: Number,
       enum: TargetTypeValues,
       required: true,
-      comment: "3 -> Company | 5 -> Guard | 8 -> Site",
+      comment: "3 -> Company | 5 -> Guard | 6 -> Site Management | 8 -> Site Supervisor",
     },
 
     targetOwner: {

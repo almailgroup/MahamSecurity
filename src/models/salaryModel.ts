@@ -10,7 +10,7 @@ interface BankDetails {
 }
 
 export interface ISalary extends Document {
-  guard: mongoose.Types.ObjectId;
+  assigneeId: mongoose.Types.ObjectId;
   company: mongoose.Types.ObjectId;
   transactionId: string;
   month: number;
@@ -36,6 +36,7 @@ export interface ISalary extends Document {
   penaltyDeductions: number;
   bankDetails: BankDetails;
   bonus: number;
+  bonusNote?: string;
   taxAmount: number;
   finalSalary: number;
   status: SalaryStatus; // 0: Pending, 1: Released
@@ -75,7 +76,7 @@ const roundTo2 = (val: number) => Number(val.toFixed(2));
 
 const salarySchema = new Schema(
   {
-    guard: {
+    assigneeId: {
       type: Schema.Types.ObjectId,
       ref: AppStatic.modelConstants.UserModel,
       required: true,
@@ -216,6 +217,12 @@ const salarySchema = new Schema(
       default: 0,
       set: roundTo2,
     },
+    bonusNote: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 200,
+    },
     finalSalary: {
       type: Number,
       required: true,
@@ -292,10 +299,10 @@ const salarySchema = new Schema(
   }
 );
 
-// Create compound index for guard, company, month, year
+// Create compound index for assigneeId, company, month, year
 salarySchema.index(
-  { guard: 1, company: 1, month: 1, year: 1 },
-  { unique: true, name: "unique_guard_company_month_year" }
+  { assigneeId: 1, company: 1, month: 1, year: 1 },
+  { unique: true, name: "unique_assigneeId_company_month_year" }
 );
 
 export const Salary = mongoose.model<ISalary>(AppStatic.modelConstants.SalaryModel, salarySchema);

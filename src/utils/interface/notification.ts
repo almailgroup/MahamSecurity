@@ -26,6 +26,8 @@ export interface LeaveNotificationOptions {
     leave: any;
     createdByType?: number;
     senderId: string;
+    /** When true, notify company with LEAVE_ESCALATED instead of LEAVE_APPLIED. */
+    escalatedToCompany?: boolean;
 }
 export interface LeaveDecisionNotificationOptions {
     guard: any;
@@ -34,9 +36,15 @@ export interface LeaveDecisionNotificationOptions {
     isApproved: boolean;
 }
 
+export interface LeaveCancelNotificationOptions {
+    guard: any;
+    leave: any;
+    cancelledBy: any; // company / company-role actor
+}
+
 export interface SchedulingNotificationOptions {
     recipientId: string;
-    recipientType: number; // UserType.GUARD or UserType.SITES
+    recipientType: number; // UserType.GUARD or UserType.SITE_SUPERVISOR
     senderId: string;
     senderType: number;
     scheduling: any;

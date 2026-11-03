@@ -5,12 +5,28 @@ import { objectIdValidator } from "../common/commonValidator";
 import moment from "moment-timezone";
 import { getCompanyAttendanceTimezone, getCompanyId } from "../../helper/userHelper";
 import { Scheduling } from "../../../models/schedulingModel";
+import { UserType } from "../../enum";
+
+const assigneeUserTypeSchema = (req: Request) =>
+  z
+    .coerce
+    .number({
+      invalid_type_error: req.t("validation.assignee_user_type_invalid") || "Invalid assignee type",
+    })
+    .refine((v) => v === UserType.GUARD || v === UserType.SITE_SUPERVISOR, {
+      message: req.t("validation.assignee_user_type_invalid") || "Invalid assignee type",
+    })
+    .optional();
+
 // 🔹 Base Schema
 const baseSchedulingSchema = (req: Request) =>
   z.object({
-    siteId: objectIdValidator(req, "siteId"),
+    siteId: objectIdValidator(req, "siteId").optional(),
+    siteManagementId: objectIdValidator(req, "siteManagementId").optional(),
     shiftId: objectIdValidator(req, "shiftingId"),
-    guardId: objectIdValidator(req, "guardId"),
+    /** Subject User id (Employee / Guard or Site Supervisor). */
+    assigneeId: objectIdValidator(req, "assigneeId").optional(),
+    assigneeUserType: assigneeUserTypeSchema(req),
     fromDate: z.string({
       required_error: req.t("validation.from_date_required"),
     }),
@@ -123,9 +139,25 @@ async function getUpdateDateRangeOptions(
 
 //  Create Validator
 const schedulingValidator = (req: Request) =>
-  baseSchedulingSchema(req).superRefine(async (data, ctx) => {
-    await validateDateRange(req, data, ctx);
-  });
+  baseSchedulingSchema(req)
+    .superRefine(async (data, ctx) => {
+      if (!data.assigneeId) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("validation.guardId_required") || "Assignee is required",
+          path: ["assigneeId"],
+        });
+      }
+      const siteManagementId = data.siteManagementId || data.siteId;
+      if (!siteManagementId) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("validation.siteId_required") || "Site is required",
+          path: ["siteManagementId"],
+        });
+      }
+      await validateDateRange(req, data, ctx);
+    });
 
 // Update Validator
 const updateSchedulingValidator = (req: Request) =>
@@ -141,7 +173,56 @@ const updateSchedulingValidator = (req: Request) =>
       await validateDateRange(req, data, ctx, dateOptions);
     });
 
+const timeHHmm = (req: Request) =>
+  z
+    .string({ required_error: req.t("validation.time_required") || "Time is required" })
+    .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, {
+      message: req.t("validation.time_format") || "Time must be in HH:mm format.",
+    });
+
+const changePeriodSchedulingValidator = (req: Request) =>
+  z
+    .object({
+      assigneeIds: z.array(objectIdValidator(req, "assigneeId")).optional(),
+      schedulingId: objectIdValidator(req, "schedulingId").optional(),
+      siteId: objectIdValidator(req, "siteId").optional(),
+      siteManagementId: objectIdValidator(req, "siteManagementId").optional(),
+      assigneeUserType: assigneeUserTypeSchema(req),
+      fromDate: z.string({ required_error: req.t("validation.from_date_required") }),
+      toDate: z.string({ required_error: req.t("validation.to_date_required") }),
+      startTime: timeHHmm(req),
+      endTime: timeHHmm(req),
+      shiftName: z
+        .string()
+        .trim()
+        .max(55)
+        .optional()
+        .or(z.literal("")),
+      instructions: z.array(objectIdValidator(req, "instructionId")).optional().default([]),
+    })
+    .superRefine(async (data, ctx) => {
+      if (!data.assigneeIds?.length) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("validation.guard_required") || "Select at least one employee",
+          path: ["assigneeIds"],
+        });
+      }
+      await validateDateRange(req, data, ctx);
+      // Overnight shifts (e.g. 21:00 → 07:00) are allowed; only identical times are invalid.
+      if (data.startTime === data.endTime) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message:
+            req.t("validation.start_time_and_end_time_cannot_be_same") ||
+            "Start time and end time cannot be the same",
+          path: ["endTime"],
+        });
+      }
+    });
+
 export default {
   schedulingValidator,
   updateSchedulingValidator,
+  changePeriodSchedulingValidator,
 };

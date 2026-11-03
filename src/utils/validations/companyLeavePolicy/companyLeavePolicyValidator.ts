@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { Request } from "express";
-import { CompanyLeavePaidType, CompanyLeaveYearType, normalizeCompanyLeaveYearType } from "../../enum";
+import {
+    CompanyLeavePaidType,
+    CompanyLeaveYearType,
+    LeavePolicyApplicableFor,
+    normalizeCompanyLeaveYearType,
+    normalizeLeavePolicyApplicableFor,
+} from "../../enum";
 
 const preprocessTrimmedString = (val: unknown) =>
     typeof val === "string" ? val.trim() : val;
@@ -19,8 +25,8 @@ const preprocessNonNegativeInteger = (val: unknown, defaultValue = 0) => {
     return val;
 };
 
-const ALPHABETIC_NAME_REGEX = /^[A-Za-z]+(?: [A-Za-z]+)*$/;
-const ALPHANUMERIC_NAME_REGEX = /^[A-Za-z0-9]+(?: [A-Za-z0-9]+)*$/;
+const ALPHABETIC_NAME_REGEX = /^(?=.*\p{L})[\p{L}\p{M}]+(?: [\p{L}\p{M}]+)*$/u;
+const ALPHANUMERIC_NAME_REGEX = /^[\p{L}\p{M}0-9]+(?: [\p{L}\p{M}0-9]+)*$/u;
 
 const buildAlphabeticNameField = (
     req: Request,
@@ -223,6 +229,13 @@ export const companyLeavePolicyValidator = (req: Request) =>
                 z.nativeEnum(CompanyLeaveYearType, {
                     required_error: req.t("leavePolicy1.leave_year_type_required"),
                     invalid_type_error: req.t("leavePolicy1.leave_year_type_required"),
+                })
+            ),
+            applicableFor: z.preprocess(
+                (val) => normalizeLeavePolicyApplicableFor(val),
+                z.nativeEnum(LeavePolicyApplicableFor, {
+                    required_error: req.t("leavePolicy1.applicable_for_required"),
+                    invalid_type_error: req.t("leavePolicy1.applicable_for_required"),
                 })
             ),
             financialYearStart: z

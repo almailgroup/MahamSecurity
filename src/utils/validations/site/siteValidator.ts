@@ -14,9 +14,10 @@ const siteValidator = (req: Request) =>
         required_error: req.t("validation.name_required"),
         invalid_type_error: req.t("validation.name_string"),
       })
+      .trim()
       .min(2, req.t("validation.name_min"))
       .max(50, req.t("validation.name_max"))
-      .regex(/^[a-zA-Z0-9\s_-]+$/, {
+      .regex(/^[\p{L}\p{M}0-9\s_-]+$/u, {
         message: req.t("validation.name_format"),
       }),
 
@@ -75,6 +76,7 @@ const siteValidator = (req: Request) =>
         required_error: req.t("validation.address_required"),
         invalid_type_error: req.t("validation.address_string"),
       })
+      .trim()
       .min(2, req.t("validation.address_min"))
       .max(255, req.t("validation.address_max")),
 
@@ -162,9 +164,10 @@ const siteUpdateValidator = (req: Request) =>
         .string({
           invalid_type_error: req.t("validation.name_string"),
         })
+        .trim()
         .min(2, req.t("validation.name_min"))
         .max(50, req.t("validation.name_max"))
-        .regex(/^[a-zA-Z0-9\s_-]+$/, {
+        .regex(/^[\p{L}\p{M}0-9\s_-]+$/u, {
           message: req.t("validation.name_format"),
         })
         .optional(),
@@ -177,12 +180,20 @@ const siteUpdateValidator = (req: Request) =>
         })
         .min(8, req.t("validation.phone_min"))
         .max(20, req.t("validation.phone_max"))
+        .superRefine((mobile, ctx: any) => {
+          if (!checkValidPhoneNumber(mobile)) {
+            ctx.addIssue({
+              message: req.t("validation.mobile_invalid"),
+            });
+          }
+        })
         .optional(),
 
       address: z
         .string({
           invalid_type_error: req.t("validation.address_string"),
         })
+        .trim()
         .min(2, req.t("validation.address_min"))
         .max(255, req.t("validation.address_max"))
         .optional(),

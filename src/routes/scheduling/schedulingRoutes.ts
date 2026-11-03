@@ -14,8 +14,8 @@ const schedulingRoutesArray: RouteProps[] = [
     handler: schedulingController.createScheduling,
     validation: validation("schedulingValidator"),
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["scheduling_list", "scheduling_add"] }),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["scheduling_list", "scheduling_add"] }),
     ],
   },
   {
@@ -23,8 +23,8 @@ const schedulingRoutesArray: RouteProps[] = [
     path: "/scheduling-list",
     handler: schedulingController.getAllScheduling,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["scheduling_list"] }),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE,  UserType.SITE_SUPERVISOR]),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["scheduling_list"] }),
     ],
   },
   {
@@ -32,21 +32,21 @@ const schedulingRoutesArray: RouteProps[] = [
     path: "/employee-availability",
     handler: schedulingController.getEmployeeAvailability,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["scheduling_list"] }),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["scheduling_list"] }),
     ],
   },
   {
     method: "get",
     path: "/assigned-schedules",
     handler: schedulingController.getSchedules,
-    middleware: [JwtAuth([UserType.GUARD, UserType.SITES])],
+    middleware: [JwtAuth([UserType.GUARD, UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR])],
   },
   {
     method: "get",
     path: "/running-schedule",
     handler: schedulingController.getRunningScheduleDetails,
-    middleware: [JwtAuth([UserType.GUARD])],
+    middleware: [JwtAuth([UserType.GUARD, UserType.SITE_SUPERVISOR])],
   },
   {
     method: "put",
@@ -54,8 +54,20 @@ const schedulingRoutesArray: RouteProps[] = [
     handler: schedulingController.updateScheduling,
     validation: validation("updateSchedulingValidator"),
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["scheduling_list", "scheduling_update"] }),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["scheduling_list", "scheduling_update"] }),
+    ],
+  },
+  {
+    method: "post",
+    path: "/change-period",
+    handler: schedulingController.changePeriodScheduling,
+    validation: validation("changePeriodSchedulingValidator"),
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({
+        [UserType.COMPANY_ROLE]: ["scheduling_list", "scheduling_update"],
+      }),
     ],
   },
   {
@@ -63,8 +75,8 @@ const schedulingRoutesArray: RouteProps[] = [
     path: "/cancel-scheduling",
     handler: schedulingController.cancelScheduling,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["scheduling_list", "scheduling_update"] }),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["scheduling_list", "scheduling_update"] }),
     ],
   },
   {
@@ -72,8 +84,8 @@ const schedulingRoutesArray: RouteProps[] = [
     path: "/delete-scheduling",
     handler: schedulingController.deleteScheduling,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["scheduling_list", "scheduling_delete"] }),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["scheduling_list", "scheduling_delete"] }),
     ],
   },
 ];

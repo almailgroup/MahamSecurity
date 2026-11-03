@@ -10,7 +10,7 @@ import { getCompanyAttendanceTimezone, getShiftStartTimeForDay, getShiftEndTimeF
 // Helper function to check if the current time is at least 5 minutes after the guard's shift start time
 const checkShiftReminderEligibility = async (task: any, now: Date): Promise<boolean> => {
   try {
-    if (task.userType === UserType.SITES) {
+    if (task.userType === UserType.SITE_SUPERVISOR) {
       return true; // Eligibility shift checks are strictly for guards
     }
 
@@ -83,21 +83,30 @@ const processTaskReminders = async () => {
     });
 
     // Pending and in-progress tasks only receive reminders within their scheduled window.
+    const skipReasonFilter = {
+      $or: [{ skipReason: null }, { skipReason: { $exists: false } }],
+    };
+
     const scheduledTasks = await ScheduledTask.find({
       type: { $in: [TaskType.DAILY, TaskType.WEEKLY, TaskType.ONE_TIME] },
       status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] },
       isDeleted: 0,
       startDate: { $lte: now },
-      $or: [
-        { endDate: { $gte: now } }, // Standard condition (sites and current day)
+      $and: [
+        skipReasonFilter,
         {
-          userType: UserType.GUARD,
-          endDate: { $gte: new Date(now.getTime() - 24 * 60 * 60 * 1000) } // 24-hour grace period for overnight shifts
-        }
+          $or: [
+            { endDate: { $gte: now } }, // Standard condition (sites and current day)
+            {
+              userType: UserType.GUARD,
+              endDate: { $gte: new Date(now.getTime() - 24 * 60 * 60 * 1000) }, // 24-hour grace period for overnight shifts
+            },
+          ],
+        },
       ],
     })
       .populate({ path: "guardId", select: "companyId" })
-      .populate({ path: "siteId", select: "companyId" });
+      .populate({ path: "siteSupervisorId", select: "companyId" });
 
     // A task can be rescheduled after its original end date. Do not apply the
     // original scheduling window in that case; reminders continue until its
@@ -106,13 +115,15 @@ const processTaskReminders = async () => {
       type: { $in: [TaskType.DAILY, TaskType.WEEKLY, TaskType.ONE_TIME] },
       status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED] },
       isDeleted: 0,
-      $or: [
-        { "attempts.1": { $exists: true } },
-        { status: TaskStatus.RESCHEDULED },
+      $and: [
+        skipReasonFilter,
+        {
+          $or: [{ "attempts.1": { $exists: true } }, { status: TaskStatus.RESCHEDULED }],
+        },
       ],
     })
       .populate({ path: "guardId", select: "companyId" })
-      .populate({ path: "siteId", select: "companyId" });
+      .populate({ path: "siteSupervisorId", select: "companyId" });
 
     const activeTaskMap = new Map(
       [...scheduledTasks, ...rescheduledTasks].map((task) => [task._id.toString(), task])
@@ -123,11 +134,14 @@ const processTaskReminders = async () => {
     );
 
     for (const task of activeTasks) {
-      const isSite = task.userType === UserType.SITES;
-      const recipientId = isSite ? (task.siteId as any)?._id : (task.guardId as any)?._id;
-      const companyId = isSite ? (task.siteId as any)?.companyId : (task.guardId as any)?.companyId;
+      const isSite = task.userType === UserType.SITE_SUPERVISOR;
+      const recipientId = isSite ? (task.siteSupervisorId as any)?._id : (task.guardId as any)?._id;
+      const companyId = isSite ? (task.siteSupervisorId as any)?.companyId : (task.guardId as any)?.companyId;
 
       if (!recipientId || !companyId) continue;
+
+      // Same gate as the assignee task list. The flag is set on that day's check-in.
+      if (task.visibleToAssignee !== true) continue;
 
       const companySetting = companySettingsCache.get(String(companyId));
       let intervalMinutes: number | undefined;

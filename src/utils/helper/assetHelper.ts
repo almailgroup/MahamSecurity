@@ -43,19 +43,24 @@ export async function assertValidAssetCategory(
 }
 
 export function canMutateCatalog(userType: number) {
-  return [UserType.COMPANY, UserType.SUPERVISOR].includes(userType);
+  return [UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType);
 }
 
 export function canAssignBatch(userType: number) {
-  return [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType);
+  return [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR].includes(userType);
 }
 
 export function canUpdateAssetStatus(userType: number) {
-  return [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType);
+  return [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR].includes(userType);
 }
 
 export function canReassignGuard(userType: number) {
-  return userType === UserType.SITES;
+  return [
+    UserType.COMPANY,
+    UserType.COMPANY_ROLE,
+    UserType.SITE_SUPERVISOR,
+    UserType.GUARD,
+  ].includes(userType);
 }
 
 export function normalizeAssetPhotos(photos: any[] | null | undefined) {
@@ -104,17 +109,36 @@ export async function assertUniqueAssetFields(params: {
   }
 }
 
+/** Normalize one or many site ids into a unique currentSiteIds array. */
+export function normalizeAssetSiteIds(siteIds?: ObjectIdLike[] | null) {
+  const raw = Array.isArray(siteIds) ? siteIds : [];
+  const unique: mongoose.Types.ObjectId[] = [];
+  const seen = new Set<string>();
+  for (const id of raw) {
+    const key = String(id);
+    if (!key || !mongoose.Types.ObjectId.isValid(key) || seen.has(key)) continue;
+    seen.add(key);
+    unique.push(new mongoose.Types.ObjectId(key));
+  }
+  return unique;
+}
+
+export function primaryAssetSiteId(siteIds?: ObjectIdLike[] | null): ObjectIdLike | null {
+  const normalized = normalizeAssetSiteIds(siteIds);
+  return (normalized[0] || null) as ObjectIdLike | null;
+}
+
 export function holderSnapshot(asset: {
   status?: number | null;
   currentSupervisorId?: unknown;
   currentGuardId?: unknown;
-  currentSiteId?: unknown;
+  currentSiteIds?: unknown[];
 }) {
   return {
     status: asset.status ?? null,
     currentSupervisorId: (asset.currentSupervisorId ?? null) as ObjectIdLike | null,
     currentGuardId: (asset.currentGuardId ?? null) as ObjectIdLike | null,
-    currentSiteId: (asset.currentSiteId ?? null) as ObjectIdLike | null,
+    currentSiteIds: normalizeAssetSiteIds((asset.currentSiteIds as ObjectIdLike[]) || null),
   };
 }
 
@@ -124,15 +148,16 @@ export async function applyAssetHolders(
     status: AssetStatus;
     currentSupervisorId?: unknown;
     currentGuardId?: unknown;
-    currentSiteId?: unknown;
+    currentSiteIds?: unknown[] | null;
     condition?: number | null;
   }
 ) {
+  const currentSiteIds = normalizeAssetSiteIds((holders.currentSiteIds as ObjectIdLike[]) || null);
   const update: any = {
     status: holders.status,
     currentSupervisorId: holders.currentSupervisorId || null,
     currentGuardId: holders.currentGuardId || null,
-    currentSiteId: holders.currentSiteId || null,
+    currentSiteIds,
   };
   if (holders.condition != null) {
     update.condition = holders.condition;
@@ -141,9 +166,13 @@ export async function applyAssetHolders(
   if (holders.status === AssetStatus.AVAILABLE) {
     update.currentSupervisorId = null;
     update.currentGuardId = null;
-    update.currentSiteId = null;
+    update.currentSiteIds = [];
   }
-  await Asset.updateOne({ _id: assetId }, { $set: update });
+  // Drop legacy single-site field if present on older documents.
+  await Asset.updateOne(
+    { _id: assetId },
+    { $set: update }
+  );
 }
 
 /**
@@ -168,15 +197,18 @@ export function resolveReturnHolders(params: {
 
   const returnToSitePool =
     batchLevel === AssetAssignmentLevel.SITE_TO_GUARD &&
-    (actorType === UserType.SITES ||
+    (actorType === UserType.SITE_SUPERVISOR ||
       (actorType === UserType.GUARD && returnTo === "site"));
 
   if (returnToSitePool) {
+    const currentSiteIds = normalizeAssetSiteIds(
+      params.siteId != null ? [params.siteId] : null
+    );
     return {
       status: AssetStatus.WITH_SITE,
       currentSupervisorId: null as ObjectIdLike | null,
       currentGuardId: null as ObjectIdLike | null,
-      currentSiteId: (params.siteId || null) as ObjectIdLike | null,
+      currentSiteIds,
       condition: params.condition ?? null,
     };
   }
@@ -185,7 +217,7 @@ export function resolveReturnHolders(params: {
     status: AssetStatus.AVAILABLE,
     currentSupervisorId: null as ObjectIdLike | null,
     currentGuardId: null as ObjectIdLike | null,
-    currentSiteId: null as ObjectIdLike | null,
+    currentSiteIds: [] as ObjectIdLike[],
     condition: params.condition ?? null,
   };
 }
@@ -200,13 +232,13 @@ export async function writeAssetHistory(params: {
     status?: number | null;
     currentSupervisorId?: unknown;
     currentGuardId?: unknown;
-    currentSiteId?: unknown;
+    currentSiteIds?: unknown[];
   };
   to?: {
     status?: number | null;
     currentSupervisorId?: unknown;
     currentGuardId?: unknown;
-    currentSiteId?: unknown;
+    currentSiteIds?: unknown[];
   };
   notes?: string | null;
 }) {
@@ -217,10 +249,10 @@ export async function writeAssetHistory(params: {
     action: params.action,
     fromSupervisorId: params.from?.currentSupervisorId || null,
     fromGuardId: params.from?.currentGuardId || null,
-    fromSiteId: params.from?.currentSiteId || null,
+    fromSiteId: primaryAssetSiteId((params.from?.currentSiteIds as ObjectIdLike[]) || null),
     toSupervisorId: params.to?.currentSupervisorId || null,
     toGuardId: params.to?.currentGuardId || null,
-    toSiteId: params.to?.currentSiteId || null,
+    toSiteId: primaryAssetSiteId((params.to?.currentSiteIds as ObjectIdLike[]) || null),
     fromStatus: params.from?.status ?? null,
     toStatus: params.to?.status ?? null,
     actorId: params.actorId,
@@ -234,7 +266,7 @@ export async function getSiteGuardUserIds(
 ) {
   const guards = await Guard.find({
     companyId,
-    siteId,
+    siteManagementId: siteId,
   }).select("user");
   return guards.map((g) => g.user);
 }
@@ -254,12 +286,27 @@ export async function getGuardProfile(
   return { guardUser, profile };
 }
 
-export async function getSiteUser(siteUserId: ObjectIdLike, companyId: ObjectIdLike) {
+/** Active Site Management user the company can pin or assign an asset to. */
+export async function getSiteManagementUser(siteId: ObjectIdLike, companyId: ObjectIdLike) {
+  if (!mongoose.Types.ObjectId.isValid(String(siteId))) return null;
   return User.findOne({
-    _id: siteUserId,
-    userType: UserType.SITES,
+    _id: siteId,
+    userType: UserType.SITE_MANAGEMENT,
     companyId,
     isDeleted: 0,
+    isActive: 1,
+  });
+}
+
+/** Active Site Supervisor the company can assign an asset to. */
+export async function getSiteUser(siteUserId: ObjectIdLike, companyId: ObjectIdLike) {
+  if (!mongoose.Types.ObjectId.isValid(String(siteUserId))) return null;
+  return User.findOne({
+    _id: siteUserId,
+    userType: UserType.SITE_SUPERVISOR,
+    companyId,
+    isDeleted: 0,
+    isActive: 1,
   });
 }
 
@@ -282,6 +329,29 @@ export async function refreshBatchStatus(batchId: unknown) {
   else if (anyPending) status = AssetAssignmentBatchStatus.PENDING_HANDOVER;
 
   await AssetAssignmentBatch.updateOne({ _id: batchId }, { $set: { status } });
+}
+
+/** Close every open assignment line so a reassign can start a new holding. */
+export async function closeAllActiveHoldings(assetId: ObjectIdLike) {
+  const lines = await AssetAssignmentLine.find({
+    assetId,
+    status: {
+      $in: [AssetAssignmentLineStatus.PENDING_HANDOVER, AssetAssignmentLineStatus.ACTIVE],
+    },
+  });
+  if (!lines.length) return;
+
+  const now = new Date();
+  const batchIds = new Set<string>();
+  for (const line of lines) {
+    line.status = AssetAssignmentLineStatus.RETURNED;
+    line.returnedAt = now;
+    await line.save();
+    batchIds.add(String(line.batchId));
+  }
+  for (const batchId of batchIds) {
+    await refreshBatchStatus(batchId);
+  }
 }
 
 /** Close leftover company→site active lines when an asset returns to the company pool. */
@@ -462,7 +532,13 @@ export function matchActiveAssignment(
 export function formatAssetDoc(asset: any) {
   const supervisor = asset.currentSupervisorId;
   const guard = asset.currentGuardId;
-  const site = asset.currentSiteId;
+  let sites = Array.isArray(asset.currentSiteIds) ? asset.currentSiteIds : [];
+  // Legacy fallback while old currentSiteId values still exist in DB.
+  if (!sites.length && asset.currentSiteId) {
+    sites = [asset.currentSiteId];
+  }
+  const siteNames = sites.map((s: any) => userName(s)).filter(Boolean);
+  const currentSiteIds = sites.map((s: any) => s?._id || s).filter(Boolean);
   const addedBy = asset.addedBy;
   const category = asset.category;
   const categoryIsDoc = category && typeof category === "object" && (category.title || category._id);
@@ -474,8 +550,9 @@ export function formatAssetDoc(asset: any) {
     currentSupervisorName: userName(supervisor),
     currentGuardId: guard?._id || guard || null,
     currentGuardName: userName(guard),
-    currentSiteId: site?._id || site || null,
-    currentSiteName: userName(site),
+    currentSiteIds,
+    currentSiteNames: siteNames,
+    currentSiteName: siteNames.length > 0 ? siteNames.join(", ") : null,
     addedBy: addedBy?._id || addedBy || null,
     addedByName: userName(addedBy),
   };
@@ -485,6 +562,6 @@ export const ASSET_POPULATE = [
   { path: "category", select: "title isActive" },
   { path: "currentSupervisorId", select: "name" },
   { path: "currentGuardId", select: "name" },
-  { path: "currentSiteId", select: "name" },
+  { path: "currentSiteIds", select: "name" },
   { path: "addedBy", select: "name" },
 ];

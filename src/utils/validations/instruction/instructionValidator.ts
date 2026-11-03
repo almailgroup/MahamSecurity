@@ -15,8 +15,8 @@ export const instructionValidator = (req: Request) =>
         val => (val === "" ? undefined : val),
         z
           .string({ required_error: req.t("validation.title_required") })
-          .min(2, req.t("validation.title_min"))
-          .max(255, req.t("validation.title_max"))
+          .min(2, req.t("instruction.title_min"))
+          .max(255, req.t("instruction.title_max"))
       ),
       description: z.preprocess(
         val => (val === "" ? undefined : val),
@@ -54,8 +54,8 @@ export const updateInstructionValidator = (req: Request) =>
         val => (val === "" ? undefined : val),
         z
           .string({ required_error: req.t("validation.title_required") })
-          .min(2, req.t("validation.title_min"))
-          .max(255, req.t("validation.title_max"))
+          .min(2, req.t("instruction.title_min"))
+          .max(255, req.t("instruction.title_max"))
       ),
       description: z.preprocess(
         val => (val === "" ? undefined : val),

@@ -11,33 +11,39 @@ import { SUPERVISOR_ATTENDANCE_PERMISSIONS } from "../../utils/helper/attendance
 
 const supervisorAttendancePermissionMiddleware = checkUserPermissionMiddleware(
   {
-    [UserType.SUPERVISOR]: [...SUPERVISOR_ATTENDANCE_PERMISSIONS],
+    [UserType.COMPANY_ROLE]: [...SUPERVISOR_ATTENDANCE_PERMISSIONS],
   },
   true
 );
 
 const manualEntryListMiddleware = [
-  JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+  JwtAuth([
+    UserType.COMPANY,
+    UserType.COMPANY_ROLE,
+    UserType.SITE_MANAGEMENT,
+    UserType.SITE_SUPERVISOR,
+    UserType.GUARD,
+  ]),
   checkUserPermissionMiddleware(
     {
-      [UserType.SUPERVISOR]: ["manual_entry_list"],
+      [UserType.COMPANY_ROLE]: ["manual_entry_list"],
     },
     true
   ),
 ];
 
 const manualEntryActionMiddleware = [
-  JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+  JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
   checkUserPermissionMiddleware(
     {
-      [UserType.SUPERVISOR]: ["manual_entry_add"],
+      [UserType.COMPANY_ROLE]: ["manual_entry_add"],
     },
     true
   ),
 ];
 
 const manualEntryMiddleware = [
-  JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+  JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR]),
   supervisorAttendancePermissionMiddleware,
 ];
 
@@ -47,21 +53,21 @@ const attendanceRoutesArray: RouteProps[] = [
     path: "/check-in",
     handler: attendanceController.checkIn,
     validation: validation("checkInValidator"),
-    middleware: [JwtAuth([UserType.GUARD])],
+    middleware: [JwtAuth([UserType.GUARD, UserType.SITE_SUPERVISOR])],
   },
   {
     method: "post",
     path: "/check-out",
     handler: attendanceController.checkOut,
     validation: validation("checkOutValidator"),
-    middleware: [JwtAuth([UserType.GUARD])],
+    middleware: [JwtAuth([UserType.GUARD, UserType.SITE_SUPERVISOR])],
   },
   {
     method: "post",
     path: "/selfie-verification",
     handler: attendanceController.uploadSelfieVerification,
     validation: validation("selfieVerificationValidator"),
-    middleware: [JwtAuth([UserType.GUARD])],
+    middleware: [JwtAuth([UserType.GUARD, UserType.SITE_SUPERVISOR])],
   },
   {
     method: "post",
@@ -121,23 +127,35 @@ const attendanceRoutesArray: RouteProps[] = [
     path: "/manual/cancel",
     handler: manualEntryController.cancelManualEntryRequest,
     validation: validation("cancelManualEntryRequestValidator"),
-    middleware: [JwtAuth([UserType.SITES])],
+    middleware: [JwtAuth([UserType.SITE_SUPERVISOR])],
+  },
+  {
+    method: "post",
+    path: "/manual/revoke-penalty",
+    handler: manualEntryController.revokeManualEntryPenalty,
+    validation: validation("revokeManualEntryPenaltyValidator"),
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({
+        [UserType.COMPANY_ROLE]: ["penalty_review"],
+      }),
+    ],
   },
   {
     method: "get",
     path: "/running",
     handler: attendanceController.getRunningAttendance,
-    middleware: [JwtAuth([UserType.GUARD])],
+    middleware: [JwtAuth([UserType.GUARD, UserType.SITE_SUPERVISOR])],
   },
   {
     method: "delete",
     path: "/delete_attendance",
     handler: attendanceController.deleteAttendance,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR]),
       checkUserPermissionMiddleware(
         {
-          [UserType.SUPERVISOR]: [...SUPERVISOR_ATTENDANCE_PERMISSIONS],
+          [UserType.COMPANY_ROLE]: [...SUPERVISOR_ATTENDANCE_PERMISSIONS],
         },
         true
       ),

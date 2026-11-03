@@ -24,8 +24,13 @@ import {
   buildShiftingLookupStage,
 } from "../../utils/helper/attendanceListLookupHelper";
 import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
+import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 import { alignDailyAttendanceListRow } from "../../utils/helper/dailyAttendanceHelper";
+import { clearStaleRevokedApprovalPenaltyStamps } from "../../utils/helper/dayFinalActionHelper";
+import { clearStaleRevokedManualEntryPenaltyStamps } from "../../utils/helper/manualEntryActionHelper";
+import { markElapsedScheduledNoShowsAbsent } from "../../utils/helper/scheduledNoShowHelper";
 import { buildIsWeekOffDateFromGuardStage } from "../../utils/helper/weekoffPlanHelper";
+import { UserPayload } from "../../utils/interface/user";
 import {
   buildAttendanceExportRow,
   getAttendanceExportBadgeClass,
@@ -53,12 +58,35 @@ const fetchDailyAttendanceListRows = async (
   const skip = page && limit ? (page - 1) * limit : 0;
   const fromDate = req.query.fromDate as string;
   const toDate = req.query.toDate as string;
-  const guardId = req.query.guardId as string;
+  const guardId = (req.query.assigneeId || req.query.guardId) as string;
   const status = req.query.status as string;
   const checkInTiming = req.query.checkInTiming as string;
+  const assigneeUserTypeRaw = req.query.assigneeUserType as string;
   let siteId = req.query.siteId as string;
-  if (req.user.userType === UserType.SITES) {
-    siteId = req.user._id.toString();
+  let siteScopeIds: Types.ObjectId[] = [];
+  const { userType, _id: loginUserId } = req.user as UserPayload;
+
+  /** Attendance subjects: Employee (5) and Site Supervisor (8). */
+  let assigneeUserTypes: number[] = [UserType.GUARD, UserType.SITE_SUPERVISOR];
+  if (
+    assigneeUserTypeRaw !== undefined &&
+    assigneeUserTypeRaw !== null &&
+    String(assigneeUserTypeRaw).trim() !== "" &&
+    !isNaN(parseInt(String(assigneeUserTypeRaw), 10))
+  ) {
+    const parsedAssigneeUserType = parseInt(String(assigneeUserTypeRaw), 10);
+    if (parsedAssigneeUserType === UserType.SITE_SUPERVISOR) {
+      assigneeUserTypes = [UserType.SITE_SUPERVISOR];
+    } else if (parsedAssigneeUserType === UserType.GUARD) {
+      assigneeUserTypes = [UserType.GUARD];
+    }
+  }
+
+  if (userType === UserType.SITE_MANAGEMENT) {
+    siteScopeIds = [new Types.ObjectId(String(loginUserId))];
+    siteId = String(loginUserId);
+  } else if (userType === UserType.SITE_SUPERVISOR) {
+    siteScopeIds = await getSiteSupervisorAssignedSiteIds(loginUserId, companyId);
   }
 
   const endDate = toDate
@@ -68,6 +96,28 @@ const fetchDailyAttendanceListRows = async (
     ? moment.tz(moment(fromDate).format("YYYY-MM-DD"), "YYYY-MM-DD", tz).startOf("day").toDate()
     : moment.tz(moment(endDate).valueOf(), tz).subtract(30, "days").startOf("day").toDate();
 
+  // Drop day-final penalty badges for approvals / manual entries already revoked.
+  const staleGuardId = guardId && Types.ObjectId.isValid(guardId) ? guardId : null;
+  await clearStaleRevokedApprovalPenaltyStamps({
+    companyId,
+    guardId: staleGuardId,
+    startOfDay: startDate,
+    endOfDay: endDate,
+  });
+  await clearStaleRevokedManualEntryPenaltyStamps({
+    companyId,
+    guardId: staleGuardId,
+    startOfDay: startDate,
+    endOfDay: endDate,
+  });
+  await markElapsedScheduledNoShowsAbsent({
+    companyId,
+    zone: tz,
+    assigneeId: staleGuardId,
+    from: startDate,
+    to: endDate,
+  });
+
   const matchStage: any = {
     companyId: new Types.ObjectId(companyId),
     date: { $gte: startDate, $lte: endDate },
@@ -76,7 +126,7 @@ const fetchDailyAttendanceListRows = async (
   };
 
   if (guardId && Types.ObjectId.isValid(guardId)) {
-    matchStage.guardId = new Types.ObjectId(guardId);
+    matchStage.assigneeId = new Types.ObjectId(guardId);
   }
 
   const statusFilter = status ? Number(status) : undefined;
@@ -94,7 +144,7 @@ const fetchDailyAttendanceListRows = async (
     {
       $lookup: {
         from: "users",
-        let: { attendanceGuardId: "$guardId" },
+        let: { attendanceGuardId: "$assigneeId" },
         pipeline: [
           {
             $match: {
@@ -102,7 +152,7 @@ const fetchDailyAttendanceListRows = async (
                 $and: [
                   { $eq: ["$_id", "$$attendanceGuardId"] },
                   { $eq: ["$companyId", new Types.ObjectId(companyId)] },
-                  { $eq: ["$userType", UserType.GUARD] },
+                  { $in: ["$userType", assigneeUserTypes] },
                   { $eq: ["$isDeleted", 0] },
                 ],
               },
@@ -115,6 +165,7 @@ const fetchDailyAttendanceListRows = async (
               email: 1,
               mobile: 1,
               profileImage: 1,
+              userType: 1,
             },
           },
         ],
@@ -171,7 +222,7 @@ const fetchDailyAttendanceListRows = async (
               _id: 1,
               fromDate: 1,
               toDate: 1,
-              siteId: 1,
+              siteManagementId: 1,
               shiftId: 1,
             },
           },
@@ -184,12 +235,12 @@ const fetchDailyAttendanceListRows = async (
     {
       $lookup: {
         from: "users",
-        localField: "schedule.siteId",
+        localField: "schedule.siteManagementId",
         foreignField: "_id",
         pipeline: [
           {
             $match: {
-              $expr: { $eq: ["$userType", UserType.SITES] },
+              $expr: { $eq: ["$userType", UserType.SITE_MANAGEMENT] },
             },
           },
           {
@@ -203,15 +254,23 @@ const fetchDailyAttendanceListRows = async (
         as: "site",
       },
     },
-    ...(siteId && Types.ObjectId.isValid(siteId)
+    ...(siteScopeIds.length
       ? [
           {
             $match: {
-              "schedule.siteId": new Types.ObjectId(siteId),
+              "schedule.siteManagementId": { $in: siteScopeIds },
             },
           },
         ]
-      : []),
+      : siteId && Types.ObjectId.isValid(siteId)
+        ? [
+            {
+              $match: {
+                "schedule.siteManagementId": new Types.ObjectId(siteId),
+              },
+            },
+          ]
+        : []),
     {
       $lookup: {
         from: "attendances",
@@ -227,12 +286,21 @@ const fetchDailyAttendanceListRows = async (
     {
       $lookup: {
         from: "guards",
-        localField: "guardId",
+        localField: "assigneeId",
         foreignField: "user",
         as: "guardUser",
       },
     },
+    {
+      $lookup: {
+        from: "sitesupervisors",
+        localField: "assigneeId",
+        foreignField: "user",
+        as: "siteSupervisorUser",
+      },
+    },
     { $unwind: { path: "$guardUser", preserveNullAndEmptyArrays: true } },
+    { $unwind: { path: "$siteSupervisorUser", preserveNullAndEmptyArrays: true } },
     buildIsWeekOffDateFromGuardStage(tz),
     ...buildPendingManualEntryRequestLookupStages(tz),
     ...buildAppliedManualEntryRequestLookupStages(),
@@ -286,6 +354,11 @@ const fetchDailyAttendanceListRows = async (
         notes: 1,
         hasApprovalRejection: 1,
         approvalRejectionActionType: 1,
+        dayFinalActionSource: 1,
+        dayFinalActionAt: 1,
+        dayFinalActionType: 1,
+        dayFinalActionPenaltyAmount: 1,
+        dayFinalActionApprovalType: 1,
         hasManualEntryAction: 1,
         manualEntryActionType: 1,
         manualEntryPenaltyAmount: 1,
@@ -396,8 +469,11 @@ const exportDailyAttendanceList = async (req: Request, res: Response) => {
     if (siteId) {
       const site = await User.findById(siteId).lean();
       if (site) companyName = site.name;
-    } else if (currentUser?.userType === UserType.SITES) {
-      const site = await User.findById(currentUser.id).lean();
+    } else if (
+      currentUser?.userType === UserType.SITE_MANAGEMENT ||
+      currentUser?.userType === UserType.SITE_SUPERVISOR
+    ) {
+      const site = await User.findById(currentUser._id).lean();
       if (site) companyName = site.name;
     }
 
@@ -672,7 +748,7 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "users",
-          let: { attendanceGuardId: "$guardId" },
+          let: { attendanceGuardId: "$assigneeId" },
           pipeline: [
             {
               $match: {
@@ -680,7 +756,12 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
                   $and: [
                     { $eq: ["$_id", "$$attendanceGuardId"] },
                     { $eq: ["$companyId", new Types.ObjectId(companyId)] },
-                    { $eq: ["$userType", UserType.GUARD] },
+                    {
+                      $in: [
+                        "$userType",
+                        [UserType.GUARD, UserType.SITE_SUPERVISOR],
+                      ],
+                    },
                     { $eq: ["$isDeleted", 0] },
                   ],
                 },
@@ -693,6 +774,7 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
                 email: 1,
                 mobile: 1,
                 profileImage: 1,
+                userType: 1,
               },
             },
           ],
@@ -749,7 +831,7 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
                 _id: 1,
                 fromDate: 1,
                 toDate: 1,
-                siteId: 1,
+                siteManagementId: 1,
                 shiftId: 1,
               },
             },
@@ -761,12 +843,12 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "users",
-          localField: "schedule.siteId",
+          localField: "schedule.siteManagementId",
           foreignField: "_id",
           pipeline: [
             {
               $match: {
-                $expr: { $eq: ["$userType", UserType.SITES] },
+                $expr: { $eq: ["$userType", UserType.SITE_MANAGEMENT] },
               },
             },
             {
@@ -791,12 +873,21 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "guards",
-          localField: "guardId",
+          localField: "assigneeId",
           foreignField: "user",
           as: "guardUser",
         },
       },
+      {
+        $lookup: {
+          from: "sitesupervisors",
+          localField: "assigneeId",
+          foreignField: "user",
+          as: "siteSupervisorUser",
+        },
+      },
       { $unwind: { path: "$guardUser", preserveNullAndEmptyArrays: true } },
+      { $unwind: { path: "$siteSupervisorUser", preserveNullAndEmptyArrays: true } },
       buildIsWeekOffDateFromGuardStage(tz),
       ...buildPendingManualEntryRequestLookupStages(tz),
       ...buildAppliedManualEntryRequestLookupStages(),
@@ -814,6 +905,11 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
           notes: 1,
           hasApprovalRejection: 1,
           approvalRejectionActionType: 1,
+          dayFinalActionSource: 1,
+          dayFinalActionAt: 1,
+          dayFinalActionType: 1,
+          dayFinalActionPenaltyAmount: 1,
+          dayFinalActionApprovalType: 1,
           hasManualEntryAction: 1,
           manualEntryActionType: 1,
           manualEntryPenaltyAmount: 1,
@@ -871,7 +967,8 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
   }
 };
 
-const getGuardDailyAttendance = async (req: Request, res: Response) => {
+/** Daily attendance for the logged-in guard or site supervisor. */
+const getUserDailyAttendance = async (req: Request, res: Response) => {
   try {
     const guardId = req.user._id.toString();
     const companyId = await getCompanyId(req);
@@ -896,7 +993,7 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
           .toDate()
       : moment.tz(moment(endDate).valueOf(), tz).subtract(30, "days").startOf("day").toDate();
     const matchStage: any = {
-      guardId: new Types.ObjectId(guardId),
+      assigneeId: new Types.ObjectId(guardId),
       date: { $gte: startDate, $lte: endDate },
       isActive: 1,
       isDeleted: 0,
@@ -956,7 +1053,7 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
                 _id: 1,
                 fromDate: 1,
                 toDate: 1,
-                siteId: 1,
+                siteManagementId: 1,
                 shiftId: 1,
               },
             },
@@ -968,12 +1065,12 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "users",
-          localField: "schedule.siteId",
+          localField: "schedule.siteManagementId",
           foreignField: "_id",
           pipeline: [
             {
               $match: {
-                $expr: { $eq: ["$userType", UserType.SITES] },
+                $expr: { $eq: ["$userType", UserType.SITE_MANAGEMENT] },
               },
             },
             {
@@ -998,12 +1095,21 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "guards",
-          localField: "guardId",
+          localField: "assigneeId",
           foreignField: "user",
           as: "guardUser",
         },
       },
+      {
+        $lookup: {
+          from: "sitesupervisors",
+          localField: "assigneeId",
+          foreignField: "user",
+          as: "siteSupervisorUser",
+        },
+      },
       { $unwind: { path: "$guardUser", preserveNullAndEmptyArrays: true } },
+      { $unwind: { path: "$siteSupervisorUser", preserveNullAndEmptyArrays: true } },
       buildIsWeekOffDateFromGuardStage(tz),
       {
         $project: {
@@ -1053,7 +1159,7 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
     });
 
   } catch (error: any) {
-    console.error("Get guard daily attendance error:", error);
+    console.error("Get user daily attendance error:", error);
     return prepareErrorResponse(
       req,
       res,
@@ -1068,5 +1174,5 @@ export default {
   exportDailyAttendanceList,
   updateDailyAttendanceStatus,
   getDailyAttendanceDetails,
-  getGuardDailyAttendance,
+  getUserDailyAttendance,
 };

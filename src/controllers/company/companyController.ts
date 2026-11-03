@@ -15,7 +15,7 @@ import { throwError } from "../../utils/handler/errorHandler";
 import { User } from "../../models/userModel";
 import { Task } from "../../models/taskModel";
 import { ScheduledTask } from "../../models/scheduledTaskModel";
-import { Days, SettingType, UserType, TaskActiveStatus } from "../../utils/enum";
+import { ChatStopReason, Days, SettingType, UserType, TaskActiveStatus } from "../../utils/enum";
 import { UserPayload } from "../../utils/interface/user";
 import mongoose, { Types } from "mongoose";
 import { isEmpty } from "lodash";
@@ -29,12 +29,25 @@ import { AvailabilitySetting } from "../../models/availabilitySettingModel";
 import { sendEmailAndPwdUser } from "../../email";
 import { CompnaySetting } from "../../models/SettingModel";
 import { createDefaultCompanyRoles } from "../../utils/helper/roleHelper";
+import { handleUserLifecycleStopForChat } from "../../utils/helper/chatSiteChangeHelper";
+import { canonicalizeTimezone } from "../../utils/helper/timezoneCanonicalHelper";
+import { io } from "../../server";
 dotenv.config();
 
 // Create Company
 export const createCompany = async (req: Request, res: Response) => {
     try {
-        const { name, cmpName, email, password, mobile, packageId, expiryDate, attendanceTimezone } = req.body;
+        const {
+            name,
+            cmpName,
+            email,
+            password,
+            mobile,
+            packageId,
+            expiryDate,
+            attendanceTimezone,
+            profileImage,
+        } = req.body;
         // Validate packageId
         const packageExists = await Package.findById(packageId);
         if (!packageExists)
@@ -74,6 +87,7 @@ export const createCompany = async (req: Request, res: Response) => {
             guardLimit: packageExists.guardLimit,
             siteLimit: packageExists.siteLimit,
             expiryDate,
+            ...(profileImage !== undefined ? { profileImage: profileImage || null } : {}),
         });
         await AvailabilitySetting.create({
             user: company._id,
@@ -96,7 +110,7 @@ export const createCompany = async (req: Request, res: Response) => {
             {
                 $set: {
                     companyName: cmpName,
-                    attendanceTimezone: attendanceTimezone || "UTC", // Default timezone for new companies
+                    attendanceTimezone: canonicalizeTimezone(attendanceTimezone || "UTC"),
                 },
             },
             { new: true, upsert: true, runValidators: true }
@@ -230,7 +244,18 @@ export const getAllCompany = async (req: Request, res: Response) => {
 // Update Company
 export const updateCompany = async (req: Request, res: Response) => {
     try {
-        const { userId, name, email, cmpName, mobile, password, packageId, expiryDate, attendanceTimezone } = req.body;
+        const {
+            userId,
+            name,
+            email,
+            cmpName,
+            mobile,
+            password,
+            packageId,
+            expiryDate,
+            attendanceTimezone,
+            profileImage,
+        } = req.body;
 
         if (!userId || !mongoose.Types.ObjectId.isValid(userId))
             return throwError("company.Invalid_user_id", StatusCodes.UNPROCESSABLE_ENTITY);
@@ -322,7 +347,7 @@ export const updateCompany = async (req: Request, res: Response) => {
             if (oldSiteLimit > packageExists.siteLimit) {
                 const excessSites = await User.find({
                     companyId: company._id,
-                    userType: UserType.SITES,
+                    userType: UserType.SITE_MANAGEMENT,
                     isActive: 1,
                     isDeleted: 0,
                 })
@@ -345,6 +370,9 @@ export const updateCompany = async (req: Request, res: Response) => {
         company.name = name?.trim() || company.name.trim();
         company.email = email || company.email;
         company.mobile = mobile || company.mobile;
+        if (profileImage !== undefined) {
+            company.profileImage = profileImage || null;
+        }
 
         if (password) {
             company.password = bcryptPassword(password);
@@ -366,7 +394,9 @@ export const updateCompany = async (req: Request, res: Response) => {
             {
                 $set: {
                     companyName: cmpName,
-                    ...(attendanceTimezone !== undefined && { attendanceTimezone: attendanceTimezone }),
+                    ...(attendanceTimezone !== undefined && {
+                        attendanceTimezone: canonicalizeTimezone(attendanceTimezone),
+                    }),
                 },
             },
             { new: true, upsert: true, runValidators: true }
@@ -418,8 +448,13 @@ export const deleteCompany = async (req: Request, res: Response) => {
             }
         );
 
-        // Invalidate tokens and emit logout
+        // Stop chats + invalidate tokens and emit logout
         const promises = relatedUsers.map(async (user) => {
+            await handleUserLifecycleStopForChat({
+                userId: user._id.toString(),
+                stopReason: ChatStopReason.USER_DELETED,
+                io,
+            });
             await emitForceLogout(user._id.toString(), "Your company account has been deactivated");
             await invalidateAllUserTokens(user._id.toString());
         });
@@ -432,7 +467,7 @@ export const deleteCompany = async (req: Request, res: Response) => {
                 $or: [
                     { createdBy: { $in: userIds } },
                     { guardId: { $in: userIds } },
-                    { siteId: { $in: userIds } }
+                    { siteSupervisorId: { $in: userIds } }
                 ]
             },
             {
@@ -447,7 +482,7 @@ export const deleteCompany = async (req: Request, res: Response) => {
             {
                 $or: [
                     { guardId: { $in: userIds } },
-                    { siteId: { $in: userIds } }
+                    { siteSupervisorId: { $in: userIds } }
                 ]
             },
             {
@@ -499,8 +534,13 @@ export const updateCompanyStatus = async (req: Request, res: Response) => {
                 isDeleted: 0,
             }).select("_id");
 
-            // Invalidate tokens and emit logout
+            // Stop chats + invalidate tokens and emit logout
             const promises = relatedUsers.map(async (user) => {
+                await handleUserLifecycleStopForChat({
+                    userId: user._id.toString(),
+                    stopReason: ChatStopReason.USER_DEACTIVATED,
+                    io,
+                });
                 await emitForceLogout(user._id.toString(), "Your company account has been deactivated");
                 await invalidateAllUserTokens(user._id.toString());
             });
@@ -514,7 +554,7 @@ export const updateCompanyStatus = async (req: Request, res: Response) => {
                     $or: [
                         { createdBy: { $in: userIds } },
                         { guardId: { $in: userIds } },
-                        { siteId: { $in: userIds } }
+                        { siteSupervisorId: { $in: userIds } }
                     ],
                     isDeleted: 0 
                 },
@@ -531,7 +571,7 @@ export const updateCompanyStatus = async (req: Request, res: Response) => {
                 {
                     $or: [
                         { guardId: { $in: userIds } },
-                        { siteId: { $in: userIds } }
+                        { siteSupervisorId: { $in: userIds } }
                     ],
                     isDeleted: 0
                 },
@@ -748,7 +788,7 @@ export const createCompanySettigs = async (req: Request, res: Response) => {
         if (finalAttendanceTimezone !== undefined) {
             setDoc.attendanceTimezone =
                 typeof finalAttendanceTimezone === "string" && finalAttendanceTimezone.trim()
-                    ? finalAttendanceTimezone.trim()
+                    ? canonicalizeTimezone(finalAttendanceTimezone.trim())
                     : null;
         }
 

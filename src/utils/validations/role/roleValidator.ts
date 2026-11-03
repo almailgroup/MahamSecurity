@@ -4,7 +4,7 @@ import { Request } from "express";
 import { Role } from "../../../models/roleModel";
 import { RoleTemplate } from "../../../models/roleTemplateModel";
 import { User } from "../../../models/userModel";
-import { objectIdValidator } from "../common/commonValidator";
+import { objectIdValidator, PERSON_NAME_PATTERN } from "../common/commonValidator";
 import { getUserId } from "../../../controllers/role/roleController";
 import { UserPayload } from "../../interface/user";
 import { UserType } from "../../enum";
@@ -17,7 +17,7 @@ const baseRoleSchema = (req: Request) =>
       .string({ required_error: req.t("role.roleName_required") })
       .trim()
       .min(1, req.t("role.roleName_required"))
-      .regex(/^[A-Za-z0-9\s]+$/, req.t("role.no_special_characters")),
+      .regex(/^[\p{L}\p{M}0-9\s]+$/u, req.t("role.no_special_characters")),
     permissionIds: z
       .array(z.string())
       .min(1, req.t("role.permissionIds_required"))
@@ -106,7 +106,7 @@ const roleTemplateNameValidator = (req: Request) =>
     .trim()
     .min(1, req.t("role.defaultName_required"))
     .max(100, req.t("role.defaultName_max"))
-    .regex(/^[A-Za-z0-9\s\-]+$/, req.t("role.no_special_characters"));
+    .regex(/^[\p{L}\p{M}0-9\s\-]+$/u, req.t("role.no_special_characters"));
 
 const createRoleTemplateValidator = (req: Request) =>
   z
@@ -258,7 +258,7 @@ export const subAdminRoleValidator = (req: Request) =>
       .trim()
       .min(2, req.t("role.name_min"))
       .max(50, req.t("role.name_max"))
-      .refine((val) => /^[a-zA-Z\s\-]+$/.test(val), {
+      .refine((val) => PERSON_NAME_PATTERN.test(val), {
         message: req.t("role.name_only_letters"),
       })
 
@@ -287,7 +287,7 @@ export const updatedsubAdminRoleValidator = (req: Request) =>
       .trim()
       .min(2, req.t("role.name_min"))
       .max(50, req.t("role.name_max"))
-      .refine((val) => /[a-zA-Z]/.test(val), {
+      .refine((val) => PERSON_NAME_PATTERN.test(val), {
         message: req.t("role.name_only_letters"),
       }),
   }).superRefine(async (data, ctx) => {
@@ -298,9 +298,9 @@ export const updatedsubAdminRoleValidator = (req: Request) =>
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
       userId = (await getSuperAdminId(req)).toString();
       type = UserType.SUB_ADMIN;
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       userId = (await getCompanyId(req)).toString();
-      type = UserType.SUPERVISOR;
+      type = UserType.COMPANY_ROLE;
     }
     if (data.id && data.email) {
       const query: any = {

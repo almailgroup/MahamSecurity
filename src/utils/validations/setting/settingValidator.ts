@@ -16,9 +16,7 @@ export const settingValidator = (req: Request) =>
         type: z.preprocess(toNumber, z.number({
             required_error: req.t("validation.type_required")
         })),
-        lateCheckInTime: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.time_min") }).max(120, { message: req.t("setting.time_max") }).optional()),
         earlyCheckInTime: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.time_min") }).max(120, { message: req.t("setting.time_max") }).optional()),
-        earlyCheckOutTime: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.time_min") }).max(120, { message: req.t("setting.time_max") }).optional()),
         autoCheckoutAfterShiftMinutes: z.preprocess(
             toOptionalNumber,
             z
@@ -28,6 +26,9 @@ export const settingValidator = (req: Request) =>
                 .optional()
         ),
         profileUpdateThreshold: z.preprocess(toOptionalNumber, z.number().min(30, { message: req.t("setting.profileUpdateThreshold_min") }).max(10080, { message: req.t("setting.profileUpdateThreshold_max") }).optional()),
+        accountDeleteThreshold: z.preprocess(toOptionalNumber, z.number().min(30, { message: req.t("setting.accountDeleteThreshold_min") }).max(10080, { message: req.t("setting.accountDeleteThreshold_max") }).optional()),
+        leaveEscalationThreshold: z.preprocess(toOptionalNumber, z.number().min(30, { message: req.t("setting.leaveEscalationThreshold_min") }).max(10080, { message: req.t("setting.leaveEscalationThreshold_max") }).optional()),
+        attendanceApprovalEscalationThreshold: z.preprocess(toOptionalNumber, z.number().min(30, { message: req.t("setting.attendanceApprovalEscalationThreshold_min") }).max(10080, { message: req.t("setting.attendanceApprovalEscalationThreshold_max") }).optional()),
         supportTicketReminderInterval: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.supportTicketReminderInterval_min") }).max(10080, { message: req.t("setting.supportTicketReminderInterval_max") }).optional()),
         supportTicketEscalationInterval: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.supportTicketEscalationInterval_min") }).max(10080, { message: req.t("setting.supportTicketEscalationInterval_max") }).optional()),
         complaintReminderMinutes: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.complaintReminderMinutes_min") }).max(10080, { message: req.t("setting.complaintReminderMinutes_max") }).optional()),

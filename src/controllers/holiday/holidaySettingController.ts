@@ -7,6 +7,7 @@ import {
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
 import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
+import { syncPendingScheduledTasksForCompanyDate } from "../../utils/helper/taskSkipReasonHelper";
 import moment from "moment";
 
 export const upsertHolidaySettings = async (req: Request, res: Response) => {
@@ -24,7 +25,19 @@ export const upsertHolidaySettings = async (req: Request, res: Response) => {
       return moment.utc(eventDate).format("YYYY-MM-DD") >= today;
     });
 
+    const syncDates: Date[] = [];
+
     if (removeHolidays?.length != 0) {
+      const removed = await HolidaySetting.find({
+        _id: { $in: removeHolidays },
+        isDeleted: 0,
+        user: companyId,
+      })
+        .select("date")
+        .lean();
+      for (const row of removed) {
+        if (row.date) syncDates.push(row.date);
+      }
       await HolidaySetting.deleteMany({
         _id: { $in: removeHolidays },
         isDeleted: 0,
@@ -58,8 +71,24 @@ export const upsertHolidaySettings = async (req: Request, res: Response) => {
             user: companyId,
           }))
         );
+        for (const event of newEvents) {
+          syncDates.push(parseHolidayDate(event.date));
+        }
       }
     }
+
+    const seen = new Set<string>();
+    for (const date of syncDates) {
+      const key = moment.utc(date).format("YYYY-MM-DD");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      await syncPendingScheduledTasksForCompanyDate({
+        companyUserId: companyId,
+        date,
+        timezone: attendanceTz,
+      });
+    }
+
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,

@@ -30,7 +30,7 @@ async function resolveRoleIdsFromRoleCodes(roleCodes: string[], createdByType: n
     roleCode: { $in: roleCodes },
   };
 
-  const isCompanyBased = [UserType.COMPANY, UserType.SUPERVISOR,].includes(createdByType);
+  const isCompanyBased = [UserType.COMPANY, UserType.COMPANY_ROLE,].includes(createdByType);
   let roles;
 
   if (isCompanyBased && companyId) {
@@ -54,7 +54,11 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
     const rawDoc = req.body.document;
 
     const normalizedDocs = Array.isArray(rawDoc)
-      ? rawDoc.map((doc: any) => ({ ...doc, path: doc.fileUrl || "", }))
+      ? rawDoc.map((doc: any) => ({
+          ...doc,
+          path: doc.path || doc.fileUrl || doc.url || "",
+          thumbnail: doc.thumbnail || "",
+        }))
       : [];
 
     // Validate Languages
@@ -80,7 +84,7 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
     // Resolve Company Id
     let companyId: Types.ObjectId | null = null;
 
-    const companyUsers = [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.GUARD, UserType.PATROLLING, UserType.MAINTENANCE,];
+    const companyUsers = [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR, UserType.GUARD];
 
     if (companyUsers.includes(userType)) {
       if (userType === UserType.COMPANY) {
@@ -105,7 +109,7 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
       if (!Types.ObjectId.isValid(_id)) { return throwError("announcement.Invalid_announcement_id", StatusCodes.BAD_REQUEST); }
 
       const query: any = { _id, isDeleted: 0 };
-      if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) query.companyId = companyId;
+      if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) query.companyId = companyId;
 
       const existing = await Announcement.findOne(query);
       if (!existing) { return throwError("announcement.Announcement_not_found", StatusCodes.NOT_FOUND); }
@@ -291,7 +295,7 @@ export const getAnnouncementList = async (req: Request, res: Response) => {
       type === AnnouncementListType.CREATED
         ? checkUserPermission(userId.toString(), userType, {
           [UserType.SUB_ADMIN]: ["admin_announcement_create_list"],
-          [UserType.SUPERVISOR]: ["announcement_create_list"],
+          [UserType.COMPANY_ROLE]: ["announcement_create_list"],
         })
         : Promise.resolve(),
       User.findById(userId).select("companyId roleId").lean(),
@@ -369,8 +373,12 @@ export const getAnnouncementList = async (req: Request, res: Response) => {
           { createdByType: UserType.COMPANY, companyId: new Types.ObjectId(userId.toString()) },
         ];
 
-      } else if (userType === UserType.GUARD || userType === UserType.SITES) {
-        // Guards and Sites
+      } else if (
+        userType === UserType.GUARD ||
+        userType === UserType.SITE_SUPERVISOR ||
+        userType === UserType.SITE_MANAGEMENT
+      ) {
+        // Employee / site supervisor / site management
         query.targetType = userType;
         query.$or = [
           { createdByType: { $in: [UserType.ADMIN, UserType.SUB_ADMIN] }, companyId: null },
@@ -452,7 +460,8 @@ export const getAnnouncementList = async (req: Request, res: Response) => {
       document: docsByAnnouncementId[item._id.toString()] || [],
       roleCodes:
         item.targetType === UserType.GUARD ||
-        item.targetType === UserType.SITES
+        item.targetType === UserType.SITE_SUPERVISOR ||
+        item.targetType === UserType.SITE_MANAGEMENT
           ? []
           : (item.roleCodes || []).map(
             (code: string) => roleCodeMap[code] || code

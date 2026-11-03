@@ -30,7 +30,7 @@ const GUARD_ALL_TARGET_ID = "__all_guards__";
 const SITE_ALL_TARGET_ID = "__all_sites__";
 
 const isCompanyActor = (userType: number) =>
-  userType === UserType.COMPANY || userType === UserType.SUPERVISOR;
+  userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE;
 
 const isAdminActor = (userType: number) =>
   userType === UserType.ADMIN || userType === UserType.SUB_ADMIN;
@@ -39,7 +39,28 @@ const TEMPLATE_ROLE_CODES: string[] = DEFAULT_ROLE_TEMPLATES.map((t) => t.roleCo
 
 type LocalizedContent = { title: string; description: string };
 type ContentsMap = Record<string, LocalizedContent>;
-type SendTargetType = "company" | "site" | "guard";
+type SendTargetType = "company" | "site_management" | "site_supervisor" | "guard";
+
+const SITE_TARGET_TYPES: SendTargetType[] = ["site_management", "site_supervisor"];
+
+function isSiteTargetType(targetType: string): targetType is SendTargetType {
+  return (SITE_TARGET_TYPES as readonly string[]).includes(targetType);
+}
+
+function normalizeSendTargetType(targetType?: string | null): SendTargetType | undefined {
+  if (!targetType) return undefined;
+  // Older records used "site"; treat them as site supervisor.
+  if (targetType === "site") return "site_supervisor";
+  if (["company", "site_management", "site_supervisor", "guard"].includes(targetType)) {
+    return targetType as SendTargetType;
+  }
+  return undefined;
+}
+
+function resolveSiteUserType(targetType: SendTargetType): number {
+  if (targetType === "site_management") return UserType.SITE_MANAGEMENT;
+  return UserType.SITE_SUPERVISOR;
+}
 
 type RecipientUser = {
   _id: mongoose.Types.ObjectId;
@@ -139,11 +160,15 @@ async function resolveRoleRecipients(req: Request, roleIds: string[]): Promise<R
   return (await User.find(userQuery).select("_id language").lean()) as RecipientUser[];
 }
 
-async function resolveSiteRecipients(req: Request, siteIds: string[]): Promise<RecipientUser[]> {
+async function resolveSiteRecipients(
+  req: Request,
+  siteIds: string[],
+  targetType: SendTargetType = "site_supervisor"
+): Promise<RecipientUser[]> {
   const sender = req.user as UserPayload;
   const senderObjectId = new mongoose.Types.ObjectId(String(sender._id));
   const query: Record<string, unknown> = {
-    userType: UserType.SITES,
+    userType: resolveSiteUserType(targetType),
     isActive: 1,
     isDeleted: 0,
   };
@@ -246,11 +271,12 @@ async function dispatchSendNotification(
     roleRecipients = roleIds.length ? await resolveRoleRecipients(req, roleIds) : [];
     ownerRecipients = targetOwner ? await resolveOwnerRecipients(req) : [];
     recipients = uniqueRecipients([...roleRecipients, ...ownerRecipients]);
-  } else if (targetType === "site") {
-    // Company/supervisor must pick sites; admin broadcasts to all sites.
+  } else if (isSiteTargetType(targetType)) {
+    // Company/supervisor must pick recipients; admin may broadcast to all of that type.
     recipients = await resolveSiteRecipients(
       req,
-      companyScoped ? siteIds : siteIds.length ? siteIds : []
+      companyScoped ? siteIds : siteIds.length ? siteIds : [],
+      targetType
     );
   } else {
     recipients = await resolveGuardRecipients(
@@ -278,10 +304,11 @@ async function dispatchSendNotification(
         ...selectedTargets,
       ];
     }
-  } else if (targetType === "site") {
+  } else if (isSiteTargetType(targetType)) {
     if (siteIds.length) {
       const sites = await User.find({
         _id: { $in: siteIds.map((id) => new mongoose.Types.ObjectId(id)) },
+        userType: resolveSiteUserType(targetType),
       })
         .select("_id name email")
         .lean();
@@ -290,7 +317,9 @@ async function dispatchSendNotification(
         name: String(s.email || s.name || ""),
       }));
     } else {
-      selectedTargets = [{ id: SITE_ALL_TARGET_ID, name: "All Sites" }];
+      const allLabel =
+        targetType === "site_management" ? "All Site Management" : "All Site Supervisors";
+      selectedTargets = [{ id: SITE_ALL_TARGET_ID, name: allLabel }];
     }
   } else if (guardIds.length) {
     const guards = await User.find({
@@ -325,7 +354,7 @@ async function dispatchSendNotification(
 
   const isAdminBroadcast =
     isAdminActor(sender.userType) &&
-    ((targetType === "site" && !siteIds.length) ||
+    ((isSiteTargetType(targetType) && !siteIds.length) ||
       (targetType === "guard" && !guardIds.length) ||
       (targetType === "company" && targetOwner));
 
@@ -341,14 +370,20 @@ async function dispatchSendNotification(
     );
   };
 
-  if (isAdminBroadcast && targetType === "site") {
-    // One FCM to all devices subscribed to "site"
-    await firebaseNotificationToTopic(
-      fallback.title,
-      fallback.description,
-      created,
-      FCM_BROADCAST_TOPICS.site
-    );
+  if (isAdminBroadcast && isSiteTargetType(targetType)) {
+    // Site Management / Site Supervisor share the FCM "site" topic, so send
+    // per-user to avoid notifying the other audience.
+    for (const recipient of recipients) {
+      const localized = resolveContentForLanguage(contents, recipient.language);
+      await firebaseNotification(
+        localized.title,
+        localized.description,
+        created,
+        String(recipient._id),
+        undefined,
+        undefined
+      );
+    }
     await emitSockets(recipients);
   } else if (isAdminBroadcast && targetType === "guard") {
     // One FCM to all devices subscribed to "guard"
@@ -467,7 +502,7 @@ async function resendSendNotification(req: Request, res: Response) {
     }
 
     const contents = normalizeContentsMap(existing.contents);
-    const targetType = existing.targetType as SendTargetType | undefined;
+    const targetType = normalizeSendTargetType(existing.targetType as string | undefined);
     const selectedTargets = Array.isArray(existing.selectedTargets)
       ? existing.selectedTargets.map((item: any) => ({
           id: String(item?.id ?? "").trim(),
@@ -478,7 +513,7 @@ async function resendSendNotification(req: Request, res: Response) {
       Boolean((existing as any).targetOwner) ||
       selectedTargets.some((item) => item.id === COMPANY_OWNER_TARGET_ID);
 
-    if (!targetType || !["company", "site", "guard"].includes(targetType)) {
+    if (!targetType) {
       return throwError("send_notification.Cannot_resend", StatusCodes.BAD_REQUEST);
     }
 
@@ -492,10 +527,10 @@ async function resendSendNotification(req: Request, res: Response) {
           id !== SITE_ALL_TARGET_ID
       );
 
-    if (targetType === "site") {
+    if (isSiteTargetType(targetType)) {
       const result = await dispatchSendNotification(req, {
         contents,
-        targetType: "site",
+        targetType,
         siteIds: targetIds,
       });
       return await prepareSuccessResponse(
@@ -571,8 +606,10 @@ async function listSentNotifications(req: Request, res: Response) {
       contents: { $exists: true, $ne: null },
     };
 
-    if (targetType && ["company", "site", "guard"].includes(targetType)) {
-      matchStage.targetType = targetType;
+    if (targetType && ["company", "site_management", "site_supervisor", "guard"].includes(targetType)) {
+      // Include legacy "site" rows when filtering Site Supervisor.
+      matchStage.targetType =
+        targetType === "site_supervisor" ? { $in: ["site_supervisor", "site"] } : targetType;
     }
 
     if (fromDate || toDate) {

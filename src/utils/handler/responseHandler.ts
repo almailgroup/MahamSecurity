@@ -55,9 +55,25 @@ async function prepareErrorResponse(
     req: Request,
     res: Response,
     messageKey: any,
-    statusCode: any
+    statusCode: any,
+    options: any = {}
 ) {
-    const localizedMessage = req.t(messageKey);
+    let localizedMessage = req.t(messageKey, options);
+    // i18n preloads at startup — reload once if a newly added key was missed.
+    if (
+      localizedMessage === messageKey &&
+      typeof (req as any).i18n?.reloadResources === "function"
+    ) {
+      try {
+        const lng = String(
+          (req as any).language || req.headers.lang || "en"
+        ).split("-")[0];
+        await (req as any).i18n.reloadResources(lng, "translation");
+        localizedMessage = req.t(messageKey, options);
+      } catch {
+        // keep original key/message if reload fails
+      }
+    }
     return res.status(statusCode).send({ error: localizedMessage });
 }
 

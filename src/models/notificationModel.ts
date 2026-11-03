@@ -20,7 +20,7 @@ export interface INotification {
   /** All recipients for a single Send Notification document (type SEND_NOTIFICATION). */
   recipientIds?: mongoose.Types.ObjectId[];
   /** company = roles/owner; site = site users; guard = employees. */
-  targetType?: "company" | "site" | "guard";
+  targetType?: "company" | "site_management" | "site_supervisor" | "guard";
   /** When targetType is company, also notify company owners (admin sender). */
   targetOwner?: boolean;
   /** Selected roles or sites at send time (id + display name). */
@@ -51,7 +51,8 @@ export interface INotification {
   complainId?: string | mongoose.ObjectId;
   ticketId?: string | mongoose.ObjectId;
   attendanceId?: string | mongoose.ObjectId;
-  siteId?: string | mongoose.ObjectId;
+  siteManagementId?: string | mongoose.ObjectId;
+  siteSupervisorId?: string | mongoose.ObjectId;
   sosId?: string | mongoose.ObjectId;
   profileRequestId?: string | mongoose.ObjectId;
   incidentReportId?: string | mongoose.ObjectId;
@@ -59,8 +60,10 @@ export interface INotification {
   manualEntryRequestId?: string | mongoose.ObjectId;
   penaltyId?: string | mongoose.ObjectId;
   selfieReminderId?: string | mongoose.ObjectId;
+  peerVerificationId?: string | mongoose.ObjectId;
   announcementId?: string | mongoose.ObjectId;
   policyId?: string | mongoose.ObjectId;
+  deliveryId?: string | mongoose.ObjectId;
   documentName?: String;
   taskStatus?: number;
   complainStatus?: number;
@@ -101,7 +104,7 @@ const notificationSchema = new Schema<INotification>(
     ],
     targetType: {
       type: String,
-      enum: ["company", "site", "guard"],
+      enum: ["company", "site_management", "site_supervisor", "guard"],
     },
     targetOwner: {
       type: Boolean,
@@ -151,7 +154,11 @@ const notificationSchema = new Schema<INotification>(
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.AttendanceModel,
     },
-    siteId: {
+    siteManagementId: {
+      type: mongoose.Types.ObjectId,
+      ref: AppStatic.modelConstants.UserModel,
+    },
+    siteSupervisorId: {
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.UserModel,
     },
@@ -183,6 +190,10 @@ const notificationSchema = new Schema<INotification>(
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.SelfieReminderRequestModel,
     },
+    peerVerificationId: {
+      type: mongoose.Types.ObjectId,
+      ref: AppStatic.modelConstants.PeerVerificationModel,
+    },
     announcementId: {
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.AnnouncementModel,
@@ -190,6 +201,10 @@ const notificationSchema = new Schema<INotification>(
     policyId: {
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.PolicyModel,
+    },
+    deliveryId: {
+      type: mongoose.Types.ObjectId,
+      ref: AppStatic.modelConstants.DeliveryModel,
     },
     documentName: {
       type: String,
@@ -205,7 +220,10 @@ const notificationSchema = new Schema<INotification>(
     },
     notificationType: {
       type: Number,
-      enum: NotificationType,
+      // Numeric-only values so TS reverse-mapped string keys never confuse mongoose
+      enum: Object.values(NotificationType).filter(
+        (v): v is number => typeof v === "number"
+      ),
     },
     userType: {
       type: Number,

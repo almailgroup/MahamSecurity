@@ -1,5 +1,5 @@
 import moment from "moment-timezone";
-import { TaskActiveStatus, TaskPriority, TaskStatus, TaskType, TaskApprovedStatus, UserType } from "../enum";
+import { TaskActiveStatus, TaskPriority, TaskSkipReason, TaskStatus, TaskType, TaskApprovedStatus, UserType } from "../enum";
 import { localizeExportDigits } from "./attendanceExportHelper";
 
 export type TaskExportTranslate = (key: string, options?: Record<string, unknown>) => string;
@@ -26,7 +26,7 @@ export const getTaskExportPriorityLabel = (priority: number, t: TaskExportTransl
 };
 
 export const getTaskExportAssigneeTypeLabel = (userType: number, t: TaskExportTranslate): string => {
-  return userType === UserType.SITES
+  return userType === UserType.SITE_SUPERVISOR
     ? t("task.export.assignee_site")
     : t("task.export.assignee_employee");
 };
@@ -45,6 +45,7 @@ export const getTaskExportScheduleStatusLabel = (status: number, t: TaskExportTr
   if (status === TaskStatus.RESCHEDULED) return t("task.export.rescheduled");
   return "-";
 };
+
 export const getTaskExportApprovalStatusLabel = (
   isApproved: number | null | undefined,
   t: TaskExportTranslate
@@ -63,6 +64,37 @@ export const formatTaskExportDateTime = (date: Date | string, tz: string, lng: s
     moment(date).tz(tz).locale(lng).format("YYYY-MM-DD HH:mm"),
     lng
   );
+};
+
+const exportSkipReasonLabel = (
+  skipReason: number | null | undefined,
+  t: TaskExportTranslate
+): string | null => {
+  if (skipReason === TaskSkipReason.LEAVE) return t("task.skip_on_leave");
+  if (skipReason === TaskSkipReason.HOLIDAY) return t("task.skip_holiday");
+  if (skipReason === TaskSkipReason.WEEK_OFF) return t("task.skip_week_off");
+  return null;
+};
+
+/** Status text plus the day a rescheduled row was moved from, so two rows on one date stay distinct. */
+export const getTaskExportStatusWithRescheduleOrigin = (
+  row: {
+    status?: number | null;
+    rescheduledFromDate?: Date | string | null;
+    rescheduledFromSkipReason?: number | null;
+  },
+  t: TaskExportTranslate,
+  tz: string,
+  lng: string
+): string => {
+  const statusLabel = getTaskExportScheduleStatusLabel(Number(row?.status), t);
+  if (!row?.rescheduledFromDate) return statusLabel;
+  const date = formatTaskExportDate(row.rescheduledFromDate, tz, lng);
+  const reason = exportSkipReasonLabel(row.rescheduledFromSkipReason, t);
+  const fromLabel = reason
+    ? t("task.rescheduled_from_with_reason", { date, reason })
+    : t("task.rescheduled_from", { date });
+  return `${statusLabel} | ${fromLabel}`;
 };
 
 export const buildTaskSummaryExportLabels = (t: TaskExportTranslate, lng: string, totalCount: number) => ({

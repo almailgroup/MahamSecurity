@@ -13,9 +13,15 @@ import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
 import { Salary } from "../../models/salaryModel";
 import { ScheduledTask } from "../../models/scheduledTaskModel";
-import { ExportFormat, UserType, SalaryStatus, PenaltyStatus, NotificationType } from "../../utils/enum";
+import {
+  ExportFormat,
+  UserType,
+  PenaltyStatus,
+  PenaltySource,
+  NotificationType,
+} from "../../utils/enum";
+import { SelfieReminderRequest } from "../../models/selfieReminderRequestModel";
 import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
-import { sendNotification } from "../notification/notificationController";
 import { sendNotificationToCompanyAndSupervisors } from "../../utils/helper/notificationHelper";
 import {
   prepareErrorResponse,
@@ -23,6 +29,7 @@ import {
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
 import {
+  companyLocalDayBoundsFromInstant,
   normalizeCompanyLocalDayEndToStoredInstant,
   normalizeJoinDateToStoredInstant,
   resolveAttendanceZone,
@@ -32,10 +39,50 @@ import {
   assertPenaltyAmountWithinSalaryLimit,
   getPenaltySalaryLimit,
 } from "../../utils/helper/penaltySalaryLimitHelper";
+import { computeMonthlyNetPay } from "../../utils/helper/payrollHelper";
 import {
   applyIncompleteTaskPenaltyOnTask,
 } from "../../utils/helper/incompleteTaskPenaltyHelper";
+import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
+import { SiteSupervisor } from "../../models/siteSupervisorModel";
 import { PenaltyOption } from "../../models/penaltyOptionModel";
+import { DailyAttendance } from "../../models/dailyAttendanceModel";
+import {
+  approveAttendanceAfterPenaltyRevoke,
+  isPenaltyDayFinalAttendanceAction,
+} from "../../utils/helper/dayFinalActionHelper";
+import {
+  attachPreviousDayFinalPreviews,
+  resolvePreviousDayFinalPreview,
+  restorePreviousDayFinalAfterRevoke,
+} from "../../utils/helper/dayFinalRestoreHelper";
+
+/** Site portal login or site supervisor — scoped by siteManagementId. */
+const isSitePenaltyActor = (userType: UserType) =>
+  userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR;
+
+const normalizeAssigneeUserType = (value: unknown): number => {
+  const n = Number(value);
+  if (n === UserType.SITE_SUPERVISOR) return UserType.SITE_SUPERVISOR;
+  return UserType.GUARD;
+};
+
+async function mapDayFinalAttendanceFlags(
+  penaltyIds: mongoose.Types.ObjectId[]
+): Promise<Set<string>> {
+  if (!penaltyIds.length) return new Set();
+  const linked = await DailyAttendance.find({
+    dayFinalActionPenaltyId: { $in: penaltyIds },
+    isDeleted: 0,
+  })
+    .select("dayFinalActionPenaltyId")
+    .lean();
+  return new Set(
+    linked
+      .map((row: any) => String(row.dayFinalActionPenaltyId))
+      .filter(Boolean)
+  );
+}
 
 const resolvePenaltySalaryMonthYear = (penaltyDate: Date, timezone: string) => {
   const zone = resolveAttendanceZone(timezone);
@@ -80,6 +127,7 @@ export const createPenalty = async (req: Request, res: Response) => {
       latitude,
       longitude,
     } = req.body;
+    const assigneeUserType = normalizeAssigneeUserType(req.body.assigneeUserType);
     const loggedInUser = req.user;
 
     const penaltyOption = await PenaltyOption.findOne({
@@ -124,41 +172,127 @@ export const createPenalty = async (req: Request, res: Response) => {
       );
     }
 
-    const guardUser = await User.findOne({ _id: guardId, userType: UserType.GUARD, isDeleted: 0 });
-    if (!guardUser) {
+    const subjectUser = await User.findOne({
+      _id: guardId,
+      userType: assigneeUserType,
+      isDeleted: 0,
+    });
+    if (!subjectUser) {
       return await prepareErrorResponse(req, res, "user.user_not_found", StatusCodes.NOT_FOUND);
-    }
-
-    const guardProfile = await Guard.findOne({ user: guardId });
-    if (!guardProfile) {
-      return await prepareErrorResponse(req, res, "guard.guard_not_found", StatusCodes.NOT_FOUND);
     }
 
     const resolvedCompanyId = await getCompanyId(req);
     const companyTimezone = await getCompanyAttendanceTimezone(String(resolvedCompanyId));
     const attendanceZone = resolveAttendanceZone(companyTimezone);
-    let siteId: any = null;
+    let siteManagementId: any = null;
+    const requestedSiteId =
+      req.body.siteManagementId || req.body.siteId
+        ? String(req.body.siteManagementId || req.body.siteId)
+        : "";
 
-    if (loggedInUser.userType === UserType.SITES) {
-      siteId = loggedInUser._id;
-      if (String(guardProfile.siteId) !== String(loggedInUser._id)) {
-        return await prepareErrorResponse(req, res, "auth.guard_not_assigned_to_site", StatusCodes.FORBIDDEN);
+    if (assigneeUserType === UserType.SITE_SUPERVISOR) {
+      const ssProfile = await SiteSupervisor.findOne({ user: guardId }).lean();
+      if (!ssProfile) {
+        return await prepareErrorResponse(req, res, "user.user_not_found", StatusCodes.NOT_FOUND);
+      }
+      const assignedSiteIds = (ssProfile.siteManagementIds || []).map((id: any) => String(id));
+      if (!assignedSiteIds.length) {
+        return await prepareErrorResponse(
+          req,
+          res,
+          "guard.guard_not_assigned_to_any_site",
+          StatusCodes.BAD_REQUEST
+        );
+      }
+
+      if (loggedInUser.userType === UserType.SITE_MANAGEMENT) {
+        siteManagementId = loggedInUser._id;
+        if (!assignedSiteIds.includes(String(loggedInUser._id))) {
+          return await prepareErrorResponse(
+            req,
+            res,
+            "auth.guard_not_assigned_to_site",
+            StatusCodes.FORBIDDEN
+          );
+        }
+      } else if (loggedInUser.userType === UserType.SITE_SUPERVISOR) {
+        // Site supervisors issue penalties to employees only.
+        return await prepareErrorResponse(req, res, "auth.unauthorized", StatusCodes.FORBIDDEN);
+      } else {
+        if (requestedSiteId && assignedSiteIds.includes(requestedSiteId)) {
+          siteManagementId = new mongoose.Types.ObjectId(requestedSiteId);
+        } else {
+          siteManagementId = new mongoose.Types.ObjectId(assignedSiteIds[0]);
+        }
       }
     } else {
-      siteId = guardProfile.siteId;
+      const guardProfile = await Guard.findOne({ user: guardId });
+      if (!guardProfile) {
+        return await prepareErrorResponse(req, res, "guard.guard_not_found", StatusCodes.NOT_FOUND);
+      }
+
+      // Site Management is the site account; supervisor must own the guard's site.
+      if (loggedInUser.userType === UserType.SITE_MANAGEMENT) {
+        siteManagementId = loggedInUser._id;
+        if (String(guardProfile.siteManagementId) !== String(loggedInUser._id)) {
+          return await prepareErrorResponse(
+            req,
+            res,
+            "auth.guard_not_assigned_to_site",
+            StatusCodes.FORBIDDEN
+          );
+        }
+      } else if (loggedInUser.userType === UserType.SITE_SUPERVISOR) {
+        siteManagementId = guardProfile.siteManagementId;
+        if (!siteManagementId) {
+          return await prepareErrorResponse(
+            req,
+            res,
+            "guard.guard_not_assigned_to_any_site",
+            StatusCodes.BAD_REQUEST
+          );
+        }
+        const allowedSiteIds = await getSiteSupervisorAssignedSiteIds(
+          loggedInUser._id,
+          resolvedCompanyId
+        );
+        if (!allowedSiteIds.some((id) => String(id) === String(siteManagementId))) {
+          return await prepareErrorResponse(
+            req,
+            res,
+            "auth.guard_not_assigned_to_site",
+            StatusCodes.FORBIDDEN
+          );
+        }
+      } else {
+        siteManagementId = guardProfile.siteManagementId;
+      }
     }
 
-    if (!siteId) {
+    if (!siteManagementId) {
       return await prepareErrorResponse(req, res, "guard.guard_not_assigned_to_any_site", StatusCodes.BAD_REQUEST);
     }
 
     let linkedScheduledTask: any = null;
     if (scheduledTaskId) {
+      if (
+        assigneeUserType !== UserType.GUARD &&
+        assigneeUserType !== UserType.SITE_SUPERVISOR
+      ) {
+        return await prepareErrorResponse(
+          req,
+          res,
+          "task.Scheduled_Task_Not_found",
+          StatusCodes.BAD_REQUEST
+        );
+      }
       linkedScheduledTask = await ScheduledTask.findOne({
         _id: scheduledTaskId,
         isDeleted: 0,
-        guardId,
-        userType: UserType.GUARD,
+        userType: assigneeUserType,
+        ...(assigneeUserType === UserType.SITE_SUPERVISOR
+          ? { siteSupervisorId: guardId }
+          : { guardId }),
       });
       if (!linkedScheduledTask) {
         return await prepareErrorResponse(req, res, "task.Scheduled_Task_Not_found", StatusCodes.NOT_FOUND);
@@ -232,7 +366,7 @@ export const createPenalty = async (req: Request, res: Response) => {
       Number(sitePenaltyAmount)
     );
 
-    const isAutoApproved = [UserType.COMPANY, UserType.SUPERVISOR].includes(loggedInUser.userType);
+    const isAutoApproved = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(loggedInUser.userType);
     const status = isAutoApproved ? PenaltyStatus.APPROVED : PenaltyStatus.PENDING;
     const companyPenaltyAmount = isAutoApproved ? sitePenaltyAmount : null;
     const actionBy = isAutoApproved ? loggedInUser._id : null;
@@ -242,7 +376,7 @@ export const createPenalty = async (req: Request, res: Response) => {
       const { month, year } = resolvePenaltySalaryMonthYear(penaltyDate, companyTimezone);
 
       let salary = await Salary.findOne({
-        guard: guardId,
+        assigneeId: guardId,
         company: resolvedCompanyId,
         month,
         year,
@@ -255,7 +389,7 @@ export const createPenalty = async (req: Request, res: Response) => {
 
       if (!salary) {
         salary = await Salary.create({
-          guard: guardId,
+          assigneeId: guardId,
           company: resolvedCompanyId,
           month,
           year,
@@ -279,14 +413,17 @@ export const createPenalty = async (req: Request, res: Response) => {
             path: String(item.path),
             size: item.size != null ? Number(item.size) : null,
             type: item.type != null ? String(item.type) : null,
+            thumbnail: item.thumbnail ? String(item.thumbnail) : null,
           }))
       : [];
 
     const penalty = new Penalty({
       guardId,
+      assigneeUserType,
       companyId: resolvedCompanyId,
-      siteId,
+      siteManagementId,
       inspectionId: inspectionId || undefined,
+      source: inspectionId ? PenaltySource.INSPECTION : PenaltySource.MANUAL,
       comments: trimmedComments,
       penaltyOptionId: penaltyOption._id,
       sitePenaltyAmount,
@@ -312,9 +449,13 @@ export const createPenalty = async (req: Request, res: Response) => {
             senderId: loggedInUser._id,
             notificationType: NotificationType.PENALTY_ISSUED,
             guardId: penalty.guardId,
-            siteId: penalty.siteId,
+            siteManagementId: penalty.siteManagementId,
+            siteSupervisorId:
+              loggedInUser.userType === UserType.SITE_SUPERVISOR
+                ? loggedInUser._id
+                : undefined,
             penaltyId: penalty._id,
-            guardName: guardUser.name,
+            guardName: subjectUser.name,
             sitePenaltyAmount: penalty.sitePenaltyAmount,
           },
           "penalty"
@@ -359,43 +500,168 @@ export const getPenalties = async (req: Request, res: Response) => {
     const siteId = req.query.siteId as string;
     const fromDate = req.query.fromDate as string;
     const toDate = req.query.toDate as string;
+    const assigneeUserTypeRaw = req.query.assigneeUserType as string;
+    const sourceParam = String(req.query.source || "")
+      .trim()
+      .toLowerCase();
 
     const query: any = {
       // Hide legacy task-linked Penalty rows (field removed from schema; may still exist in DB).
       scheduledTaskId: { $not: { $type: "objectId" } },
     };
 
-    // Apply role-based scoping
-    if (loggedInUser.userType === UserType.GUARD) {
-      query.guardId = loggedInUser._id;
-    } else if (loggedInUser.userType === UserType.SITES) {
-      query.siteId = loggedInUser._id;
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(loggedInUser.userType)) {
-      query.companyId = resolvedCompanyId;
-    }
-
-    // Apply filters
-    if (status) {
-      if (!isNaN(Number(status))) {
-        query.status = Number(status);
-      } else {
-        if (status === "PENDING") query.status = PenaltyStatus.PENDING;
-        else if (status === "APPROVED") query.status = PenaltyStatus.APPROVED;
-        else if (status === "REJECTED") query.status = PenaltyStatus.REJECTED;
+    let assigneeUserTypeFilter: number | null = null;
+    if (
+      assigneeUserTypeRaw !== undefined &&
+      assigneeUserTypeRaw !== null &&
+      String(assigneeUserTypeRaw).trim() !== "" &&
+      !isNaN(parseInt(String(assigneeUserTypeRaw), 10))
+    ) {
+      const assigneeUserType = parseInt(String(assigneeUserTypeRaw), 10);
+      if (assigneeUserType === UserType.SITE_SUPERVISOR) {
+        assigneeUserTypeFilter = UserType.SITE_SUPERVISOR;
+        // Accept numeric or string-stored assigneeUserType (legacy rows).
+        if (!query.$and) query.$and = [];
+        query.$and.push({
+          $or: [
+            { assigneeUserType: UserType.SITE_SUPERVISOR },
+            { assigneeUserType: String(UserType.SITE_SUPERVISOR) },
+          ],
+        });
+      } else if (assigneeUserType === UserType.GUARD) {
+        assigneeUserTypeFilter = UserType.GUARD;
+        // Legacy rows may omit assigneeUserType; treat missing as Employee
+        if (!query.$and) query.$and = [];
+        query.$and.push({
+          $or: [
+            { assigneeUserType: { $exists: false } },
+            { assigneeUserType: null },
+            { assigneeUserType: UserType.GUARD },
+            { assigneeUserType: String(UserType.GUARD) },
+          ],
+        });
       }
     }
 
-    if (guardId && mongoose.Types.ObjectId.isValid(guardId)) {
+    // Selfie vs standard penalty lists (include legacy selfie rows via reminder.penaltyId)
+    const selfieLinkedIds = await SelfieReminderRequest.distinct("penaltyId", {
+      companyId: resolvedCompanyId,
+      isDeleted: 0,
+      penaltyId: { $ne: null },
+    });
+    const selfieIdList = (selfieLinkedIds || []).filter(Boolean);
+
+    if (
+      sourceParam === "selfie" ||
+      sourceParam === String(PenaltySource.SELFIE_REMINDER)
+    ) {
+      query.$or = [
+        { source: PenaltySource.SELFIE_REMINDER },
+        ...(selfieIdList.length ? [{ _id: { $in: selfieIdList } }] : []),
+      ];
+    } else {
+      // Default / standard: exclude selfie-origin penalties
+      query.source = { $ne: PenaltySource.SELFIE_REMINDER };
+      if (selfieIdList.length) {
+        query._id = { $nin: selfieIdList };
+      }
+    }
+
+    // Apply role-based scoping
+    if (loggedInUser.userType === UserType.GUARD) {
+      query.guardId = loggedInUser._id;
+    } else if (loggedInUser.userType === UserType.SITE_MANAGEMENT) {
+      query.siteManagementId = loggedInUser._id;
+    } else if (loggedInUser.userType === UserType.SITE_SUPERVISOR) {
+      const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(
+        loggedInUser._id,
+        resolvedCompanyId
+      );
+      query.siteManagementId = { $in: assignedSiteIds };
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(loggedInUser.userType)) {
+      query.companyId = resolvedCompanyId;
+    }
+
+    // Apply filters. Payroll review sends PENDING,APPROVED.
+    if (status) {
+      const statusTokens = String(status)
+        .split(",")
+        .map((token) => token.trim())
+        .filter(Boolean);
+      const resolvedStatuses = statusTokens
+        .map((token) => {
+          if (!isNaN(Number(token))) return Number(token);
+          if (token === "PENDING") return PenaltyStatus.PENDING;
+          if (token === "APPROVED") return PenaltyStatus.APPROVED;
+          if (token === "REJECTED") return PenaltyStatus.REJECTED;
+          if (token === "REVOKED") return PenaltyStatus.REVOKED;
+          return null;
+        })
+        .filter((value): value is PenaltyStatus => value != null);
+      if (resolvedStatuses.length === 1) {
+        query.status = resolvedStatuses[0];
+      } else if (resolvedStatuses.length > 1) {
+        query.status = { $in: resolvedStatuses };
+      }
+    }
+
+    if (
+      loggedInUser.userType !== UserType.GUARD &&
+      guardId &&
+      mongoose.Types.ObjectId.isValid(guardId)
+    ) {
       query.guardId = new mongoose.Types.ObjectId(guardId);
     }
 
-    // Company/supervisor can filter by site; site users are already scoped above.
-    if (
-      siteId &&
-      mongoose.Types.ObjectId.isValid(siteId) &&
-      [UserType.COMPANY, UserType.SUPERVISOR].includes(loggedInUser.userType)
-    ) {
-      query.siteId = new mongoose.Types.ObjectId(siteId);
+    // Company filters: Site Management and/or Site Supervisor (assigned sites).
+    const siteFilterId = (req.query.siteManagementId as string) || siteId;
+    const siteSupervisorIdParam = (req.query.siteSupervisorId as string)?.trim();
+    if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(loggedInUser.userType)) {
+      let supervisorSiteIds: mongoose.Types.ObjectId[] | null = null;
+      if (siteSupervisorIdParam && mongoose.Types.ObjectId.isValid(siteSupervisorIdParam)) {
+        const supervisorUser = await User.findOne({
+          _id: new mongoose.Types.ObjectId(siteSupervisorIdParam),
+          userType: UserType.SITE_SUPERVISOR,
+          companyId: resolvedCompanyId,
+          isDeleted: 0,
+        })
+          .select("_id")
+          .lean();
+        if (supervisorUser) {
+          supervisorSiteIds = await getSiteSupervisorAssignedSiteIds(
+            supervisorUser._id,
+            resolvedCompanyId
+          );
+        } else {
+          supervisorSiteIds = [];
+        }
+      }
+
+      if (
+        siteFilterId &&
+        mongoose.Types.ObjectId.isValid(siteFilterId)
+      ) {
+        const siteManagement = await User.findOne({
+          _id: new mongoose.Types.ObjectId(siteFilterId),
+          userType: UserType.SITE_MANAGEMENT,
+          companyId: resolvedCompanyId,
+          isDeleted: 0,
+        })
+          .select("_id")
+          .lean();
+        if (!siteManagement) {
+          query.siteManagementId = { $in: [] };
+        } else if (
+          supervisorSiteIds &&
+          !supervisorSiteIds.some((id) => String(id) === String(siteManagement._id))
+        ) {
+          query.siteManagementId = { $in: [] };
+        } else {
+          query.siteManagementId = siteManagement._id;
+        }
+      } else if (supervisorSiteIds) {
+        query.siteManagementId = { $in: supervisorSiteIds };
+      }
     }
 
     if (fromDate || toDate) {
@@ -408,40 +674,49 @@ export const getPenalties = async (req: Request, res: Response) => {
         dateQuery.$lte = normalizeCompanyLocalDayEndToStoredInstant(toDate, companyTimezone);
       }
       if (!query.$and) query.$and = [];
+      // Include rows whose penalty `date` OR `createdAt` falls in the payroll month.
+      // (Some rows have a salary `date` outside the selected month but were created in-month.)
       query.$and.push({
-        $or: [
-          { date: dateQuery },
-          { date: { $exists: false }, createdAt: dateQuery },
-        ],
+        $or: [{ date: dateQuery }, { createdAt: dateQuery }],
       });
     }
 
-    // Optional text search on guard name, site name, and comments
-    if (search) {
+    // Optional text search on guard name, site name, and comments.
+    // A guard only searches within their own penalties.
+    if (search && loggedInUser.userType === UserType.GUARD) {
+      query.comments = { $regex: search, $options: "i" };
+    } else if (search) {
       const companyObjectId = new mongoose.Types.ObjectId(String(resolvedCompanyId));
 
-      const matchingGuards = await User.find({
-        userType: UserType.GUARD,
+      const assigneeNameTypes =
+        assigneeUserTypeFilter === UserType.SITE_SUPERVISOR
+          ? [UserType.SITE_SUPERVISOR]
+          : assigneeUserTypeFilter === UserType.GUARD
+            ? [UserType.GUARD]
+            : [UserType.GUARD, UserType.SITE_SUPERVISOR];
+
+      const matchingAssignees = await User.find({
+        userType: { $in: assigneeNameTypes },
         isDeleted: 0,
         companyId: companyObjectId,
         name: { $regex: search, $options: "i" },
       }).select("_id").lean();
 
       const matchingSites = await User.find({
-        userType: UserType.SITES,
+        userType: UserType.SITE_MANAGEMENT,
         isDeleted: 0,
         companyId: companyObjectId,
         name: { $regex: search, $options: "i" },
       }).select("_id").lean();
 
-      const guardIds = matchingGuards.map((g) => g._id);
+      const assigneeIds = matchingAssignees.map((g) => g._id);
       const siteIds = matchingSites.map((s) => s._id);
 
       if (!query.$and) query.$and = [];
       query.$and.push({
         $or: [
-          { guardId: { $in: guardIds } },
-          { siteId: { $in: siteIds } },
+          { guardId: { $in: assigneeIds } },
+          { siteManagementId: { $in: siteIds } },
           { comments: { $regex: search, $options: "i" } },
         ],
       });
@@ -449,7 +724,7 @@ export const getPenalties = async (req: Request, res: Response) => {
 
     let penaltyQuery = Penalty.find(query)
         .populate({ path: "guardId", select: "name email mobile profileImage" })
-        .populate({ path: "siteId", select: "name email" })
+        .populate({ path: "siteManagementId", select: "name email" })
         .populate({ path: "companyId", select: "name companyName" })
         .populate({ path: "actionBy", select: "name" })
         .populate({ path: "createdBy", select: "name" })
@@ -463,14 +738,30 @@ export const getPenalties = async (req: Request, res: Response) => {
       Penalty.countDocuments(query),
     ]);
 
+    const dayFinalPenaltyIds = await mapDayFinalAttendanceFlags(
+      penalties.map((item: any) => item._id)
+    );
+
     const formattedPenalties = penalties.map((item: any) => ({
       ...item,
       guardName: item.guardId?.name || null,
-      siteName: item.siteId?.name || null,
+      siteName: item.siteManagementId?.name || null,
       companyName: item.companyId?.companyName || item.companyId?.name || null,
       actionByName: item.actionBy?.name || null,
-      createdByName: item.createdBy?.name || item.siteId?.name || null,
+      createdByName: item.createdBy?.name || item.siteManagementId?.name || null,
+      isDayFinalAttendanceAction: dayFinalPenaltyIds.has(String(item._id)),
     }));
+
+    await attachPreviousDayFinalPreviews({
+      rows: formattedPenalties,
+      companyId: resolvedCompanyId,
+      getGuardId: (row) => row.guardId?._id || row.guardId,
+      getInstant: (row) => row.date || row.createdAt,
+      getExclude: (row) => ({
+        penaltyId: row._id,
+        selfieReminderId: row.selfieReminderId?._id || row.selfieReminderId || null,
+      }),
+    });
 
     const meta = {
       total,
@@ -571,6 +862,7 @@ export const exportPenalties = async (req: Request, res: Response) => {
     const statusLabel = (status: number) => {
       if (status === PenaltyStatus.APPROVED) return t("penalty.export.approved");
       if (status === PenaltyStatus.REJECTED) return t("penalty.export.rejected");
+      if (status === PenaltyStatus.REVOKED) return t("penalty.export.revoked");
       return t("penalty.export.pending");
     };
     const rows = penalties.map((penalty, index) => ({
@@ -586,7 +878,7 @@ export const exportPenalties = async (req: Request, res: Response) => {
       createdDate: formatDate(penalty.createdAt, true),
     }));
     const owner = await User.findById(
-      req.user.userType === UserType.SITES ? req.user._id : companyId
+      isSitePenaltyActor(req.user.userType) ? req.user._id : companyId
     )
       .select("name")
       .lean();
@@ -615,10 +907,18 @@ export const exportPenalties = async (req: Request, res: Response) => {
       }),
       id: t("penalty.export.id"),
       employee: t("penalty.export.employee"),
-      site: t("penalty.export.site"),
+      site: (() => {
+        const value = t("penalty.export.site");
+        return !value || value === "penalty.export.site" ? "Site Management" : value;
+      })(),
       createdBy: t("penalty.export.created_by"),
       comments: t("penalty.export.comments"),
-      siteAmount: t("penalty.export.site_amount"),
+      siteAmount: (() => {
+        const value = t("penalty.export.site_amount");
+        return !value || value === "penalty.export.site_amount"
+          ? "Penalty Amount"
+          : value;
+      })(),
       companyAmount: t("penalty.export.company_amount"),
       status: t("penalty.export.status"),
       date: t("penalty.export.date"),
@@ -764,7 +1064,7 @@ export const getPenaltyById = async (req: Request, res: Response) => {
 
     const penalty = (await Penalty.findById(id)
       .populate({ path: "guardId", select: "name email mobile profileImage" })
-      .populate({ path: "siteId", select: "name email" })
+      .populate({ path: "siteManagementId", select: "name email" })
       .populate({ path: "companyId", select: "name companyName" })
       .populate({ path: "actionBy", select: "name" })
       .populate({ path: "createdBy", select: "name" })
@@ -781,23 +1081,59 @@ export const getPenaltyById = async (req: Request, res: Response) => {
     if (loggedInUser.userType === UserType.GUARD && String(penalty.guardId?._id) !== String(loggedInUser._id)) {
       return await prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
     }
-    if (loggedInUser.userType === UserType.SITES) {
-      const isGuardAtSite = await Guard.findOne({ user: penalty.guardId?._id, siteId: loggedInUser._id }).lean();
-      if (!isGuardAtSite && String(penalty.siteId?._id) !== String(loggedInUser._id)) {
+    if (loggedInUser.userType === UserType.SITE_MANAGEMENT) {
+      const penaltySiteId = String(penalty.siteManagementId?._id || penalty.siteManagementId);
+      if (penaltySiteId !== String(loggedInUser._id)) {
+        return await prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
+      }
+    } else if (loggedInUser.userType === UserType.SITE_SUPERVISOR) {
+      const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(
+        loggedInUser._id,
+        resolvedCompanyId
+      );
+      const penaltySiteId = String(penalty.siteManagementId?._id || penalty.siteManagementId);
+      if (!assignedSiteIds.some((id) => String(id) === penaltySiteId)) {
         return await prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
       }
     }
-    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(loggedInUser.userType) && String(penalty.companyId?._id) !== String(resolvedCompanyId)) {
+    if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(loggedInUser.userType) && String(penalty.companyId?._id) !== String(resolvedCompanyId)) {
       return await prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
+    }
+
+    const isDayFinalAttendanceAction = await isPenaltyDayFinalAttendanceAction(penalty._id);
+    let previousPreview = {
+      hasPreviousDayFinalAction: false,
+      previousDayFinalActionLabel: null as string | null,
+      previousDayFinalRejectionActionType: null as number | null,
+      previousDayFinalPenaltyAmount: null as number | null,
+      previousDayFinalSource: null as string | null,
+    };
+    if (isDayFinalAttendanceAction) {
+      const { startOfDay, endOfDay } = await companyLocalDayBoundsFromInstant(
+        penalty.companyId?._id || penalty.companyId || resolvedCompanyId,
+        penalty.date || penalty.createdAt || new Date()
+      );
+      previousPreview = await resolvePreviousDayFinalPreview({
+        guardId: penalty.guardId?._id || penalty.guardId,
+        companyId: penalty.companyId?._id || penalty.companyId || resolvedCompanyId,
+        startOfDay,
+        endOfDay,
+        exclude: {
+          penaltyId: penalty._id,
+          selfieReminderId: (penalty as any).selfieReminderId ?? null,
+        },
+      });
     }
 
     const formattedPenalty = {
       ...penalty,
       guardName: penalty.guardId?.name || null,
-      siteName: penalty.siteId?.name || null,
+      siteName: penalty.siteManagementId?.name || null,
       companyName: penalty.companyId?.companyName || penalty.companyId?.name || null,
       actionByName: penalty.actionBy?.name || null,
-      createdByName: penalty.createdBy?.name || penalty.siteId?.name || null,
+      createdByName: penalty.createdBy?.name || penalty.siteManagementId?.name || null,
+      isDayFinalAttendanceAction,
+      ...previousPreview,
     };
 
     return await prepareSuccessResponse(
@@ -860,7 +1196,7 @@ export const reviewPenalty = async (req: Request, res: Response) => {
       const { month, year } = resolvePenaltySalaryMonthYear(penaltyDate, companyTimezone);
 
       let salary = await Salary.findOne({
-        guard: penalty.guardId,
+        assigneeId: penalty.guardId,
         company: penalty.companyId,
         month,
         year,
@@ -873,7 +1209,7 @@ export const reviewPenalty = async (req: Request, res: Response) => {
 
       if (!salary) {
         salary = await Salary.create({
-          guard: penalty.guardId,
+          assigneeId: penalty.guardId,
           company: penalty.companyId,
           month,
           year,
@@ -899,24 +1235,6 @@ export const reviewPenalty = async (req: Request, res: Response) => {
 
     await penalty.save();
 
-    // Send notification to Site Supervisor / Site
-    try {
-      const guardUser = await User.findById(penalty.guardId).select("name").lean();
-      await sendNotification({
-        senderId: loggedInUser._id,
-        recipientId: penalty.siteId,
-        notificationType: penalty.status === PenaltyStatus.APPROVED ? NotificationType.PENALTY_APPROVED : NotificationType.PENALTY_REJECTED,
-        guardId: penalty.guardId,
-        siteId: penalty.siteId,
-        penaltyId: penalty._id,
-        guardName: guardUser?.name || "guard",
-        companyPenaltyAmount: penalty.companyPenaltyAmount,
-        rejectionReason: penalty.rejectReason,
-      });
-    } catch (notifError) {
-      console.error("Failed to send penalty review notification:", notifError);
-    }
-
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,
@@ -924,6 +1242,135 @@ export const reviewPenalty = async (req: Request, res: Response) => {
       "penalty.reviewed",
       penalty
     );
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+// PATCH /penalties/:id/revoke — company / company role only
+export const revokePenalty = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params as any;
+    const { revokeReason, attendanceAction } = req.body as {
+      revokeReason?: string | null;
+      attendanceAction?: "approve" | "keep_previous" | null;
+    };
+    const loggedInUser = req.user;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return await prepareErrorResponse(req, res, "penalty.not_found", StatusCodes.BAD_REQUEST);
+    }
+
+    const penalty = await Penalty.findById(id);
+    if (!penalty) {
+      return await prepareErrorResponse(req, res, "penalty.not_found", StatusCodes.NOT_FOUND);
+    }
+
+    if (penalty.status !== PenaltyStatus.APPROVED) {
+      return await prepareErrorResponse(req, res, "penalty.only_approved_can_revoke", StatusCodes.BAD_REQUEST);
+    }
+
+    const resolvedCompanyId = await getCompanyId(req);
+    if (String(penalty.companyId) !== String(resolvedCompanyId)) {
+      return await prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
+    }
+
+    const finalAmount = Number(
+      penalty.companyPenaltyAmount != null ? penalty.companyPenaltyAmount : penalty.sitePenaltyAmount
+    );
+    const penaltyDate = new Date(penalty.date || penalty.createdAt);
+    const companyTimezone = await getCompanyAttendanceTimezone(String(penalty.companyId));
+    const { month, year } = resolvePenaltySalaryMonthYear(penaltyDate, companyTimezone);
+
+    const salary = await Salary.findOne({
+      assigneeId: penalty.guardId,
+      company: penalty.companyId,
+      month,
+      year,
+      isDeleted: 0,
+    });
+
+    if (salary?.isSalaryGiven) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "penalty.cannot_revoke_released_salary",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    const isDayFinalAttendanceAction = await isPenaltyDayFinalAttendanceAction(penalty._id);
+    if (isDayFinalAttendanceAction && !attendanceAction) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "penalty.attendance_action_required",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    if (salary && finalAmount > 0) {
+      salary.penaltyDeductions = Number(
+        Math.max(0, (salary.penaltyDeductions ?? 0) - finalAmount).toFixed(2)
+      );
+      salary.isPenaltyUpdate = true;
+      salary.finalSalary = computeMonthlyNetPay({
+        presentDaysWage: salary.presentDaysWage,
+        overtimeAmount: salary.overtimeAmount,
+        bonus: salary.bonus,
+        leaveDeductions: salary.leaveDeductions,
+        absentDeductions: salary.absentDeductions,
+        penaltyDeductions: salary.penaltyDeductions,
+        // taxAmount: salary.taxAmount,
+      });
+      salary.taxAmount = 0;
+      await salary.save();
+    }
+
+    penalty.status = PenaltyStatus.REVOKED;
+    penalty.revokeReason = revokeReason?.trim() || null;
+    penalty.actionBy = loggedInUser._id;
+    penalty.actionAt = new Date();
+    await penalty.save();
+
+    // Always clear the User Attendance day-final badge after salary revoke.
+    // "approve" restores hours via clear helper; "keep_previous" restores prior
+    // Approval / Manual / Selfie day-final when one exists.
+    if (isDayFinalAttendanceAction) {
+      await approveAttendanceAfterPenaltyRevoke({
+        penaltyId: penalty._id,
+        performedBy: loggedInUser._id,
+      });
+
+      if (attendanceAction === "keep_previous") {
+        const { startOfDay, endOfDay } = await companyLocalDayBoundsFromInstant(
+          penalty.companyId,
+          penalty.date || penalty.createdAt || new Date()
+        );
+        await restorePreviousDayFinalAfterRevoke({
+          guardId: penalty.guardId,
+          companyId: penalty.companyId,
+          startOfDay,
+          endOfDay,
+          exclude: {
+            penaltyId: penalty._id,
+            selfieReminderId: (penalty as any).selfieReminderId ?? null,
+          },
+          actorId: loggedInUser._id,
+          actorUserType: loggedInUser.userType,
+        });
+      }
+    }
+
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "penalty.revoked", {
+      ...penalty.toObject(),
+      isDayFinalAttendanceAction: false,
+    });
   } catch (error: any) {
     return await prepareErrorResponse(
       req,

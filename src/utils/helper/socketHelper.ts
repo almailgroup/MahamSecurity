@@ -6,6 +6,7 @@ import { io } from "../../server";
 import { User } from "../../models/userModel";
 import { UserType } from "../enum";
 import { sos } from "../../models/sosModel";
+import { getSiteSupervisorAssignedSiteIds } from "./siteSupervisorHelper";
 
 /**
  * Emit a notification event directly on a known socket instance.
@@ -182,9 +183,26 @@ export async function pushActiveSosAlerts(userId: string, socket: any) {
             let matchCondition: any = {};
             if (userType === UserType.COMPANY) {
                 matchCondition.companyId = new mongoose.Types.ObjectId(currentUser._id.toString());
-            } else if (userType === UserType.SITES) {
-                matchCondition.siteId = new mongoose.Types.ObjectId(currentUser._id.toString());
-            } else if (userType === UserType.SUPERVISOR) {
+            } else if (userType === UserType.SITE_MANAGEMENT) {
+                matchCondition.siteManagementId = new mongoose.Types.ObjectId(
+                    currentUser._id.toString()
+                );
+            } else if (userType === UserType.SITE_SUPERVISOR) {
+                const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(
+                    currentUser._id,
+                    currentUser.companyId
+                );
+                matchCondition.$or = [
+                    {
+                        siteSupervisorId: new mongoose.Types.ObjectId(
+                            currentUser._id.toString()
+                        ),
+                    },
+                    ...(assignedSiteIds.length > 0
+                        ? [{ siteManagementId: { $in: assignedSiteIds } }]
+                        : []),
+                ];
+            } else if (userType === UserType.COMPANY_ROLE) {
                 matchCondition.companyId = new mongoose.Types.ObjectId(currentUser.companyId?.toString());
             } else if (userType === UserType.GUARD) {
                 matchCondition.companyId = new mongoose.Types.ObjectId(currentUser.companyId?.toString());

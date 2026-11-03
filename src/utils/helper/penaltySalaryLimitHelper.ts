@@ -27,7 +27,7 @@ async function resolveActiveNetWage(
   refDate: Date
 ): Promise<{ hasSetting: boolean; netWage: number }> {
   const currentSetting = await PayrollSetting.findOne({
-    guard: guardId,
+    assigneeId: guardId,
     company: companyId,
   })
     .select("netWage effectedDate")
@@ -46,7 +46,7 @@ async function resolveActiveNetWage(
 
   if (effectedDate > comparisonDate) {
     const historyRecord = await PayrollHistory.findOne({
-      guard: guardId,
+      assigneeId: guardId,
       company: companyId,
       effectedDate: { $lte: comparisonDate },
     })

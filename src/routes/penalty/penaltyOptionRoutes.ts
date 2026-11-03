@@ -13,8 +13,13 @@ import {
   updatePenaltyOption,
 } from "../../controllers/penalty/penaltyOptionController";
 
-const companyManageUsers = [UserType.COMPANY, UserType.SUPERVISOR];
-const activeListUsers = [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES];
+const companyManageUsers = [UserType.COMPANY, UserType.COMPANY_ROLE];
+const activeListUsers = [
+  UserType.COMPANY,
+  UserType.COMPANY_ROLE,
+  UserType.SITE_MANAGEMENT,
+  UserType.SITE_SUPERVISOR,
+];
 
 const penaltyOptionRoutesArray: RouteProps[] = [
   {
@@ -24,7 +29,7 @@ const penaltyOptionRoutesArray: RouteProps[] = [
     validation: validation("createPenaltyOptionValidator"),
     middleware: [
       JwtAuth(companyManageUsers),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["penalty_option_add"] }),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["penalty_option_add"] }),
     ],
   },
   {
@@ -33,7 +38,7 @@ const penaltyOptionRoutesArray: RouteProps[] = [
     handler: getPenaltyOptions,
     middleware: [
       JwtAuth(companyManageUsers),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["penalty_option_list"] }),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["penalty_option_list"] }),
     ],
   },
   {
@@ -49,7 +54,7 @@ const penaltyOptionRoutesArray: RouteProps[] = [
     validation: validation("updatePenaltyOptionValidator"),
     middleware: [
       JwtAuth(companyManageUsers),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["penalty_option_update"] }),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["penalty_option_update"] }),
     ],
   },
   {
@@ -58,7 +63,7 @@ const penaltyOptionRoutesArray: RouteProps[] = [
     handler: togglePenaltyOptionStatus,
     middleware: [
       JwtAuth(companyManageUsers),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["penalty_option_update"] }),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["penalty_option_update"] }),
     ],
   },
 ];

@@ -1,6 +1,15 @@
 import mongoose, { Schema, Document, model } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-import { DailyAttendanceStatus, DailyAttendanceType, AttendanceRejectionActionType, ManualEntryActionType, LeaveDurationType, LeaveType } from "../utils/enum";
+import {
+  DailyAttendanceStatus,
+  DailyAttendanceType,
+  AttendanceApprovalType,
+  AttendanceRejectionActionType,
+  ManualEntryActionType,
+  LeaveDurationType,
+  LeaveType,
+  DayFinalActionSource,
+} from "../utils/enum";
 import moment from "moment";
 import { getAutoAttendanceStatus } from "../utils/helper/dailyAttendanceHelper";
 
@@ -9,7 +18,7 @@ interface IDailyAttendanceDocument extends Document {
 }
 
 export interface IDailyAttendance extends IDailyAttendanceDocument {
-  guardId: mongoose.Types.ObjectId;
+  assigneeId: mongoose.Types.ObjectId;
   companyId: mongoose.Types.ObjectId;
   date: Date;
   status: DailyAttendanceStatus;
@@ -31,6 +40,17 @@ export interface IDailyAttendance extends IDailyAttendanceDocument {
   hasApprovalRejection?: boolean;
   /** AttendanceRejectionActionType when hasApprovalRejection is true. */
   approvalRejectionActionType?: AttendanceRejectionActionType | null;
+  /** Unified day Final action source (approval vs selfie); manual entry stays separate. */
+  dayFinalActionSource?: DayFinalActionSource | null;
+  dayFinalActionAt?: Date | null;
+  /** Same ints as AttendanceRejectionActionType. */
+  dayFinalActionType?: AttendanceRejectionActionType | null;
+  dayFinalActionPenaltyAmount?: number | null;
+  dayFinalActionApprovalId?: mongoose.Types.ObjectId | null;
+  /** When source is approval: LATE_CHECK_IN or EARLY_CHECK_OUT. */
+  dayFinalActionApprovalType?: AttendanceApprovalType | null;
+  dayFinalActionSelfieReminderId?: mongoose.Types.ObjectId | null;
+  dayFinalActionPenaltyId?: mongoose.Types.ObjectId | null;
   /** True when a manual entry action was applied for this day (takes priority over approval rejection). */
   hasManualEntryAction?: boolean;
   manualEntryActionType?: ManualEntryActionType | null;
@@ -48,7 +68,7 @@ export interface IDailyAttendance extends IDailyAttendanceDocument {
 
 const dailyAttendanceSchema = new Schema<IDailyAttendance>(
   {
-    guardId: {
+    assigneeId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: AppStatic.modelConstants.UserModel,
       required: true,
@@ -123,6 +143,44 @@ const dailyAttendanceSchema = new Schema<IDailyAttendance>(
     },
     approvalRejectionActionType: {
       type: Number,
+      default: null,
+    },
+    dayFinalActionSource: {
+      type: Number,
+      enum: DayFinalActionSource,
+      default: null,
+    },
+    dayFinalActionAt: {
+      type: Date,
+      default: null,
+    },
+    dayFinalActionType: {
+      type: Number,
+      enum: AttendanceRejectionActionType,
+      default: null,
+    },
+    dayFinalActionPenaltyAmount: {
+      type: Number,
+      default: null,
+    },
+    dayFinalActionApprovalId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.AttendanceApprovalModel,
+      default: null,
+    },
+    dayFinalActionApprovalType: {
+      type: Number,
+      enum: AttendanceApprovalType,
+      default: null,
+    },
+    dayFinalActionSelfieReminderId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.SelfieReminderRequestModel,
+      default: null,
+    },
+    dayFinalActionPenaltyId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.PenaltyModel,
       default: null,
     },
     hasManualEntryAction: {
@@ -265,7 +323,7 @@ dailyAttendanceSchema.methods.calculateAndUpdateHours = async function (): Promi
       this.effectiveMinutes = Math.max(0, totalEffectiveMinutes);
       if (this.effectiveMinutes == 0 && !this.hasManualEntryAction) {
         const { autoAttendanceStatus } = await getAutoAttendanceStatus(
-          this.guardId,
+          this.assigneeId,
           this.companyId,
           this.date
         );
@@ -281,7 +339,7 @@ dailyAttendanceSchema.methods.calculateAndUpdateHours = async function (): Promi
 
 // Pre-save middleware to calculate minutes
 dailyAttendanceSchema.pre("save", async function (next) {
-  if (this.attendanceIds.length > 0 || this.scheduleId) {
+  if ((this.attendanceIds?.length ?? 0) > 0 || this.scheduleId) {
     await this.calculateAndUpdateHours();
   }
 
@@ -311,7 +369,7 @@ dailyAttendanceSchema.pre(["updateOne", "updateMany", "findOneAndUpdate"], funct
 });
 
 // Indexes for better query performance
-dailyAttendanceSchema.index({ guardId: 1, date: 1 });
+dailyAttendanceSchema.index({ assigneeId: 1, date: 1 });
 dailyAttendanceSchema.index({ companyId: 1, date: 1 });
 dailyAttendanceSchema.index({ status: 1 });
 dailyAttendanceSchema.index({ type: 1 });

@@ -33,7 +33,7 @@ export const markSalaryAttendanceUpdateForAttendance = async (
   const year = attendanceMoment.year();
 
   const salary = await Salary.findOne({
-    guard: guardObjectId,
+    assigneeId: guardObjectId,
     company: companyObjectId,
     month,
     year,
@@ -51,7 +51,7 @@ export const markSalaryAttendanceUpdateForAttendance = async (
   await Salary.create(
     [
       {
-        guard: guardObjectId,
+        assigneeId: guardObjectId,
         company: companyObjectId,
         month,
         year,

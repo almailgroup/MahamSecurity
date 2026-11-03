@@ -6,7 +6,9 @@ import {
   LeaveDurationType,
   ManualEntryActionType,
 } from "../enum";
-import { minutesLateFromShiftStart } from "./attendanceGraceHelper";
+import { calendarDateKeyInZone, extractWallCalendarYmd, resolveAttendanceZone } from "./attendanceDateHelper";
+import { isLateCheckIn, minutesAfterGrace } from "./attendanceGraceHelper";
+import { DEFAULT_LATE_CHECK_IN_MINUTES } from "../constants/graceConfigConstants";
 
 // Side-effect locale loads (no TS module declarations for these paths)
 require("moment/locale/ar");
@@ -208,7 +210,10 @@ const getShiftStartMoment = (date: Date | string, startTime: string | undefined,
 export const getAttendanceLateMinutes = (
   row: {
     date: Date | string;
-    attendances?: Array<{ checkIn?: Date | string }>;
+    attendances?: Array<{
+      checkIn?: Date | string;
+      gracePolicySnapshot?: { lateCheckInTime?: number | null } | null;
+    }>;
     shifting?: { startTime?: string | null } | null;
   },
   tz: string
@@ -219,17 +224,21 @@ export const getAttendanceLateMinutes = (
   const shiftStart = getShiftStartMoment(row.date, row.shifting?.startTime ?? undefined, tz);
   if (!shiftStart) return null;
 
-  const firstCheckIn = [...sessions].sort(
+  const firstSession = [...sessions].sort(
     (a, b) =>
       new Date(a.checkIn as string | Date).getTime() -
       new Date(b.checkIn as string | Date).getTime()
-  )[0].checkIn;
+  )[0];
+  const checkIn = new Date(firstSession.checkIn as string | Date);
+  const graceMinutes =
+    firstSession.gracePolicySnapshot?.lateCheckInTime ?? DEFAULT_LATE_CHECK_IN_MINUTES;
 
-  const lateMinutes = minutesLateFromShiftStart(
-    new Date(firstCheckIn as string | Date),
-    shiftStart.toDate()
-  );
-  return lateMinutes > 0 ? lateMinutes : null;
+  if (!isLateCheckIn(checkIn, shiftStart.toDate(), graceMinutes)) {
+    return null;
+  }
+
+  const lateMinutes = minutesAfterGrace(checkIn, shiftStart.toDate(), graceMinutes);
+  return lateMinutes > 0 ? lateMinutes : 1;
 };
 
 export const getAttendancePenaltyMeta = (row: any): AttendanceExportPenaltyMeta => {
@@ -290,7 +299,7 @@ export const getDetailedAttendanceStatusMeta = (
   tz?: string
 ): AttendanceExportStatusMeta => {
   const hasSessions = (row.attendances?.length ?? 0) > 0;
-  const zone = tz || moment.tz.guess();
+  const zone = resolveAttendanceZone(tz);
 
   if (
     row.status === DailyAttendanceStatus.CMP_NOT_AVAILABLE ||
@@ -345,6 +354,13 @@ export const getDetailedAttendanceStatusMeta = (
   }
 
   if (row.status === DailyAttendanceStatus.SCHEDULED) {
+    const rowYmd =
+      (typeof row.date === "string" ? extractWallCalendarYmd(row.date) : null) ??
+      calendarDateKeyInZone(row.date, zone);
+    const todayYmd = moment.tz(zone).locale("en").format("YYYY-MM-DD");
+    if (rowYmd === todayYmd) {
+      return { key: "scheduled" };
+    }
     if (isScheduledDayPastShiftStart(row, zone)) {
       return { key: "absent" };
     }
@@ -439,7 +455,7 @@ export const buildAttendanceExportRow = (
     penalty: translatePenalty(penaltyMeta, t, lng),
     status,
     statusKey: statusMeta.key,
-    guardId: String(row.guard?._id || row.guardId || ""),
+    guardId: String(row.guard?._id || row.assigneeId || row.guardId || ""),
     hasCountablePenalty:
       penaltyMeta.key === "penalty" || penaltyMeta.key === "penalty_with_amount",
   };

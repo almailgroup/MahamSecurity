@@ -9,7 +9,7 @@ export async function cancelAndDeactivateTasksForUser(
 ) {
     const query = userType === UserType.GUARD 
         ? { guardId: userId } 
-        : { siteId: userId };
+        : { siteSupervisorId: userId };
 
     // 1. Mark main Task documents as INACTIVE
     await Task.updateMany(

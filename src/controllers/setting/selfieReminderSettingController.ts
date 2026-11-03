@@ -17,25 +17,31 @@ export const getSelfieReminderSettings = async (req: Request, res: Response) => 
             companyId: companyObjectId,
             isDeleted: 0,
         })
-            .select("selfieReminderEnabled selfieReminderCount selfieActionTimeoutMinutes")
+            .select(
+                "selfieReminderEnabled selfieReminderCount selfieActionTimeoutMinutes selfieWarningUploadMinutes selfieReminderResendCooldownMinutes"
+            )
             .lean();
 
         const siteOverrides = await User.find({
             companyId: companyObjectId,
-            userType: UserType.SITES,
+            userType: UserType.SITE_MANAGEMENT,
             isDeleted: 0,
             $or: [
                 { selfieReminderEnabled: { $ne: null } },
                 { selfieReminderCount: { $ne: null } },
                 { selfieActionTimeoutMinutes: { $ne: null } },
+                { selfieWarningUploadMinutes: { $ne: null } },
+                { selfieReminderResendCooldownMinutes: { $ne: null } },
             ],
         })
-            .select("_id name selfieReminderEnabled selfieReminderCount selfieActionTimeoutMinutes")
+            .select(
+                "_id name selfieReminderEnabled selfieReminderCount selfieActionTimeoutMinutes selfieWarningUploadMinutes selfieReminderResendCooldownMinutes"
+            )
             .lean();
 
         const allSites = await User.find({
             companyId: companyObjectId,
-            userType: UserType.SITES,
+            userType: UserType.SITE_MANAGEMENT,
             isDeleted: 0,
             isActive: 1,
         })
@@ -48,6 +54,9 @@ export const getSelfieReminderSettings = async (req: Request, res: Response) => 
                 selfieReminderEnabled: companySetting?.selfieReminderEnabled ?? false,
                 selfieReminderCount: companySetting?.selfieReminderCount ?? 0,
                 selfieActionTimeoutMinutes: companySetting?.selfieActionTimeoutMinutes ?? 15,
+                selfieWarningUploadMinutes: companySetting?.selfieWarningUploadMinutes ?? 15,
+                selfieReminderResendCooldownMinutes:
+                    companySetting?.selfieReminderResendCooldownMinutes ?? 30,
             },
             siteOverrides: siteOverrides.map((site) => ({
                 siteId: site._id,
@@ -55,6 +64,8 @@ export const getSelfieReminderSettings = async (req: Request, res: Response) => 
                 selfieReminderEnabled: site.selfieReminderEnabled,
                 selfieReminderCount: site.selfieReminderCount,
                 selfieActionTimeoutMinutes: site.selfieActionTimeoutMinutes,
+                selfieWarningUploadMinutes: site.selfieWarningUploadMinutes,
+                selfieReminderResendCooldownMinutes: site.selfieReminderResendCooldownMinutes,
             })),
             sites: allSites,
         });
@@ -76,6 +87,8 @@ export const updateSelfieReminderSettings = async (req: Request, res: Response) 
             selfieReminderEnabled,
             selfieReminderCount,
             selfieActionTimeoutMinutes,
+            selfieWarningUploadMinutes,
+            selfieReminderResendCooldownMinutes,
             siteOverrides,
         } = req.body;
 
@@ -86,6 +99,8 @@ export const updateSelfieReminderSettings = async (req: Request, res: Response) 
                     selfieReminderEnabled,
                     selfieReminderCount,
                     selfieActionTimeoutMinutes,
+                    selfieWarningUploadMinutes,
+                    selfieReminderResendCooldownMinutes,
                 },
             },
             { upsert: true }
@@ -96,12 +111,14 @@ export const updateSelfieReminderSettings = async (req: Request, res: Response) 
 
         const existingOverrides = await User.find({
             companyId: companyObjectId,
-            userType: UserType.SITES,
+            userType: UserType.SITE_MANAGEMENT,
             isDeleted: 0,
             $or: [
                 { selfieReminderEnabled: { $ne: null } },
                 { selfieReminderCount: { $ne: null } },
                 { selfieActionTimeoutMinutes: { $ne: null } },
+                { selfieWarningUploadMinutes: { $ne: null } },
+                { selfieReminderResendCooldownMinutes: { $ne: null } },
             ],
         })
             .select("_id")
@@ -123,6 +140,8 @@ export const updateSelfieReminderSettings = async (req: Request, res: Response) 
                         selfieReminderEnabled: null,
                         selfieReminderCount: null,
                         selfieActionTimeoutMinutes: null,
+                        selfieWarningUploadMinutes: null,
+                        selfieReminderResendCooldownMinutes: null,
                     },
                 }
             );
@@ -134,7 +153,7 @@ export const updateSelfieReminderSettings = async (req: Request, res: Response) 
                     filter: {
                         _id: new mongoose.Types.ObjectId(override.siteId),
                         companyId: companyObjectId,
-                        userType: UserType.SITES,
+                        userType: UserType.SITE_MANAGEMENT,
                         isDeleted: 0,
                     },
                     update: {
@@ -142,6 +161,9 @@ export const updateSelfieReminderSettings = async (req: Request, res: Response) 
                             selfieReminderEnabled: override.selfieReminderEnabled ?? null,
                             selfieReminderCount: override.selfieReminderCount ?? null,
                             selfieActionTimeoutMinutes: override.selfieActionTimeoutMinutes ?? null,
+                            selfieWarningUploadMinutes: override.selfieWarningUploadMinutes ?? null,
+                            selfieReminderResendCooldownMinutes:
+                                override.selfieReminderResendCooldownMinutes ?? null,
                         },
                     },
                 },

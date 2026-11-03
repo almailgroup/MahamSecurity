@@ -12,6 +12,7 @@ export type SendEmailAttachment = {
   fileName: string;
   mimeType?: string;
   size?: number;
+  thumbnail?: string | null;
 };
 
 export interface ISendEmail {
@@ -20,7 +21,7 @@ export interface ISendEmail {
   contents: Record<string, SendEmailLocalizedContent>;
   attachments?: SendEmailAttachment[];
   recipientIds?: mongoose.Types.ObjectId[];
-  targetType?: "company" | "site" | "guard";
+  targetType?: "company" | "site_management" | "site_supervisor" | "guard";
   targetOwner?: boolean;
   selectedTargets?: { id: string; name: string }[];
   sentCount?: number;
@@ -42,6 +43,7 @@ const attachmentSchema = new Schema(
     fileName: { type: String, required: true },
     mimeType: { type: String },
     size: { type: Number },
+    thumbnail: { type: String, required: false, default: null },
   },
   { _id: false }
 );
@@ -82,7 +84,7 @@ const sendEmailSchema = new Schema<ISendEmail>(
     ],
     targetType: {
       type: String,
-      enum: ["company", "site", "guard"],
+      enum: ["company", "site_management", "site_supervisor", "guard"],
     },
     targetOwner: {
       type: Boolean,

@@ -13,8 +13,9 @@ export type LeavePolicyRulesContext = {
     /** When false, medicalDocumentRequired is not enforced (site/company add/edit). Defaults to true. */
     enforceMedicalDocument?: boolean;
     /**
-     * When false, eligible-after-join and advance-notice rules are not enforced
-     * (site/company apply/edit on behalf of employee). Defaults to true.
+     * When false, advance-notice is not enforced (company/site apply or edit
+     * on behalf of the employee). Eligible-after-join is always enforced.
+     * Defaults to true.
      */
     enforceApplicantTimingRules?: boolean;
 };
@@ -74,7 +75,7 @@ export const validateLeavePolicyRules = (
         enforceApplicantTimingRules = true,
     } = context;
 
-    if (enforceApplicantTimingRules && balance.eligibleAfterDays > 0 && joinDate) {
+    if (balance.eligibleAfterDays > 0 && joinDate) {
         const eligibleFrom = moment
             .tz(joinDate, attendanceZone)
             .startOf("day")

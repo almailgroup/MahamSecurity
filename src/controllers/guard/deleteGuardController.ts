@@ -72,11 +72,11 @@ async function deleteAllGuardsPermanently(req: Request, res: Response) {
       // Attendance records (userId = guard's User._id)
       Attendance.deleteMany({ userId: { $in: guardUserIds } }),
 
-      // Daily attendance records (guardId = guard's User._id)
-      DailyAttendance.deleteMany({ guardId: { $in: guardUserIds } }),
+      // Daily attendance records (assigneeId = guard's User._id)
+      DailyAttendance.deleteMany({ assigneeId: { $in: guardUserIds } }),
 
-      // Scheduling records (guardId = guard's User._id)
-      Scheduling.deleteMany({ guardId: { $in: guardUserIds } }),
+      // Scheduling records (assigneeId = guard's User._id)
+      Scheduling.deleteMany({ assigneeId: { $in: guardUserIds } }),
 
       // Leave records (userId = guard's User._id)
       Leave.deleteMany({ userId: { $in: guardUserIds } }),
@@ -96,10 +96,10 @@ async function deleteAllGuardsPermanently(req: Request, res: Response) {
       PushToken.deleteMany({ userId: { $in: guardUserIds } }),
 
       // Payroll settings (guard = guard's User._id)
-      PayrollSetting.deleteMany({ guard: { $in: guardUserIds } }),
+      PayrollSetting.deleteMany({ assigneeId: { $in: guardUserIds } }),
 
       // Salary records (guard = guard's User._id)
-      Salary.deleteMany({ guard: { $in: guardUserIds } }),
+      Salary.deleteMany({ assigneeId: { $in: guardUserIds } }),
 
       // Tasks (guardId = guard's User._id)
       Task.deleteMany({ guardId: { $in: guardUserIds } }),

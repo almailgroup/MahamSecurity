@@ -1,6 +1,7 @@
 import { Server, Socket } from "socket.io";
 import { UserClient } from "../utils/interface/socket";
 import { supporChatHandler } from "./supporChatHandler";
+import { chatHandler } from "./chatHandler";
 import { getUnreadNotificationCount } from "../utils/helper/notificationHelper";
 import { User } from "../models/userModel";
 import { UserType } from "../utils/enum";
@@ -61,6 +62,7 @@ async function socketProvider(io: Server, client: Socket, userId: string) {
     });
 
     supporChatHandler(uId, io, client);
+    chatHandler(uId, io, client);
 }
 
 export { socketProvider, userMap };

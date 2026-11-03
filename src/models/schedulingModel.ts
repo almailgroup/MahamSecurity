@@ -1,11 +1,15 @@
 import mongoose, { Schema, model } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
+import { UserType } from "../utils/enum";
 
 interface schedulingModelDoc {
   companyId: mongoose.ObjectId;
   shiftId: mongoose.ObjectId;
-  guardId: mongoose.ObjectId;
-  siteId: mongoose.ObjectId;
+  /** Assignee user id (Guard or Site Supervisor) */
+  assigneeId: mongoose.ObjectId;
+  /** UserType.GUARD (default) or UserType.SITE_SUPERVISOR */
+  assigneeUserType?: number;
+  siteManagementId: mongoose.ObjectId;
   assignedBy: mongoose.ObjectId;
   fromDate: Date;
   toDate: Date;
@@ -26,12 +30,18 @@ const schedulingModelSchema = new Schema<schedulingModelDoc>(
       ref: AppStatic.modelConstants.ShiftingModel,
       required: true,
     },
-    guardId: {
+    assigneeId: {
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.UserModel,
       required: true,
     },
-    siteId: {
+    assigneeUserType: {
+      type: Number,
+      default: UserType.GUARD,
+      enum: [UserType.GUARD, UserType.SITE_SUPERVISOR],
+      comment: "5 -> Guard | 8 -> Site Supervisor",
+    },
+    siteManagementId: {
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.UserModel,
       required: true,
@@ -64,8 +74,9 @@ const schedulingModelSchema = new Schema<schedulingModelDoc>(
   { timestamps: true }
 );
 
-schedulingModelSchema.index({ siteId: 1, companyId: 1, isDeleted: 1, isCancel: 1 });
-schedulingModelSchema.index({ guardId: 1, companyId: 1, isDeleted: 1, isCancel: 1 });
+schedulingModelSchema.index({ siteManagementId: 1, companyId: 1, isDeleted: 1, isCancel: 1 });
+schedulingModelSchema.index({ assigneeId: 1, companyId: 1, isDeleted: 1, isCancel: 1 });
+schedulingModelSchema.index({ assigneeUserType: 1, companyId: 1, isDeleted: 1, isCancel: 1 });
 
 export const Scheduling = model<schedulingModelDoc>(
   AppStatic.modelConstants.SchedulingModel,

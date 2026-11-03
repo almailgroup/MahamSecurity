@@ -9,7 +9,7 @@ import { Role } from "../models/roleModel";
 import { SupportTicket } from "../models/supportTicketModel";
 import mongoose from "mongoose";
 
-const MANAGED_SUPPORT_TICKET_USER_TYPES = [UserType.GUARD, UserType.SITES];
+const MANAGED_SUPPORT_TICKET_USER_TYPES = [UserType.GUARD, UserType.SITE_SUPERVISOR];
 
 const parseFilterUserTypes = (filterUserType?: string): number[] => {
   if (!filterUserType?.trim()) return [];
@@ -52,7 +52,7 @@ export const checkSupervisorManagedSupportTicketPermission = (
     try {
       const { _id, userType }: UserPayload = req.user;
 
-      if (userType !== UserType.SUPERVISOR) {
+      if (userType !== UserType.COMPANY_ROLE) {
         return next();
       }
 
@@ -100,7 +100,7 @@ export const checkUserPermissionMiddleware = (
       const { _id, userType }: UserPayload = req.user;
       const skipCheck = req.query.isPermission === "true";
 
-      if (![UserType.SUPERVISOR, UserType.SUB_ADMIN].includes(userType) || skipCheck) {
+      if (![UserType.COMPANY_ROLE, UserType.SUB_ADMIN].includes(userType) || skipCheck) {
         return next(); // No permission check needed
       }
 
@@ -142,7 +142,7 @@ export const checkUserPermission = async (
   requiredPermissions: { [key in UserType]?: string[] },
   skipCheck = false
 ) => {
-  if (![UserType.SUPERVISOR, UserType.SUB_ADMIN].includes(userType) || skipCheck) {
+  if (![UserType.COMPANY_ROLE, UserType.SUB_ADMIN].includes(userType) || skipCheck) {
     return; // No permission check needed
   }
 
@@ -166,7 +166,7 @@ export const isPermission = async (
   userType: UserType,
   requiredPermissions: { [key in UserType]?: string[] }
 ) => {
-  if (![UserType.SUPERVISOR, UserType.SUB_ADMIN].includes(userType)) {
+  if (![UserType.COMPANY_ROLE, UserType.SUB_ADMIN].includes(userType)) {
     return true; // No permission check needed
   }
 

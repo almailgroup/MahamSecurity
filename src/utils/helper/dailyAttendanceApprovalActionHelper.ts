@@ -24,7 +24,7 @@ async function resolveDailyAttendanceForRejection(
   }
 
   let dailyAttendance = await DailyAttendance.findOne({
-    guardId: params.guardId,
+    assigneeId: params.guardId,
     companyId: params.companyId,
     date: { $gte: params.startOfDay, $lte: params.endOfDay },
     isDeleted: 0,
@@ -51,7 +51,7 @@ export async function findDailyAttendanceForDay(params: {
   endOfDay: Date;
 }) {
   return DailyAttendance.findOne({
-    guardId: params.guardId,
+    assigneeId: params.guardId,
     companyId: params.companyId,
     date: { $gte: params.startOfDay, $lte: params.endOfDay },
     isDeleted: 0,
@@ -91,7 +91,7 @@ export async function clearDailyAttendanceRejectionAction(params: {
   endOfDay: Date;
 }) {
   const dailyAttendance = await DailyAttendance.findOne({
-    guardId: params.guardId,
+    assigneeId: params.guardId,
     companyId: params.companyId,
     date: { $gte: params.startOfDay, $lte: params.endOfDay },
     isDeleted: 0,

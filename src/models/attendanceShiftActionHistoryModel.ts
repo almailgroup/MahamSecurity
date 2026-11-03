@@ -9,11 +9,10 @@ import {
 export interface AttendanceShiftActionHistoryDoc {
   companyId: mongoose.Types.ObjectId;
   guardId: mongoose.Types.ObjectId;
-  siteId: mongoose.Types.ObjectId;
+  siteManagementId: mongoose.Types.ObjectId;
   schedulingId: mongoose.Types.ObjectId;
   shiftDate: Date;
   approvalRequestId?: mongoose.Types.ObjectId | null;
-  shiftRejectionId?: mongoose.Types.ObjectId | null;
   eventType: AttendanceShiftHistoryEventType;
   previousStatus?: AttendanceApprovalStatus | null;
   newStatus?: AttendanceApprovalStatus | null;
@@ -39,7 +38,7 @@ const attendanceShiftActionHistorySchema = new Schema<AttendanceShiftActionHisto
       ref: AppStatic.modelConstants.UserModel,
       required: true,
     },
-    siteId: {
+    siteManagementId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: AppStatic.modelConstants.UserModel,
       required: true,
@@ -53,11 +52,6 @@ const attendanceShiftActionHistorySchema = new Schema<AttendanceShiftActionHisto
     approvalRequestId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: AppStatic.modelConstants.AttendanceApprovalModel,
-      default: null,
-    },
-    shiftRejectionId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: AppStatic.modelConstants.AttendanceShiftRejectionModel,
       default: null,
     },
     eventType: {
@@ -101,7 +95,6 @@ const attendanceShiftActionHistorySchema = new Schema<AttendanceShiftActionHisto
 
 attendanceShiftActionHistorySchema.index({ guardId: 1, schedulingId: 1, shiftDate: 1, isDeleted: 1 });
 attendanceShiftActionHistorySchema.index({ approvalRequestId: 1, isDeleted: 1 });
-attendanceShiftActionHistorySchema.index({ shiftRejectionId: 1, isDeleted: 1 });
 attendanceShiftActionHistorySchema.index({ companyId: 1, shiftDate: -1 });
 
 export const AttendanceShiftActionHistory = model<AttendanceShiftActionHistoryDoc>(

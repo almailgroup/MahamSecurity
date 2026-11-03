@@ -59,6 +59,24 @@ const resolveAttendanceApprovalType = async (
   return approval?.type as AttendanceApprovalType | undefined;
 };
 
+const peerVerificationPushCopy = (
+  data: { contents?: Record<string, { title?: string; description?: string }>; message?: string },
+  language: string | undefined,
+  fallbackTitle: string,
+  fallbackBody: string
+) => {
+  const contents = data.contents;
+  const lang = language && contents?.[language]?.description ? language : "en";
+  const localized = contents?.[lang] || contents?.en;
+  const body = localized?.description || data.message || fallbackBody;
+  return {
+    title: localized?.title || fallbackTitle,
+    body,
+    contents,
+    message: contents?.en?.description || body,
+  };
+};
+
 // Send notification
 export const sendNotification = async (data: any) => {
   const {
@@ -77,6 +95,8 @@ export const sendNotification = async (data: any) => {
     ticketId,
     attendanceId,
     siteId,
+    siteManagementId,
+    siteSupervisorId,
     sosId,
     profileRequestId,
     incidentReportId,
@@ -86,8 +106,10 @@ export const sendNotification = async (data: any) => {
     manualEntryRequestId,
     penaltyId,
     selfieReminderId,
+    peerVerificationId,
     announcementId,
     policyId,
+    deliveryId,
   } = data;
   let title = data.title || "";
   let body = "";
@@ -96,6 +118,11 @@ export const sendNotification = async (data: any) => {
   let android;
   const receiverData = await User.findOne({ _id: recipientId });
   const senderData = senderId ? await User.findOne({ _id: senderId }) : null;
+  // Legacy `siteId` maps to Site Management; siteSupervisorId is optional context.
+  const resolvedSiteManagementId = siteManagementId ?? siteId;
+  const resolvedSiteSupervisorId =
+    siteSupervisorId ??
+    (senderData?.userType === UserType.SITE_SUPERVISOR ? senderId : undefined);
   switch (Number(notificationType)) {
     case NotificationType.SOS_NOTIFICATION: {
       title = "SOS Alert Triggered!";
@@ -111,7 +138,8 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.SOS_NOTIFICATION,
         address,
         location,
-        siteId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
         sosId,
       });
       notification = {
@@ -161,7 +189,7 @@ export const sendNotification = async (data: any) => {
       const findTaskScheduled: any = await ScheduledTask.findOne({ _id: taskMongoId })
         .populate("taskId", "title description")
         .populate("guardId", "name email")
-        .populate("siteId", "name email");
+        .populate("siteSupervisorId", "name email");
       const companyUserId =
         senderData?.userType === UserType.COMPANY
           ? senderData?._id
@@ -174,9 +202,9 @@ export const sendNotification = async (data: any) => {
         .tz(findTaskScheduled.startDate, attendanceZone)
         .format("DD-MM-YYYY");
 
-      const assigneeName = findTaskScheduled?.userType === UserType.SITES
-        ? (findTaskScheduled?.siteId?.name || "the site")
-        : (findTaskScheduled?.guardId?.name || "the guard");
+      const assigneeName = findTaskScheduled?.userType === UserType.SITE_SUPERVISOR
+        ? (findTaskScheduled?.siteSupervisorId?.name || "the site")
+        : (findTaskScheduled?.guardId?.name || "the employee");
 
       title = "Task Scheduled";
       body = `${senderData?.name} has assigned the task "${findTaskScheduled?.taskId?.title}" to ${assigneeName} — ${findTaskScheduled?.taskId?.description} on ${schedulingDate}.`;
@@ -270,13 +298,16 @@ export const sendNotification = async (data: any) => {
     case NotificationType.LEAVE_APPLIED_ON_BEHALF: {
       const leaveData: any = await Leave.findOne({ _id: leaveId }).populate("userId", "name");
       const isOnBehalf = notificationType === NotificationType.LEAVE_APPLIED_ON_BEHALF;
+      // Prefer leave subject name so company/site see whose leave it is
+      // (e.g. after site supervisor approval, sender may not be the guard).
+      const leaveSubjectName = leaveData?.userId?.name || senderData?.name;
 
       title = isOnBehalf ? "Leave Assigned on Your Behalf" : "New Leave Request Received";
       body = isOnBehalf
         ? `${senderData?.name} has applied leave on ${receiverData?.userType == UserType.GUARD ? "Your" : leaveData?.userId?.name
         } behalf for ${leaveData?.totalDays ?? 0} days.`
-        : `${senderData?.name} has submitted a leave request for ${leaveData?.totalDays ?? 0} days.` +
-        ([UserType.COMPANY, UserType.SUPERVISOR].includes(receiverData?.userType)
+        : `${leaveSubjectName} has submitted a leave request for ${leaveData?.totalDays ?? 0} days.` +
+        ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(receiverData?.userType)
           ? " Please review the request and take appropriate action."
           : "");
 
@@ -294,9 +325,11 @@ export const sendNotification = async (data: any) => {
 
     case NotificationType.APPROVE_LEAVE: {
       const leaveData: any = await Leave.findOne({ _id: leaveId }).populate("userId", "name");
+      const leaveSubjectId = String(leaveData?.userId?._id || leaveData?.userId || "");
+      const isLeaveSubject =
+        Boolean(leaveSubjectId) && String(recipientId) === leaveSubjectId;
       title = "Leave Application Submitted";
-      body = `${receiverData?.userType == UserType.GUARD ? "Your" : leaveData?.userId?.name
-        } leave has been approved by ${senderData?.name}.`;
+      body = `${isLeaveSubject ? "Your" : leaveData?.userId?.name || "Employee"} leave has been approved by ${senderData?.name}.`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -312,15 +345,37 @@ export const sendNotification = async (data: any) => {
 
     case NotificationType.REJECT_LEAVE: {
       const leaveData: any = await Leave.findOne({ _id: leaveId }).populate("userId", "name");
+      const leaveSubjectId = String(leaveData?.userId?._id || leaveData?.userId || "");
+      const isLeaveSubject =
+        Boolean(leaveSubjectId) && String(recipientId) === leaveSubjectId;
       title = "Leave Application Submitted";
-      body = `${receiverData?.userType == UserType.GUARD ? "Your" : leaveData?.userId?.name
-        } leave has been rejected by ${senderData?.name}.`;
+      body = `${isLeaveSubject ? "Your" : leaveData?.userId?.name || "Employee"} leave has been rejected by ${senderData?.name}.`;
 
       notification = await createNotification({
         userId: recipientId,
         senderId,
         message: body,
         notificationType: NotificationType.REJECT_LEAVE,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        leaveId,
+      });
+      break;
+    }
+
+    case NotificationType.CANCEL_LEAVE: {
+      const leaveData: any = await Leave.findOne({ _id: leaveId }).populate("userId", "name");
+      const leaveSubjectId = String(leaveData?.userId?._id || leaveData?.userId || "");
+      const isLeaveSubject =
+        Boolean(leaveSubjectId) && String(recipientId) === leaveSubjectId;
+      title = "Leave Cancelled";
+      body = `${isLeaveSubject ? "Your" : leaveData?.userId?.name || "Employee"} leave has been cancelled by ${senderData?.name}.`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        message: body,
+        notificationType: NotificationType.CANCEL_LEAVE,
         userType: receiverData?.userType,
         senderType: senderData?.userType,
         leaveId,
@@ -345,9 +400,30 @@ export const sendNotification = async (data: any) => {
       break;
     }
 
+    case NotificationType.LEAVE_ESCALATED: {
+      const leaveData: any = await Leave.findOne({ _id: leaveId }).populate("userId", "name");
+      title = "Leave Request Escalated";
+      body =
+        message ||
+        `A leave request for ${leaveData?.userId?.name || "an employee"} has been escalated to the company.`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        message: body,
+        notificationType: NotificationType.LEAVE_ESCALATED,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        leaveId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
+      });
+      break;
+    }
+
     case NotificationType.SCHEDULING_CREATED: {
       const schedulingData: any = await Scheduling.findOne({ _id: schedulingId }).populate(
-        "guardId",
+        "assigneeId",
         "name"
       );
       const fromDate = schedulingData?.fromDate
@@ -357,7 +433,7 @@ export const sendNotification = async (data: any) => {
         ? moment(schedulingData?.toDate).format("DD MMM YYYY")
         : "";
       title = "New Scheduling Assigned";
-      body = `A new scheduling has been assigned to ${receiverData?.userType == UserType.GUARD ? "You" : schedulingData?.guardId?.name
+      body = `A new scheduling has been assigned to ${receiverData?.userType == UserType.GUARD ? "You" : schedulingData?.assigneeId?.name
         } from ${fromDate} to ${toDate}.`;
 
       notification = await createNotification({
@@ -533,6 +609,11 @@ export const sendNotification = async (data: any) => {
         userType: receiverData?.userType,
         senderType: senderData?.userType,
       };
+      await emitNotificationToUser({
+        userId: String(recipientId),
+        type: "new",
+        payload: notification,
+      });
       break;
     }
 
@@ -642,7 +723,72 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.SELFIE_REMINDER,
         attendanceId,
-        siteId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
+        selfieReminderId,
+      });
+      break;
+    }
+
+    case NotificationType.SELFIE_REMINDER_WARNING:
+    case 58: {
+      title = "Selfie Reminder Warning";
+      body =
+        message ||
+        "Your attendance for today may be at risk if you do not confirm your presence. Upload a geotagged selfie or submit a reason.";
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.SELFIE_REMINDER_WARNING ?? 58,
+        attendanceId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
+        selfieReminderId,
+      });
+      break;
+    }
+
+    case NotificationType.SELFIE_REMINDER_NEEDS_REVIEW: {
+      title = "Missed Selfie Needs Review";
+      body =
+        message ||
+        "A selfie reminder missed the deadline and needs review.";
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.SELFIE_REMINDER_NEEDS_REVIEW,
+        attendanceId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
+        selfieReminderId,
+      });
+      break;
+    }
+
+    case NotificationType.SELFIE_REMINDER_ESCALATED: {
+      title = "Missed Selfie Escalated";
+      body =
+        message ||
+        "A selfie reminder was escalated to the company because the site supervisor did not respond in time.";
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.SELFIE_REMINDER_ESCALATED,
+        attendanceId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
         selfieReminderId,
       });
       break;
@@ -650,7 +796,7 @@ export const sendNotification = async (data: any) => {
 
     case NotificationType.ATTENDANCE_APPROVAL_REQUEST: {
       const resolvedType = await resolveAttendanceApprovalType(approvalType, attendanceId);
-      const guardName = senderData?.name || "A guard";
+      const guardName = senderData?.name || "An employee";
       const isEarlyCheckOut = resolvedType != null && isCheckOutApprovalType(resolvedType);
 
       title = isEarlyCheckOut ? "Early Check-out Approval" : "Late Check-in Approval";
@@ -669,12 +815,43 @@ export const sendNotification = async (data: any) => {
             notificationType: NotificationType.ATTENDANCE_APPROVAL_REQUEST,
             attendanceId,
             schedulingId,
+            siteManagementId: resolvedSiteManagementId,
+            siteSupervisorId: resolvedSiteSupervisorId,
           });
           break;
         }
+
+    case NotificationType.ATTENDANCE_APPROVAL_ESCALATED: {
+      const resolvedType = await resolveAttendanceApprovalType(approvalType, attendanceId);
+      const guardName = senderData?.name || "An employee";
+      const isEarlyCheckOut = resolvedType != null && isCheckOutApprovalType(resolvedType);
+
+      title = isEarlyCheckOut
+        ? "Early Check-out Escalated"
+        : "Late Check-in Escalated";
+      body =
+        message ||
+        (isEarlyCheckOut
+          ? `Early check-out request for ${guardName} has been escalated.`
+          : `Late check-in request for ${guardName} has been escalated.`);
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.ATTENDANCE_APPROVAL_ESCALATED,
+        attendanceId,
+        schedulingId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
+      });
+      break;
+    }
     case NotificationType.PROFILE_UPDATE_REQUESTED: {
       title = "Profile Update Request";
-      body = message || "A guard has requested a profile update. Please review it.";
+      body = message || "An employee has requested a profile update. Please review it.";
       notification = await createNotification({
         userId: recipientId,
         senderId,
@@ -684,6 +861,8 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
         profileRequestId,
         guardId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
       });
       break;
     }
@@ -752,6 +931,8 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.PROFILE_UPDATE_APPROVED,
         profileRequestId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
       });
       break;
     }
@@ -768,6 +949,8 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.PROFILE_UPDATE_REJECTED,
         profileRequestId,
         rejectionReason,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
       });
       break;
     }
@@ -784,6 +967,8 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.PROFILE_UPDATE_ESCALATED,
         profileRequestId,
         guardId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
       });
       break;
     }
@@ -802,6 +987,8 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.MANUAL_ENTRY_REQUEST,
         manualEntryRequestId,
         schedulingId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
       });
       break;
     }
@@ -820,6 +1007,8 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.MANUAL_ENTRY_APPROVED,
         manualEntryRequestId,
         schedulingId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
       });
       break;
     }
@@ -838,6 +1027,8 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.MANUAL_ENTRY_REJECTED,
         manualEntryRequestId,
         schedulingId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
       });
       break;
     }
@@ -854,14 +1045,15 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.INCIDENT_REPORT_CREATED,
         incidentReportId,
-        siteId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
       });
       break;
     }
 
     case NotificationType.ACCOUNT_DELETE_REQUEST: {
       title = "Account Deletion Request";
-      body = message || `A guard has requested account deletion.`;
+      body = message || `An employee has requested account deletion.`;
       
       notification = await createNotification({
         userId: recipientId,
@@ -870,6 +1062,8 @@ export const sendNotification = async (data: any) => {
         senderType: senderData?.userType,
         message: body,
         notificationType: NotificationType.ACCOUNT_DELETE_REQUEST,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
       });
       break;
     }
@@ -885,6 +1079,27 @@ export const sendNotification = async (data: any) => {
         senderType: senderData?.userType,
         message: body,
         notificationType: NotificationType.ACCOUNT_DELETE_APPROVED,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
+      });
+      break;
+    }
+
+    case NotificationType.ACCOUNT_DELETE_ESCALATED: {
+      title = "Account Deletion Request Escalated";
+      body =
+        message ||
+        "An account deletion request has been escalated to the company.";
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.ACCOUNT_DELETE_ESCALATED,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
       });
       break;
     }
@@ -901,6 +1116,8 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.ACCOUNT_DELETE_REJECTED,
         rejectionReason,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
       });
       break;
     }
@@ -917,7 +1134,8 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE,
         incidentReportId,
-        siteId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
         status: data?.status ?? null,
         siteStatus: data?.siteStatus ?? null,
       });
@@ -936,7 +1154,8 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.INCIDENT_REPORT_SITE_RESPONSE,
         incidentReportId,
-        siteId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
         status: data?.status ?? null,
         siteStatus: data?.siteStatus ?? null,
       });
@@ -955,7 +1174,8 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.INCIDENT_REPORT_ASSIGNED,
         incidentReportId,
-        siteId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
       });
       break;
     }
@@ -994,7 +1214,7 @@ export const sendNotification = async (data: any) => {
 
     case NotificationType.PENALTY_ISSUED: {
       title = "New Penalty Request Issued";
-      body = `A new penalty request has been issued for ${data?.guardName || "guard"}. Site Penalty Amount: ${data?.sitePenaltyAmount || 0}.`;
+      body = `A new penalty request has been issued for ${data?.guardName || "employee"}. Site Penalty Amount: ${data?.sitePenaltyAmount || 0}.`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -1004,7 +1224,8 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.PENALTY_ISSUED,
         guardId,
-        siteId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
         penaltyId,
       });
       break;
@@ -1012,7 +1233,7 @@ export const sendNotification = async (data: any) => {
 
     case NotificationType.PENALTY_APPROVED: {
       title = "Penalty Request Approved";
-      body = `The penalty request for ${data?.guardName || "guard"} has been APPROVED. Final Approved Amount: ${data?.companyPenaltyAmount || 0}.`;
+      body = `The penalty request for ${data?.guardName || "employee"} has been APPROVED. Final Approved Amount: ${data?.companyPenaltyAmount || 0}.`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -1022,7 +1243,8 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.PENALTY_APPROVED,
         guardId,
-        siteId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
         penaltyId,
       });
       break;
@@ -1030,7 +1252,7 @@ export const sendNotification = async (data: any) => {
 
     case NotificationType.PENALTY_REJECTED: {
       title = "Penalty Request Rejected";
-      body = `The penalty request for ${data?.guardName || "guard"} has been REJECTED. Reason: ${rejectionReason || "N/A"}.`;
+      body = `The penalty request for ${data?.guardName || "employee"} has been REJECTED. Reason: ${rejectionReason || "N/A"}.`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -1040,7 +1262,30 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.PENALTY_REJECTED,
         guardId,
-        siteId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
+        penaltyId,
+        rejectionReason,
+      });
+      break;
+    }
+
+    case NotificationType.PENALTY_REVOKED: {
+      title = "Penalty Request Revoked";
+      body = `The penalty request for ${data?.guardName || "employee"} has been REVOKED.${
+        rejectionReason ? ` Reason: ${rejectionReason}.` : ""
+      }`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.PENALTY_REVOKED,
+        guardId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
         penaltyId,
         rejectionReason,
       });
@@ -1096,6 +1341,35 @@ export const sendNotification = async (data: any) => {
       break;
     }
 
+    case NotificationType.PEER_VERIFICATION_ASSIGNED:
+    case NotificationType.PEER_VERIFICATION_VERIFIED:
+    case NotificationType.PEER_VERIFICATION_FAILED: {
+      const fallback =
+        Number(notificationType) === NotificationType.PEER_VERIFICATION_VERIFIED
+          ? { title: "Peer Verification Completed", body: "A security employee was peer verified." }
+          : Number(notificationType) === NotificationType.PEER_VERIFICATION_FAILED
+            ? { title: "Peer Verification Failed", body: "Peer Verification failed. Please review it." }
+            : { title: "Peer Verification Assigned", body: "Take a live photo of the assigned security employee." };
+      const localized = peerVerificationPushCopy(data, receiverData?.language, fallback.title, fallback.body);
+      title = localized.title;
+      body = localized.body;
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: localized.message,
+        contents: localized.contents,
+        notificationType: Number(notificationType),
+        attendanceId,
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
+        guardId,
+        peerVerificationId,
+      });
+      break;
+    }
+
     case NotificationType.DOCUMENT_EXPIRED_REMINDER: {
       title = data.title || "Document Expired";
       body = message || "A employee's document has expired. Please review and update.";
@@ -1109,6 +1383,41 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.DOCUMENT_EXPIRED_REMINDER,
         guardId,
         documentName: data.documentName,
+      });
+      break;
+    }
+
+    case NotificationType.DELIVERY_SUBMITTED:
+    case NotificationType.DELIVERY_EXPECTED:
+    case NotificationType.DELIVERY_ACCEPTED:
+    case NotificationType.DELIVERY_REMINDER:
+    case NotificationType.DELIVERY_RECEIVED:
+    case NotificationType.DELIVERY_APPROVED:
+    case NotificationType.DELIVERY_COMPLETED:
+    case NotificationType.DELIVERY_ASSIGNED: {
+      const deliveryTitles: Record<number, string> = {
+        [NotificationType.DELIVERY_SUBMITTED]: "Delivery received",
+        [NotificationType.DELIVERY_EXPECTED]: "Expected delivery",
+        [NotificationType.DELIVERY_ACCEPTED]: "Delivery accepted",
+        [NotificationType.DELIVERY_REMINDER]: "Delivery reminder",
+        [NotificationType.DELIVERY_RECEIVED]: "Delivery received",
+        [NotificationType.DELIVERY_APPROVED]: "Delivery approved",
+        [NotificationType.DELIVERY_COMPLETED]: "Delivery completed",
+        [NotificationType.DELIVERY_ASSIGNED]: "Delivery assigned",
+      };
+      title = data.title || deliveryTitles[Number(notificationType)] || "Delivery";
+      body = message || title;
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: Number(notificationType),
+        siteManagementId: resolvedSiteManagementId,
+        siteSupervisorId: resolvedSiteSupervisorId,
+        guardId,
+        deliveryId,
       });
       break;
     }
@@ -1242,7 +1551,7 @@ async function notificationList(req: Request, res: Response) {
             {
               $lookup: {
                 from: "users",
-                localField: "siteId",
+                localField: "siteSupervisorId",
                 foreignField: "_id",
                 pipeline: [
                   {
@@ -1290,7 +1599,7 @@ async function notificationList(req: Request, res: Response) {
             {
               $lookup: {
                 from: "users",
-                localField: "guardId",
+                localField: "assigneeId",
                 foreignField: "_id",
                 pipeline: [
                   {
@@ -1311,7 +1620,7 @@ async function notificationList(req: Request, res: Response) {
             {
               $lookup: {
                 from: "users",
-                localField: "siteId",
+                localField: "siteManagementId",
                 foreignField: "_id",
                 pipeline: [
                   {
@@ -1460,7 +1769,7 @@ async function notificationList(req: Request, res: Response) {
       {
         $lookup: {
           from: "users",
-          localField: "siteId",
+          localField: "siteManagementId",
           foreignField: "_id",
           pipeline: [
             {
@@ -1475,6 +1784,27 @@ async function notificationList(req: Request, res: Response) {
       {
         $unwind: {
           path: "$siteDetails",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "siteSupervisorId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                name: 1,
+              },
+            },
+          ],
+          as: "siteSupervisorDetails",
+        },
+      },
+      {
+        $unwind: {
+          path: "$siteSupervisorDetails",
           preserveNullAndEmptyArrays: true,
         },
       },

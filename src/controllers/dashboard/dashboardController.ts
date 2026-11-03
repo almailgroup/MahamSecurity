@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import { User } from "../../models/userModel";
 import { UserType, DailyAttendanceStatus, LeaveStatus, SupportTicketStatus } from "../../utils/enum";
@@ -10,7 +10,10 @@ import { Shifting } from "../../models/shiftingModel";
 import { Attendance } from "../../models/attendanceModel";
 import { DailyAttendance } from "../../models/dailyAttendanceModel";
 import { Leave } from "../../models/leaveModel";
+import { Guard } from "../../models/guardModel";
+import { SiteSupervisor } from "../../models/siteSupervisorModel";
 import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
+import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
 import moment from "moment-timezone";
 import { ScheduledTask } from "../../models/scheduledTaskModel";
@@ -74,55 +77,120 @@ export const getDashboard = async (req: Request, res: Response) => {
 
     // ---------- Admin / Sub-Admin ----------
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
-      const [totalCompanies, todayCompanies, totalSites, todaySites, totalGuards, todayGuards, activeGuards, pendingCompanySupportTickets] =
-        await Promise.all([
-          countByUserType(UserType.COMPANY),
-          countTodayByUserType(UserType.COMPANY),
-          countWithCompanyCheck(UserType.SITES),
-          countWithCompanyCheck(UserType.SITES, {}, true),
-          countWithCompanyCheck(UserType.GUARD),
-          countWithCompanyCheck(UserType.GUARD, {}, true),
-          countWithCompanyCheck(UserType.GUARD, { isActive: 1 }),
-          SupportTicket.countDocuments({
-            isDeleted: 0,
-            status: SupportTicketStatus.OPEN,
-            userType: { $in: [UserType.COMPANY, UserType.SUPERVISOR] },
-          }),
-        ]);
+      const [
+        totalCompanies,
+        todayCompanies,
+        totalSiteManagement,
+        todaySiteManagement,
+        totalSiteSupervisors,
+        todaySiteSupervisors,
+        totalGuards,
+        todayGuards,
+        activeGuards,
+        pendingCompanySupportTickets,
+      ] = await Promise.all([
+        countByUserType(UserType.COMPANY),
+        countTodayByUserType(UserType.COMPANY),
+        countWithCompanyCheck(UserType.SITE_MANAGEMENT),
+        countWithCompanyCheck(UserType.SITE_MANAGEMENT, {}, true),
+        countWithCompanyCheck(UserType.SITE_SUPERVISOR),
+        countWithCompanyCheck(UserType.SITE_SUPERVISOR, {}, true),
+        countWithCompanyCheck(UserType.GUARD),
+        countWithCompanyCheck(UserType.GUARD, {}, true),
+        countWithCompanyCheck(UserType.GUARD, { isActive: 1 }),
+        SupportTicket.countDocuments({
+          isDeleted: 0,
+          status: SupportTicketStatus.OPEN,
+          userType: { $in: [UserType.COMPANY, UserType.COMPANY_ROLE] },
+        }),
+      ]);
 
       dashboardData = {
         company: { totalCompanies, todayCompanies },
-        sites: { totalSites, todaySites },
+        sites: {
+          totalSites: totalSiteManagement,
+          todaySites: todaySiteManagement,
+          totalSiteManagement,
+          todaySiteManagement,
+          totalSiteSupervisors,
+          todaySiteSupervisors,
+        },
         guard: { totalGuards, todayGuards, activeGuards },
         supportTicket: { pendingCompanySupportTickets },
       };
     }
 
     // ---------- Company / Supervisor ----------
-    else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
-      const [totalSites, todaySites, totalGuards, todayGuards, activeGuards] = await Promise.all([
-        countWithCompanyCheck(UserType.SITES, { companyId }),
-        countWithCompanyCheck(UserType.SITES, { companyId }, true),
+    else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
+      const [
+        totalSiteManagement,
+        todaySiteManagement,
+        totalSiteSupervisors,
+        todaySiteSupervisors,
+        totalGuards,
+        todayGuards,
+        activeGuards,
+      ] = await Promise.all([
+        countWithCompanyCheck(UserType.SITE_MANAGEMENT, { companyId }),
+        countWithCompanyCheck(UserType.SITE_MANAGEMENT, { companyId }, true),
+        countWithCompanyCheck(UserType.SITE_SUPERVISOR, { companyId }),
+        countWithCompanyCheck(UserType.SITE_SUPERVISOR, { companyId }, true),
         countWithCompanyCheck(UserType.GUARD, { companyId }),
         countWithCompanyCheck(UserType.GUARD, { companyId }, true),
         countWithCompanyCheck(UserType.GUARD, { companyId, isActive: 1 }),
       ]);
 
       dashboardData = {
-        sites: { totalSites, todaySites },
+        sites: {
+          totalSites: totalSiteManagement,
+          todaySites: todaySiteManagement,
+          totalSiteManagement,
+          todaySiteManagement,
+          totalSiteSupervisors,
+          todaySiteSupervisors,
+        },
         guard: { totalGuards, todayGuards, activeGuards },
       };
     }
 
     // ---------- Site ----------
-    else if (userType === UserType.SITES) {
-      const activeSchedules = await Scheduling.find({
-        siteId: _id,
-        isDeleted: 0,
-        isCancel: 1,
-      }).lean();
+    else if (userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR) {
+      // Same employee scope as site employee list: primary site assignment + any schedule
+      let siteScopeIds: mongoose.Types.ObjectId[] = [];
+      if (userType === UserType.SITE_MANAGEMENT) {
+        siteScopeIds = [new mongoose.Types.ObjectId(String(_id))];
+      } else {
+        siteScopeIds = await getSiteSupervisorAssignedSiteIds(_id, companyId);
+      }
 
-      const guardIds = [...new Set(activeSchedules.map((s) => s.guardId).filter(Boolean))];
+      const [assignedGuards, siteSchedules, activeSchedules] = siteScopeIds.length
+        ? await Promise.all([
+            Guard.find({ siteManagementId: { $in: siteScopeIds } }).select("user").lean(),
+            Scheduling.find({
+              siteManagementId: { $in: siteScopeIds },
+              isDeleted: 0,
+            })
+              .select("assigneeId")
+              .lean(),
+            Scheduling.find({
+              siteManagementId: { $in: siteScopeIds },
+              isDeleted: 0,
+              isCancel: 1,
+            }).lean(),
+          ])
+        : [[], [], []];
+
+      const guardIds = [
+        ...new Set(
+          [
+            ...assignedGuards.map((guard) => guard.user).filter(Boolean),
+            ...siteSchedules.map((schedule) => schedule.assigneeId).filter(Boolean),
+          ].map((id) => String(id))
+        ),
+      ].map((id) => new mongoose.Types.ObjectId(id));
+
+      const visitorSiteFilter =
+        siteScopeIds.length === 1 ? siteScopeIds[0] : { $in: siteScopeIds };
 
       const [totalGuards, todayGuards, activeGuards, totalVisitors, todayVisitors] = await Promise.all([
         User.countDocuments({ _id: { $in: guardIds }, userType: UserType.GUARD, isDeleted: 0 }),
@@ -138,19 +206,19 @@ export const getDashboard = async (req: Request, res: Response) => {
           isDeleted: 0,
           isActive: 1,
         }),
-        Visitor.countDocuments({ site: _id, isDeleted: 0 }),
+        Visitor.countDocuments({ site: visitorSiteFilter, isDeleted: 0 }),
         Visitor.countDocuments({
-          site: _id,
+          site: visitorSiteFilter,
           isDeleted: 0,
           createdAt: { $gte: todayStart, $lte: todayEnd },
         }),
       ]);
 
-      // Tasks
+      // Tasks (still based on active / non-cancelled schedules)
       const guardDateConditions = activeSchedules
-        .filter((s) => s.guardId && s.fromDate && s.toDate)
+        .filter((s) => s.assigneeId && s.fromDate && s.toDate)
         .map((s) => ({
-          guardId: s.guardId,
+          guardId: s.assigneeId,
           startDate: { $gte: moment(s.fromDate).startOf("day").utc().toDate() },
           endDate: { $lte: moment(s.toDate).endOf("day").utc().toDate() },
         }));
@@ -185,8 +253,9 @@ export const getDashboard = async (req: Request, res: Response) => {
       [UserType.ADMIN]: "dashboard.Data_fetched_successfully",
       [UserType.SUB_ADMIN]: "dashboard.Data_fetched_successfully",
       [UserType.COMPANY]: "dashboard.COMPANY_Data_fetched_successfully",
-      [UserType.SUPERVISOR]: "dashboard.COMPANY_Data_fetched_successfully",
-      [UserType.SITES]: "dashboard.SITE_Data_fetched_successfully",
+      [UserType.COMPANY_ROLE]: "dashboard.COMPANY_Data_fetched_successfully",
+      [UserType.SITE_MANAGEMENT]: "dashboard.SITE_Data_fetched_successfully",
+      [UserType.SITE_SUPERVISOR]: "dashboard.SITE_Data_fetched_successfully",
     };
 
     return await prepareSuccessResponse(
@@ -237,16 +306,16 @@ export const getAttendanceCounts = async (req: Request, res: Response) => {
       fromDate: { $lte: endOfDay },
       toDate: { $gte: startOfDay },
     };
-    if (userType === UserType.SITES) schedulingQuery.siteId = _id;
+    if (userType === UserType.SITE_SUPERVISOR) schedulingQuery.siteManagementId = _id;
 
     const schedules = await Scheduling.find(schedulingQuery)
-      .select("guardId shiftId")
+      .select("assigneeId shiftId")
       .lean();
 
     // Build guardId → shiftId map (one entry per guard, first schedule wins)
     const guardShiftMap: Record<string, string> = {};
     for (const s of schedules) {
-      const gid = s.guardId?.toString();
+      const gid = s.assigneeId?.toString();
       const sid = (s as any).shiftId?.toString();
       if (gid && sid && !guardShiftMap[gid]) guardShiftMap[gid] = sid;
     }
@@ -264,23 +333,23 @@ export const getAttendanceCounts = async (req: Request, res: Response) => {
       date: { $gte: startOfDay, $lte: endOfDay },
       isDeleted: 0,
     };
-    if (userType === UserType.SITES) {
-      dailyAttendanceQuery.guardId = {
+    if (userType === UserType.SITE_SUPERVISOR) {
+      dailyAttendanceQuery.assigneeId = {
         $in: scheduledGuardIds.map((id) => new mongoose.Types.ObjectId(id)),
       };
     }
-    const dailyRecords = await DailyAttendance.find(dailyAttendanceQuery).select("guardId status").lean();
+    const dailyRecords = await DailyAttendance.find(dailyAttendanceQuery).select("assigneeId status").lean();
 
     const dailyStatusMap: Record<string, number> = {};
     dailyRecords.forEach((d: any) => {
-      dailyStatusMap[d.guardId.toString()] = d.status;
+      dailyStatusMap[d.assigneeId.toString()] = d.status;
     });
 
     // Include guards that have DailyAttendance today even if they don't have schedule
     const dailyGuardIds = Object.keys(dailyStatusMap);
     const allCandidateGuardIds = [...new Set([...scheduledGuardIds, ...dailyGuardIds])];
 
-    // Count only existing non-deleted guard users
+    // Count only existing non-deleted guard users (legacy endpoint; summary API splits SS)
     const existingGuards = await User.find({
       _id: { $in: allCandidateGuardIds.map((id) => new mongoose.Types.ObjectId(id)) },
       userType: UserType.GUARD,
@@ -448,8 +517,178 @@ export const getTodayAttendanceSummary = async (req: Request, res: Response) => 
   }
 };
 
+export const getUnassignedSiteManagements = async (req: Request, res: Response) => {
+  try {
+    const companyId = await getCompanyId(req);
+    const { userType, _id: userId } = req.user;
+    const search = String(req.query.search || "").trim();
+    const hasPaging = req.query.page != null || req.query.limit != null;
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.max(1, Math.min(100, Number(req.query.limit) || 10));
+
+    const siteFilter: Record<string, unknown> = {
+      companyId,
+      userType: UserType.SITE_MANAGEMENT,
+      isActive: 1,
+      isDeleted: 0,
+    };
+
+    if (userType === UserType.SITE_MANAGEMENT) {
+      siteFilter._id = userId;
+    }
+
+    if (search) {
+      siteFilter.name = {
+        $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+        $options: "i",
+      };
+    }
+
+    const [sites, supervisorProfiles] = await Promise.all([
+      User.find(siteFilter)
+        .select("_id name email")
+        .sort({ name: 1 })
+        .lean(),
+      SiteSupervisor.find({ companyId }).select("user siteManagementIds").lean(),
+    ]);
+
+    const supervisorUserIds = supervisorProfiles
+      .map((profile) => profile.user)
+      .filter(Boolean);
+
+    const activeSupervisors =
+      supervisorUserIds.length > 0
+        ? await User.find({
+            _id: { $in: supervisorUserIds },
+            companyId,
+            userType: UserType.SITE_SUPERVISOR,
+            isActive: 1,
+            isDeleted: 0,
+          })
+            .select("_id")
+            .lean()
+        : [];
+
+    const activeSupervisorIds = new Set(activeSupervisors.map((user) => user._id.toString()));
+    const activeSiteIds = new Set(sites.map((site) => site._id.toString()));
+    const assignedSiteIds = new Set<string>();
+
+    for (const profile of supervisorProfiles) {
+      if (!profile.user || !activeSupervisorIds.has(profile.user.toString())) continue;
+      for (const siteId of profile.siteManagementIds ?? []) {
+        const siteKey = siteId?.toString();
+        if (siteKey && activeSiteIds.has(siteKey)) assignedSiteIds.add(siteKey);
+      }
+    }
+
+    const allRows = sites
+      .filter((site) => !assignedSiteIds.has(site._id.toString()))
+      .map((site) => ({
+        siteManagementId: site._id,
+        siteName: site.name,
+        email: site.email ?? "",
+        status: "no_supervisor",
+      }));
+
+    const total = allRows.length;
+    const data = hasPaging ? allRows.slice((page - 1) * limit, page * limit) : allRows;
+
+    return await preparePaginationResponse(StatusCodes.OK, req, res, data, {
+      total,
+      page: hasPaging ? page : 1,
+      limit: hasPaging ? limit : total || 10,
+    });
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+/** Active site managements with no guard schedule covering today (company timezone). */
+export const getSitesWithoutAssignedGuard = async (req: Request, res: Response) => {
+  try {
+    const companyId = await getCompanyId(req);
+    const { userType, _id: userId } = req.user;
+    const search = String(req.query.search || "").trim();
+    const hasPaging = req.query.page != null || req.query.limit != null;
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.max(1, Math.min(100, Number(req.query.limit) || 10));
+
+    const siteFilter: Record<string, unknown> = {
+      companyId,
+      userType: UserType.SITE_MANAGEMENT,
+      isActive: 1,
+      isDeleted: 0,
+    };
+
+    if (userType === UserType.SITE_MANAGEMENT) {
+      siteFilter._id = userId;
+    }
+
+    if (search) {
+      siteFilter.name = { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
+    }
+
+    const companyTimezone = await getCompanyAttendanceTimezone(companyId);
+    const todayStartUtc = moment().tz(companyTimezone).startOf("day").utc().toDate();
+    const todayEndUtc = moment().tz(companyTimezone).endOf("day").utc().toDate();
+
+    const [sites, assignedSiteIds] = await Promise.all([
+      User.find(siteFilter).select("_id name email").sort({ name: 1 }).lean(),
+      Scheduling.distinct("siteManagementId", {
+        companyId,
+        isDeleted: 0,
+        isCancel: 1,
+        fromDate: { $lte: todayEndUtc },
+        toDate: { $gte: todayStartUtc },
+        $or: [
+          { assigneeUserType: UserType.GUARD },
+          { assigneeUserType: { $exists: false } },
+          { assigneeUserType: null },
+        ],
+      }),
+    ]);
+
+    const assignedSet = new Set(
+      assignedSiteIds.map((id) => String(id))
+    );
+
+    const allRows = sites
+      .filter((site) => !assignedSet.has(site._id.toString()))
+      .map((site) => ({
+        siteManagementId: site._id,
+        siteName: site.name,
+        email: site.email ?? "",
+        status: "no_guard",
+      }));
+
+    const total = allRows.length;
+    const start = (page - 1) * limit;
+    const data = hasPaging ? allRows.slice(start, start + limit) : allRows;
+
+    return await preparePaginationResponse(StatusCodes.OK, req, res, data, {
+      total,
+      page: hasPaging ? page : 1,
+      limit: hasPaging ? limit : total || 10,
+    });
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 export default {
   getDashboard,
   getAttendanceCounts,
   getTodayAttendanceSummary,
+  getUnassignedSiteManagements,
+  getSitesWithoutAssignedGuard,
 };

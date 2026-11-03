@@ -13,8 +13,8 @@ const payrollRoutes = [
     path: "/dashboard-summary",
     handler: newPayrollController.getPayrollDashboardSummary,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_release"] }),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["payroll_release"] }),
     ],
   },
   {
@@ -22,8 +22,8 @@ const payrollRoutes = [
     path: "/monthly-summary",
     handler: newPayrollController.getMonthlyAttendanceSummary,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_summary"] }),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["payroll_summary"] }),
     ],
   },
   {
@@ -31,8 +31,8 @@ const payrollRoutes = [
     path: "/bulk-monthly-summary",
     handler: newPayrollController.getMonthlyAttendanceSummaryInBulk,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_release"] }),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["payroll_setting_list", "payroll_release"] }),
     ],
   },
   {
@@ -40,8 +40,8 @@ const payrollRoutes = [
     path: "/guard-list",
     handler: newPayrollController.getPayrollGuardList,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_release"] }),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["payroll_setting_list", "payroll_release"] }),
     ],
   },
   // {
@@ -50,8 +50,8 @@ const payrollRoutes = [
   //   handler: newPayrollController.releaseSalaryFromAttendance,
   //   validation: validation("payrollValidator"),
   //   middleware: [
-  //     JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-  //     checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_summary"] })
+  //     JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+  //     checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["payroll_setting_list", "payroll_summary"] })
   //   ],
   // },
   {
@@ -60,8 +60,8 @@ const payrollRoutes = [
     handler: newPayrollController.updateSalary,
     validation: validation("updateSalaryValidator"),
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_release"] }),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["payroll_setting_list", "payroll_release"] }),
     ],
   },
   {
@@ -70,8 +70,8 @@ const payrollRoutes = [
     handler: newPayrollController.calculateSalaryForGuards,
     validation: validation("calculateSalaryValidator"),
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_release"] }),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["payroll_setting_list", "payroll_release"] }),
     ],
   },
   {
@@ -80,8 +80,8 @@ const payrollRoutes = [
     handler: newPayrollController.releaseBulkSalary,
     validation: validation("ReleaseBulkSalaryValidator"),
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_release"] }),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["payroll_setting_list", "payroll_release"] }),
     ],
   },
   {
@@ -89,8 +89,8 @@ const payrollRoutes = [
     path: "/incomplete-task-penalties",
     handler: newPayrollController.getIncompleteTasksForSalaryRelease,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_release"] }),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["payroll_setting_list", "payroll_release"] }),
     ],
   },
   {
@@ -99,8 +99,8 @@ const payrollRoutes = [
     handler: newPayrollController.decideIncompleteTaskPenalties,
     validation: validation("IncompleteTaskPenaltyDecisionsValidator"),
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_release"] }),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["payroll_setting_list", "payroll_release"] }),
     ],
   },
   {
@@ -109,8 +109,8 @@ const payrollRoutes = [
     handler: newPayrollController.sendPayslipEmail,
     validation: validation("ReleaseBulkSalaryValidator"),
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_release"] }),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["payroll_setting_list", "payroll_release"] }),
     ],
   },
   {
@@ -119,8 +119,8 @@ const payrollRoutes = [
     handler: newPayrollController.updateOvertimeAndBonus,
     validation: validation("updateOvertimeBonusValidator"),
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_release"] }),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["payroll_setting_list", "payroll_release"] }),
     ],
   },
   {
@@ -128,8 +128,8 @@ const payrollRoutes = [
     path: "/",
     handler: newPayrollController.getSalaryList,
     middleware: [
-      JwtAuth([UserType.GUARD]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_release"] }),
+      JwtAuth([UserType.GUARD, UserType.SITE_SUPERVISOR]),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["payroll_setting_list", "payroll_release"] }),
     ],
   },
   {
@@ -137,8 +137,8 @@ const payrollRoutes = [
     path: "/download-salary-slip",
     handler: newPayrollController.downloadSalaryslip,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_summary"] }),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD]),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["payroll_setting_list", "payroll_summary"] }),
     ],
   },
   {
@@ -146,8 +146,8 @@ const payrollRoutes = [
     path: "/monthly-status",
     handler: newPayrollController.getPayrollMonthlyStatus,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_release"] }),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["payroll_setting_list", "payroll_release"] }),
     ],
   },
   {

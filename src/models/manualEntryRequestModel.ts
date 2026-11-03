@@ -9,7 +9,7 @@ import {
 export interface ManualEntryRequestDoc {
   guardId: mongoose.Types.ObjectId;
   companyId: mongoose.Types.ObjectId;
-  siteId: mongoose.Types.ObjectId;
+  siteManagementId: mongoose.Types.ObjectId;
   schedulingId: mongoose.Types.ObjectId;
   date: Date;
   actionType: ManualEntryActionType | null;
@@ -32,6 +32,11 @@ export interface ManualEntryRequestDoc {
   rejectedAt?: Date | null;
   rejectionReason?: string | null;
   attendanceId?: mongoose.Types.ObjectId | null;
+  /** Set when a company revokes an applied penalty: approve vs restore previous day action. */
+  revokeAttendanceAction?: "approve" | "keep_previous" | null;
+  revokedBy?: mongoose.Types.ObjectId | null;
+  revokedAt?: Date | null;
+  revokeReason?: string | null;
   isDeleted: number;
   createdAt?: Date;
   updatedAt?: Date;
@@ -49,7 +54,7 @@ const manualEntryRequestSchema = new Schema<ManualEntryRequestDoc>(
       ref: AppStatic.modelConstants.UserModel,
       required: true,
     },
-    siteId: {
+    siteManagementId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: AppStatic.modelConstants.UserModel,
       required: true,
@@ -92,6 +97,7 @@ const manualEntryRequestSchema = new Schema<ManualEntryRequestDoc>(
         ManualEntryRequestStatus.REJECTED,
         ManualEntryRequestStatus.CANCELLED,
         ManualEntryRequestStatus.SUPERSEDED,
+        ManualEntryRequestStatus.REVOKED,
       ],
       default: ManualEntryRequestStatus.PENDING,
     },
@@ -124,13 +130,25 @@ const manualEntryRequestSchema = new Schema<ManualEntryRequestDoc>(
       ref: AppStatic.modelConstants.AttendanceModel,
       default: null,
     },
+    revokeAttendanceAction: {
+      type: String,
+      enum: ["approve", "keep_previous"],
+      default: null,
+    },
+    revokedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.UserModel,
+      default: null,
+    },
+    revokedAt: { type: Date, default: null },
+    revokeReason: { type: String, default: null },
     isDeleted: { type: Number, default: 0 },
   },
   { timestamps: true }
 );
 
 manualEntryRequestSchema.index({ companyId: 1, status: 1, isDeleted: 1 });
-manualEntryRequestSchema.index({ siteId: 1, status: 1, isDeleted: 1 });
+manualEntryRequestSchema.index({ siteManagementId: 1, status: 1, isDeleted: 1 });
 manualEntryRequestSchema.index({ guardId: 1, date: 1, isDeleted: 1 });
 
 export const ManualEntryRequest = model<ManualEntryRequestDoc>(

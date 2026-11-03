@@ -32,6 +32,13 @@ export const uploadRelativePathValidator = (req: Request, requiredMessageKey: st
       message: req.t("guard.Invalid_profile_image_path"),
     });
 
+/**
+ * Person names: letters from any script (English, Gujarati, Hindi, Arabic, and others)
+ * and spaces. Combining marks cover vowel signs such as the one in રમેશ.
+ * Digits and special characters are rejected.
+ */
+export const PERSON_NAME_PATTERN = /^(?=.*\p{L})[\p{L}\p{M}\s]+$/u;
+
 export const MINIMUM_AGE = 18;
 
 export const validateMinimumAge = (dateString: string, minimumAge: number = MINIMUM_AGE) => {

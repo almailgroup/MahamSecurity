@@ -1,10 +1,11 @@
 import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-import { CompanyLeaveYearType } from "../utils/enum";
+import { CompanyLeaveYearType, LeavePolicyApplicableFor } from "../utils/enum";
 export interface CompanyLeavePolicyDoc {
     companyId: mongoose.Types.ObjectId;
     policyName: string;
     leaveYearType: CompanyLeaveYearType;
+    applicableFor: LeavePolicyApplicableFor;
     financialYearStart?: Date;
     financialYearEnd?: Date;
 }
@@ -26,6 +27,12 @@ const companyLeavePolicySchema = new Schema<CompanyLeavePolicyDoc>(
             enum: CompanyLeaveYearType,
             required: true,
         },
+        applicableFor: {
+            type: Number,
+            enum: LeavePolicyApplicableFor,
+            default: LeavePolicyApplicableFor.GUARD,
+            comment: "1 -> Guard | 2 -> Site | 3 -> Both",
+        },
         financialYearStart: {
             type: Date,
         },
@@ -37,7 +44,7 @@ const companyLeavePolicySchema = new Schema<CompanyLeavePolicyDoc>(
 );
 
 companyLeavePolicySchema.index({ companyId: 1, policyName: 1 });
-companyLeavePolicySchema.index({ companyId: 1, leaveYearType: 1 });
+companyLeavePolicySchema.index({ companyId: 1, leaveYearType: 1, applicableFor: 1 });
 
 export const CompanyLeavePolicy = model<CompanyLeavePolicyDoc>(
     AppStatic.modelConstants.CompanyLeavePolicyModel,

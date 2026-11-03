@@ -27,12 +27,13 @@ const profileUpdateRequestRoutesArray: RouteProps[] = [
         middleware: [
             JwtAuth([
                 UserType.GUARD,
-                UserType.SITES,
-                UserType.SUPERVISOR,
+                UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
+                UserType.COMPANY_ROLE,
                 UserType.COMPANY,
             ]),
             checkUserPermissionMiddleware({
-                [UserType.SUPERVISOR]: ["view_request_profile_list"],
+                [UserType.COMPANY_ROLE]: ["view_request_profile_list"],
             }),
         ],
     },
@@ -43,12 +44,13 @@ const profileUpdateRequestRoutesArray: RouteProps[] = [
         middleware: [
             JwtAuth([
                 UserType.GUARD,
-                UserType.SITES,
-                UserType.SUPERVISOR,
+                UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
+                UserType.COMPANY_ROLE,
                 UserType.COMPANY,
             ]),
             checkUserPermissionMiddleware({
-                [UserType.SUPERVISOR]: ["view_request_profile_list"],
+                [UserType.COMPANY_ROLE]: ["view_request_profile_list"],
             }),
         ],
     },
@@ -58,13 +60,14 @@ const profileUpdateRequestRoutesArray: RouteProps[] = [
         handler: actionProfileUpdateRequest,
         validation: validation("actionProfileUpdateRequestValidator"),
         middleware: [
+            // Site management: view-only (no approve / reject)
             JwtAuth([
-                UserType.SITES,
-                UserType.SUPERVISOR,
+                UserType.SITE_SUPERVISOR,
+                UserType.COMPANY_ROLE,
                 UserType.COMPANY,
             ]),
             checkUserPermissionMiddleware({
-                [UserType.SUPERVISOR]: ["request_profile_status_action"],
+                [UserType.COMPANY_ROLE]: ["request_profile_status_action"],
             }),
         ],
     },

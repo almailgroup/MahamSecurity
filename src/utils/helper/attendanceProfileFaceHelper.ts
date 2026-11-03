@@ -5,6 +5,23 @@ import faceRecognitionService from "../../services/faceRecognitionService";
 import { resolveAttendanceZone } from "./attendanceDateHelper";
 import { AttendanceVerificationError, SelfieVerificationPayload } from "./attendanceVerificationTypes";
 
+/** Store the punch image without comparing it to the profile photo. */
+export function recordAttendanceSelfieWithoutFaceMatch(
+  selfieImage: string,
+  latitude: number,
+  longitude: number,
+  companyTz: string
+): SelfieVerificationPayload {
+  const zone = resolveAttendanceZone(companyTz);
+  const capturedAtUtc = moment.tz(moment.utc().valueOf(), zone).utc().toDate();
+  return {
+    imageUrl: String(selfieImage).trim(),
+    latitude: Number(latitude),
+    longitude: Number(longitude),
+    capturedAt: capturedAtUtc,
+  };
+}
+
 /** Profile image + face match against attendance selfie (check-in or check-out). */
 export async function verifyAttendanceProfileFace(
   userId: string,
@@ -14,15 +31,19 @@ export async function verifyAttendanceProfileFace(
   companyTz: string,
   profileRequiredMessageKey = "attendance.Profile_image_required_before_checkin"
 ): Promise<{ ok: true; selfie: SelfieVerificationPayload } | AttendanceVerificationError> {
-  const guardUser = await User.findOne({ _id: userId, userType: UserType.GUARD, isDeleted: 0 })
+  const punchUser = await User.findOne({
+    _id: userId,
+    userType: { $in: [UserType.GUARD, UserType.SITE_SUPERVISOR] },
+    isDeleted: 0,
+  })
     .select("profileImage")
     .lean();
-  if (!guardUser?.profileImage || !String(guardUser.profileImage).trim()) {
+  if (!punchUser?.profileImage || !String(punchUser.profileImage).trim()) {
     return { ok: false, messageKey: profileRequiredMessageKey };
   }
 
   const faceMatch = await faceRecognitionService.compareGuardFaceImages(
-    String(guardUser.profileImage).trim(),
+    String(punchUser.profileImage).trim(),
     selfieImage
   );
   if (!faceMatch.matched) {

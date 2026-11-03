@@ -21,10 +21,12 @@ import {
 } from "../../utils/helper/attendanceDateHelper";
 import {
   applyLeaveListStatusFilters,
+  buildLeaveActorStatusMatch,
   buildLeaveListResolvedSiteIdMatchStage,
+  LEAVE_ACTOR_CANCELLED_FILTER,
   parseOptionalLeaveStatusQuery,
-  resolveLeaveListSiteFilterObjectId,
-  getGuardUserIdsAssignedToSite,
+  resolveLeaveListSiteManagementFilterIds,
+  getLeaveSubjectUserIdsAssignedToSites,
 } from "../../utils/helper/leaveListFilterHelper";
 // Legacy annual leave settings model — replaced by guard leave policy snapshot.
 // import { LeaveSetting } from "../../models/leaveSettingModel";
@@ -40,8 +42,10 @@ import { HolidaySetting } from "../../models/holidaySettingModel";
 import { AvailabilitySetting } from "../../models/availabilitySettingModel";
 import moment from "moment-timezone";
 import { Guard } from "../../models/guardModel";
+import { SiteSupervisor } from "../../models/siteSupervisorModel";
 import { normalizeWeekOffDays } from "../../utils/helper/weekOffDaysHelper";
 import {
+  sendLeaveCancelNotifications,
   sendLeaveDecisionNotifications,
   sendLeaveNotifications,
 } from "../../utils/helper/notificationHelper";
@@ -50,11 +54,15 @@ import { isEmpty } from "lodash";
 import { Salary } from "../../models/salaryModel";
 import { removeDocuments as removeDocumentsUploadHelper } from "../../utils/helper/uploadHelper";
 import { getActiveAssignment, incrementTakenDays } from "../../services/guardLeavePolicyService";
+import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 import {
   applyCompanyAction,
   applyCompanyApprovedLeaveSideEffects,
   applySiteAction,
   buildInitialApprovalState,
+  hasActiveSiteSupervisorForLeave,
+  isLeaveSiteApprovalRequired,
+  isLeaveSitePending,
   resolveSnapshotLeaveFields,
 } from "../../services/leaveApprovalService";
 import { cancelLeaveByActor } from "../../services/leaveCancelService";
@@ -78,12 +86,44 @@ import {
   exportFileTimestamp,
 } from "../../utils/helper/exportLanguageHelper";
 
+/** weekOffDays + joinDate from Guard or SiteSupervisor profile for the leave subject. */
+const resolveLeaveSubjectProfile = async (
+  subjectUserId: string | Types.ObjectId,
+  subjectUserType?: number
+): Promise<{ weekOffDays?: number[]; joinDate?: Date } | null> => {
+  const userOid = new mongoose.Types.ObjectId(String(subjectUserId));
+  if (subjectUserType === UserType.SITE_SUPERVISOR) {
+    return SiteSupervisor.findOne({ user: userOid }, { weekOffDays: 1, joinDate: 1 }).lean();
+  }
+  if (subjectUserType === UserType.GUARD) {
+    return Guard.findOne({ user: userOid }, { weekOffDays: 1, joinDate: 1 }).lean();
+  }
+  const guardDoc = await Guard.findOne({ user: userOid }, { weekOffDays: 1, joinDate: 1 }).lean();
+  if (guardDoc) return guardDoc;
+  return SiteSupervisor.findOne({ user: userOid }, { weekOffDays: 1, joinDate: 1 }).lean();
+};
+
+const resolveLeaveSubjectIdFromBody = (
+  userType: number,
+  loginUserID: Types.ObjectId | string,
+  body: { assigneeId?: string }
+) => {
+  const subjectFromBody = body.assigneeId;
+  if (userType === UserType.SITE_SUPERVISOR && isEmpty(subjectFromBody)) {
+    return loginUserID;
+  }
+  if ([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR].includes(userType)) {
+    return subjectFromBody;
+  }
+  return loginUserID;
+};
+
 const  applyLeave = async (req: Request, res: Response) => {
   let leaveGuardLock: Awaited<ReturnType<typeof acquireLock>> = null;
   try {
     const {
       _id,
-      guardId,
+      assigneeId,
       companyLeaveTypeId,
       leaveDate = [],
       reason,
@@ -94,12 +134,10 @@ const  applyLeave = async (req: Request, res: Response) => {
     const { userType, _id: loginUserID } = req.user as UserPayload;
 
     await checkUserPermission(loginUserID.toString(), userType, {
-      [UserType.SUPERVISOR]: _id ? ["leave_list", "leave_update"] : ["leave_list", "leave_add"],
+      [UserType.COMPANY_ROLE]: _id ? ["leave_list", "leave_update"] : ["leave_list", "leave_add"],
     });
 
-    let userId = [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType)
-      ? guardId
-      : loginUserID;
+    let userId = resolveLeaveSubjectIdFromBody(userType, loginUserID, { assigneeId });
 
     if (_id && mongoose.Types.ObjectId.isValid(_id)) {
       const leaveForGuard = await Leave.findOne({
@@ -113,6 +151,10 @@ const  applyLeave = async (req: Request, res: Response) => {
       }
     }
 
+    // SS applying/editing own leave (subject) vs on-behalf of a guard (actor).
+    const isSsSelfLeave =
+      userType === UserType.SITE_SUPERVISOR && String(userId) === String(loginUserID);
+
     leaveGuardLock = await acquireLock(buildLeaveGuardMutationLockKey(String(userId)));
     if (!leaveGuardLock) {
       return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
@@ -121,24 +163,45 @@ const  applyLeave = async (req: Request, res: Response) => {
     const companyId: any = await getCompanyId(req);
     const findGuard = await User.findOne({ _id: userId, isDeleted: 0 });
 
+    const isActingOnBehalf =
+      [UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType) ||
+      (userType === UserType.SITE_SUPERVISOR && !isSsSelfLeave);
+
+    if (isActingOnBehalf && isEmpty(_id) && (!userId || !findGuard)) {
+      return throwError("validation.guard_not_found", StatusCodes.NOT_FOUND);
+    }
+
     if (
-      [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType) &&
+      userType === UserType.SITE_SUPERVISOR &&
+      isSsSelfLeave &&
       isEmpty(_id) &&
-      (!guardId || !findGuard)
+      !findGuard
     ) {
       return throwError("validation.guard_not_found", StatusCodes.NOT_FOUND);
     }
 
     let initialStatus = LeaveStatus.PENDING;
-    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType) && isEmpty(_id)) {
+    if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType) && isEmpty(_id)) {
       initialStatus = LeaveStatus.APPROVED;
     }
 
-    const approvalState = buildInitialApprovalState(userType, isEmpty(_id), loginUserID);
+    // Approval state for new leaves is rebuilt after leave dates are normalized (SS check needs dates).
+    let approvalState = buildInitialApprovalState(userType, isEmpty(_id), loginUserID, {
+      isSelfLeave: isSsSelfLeave,
+      subjectUserType: findGuard?.userType,
+    });
 
     if (
-      [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType) &&
+      isActingOnBehalf &&
       String(findGuard?.companyId) !== String(companyId)
+    ) {
+      return throwError("validation.guard_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    if (
+      isSsSelfLeave &&
+      findGuard &&
+      String(findGuard.companyId) !== String(companyId)
     ) {
       return throwError("validation.guard_not_found", StatusCodes.NOT_FOUND);
     }
@@ -169,11 +232,8 @@ const  applyLeave = async (req: Request, res: Response) => {
       holidays.map((holiday) => calendarDateKeyInZone(holiday.date, attendanceZone))
     );
 
-    const guardWeekOffDoc = await Guard.findOne(
-      { user: new mongoose.Types.ObjectId(String(userId)) },
-      { weekOffDays: 1 }
-    ).lean();
-    const weekOffDaySet = new Set(normalizeWeekOffDays(guardWeekOffDoc?.weekOffDays));
+    const subjectProfile = await resolveLeaveSubjectProfile(userId, findGuard?.userType);
+    const weekOffDaySet = new Set(normalizeWeekOffDays(subjectProfile?.weekOffDays));
 
     // New block: skip holidays and week-offs instead of throwing error
     const dateSet = new Set();
@@ -212,9 +272,11 @@ const  applyLeave = async (req: Request, res: Response) => {
       );
     }
 
-    if (userType === UserType.SITES && isEmpty(_id) && findGuard) {
+    // On-behalf only: SS must have the guard scheduled on an assigned site.
+    if (userType === UserType.SITE_SUPERVISOR && !isSsSelfLeave && isEmpty(_id) && findGuard) {
+      const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(loginUserID, companyId);
       await assertSiteLeaveDatesWithinSchedule(
-        loginUserID,
+        assignedSiteIds,
         userId,
         finalValidDates,
         attendanceZone
@@ -222,10 +284,13 @@ const  applyLeave = async (req: Request, res: Response) => {
     }
 
     // Leave date window by actor type (company timezone based):
-    // Guard:   currentDate - 5 days  to currentDate + 3 months
-    // Company: currentDate - 1 month to currentDate + 3 months
+    // Subject (Guard / SS self): currentDate - 5 days to currentDate + 3 months
+    // Company / SS on-behalf:    currentDate - 1 month to currentDate + 3 months
     const nowInCompanyTz = moment.tz(attendanceZone).startOf("day");
-    const minAllowedDate = [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType)
+    const usesAdminDateWindow =
+      [UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType) ||
+      (userType === UserType.SITE_SUPERVISOR && !isSsSelfLeave);
+    const minAllowedDate = usesAdminDateWindow
       ? nowInCompanyTz.clone().subtract(1, "month").startOf("day")
       : nowInCompanyTz.clone().subtract(5, "days").startOf("day");
     const maxAllowedDate = nowInCompanyTz.clone().add(3, "months").endOf("day");
@@ -238,7 +303,8 @@ const  applyLeave = async (req: Request, res: Response) => {
     const isAdminLeaveEdit =
       _id &&
       mongoose.Types.ObjectId.isValid(_id) &&
-      [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType);
+      ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType) ||
+        (userType === UserType.SITE_SUPERVISOR && !isSsSelfLeave));
 
     if (!isAdminLeaveEdit && outOfAllowedRange) {
       return prepareErrorResponse(
@@ -264,7 +330,7 @@ const  applyLeave = async (req: Request, res: Response) => {
     const releasedSalaries =
       leaveMonthYearPairs.length > 0
         ? await Salary.find({
-            guard: new mongoose.Types.ObjectId(String(userId)),
+            assigneeId: new mongoose.Types.ObjectId(String(userId)),
             company: new mongoose.Types.ObjectId(String(companyId)),
             isDeleted: 0,
             isSalaryGiven: true,
@@ -282,14 +348,9 @@ const  applyLeave = async (req: Request, res: Response) => {
       );
     }
 
-    // Leave date must be on/after guard joining date (company timezone based calendar day).
-    const guardJoinDetails = await Guard.findOne(
-      { user: new mongoose.Types.ObjectId(String(userId)) },
-      { joinDate: 1 }
-    ).lean();
-
-    if (guardJoinDetails?.joinDate) {
-      const joinDayKey = calendarDateKeyInZone(guardJoinDetails.joinDate, attendanceZone);
+    // Leave date must be on/after subject joining date (Guard or Site Supervisor).
+    if (subjectProfile?.joinDate) {
+      const joinDayKey = calendarDateKeyInZone(subjectProfile.joinDate, attendanceZone);
       const datesBeforeJoin = finalValidDates
         .map((entry) => calendarDateKeyInZone(entry.date, attendanceZone))
         .filter((dateKey) => dateKey < joinDayKey);
@@ -415,7 +476,10 @@ const  applyLeave = async (req: Request, res: Response) => {
 
       let editResult: { leave: { _id: mongoose.Types.ObjectId }; isReplacement: boolean };
 
-      if (userType === UserType.GUARD) {
+      if (
+        userType === UserType.GUARD ||
+        (userType === UserType.SITE_SUPERVISOR && String(loginUserID) === String(targetGuardId))
+      ) {
         if (String(loginUserID) !== String(targetGuardId)) {
           return prepareErrorResponse(
             req,
@@ -426,9 +490,12 @@ const  applyLeave = async (req: Request, res: Response) => {
         }
 
         editResult = await editGuardLeave(_id, targetGuardId, editPayload, undefined, editOptions);
-      } else if ([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType)) {
+      } else if (
+        [UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType) ||
+        (userType === UserType.SITE_SUPERVISOR && String(loginUserID) !== String(targetGuardId))
+      ) {
         if (
-          [UserType.COMPANY, UserType.SUPERVISOR].includes(userType) &&
+          [UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType) &&
           String(findGuard?.companyId) !== String(companyId)
         ) {
           return throwError("validation.guard_not_found", StatusCodes.NOT_FOUND);
@@ -464,19 +531,45 @@ const  applyLeave = async (req: Request, res: Response) => {
       });
     }
 
+    const isSubjectApplicant =
+      userType === UserType.GUARD ||
+      (userType === UserType.SITE_SUPERVISOR && isSsSelfLeave);
+
+    // Guard self-apply (site-required): escalate immediately when no active SS for covering sites.
+    let escalateToCompany = false;
+    const subjectNeedsSiteApproval =
+      isLeaveSiteApprovalRequired(findGuard?.userType) &&
+      userType === UserType.GUARD &&
+      !isSsSelfLeave;
+    if (subjectNeedsSiteApproval) {
+      const ssCheck = await hasActiveSiteSupervisorForLeave(
+        userId,
+        companyId,
+        finalValidDates
+      );
+      escalateToCompany = !ssCheck.hasSupervisor;
+      approvalState = buildInitialApprovalState(userType, true, loginUserID, {
+        isSelfLeave: isSsSelfLeave,
+        subjectUserType: findGuard?.userType,
+        escalateToCompany,
+      });
+    }
+
     const snapshotLeaveFields = await resolveSnapshotLeaveFields(
       userId,
       companyLeaveTypeId,
       totalDays,
-      userType === UserType.GUARD
-        ? {
-            totalDays,
-            earliestLeaveDate: getEarliestLeaveDate(finalValidDates, attendanceZone),
-            attendanceZone,
-            joinDate: guardJoinDetails?.joinDate,
-            attachmentCount: attachments.length,
-          }
-        : undefined
+      {
+        totalDays,
+        earliestLeaveDate: getEarliestLeaveDate(finalValidDates, attendanceZone),
+        attendanceZone,
+        joinDate: subjectProfile?.joinDate,
+        attachmentCount: attachments.length,
+        // Company and site-on-behalf skip medical document and advance notice.
+        // Eligible-after-join (for example 200 days) still applies to guard and supervisor.
+        enforceMedicalDocument: isSubjectApplicant,
+        enforceApplicantTimingRules: isSubjectApplicant,
+      }
     );
     const resolvedLeaveType = snapshotLeaveFields.leaveType;
 
@@ -494,6 +587,9 @@ const  applyLeave = async (req: Request, res: Response) => {
         ...(snapshotLeaveFields ?? {}),
       };
 
+      if ((approvalState as any).escalatedAt) {
+        leaveFields.escalatedAt = (approvalState as any).escalatedAt;
+      }
       if (approvalState.siteActionBy) {
         leaveFields.siteActionBy = approvalState.siteActionBy;
         leaveFields.siteActionAt = approvalState.siteActionAt;
@@ -516,7 +612,11 @@ const  applyLeave = async (req: Request, res: Response) => {
     }
 
     if (attachments.length > 0) {
-      await createDocuments(attachments, userId, leave._id);
+      await createDocuments(
+        attachments,
+        new mongoose.Types.ObjectId(String(userId)),
+        leave._id
+      );
     }
 
     // Update attendance and balances when company auto-approves on apply
@@ -530,21 +630,18 @@ const  applyLeave = async (req: Request, res: Response) => {
         : req.t("leave.Leave_applied");
 
     const findNewGuard = await User.findOne({ _id: userId, isDeleted: 0 });
-    if ([UserType.GUARD].includes(userType)) {
+    if (
+      [UserType.GUARD, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR].includes(
+        userType
+      )
+    ) {
       sendLeaveNotifications({
         guard: findNewGuard,
         companyId,
         leave,
         createdByType: userType,
         senderId: loginUserID.toString(),
-      });
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType)) {
-      sendLeaveNotifications({
-        guard: findNewGuard,
-        companyId,
-        leave,
-        createdByType: userType,
-        senderId: loginUserID.toString(),
+        escalatedToCompany: leave.siteStatus === LeaveApprovalStatus.ESCALATED,
       });
     }
 
@@ -574,41 +671,49 @@ const getLeaveList = async (req: Request, res: Response) => {
     const companyId: any = await getCompanyId(req);
     const companyAttendanceTz = await getCompanyAttendanceTimezone(String(companyId));
     const attendanceZone = resolveAttendanceZone(companyAttendanceTz);
+    const assigneeUserTypeRaw = req.query.assigneeUserType
+      ? parseInt(String(req.query.assigneeUserType), 10)
+      : NaN;
+    const assigneeUserTypeFilter =
+      assigneeUserTypeRaw === UserType.GUARD || assigneeUserTypeRaw === UserType.SITE_SUPERVISOR
+        ? assigneeUserTypeRaw
+        : undefined;
 
     // Build match filter
     const matchFilter: any = { isDeleted: 0 };
 
-    const siteFilterObjectId = await resolveLeaveListSiteFilterObjectId(
+    const siteFilterIds = await resolveLeaveListSiteManagementFilterIds(
       req.query.siteId as string,
       companyId,
       user.userType
     );
 
-    if (user.userType === UserType.GUARD) {
+    if (user.userType === UserType.GUARD || user.userType === UserType.SITE_SUPERVISOR) {
+      // SS leave-list without site management filters → own leaves (subject).
+      // Guard management for assigned sites uses get-site-leave-list.
       matchFilter.userId = new mongoose.Types.ObjectId(user._id);
-    } else if (user.userType === UserType.SITES) {
-      const guardUserIds = await getGuardUserIdsAssignedToSite(user._id, companyId);
-      matchFilter.userId = { $in: guardUserIds };
     } else if (user.userType === UserType.COMPANY) {
       const companyUsers = await User.find({
         companyId: user._id,
-        // isDeleted: 0,
+        ...(assigneeUserTypeFilter != null ? { userType: assigneeUserTypeFilter } : {}),
       }).select("_id");
       const companyUserIds = companyUsers.map((u) => u._id);
       matchFilter.userId = { $in: companyUserIds };
-    } else if (user.userType === UserType.SUPERVISOR) {
+    } else if (user.userType === UserType.COMPANY_ROLE) {
       const supervisor = await User.findById(user._id).select("companyId");
       const companyUsers = await User.find({
         companyId: supervisor.companyId,
-        // isDeleted: 0,
+        ...(assigneeUserTypeFilter != null ? { userType: assigneeUserTypeFilter } : {}),
       }).select("_id");
       const companyUserIds = companyUsers.map((u) => u._id);
       matchFilter.userId = { $in: companyUserIds };
     }
 
+    const siteStatusFilter = parseOptionalLeaveStatusQuery(siteStatus);
     applyLeaveListStatusFilters(matchFilter, {
       status: parseOptionalLeaveStatusQuery(status),
-      siteStatus: parseOptionalLeaveStatusQuery(siteStatus),
+      // Applied after Site Supervisor site-status override below.
+      siteStatus: undefined,
       companyStatus: parseOptionalLeaveStatusQuery(companyStatus),
     });
 
@@ -664,6 +769,7 @@ const getLeaveList = async (req: Request, res: Response) => {
                 email: 1,
                 companyId: 1,
                 profileImage: 1,
+                userType: 1,
                 isDeleted: 1,
                 deletedAt: 1,
                 isActive: 1,
@@ -674,6 +780,77 @@ const getLeaveList = async (req: Request, res: Response) => {
       },
       { $unwind: { path: "$userId", preserveNullAndEmptyArrays: true } },
     ];
+    if (assigneeUserTypeFilter != null) {
+      aggregationPipeline.push({
+        $match: { "userId.userType": assigneeUserTypeFilter },
+      });
+    }
+    // Site Supervisor leave skips site approval (company-only).
+    aggregationPipeline.push({
+      $addFields: {
+        siteStatus: {
+          $cond: [
+            {
+              $and: [
+                { $eq: ["$userId.userType", UserType.SITE_SUPERVISOR] },
+                {
+                  $eq: [
+                    { $ifNull: ["$siteStatus", LeaveApprovalStatus.PENDING] },
+                    LeaveApprovalStatus.PENDING,
+                  ],
+                },
+              ],
+            },
+            LeaveApprovalStatus.APPROVED,
+            "$siteStatus",
+          ],
+        },
+      },
+    });
+
+    const isCompanyLeaveViewer =
+      user.userType === UserType.COMPANY || user.userType === UserType.COMPANY_ROLE;
+    // Company sees site-approved / rejected / escalated leaves, plus cancelled rows
+    // (cancelLeave sets siteStatus/companyStatus to REJECTED, so they would
+    // otherwise disappear from the company list and Cancelled filter).
+    if (isCompanyLeaveViewer) {
+      if (siteStatusFilter != null) {
+        if (
+          siteStatusFilter === LeaveApprovalStatus.APPROVED ||
+          siteStatusFilter === LeaveApprovalStatus.REJECTED ||
+          siteStatusFilter === LeaveApprovalStatus.ESCALATED ||
+          siteStatusFilter === LEAVE_ACTOR_CANCELLED_FILTER
+        ) {
+          aggregationPipeline.push({
+            $match: buildLeaveActorStatusMatch("siteStatus", siteStatusFilter),
+          });
+        } else {
+          aggregationPipeline.push({ $match: { siteStatus: -1 } });
+        }
+      } else {
+        aggregationPipeline.push({
+          $match: {
+            $or: [
+              {
+                isCancelled: { $ne: true },
+                siteStatus: {
+                  $in: [
+                    LeaveApprovalStatus.APPROVED,
+                    LeaveApprovalStatus.REJECTED,
+                    LeaveApprovalStatus.ESCALATED,
+                  ],
+                },
+              },
+              { isCancelled: true },
+            ],
+          },
+        });
+      }
+    } else if (siteStatusFilter != null) {
+      aggregationPipeline.push({
+        $match: buildLeaveActorStatusMatch("siteStatus", siteStatusFilter),
+      });
+    }
     if (!isAll) {
       aggregationPipeline.push({
         $match: {
@@ -776,11 +953,22 @@ const getLeaveList = async (req: Request, res: Response) => {
           localField: "userId._id",
           foreignField: "user",
           as: "guardProfile",
-          pipeline: [{ $project: { siteId: 1 } }],
+          pipeline: [{ $project: { siteId: 1, siteManagementId: 1 } }],
         },
       },
       { $unwind: { path: "$guardProfile", preserveNullAndEmptyArrays: true } },
-      // Lookup most-recent active scheduling for this guard to get current site
+      // Site Supervisor profile (for company site filter + display fallback)
+      {
+        $lookup: {
+          from: SiteSupervisor.collection.name,
+          localField: "userId._id",
+          foreignField: "user",
+          as: "siteSupervisorProfile",
+          pipeline: [{ $project: { siteManagementIds: 1 } }],
+        },
+      },
+      { $unwind: { path: "$siteSupervisorProfile", preserveNullAndEmptyArrays: true } },
+      // Lookup most-recent active scheduling for this subject to get current site
       {
         $lookup: {
           from: "schedulings",
@@ -788,7 +976,7 @@ const getLeaveList = async (req: Request, res: Response) => {
           pipeline: [
             {
               $match: {
-                $expr: { $eq: ["$guardId", "$$guardUserId"] },
+                $expr: { $eq: ["$assigneeId", "$$guardUserId"] },
                 isDeleted: 0,
                 isCancel: 1,
               },
@@ -798,14 +986,14 @@ const getLeaveList = async (req: Request, res: Response) => {
             {
               $lookup: {
                 from: "users",
-                localField: "siteId",
+                localField: "siteManagementId",
                 foreignField: "_id",
                 as: "siteDoc",
                 pipeline: [{ $project: { name: 1 } }],
               },
             },
             { $unwind: { path: "$siteDoc", preserveNullAndEmptyArrays: true } },
-            { $project: { siteId: 1, siteName: "$siteDoc.name" } },
+            { $project: { siteManagementId: 1, siteName: "$siteDoc.name" } },
           ],
           as: "latestSchedule",
         },
@@ -815,7 +1003,7 @@ const getLeaveList = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "users",
-          localField: "guardProfile.siteId",
+          localField: "guardProfile.siteManagementId",
           foreignField: "_id",
           as: "defaultSiteDoc",
           pipeline: [{ $project: { name: 1 } }],
@@ -824,8 +1012,8 @@ const getLeaveList = async (req: Request, res: Response) => {
       { $unwind: { path: "$defaultSiteDoc", preserveNullAndEmptyArrays: true } }
     );
 
-    if (siteFilterObjectId) {
-      aggregationPipeline.push(buildLeaveListResolvedSiteIdMatchStage(siteFilterObjectId));
+    if (siteFilterIds.length > 0) {
+      aggregationPipeline.push(buildLeaveListResolvedSiteIdMatchStage(siteFilterIds));
     }
 
     // If search is present, filter by user name/email inside aggregation
@@ -869,6 +1057,7 @@ const getLeaveList = async (req: Request, res: Response) => {
               leaveName: "$companyLeaveTypeDoc.leaveName",
               companyLeaveTypeId: 1,
               siteStatus: 1,
+              escalatedAt: 1,
               companyStatus: 1,
               siteActionAt: 1,
               companyActionAt: 1,
@@ -951,7 +1140,10 @@ const getLeaveList = async (req: Request, res: Response) => {
                 $ifNull: ["$latestSchedule.siteName", { $ifNull: ["$defaultSiteDoc.name", null] }],
               },
               siteId: {
-                $ifNull: ["$latestSchedule.siteId", { $ifNull: ["$guardProfile.siteId", null] }],
+                $ifNull: [
+                  "$latestSchedule.siteManagementId",
+                  { $ifNull: ["$guardProfile.siteManagementId", null] },
+                ],
               },
               documents: {
                 $map: {
@@ -1034,7 +1226,7 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
       return throwError("attendance.Employee_inactive_or_deleted", StatusCodes.BAD_REQUEST);
     }
 
-    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(approver.userType)) {
+    if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(approver.userType)) {
       const companyId: any = await getCompanyId(req);
       if (String(guard?.companyId) !== String(companyId)) {
         return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
@@ -1060,7 +1252,34 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
       return prepareSuccessResponse(StatusCodes.OK, req, res, msg, { leaveId: leave._id });
     }
 
-    if (approver.userType === UserType.SITES) {
+    if (approver.userType === UserType.SITE_SUPERVISOR) {
+      if (String(guard?._id ?? guard) === String(approver._id)) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "leave.Cannot_approve_own_leave",
+          StatusCodes.FORBIDDEN
+        );
+      }
+
+      if (!isLeaveSiteApprovalRequired(guard?.userType)) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "leave.Site_approval_not_required",
+          StatusCodes.FORBIDDEN
+        );
+      }
+
+      if (!isLeaveSitePending(leaveRecord)) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "leave.Site_approval_already_acted",
+          StatusCodes.CONFLICT
+        );
+      }
+
       const leave = await applySiteAction(leaveId, action, approver._id, rejectionReason);
       const msg =
         action === LeaveApprovalStatus.APPROVED
@@ -1132,7 +1351,7 @@ export const bulkLeaveApproval = async (req: Request, res: Response) => {
             ? LeaveApprovalStatus.APPROVED
             : LeaveApprovalStatus.REJECTED;
 
-        if ([UserType.COMPANY, UserType.SUPERVISOR].includes(approver.userType)) {
+        if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(approver.userType)) {
           const { alreadyProcessed } = await applyCompanyAction(
             leaveId,
             action,
@@ -1158,7 +1377,15 @@ export const bulkLeaveApproval = async (req: Request, res: Response) => {
                 : "leave.Reject_successful"
             ),
           });
-        } else if (approver.userType === UserType.SITES) {
+        } else if (approver.userType === UserType.SITE_SUPERVISOR) {
+          if (String(guard?._id ?? guard) === String(approver._id)) {
+            results.push({ leaveId, message: req.t("leave.Cannot_approve_own_leave") });
+            continue;
+          }
+          if (!isLeaveSiteApprovalRequired(guard?.userType)) {
+            results.push({ leaveId, message: req.t("leave.Site_approval_not_required") });
+            continue;
+          }
           await applySiteAction(leaveId, action, approver._id, rejectionReason);
           results.push({
             leaveId,
@@ -1223,6 +1450,7 @@ const getLeaveDetails = async (req: Request, res: Response) => {
                 name: 1,
                 email: 1,
                 companyId: 1,
+                userType: 1,
                 isActive: 1,
                 isDeleted: 1,
               },
@@ -1250,6 +1478,7 @@ const getLeaveDetails = async (req: Request, res: Response) => {
                 fileUrl: 1,
                 fileType: 1,
                 fileSize: 1,
+                thumbnail: 1,
               },
             },
           ],
@@ -1427,11 +1656,16 @@ const getLeaveDetails = async (req: Request, res: Response) => {
       if (String(userId) != String(leave.userId._id)) {
         return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
       }
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       if (String(companyId) != String((leave.userId as any).companyId)) {
         return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
       }
-    } else if ([UserType.SITES].includes(userType)) {
+    } else if (
+      userType === UserType.SITE_SUPERVISOR &&
+      String(userId) === String(leave.userId?._id ?? leave.userId)
+    ) {
+      // SS viewing own leave as subject
+    } else if ([UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR].includes(userType)) {
       const guardObjectId =
         leave.userId?._id != null
           ? new mongoose.Types.ObjectId(String(leave.userId._id))
@@ -1443,9 +1677,14 @@ const getLeaveDetails = async (req: Request, res: Response) => {
         return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
       }
 
+      const siteScopeIds =
+        userType === UserType.SITE_MANAGEMENT
+          ? [new mongoose.Types.ObjectId(String(userId))]
+          : await getSiteSupervisorAssignedSiteIds(userId, companyId);
+
       const schedulingData = await Scheduling.find({
-        siteId: userId,
-        guardId: guardObjectId,
+        siteManagementId: { $in: siteScopeIds },
+        assigneeId: guardObjectId,
         isDeleted: 0,
         isCancel: 1,
       })
@@ -1459,7 +1698,7 @@ const getLeaveDetails = async (req: Request, res: Response) => {
       // Match site leave list: company/supervisor on-behalf is visible if guard is scheduled at site.
       // Guard-applied leaves require at least one leave day overlapping an active schedule.
       const appliedByType = Number(leave.appliedByType);
-      const isOnBehalfByCompanyOrSupervisor = [UserType.COMPANY, UserType.SUPERVISOR].includes(
+      const isOnBehalfByCompanyOrSupervisor = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(
         appliedByType
       );
 
@@ -1532,6 +1771,18 @@ const cancelLeaveHandler = async (req: Request, res: Response) => {
       userType: actor.userType,
     });
 
+    // Company cancel → notify the leave subject (employee / site supervisor) + related sites.
+    if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(actor.userType)) {
+      const leaveSubject = await User.findById(leave.userId).select("name userType companyId");
+      if (leaveSubject) {
+        await sendLeaveCancelNotifications({
+          guard: leaveSubject,
+          leave,
+          cancelledBy: actor,
+        });
+      }
+    }
+
     return prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_closed", {
       leaveId: leave._id,
     });
@@ -1549,6 +1800,7 @@ const cancelLeaveHandler = async (req: Request, res: Response) => {
 
 const getSiteLeaveList = async (req: Request, res: Response) => {
   try {
+    const { userType, _id: loginUserId } = req.user as UserPayload;
     const requestedPage = parseInt(req.query.page as string);
     const requestedLimit = parseInt(req.query.limit as string);
     const hasPagination = requestedPage > 0 && requestedLimit > 0;
@@ -1557,23 +1809,37 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
     const skip = (page - 1) * limit;
     const search = (req.query.search as string)?.trim();
     const { status, startDate, endDate, leaveType, siteStatus, companyStatus } = req.query;
-    const siteId = req.user._id;
     const companyId: any = await getCompanyId(req);
+    const siteLeaveAssigneeTypeRaw = req.query.assigneeUserType
+      ? parseInt(String(req.query.assigneeUserType), 10)
+      : NaN;
+    const siteLeaveAssigneeTypeFilter =
+      siteLeaveAssigneeTypeRaw === UserType.GUARD ||
+      siteLeaveAssigneeTypeRaw === UserType.SITE_SUPERVISOR
+        ? siteLeaveAssigneeTypeRaw
+        : undefined;
 
-    const guardIds = await getGuardUserIdsAssignedToSite(siteId, companyId);
+    const siteScopeIds =
+      userType === UserType.SITE_MANAGEMENT
+        ? [new Types.ObjectId(String(loginUserId))]
+        : await getSiteSupervisorAssignedSiteIds(loginUserId, companyId);
 
-    if (!guardIds.length) {
+    // Include Guard and Site Supervisor subjects assigned to the site scope.
+    const subjectIds = await getLeaveSubjectUserIdsAssignedToSites(siteScopeIds, companyId);
+
+    if (!subjectIds.length) {
       return prepareSuccessResponse(StatusCodes.OK, req, res, "leave.No_scheduling_found", []);
     }
 
     const query: any = {
       isDeleted: 0,
-      userId: { $in: guardIds },
+      userId: { $in: subjectIds },
     };
 
+    const siteLeaveSiteStatusFilter = parseOptionalLeaveStatusQuery(siteStatus);
     applyLeaveListStatusFilters(query, {
       status: parseOptionalLeaveStatusQuery(status),
-      siteStatus: parseOptionalLeaveStatusQuery(siteStatus),
+      siteStatus: undefined,
       companyStatus: parseOptionalLeaveStatusQuery(companyStatus),
     });
 
@@ -1610,10 +1876,37 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
           localField: "userId",
           foreignField: "_id",
           as: "user",
-          pipeline: [{ $project: { name: 1, email: 1, isActive: 1, isDeleted: 1 } }],
+          pipeline: [{ $project: { name: 1, email: 1, userType: 1, isActive: 1, isDeleted: 1 } }],
         },
       },
       { $unwind: { path: "$user", preserveNullAndEmptyArrays: true } },
+      ...(siteLeaveAssigneeTypeFilter != null
+        ? [{ $match: { "user.userType": siteLeaveAssigneeTypeFilter } }]
+        : []),
+      {
+        $addFields: {
+          siteStatus: {
+            $cond: [
+              {
+                $and: [
+                  { $eq: ["$user.userType", UserType.SITE_SUPERVISOR] },
+                  {
+                    $eq: [
+                      { $ifNull: ["$siteStatus", LeaveApprovalStatus.PENDING] },
+                      LeaveApprovalStatus.PENDING,
+                    ],
+                  },
+                ],
+              },
+              LeaveApprovalStatus.APPROVED,
+              "$siteStatus",
+            ],
+          },
+        },
+      },
+      ...(siteLeaveSiteStatusFilter != null
+        ? [{ $match: buildLeaveActorStatusMatch("siteStatus", siteLeaveSiteStatusFilter) }]
+        : []),
       {
         $lookup: {
           from: "documents",
@@ -1621,12 +1914,14 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
           foreignField: "leave",
           as: "document",
           pipeline: [
+            { $match: { isDeleted: 0 } },
             {
               $project: {
                 name: 1,
                 fileUrl: 1,
                 fileType: 1,
                 fileSize: 1,
+                thumbnail: 1,
               },
             },
           ],
@@ -1734,7 +2029,7 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "schedulings",
-          let: { guardId: "$userId" },
+          let: { guardId: "$userId", siteIds: siteScopeIds },
           pipeline: [
             {
               $match: {
@@ -1742,8 +2037,8 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
                   $and: [
                     { $eq: ["$isDeleted", 0] },
                     { $eq: ["$isCancel", 1] },
-                    { $eq: ["$siteId", siteId] },
-                    { $eq: ["$guardId", "$$guardId"] },
+                    { $in: ["$siteManagementId", "$$siteIds"] },
+                    { $eq: ["$assigneeId", "$$guardId"] },
                   ],
                 },
               },
@@ -1762,7 +2057,7 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
       {
         $match: {
           $or: [
-            { appliedByType: { $in: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES] } },
+            { appliedByType: { $in: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR] } },
             {
               $expr: {
                 $gt: [
@@ -1897,7 +2192,11 @@ const fetchLeaveRowsForExport = async (req: Request): Promise<any[]> => {
     }
   ) as Request;
 
-  if ((req.user as UserPayload).userType === UserType.SITES) {
+  if (
+    [UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR].includes(
+      (req.user as UserPayload).userType
+    )
+  ) {
     await getSiteLeaveList(exportReq, captureRes);
   } else {
     await getLeaveList(exportReq, captureRes);
@@ -1934,14 +2233,17 @@ const exportLeaveList = async (req: Request, res: Response) => {
     const t = (key: string, options?: Record<string, unknown>): string =>
       String(fixedT(key, options as any));
     const owner = await User.findById(
-      user.userType === UserType.SITES ? user._id : companyId
+      [UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR].includes(user.userType)
+        ? user._id
+        : companyId
     )
       .select("name")
       .lean();
     const companyName = owner?.name || "Company System";
     const rows = leaves.map((leave, index) =>
       buildLeaveExportRow(
-        user.userType === UserType.SITES && !leave.siteName
+        [UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR].includes(user.userType) &&
+          !leave.siteName
           ? { ...leave, siteName: companyName }
           : leave,
         index,
@@ -1969,24 +2271,34 @@ const exportLeaveList = async (req: Request, res: Response) => {
       moment().tz(timezone).locale(lng).format("DD-MM-YYYY HH:mm"),
       lng
     );
+    const exportLabel = (key: string, fallback: string) => {
+      const value = t(key);
+      return !value || value === key ? fallback : value;
+    };
     const labels = {
-      reportTitle: t("leave.export.report_title"),
+      reportTitle: exportLabel("leave.export.report_title", "Leave List Report"),
       generatedOn: t("leave.export.generated_on", { datetime: generatedAt }),
       totalRecords: t("leave.export.total_records", {
         count: localizeExportDigits(rows.length, lng),
       }),
-      id: t("leave.export.id"),
-      employee: t("leave.export.employee"),
-      site: t("leave.export.site"),
-      appliedBy: t("leave.export.applied_by"),
-      leaveType: t("leave.export.leave_type"),
-      duration: t("leave.export.duration"),
-      startDate: t("leave.export.start_date"),
-      endDate: t("leave.export.end_date"),
-      createdDate: t("leave.export.applied_on"),
-      siteApproval: t("leave.export.site_approval"),
-      companyApproval: t("leave.export.company_approval"),
-      noRecords: t("leave.export.no_records"),
+      id: exportLabel("leave.export.id", "ID"),
+      employee: exportLabel("leave.export.employee", "Employee"),
+      site: exportLabel(
+        "leave.export.site_supervisor",
+        exportLabel("leave.export.site", "Site Supervisor")
+      ),
+      appliedBy: exportLabel("leave.export.applied_by", "Applied by"),
+      leaveType: exportLabel("leave.export.leave_type", "Leave type"),
+      duration: exportLabel("leave.export.duration", "Duration"),
+      startDate: exportLabel("leave.export.start_date", "Start date"),
+      endDate: exportLabel("leave.export.end_date", "End date"),
+      createdDate: exportLabel("leave.export.applied_on", "Applied on"),
+      siteApproval: exportLabel(
+        "leave.export.site_supervisor_approval",
+        exportLabel("leave.export.site_approval", "Site Supervisor Approval")
+      ),
+      companyApproval: exportLabel("leave.export.company_approval", "Company approval"),
+      noRecords: exportLabel("leave.export.no_records", "No leave records found"),
     };
     const headers = [
       labels.id,

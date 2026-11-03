@@ -13,11 +13,7 @@ import {
   hasPayrollChanged,
   createPayrollHistoryEntry,
 } from "../../utils/helper/payrollHistoryHelper";
-import {
-  findUserByCompany,
-  findActiveUserByCompany,
-  getCompanyId,
-} from "../../utils/helper/userHelper";
+import { getCompanyId } from "../../utils/helper/userHelper";
 import { SettingType, UserType } from "../../utils/enum";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { UserDocumentType } from "../../models/documentModel";
@@ -27,6 +23,11 @@ import moment from "moment";
 import { getPayrollMinDateLimit } from "../../utils/validations/payroll/payrollSettingValidator";
 import { User } from "../../models/userModel";
 import { UserPayload } from "../../utils/interface/user";
+import {
+  findPayrollSubjectUser,
+  PAYROLL_SUBJECT_USER_TYPES,
+  payrollProfileCoalesceStages,
+} from "../../utils/helper/payrollEmployeeHelper";
 
 // Create payroll setting
 async function createPayrollSetting(req: Request, res: Response) {
@@ -34,12 +35,12 @@ async function createPayrollSetting(req: Request, res: Response) {
     const companyIdFromUser: any = await getCompanyId(req);
     const { guardId, attachments } = req.body;
 
-    const guard = await findActiveUserByCompany(guardId, companyIdFromUser, UserType.GUARD);
+    const guard = await findPayrollSubjectUser(guardId, companyIdFromUser, { activeOnly: true });
     if (!guard) throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
 
     // Check if payroll setting already exists for this guard
     const existingPayrollSetting = await PayrollSetting.findOne({
-      guard: guardId,
+      assigneeId: guardId,
       company: companyIdFromUser,
     });
 
@@ -68,7 +69,7 @@ async function createPayrollSetting(req: Request, res: Response) {
         bankName: req.body.bankName,
         swiftCode: req.body.swiftCode,
       },
-      guard: guardId,
+      assigneeId: guardId,
       company: companyIdFromUser,
     });
     await payrollSetting.save();
@@ -97,6 +98,23 @@ async function getAllPayrollSettings(req: Request, res: Response) {
     const limit = parseInt(req.query.limit as string);
     const skip = page && limit ? (page - 1) * limit : 0;
     const search = (req.query.search as string)?.trim();
+    const assigneeUserTypeRaw = req.query.assigneeUserType as string;
+    let subjectUserTypes: UserType[] = PAYROLL_SUBJECT_USER_TYPES;
+    if (
+      assigneeUserTypeRaw !== undefined &&
+      assigneeUserTypeRaw !== null &&
+      String(assigneeUserTypeRaw).trim() !== "" &&
+      !isNaN(parseInt(String(assigneeUserTypeRaw), 10))
+    ) {
+      const assigneeUserType = parseInt(String(assigneeUserTypeRaw), 10);
+      if (assigneeUserType === UserType.SITE_SUPERVISOR) {
+        subjectUserTypes = [UserType.SITE_SUPERVISOR];
+      } else if (assigneeUserType === UserType.GUARD) {
+        subjectUserTypes = [UserType.GUARD];
+      }
+    }
+
+    // await ensureDefaultPayrollSettings(companyIdFromUser, subjectUserTypes);
 
     const matchStage: any = {
       company: companyIdFromUser,
@@ -115,10 +133,16 @@ async function getAllPayrollSettings(req: Request, res: Response) {
     }
 
     const pipeline: any[] = [
+      // Legacy payrollsettings used `guard`; newer docs use `assigneeId`.
+      {
+        $addFields: {
+          assigneeId: { $ifNull: ["$assigneeId", "$guard"] },
+        },
+      },
       {
         $lookup: {
           from: "users",
-          localField: "guard",
+          localField: "assigneeId",
           foreignField: "_id",
           as: "guardDetails",
         },
@@ -129,38 +153,31 @@ async function getAllPayrollSettings(req: Request, res: Response) {
           preserveNullAndEmptyArrays: true,
         },
       },
-      {
-        $lookup: {
-          from: "guards",
-          localField: "guard",
-          foreignField: "user",
-          as: "guardExtraDetails",
-        },
-      },
-      {
-        $unwind: {
-          path: "$guardExtraDetails",
-          preserveNullAndEmptyArrays: true,
-        },
-      },
+      ...payrollProfileCoalesceStages({ userIdField: "$assigneeId", as: "guardExtraDetails" }),
       {
         $addFields: {
           joinDate: "$guardExtraDetails.joinDate",
+          employeeUserType: "$guardDetails.userType",
         },
       },
-      { $match: matchStage },
+      {
+        $match: {
+          ...matchStage,
+          "guardDetails.userType": { $in: subjectUserTypes },
+        },
+      },
       {
         $lookup: {
           from: "salaries",
           let: {
-            guardId: "$guard",
+            guardId: "$assigneeId",
             joinDate: "$joinDate",
           },
           pipeline: [
             {
               $match: {
                 $expr: {
-                  $eq: ["$guard", "$$guardId"],
+                  $eq: ["$assigneeId", "$$guardId"],
                 },
               },
             },
@@ -364,7 +381,7 @@ async function getAllPayrollSettings(req: Request, res: Response) {
       {
         $lookup: {
           from: "documents",
-          localField: "guard",
+          localField: "assigneeId",
           foreignField: "user",
           as: "attachments",
           pipeline: [
@@ -394,17 +411,21 @@ async function getAllPayrollSettings(req: Request, res: Response) {
             ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
             {
               $project: {
-                guard: 1,
+                assigneeId: 1,
+                guard: "$assigneeId",
                 isReleasedAllMonthSalary: 1,
                 expectedMonths: 1,
                 deletedDayOfMonth: 1,
                 monthlySalaries: 1,
                 hasValidWorkPeriod: 1,
+                employeeUserType: 1,
                 "guardDetails.name": 1,
                 "guardDetails.email": 1,
                 "guardDetails.profileImage": 1,
                 "guardDetails.isDeleted": 1,
                 "guardDetails.deletedAt": 1,
+                "guardDetails.userType": 1,
+                "guardDetails._id": 1,
                 salarySetting: 1,
                 joinDate: 1,
                 basicWage: 1,
@@ -413,8 +434,8 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                 effectedDate: {
                   $dateToString: { format: "%Y-%m", date: "$effectedDate" },
                 },
-                taxDeductions: 1,
-                taxDeductionsType: 1,
+                // taxDeductions: 1,
+                // taxDeductionsType: 1,
                 pfContribution: 1,
                 pfContributionType: 1,
                 bankDetails: 1,
@@ -467,9 +488,14 @@ async function getPayrollSettingById(req: Request, res: Response) {
         },
       },
       {
+        $addFields: {
+          assigneeId: { $ifNull: ["$assigneeId", "$guard"] },
+        },
+      },
+      {
         $lookup: {
           from: "documents",
-          localField: "guard",
+          localField: "assigneeId",
           foreignField: "user",
           as: "attachments",
           pipeline: [
@@ -494,7 +520,7 @@ async function getPayrollSettingById(req: Request, res: Response) {
       {
         $lookup: {
           from: "users",
-          localField: "guard",
+          localField: "assigneeId",
           foreignField: "_id",
           as: "guardDetails",
           pipeline: [
@@ -502,6 +528,7 @@ async function getPayrollSettingById(req: Request, res: Response) {
               $project: {
                 name: 1,
                 email: 1,
+                userType: 1,
               },
             },
           ],
@@ -568,7 +595,7 @@ async function updatePayrollSetting(req: Request, res: Response) {
     //   attachments?.length > 0
     //     ? await uploadHelper.createDocuments(
     //       attachments,
-    //       payrollSetting.guard,
+    //       payrollSetting.assigneeId,
     //       UserDocumentType.PAYROLL
     //     )
     //     : [];
@@ -581,7 +608,7 @@ async function updatePayrollSetting(req: Request, res: Response) {
     // ) {
     //   await uploadHelper.removeDocuments(
     //     removeDocument,
-    //     payrollSetting.guard.toString(),
+    //     payrollSetting.assigneeId.toString(),
     //     UserDocumentType.PAYROLL
     //   );
     // }
@@ -606,7 +633,7 @@ async function updatePayrollSetting(req: Request, res: Response) {
     const currentYear = moment(payrollSetting.effectedDate).year();
 
     const currentSalary = await Salary.findOne({
-      guard: payrollSetting.guard,
+      assigneeId: payrollSetting.assigneeId,
       company: payrollSetting.company,
       month: currentMonth,
       year: currentYear,
@@ -681,26 +708,26 @@ async function updateMultipleBankDetails(req: Request, res: Response) {
     for (const guard of guards) {
       const { guardId, accountNumber, accountHolderName, bankName, swiftCode } = guard;
       try {
-        const guardDetails = await findUserByCompany(guardId, companyIdFromUser, UserType.GUARD);
+        const guardDetails = await findPayrollSubjectUser(guardId, companyIdFromUser);
 
         if (!guardDetails) {
           results.push({
             guardId,
-            name: guardDetails?.name,
+            name: undefined,
             error: req.t("guard.Guard_not_found"),
           });
           continue;
         }
 
         let payrollSetting = await PayrollSetting.findOne({
-          guard: guardId,
+          assigneeId: guardId,
           company: companyIdFromUser,
         });
 
         if (!payrollSetting) {
           // Create new payroll setting with bank details
           payrollSetting = new PayrollSetting({
-            guard: guardId,
+            assigneeId: guardId,
             company: companyIdFromUser,
             bankDetails: {
               accountNumber: accountNumber || "",
@@ -745,36 +772,25 @@ async function updateMultipleBankDetails(req: Request, res: Response) {
           });
         }
 
-        let existingSalary = await Salary.findOne({
-          guard: guardId,
+        const existingSalary = await Salary.findOne({
+          assigneeId: guardId,
           company: companyIdFromUser,
           month,
           year,
           isDeleted: 0,
         });
 
-        // if (!existingSalary) {
-        //   existingSalary = new Salary({
-        //     guard: guardId,
-        //     company: companyIdFromUser,
-        //     bankDetails: {
-        //       accountNumber: accountNumber || "",
-        //       accountHolderName: accountHolderName || "",
-        //       bankName: bankName || "",
-        //       swiftCode: swiftCode || "",
-        //     },
-        //   });
-        //   await existingSalary.save();
-        // } else {
-        // Update existing payroll setting bank details
-        existingSalary.bankDetails = {
-          accountNumber: accountNumber || existingSalary?.bankDetails?.accountNumber,
-          accountHolderName: accountHolderName || existingSalary?.bankDetails?.accountHolderName,
-          bankName: bankName || existingSalary?.bankDetails?.bankName,
-          swiftCode: swiftCode || existingSalary?.bankDetails?.swiftCode,
-        };
-        await existingSalary.save();
-        // }
+        // Salary rows are created when payroll is calculated. Bank details still
+        // live on the payroll setting until that row exists.
+        if (existingSalary) {
+          existingSalary.bankDetails = {
+            accountNumber: accountNumber || existingSalary?.bankDetails?.accountNumber,
+            accountHolderName: accountHolderName || existingSalary?.bankDetails?.accountHolderName,
+            bankName: bankName || existingSalary?.bankDetails?.bankName,
+            swiftCode: swiftCode || existingSalary?.bankDetails?.swiftCode,
+          };
+          await existingSalary.save();
+        }
       } catch (err: any) {
         results.push({ guardId, error: req.t("payroll.Bank_details_not_updated") });
       }
@@ -827,7 +843,7 @@ async function getPayrollSalaryHistory(req: Request, res: Response) {
     const { userType } = req.user as UserPayload;
     let guardId = (req.query.guardId as string)?.trim();
 
-    if (userType === UserType.GUARD) {
+    if (userType === UserType.GUARD || userType === UserType.SITE_SUPERVISOR) {
       guardId = req.user._id.toString();
     }
 
@@ -844,7 +860,7 @@ async function getPayrollSalaryHistory(req: Request, res: Response) {
       } else {
         const guardUser = await User.findOne({
           _id: guardId,
-          userType: UserType.GUARD,
+          userType: { $in: PAYROLL_SUBJECT_USER_TYPES },
         })
           .select("companyId")
           .lean();
@@ -857,7 +873,7 @@ async function getPayrollSalaryHistory(req: Request, res: Response) {
       companyIdFromUser = await getCompanyId(req);
     }
 
-    const guard = await findUserByCompany(guardId, companyIdFromUser.toString(), UserType.GUARD);
+    const guard = await findPayrollSubjectUser(guardId, companyIdFromUser.toString());
     if (!guard) {
       return throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
     }
@@ -874,7 +890,7 @@ async function getPayrollSalaryHistory(req: Request, res: Response) {
     }
 
     const currentSetting = await PayrollSetting.findOne({
-      guard: new mongoose.Types.ObjectId(guardId),
+      assigneeId: new mongoose.Types.ObjectId(guardId),
       company: companyIdFromUser,
     })
       .select(
@@ -883,7 +899,7 @@ async function getPayrollSalaryHistory(req: Request, res: Response) {
       .lean();
 
     const historyDocs = await PayrollHistory.find({
-      guard: new mongoose.Types.ObjectId(guardId),
+      assigneeId: new mongoose.Types.ObjectId(guardId),
       company: companyIdFromUser,
     })
       .select(

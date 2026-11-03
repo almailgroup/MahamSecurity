@@ -5,7 +5,14 @@ import { languages } from "../../../i18n/i18n";
 import { UserType } from "../../enum";
 import { DEFAULT_ROLE_TEMPLATES } from "../../helper/roleHelper";
 
-const SEND_TARGET_TYPES = ["company", "site", "guard"] as const;
+const SEND_TARGET_TYPES = [
+  "company",
+  "site_management",
+  "site_supervisor",
+  "guard",
+] as const;
+
+const SITE_TARGET_TYPES = ["site_management", "site_supervisor"] as const;
 const TEMPLATE_ROLE_CODES: string[] = DEFAULT_ROLE_TEMPLATES.map((t) => t.roleCode);
 
 const parseBoolean = (val: unknown) => {
@@ -88,7 +95,7 @@ export const sendNotificationCreateValidator = (req: Request) =>
       const isAdmin =
         senderType === UserType.ADMIN || senderType === UserType.SUB_ADMIN;
       const isCompanyActor =
-        senderType === UserType.COMPANY || senderType === UserType.SUPERVISOR;
+        senderType === UserType.COMPANY || senderType === UserType.COMPANY_ROLE;
       const targetOwner = isAdmin && data.targetType === "company" ? Boolean(data.targetOwner) : false;
       const hasRoles = Array.isArray(data.roleIds) && data.roleIds.length > 0;
 
@@ -112,7 +119,11 @@ export const sendNotificationCreateValidator = (req: Request) =>
         }
       }
 
-      if (isCompanyActor && data.targetType === "site" && (!data.siteIds || data.siteIds.length === 0)) {
+      if (
+        isCompanyActor &&
+        (SITE_TARGET_TYPES as readonly string[]).includes(data.targetType) &&
+        (!data.siteIds || data.siteIds.length === 0)
+      ) {
         ctx.addIssue({
           path: ["siteIds"],
           code: z.ZodIssueCode.custom,

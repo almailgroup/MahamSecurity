@@ -122,6 +122,76 @@ export function isLocalAttendanceDayOnOrAfterJoinUtcDay(
   return companyLocalDayStartUtc.getTime() >= joinInstantMs;
 }
 
+export type CompanyLocalMonthBounds = {
+  zone: string;
+  /** Company-local midnight at the start of the month, as a UTC instant. */
+  start: Date;
+  /** Company-local end of the last day of the month, as a UTC instant. */
+  end: Date;
+  startYmd: string;
+  endYmd: string;
+  totalDays: number;
+};
+
+/**
+ * Inclusive calendar month in the company attendance timezone.
+ * `month` is 1–12. Pacific/Pago_Pago October starts at 11:00 UTC on 1 Oct,
+ * not at 00:00 UTC, so the 31st evening stays in October.
+ */
+export function companyLocalMonthBounds(
+  year: number,
+  month: number,
+  zoneLike?: string | null
+): CompanyLocalMonthBounds {
+  const zone = resolveAttendanceZone(zoneLike);
+  const start = moment.tz({ year, month: month - 1, day: 1 }, zone).startOf("day");
+  const end = start.clone().endOf("month");
+  return {
+    zone,
+    start: start.toDate(),
+    end: end.toDate(),
+    startYmd: start.format("YYYY-MM-DD"),
+    endYmd: end.format("YYYY-MM-DD"),
+    totalDays: start.daysInMonth(),
+  };
+}
+
+export async function companyLocalMonthBoundsForCompany(
+  companyUserId: string | mongoose.Types.ObjectId | { toString(): string },
+  year: number,
+  month: number
+): Promise<CompanyLocalMonthBounds> {
+  const tz = await getCompanyAttendanceTimezone(String(companyUserId));
+  return companyLocalMonthBounds(year, month, tz);
+}
+
+/** Inclusive company-local calendar days from `from` through `to`. */
+export function inclusiveCompanyLocalDays(
+  from: Date,
+  to: Date,
+  zoneLike?: string | null
+): number {
+  const zone = resolveAttendanceZone(zoneLike);
+  const startDay = moment.tz(from, zone).startOf("day");
+  const endDay = moment.tz(to, zone).startOf("day");
+  const days = endDay.diff(startDay, "days") + 1;
+  return days > 0 ? days : 0;
+}
+
+/** Inclusive YYYY-MM-DD keys from `fromKey` through `toKey`. Empty when `toKey` is earlier. */
+export function inclusiveCalendarDateKeys(fromKey: string, toKey: string): string[] {
+  if (!fromKey || !toKey || toKey < fromKey) return [];
+  const cursor = moment.utc(fromKey, "YYYY-MM-DD", true);
+  const end = moment.utc(toKey, "YYYY-MM-DD", true);
+  if (!cursor.isValid() || !end.isValid()) return [];
+  const keys: string[] = [];
+  while (cursor.isSameOrBefore(end, "day")) {
+    keys.push(cursor.format("YYYY-MM-DD"));
+    cursor.add(1, "day");
+  }
+  return keys;
+}
+
 /** Start/end of the company-local day containing `instant`. */
 export async function companyLocalDayBoundsFromInstant(
   companyUserId: string | mongoose.Types.ObjectId | { toString(): string },

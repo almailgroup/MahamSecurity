@@ -25,6 +25,7 @@ import {
 import { isLeaveWithinCancellationWindow } from "../utils/helper/leaveCancellationWindowHelper";
 import { updateDailyAttendanceForLeave } from "../utils/helper/dailyAttendanceHelper";
 import { LeaveDurationType } from "../utils/enum";
+import { syncPendingScheduledTasksForGuardDates } from "../utils/helper/taskSkipReasonHelper";
 
 const toObjectId = (id: string | Types.ObjectId) =>
     id instanceof Types.ObjectId ? id : new Types.ObjectId(String(id));
@@ -72,11 +73,15 @@ export const cancelLeave = async (
         throwError("leave.Cannot_cancel_leave_outside_window", StatusCodes.BAD_REQUEST);
     }
 
-    if (actor.userType === UserType.GUARD) {
+    // Employee / Site Supervisor may cancel only their own leave.
+    if (
+        actor.userType === UserType.GUARD ||
+        actor.userType === UserType.SITE_SUPERVISOR
+    ) {
         if (String(guardId) !== String(actor._id)) {
             throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
         }
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(actor.userType)) {
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(actor.userType)) {
         const guard = await User.findById(guardId).select("companyId").session(session ?? null);
         const companyId = guard?.companyId;
         if (!companyId) {
@@ -102,7 +107,9 @@ export const cancelLeave = async (
     leave!.cancelledByType =
         actor.userType === UserType.GUARD
             ? LeaveCancelledByType.GUARD
-            : LeaveCancelledByType.COMPANY;
+            : actor.userType === UserType.SITE_SUPERVISOR
+              ? LeaveCancelledByType.SITE_SUPERVISOR
+              : LeaveCancelledByType.COMPANY;
     leave!.status = LeaveStatus.CANCELED;
     leave!.companyStatus = LeaveApprovalStatus.REJECTED;
     leave!.siteStatus = LeaveApprovalStatus.REJECTED;
@@ -126,6 +133,12 @@ export const cancelLeave = async (
                 zone,
                 session
             );
+            await syncPendingScheduledTasksForGuardDates({
+                guardUserId: guardId,
+                companyUserId: String(guard.companyId),
+                dates: (leave!.leaveDate || []).map((entry) => entry.date),
+                timezone: zone,
+            });
         }
     }
 

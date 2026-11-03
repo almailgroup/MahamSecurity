@@ -16,6 +16,12 @@ import { normalizeJoinDateToStoredInstant } from "../../utils/helper/attendanceD
 import { Guard } from "../../models/guardModel";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { UserDocumentType, Document as NoteDocumentModel } from "../../models/documentModel";
+import {
+    getSiteSupervisorAssignedSiteIds,
+    getSiteSupervisorUserIdsForSite,
+} from "../../utils/helper/siteSupervisorHelper";
+
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // ─── CREATE / UPDATE NOTE ─────────────────────────────────────────────────────
 export const createAndUpdateNote = async (req: Request, res: Response) => {
@@ -34,35 +40,63 @@ export const createAndUpdateNote = async (req: Request, res: Response) => {
             ? noteDocument.map((doc: any) => ({
                 ...doc,
                 path: doc.path || doc.fileUrl || doc.url || "",
+                thumbnail: doc.thumbnail ? String(doc.thumbnail) : "",
             }))
             : [];
 
         // ── Resolve IDs based on userType ────────────────────────────────────
         let guardId = null;
-        let siteId = null;
+        let siteManagementId: mongoose.Types.ObjectId | string | null = null;
+        // Only set when Site Supervisor creates the note (their own id).
+        let siteSupervisorId: mongoose.Types.ObjectId | string | null = null;
         let companyId: any = null;
         let adminId = null;
 
         if (userType === UserType.GUARD) {
             const guardData = await Guard.findOne({
                 user: new mongoose.Types.ObjectId(loginUserId),
-            }).select("_id siteId companyId user");
+            }).select("_id siteManagementId companyId user");
             if (!guardData) {
                 return await prepareErrorResponse(req, res, "guard.guard_not_found", StatusCodes.NOT_FOUND);
             }
             guardId = guardData.user;
-            siteId = guardData.siteId;
+            siteManagementId = guardData.siteManagementId
+                ? new mongoose.Types.ObjectId(String(guardData.siteManagementId))
+                : null;
             companyId = guardData.companyId;
-        } else if (userType === UserType.SITES) {
+        } else if (userType === UserType.SITE_MANAGEMENT) {
             const siteUser: any = await User.findById(loginUserId).select("_id companyId");
             if (!siteUser) {
                 return await prepareErrorResponse(req, res, "user.User_not_found", StatusCodes.NOT_FOUND);
             }
-            siteId = loginUserId;
+            siteManagementId = loginUserId;
             companyId = siteUser.companyId;
+        } else if (userType === UserType.SITE_SUPERVISOR) {
+            const siteUser: any = await User.findById(loginUserId).select("_id companyId");
+            if (!siteUser) {
+                return await prepareErrorResponse(req, res, "user.User_not_found", StatusCodes.NOT_FOUND);
+            }
+            companyId = siteUser.companyId;
+            const bodySiteId = (req.body.siteManagementId || req.body.siteId) as string | undefined;
+            const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(loginUserId, companyId);
+            if (bodySiteId && mongoose.Types.ObjectId.isValid(bodySiteId)) {
+                const allowed = assignedSiteIds.some((id) => String(id) === String(bodySiteId));
+                if (!allowed) {
+                    return await prepareErrorResponse(
+                        req,
+                        res,
+                        "auth.unauthorized_access",
+                        StatusCodes.FORBIDDEN
+                    );
+                }
+                siteManagementId = bodySiteId;
+            } else {
+                siteManagementId = assignedSiteIds[0] ?? null;
+            }
+            siteSupervisorId = loginUserId;
         } else if (
             userType === UserType.COMPANY ||
-            userType === UserType.SUPERVISOR
+            userType === UserType.COMPANY_ROLE
         ) {
             const companyUser: any = await User.findById(loginUserId)
                 .select("_id companyId");
@@ -197,7 +231,8 @@ export const createAndUpdateNote = async (req: Request, res: Response) => {
         // ── CREATE ────────────────────────────────────────────────────────────
         const newNote = new Note({
             guardId,
-            siteId,
+            siteManagementId: siteManagementId || null,
+            siteSupervisorId: siteSupervisorId || null,
             companyId,
             adminId,
             title,
@@ -247,45 +282,126 @@ export const getNotes = async (req: Request, res: Response) => {
 
         // ── Scope filter ──────────────────────────────────────────────────────
         const scopeFilter: any = { isDeleted: 0 };
+        let siteSupervisorAssignedSiteIds: mongoose.Types.ObjectId[] = [];
 
-        if ([UserType.COMPANY, UserType.SUPERVISOR].includes(loginUserType)) {
+        if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(loginUserType)) {
             scopeFilter.createdByType = {
-                $in: [UserType.COMPANY, UserType.SUPERVISOR],
+                $in: [UserType.COMPANY, UserType.COMPANY_ROLE],
             };
             scopeFilter.companyId = new mongoose.Types.ObjectId(companyId.toString());
-        } else if (loginUserType === UserType.SITES) {
-            scopeFilter.siteId = new mongoose.Types.ObjectId(userId.toString());
+        } else if (loginUserType === UserType.SITE_MANAGEMENT) {
+            scopeFilter.companyId = new mongoose.Types.ObjectId(companyId.toString());
+            scopeFilter.siteManagementId = new mongoose.Types.ObjectId(userId.toString());
+        } else if (loginUserType === UserType.SITE_SUPERVISOR) {
+            // SS default: only their own notes.
+            siteSupervisorAssignedSiteIds = await getSiteSupervisorAssignedSiteIds(
+                userId,
+                companyId
+            );
+            scopeFilter.$or = [
+                { siteSupervisorId: new mongoose.Types.ObjectId(userId.toString()) },
+                { createdBy: new mongoose.Types.ObjectId(userId.toString()) },
+            ];
         } else if (loginUserType === UserType.GUARD) {
             scopeFilter.guardId = new mongoose.Types.ObjectId(userId.toString());
         }
 
         if (userTypeFilter) {
             const type = Number(userTypeFilter);
-            if (type === UserType.COMPANY || type === UserType.SUPERVISOR) {
+            if (type === UserType.COMPANY || type === UserType.COMPANY_ROLE) {
                 scopeFilter.createdByType = {
-                    $in: [UserType.COMPANY, UserType.SUPERVISOR],
+                    $in: [UserType.COMPANY, UserType.COMPANY_ROLE],
                 };
             }
             else {
                 scopeFilter.createdByType = type;
             }
+
+            // Site Management viewing Site Supervisor notes for this site:
+            // include notes tagged to this site OR created by supervisors assigned here
+            // (multi-site SS notes may be tagged to another/first assigned site).
+            if (
+                loginUserType === UserType.SITE_MANAGEMENT &&
+                type === UserType.SITE_SUPERVISOR
+            ) {
+                const siteOid = new mongoose.Types.ObjectId(userId.toString());
+                const supervisorIds = await getSiteSupervisorUserIdsForSite(
+                    siteOid,
+                    companyId
+                );
+                delete scopeFilter.siteManagementId;
+                scopeFilter.createdByType = UserType.SITE_SUPERVISOR;
+                scopeFilter.$or = [
+                    { siteManagementId: siteOid },
+                    ...(supervisorIds.length > 0
+                        ? [{ siteSupervisorId: { $in: supervisorIds } }]
+                        : []),
+                ];
+            }
+
+            // Site Supervisor:
+            // - own notes only when listing supervisor notes
+            // - employee notes only for assigned site management sites
+            if (loginUserType === UserType.SITE_SUPERVISOR) {
+                delete scopeFilter.$or;
+                if (type === UserType.SITE_SUPERVISOR) {
+                    scopeFilter.createdByType = UserType.SITE_SUPERVISOR;
+                    scopeFilter.$or = [
+                        { siteSupervisorId: new mongoose.Types.ObjectId(userId.toString()) },
+                        { createdBy: new mongoose.Types.ObjectId(userId.toString()) },
+                    ];
+                } else if (type === UserType.GUARD) {
+                    scopeFilter.createdByType = UserType.GUARD;
+                    if (siteSupervisorAssignedSiteIds.length > 0) {
+                        scopeFilter.siteManagementId = { $in: siteSupervisorAssignedSiteIds };
+                    } else {
+                        // No assigned sites → no employee notes.
+                        scopeFilter._id = { $exists: false };
+                    }
+                } else {
+                    // SS must not see company / SM / admin note lists.
+                    scopeFilter._id = { $exists: false };
+                }
+            }
         }
 
         if (siteIdParam && mongoose.Types.ObjectId.isValid(siteIdParam)) {
-            scopeFilter.siteId = new mongoose.Types.ObjectId(siteIdParam);
+            // SS may only filter employee notes within their assigned sites.
+            if (loginUserType === UserType.SITE_SUPERVISOR) {
+                const allowed = siteSupervisorAssignedSiteIds.some(
+                    (id) => String(id) === String(siteIdParam)
+                );
+                if (allowed) {
+                    scopeFilter.siteManagementId = new mongoose.Types.ObjectId(siteIdParam);
+                } else {
+                    scopeFilter._id = { $exists: false };
+                }
+            } else {
+                scopeFilter.siteManagementId = new mongoose.Types.ObjectId(siteIdParam);
+            }
         }
 
         if (search) {
-            scopeFilter.$or = [
-                { title: { $regex: search, $options: "i" } },
-                { description: { $regex: search, $options: "i" } },
+            const safeSearch = escapeRegex(search);
+            const searchOr = [
+                { title: { $regex: safeSearch, $options: "i" } },
+                { description: { $regex: safeSearch, $options: "i" } },
             ];
+            if (scopeFilter.$or) {
+                scopeFilter.$and = [
+                    { $or: scopeFilter.$or },
+                    { $or: searchOr },
+                ];
+                delete scopeFilter.$or;
+            } else {
+                scopeFilter.$or = searchOr;
+            }
         }
 
         // ── Query ─────────────────────────────────────────────────────────────
         const [notes, total] = await Promise.all([
             Note.find(scopeFilter)
-                .populate({ path: "siteId", select: "name companyName" })
+                .populate({ path: "siteManagementId", select: "name companyName" })
                 .populate({ path: "companyId", select: "name companyName" })
                 .populate({ path: "guardId", select: "name" })
                 .populate({ path: "adminId", select: "name" })
@@ -320,9 +436,13 @@ export const getNotes = async (req: Request, res: Response) => {
         const formattedNotes = notes.map((note: any) => ({
             ...note,
             document: docsByNoteId[note._id.toString()] || [],
-            siteName: (note.siteId as any)?.name || (note.siteId as any)?.companyName || null,
-           companyName: (note.createdBy as any)?.name || (note.companyId as any)?.name || (note.companyId as any)?.companyName || null,
-            guardName: (note.guardId as any)?.name || null,
+            siteName:
+                (note.siteManagementId as any)?.name ||
+                (note.siteManagementId as any)?.companyName ||
+                null,
+            companyName: (note.createdBy as any)?.name || (note.companyId as any)?.name || (note.companyId as any)?.companyName || null,
+            createdByName: (note.createdBy as any)?.name || null,
+            guardName: (note.guardId as any)?.name || (note.createdBy as any)?.name || null,
             adminName: (note.adminId as any)?.name || null,
         }));
 

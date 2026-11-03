@@ -16,12 +16,17 @@ import {
 } from "../../utils/handler/responseHandler";
 import { User } from "../../models/userModel";
 import { UserPayload } from "../../utils/interface/user";
-import { RolePermissionType, UserType } from "../../utils/enum";
+import { ChatStopReason, RolePermissionType, UserType } from "../../utils/enum";
 import bcrypt from "bcrypt";
 import mongoose from "mongoose";
 import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
 import { emitForceLogout, emitRoleUpdated } from "../../utils/helper/socketHelper";
 import { propagateRoleTemplateToAllCompanies } from "../../utils/helper/roleHelper";
+import {
+  handleUserLifecycleStopForChat,
+  handleUserReactivatedForChat,
+} from "../../utils/helper/chatSiteChangeHelper";
+import { io } from "../../server";
 
 export async function getUserId(req: Request) {
   const { userType } = req.user as UserPayload;
@@ -31,7 +36,7 @@ export async function getUserId(req: Request) {
     userId = (await getSuperAdminId(req)).toString();
     expectedPermissionType = RolePermissionType.ADMIN;
   }
-  if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+  if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
     userId = (await getCompanyId(req)).toString();
     expectedPermissionType = RolePermissionType.COMPANY;
   }
@@ -353,9 +358,9 @@ export const createSubAdmin = async (req: Request, res: Response) => {
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
       userId = (await getSuperAdminId(req)).toString();
       type = UserType.SUB_ADMIN;
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       userId = (await getCompanyId(req)).toString();
-      type = UserType.SUPERVISOR;
+      type = UserType.COMPANY_ROLE;
     }
     // Enforce: Only use role created by the same user
     let role;
@@ -407,9 +412,9 @@ export const updateSubAdmin = async (req: Request, res: Response) => {
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
       userId = (await getSuperAdminId(req)).toString();
       type = UserType.SUB_ADMIN;
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       userId = (await getCompanyId(req)).toString();
-      type = UserType.SUPERVISOR;
+      type = UserType.COMPANY_ROLE;
     }
 
     let user = await User.findOne({
@@ -472,9 +477,9 @@ async function getSubAdmin(req: Request, res: Response) {
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
       userId = (await getSuperAdminId(req)).toString();
       type = UserType.SUB_ADMIN;
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       userId = (await getCompanyId(req)).toString();
-      type = UserType.SUPERVISOR;
+      type = UserType.COMPANY_ROLE;
     }
 
     const pageNumber = parseInt(req.query.page as string) || 1;
@@ -540,9 +545,9 @@ export const deleteSubAdmin = async (req: Request, res: Response) => {
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
       userId = (await getSuperAdminId(req)).toString();
       type = UserType.SUB_ADMIN;
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       userId = (await getCompanyId(req)).toString();
-      type = UserType.SUPERVISOR;
+      type = UserType.COMPANY_ROLE;
     }
 
     const user = await User.findOne({
@@ -561,6 +566,11 @@ export const deleteSubAdmin = async (req: Request, res: Response) => {
     // Perform soft delete
     user.isDeleted = 1;
 
+    await handleUserLifecycleStopForChat({
+      userId: id.toString(),
+      stopReason: ChatStopReason.USER_DELETED,
+      io,
+    });
     // Invalidate tokens and emit logout
     await emitForceLogout(id.toString(), "Your account has been deactivated");
     await invalidateAllUserTokens(id.toString());
@@ -597,9 +607,9 @@ export const updateSubAdminStatus = async (req: Request, res: Response) => {
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
       userId = (await getSuperAdminId(req)).toString();
       type = UserType.SUB_ADMIN;
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       userId = (await getCompanyId(req)).toString();
-      type = UserType.SUPERVISOR;
+      type = UserType.COMPANY_ROLE;
     }
     // Find the sub-admin user
     const user = await User.findOne({
@@ -616,9 +626,16 @@ export const updateSubAdminStatus = async (req: Request, res: Response) => {
     user.isActive = newStatus;
     await user.save();
     if (newStatus === 2) {
+      await handleUserLifecycleStopForChat({
+        userId: id,
+        stopReason: ChatStopReason.USER_DEACTIVATED,
+        io,
+      });
       // Invalidate tokens and emit logout
       await emitForceLogout(id, "Your account has been deactivated");
       await invalidateAllUserTokens(id);
+    } else if (newStatus === 1) {
+      await handleUserReactivatedForChat({ userId: id, io });
     }
     // Log the activity
     // await adminActivity(

@@ -3,7 +3,7 @@ import AppStatic from "../utils/common/AppStatic";
 
 interface shiftingModelDoc {
     companyId: mongoose.ObjectId;
-    siteId: mongoose.ObjectId;
+    siteManagementId: mongoose.ObjectId;
     createdBy: mongoose.ObjectId;
     shiftName: string;
     startTime: string; // "HH:mm"
@@ -20,7 +20,7 @@ const shiftingModelSchema = new Schema<shiftingModelDoc>(
             ref: AppStatic.modelConstants.CompanyModel,
             required: true,
         },
-        siteId: {
+        siteManagementId: {
             type: mongoose.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
             required: true,
@@ -47,11 +47,9 @@ const shiftingModelSchema = new Schema<shiftingModelDoc>(
     { timestamps: true }
 );
 
-// Unique per site only for active rows (soft-deleted rows must not block the same name).
-shiftingModelSchema.index(
-  { siteId: 1, shiftName: 1 },
-  { unique: true, partialFilterExpression: { isDeleted: { $eq: 0 } } }
-);
+// Same site may have multiple shifts with the same name; uniqueness is by time overlap.
+shiftingModelSchema.index({ siteManagementId: 1, shiftName: 1, isDeleted: 1 });
+shiftingModelSchema.index({ siteManagementId: 1, isDeleted: 1, startTime: 1, endTime: 1 });
 
 export const Shifting = model<shiftingModelDoc>(
     AppStatic.modelConstants.ShiftingModel,

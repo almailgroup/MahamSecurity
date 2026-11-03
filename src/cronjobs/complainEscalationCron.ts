@@ -3,6 +3,7 @@ import moment from "moment";
 import { complain } from "../models/complainModel";
 import { CompnaySetting } from "../models/SettingModel";
 import {
+    ComplainAssignType,
     ComplainReviewStatus,
     ComplainStatus,
     NotificationType,
@@ -14,6 +15,7 @@ import { Role } from "../models/roleModel";
 import { User } from "../models/userModel";
 import mongoose from "mongoose";
 import { addComplainAuditLog } from "../utils/helper/complainHistoryHelper";
+import { emitNotificationToUser } from "../utils/helper/socketHelper";
 import {
     escalateComplainToCeoOrCompany,
     getComplainAssignmentRecipients,
@@ -79,12 +81,14 @@ const processComplainRemindersAndEscalation = async () => {
                 const recipients =
                     reviewStatus === ComplainReviewStatus.ESCALATED &&
                         !complaintDoc.assignToRoleId &&
-                        !complaintDoc.assignToSiteId
+                        !complaintDoc.assignToSiteManagementId &&
+                        !complaintDoc.assignToSiteSupervisorId
                         ? [{ id: companyId, type: UserType.COMPANY }]
                         : await getComplainAssignmentRecipients({
                             assignType: complaintDoc.assignType,
                             assignToRoleId: complaintDoc.assignToRoleId as any,
-                            assignToSiteId: complaintDoc.assignToSiteId as any,
+                            assignToSiteManagementId: complaintDoc.assignToSiteManagementId as any,
+                            assignToSiteSupervisorId: complaintDoc.assignToSiteSupervisorId as any,
                             assignToUserIds: complaintDoc.assignToUserIds as any,
                             companyId,
                         });
@@ -118,14 +122,16 @@ const processComplainRemindersAndEscalation = async () => {
                 });
 
                 await Promise.all(
-                    recipients.map((rec) =>
-                        sendNotification({
-                            senderId: companyId,
-                            recipientId: rec.id,
-                            notificationType: NotificationType.COMPLAIN_ESCALATED,
-                            complainId: complaintDoc._id.toString(),
-                        })
-                    )
+                    recipients
+                        .filter((rec) => rec.type !== UserType.SITE_MANAGEMENT)
+                        .map((rec) =>
+                            sendNotification({
+                                senderId: companyId,
+                                recipientId: rec.id,
+                                notificationType: NotificationType.COMPLAIN_ESCALATED,
+                                complainId: complaintDoc._id.toString(),
+                            })
+                        )
                 );
             }
 
@@ -152,7 +158,7 @@ const processComplainRemindersAndEscalation = async () => {
                         const ceoUser = await User.findOne({
                             companyId: new mongoose.Types.ObjectId(companyId),
                             roleId: ceoRole._id,
-                            userType: UserType.SUPERVISOR,
+                            userType: UserType.COMPANY_ROLE,
                             isDeleted: 0,
                             isActive: 1
                         }).select("_id");
@@ -163,9 +169,10 @@ const processComplainRemindersAndEscalation = async () => {
                                 { _id: complaintDoc._id },
                                 {
                                     $set: {
-                                        assignType: UserType.SUPERVISOR,
+                                        assignType: ComplainAssignType.ROLE,
                                         assignToRoleId: ceoRole._id,
-                                        assignToSiteId: null,
+                                        assignToSiteManagementId: null,
+                                        assignToSiteSupervisorId: null,
                                         lastReminderAt: null,
                                     },
                                 }
@@ -174,7 +181,7 @@ const processComplainRemindersAndEscalation = async () => {
                             await addComplainAuditLog({
                                 complainId: complaintDoc._id,
                                 actionBy: { user: null, userType: null },
-                                actionAssign: { user: ceoRole._id, userType: UserType.SUPERVISOR },
+                                actionAssign: { user: ceoRole._id, userType: UserType.COMPANY_ROLE },
                                 assignToRoleId: ceoRole._id,
                                 fromStatus: ComplainReviewStatus.ESCALATED,
                                 toStatus: ComplainReviewStatus.ESCALATED,
@@ -187,6 +194,14 @@ const processComplainRemindersAndEscalation = async () => {
                                 recipientId: ceoUser._id.toString(),
                                 notificationType: NotificationType.COMPLAIN_ESCALATED,
                                 complainId: complaintDoc._id.toString(),
+                            });
+                            await emitNotificationToUser({
+                                userId: companyId,
+                                type: "new",
+                                payload: {
+                                    notificationType: NotificationType.COMPLAIN_ESCALATED,
+                                    complainId: complaintDoc._id.toString(),
+                                },
                             });
                         }
                     }

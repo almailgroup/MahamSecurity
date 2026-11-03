@@ -14,6 +14,7 @@ import {
     SupportTicketAssignType,
 } from "../utils/enum";
 import { sendNotification } from "../controllers/notification/notificationController";
+import { emitNotificationToUser } from "../utils/helper/socketHelper";
 import {
     addSupportTicketHistoryLog,
     getAdminAssignmentRecipients,
@@ -101,7 +102,8 @@ const processGuardSiteTickets = async (now: moment.Moment) => {
                     const recipients = await getAssignmentRecipients({
                         assignType: ticket.assignType,
                         assignToRoleId: ticket.assignToRoleId?.toString(),
-                        assignToSiteId: ticket.assignToSiteId?.toString(),
+                        assignToSiteManagementId: ticket.assignToSiteManagementId?.toString(),
+                        assignToSiteSupervisorId: ticket.assignToSiteSupervisorId?.toString(),
                         assignToUserIds: (ticket.assignToUserIds ?? []) as unknown as mongoose.Types.ObjectId[],
                         companyId,
                     });
@@ -144,12 +146,21 @@ const processGuardSiteTickets = async (now: moment.Moment) => {
                             ceoUser = await User.findOne({
                                 companyId: new mongoose.Types.ObjectId(companyId),
                                 roleId: ceoRole._id,
-                                userType: UserType.SUPERVISOR,
+                                userType: UserType.COMPANY_ROLE,
                                 isDeleted: 0,
                                 isActive: 1
                             }).select("_id");
                         }
                     }
+
+                    const previousRecipients = await getAssignmentRecipients({
+                        assignType: ticket.assignType,
+                        assignToRoleId: ticket.assignToRoleId?.toString(),
+                        assignToSiteManagementId: ticket.assignToSiteManagementId?.toString(),
+                        assignToSiteSupervisorId: ticket.assignToSiteSupervisorId?.toString(),
+                        assignToUserIds: (ticket.assignToUserIds ?? []) as unknown as mongoose.Types.ObjectId[],
+                        companyId,
+                    });
 
                     const updateFields: any = {
                         escalatedAt: new Date(),
@@ -164,12 +175,14 @@ const processGuardSiteTickets = async (now: moment.Moment) => {
                     if (ceoUser) {
                         updateFields.assignType = SupportTicketAssignType.ROLE;
                         updateFields.assignToRoleId = ceoRole._id;
-                        updateFields.assignToSiteId = null;
-                        assignedRef = { user: ceoRole._id, userType: UserType.SUPERVISOR };
+                        updateFields.assignToSiteManagementId = null;
+                        updateFields.assignToSiteSupervisorId = null;
+                        assignedRef = { user: ceoRole._id, userType: UserType.COMPANY_ROLE };
                     } else {
                         updateFields.assignType = null;
                         updateFields.assignToRoleId = null;
-                        updateFields.assignToSiteId = null;
+                        updateFields.assignToSiteManagementId = null;
+                        updateFields.assignToSiteSupervisorId = null;
                     }
 
                     await SupportTicket.updateOne(
@@ -190,8 +203,17 @@ const processGuardSiteTickets = async (now: moment.Moment) => {
                     });
 
                     const ceoRecipients = await getCeoRoleUsers(companyId);
+                    const notifiedIds = new Set(ceoRecipients.map((rec) => rec.id));
+                    const escalationRecipients = [
+                        ...ceoRecipients,
+                        ...previousRecipients.filter(
+                            (rec) =>
+                                !notifiedIds.has(rec.id) &&
+                                rec.type !== UserType.SITE_MANAGEMENT
+                        ),
+                    ];
                     await Promise.all(
-                        ceoRecipients.map((rec) =>
+                        escalationRecipients.map((rec) =>
                             sendNotification({
                                 senderId: companyId,
                                 recipientId: rec.id,
@@ -225,7 +247,7 @@ const processGuardSiteTickets = async (now: moment.Moment) => {
                             const ceoUser = await User.findOne({
                                 companyId: new mongoose.Types.ObjectId(companyId),
                                 roleId: ceoRole._id,
-                                userType: UserType.SUPERVISOR,
+                                userType: UserType.COMPANY_ROLE,
                                 isDeleted: 0,
                                 isActive: 1
                             }).select("_id");
@@ -238,7 +260,8 @@ const processGuardSiteTickets = async (now: moment.Moment) => {
                                         $set: {
                                             assignType: SupportTicketAssignType.ROLE,
                                             assignToRoleId: ceoRole._id,
-                                            assignToSiteId: null,
+                                            assignToSiteManagementId: null,
+                                            assignToSiteSupervisorId: null,
                                             lastReminderAt: null,
                                         },
                                     }
@@ -247,7 +270,7 @@ const processGuardSiteTickets = async (now: moment.Moment) => {
                                 await addSupportTicketHistoryLog({
                                     ticketId: ticket._id,
                                     actionBy: { user: null, userType: null },
-                                    actionAssign: { user: ceoRole._id, userType: UserType.SUPERVISOR },
+                                    actionAssign: { user: ceoRole._id, userType: UserType.COMPANY_ROLE },
                                     fromStatus: SupportTicketReviewStatus.ESCALATED,
                                     toStatus: SupportTicketReviewStatus.ESCALATED,
                                     action: SupportTicketHistoryAction.ESCALATED,
@@ -259,6 +282,14 @@ const processGuardSiteTickets = async (now: moment.Moment) => {
                                     recipientId: ceoUser._id.toString(),
                                     notificationType: NotificationType.SUPPORT_TICKET_ESCALATED,
                                     ticketId: ticket._id.toString(),
+                                });
+                                await emitNotificationToUser({
+                                    userId: companyId,
+                                    type: "new",
+                                    payload: {
+                                        notificationType: NotificationType.SUPPORT_TICKET_ESCALATED,
+                                        ticketId: ticket._id.toString(),
+                                    },
                                 });
                             }
                         }
@@ -304,14 +335,24 @@ const processCompanyAdminTickets = async (now: moment.Moment) => {
                 const escalationCutoff = now.clone().subtract(escalationMinutes, "minutes").toDate();
 
                 if (!ticket.escalatedAt && lastActionTime <= escalationCutoff) {
+                    const previousRecipients = await getAdminAssignmentRecipients({
+                        assignToRoleId: ticket.assignToRoleId?.toString(),
+                        assignToUserIds: (ticket.assignToUserIds ?? []) as unknown as mongoose.Types.ObjectId[],
+                        adminOwnerId,
+                    });
                     await reassignAdminTicketToAdmin({
                         ticket,
                         escalationMinutes,
                     });
 
                     const adminRecipients = await getAdminUsers();
+                    const notifiedIds = new Set(adminRecipients.map((recipient) => recipient.id));
+                    const escalationRecipients = [
+                        ...adminRecipients,
+                        ...previousRecipients.filter((recipient) => !notifiedIds.has(recipient.id)),
+                    ];
                     await Promise.all(
-                        adminRecipients.map((recipient) =>
+                        escalationRecipients.map((recipient) =>
                             sendNotification({
                                 senderId: companyId,
                                 recipientId: recipient.id,

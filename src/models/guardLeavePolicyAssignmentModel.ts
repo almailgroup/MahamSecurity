@@ -19,7 +19,7 @@ export interface GuardLeaveBalanceSnapshot {
 
 export interface GuardLeavePolicyAssignmentDoc {
     _id: mongoose.Types.ObjectId;
-    guardId: mongoose.Types.ObjectId;
+    assigneeId: mongoose.Types.ObjectId;
     companyId: mongoose.Types.ObjectId;
     policyId: mongoose.Types.ObjectId;
     policyName: string;
@@ -70,7 +70,7 @@ const guardLeaveBalanceSchema = new Schema<GuardLeaveBalanceSnapshot>(
 
 const guardLeavePolicyAssignmentSchema = new Schema<GuardLeavePolicyAssignmentDoc>(
     {
-        guardId: {
+        assigneeId: {
             type: Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
             required: true,
@@ -111,9 +111,9 @@ const guardLeavePolicyAssignmentSchema = new Schema<GuardLeavePolicyAssignmentDo
     { timestamps: true }
 );
 
-guardLeavePolicyAssignmentSchema.index({ guardId: 1, isActive: 1 });
-guardLeavePolicyAssignmentSchema.index({ guardId: 1, effectiveFrom: -1 });
-guardLeavePolicyAssignmentSchema.index({ guardId: 1, yearPeriodKey: 1 });
+guardLeavePolicyAssignmentSchema.index({ assigneeId: 1, isActive: 1 });
+guardLeavePolicyAssignmentSchema.index({ assigneeId: 1, effectiveFrom: -1 });
+guardLeavePolicyAssignmentSchema.index({ assigneeId: 1, yearPeriodKey: 1 });
 
 export const GuardLeavePolicyAssignment = model<GuardLeavePolicyAssignmentDoc>(
     AppStatic.modelConstants.GuardLeavePolicyAssignmentModel,

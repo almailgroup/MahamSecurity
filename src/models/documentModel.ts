@@ -35,6 +35,7 @@ export enum UserDocumentType {
     INCIDENT_REPORT = 11,
     ANNOUNCEMENT = 12,
     POLICY = 13,
+    SITE_SUPERVISOR = 14,
 }
 
 const documentSchema = new Schema<IDocument>(

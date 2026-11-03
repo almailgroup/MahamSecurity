@@ -37,7 +37,7 @@ async function resolveRoleIdsFromRoleCodes(
     roleCode: { $in: roleCodes },
   };
 
-  const isCompanyBased = [UserType.COMPANY, UserType.SUPERVISOR].includes(createdByType);
+  const isCompanyBased = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(createdByType);
   let roles;
 
   if (isCompanyBased && companyId) {
@@ -108,11 +108,9 @@ export const addOrUpdatePolicy = async (req: Request, res: Response) => {
 
     const companyUsers = [
       UserType.COMPANY,
-      UserType.SUPERVISOR,
-      UserType.SITES,
+      UserType.COMPANY_ROLE,
+      UserType.SITE_SUPERVISOR,
       UserType.GUARD,
-      UserType.PATROLLING,
-      UserType.MAINTENANCE,
     ];
 
     if (companyUsers.includes(userType)) {
@@ -146,7 +144,7 @@ export const addOrUpdatePolicy = async (req: Request, res: Response) => {
 
       const query: Record<string, any> = { _id, isDeleted: 0 };
       // Scope to company for COMPANY and SUPERVISOR creators
-      if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+      if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
         query.companyId = companyId;
       }
 
@@ -398,7 +396,7 @@ export const getPolicyList = async (req: Request, res: Response) => {
       type === "created"
         ? checkUserPermission(userId.toString(), userType, {
           [UserType.SUB_ADMIN]: ["admin_policy_List"],
-          [UserType.SUPERVISOR]: ["policy_List"],
+          [UserType.COMPANY_ROLE]: ["policy_List"],
         })
         : Promise.resolve(),
       User.findById(userId).select("companyId roleId").lean(),
@@ -471,7 +469,7 @@ export const getPolicyList = async (req: Request, res: Response) => {
       } else if (userType === UserType.COMPANY) {
         query.companyId = new Types.ObjectId(userId.toString());
       } else {
-        // Supervisor / Patrolling / Maintenance / Sites / Guard
+        // Supervisor / Sites / Guard
         query.companyId = loginUser.companyId ?? null;
       }
     }
@@ -491,8 +489,12 @@ export const getPolicyList = async (req: Request, res: Response) => {
           { companyId: new Types.ObjectId(userId.toString()) },
         ];
 
-      } else if (userType === UserType.GUARD || userType === UserType.SITES) {
-        // Guard / Sites — match their targetType, admin-created (null) or same company
+      } else if (
+        userType === UserType.GUARD ||
+        userType === UserType.SITE_SUPERVISOR ||
+        userType === UserType.SITE_MANAGEMENT
+      ) {
+        // Employee / site supervisor / site management — match their targetType
         query.targetType = userType;
         query.$or = [
           { createdByType: { $in: [UserType.ADMIN, UserType.SUB_ADMIN] }, companyId: null },
@@ -500,7 +502,7 @@ export const getPolicyList = async (req: Request, res: Response) => {
         ];
 
       } else {
-        // Supervisor / Patrolling / Maintenance etc.
+        // Supervisor etc.
         query.targetType = UserType.COMPANY;
 
         const roleMatchConditions: any[] = [{ roleCodes: "all" }];
@@ -569,7 +571,9 @@ export const getPolicyList = async (req: Request, res: Response) => {
       ...item,
       document: docsByPolicyId[item._id.toString()] || [],
       roleCodes:
-        item.targetType === UserType.GUARD || item.targetType === UserType.SITES
+        item.targetType === UserType.GUARD ||
+        item.targetType === UserType.SITE_SUPERVISOR ||
+        item.targetType === UserType.SITE_MANAGEMENT
           ? []
           : (item.roleCodes || []).map((code: string) => roleCodeMap[code] || code),
     }));

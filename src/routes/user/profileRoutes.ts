@@ -15,8 +15,8 @@ const profileRoutesArray: RouteProps[] = [
         path: "/get-profile",
         handler: profileController.getProfile,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_view"], [UserType.SUPERVISOR]: ["company_profile_view"] }),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.GUARD, UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_view"], [UserType.COMPANY_ROLE]: ["company_profile_view"] }),
         ],
     },
     {
@@ -24,8 +24,8 @@ const profileRoutesArray: RouteProps[] = [
         path: "/update-personal-profile",
         handler: profileController.updatePersonalDetails,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_view", "admin_profile_update"], [UserType.SUPERVISOR]: ["company_profile_view", "company_profile_update"] }),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.GUARD, UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_view", "admin_profile_update"], [UserType.COMPANY_ROLE]: ["company_profile_view", "company_profile_update"] }),
         ],
     },
     {
@@ -34,8 +34,8 @@ const profileRoutesArray: RouteProps[] = [
         handler: profileController.sendOtpToOldCredential,
         validation: validation("sendOtpToOldCredentialValidator"),
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_view", "admin_profile_update"], [UserType.SUPERVISOR]: ["company_profile_view", "company_profile_update"] }),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.GUARD, UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_view", "admin_profile_update"], [UserType.COMPANY_ROLE]: ["company_profile_view", "company_profile_update"] }),
             createRateLimiter("verifyOldCreds"),
         ],
     },
@@ -45,7 +45,7 @@ const profileRoutesArray: RouteProps[] = [
         handler: profileController.changeCredential,
         validation: validation("changeCredentialValidator"),
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.GUARD, UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR]),
             createRateLimiter("verifyNewCreds"),
         ],
     },
@@ -53,33 +53,79 @@ const profileRoutesArray: RouteProps[] = [
         method: "delete",
         path: "/delete-account",
         handler: profileController.deleteAccount,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])],
+        middleware: [
+            JwtAuth([
+                UserType.COMPANY,
+                UserType.COMPANY_ROLE,
+                UserType.GUARD,
+                UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
+                UserType.SUB_ADMIN,
+            ]),
+        ],
     },
     {
         method: "post",
         path: "/account-delete-request",
         handler: profileController.accountDeleteRequest,
-        // middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])],
-        middleware: [JwtAuth([UserType.GUARD])],
+        middleware: [
+            JwtAuth([
+                UserType.GUARD,
+                UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
+                UserType.COMPANY,
+                UserType.COMPANY_ROLE,
+                UserType.SUB_ADMIN,
+            ]),
+        ],
     },
     {
         method: "get",
         path: "/account-delete-request-list",
         handler: profileController.getAccountDeleteRequestList,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])],
+        middleware: [
+            JwtAuth([
+                UserType.ADMIN,
+                UserType.SUB_ADMIN,
+                UserType.COMPANY,
+                UserType.COMPANY_ROLE,
+                UserType.GUARD,
+                UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
+            ]),
+        ],
     },
     {
         method: "post",
         path: "/account-delete-request-approval-reject",
         handler: profileController.accountDeleteRequestApprovalReject,
         validation: validation("accountDeleteRequestApprovalRejectValidator"),
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
+        // Company Role: Guard/SM/SS only — Company Role self-delete is Company-only
+        // Site management: view-only (no approve / reject)
+        middleware: [
+            JwtAuth([
+                UserType.ADMIN,
+                UserType.SUB_ADMIN,
+                UserType.COMPANY,
+                UserType.COMPANY_ROLE,
+                UserType.SITE_SUPERVISOR,
+            ]),
+        ],
     },
     {
         method: "delete",
         path: "/delete-account-request",
         handler: profileController.deleteAccountRequest,
-        middleware: [JwtAuth([UserType.GUARD])],
+        middleware: [
+            JwtAuth([
+                UserType.GUARD,
+                UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
+                UserType.COMPANY,
+                UserType.COMPANY_ROLE,
+                UserType.SUB_ADMIN,
+            ]),
+        ],
     },
     {
         method: "delete",

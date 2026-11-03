@@ -19,6 +19,13 @@ export const taskCreteAndUpdateValidator = (req: Request) =>
                 .refine((val) => !val || /^[a-f\d]{24}$/i.test(val), {
                     message: req.t("task.guard_invalid"),
                 }),
+            siteSupervisorId: z
+                .string()
+                .optional()
+                .refine((val) => !val || /^[a-f\d]{24}$/i.test(val), {
+                    message: req.t("task.site_invalid"),
+                }),
+            // Legacy alias for siteSupervisorId
             siteId: z
                 .string()
                 .optional()
@@ -79,7 +86,7 @@ export const taskCreteAndUpdateValidator = (req: Request) =>
             userType: z
                 .number()
                 .int()
-                .refine((val) => [UserType.GUARD, UserType.SITES].includes(val), {
+                .refine((val) => [UserType.GUARD, UserType.SITE_SUPERVISOR].includes(val), {
                     message: req.t("validation.invalid_user_type"),
                 })
                 .optional()
@@ -130,14 +137,15 @@ export const taskCreteAndUpdateValidator = (req: Request) =>
         )
         .refine(
             (data) => {
-                if (data.userType === UserType.SITES) {
-                    return !!data.siteId && data.siteId.trim().length > 0;
+                if (data.userType === UserType.SITE_SUPERVISOR) {
+                    const id = data.siteSupervisorId || data.siteId;
+                    return !!id && id.trim().length > 0;
                 }
                 return true;
             },
             {
                 message: req.t("task.site_required"),
-                path: ["siteId"],
+                path: ["siteSupervisorId"],
             }
         )
         .refine(
@@ -154,7 +162,11 @@ export const taskCreteAndUpdateValidator = (req: Request) =>
         )
         .refine(
             (data) => {
-                if (data.userType === UserType.GUARD && data.type !== TaskType.ONE_TIME) {
+                if (
+                    (data.userType === UserType.GUARD ||
+                        data.userType === UserType.SITE_SUPERVISOR) &&
+                    data.type !== TaskType.ONE_TIME
+                ) {
                     return !!data.scheduleId && data.scheduleId.trim().length > 0;
                 }
                 return true;
@@ -274,22 +286,48 @@ export const approveScheduledTaskValidator = (req: Request) =>
                 .min(1, req.t("task.task_id_required")),
             isApproved: z
                 .nativeEnum(TaskApprovedStatus, {
-                    required_error: req.t("task.status_required"),
                     invalid_type_error: req.t("task.status_invalid"),
-                }),
+                })
+                .optional(),
             rescheduleReason: z.string().trim().optional(),
             rescheduleDate: z.string().trim().optional(),
+            cancelSkipped: z.boolean().optional(),
         })
         .superRefine((data, ctx) => {
-            const isReschedule = !!data.rescheduleReason?.trim();
+            const reason = data.rescheduleReason?.trim() || "";
+            const date = data.rescheduleDate?.trim() || "";
+            const isReschedule = reason.length > 0 || date.length > 0;
+            const isCancelSkipped = data.cancelSkipped === true;
+            if (isCancelSkipped) {
+                return;
+            }
             if (isReschedule) {
-                if (!data.rescheduleDate?.trim()) {
+                if (!reason) {
+                    ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message: req.t("task.reschedule_reason_required"),
+                        path: ["rescheduleReason"],
+                    });
+                } else if (reason.length < 10) {
+                    ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message: req.t("task.reschedule_reason_too_short"),
+                        path: ["rescheduleReason"],
+                    });
+                } else if (reason.length > 250) {
+                    ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message: req.t("task.reschedule_reason_too_long"),
+                        path: ["rescheduleReason"],
+                    });
+                }
+                if (!date) {
                     ctx.addIssue({
                         code: z.ZodIssueCode.custom,
                         message: req.t("task.reschedule_date_required"),
                         path: ["rescheduleDate"],
                     });
-                } else if (!/^\d{4}-\d{2}-\d{2}$/.test(data.rescheduleDate.trim())) {
+                } else if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
                     ctx.addIssue({
                         code: z.ZodIssueCode.custom,
                         message: req.t("task.reschedule_date_invalid"),

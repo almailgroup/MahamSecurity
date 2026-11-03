@@ -4,11 +4,11 @@ import mongoose from "mongoose";
 import { objectIdValidator } from "../common/commonValidator";
 
 const validateGuardIdParam = (req: Request, ctx: z.RefinementCtx) => {
-    const guardIdParam = req.params.guardId;
+    const guardIdParam = req.params.assigneeId || req.params.guardId;
     const guardId = typeof guardIdParam === "string" ? guardIdParam : guardIdParam?.[0];
     if (!guardId || !mongoose.Types.ObjectId.isValid(guardId)) {
         ctx.addIssue({
-            path: ["guardId"],
+            path: ["assigneeId"],
             code: z.ZodIssueCode.custom,
             message: req.t("validation.guardId_invalid"),
         });

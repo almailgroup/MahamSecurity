@@ -14,8 +14,8 @@ const instructionRoutesArray: RouteProps[] = [
         handler: instructionController.createInstruction,
         validation: validation("instructionValidator"),
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["instruction_list", "instruction_add"] }),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["instruction_list", "instruction_add"] }),
         ],
     },
     {
@@ -23,8 +23,8 @@ const instructionRoutesArray: RouteProps[] = [
         path: "/get-instruction",
         handler: instructionController.getInstructions,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["instruction_list"] }),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["instruction_list"] }),
         ],
     },
     {
@@ -33,8 +33,8 @@ const instructionRoutesArray: RouteProps[] = [
         handler: instructionController.updateInstruction,
         validation: validation("updateInstructionValidator"),
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["instruction_list", "instruction_update"] }),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["instruction_list", "instruction_update"] }),
         ],
     },
     {
@@ -42,8 +42,8 @@ const instructionRoutesArray: RouteProps[] = [
         path: "/delete-instruction",
         handler: instructionController.deleteInstruction,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["instruction_list", "instruction_delete"] }),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["instruction_list", "instruction_delete"] }),
         ],
     },
     {
@@ -51,8 +51,8 @@ const instructionRoutesArray: RouteProps[] = [
         path: "/update-instruction-status",
         handler: instructionController.updateInstructionStatus,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["instruction_list", "instruction_update"] }),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["instruction_list", "instruction_update"] }),
         ],
     },
 ];

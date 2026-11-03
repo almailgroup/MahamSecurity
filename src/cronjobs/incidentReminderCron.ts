@@ -6,7 +6,7 @@ import { IncidentReport, incidentReportModelDoc } from "../models/incidentReport
 import { CompnaySetting } from "../models/SettingModel";
 import { IncidentAssignmentHistory, incidentAssignmentHistoryEntry } from "../models/incidentAssignmentHistoryModel";
 import { User } from "../models/userModel";
-import { IncidentActionStatus, IncidentAssignmentAction, NotificationType } from "../utils/enum";
+import { IncidentActionStatus, IncidentAssignmentAction, NotificationType, UserType } from "../utils/enum";
 import { sendNotification } from "../controllers/notification/notificationController";
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -278,15 +278,24 @@ async function handleAutoUnassign(
         message: `Incident was automatically unassigned due to inactivity. Please reassign.`,
     });
 
-    // 4. Notify each previous assignee that they were auto-removed
-    for (const assigneeId of assignedToIds) {
-        await sendNotification({
-            senderId: companyId,
-            recipientId: assigneeId,
-            notificationType: NotificationType.INCIDENT_AUTO_UNASSIGNED,
-            incidentReportId: incident._id.toString(),
-            message: `You have been automatically unassigned because no action was taken within configured time.`,
-        });
+    // 4. Notify previous assignees (skip Site Management)
+    if (assignedToIds.length) {
+        const assignees = await User.find({
+            _id: { $in: assignedToIds },
+            isDeleted: 0,
+        })
+            .select("_id userType")
+            .lean();
+        for (const assignee of assignees) {
+            if (assignee.userType === UserType.SITE_MANAGEMENT) continue;
+            await sendNotification({
+                senderId: companyId,
+                recipientId: assignee._id,
+                notificationType: NotificationType.INCIDENT_AUTO_UNASSIGNED,
+                incidentReportId: incident._id.toString(),
+                message: `You have been automatically unassigned because no action was taken within configured time.`,
+            });
+        }
     }
 
     console.info(

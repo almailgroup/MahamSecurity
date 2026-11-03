@@ -15,9 +15,9 @@ const siteRoutesArray: RouteProps[] = [
         handler: siteController.createSite,
         validation: validation("siteValidator"),
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkPackageLimitMiddleware(UserType.SITES),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["site_list", "site_add"] }),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+            checkPackageLimitMiddleware(UserType.SITE_MANAGEMENT),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["site_list", "site_add"] }),
         ],
     },
     {
@@ -25,8 +25,8 @@ const siteRoutesArray: RouteProps[] = [
         path: "/site-list",
         handler: siteController.getAllSites,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_site_list"], [UserType.SUPERVISOR]: ["site_list"] }),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_site_list"], [UserType.COMPANY_ROLE]: ["site_list"] }),
         ],
     },
     {
@@ -34,10 +34,16 @@ const siteRoutesArray: RouteProps[] = [
         path: "/get-site",
         handler: siteController.getSiteById,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
+            JwtAuth([
+                UserType.ADMIN,
+                UserType.SUB_ADMIN,
+                UserType.COMPANY,
+                UserType.COMPANY_ROLE,
+                UserType.SITE_MANAGEMENT,
+            ]),
             checkUserPermissionMiddleware({
                 [UserType.SUB_ADMIN]: ["company_list", "company_site_list", "company_site_view"],
-                [UserType.SUPERVISOR]: ["site_list", "site_view"],
+                [UserType.COMPANY_ROLE]: ["site_list", "site_view"],
             }),
         ],
     },
@@ -47,8 +53,8 @@ const siteRoutesArray: RouteProps[] = [
         handler: siteController.updateSite,
         validation: validation("siteUpdateValidator"),
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["site_list", "site_update"] }),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["site_list", "site_update"] }),
         ],
     },
     {
@@ -56,8 +62,8 @@ const siteRoutesArray: RouteProps[] = [
         path: "/delete-site",
         handler: siteController.deleteSite,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["site_list", "site_delete"] }),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["site_list", "site_delete"] }),
         ],
     },
     {
@@ -65,8 +71,8 @@ const siteRoutesArray: RouteProps[] = [
         path: "/site-status",
         handler: siteController.updateSiteStatus,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["site_list", "site_update"] }),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["site_list", "site_update"] }),
         ],
     },
     {
@@ -76,8 +82,8 @@ const siteRoutesArray: RouteProps[] = [
         path: "/regenerate-qr",
         handler: siteController.regenerateSiteQRCode,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["site_list", "site_qr"] }),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["site_list", "site_qr"] }),
         ],
     },
     {
@@ -87,7 +93,7 @@ const siteRoutesArray: RouteProps[] = [
         path: "/my-qr",
         handler: siteController.generateMySiteQRCode,
         middleware: [
-            JwtAuth([UserType.SITES]),
+            JwtAuth([UserType.SITE_MANAGEMENT]),
         ],
     },
 ];

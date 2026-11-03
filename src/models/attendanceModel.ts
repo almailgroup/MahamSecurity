@@ -61,6 +61,14 @@ export interface attendanceModelDoc {
     };
     checkInApprovalStatus?: number | null;
     checkOutApprovalStatus?: number | null;
+    gracePolicySnapshot?: {
+        lateCheckInTime: number;
+        earlyCheckOutTime: number;
+        sourceType: string;
+        sourceId?: mongoose.Types.ObjectId | string | null;
+        policyVersion: number;
+        resolvedAt: Date;
+    } | null;
     isDeleted: number;
 }
 
@@ -213,6 +221,14 @@ const attendanceModelSchema = new Schema<attendanceModelDoc>(
         checkOutApprovalStatus: {
             type: Number,
             default: null,
+        },
+        gracePolicySnapshot: {
+            lateCheckInTime: { type: Number },
+            earlyCheckOutTime: { type: Number },
+            sourceType: { type: String },
+            sourceId: { type: mongoose.Schema.Types.ObjectId, default: null },
+            policyVersion: { type: Number, default: 1 },
+            resolvedAt: { type: Date },
         },
         isDeleted: {
             type: Number,

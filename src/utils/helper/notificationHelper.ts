@@ -1,10 +1,11 @@
 import { PushToken } from "../../models/pushTokenModel";
 import { Notification } from "../../models/notificationModel";
-import { AttendanceApprovalType, ManualEntryRequestStatus, NotificationType, UserType } from "../../utils/enum";
+import { AttendanceApprovalType, LeaveApprovalStatus, ManualEntryRequestStatus, NotificationType, UserType } from "../../utils/enum";
 import notification from "../firebase/firebaseConfig";
 import { emitNotificationToUser } from "./socketHelper";
 import {
     ComplainNotificationOptions,
+    LeaveCancelNotificationOptions,
     LeaveDecisionNotificationOptions,
     LeaveNotificationOptions,
     SchedulingNotificationOptions,
@@ -18,6 +19,7 @@ import mongoose from "mongoose";
 import { isPermission } from "../../middlewares/userPermission";
 import { Role } from "../../models/roleModel";
 import { RoleTemplate } from "../../models/roleTemplateModel";
+import { getSiteSupervisorUserIdsForSite } from "./siteSupervisorHelper";
 
 export const incidentReportNotificationLookupStages = [
     {
@@ -29,7 +31,7 @@ export const incidentReportNotificationLookupStages = [
                 {
                     $lookup: {
                         from: "users",
-                        localField: "siteId",
+                        localField: "siteManagementId",
                         foreignField: "_id",
                         pipeline: [
                             {
@@ -44,6 +46,27 @@ export const incidentReportNotificationLookupStages = [
                 {
                     $unwind: {
                         path: "$site",
+                        preserveNullAndEmptyArrays: true,
+                    },
+                },
+                {
+                    $lookup: {
+                        from: "users",
+                        localField: "siteSupervisorId",
+                        foreignField: "_id",
+                        pipeline: [
+                            {
+                                $project: {
+                                    name: 1,
+                                },
+                            },
+                        ],
+                        as: "siteSupervisor",
+                    },
+                },
+                {
+                    $unwind: {
+                        path: "$siteSupervisor",
                         preserveNullAndEmptyArrays: true,
                     },
                 },
@@ -79,6 +102,7 @@ export const incidentReportNotificationLookupStages = [
                         companyResponse: 1,
                         createdAt: 1,
                         site: 1,
+                        siteSupervisor: 1,
                         guard: 1,
                     },
                 },
@@ -117,7 +141,9 @@ export type FcmBroadcastTopic =
 
 export function getBroadcastTopicForUserType(userType: number): FcmBroadcastTopic | null {
     if (userType === UserType.COMPANY) return FCM_BROADCAST_TOPICS.company;
-    if (userType === UserType.SITES) return FCM_BROADCAST_TOPICS.site;
+    if (userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR) {
+        return FCM_BROADCAST_TOPICS.site;
+    } 
     if (userType === UserType.GUARD) return FCM_BROADCAST_TOPICS.guard;
     return null;
 }
@@ -341,7 +367,7 @@ export const getNotification = async (notificationId: any) => {
                     {
                         $lookup: {
                             from: "users",
-                            localField: "siteId",
+                            localField: "siteSupervisorId",
                             foreignField: "_id",
                             pipeline: [
                                 {
@@ -389,7 +415,7 @@ export const getNotification = async (notificationId: any) => {
                     {
                         $lookup: {
                             from: "users",
-                            localField: "guardId",
+                            localField: "assigneeId",
                             foreignField: "_id",
                             pipeline: [
                                 {
@@ -410,7 +436,7 @@ export const getNotification = async (notificationId: any) => {
                     {
                         $lookup: {
                             from: "users",
-                            localField: "siteId",
+                            localField: "siteManagementId",
                             foreignField: "_id",
                             pipeline: [
                                 {
@@ -560,6 +586,48 @@ export const getNotification = async (notificationId: any) => {
         {
             $lookup: {
                 from: "users",
+                localField: "siteManagementId",
+                foreignField: "_id",
+                pipeline: [
+                    {
+                        $project: {
+                            name: 1,
+                        },
+                    },
+                ],
+                as: "siteDetails",
+            },
+        },
+        {
+            $unwind: {
+                path: "$siteDetails",
+                preserveNullAndEmptyArrays: true,
+            },
+        },
+        {
+            $lookup: {
+                from: "users",
+                localField: "siteSupervisorId",
+                foreignField: "_id",
+                pipeline: [
+                    {
+                        $project: {
+                            name: 1,
+                        },
+                    },
+                ],
+                as: "siteSupervisorDetails",
+            },
+        },
+        {
+            $unwind: {
+                path: "$siteSupervisorDetails",
+                preserveNullAndEmptyArrays: true,
+            },
+        },
+        {
+            $lookup: {
+                from: "users",
                 localField: "guardId",
                 foreignField: "_id",
                 pipeline: [
@@ -625,15 +693,15 @@ export async function getUnreadNotificationCount(userId: string) {
 export type CompanySupervisorNotifyModule = "leave" | "attendance" | "penalty";
 
 const SUPERVISOR_LEAVE_MODULE_PERMISSIONS = {
-    [UserType.SUPERVISOR]: ["leave_list"],
+    [UserType.COMPANY_ROLE]: ["leave_list"],
 };
 
 const SUPERVISOR_ATTENDANCE_MODULE_PERMISSIONS = {
-    [UserType.SUPERVISOR]: ["attendance_list"],
+    [UserType.COMPANY_ROLE]: ["attendance_list"],
 };
 
 const SUPERVISOR_PENALTY_MODULE_PERMISSIONS = {
-    [UserType.SUPERVISOR]: ["penalty_list"],
+    [UserType.COMPANY_ROLE]: ["penalty_list"],
 };
 
 /** Notify company user and supervisors with module permission. */
@@ -649,7 +717,7 @@ export async function sendNotificationToCompanyAndSupervisors(
 
     const supervisors = await User.find({
         companyId,
-        userType: UserType.SUPERVISOR,
+        userType: UserType.COMPANY_ROLE,
         isDeleted: 0,
     }).select("_id");
 
@@ -660,7 +728,7 @@ export async function sendNotificationToCompanyAndSupervisors(
         }
         const hasPermission = await isPermission(
             supervisorId,
-            UserType.SUPERVISOR,
+            UserType.COMPANY_ROLE,
             module === "leave"
                 ? SUPERVISOR_LEAVE_MODULE_PERMISSIONS
                 : module === "penalty"
@@ -684,61 +752,100 @@ export const sendLeaveNotifications = async ({
     leave,
     createdByType = UserType.GUARD,
     senderId,
+    escalatedToCompany = false,
 }: LeaveNotificationOptions) => {
     try {
+        const isEscalated =
+            escalatedToCompany ||
+            leave?.siteStatus === LeaveApprovalStatus.ESCALATED;
+
         const baseNotification = {
             senderId: senderId,
             leaveId: leave._id,
-            notificationType:
-                createdByType === UserType.GUARD ? NotificationType.LEAVE_APPLIED : NotificationType.LEAVE_APPLIED_ON_BEHALF,
+            notificationType: isEscalated
+                ? NotificationType.LEAVE_ESCALATED
+                : createdByType === UserType.GUARD
+                  ? NotificationType.LEAVE_APPLIED
+                  : NotificationType.LEAVE_APPLIED_ON_BEHALF,
+            ...(isEscalated
+                ? {
+                      message: `A leave request for employee ${guard?.name || "Employee"} has been escalated to the company (no site supervisor assigned).`,
+                  }
+                : {}),
         };
 
         const leaveDateStrings = (leave.leaveDate || []).map((ld: any) => ld.date);
 
         // Send to site
         const schedules = await Scheduling.find({
-            guardId: guard._id,
+            assigneeId: guard._id,
             isDeleted: 0,
             isCancel: 1,
-        }).select("siteId fromDate toDate");
+        }).select("siteManagementId fromDate toDate");
 
+        const subjectIsSiteSupervisor = guard?.userType === UserType.SITE_SUPERVISOR;
+        const sitePending = leave?.siteStatus === LeaveApprovalStatus.PENDING;
         const notifiedSiteIds = new Set<string>();
+        const notifiedSupervisorIds = new Set<string>();
         const applyingSiteId =
-            createdByType === UserType.SITES && senderId ? String(senderId) : null;
+            createdByType === UserType.SITE_SUPERVISOR && senderId ? String(senderId) : null;
 
-        for (const schedule of schedules) {
-            const scheduleFrom = moment(schedule.fromDate).startOf("day").utc();
-            const scheduleTo = moment(schedule.toDate).endOf("day").utc();
+        // Site-pending create: notify site supervisors only (not site management / company yet).
+        // Escalated / site-already-approved / SS subject: skip site actor notify.
+        if (!subjectIsSiteSupervisor && sitePending && !isEscalated) {
+            for (const schedule of schedules) {
+                const scheduleFrom = moment(schedule.fromDate).startOf("day").utc();
+                const scheduleTo = moment(schedule.toDate).endOf("day").utc();
 
-            for (const leaveDateStr of leaveDateStrings) {
-                const leaveDay = moment(leaveDateStr, "YYYY-MM-DD").startOf("day").utc();
+                for (const leaveDateStr of leaveDateStrings) {
+                    const leaveDay = moment(leaveDateStr, "YYYY-MM-DD").startOf("day").utc();
 
-                if (leaveDay.isBetween(scheduleFrom, scheduleTo, undefined, "[]")) {
-                    const siteIdStr = String(schedule.siteId);
-                    if (applyingSiteId && siteIdStr === applyingSiteId) {
-                        continue;
-                    }
-                    if (!notifiedSiteIds.has(siteIdStr)) {
-                        await sendNotification({
-                            ...baseNotification,
-                            recipientId: schedule.siteId,
-                        });
-                        notifiedSiteIds.add(siteIdStr);
+                    if (leaveDay.isBetween(scheduleFrom, scheduleTo, undefined, "[]")) {
+                        const siteIdStr = String(schedule.siteManagementId);
+                        if (applyingSiteId && siteIdStr === applyingSiteId) {
+                            continue;
+                        }
+                        if (!notifiedSiteIds.has(siteIdStr)) {
+                            notifiedSiteIds.add(siteIdStr);
+
+                            const supervisorIds = await getSiteSupervisorUserIdsForSite(
+                                schedule.siteManagementId,
+                                companyId
+                            );
+                            for (const supervisorId of supervisorIds) {
+                                const ssId = String(supervisorId);
+                                if (notifiedSupervisorIds.has(ssId)) continue;
+                                if (ssId === String(senderId)) continue;
+                                await sendNotification({
+                                    ...baseNotification,
+                                    recipientId: supervisorId,
+                                    siteManagementId: schedule.siteManagementId,
+                                    siteSupervisorId: supervisorId,
+                                });
+                                notifiedSupervisorIds.add(ssId);
+                            }
+                        }
                     }
                 }
             }
+            // Site-pending: do not notify company yet (waits for site approve / escalate).
+            return;
         }
 
         // Handle based on creator type
-        if (createdByType === UserType.GUARD) {
+        if (
+            createdByType === UserType.GUARD ||
+            (createdByType === UserType.SITE_SUPERVISOR && subjectIsSiteSupervisor) ||
+            isEscalated
+        ) {
             await sendNotificationToCompanyAndSupervisors(companyId, baseNotification, "leave");
-        } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(createdByType)) {
+        } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(createdByType)) {
             // Company/Supervisor applied → Notify the guard
             await sendNotification({
                 ...baseNotification,
                 recipientId: guard._id,
             });
-        } else if (createdByType === UserType.SITES) {
+        } else if (createdByType === UserType.SITE_SUPERVISOR) {
             await sendNotification({
                 ...baseNotification,
                 recipientId: guard._id,
@@ -763,44 +870,38 @@ export const sendLeaveDecisionNotifications = async ({
             leaveId: leave._id,
         };
 
-        // Notify guard
+        // Notify guard only (Site Management is not notified for leave approve/reject)
         await sendNotification({
             ...baseNotification,
             recipientId: guard._id,
         });
-
-        // Notify relevant sites with scheduled shifts during leave
-        const leaveDateStrings = (leave.leaveDate || []).map((ld: any) => ld.date);
-
-        const schedules = await Scheduling.find({
-            guardId: guard._id,
-            isDeleted: 0,
-            isCancel: 1,
-        }).select("siteId fromDate toDate");
-
-        const notifiedSiteIds = new Set<string>();
-
-        for (const schedule of schedules) {
-            const scheduleFrom = moment(schedule.fromDate).startOf("day").utc();
-            const scheduleTo = moment(schedule.toDate).endOf("day").utc();
-
-            for (const leaveDateStr of leaveDateStrings) {
-                const leaveDay = moment(leaveDateStr, "YYYY-MM-DD").startOf("day").utc();
-
-                if (leaveDay.isBetween(scheduleFrom, scheduleTo, undefined, "[]")) {
-                    const siteIdStr = String(schedule.siteId);
-                    if (!notifiedSiteIds.has(siteIdStr)) {
-                        await sendNotification({
-                            ...baseNotification,
-                            recipientId: schedule.siteId,
-                        });
-                        notifiedSiteIds.add(siteIdStr);
-                    }
-                }
-            }
-        }
     } catch (error) {
         console.error("Error sending leave decision notifications:", error);
+    }
+};
+
+/** Notify leave subject (and related sites) when company cancels the leave. */
+export const sendLeaveCancelNotifications = async ({
+    guard,
+    leave,
+    cancelledBy,
+}: LeaveCancelNotificationOptions) => {
+    try {
+        if (!guard?._id || !leave?._id || !cancelledBy?._id) return;
+
+        const baseNotification = {
+            senderId: cancelledBy._id,
+            notificationType: NotificationType.CANCEL_LEAVE,
+            leaveId: leave._id,
+        };
+
+        // Notify leave subject only (Site Management is not notified for leave cancel)
+        await sendNotification({
+            ...baseNotification,
+            recipientId: guard._id,
+        });
+    } catch (error) {
+        console.error("Error sending leave cancel notifications:", error);
     }
 };
 
@@ -925,6 +1026,9 @@ export async function sendAttendanceApprovalRequestNotifications({
     attendanceId,
     schedulingId,
     approvalType,
+    skipSiteRecipients = false,
+    escalatedToCompany = false,
+    message,
 }: {
     guardId: mongoose.Types.ObjectId | string;
     siteId: mongoose.Types.ObjectId | string;
@@ -933,17 +1037,41 @@ export async function sendAttendanceApprovalRequestNotifications({
     attendanceId: mongoose.Types.ObjectId | string;
     schedulingId: mongoose.Types.ObjectId | string;
     approvalType: AttendanceApprovalType;
+    /** Site Supervisor attendance skips site-level approval — notify company only. */
+    skipSiteRecipients?: boolean;
+    /** No active SS (or cron escalate) — notify company with escalated type. */
+    escalatedToCompany?: boolean;
+    message?: string;
 }) {
+    const isEscalated = escalatedToCompany;
     const base = {
         senderId,
-        notificationType: NotificationType.ATTENDANCE_APPROVAL_REQUEST,
+        notificationType: isEscalated
+            ? NotificationType.ATTENDANCE_APPROVAL_ESCALATED
+            : NotificationType.ATTENDANCE_APPROVAL_REQUEST,
         attendanceId,
         schedulingId,
         approvalType,
+        siteManagementId: siteId,
+        ...(message ? { message } : {}),
     };
 
-    await sendNotification({ ...base, recipientId: siteId });
-    await sendNotificationToCompanyAndSupervisors(companyId, base, "attendance");
+    // Escalated or SS-subject (company-only): notify company immediately.
+    if (skipSiteRecipients || isEscalated) {
+        await sendNotificationToCompanyAndSupervisors(companyId, base, "attendance");
+        return;
+    }
+
+    // Site-pending: notify site supervisors only (not Site Management / company yet).
+    const supervisorIds = await getSiteSupervisorUserIdsForSite(siteId, companyId);
+    for (const supervisorId of supervisorIds) {
+        if (String(supervisorId) === String(senderId)) continue;
+        await sendNotification({
+            ...base,
+            recipientId: supervisorId,
+            siteSupervisorId: supervisorId,
+        });
+    }
 }
 
 export async function sendAttendanceApprovalGrantedNotification({
@@ -998,7 +1126,7 @@ export async function sendAttendanceApprovalRejectedNotification({
 type ManualEntryNotificationRequest = {
     _id: mongoose.Types.ObjectId | string;
     guardId: mongoose.Types.ObjectId | string;
-    siteId: mongoose.Types.ObjectId | string;
+    siteManagementId: mongoose.Types.ObjectId | string;
     schedulingId: mongoose.Types.ObjectId | string;
     actionType?: number | null;
     checkInTime?: string | null;
@@ -1051,64 +1179,28 @@ export async function sendManualEntryRequestNotification({
             notificationType: NotificationType.MANUAL_ENTRY_REQUEST,
             manualEntryRequestId: request._id,
             schedulingId: request.schedulingId,
+            siteManagementId: request.siteManagementId,
             message: `${resolvedGuardName}: ${actionSummary}. Please review and approve the manual entry request.`,
         },
         "attendance"
     );
 }
 
-export async function sendManualEntryApprovedNotification({
-    request,
-    senderId,
-    guardName,
-}: {
+export async function sendManualEntryApprovedNotification(_params: {
     request: ManualEntryNotificationRequest;
     senderId: mongoose.Types.ObjectId | string;
     guardName?: string;
 }) {
-    const resolvedGuardName = guardName ?? (await resolveManualEntryGuardName(request.guardId));
-    const approver = await User.findById(senderId).select("name").lean();
-    const actionSummary = buildManualEntryActionSummary({
-        ...request,
-        status: ManualEntryRequestStatus.APPLIED,
-    });
-
-    await sendNotification({
-        senderId,
-        recipientId: request.siteId,
-        notificationType: NotificationType.MANUAL_ENTRY_APPROVED,
-        manualEntryRequestId: request._id,
-        schedulingId: request.schedulingId,
-        message: `Manual entry request for ${resolvedGuardName} (${actionSummary}) has been approved by ${approver?.name || "Company"}.`,
-    });
+    // Site Management is no longer notified for manual entry approval.
 }
 
-export async function sendManualEntryRejectedNotification({
-    request,
-    senderId,
-    rejectionReason,
-    guardName,
-}: {
+export async function sendManualEntryRejectedNotification(_params: {
     request: ManualEntryNotificationRequest;
     senderId: mongoose.Types.ObjectId | string;
     rejectionReason?: string | null;
     guardName?: string;
 }) {
-    const resolvedGuardName = guardName ?? (await resolveManualEntryGuardName(request.guardId));
-    const approver = await User.findById(senderId).select("name").lean();
-    const actionSummary = buildManualEntryActionSummary(request);
-    const reasonSuffix = rejectionReason?.trim()
-        ? ` Reason: ${rejectionReason.trim()}`
-        : "";
-
-    await sendNotification({
-        senderId,
-        recipientId: request.siteId,
-        notificationType: NotificationType.MANUAL_ENTRY_REJECTED,
-        manualEntryRequestId: request._id,
-        schedulingId: request.schedulingId,
-        message: `Manual entry request for ${resolvedGuardName} (${actionSummary}) has been rejected by ${approver?.name || "Company"}.${reasonSuffix}`,
-    });
+    // Site Management is no longer notified for manual entry rejection.
 }
 
 /**
@@ -1214,8 +1306,8 @@ async function getAnnouncementRecipientIds({
                 .select("_id").lean();
             addIds(users.map((u) => u._id as mongoose.Types.ObjectId));
 
-        } else if (targetType === UserType.SITES) {
-            const users = await User.find({ userType: UserType.SITES, isDeleted: 0 })
+        } else if (targetType === UserType.SITE_SUPERVISOR) {
+            const users = await User.find({ userType: UserType.SITE_SUPERVISOR, isDeleted: 0 })
                 .select("_id").lean();
             addIds(users.map((u) => u._id as mongoose.Types.ObjectId));
 
@@ -1229,14 +1321,10 @@ async function getAnnouncementRecipientIds({
                     }).select("_id").lean();
                     addIds(owners.map((u) => u._id as mongoose.Types.ObjectId));
                 }
-                // Always include all company roles (supervisors, patrolling, maintenance)
+                // Always include all company supervisors
                 const users = await User.find({
                     userType: {
-                        $in: [
-                            UserType.SUPERVISOR,
-                            UserType.PATROLLING,
-                            UserType.MAINTENANCE,
-                        ],
+                        $in: [UserType.COMPANY_ROLE],
                     },
                     isDeleted: 0,
                 }).select("_id").lean();
@@ -1274,9 +1362,9 @@ async function getAnnouncementRecipientIds({
             }).select("_id").lean();
             addIds(users.map((u) => u._id as mongoose.Types.ObjectId));
 
-        } else if (targetType === UserType.SITES) {
+        } else if (targetType === UserType.SITE_SUPERVISOR) {
             const users = await User.find({
-                userType: UserType.SITES,
+                userType: UserType.SITE_SUPERVISOR,
                 companyId,
                 isDeleted: 0,
             }).select("_id").lean();
@@ -1298,7 +1386,7 @@ async function getAnnouncementRecipientIds({
                     companyId,
                     userType: {
                         $in: [
-                            UserType.SUPERVISOR,
+                            UserType.COMPANY_ROLE,
                         ],
                     },
                     isDeleted: 0,

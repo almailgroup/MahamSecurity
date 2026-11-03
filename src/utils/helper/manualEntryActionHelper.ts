@@ -15,7 +15,7 @@ import {
   UserType,
 } from "../enum";
 import { AttendanceApproval } from "../../models/attendanceApprovalModel";
-import { resolveAttendanceZone } from "./attendanceDateHelper";
+import { calendarDateKeyInZone, resolveAttendanceZone } from "./attendanceDateHelper";
 import {
   applyHalfDayLeaveRejection,
   applyPenaltyDeductionToSalary,
@@ -36,8 +36,10 @@ import { getCompanyAttendanceTimezone } from "./userHelper";
 import {
   loadManualShiftContext,
   parseManualDateTimeInZone,
+  recordManualAttendanceGrace,
   resolveManualCheckOutDateTime,
   validateManualCheckInAgainstShift,
+  validateManualSessionTimes,
 } from "./manualAttendanceHelper";
 import newPayrollController from "../../controllers/payroll/newPayrollController";
 import { DailyAttendance } from "../../models/dailyAttendanceModel";
@@ -46,7 +48,7 @@ export type ApplyManualEntryInput = {
   guardId: string;
   schedulingId: string;
   companyId: string;
-  siteId: string;
+  siteManagementId: string;
   date: string | Date;
   actionType?: ManualEntryActionType | null;
   checkInTime?: string | null;
@@ -117,7 +119,7 @@ type ManualEntryRequestRevertRef = Pick<
 };
 
 function isTodayInCompanyZone(date: string | Date, zone: string): boolean {
-  const rowYmd = moment(date).format("YYYY-MM-DD");
+  const rowYmd = calendarDateKeyInZone(date, zone);
   const todayYmd = moment.tz(zone).format("YYYY-MM-DD");
   return rowYmd === todayYmd;
 }
@@ -276,14 +278,14 @@ async function validateManualEntryShiftTimes(params: {
 
   const companyTz = await getCompanyAttendanceTimezone(params.companyId);
   const zone = resolveAttendanceZone(companyTz);
-  const baseDateStr = moment(params.date).format("YYYY-MM-DD");
+  const baseDateStr = calendarDateKeyInZone(params.date, zone);
   const referenceMoment = moment.tz(baseDateStr, zone);
   const startOfDay = referenceMoment.clone().startOf("day").toDate();
   const endOfDay = referenceMoment.clone().endOf("day").toDate();
 
   const scheduling = await Scheduling.findOne({
     _id: params.schedulingId,
-    guardId: params.guardId,
+    assigneeId: params.guardId,
     fromDate: { $lte: endOfDay },
     toDate: { $gte: startOfDay },
     isDeleted: 0,
@@ -325,20 +327,15 @@ async function validateManualEntryShiftTimes(params: {
     zone
   );
 
-  const checkInValidation = validateManualCheckInAgainstShift({
+  const sessionValidation = validateManualSessionTimes({
     checkInTime: checkInDateTime,
+    checkOutTime: checkOutDateTime,
     shiftWindow: shiftContext.shiftWindow,
     graceSettings: shiftContext.graceSettings,
   });
 
-  if (checkInValidation.ok === false) {
-    const err = new Error(checkInValidation.messageKey);
-    (err as any).statusCode = StatusCodes.BAD_REQUEST;
-    throw err;
-  }
-
-  if (checkOutDateTime <= checkInDateTime) {
-    const err = new Error("attendance.Check_out_must_be_after_check_in");
+  if (sessionValidation.ok === false) {
+    const err = new Error(sessionValidation.messageKey);
     (err as any).statusCode = StatusCodes.BAD_REQUEST;
     throw err;
   }
@@ -448,7 +445,7 @@ export async function stampPendingManualEntryOnDaily(params: {
   forceStamp?: boolean;
 }) {
   let dailyAttendance = await DailyAttendance.findOne({
-    guardId: params.guardId,
+    assigneeId: params.guardId,
     companyId: params.companyId,
     date: { $gte: params.startOfDay, $lte: params.endOfDay },
     isDeleted: 0,
@@ -492,7 +489,7 @@ export async function clearPendingManualEntryFromDaily(params: {
   endOfDay: Date;
 }) {
   const dailyAttendance = await DailyAttendance.findOne({
-    guardId: params.guardId,
+    assigneeId: params.guardId,
     companyId: params.companyId,
     date: { $gte: params.startOfDay, $lte: params.endOfDay },
     isDeleted: 0,
@@ -532,7 +529,7 @@ export async function removeManualEntrySessionsMatchingRequest(params: {
 
   const companyTz = await getCompanyAttendanceTimezone(params.companyId);
   const zone = resolveAttendanceZone(companyTz);
-  const baseDateStr = moment(params.request.date).format("YYYY-MM-DD");
+  const baseDateStr = calendarDateKeyInZone(params.request.date, zone);
   const startOfDay = moment.tz(baseDateStr, zone).startOf("day").toDate();
   const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
 
@@ -591,7 +588,7 @@ export async function restoreManualEntrySessionsMatchingRequest(params: {
 
   const companyTz = await getCompanyAttendanceTimezone(params.companyId);
   const zone = resolveAttendanceZone(companyTz);
-  const baseDateStr = moment(params.request.date).format("YYYY-MM-DD");
+  const baseDateStr = calendarDateKeyInZone(params.request.date, zone);
   const startOfDay = moment.tz(baseDateStr, zone).startOf("day").toDate();
   const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
 
@@ -625,6 +622,465 @@ export async function restoreManualEntrySessionsMatchingRequest(params: {
         attendanceId: attendance._id,
         companyId: params.companyId,
       });
+    }
+  }
+}
+
+/** True when this applied penalty manual entry is the active day stamp on User Attendance. */
+export async function isManualEntryDayFinalAttendanceAction(params: {
+  requestId: string | mongoose.Types.ObjectId;
+  companyId: string;
+  guardId: string | mongoose.Types.ObjectId;
+  date: Date | string;
+}): Promise<boolean> {
+  const companyTz = await getCompanyAttendanceTimezone(params.companyId);
+  const zone = resolveAttendanceZone(companyTz);
+  const baseDateStr = calendarDateKeyInZone(params.date, zone);
+  const startOfDay = moment.tz(baseDateStr, zone).startOf("day").toDate();
+  const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
+
+  const daily = await DailyAttendance.findOne({
+    assigneeId: params.guardId,
+    companyId: params.companyId,
+    date: { $gte: startOfDay, $lte: endOfDay },
+    isDeleted: 0,
+    hasManualEntryAction: true,
+    manualEntryActionType: ManualEntryActionType.PENALTY_DEDUCTION,
+  })
+    .select("manualEntryRequestId")
+    .lean();
+  if (!daily) return false;
+  if (!daily.manualEntryRequestId) return true;
+  return String(daily.manualEntryRequestId) === String(params.requestId);
+}
+
+const REVOCABLE_MANUAL_ENTRY_ACTION_TYPES = [
+  ManualEntryActionType.PENALTY_DEDUCTION,
+  ManualEntryActionType.HALF_DAY,
+  ManualEntryActionType.ABSENT,
+];
+
+/**
+ * Clear manual-entry action badge from daily attendance but keep check-in/out sessions.
+ * Used when revoke chooses "approve this attendance".
+ * Recalc hours so half-day cuts are undone; restore Present when absent and sessions remain.
+ */
+async function clearManualEntryPenaltyStampKeepSessions(params: {
+  dailyAttendance: mongoose.HydratedDocument<any>;
+}): Promise<void> {
+  const daily = params.dailyAttendance;
+  const priorActionType = Number(daily.manualEntryActionType);
+  daily.hasManualEntryAction = false;
+  daily.manualEntryActionType = null;
+  daily.manualEntryPenaltyAmount = null;
+  daily.manualEntryAppliedBy = null;
+  daily.manualEntryAppliedAt = null;
+  daily.manualEntryRequestId = null;
+
+  if (priorActionType === ManualEntryActionType.ABSENT) {
+    const { startOfDay, endOfDay } = await (async () => {
+      const companyTz = await getCompanyAttendanceTimezone(String(daily.companyId));
+      const zone = resolveAttendanceZone(companyTz);
+      const baseDateStr = calendarDateKeyInZone(daily.date, zone);
+      return {
+        startOfDay: moment.tz(baseDateStr, zone).startOf("day").toDate(),
+        endOfDay: moment.tz(baseDateStr, zone).endOf("day").toDate(),
+      };
+    })();
+    const activeSessions = await Attendance.countDocuments({
+      userId: daily.assigneeId,
+      isDeleted: 0,
+      checkIn: { $gte: startOfDay, $lte: endOfDay },
+    });
+    if (activeSessions > 0) {
+      daily.status = DailyAttendanceStatus.PRESENT;
+      daily.type = DailyAttendanceType.AUTO;
+    }
+  }
+
+  if (typeof daily.calculateAndUpdateHours === "function") {
+    await daily.calculateAndUpdateHours();
+  }
+  if (!Array.isArray(daily.attendanceIds)) {
+    daily.attendanceIds = [];
+  }
+  await daily.save();
+}
+
+export async function findPreviousSupersededManualEntry(params: {
+  guardId: string | mongoose.Types.ObjectId;
+  companyId: string | mongoose.Types.ObjectId;
+  startOfDay: Date;
+  endOfDay: Date;
+  excludeRequestId?: string | mongoose.Types.ObjectId | null;
+}) {
+  const match: Record<string, unknown> = {
+    guardId: params.guardId,
+    companyId: params.companyId,
+    date: { $gte: params.startOfDay, $lte: params.endOfDay },
+    status: ManualEntryRequestStatus.SUPERSEDED,
+    isDeleted: 0,
+    $or: [
+      { appliedActionType: { $in: REVOCABLE_MANUAL_ENTRY_ACTION_TYPES } },
+      { actionType: { $in: REVOCABLE_MANUAL_ENTRY_ACTION_TYPES } },
+    ],
+  };
+  if (params.excludeRequestId) {
+    match._id = { $ne: params.excludeRequestId };
+  }
+  return ManualEntryRequest.findOne(match).sort({ appliedAt: -1, createdAt: -1 });
+}
+
+/**
+ * Re-apply the most recent SUPERSEDED manual entry for the day (e.g. half day)
+ * after a later penalty entry was revoked with keep_previous.
+ */
+export async function restorePreviousSupersededManualEntry(params: {
+  previous: mongoose.HydratedDocument<ManualEntryRequestDoc>;
+  companyId: string;
+  actorId: string | mongoose.Types.ObjectId;
+  actorUserType: UserType;
+}): Promise<void> {
+  const previous = params.previous;
+  const appliedFields = await resolveAppliedManualEntryFields({
+    request: previous,
+    appliedActionType: previous.appliedActionType ?? previous.actionType,
+    appliedCheckInTime: previous.appliedCheckInTime ?? previous.checkInTime,
+    appliedCheckOutTime: previous.appliedCheckOutTime ?? previous.checkOutTime,
+    appliedPenaltyAmount: previous.appliedPenaltyAmount ?? previous.penaltyAmount,
+  });
+
+  const applyResult = await applyManualEntryAction({
+    guardId: String(previous.guardId),
+    schedulingId: String(previous.schedulingId),
+    companyId: params.companyId,
+    siteManagementId: String(previous.siteManagementId),
+    date: previous.date,
+    actionType: appliedFields.appliedActionType,
+    checkInTime: appliedFields.appliedCheckInTime,
+    checkOutTime: appliedFields.appliedCheckOutTime,
+    penaltyAmount: appliedFields.appliedPenaltyAmount,
+    reason: previous.reason,
+    actorId: String(params.actorId),
+    actorUserType: params.actorUserType,
+    source: previous.source,
+    manualEntryRequestId: previous._id,
+    attendanceId: null,
+  });
+
+  previous.status = ManualEntryRequestStatus.APPLIED;
+  previous.attendanceId = applyResult.attendanceId;
+  previous.appliedActionType = appliedFields.appliedActionType;
+  previous.appliedCheckInTime = appliedFields.appliedCheckInTime;
+  previous.appliedCheckOutTime = appliedFields.appliedCheckOutTime;
+  previous.appliedPenaltyAmount = appliedFields.appliedPenaltyAmount;
+  previous.appliedBy = new mongoose.Types.ObjectId(String(params.actorId)) as any;
+  previous.appliedAt = new Date();
+  await previous.save();
+}
+
+/**
+ * Company revoke of an APPLIED day-level manual entry (penalty / half day / absent).
+ * - approve: remove salary (if any) + clear badge; keep this entry's session times / restore hours
+ * - keep_previous: remove salary, remove this entry's sessions, restore the prior
+ *   SUPERSEDED day action on User Attendance
+ */
+export async function revokeAppliedManualEntryPenalty(params: {
+  requestId: string | mongoose.Types.ObjectId;
+  companyId: string;
+  revokedBy: string | mongoose.Types.ObjectId;
+  revokedByUserType: UserType;
+  revokeReason?: string | null;
+  attendanceAction?: "approve" | "keep_previous" | null;
+}): Promise<{ request: any; isDayFinalAttendanceAction: boolean }> {
+  const request = await ManualEntryRequest.findOne({
+    _id: params.requestId,
+    companyId: params.companyId,
+    isDeleted: 0,
+  });
+  if (!request) {
+    const err = new Error("attendance.manual_entry_not_found");
+    (err as any).statusCode = StatusCodes.NOT_FOUND;
+    throw err;
+  }
+  if (Number(request.status) !== ManualEntryRequestStatus.APPLIED) {
+    const err = new Error("penalty.only_applied_manual_can_revoke");
+    (err as any).statusCode = StatusCodes.BAD_REQUEST;
+    throw err;
+  }
+  const appliedType = Number(request.appliedActionType ?? request.actionType);
+  if (!REVOCABLE_MANUAL_ENTRY_ACTION_TYPES.includes(appliedType)) {
+    const err = new Error("penalty.only_penalty_manual_can_revoke");
+    (err as any).statusCode = StatusCodes.BAD_REQUEST;
+    throw err;
+  }
+
+  const companyTz = await getCompanyAttendanceTimezone(params.companyId);
+  const zone = resolveAttendanceZone(companyTz);
+  const baseDateStr = calendarDateKeyInZone(request.date, zone);
+  const startOfDay = moment.tz(baseDateStr, zone).startOf("day").toDate();
+  const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
+
+  // Must own the active daily stamp — older superseded actions cannot be revoked.
+  const dailyAttendance = await DailyAttendance.findOne({
+    assigneeId: request.guardId,
+    companyId: params.companyId,
+    date: { $gte: startOfDay, $lte: endOfDay },
+    isDeleted: 0,
+    hasManualEntryAction: true,
+    manualEntryRequestId: request._id,
+  });
+  if (!dailyAttendance) {
+    const err = new Error("penalty.only_active_day_final_can_revoke");
+    (err as any).statusCode = StatusCodes.BAD_REQUEST;
+    throw err;
+  }
+
+  const isDayFinal = true;
+  if (!params.attendanceAction) {
+    const err = new Error("penalty.attendance_action_required");
+    (err as any).statusCode = StatusCodes.BAD_REQUEST;
+    throw err;
+  }
+
+  const attendanceAction = params.attendanceAction ?? null;
+
+  const penaltyAmount = Number(request.appliedPenaltyAmount ?? request.penaltyAmount ?? 0);
+  if (penaltyAmount > 0) {
+    await removePenaltyFromSalary(
+      request.guardId,
+      params.companyId,
+      startOfDay,
+      penaltyAmount
+    );
+  }
+
+  if (isDayFinal && dailyAttendance) {
+    if (attendanceAction === "keep_previous") {
+      // Drop this entry's sessions so the previous action can be restored cleanly.
+      if (request.attendanceId) {
+        const linkedAttendance = await Attendance.findOne({
+          _id: request.attendanceId,
+          isDeleted: 0,
+        });
+        if (linkedAttendance) {
+          await softDeleteAttendanceRecord(linkedAttendance);
+        }
+      }
+      await removeManualEntrySessionsMatchingRequest({
+        request: {
+          guardId: request.guardId,
+          schedulingId: request.schedulingId,
+          date: request.date,
+          actionType: appliedType,
+          checkInTime: request.appliedCheckInTime ?? request.checkInTime,
+          checkOutTime: request.appliedCheckOutTime ?? request.checkOutTime,
+        },
+        companyId: params.companyId,
+      });
+      await clearManualEntryPenaltyStampKeepSessions({ dailyAttendance });
+    } else {
+      // approve: clear badge; restore hours / Present; keep session times as normal attendance
+      await clearManualEntryPenaltyStampKeepSessions({ dailyAttendance });
+    }
+  }
+
+  request.status = ManualEntryRequestStatus.REVOKED;
+  request.revokeAttendanceAction = attendanceAction;
+  request.revokedBy = new mongoose.Types.ObjectId(String(params.revokedBy)) as any;
+  request.revokedAt = new Date();
+  request.revokeReason = params.revokeReason?.trim() || null;
+  await request.save();
+
+  if (attendanceAction === "keep_previous") {
+    // Lazy import avoids circular dependency with dayFinalRestoreHelper.
+    const { restorePreviousDayFinalAfterRevoke } = await import("./dayFinalRestoreHelper");
+    await restorePreviousDayFinalAfterRevoke({
+      guardId: request.guardId,
+      companyId: params.companyId,
+      startOfDay,
+      endOfDay,
+      exclude: { manualEntryId: request._id },
+      actorId: params.revokedBy,
+      actorUserType: params.revokedByUserType,
+    });
+  }
+
+  return { request, isDayFinalAttendanceAction: false };
+}
+
+/**
+ * Clears User Attendance manual-entry penalty badges that still point at revoked requests
+ * (e.g. older revoke with keep_previous left the stamp). Safe to call before list/detail.
+ */
+export async function clearStaleRevokedManualEntryPenaltyStamps(params: {
+  companyId: string | mongoose.Types.ObjectId;
+  guardId?: string | mongoose.Types.ObjectId | null;
+  startOfDay?: Date | null;
+  endOfDay?: Date | null;
+}): Promise<number> {
+  const match: Record<string, unknown> = {
+    companyId: params.companyId,
+    isDeleted: 0,
+    hasManualEntryAction: true,
+    manualEntryActionType: { $in: REVOCABLE_MANUAL_ENTRY_ACTION_TYPES },
+  };
+  if (params.guardId) {
+    match.assigneeId = params.guardId;
+  }
+  if (params.startOfDay && params.endOfDay) {
+    match.date = { $gte: params.startOfDay, $lte: params.endOfDay };
+  }
+
+  const dailies = await DailyAttendance.find(match);
+  if (!dailies.length) return 0;
+
+  const requestIds = dailies
+    .map((row) => row.manualEntryRequestId)
+    .filter(Boolean);
+  const inactiveLinkedIds = new Set<string>();
+  if (requestIds.length) {
+    const linkedRequests = await ManualEntryRequest.find({
+      _id: { $in: requestIds },
+      isDeleted: 0,
+      status: { $ne: ManualEntryRequestStatus.APPLIED },
+    })
+      .select("_id")
+      .lean();
+    for (const row of linkedRequests) {
+      inactiveLinkedIds.add(String(row._id));
+    }
+  }
+
+  let cleared = 0;
+  for (const daily of dailies) {
+    const linkedId = daily.manualEntryRequestId
+      ? String(daily.manualEntryRequestId)
+      : "";
+
+    if (linkedId && inactiveLinkedIds.has(linkedId)) {
+      await clearManualEntryPenaltyStampKeepSessions({ dailyAttendance: daily });
+      cleared += 1;
+      continue;
+    }
+
+    // Legacy stamp without request id: clear only when no APPLIED revocable entry remains that day.
+    if (!linkedId) {
+      const companyTz = await getCompanyAttendanceTimezone(String(daily.companyId));
+      const zone = resolveAttendanceZone(companyTz);
+      const baseDateStr = calendarDateKeyInZone(daily.date, zone);
+      const startOfDay = moment.tz(baseDateStr, zone).startOf("day").toDate();
+      const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
+      const appliedStillExists = await ManualEntryRequest.exists({
+        companyId: daily.companyId,
+        guardId: daily.assigneeId,
+        isDeleted: 0,
+        status: ManualEntryRequestStatus.APPLIED,
+        $or: [
+          { appliedActionType: { $in: REVOCABLE_MANUAL_ENTRY_ACTION_TYPES } },
+          { actionType: { $in: REVOCABLE_MANUAL_ENTRY_ACTION_TYPES } },
+        ],
+        date: { $gte: startOfDay, $lte: endOfDay },
+      });
+      if (appliedStillExists) continue;
+
+      const revokedForDay = await ManualEntryRequest.exists({
+        companyId: daily.companyId,
+        guardId: daily.assigneeId,
+        isDeleted: 0,
+        status: ManualEntryRequestStatus.REVOKED,
+        $or: [
+          { appliedActionType: { $in: REVOCABLE_MANUAL_ENTRY_ACTION_TYPES } },
+          { actionType: { $in: REVOCABLE_MANUAL_ENTRY_ACTION_TYPES } },
+        ],
+        date: { $gte: startOfDay, $lte: endOfDay },
+      });
+      if (revokedForDay) {
+        await clearManualEntryPenaltyStampKeepSessions({ dailyAttendance: daily });
+        cleared += 1;
+      }
+    }
+  }
+
+  // Finish keep_previous restores that cleared the stamp but did not re-apply prior action.
+  await repairKeepPreviousManualEntryRestores(params);
+
+  return cleared;
+}
+
+/**
+ * If a penalty was revoked with keep_previous but the prior SUPERSEDED action was not
+ * restored (e.g. interrupted revoke), re-apply it onto User Attendance.
+ */
+async function repairKeepPreviousManualEntryRestores(params: {
+  companyId: string | mongoose.Types.ObjectId;
+  guardId?: string | mongoose.Types.ObjectId | null;
+  startOfDay?: Date | null;
+  endOfDay?: Date | null;
+}): Promise<void> {
+  const match: Record<string, unknown> = {
+    companyId: params.companyId,
+    isDeleted: 0,
+    status: ManualEntryRequestStatus.REVOKED,
+    // keep_previous restores prior action; null covers older revokes before the flag existed
+    revokeAttendanceAction: { $in: ["keep_previous", null] },
+    $or: [
+      { appliedActionType: ManualEntryActionType.PENALTY_DEDUCTION },
+      { actionType: ManualEntryActionType.PENALTY_DEDUCTION },
+    ],
+  };
+  if (params.guardId) match.guardId = params.guardId;
+  if (params.startOfDay && params.endOfDay) {
+    match.date = { $gte: params.startOfDay, $lte: params.endOfDay };
+  }
+
+  const revokedRows = await ManualEntryRequest.find(match)
+    .sort({ appliedAt: -1, createdAt: -1 })
+    .limit(50);
+  if (!revokedRows.length) return;
+
+  for (const revoked of revokedRows) {
+    const companyTz = await getCompanyAttendanceTimezone(String(revoked.companyId));
+    const zone = resolveAttendanceZone(companyTz);
+    const baseDateStr = calendarDateKeyInZone(revoked.date, zone);
+    const startOfDay = moment.tz(baseDateStr, zone).startOf("day").toDate();
+    const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
+
+    const appliedExists = await ManualEntryRequest.exists({
+      companyId: revoked.companyId,
+      guardId: revoked.guardId,
+      date: { $gte: startOfDay, $lte: endOfDay },
+      status: ManualEntryRequestStatus.APPLIED,
+      isDeleted: 0,
+    });
+    if (appliedExists) continue;
+
+    const daily = await DailyAttendance.findOne({
+      assigneeId: revoked.guardId,
+      companyId: revoked.companyId,
+      date: { $gte: startOfDay, $lte: endOfDay },
+      isDeleted: 0,
+    });
+    if (daily?.hasManualEntryAction) continue;
+
+    const previous = await findPreviousSupersededManualEntry({
+      guardId: revoked.guardId,
+      companyId: revoked.companyId,
+      startOfDay,
+      endOfDay,
+      excludeRequestId: revoked._id,
+    });
+    if (!previous) continue;
+
+    try {
+      await restorePreviousSupersededManualEntry({
+        previous,
+        companyId: String(revoked.companyId),
+        actorId: revoked.appliedBy || revoked.requestedBy,
+        actorUserType: UserType.COMPANY,
+      });
+    } catch (error) {
+      console.error("Failed to repair keep_previous manual entry restore:", error);
     }
   }
 }
@@ -701,7 +1157,7 @@ export async function revertManualEntryRequestEffects(params: {
 }): Promise<void> {
   const companyTz = await getCompanyAttendanceTimezone(params.companyId);
   const zone = resolveAttendanceZone(companyTz);
-  const baseDateStr = moment(params.request.date).format("YYYY-MM-DD");
+  const baseDateStr = calendarDateKeyInZone(params.request.date, zone);
   const startOfDay = moment.tz(baseDateStr, zone).startOf("day").toDate();
   const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
 
@@ -735,7 +1191,7 @@ export async function revertManualEntryRequestEffects(params: {
   }
 
   const dailyAttendance = await DailyAttendance.findOne({
-    guardId: params.request.guardId,
+    assigneeId: params.request.guardId,
     companyId: params.companyId,
     date: { $gte: startOfDay, $lte: endOfDay },
     isDeleted: 0,
@@ -820,6 +1276,14 @@ async function stampManualEntryOnDaily(params: {
     params.dailyAttendance.type = DailyAttendanceType.MANUAL;
     params.dailyAttendance.hasApprovalRejection = false;
     params.dailyAttendance.approvalRejectionActionType = null;
+    params.dailyAttendance.dayFinalActionSource = null;
+    params.dailyAttendance.dayFinalActionAt = null;
+    params.dailyAttendance.dayFinalActionType = null;
+    params.dailyAttendance.dayFinalActionPenaltyAmount = null;
+    params.dailyAttendance.dayFinalActionApprovalId = null;
+    params.dailyAttendance.dayFinalActionApprovalType = null;
+    params.dailyAttendance.dayFinalActionSelfieReminderId = null;
+    params.dailyAttendance.dayFinalActionPenaltyId = null;
   }
 
   if (params.manualEntryRequestId) {
@@ -855,7 +1319,7 @@ async function revertExistingAppliedManualEntryBeforeApply(params: {
   excludeRequestId?: string | mongoose.Types.ObjectId | null;
 }): Promise<mongoose.HydratedDocument<any> | null> {
   let dailyAttendance = await DailyAttendance.findOne({
-    guardId: params.guardId,
+    assigneeId: params.guardId,
     companyId: params.companyId,
     date: { $gte: params.startOfDay, $lte: params.endOfDay },
     isDeleted: 0,
@@ -914,7 +1378,7 @@ async function revertExistingAppliedManualEntryBeforeApply(params: {
     await revertAppliedManualEntryOnDaily({
       dailyAttendance,
       request: {
-        guardId: dailyAttendance.guardId,
+        guardId: dailyAttendance.assigneeId,
         schedulingId: dailyAttendance.scheduleId,
         date: params.startOfDay,
         actionType: dailyAttendance.manualEntryActionType,
@@ -944,7 +1408,7 @@ async function revertExistingAppliedManualEntryBeforeApply(params: {
   });
 
   return DailyAttendance.findOne({
-    guardId: params.guardId,
+    assigneeId: params.guardId,
     companyId: params.companyId,
     date: { $gte: params.startOfDay, $lte: params.endOfDay },
     isDeleted: 0,
@@ -972,7 +1436,7 @@ export async function applyManualEntryAction(
   const guard = await User.findOne({
     _id: input.guardId,
     companyId: input.companyId,
-    userType: UserType.GUARD,
+    userType: { $in: [UserType.GUARD, UserType.SITE_SUPERVISOR] },
     isDeleted: 0,
   });
 
@@ -982,7 +1446,7 @@ export async function applyManualEntryAction(
     throw err;
   }
 
-  const baseDateStr = moment(input.date).format("YYYY-MM-DD");
+  const baseDateStr = calendarDateKeyInZone(input.date, zone);
   const referenceMoment = moment.tz(baseDateStr, zone);
   const startOfDay = referenceMoment.clone().startOf("day").toDate();
   const endOfDay = referenceMoment.clone().endOf("day").toDate();
@@ -995,7 +1459,7 @@ export async function applyManualEntryAction(
 
   const scheduling = await Scheduling.findOne({
     _id: input.schedulingId,
-    guardId: input.guardId,
+    assigneeId: input.guardId,
     fromDate: { $lte: endOfDay },
     toDate: { $gte: startOfDay },
     isDeleted: 0,
@@ -1072,26 +1536,21 @@ export async function applyManualEntryAction(
     zone
   );
 
-  const checkInValidation = validateManualCheckInAgainstShift({
+  const sessionValidation = validateManualSessionTimes({
     checkInTime: checkInDateTime,
+    checkOutTime: checkOutDateTime,
     shiftWindow,
     graceSettings,
   });
 
-  if (checkInValidation.ok === false) {
-    const err = new Error(checkInValidation.messageKey);
-    (err as any).statusCode = StatusCodes.BAD_REQUEST;
-    throw err;
-  }
-
-  if (checkOutDateTime <= checkInDateTime) {
-    const err = new Error("attendance.Check_out_must_be_after_check_in");
+  if (sessionValidation.ok === false) {
+    const err = new Error(sessionValidation.messageKey);
     (err as any).statusCode = StatusCodes.BAD_REQUEST;
     throw err;
   }
 
   const dailyAttendanceExisting = await DailyAttendance.findOne({
-    guardId: input.guardId,
+    assigneeId: input.guardId,
     companyId: input.companyId,
     date: { $gte: startOfDay, $lte: endOfDay },
     isDeleted: 0,
@@ -1183,6 +1642,17 @@ export async function applyManualEntryAction(
     attendanceId = attendance._id;
   }
 
+  await recordManualAttendanceGrace({
+    attendance,
+    guardId: input.guardId,
+    companyId: input.companyId,
+    schedulingId: scheduling._id,
+    siteId: scheduling.siteManagementId,
+    shiftWindow,
+    checkIn: checkInDateTime,
+    checkOut: checkOutDateTime,
+  });
+
   await updateDailyAttendanceForCheckIn(
     input.guardId,
     String(scheduling._id),
@@ -1224,7 +1694,7 @@ export async function applyManualEntryAction(
     await applyPenaltyDeductionToSalary(input.guardId, input.companyId, startOfDay, penaltyAmount);
 
     dailyAttendance = await DailyAttendance.findOne({
-      guardId: input.guardId,
+      assigneeId: input.guardId,
       companyId: input.companyId,
       date: { $gte: startOfDay, $lte: endOfDay },
       isDeleted: 0,
@@ -1237,7 +1707,7 @@ export async function applyManualEntryAction(
 
   if (!dailyAttendance) {
     dailyAttendance = await DailyAttendance.findOne({
-      guardId: input.guardId,
+      assigneeId: input.guardId,
       companyId: input.companyId,
       date: { $gte: startOfDay, $lte: endOfDay },
       isDeleted: 0,
@@ -1293,7 +1763,7 @@ export async function applyManualAttendanceTimesOnly(
   const guard = await User.findOne({
     _id: input.guardId,
     companyId: input.companyId,
-    userType: UserType.GUARD,
+    userType: { $in: [UserType.GUARD, UserType.SITE_SUPERVISOR] },
     isDeleted: 0,
   });
 
@@ -1303,14 +1773,14 @@ export async function applyManualAttendanceTimesOnly(
     throw err;
   }
 
-  const baseDateStr = moment(input.date).format("YYYY-MM-DD");
+  const baseDateStr = calendarDateKeyInZone(input.date, zone);
   const referenceMoment = moment.tz(baseDateStr, zone);
   const startOfDay = referenceMoment.clone().startOf("day").toDate();
   const endOfDay = referenceMoment.clone().endOf("day").toDate();
 
   if (
     input.actorUserType === UserType.COMPANY ||
-    input.actorUserType === UserType.SUPERVISOR
+    input.actorUserType === UserType.COMPANY_ROLE
   ) {
     await assertNoSitePendingManualEntryForGuardDate({
       guardId: input.guardId,
@@ -1355,7 +1825,7 @@ export async function applyManualAttendanceTimesOnly(
 
   const scheduling = await Scheduling.findOne({
     _id: input.schedulingId,
-    guardId: input.guardId,
+    assigneeId: input.guardId,
     fromDate: { $lte: endOfDay },
     toDate: { $gte: startOfDay },
     isDeleted: 0,
@@ -1392,26 +1862,21 @@ export async function applyManualAttendanceTimesOnly(
     zone
   );
 
-  const checkInValidation = validateManualCheckInAgainstShift({
+  const sessionValidation = validateManualSessionTimes({
     checkInTime: checkInDateTime,
+    checkOutTime: checkOutDateTime,
     shiftWindow,
     graceSettings,
   });
 
-  if (checkInValidation.ok === false) {
-    const err = new Error(checkInValidation.messageKey);
-    (err as any).statusCode = StatusCodes.BAD_REQUEST;
-    throw err;
-  }
-
-  if (checkOutDateTime <= checkInDateTime) {
-    const err = new Error("attendance.Check_out_must_be_after_check_in");
+  if (sessionValidation.ok === false) {
+    const err = new Error(sessionValidation.messageKey);
     (err as any).statusCode = StatusCodes.BAD_REQUEST;
     throw err;
   }
 
   const dailyAttendanceExisting = await DailyAttendance.findOne({
-    guardId: input.guardId,
+    assigneeId: input.guardId,
     companyId: input.companyId,
     date: { $gte: startOfDay, $lte: endOfDay },
     isDeleted: 0,
@@ -1451,11 +1916,22 @@ export async function applyManualAttendanceTimesOnly(
   });
   await attendance.save();
 
+  await recordManualAttendanceGrace({
+    attendance,
+    guardId: input.guardId,
+    companyId: input.companyId,
+    schedulingId: scheduling._id,
+    siteId: scheduling.siteManagementId,
+    shiftWindow,
+    checkIn: checkInDateTime,
+    checkOut: checkOutDateTime,
+  });
+
   await recordAppliedManualAttendanceTimesRequest({
     guardId: input.guardId,
     companyId: input.companyId,
     schedulingId: String(scheduling._id),
-    siteId: String(scheduling.siteId),
+    siteManagementId: String(scheduling.siteManagementId),
     date: startOfDay,
     checkInTime: checkInTimeStr,
     checkOutTime: checkOutTimeStr,
@@ -1475,7 +1951,7 @@ export async function applyManualAttendanceTimesOnly(
   await updateDailyAttendanceForCheckOut(attendance._id, startOfDay, endOfDay);
 
   const dailyAttendance = await DailyAttendance.findOne({
-    guardId: input.guardId,
+    assigneeId: input.guardId,
     companyId: input.companyId,
     date: { $gte: startOfDay, $lte: endOfDay },
     isDeleted: 0,
@@ -1492,7 +1968,7 @@ async function recordAppliedManualAttendanceTimesRequest(params: {
   guardId: string;
   companyId: string;
   schedulingId: string;
-  siteId: mongoose.Types.ObjectId | string;
+  siteManagementId: mongoose.Types.ObjectId | string;
   date: Date;
   checkInTime: string;
   checkOutTime: string;
@@ -1501,14 +1977,14 @@ async function recordAppliedManualAttendanceTimesRequest(params: {
   attendanceId: mongoose.Types.ObjectId;
 }): Promise<void> {
   const source =
-    params.actorUserType === UserType.SITES
+    params.actorUserType === UserType.SITE_SUPERVISOR
       ? ManualEntrySource.SITE_REQUEST
       : ManualEntrySource.COMPANY_DIRECT;
 
   await ManualEntryRequest.create({
     guardId: params.guardId,
     companyId: params.companyId,
-    siteId: params.siteId,
+    siteManagementId: params.siteManagementId,
     schedulingId: params.schedulingId,
     date: params.date,
     actionType: null,
@@ -1530,7 +2006,7 @@ async function recordAppliedManualAttendanceTimesRequest(params: {
 export async function createManualEntryRequestRecord(params: {
   guardId: string;
   companyId: string;
-  siteId: string;
+  siteManagementId: string;
   schedulingId: string;
   date: string | Date;
   actionType: ManualEntryActionType;
@@ -1588,14 +2064,14 @@ export async function createManualEntryRequestRecord(params: {
     throw err;
   }
 
-  const siteId = String(params.siteId ?? "").trim();
-  if (!mongoose.Types.ObjectId.isValid(siteId)) {
+  const siteManagementId = String(params.siteManagementId ?? "").trim();
+  if (!mongoose.Types.ObjectId.isValid(siteManagementId)) {
     const err = new Error("site.Site_not_found");
     (err as any).statusCode = StatusCodes.BAD_REQUEST;
     throw err;
   }
 
-  const baseDateStr = moment(params.date).format("YYYY-MM-DD");
+  const baseDateStr = calendarDateKeyInZone(params.date, zone);
   const startOfDay = moment.tz(baseDateStr, zone).startOf("day").toDate();
   const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
 
@@ -1640,7 +2116,7 @@ export async function createManualEntryRequestRecord(params: {
   const request = await ManualEntryRequest.create({
     guardId: params.guardId,
     companyId: params.companyId,
-    siteId,
+    siteManagementId,
     schedulingId: params.schedulingId,
     date: startOfDay,
     actionType: params.actionType,
@@ -1686,7 +2162,7 @@ export async function finalizeApprovedAttendanceDeleteRequest(params: {
 }): Promise<void> {
   const companyTz = await getCompanyAttendanceTimezone(params.companyId);
   const zone = resolveAttendanceZone(companyTz);
-  const baseDateStr = moment(params.request.date).format("YYYY-MM-DD");
+  const baseDateStr = calendarDateKeyInZone(params.request.date, zone);
   const startOfDay = moment.tz(baseDateStr, zone).startOf("day").toDate();
   const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
 
@@ -1713,12 +2189,12 @@ export async function finalizeApprovedAttendanceDeleteRequest(params: {
 export async function cancelSitePendingManualEntryRequest(params: {
   requestId: string;
   companyId: string;
-  siteId: string;
+  siteManagementId: string;
 }): Promise<mongoose.HydratedDocument<ManualEntryRequestDoc>> {
   const request = await ManualEntryRequest.findOne({
     _id: params.requestId,
     companyId: params.companyId,
-    siteId: params.siteId,
+    siteManagementId: params.siteManagementId,
     status: ManualEntryRequestStatus.PENDING,
     source: ManualEntrySource.SITE_REQUEST,
     isDeleted: 0,
@@ -1728,7 +2204,7 @@ export async function cancelSitePendingManualEntryRequest(params: {
     const processedRequest = await ManualEntryRequest.findOne({
       _id: params.requestId,
       companyId: params.companyId,
-      siteId: params.siteId,
+      siteManagementId: params.siteManagementId,
       source: ManualEntrySource.SITE_REQUEST,
       isDeleted: 0,
     });
@@ -1869,7 +2345,7 @@ export async function revertAttendanceSoftDelete(params: {
     isDeleted: 1,
   }).populate({
     path: "schedulingId",
-    select: "companyId siteId",
+    select: "companyId siteManagementId",
     match: { companyId: params.companyId },
   });
 
@@ -1932,13 +2408,13 @@ export async function isCompanyDirectManualEntryAttendance(
   if (!actorId) return false;
 
   const actor = await User.findOne({ _id: actorId, isDeleted: 0 }).select("userType").lean();
-  return actor?.userType === UserType.COMPANY || actor?.userType === UserType.SUPERVISOR;
+  return actor?.userType === UserType.COMPANY || actor?.userType === UserType.COMPANY_ROLE;
 }
 
 export async function submitSiteAttendanceDeleteRequest(params: {
   attendanceId: string;
   companyId: string;
-  siteId: string;
+  siteManagementId: string;
   requestedBy: string;
   reason?: string | null;
 }) {
@@ -1947,7 +2423,7 @@ export async function submitSiteAttendanceDeleteRequest(params: {
     isDeleted: 0,
   }).populate({
     path: "schedulingId",
-    select: "companyId siteId guardId",
+    select: "companyId siteManagementId assigneeId",
     match: { companyId: params.companyId },
   });
 
@@ -1957,16 +2433,16 @@ export async function submitSiteAttendanceDeleteRequest(params: {
       isDeleted: 1,
     }).populate({
       path: "schedulingId",
-      select: "companyId siteId guardId",
+      select: "companyId siteManagementId assigneeId",
       match: { companyId: params.companyId },
     });
 
     if (deletedAttendance?.schedulingId) {
       const deletedScheduling = deletedAttendance.schedulingId as unknown as {
-        siteId: mongoose.Types.ObjectId;
+        siteManagementId: mongoose.Types.ObjectId;
       };
 
-      if (String(deletedScheduling.siteId) === String(params.siteId)) {
+      if (String(deletedScheduling.siteManagementId) === String(params.siteManagementId)) {
         const err = new Error("attendance.attendance_entry_already_deleted_refresh");
         (err as any).statusCode = StatusCodes.CONFLICT;
         throw err;
@@ -1981,11 +2457,11 @@ export async function submitSiteAttendanceDeleteRequest(params: {
   const scheduling = attendance.schedulingId as unknown as {
     _id: mongoose.Types.ObjectId;
     companyId: mongoose.Types.ObjectId;
-    siteId: mongoose.Types.ObjectId;
-    guardId: mongoose.Types.ObjectId;
+    siteManagementId: mongoose.Types.ObjectId;
+    assigneeId: mongoose.Types.ObjectId;
   };
 
-  if (String(scheduling.siteId) !== String(params.siteId)) {
+  if (String(scheduling.siteManagementId) !== String(params.siteManagementId)) {
     const err = new Error("error.unauthorized");
     (err as any).statusCode = StatusCodes.FORBIDDEN;
     throw err;
@@ -2011,7 +2487,7 @@ export async function submitSiteAttendanceDeleteRequest(params: {
   const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
 
   const pendingAddRequest = await ManualEntryRequest.findOne({
-    guardId: scheduling.guardId ?? attendance.userId,
+    guardId: scheduling.assigneeId ?? attendance.userId,
     schedulingId: scheduling._id,
     date: { $gte: startOfDay, $lte: endOfDay },
     status: ManualEntryRequestStatus.PENDING,
@@ -2046,9 +2522,9 @@ export async function submitSiteAttendanceDeleteRequest(params: {
     : null;
 
   const request = await ManualEntryRequest.create({
-    guardId: scheduling.guardId ?? attendance.userId,
+    guardId: scheduling.assigneeId ?? attendance.userId,
     companyId: params.companyId,
-    siteId: params.siteId,
+    siteManagementId: params.siteManagementId,
     schedulingId: scheduling._id,
     date: startOfDay,
     actionType: ManualEntryActionType.DELETE_ATTENDANCE,
@@ -2059,7 +2535,7 @@ export async function submitSiteAttendanceDeleteRequest(params: {
     status: ManualEntryRequestStatus.PENDING,
     source: ManualEntrySource.SITE_REQUEST,
     requestedBy: params.requestedBy,
-    requestedByUserType: UserType.SITES,
+    requestedByUserType: UserType.SITE_SUPERVISOR,
     attendanceId: attendance._id,
   });
 
@@ -2079,7 +2555,7 @@ export async function submitSiteAttendanceDeleteRequest(params: {
 export async function submitSiteAttendanceEditRequest(params: {
   attendanceId: string;
   companyId: string;
-  siteId: string;
+  siteManagementId: string;
   requestedBy: string;
   type: 1 | 2;
   time: string;
@@ -2091,7 +2567,7 @@ export async function submitSiteAttendanceEditRequest(params: {
     isDeleted: 0,
   }).populate({
     path: "schedulingId",
-    select: "companyId siteId guardId shiftId",
+    select: "companyId siteManagementId assigneeId shiftId",
     match: { companyId: params.companyId },
   });
 
@@ -2101,16 +2577,16 @@ export async function submitSiteAttendanceEditRequest(params: {
       isDeleted: 1,
     }).populate({
       path: "schedulingId",
-      select: "companyId siteId guardId",
+      select: "companyId siteManagementId assigneeId",
       match: { companyId: params.companyId },
     });
 
     if (deletedAttendance?.schedulingId) {
       const deletedScheduling = deletedAttendance.schedulingId as unknown as {
-        siteId: mongoose.Types.ObjectId;
+        siteManagementId: mongoose.Types.ObjectId;
       };
 
-      if (String(deletedScheduling.siteId) === String(params.siteId)) {
+      if (String(deletedScheduling.siteManagementId) === String(params.siteManagementId)) {
         const err = new Error("attendance.attendance_entry_already_deleted_refresh");
         (err as any).statusCode = StatusCodes.CONFLICT;
         throw err;
@@ -2125,12 +2601,12 @@ export async function submitSiteAttendanceEditRequest(params: {
   const scheduling = attendance.schedulingId as unknown as {
     _id: mongoose.Types.ObjectId;
     companyId: mongoose.Types.ObjectId;
-    siteId: mongoose.Types.ObjectId;
-    guardId: mongoose.Types.ObjectId;
+    siteManagementId: mongoose.Types.ObjectId;
+    assigneeId: mongoose.Types.ObjectId;
     shiftId: mongoose.Types.ObjectId;
   };
 
-  if (String(scheduling.siteId) !== String(params.siteId)) {
+  if (String(scheduling.siteManagementId) !== String(params.siteManagementId)) {
     const err = new Error("error.unauthorized");
     (err as any).statusCode = StatusCodes.FORBIDDEN;
     throw err;
@@ -2145,7 +2621,7 @@ export async function submitSiteAttendanceEditRequest(params: {
   const companyTz = await getCompanyAttendanceTimezone(params.companyId);
   const zone = resolveAttendanceZone(companyTz);
   const baseDateStr = params.date
-    ? moment(params.date).format("YYYY-MM-DD")
+    ? calendarDateKeyInZone(params.date, zone)
     : moment(attendance.checkIn).tz(zone).format("YYYY-MM-DD");
 
   if (isTodayInCompanyZone(baseDateStr, zone)) {
@@ -2160,7 +2636,7 @@ export async function submitSiteAttendanceEditRequest(params: {
   await assertNoPendingAttendanceApprovalOnSessions([attendance._id]);
 
   const pendingAddRequest = await ManualEntryRequest.findOne({
-    guardId: scheduling.guardId ?? attendance.userId,
+    guardId: scheduling.assigneeId ?? attendance.userId,
     schedulingId: scheduling._id,
     date: { $gte: startOfDay, $lte: endOfDay },
     status: ManualEntryRequestStatus.PENDING,
@@ -2232,8 +2708,14 @@ export async function submitSiteAttendanceEditRequest(params: {
       zone
     );
 
-    if (proposedCheckOutDateTime <= proposedCheckInDateTime) {
-      const err = new Error("attendance.Check_out_time_must_be_after_check_in");
+    const sessionValidation = validateManualSessionTimes({
+      checkInTime: proposedCheckInDateTime,
+      checkOutTime: proposedCheckOutDateTime,
+      shiftWindow: shiftContext.shiftWindow,
+      graceSettings: shiftContext.graceSettings,
+    });
+    if (sessionValidation.ok === false) {
+      const err = new Error(sessionValidation.messageKey);
       (err as any).statusCode = StatusCodes.BAD_REQUEST;
       throw err;
     }
@@ -2241,9 +2723,7 @@ export async function submitSiteAttendanceEditRequest(params: {
     const err = new Error("attendance.Check_in_time_must_be_before_check_out");
     (err as any).statusCode = StatusCodes.BAD_REQUEST;
     throw err;
-  }
-
-  if (params.type === 1) {
+  } else if (params.type === 1) {
     const checkInValidation = validateManualCheckInAgainstShift({
       checkInTime: proposedCheckInDateTime,
       shiftWindow: shiftContext.shiftWindow,
@@ -2270,9 +2750,9 @@ export async function submitSiteAttendanceEditRequest(params: {
   }
 
   const request = await ManualEntryRequest.create({
-    guardId: scheduling.guardId ?? attendance.userId,
+    guardId: scheduling.assigneeId ?? attendance.userId,
     companyId: params.companyId,
-    siteId: params.siteId,
+    siteManagementId: params.siteManagementId,
     schedulingId: scheduling._id,
     date: startOfDay,
     actionType: ManualEntryActionType.EDIT_ATTENDANCE,
@@ -2283,7 +2763,7 @@ export async function submitSiteAttendanceEditRequest(params: {
     status: ManualEntryRequestStatus.PENDING,
     source: ManualEntrySource.SITE_REQUEST,
     requestedBy: params.requestedBy,
-    requestedByUserType: UserType.SITES,
+    requestedByUserType: UserType.SITE_SUPERVISOR,
     attendanceId: attendance._id,
   });
 
@@ -2308,7 +2788,7 @@ export async function finalizeApprovedAttendanceEditRequest(params: {
 }): Promise<void> {
   const companyTz = await getCompanyAttendanceTimezone(params.companyId);
   const zone = resolveAttendanceZone(companyTz);
-  const baseDateStr = moment(params.request.date).format("YYYY-MM-DD");
+  const baseDateStr = calendarDateKeyInZone(params.request.date, zone);
   const startOfDay = moment.tz(baseDateStr, zone).startOf("day").toDate();
   const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
 
@@ -2341,6 +2821,20 @@ export async function finalizeApprovedAttendanceEditRequest(params: {
     throw err;
   }
 
+  const scheduling = await Scheduling.findOne({
+    _id: attendance.schedulingId,
+    isDeleted: 0,
+  }).select("shiftId");
+  const referenceMoment = moment.tz(baseDateStr, zone);
+  const shiftContext = scheduling?.shiftId
+    ? await loadManualShiftContext({
+        shiftId: String(scheduling.shiftId),
+        companyId: params.companyId,
+        companyTz,
+        referenceMoment,
+      })
+    : null;
+
   const checkInDateTime = parseManualDateTimeInZone(baseDateStr, checkInTimeStr, zone);
   let checkOutDateTime: Date | null = null;
   const checkOutTimeStr = params.request.checkOutTime?.trim();
@@ -2353,7 +2847,19 @@ export async function finalizeApprovedAttendanceEditRequest(params: {
       zone
     );
 
-    if (checkOutDateTime <= checkInDateTime) {
+    if (shiftContext?.ok === true) {
+      const sessionValidation = validateManualSessionTimes({
+        checkInTime: checkInDateTime,
+        checkOutTime: checkOutDateTime,
+        shiftWindow: shiftContext.shiftWindow,
+        graceSettings: shiftContext.graceSettings,
+      });
+      if (sessionValidation.ok === false) {
+        const err = new Error(sessionValidation.messageKey);
+        (err as any).statusCode = StatusCodes.BAD_REQUEST;
+        throw err;
+      }
+    } else if (checkOutDateTime <= checkInDateTime) {
       const err = new Error("attendance.Check_out_time_must_be_after_check_in");
       (err as any).statusCode = StatusCodes.BAD_REQUEST;
       throw err;
@@ -2362,6 +2868,17 @@ export async function finalizeApprovedAttendanceEditRequest(params: {
     const err = new Error("attendance.Check_in_time_must_be_before_check_out");
     (err as any).statusCode = StatusCodes.BAD_REQUEST;
     throw err;
+  } else if (shiftContext?.ok === true) {
+    const checkInValidation = validateManualCheckInAgainstShift({
+      checkInTime: checkInDateTime,
+      shiftWindow: shiftContext.shiftWindow,
+      graceSettings: shiftContext.graceSettings,
+    });
+    if (checkInValidation.ok === false) {
+      const err = new Error(checkInValidation.messageKey);
+      (err as any).statusCode = StatusCodes.BAD_REQUEST;
+      throw err;
+    }
   }
 
   if (
@@ -2378,7 +2895,7 @@ export async function finalizeApprovedAttendanceEditRequest(params: {
   }
 
   const dailyAttendance = await DailyAttendance.findOne({
-    guardId: attendance.userId,
+    assigneeId: attendance.userId,
     companyId: params.companyId,
     date: { $gte: startOfDay, $lte: endOfDay },
     isDeleted: 0,

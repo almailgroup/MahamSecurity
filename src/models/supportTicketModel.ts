@@ -33,9 +33,13 @@ interface SupportTicketSchemaTypes {
     reviewStatus?: number;
     assignType?: number | null;
     assignToRoleId?: mongoose.Schema.Types.ObjectId | null;
-    assignToSiteId?: mongoose.Schema.Types.ObjectId | null;
+    /** Assigned Site Management user (on approve/reassign to Site Manager). */
+    assignToSiteManagementId?: mongoose.Schema.Types.ObjectId | null;
+    /** Assigned Site Supervisor user (on approve/reassign to Site Supervisor). */
+    assignToSiteSupervisorId?: mongoose.Schema.Types.ObjectId | null;
+    /** Guard create: default Site Management for later assignment resolution. */
+    defaultSiteManagementId?: mongoose.Schema.Types.ObjectId | null;
     assignToUserIds?: mongoose.Schema.Types.ObjectId[];
-    defaultSiteId?: mongoose.Schema.Types.ObjectId | null;
     assignmentNotes?: string | null;
     reminderCount?: number;
     assignedAt?: Date | null;
@@ -117,7 +121,17 @@ const supportTicketSchema = new Schema<SupportTicketSchemaTypes>(
             ref: AppStatic.modelConstants.RoleModel,
             default: null,
         },
-        assignToSiteId: {
+        assignToSiteManagementId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            default: null,
+        },
+        assignToSiteSupervisorId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            default: null,
+        },
+        defaultSiteManagementId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
             default: null,
@@ -125,11 +139,6 @@ const supportTicketSchema = new Schema<SupportTicketSchemaTypes>(
         assignToUserIds: {
             type: [{ type: mongoose.Schema.Types.ObjectId, ref: AppStatic.modelConstants.UserModel }],
             default: [],
-        },
-        defaultSiteId: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: AppStatic.modelConstants.UserModel,
-            default: null,
         },
         assignmentNotes: { type: String, default: null },
         reminderCount: { type: Number, default: 0 },
@@ -158,7 +167,9 @@ supportTicketSchema.index({ userType: 1 });
 supportTicketSchema.index({ reviewStatus: 1 });
 supportTicketSchema.index({ userId: 1 });
 supportTicketSchema.index({ assignToRoleId: 1 });
-supportTicketSchema.index({ assignToSiteId: 1 }); 
+supportTicketSchema.index({ assignToSiteManagementId: 1 });
+supportTicketSchema.index({ assignToSiteSupervisorId: 1 });
+supportTicketSchema.index({ defaultSiteManagementId: 1 }); 
 
 export const SupportTicket = model<SupportTicketSchemaTypes>(
     AppStatic.modelConstants.SupportTicketModel,

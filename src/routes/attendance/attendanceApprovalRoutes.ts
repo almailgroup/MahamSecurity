@@ -8,20 +8,26 @@ import attendanceApprovalController from "../../controllers/attendance/attendanc
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
 const attendanceApprovalListMiddleware = [
-  JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+  JwtAuth([
+    UserType.COMPANY,
+    UserType.COMPANY_ROLE,
+    UserType.SITE_MANAGEMENT,
+    UserType.SITE_SUPERVISOR,
+    UserType.GUARD,
+  ]),
   checkUserPermissionMiddleware(
     {
-      [UserType.SUPERVISOR]: ["attendance_approval_list"],
+      [UserType.COMPANY_ROLE]: ["attendance_approval_list"],
     },
     true
   ),
 ];
 
 const attendanceApprovalActionMiddleware = [
-  JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+  JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR]),
   checkUserPermissionMiddleware(
     {
-      [UserType.SUPERVISOR]: ["attendance_approval_add"],
+      [UserType.COMPANY_ROLE]: ["attendance_approval_add"],
     },
     true
   ),
@@ -53,6 +59,18 @@ const attendanceApprovalRoutesArray: RouteProps[] = [
     handler: attendanceApprovalController.rejectAttendanceApproval,
     validation: validation("rejectAttendanceApprovalValidator"),
     middleware: attendanceApprovalActionMiddleware,
+  },
+  {
+    method: "post",
+    path: "/revoke-penalty",
+    handler: attendanceApprovalController.revokeAttendanceApprovalPenalty,
+    validation: validation("revokeAttendanceApprovalPenaltyValidator"),
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({
+        [UserType.COMPANY_ROLE]: ["penalty_review"],
+      }),
+    ],
   },
 ];
 

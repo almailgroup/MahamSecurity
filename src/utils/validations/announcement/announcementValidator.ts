@@ -11,10 +11,15 @@ const documentSchema = z.object({
   fileUrl:   z.string().optional().default(""),
   url:       z.string().optional().default(""),
   size:      z.union([z.string(), z.number()]).optional().transform((val) => val !== undefined ? String(val) : "").default(""),
-  thumbnail: z.string().optional().default(""),
+  thumbnail: z.string().nullable().optional().default(""),
 });
 
-const validTargetTypes = [UserType.COMPANY, UserType.GUARD, UserType.SITES] as const;
+const validTargetTypes = [
+  UserType.COMPANY,
+  UserType.GUARD,
+  UserType.SITE_MANAGEMENT,
+  UserType.SITE_SUPERVISOR,
+] as const;
 
 const parseBoolean = (val: unknown): boolean => {
   if (val === true || val === 1 || val === "1" || val === "true") return true;

@@ -12,7 +12,8 @@ export interface complainHistoryEntry {
   actionBy: complainHistoryUserRef;
   actionAssign: complainHistoryUserRef;
   assignToRoleId?: mongoose.Types.ObjectId | null;
-  assignToSiteId?: mongoose.Types.ObjectId | null;
+  assignToSiteManagementId?: mongoose.Types.ObjectId | null;
+  assignToSiteSupervisorId?: mongoose.Types.ObjectId | null;
   assignToUserIds?: mongoose.Types.ObjectId[];
   fromStatus: number | null;
   toStatus: number;
@@ -62,7 +63,12 @@ const complainHistoryEntrySchema = new Schema<complainHistoryEntry>(
       ref: AppStatic.modelConstants.RoleModel,
       default: null,
     },
-    assignToSiteId: {
+    assignToSiteManagementId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.UserModel,
+      default: null,
+    },
+    assignToSiteSupervisorId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: AppStatic.modelConstants.UserModel,
       default: null,

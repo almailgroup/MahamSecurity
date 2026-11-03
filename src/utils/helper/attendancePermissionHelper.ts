@@ -8,5 +8,10 @@ export const SUPERVISOR_ATTENDANCE_PERMISSIONS = [
 ] as const;
 
 export function isCompanySideAttendanceActor(userType: UserType): boolean {
-  return userType === UserType.COMPANY || userType === UserType.SUPERVISOR;
+  return userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE;
+}
+
+/** Site portal login (SITE_MANAGEMENT) or legacy site actor (SITE_SUPERVISOR) acting on a single site. */
+export function isSiteSideAttendanceActor(userType: UserType): boolean {
+  return userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR;
 }

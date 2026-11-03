@@ -35,7 +35,7 @@ async function resolveRoleIdsFromRoleCodes(
     roleCode: { $in: roleCodes },
   };
 
-  const isCompanyBased = [UserType.COMPANY, UserType.SUPERVISOR].includes(createdByType);
+  const isCompanyBased = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(createdByType);
 
   let roles;
   if (isCompanyBased && companyId) {
@@ -71,7 +71,11 @@ export const addOrUpdateNews = async (req: Request, res: Response) => {
 
     // Normalize: frontend may send fileUrl instead of path
     const normalizedDocs = Array.isArray(rawDoc)
-      ? rawDoc.map((doc: any) => ({ ...doc, path: doc.fileUrl || "" }))
+      ? rawDoc.map((doc: any) => ({
+          ...doc,
+          path: doc.path || doc.fileUrl || doc.url || "",
+          thumbnail: doc.thumbnail ?? null,
+        }))
       : [];
 
     // Validate: at minimum English fields must be present
@@ -89,11 +93,9 @@ export const addOrUpdateNews = async (req: Request, res: Response) => {
 
     const companyUsers = [
       UserType.COMPANY,
-      UserType.SUPERVISOR,
-      UserType.SITES,
+      UserType.COMPANY_ROLE,
+      UserType.SITE_SUPERVISOR,
       UserType.GUARD,
-      UserType.PATROLLING,
-      UserType.MAINTENANCE,
     ];
 
     if (companyUsers.includes(userType)) {
@@ -127,7 +129,7 @@ export const addOrUpdateNews = async (req: Request, res: Response) => {
 
       const query: Record<string, any> = { _id, isDeleted: 0 };
       // Scope to company for COMPANY and SUPERVISOR creators
-      if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+      if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
         query.companyId = companyId;
       }
 
@@ -194,12 +196,10 @@ export const addOrUpdateNews = async (req: Request, res: Response) => {
                 [newDoc],
                 new Types.ObjectId(userId.toString()),
                 UserDocumentType.NEWS,
-                undefined,
-                undefined,
-                undefined,
-                undefined,
-                undefined,
-                new Types.ObjectId(_id)
+                undefined, // taskId
+                undefined, // complainId
+                undefined, // noteId
+                new Types.ObjectId(_id) // newsId
               );
             }
           }
@@ -240,12 +240,10 @@ export const addOrUpdateNews = async (req: Request, res: Response) => {
         normalizedDocs,
         new Types.ObjectId(userId.toString()),
         UserDocumentType.NEWS,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        new Types.ObjectId(created._id.toString())
+        undefined, // taskId
+        undefined, // complainId
+        undefined, // noteId
+        new Types.ObjectId(created._id.toString()) // newsId
       );
     }
 
@@ -287,7 +285,7 @@ export const getNewsList = async (req: Request, res: Response) => {
       type === "created"
         ? checkUserPermission(userId.toString(), userType, {
           [UserType.SUB_ADMIN]: ["admin_news_create_list"],
-          [UserType.SUPERVISOR]: ["news_create_list"],
+          [UserType.COMPANY_ROLE]: ["news_create_list"],
         })
         : Promise.resolve(),
       User.findById(userId).select("companyId roleId").lean(),
@@ -360,7 +358,7 @@ export const getNewsList = async (req: Request, res: Response) => {
       } else if (userType === UserType.COMPANY) {
         query.companyId = new Types.ObjectId(userId.toString());
       } else {
-        // Supervisor / Patrolling / Maintenance / Sites / Guard
+        // Supervisor / Sites / Guard
         // See all news created under their company
         query.companyId = loginUser.companyId ?? null;
       }
@@ -381,8 +379,12 @@ export const getNewsList = async (req: Request, res: Response) => {
           { companyId: new Types.ObjectId(userId.toString()) },
         ];
 
-      } else if (userType === UserType.GUARD || userType === UserType.SITES) {
-        // Guard / Sites — match their targetType, admin-created (null) or same company
+      } else if (
+        userType === UserType.GUARD ||
+        userType === UserType.SITE_SUPERVISOR ||
+        userType === UserType.SITE_MANAGEMENT
+      ) {
+        // Employee / site supervisor / site management — match their targetType
         query.targetType = userType;
         query.$or = [
           { createdByType: { $in: [UserType.ADMIN, UserType.SUB_ADMIN] }, companyId: null },
@@ -390,7 +392,7 @@ export const getNewsList = async (req: Request, res: Response) => {
         ];
 
       } else {
-        // Supervisor / Patrolling / Maintenance etc.
+        // Supervisor etc.
         query.targetType = UserType.COMPANY;
 
         const roleMatchConditions: any[] = [{ roleCodes: "all" }];
@@ -448,6 +450,20 @@ export const getNewsList = async (req: Request, res: Response) => {
 
     // ── Batch: fetch all documents in one query ────────────────────────────
     const newsIds = newsList.map((n: any) => n._id);
+
+    // Repair docs previously linked to `announcement` by a wrong createDocuments arg order
+    if (newsIds.length > 0) {
+      await NewsDocumentModel.updateMany(
+        {
+          type: UserDocumentType.NEWS,
+          isDeleted: 0,
+          announcement: { $in: newsIds },
+          $or: [{ news: null }, { news: { $exists: false } }],
+        },
+        [{ $set: { news: "$announcement", announcement: "$$REMOVE" } }]
+      );
+    }
+
     const allDocs = await NewsDocumentModel.find({
       news: { $in: newsIds },
       type: UserDocumentType.NEWS,
@@ -455,7 +471,8 @@ export const getNewsList = async (req: Request, res: Response) => {
     }).lean();
 
     const docsByNewsId = allDocs.reduce((acc: any, doc: any) => {
-      const key = doc.news.toString();
+      const key = doc.news?.toString?.();
+      if (!key) return acc;
       if (!acc[key]) acc[key] = [];
       acc[key].push(doc);
       return acc;
@@ -466,7 +483,9 @@ export const getNewsList = async (req: Request, res: Response) => {
       ...item,
       document: docsByNewsId[item._id.toString()] || [],
       roleCodes:
-        item.targetType === UserType.GUARD || item.targetType === UserType.SITES
+        item.targetType === UserType.GUARD ||
+        item.targetType === UserType.SITE_SUPERVISOR ||
+        item.targetType === UserType.SITE_MANAGEMENT
           ? []
           : (item.roleCodes || []).map((code: string) => roleCodeMap[code] || code),
     }));

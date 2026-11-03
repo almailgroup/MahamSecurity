@@ -1,7 +1,20 @@
 import { z } from "zod";
 import { Request } from "express";
-import { ManualEntryActionType } from "../../enum";
+import { ManualEntryActionType, UserType } from "../../enum";
 import { objectIdValidator, uploadRelativePathValidator } from "../common/commonValidator";
+
+const isSiteSupervisorRequest = (req: Request) =>
+  Number((req.user as { userType?: number } | undefined)?.userType) === UserType.SITE_SUPERVISOR;
+
+/** Required for a guard. A site supervisor may omit it. */
+const punchImageField = (req: Request, messageKey: string) => {
+  const image = uploadRelativePathValidator(req, messageKey);
+  if (!isSiteSupervisorRequest(req)) return image;
+  return z.preprocess(
+    (value) => (value === null || (typeof value === "string" && value.trim() === "") ? undefined : value),
+    image.optional()
+  );
+};
 
 const attendanceCoordinatesField = (req: Request) => ({
   coordinates: z
@@ -15,7 +28,7 @@ const attendanceCoordinatesField = (req: Request) => ({
 const checkInValidator = (req: Request) =>
   z.object({
     schedulingId: objectIdValidator(req, "schedulingId"),
-    checkInImage: uploadRelativePathValidator(req, "attendance.Check_in_image_required"),
+    checkInImage: punchImageField(req, "attendance.Check_in_image_required"),
     ...attendanceCoordinatesField(req),
     deviceInfo: z.string().optional(),
     address: z
@@ -68,7 +81,7 @@ const checkInValidator = (req: Request) =>
 const checkOutValidator = (req: Request) =>
   z.object({
     attendanceId: objectIdValidator(req, "attendanceId"),
-    checkOutImage: uploadRelativePathValidator(req, "attendance.Check_out_image_required"),
+    checkOutImage: punchImageField(req, "attendance.Check_out_image_required"),
     ...attendanceCoordinatesField(req),
     deviceInfo: z.string().optional(),
     address: z

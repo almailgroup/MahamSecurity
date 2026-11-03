@@ -10,7 +10,13 @@ import {
 } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
-import { UserType, NotificationType, SettingType } from "../../utils/enum";
+import { UserType, NotificationType, SettingType, ChatStopReason } from "../../utils/enum";
+import {
+  handleGuardSiteChangeForChat,
+  handleUserLifecycleStopForChat,
+  handleUserReactivatedForChat,
+} from "../../utils/helper/chatSiteChangeHelper";
+import { io } from "../../server";
 import { createAssignmentFromPolicy, hasPendingLeaves } from "../../services/guardLeavePolicyService";
 import { assertGuardHasNoPendingRequests } from "../../services/guardDeleteValidationService";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
@@ -37,9 +43,11 @@ import {
 } from "../../utils/helper/dailyAttendanceHelper";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { cancelAndDeactivateTasksForUser } from "../../utils/helper/taskHelper";
+import { softDeleteGraceConfigsForOwner } from "../../services/graceConfigService";
 import { Scheduling } from "../../models/schedulingModel";
 import { GuardType } from "../../models/guardTypeModel";
 import { UserPayload } from "../../utils/interface/user";
+import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 import countriesController from "../common/countriesController";
 import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
 import { emitForceLogout } from "../../utils/helper/socketHelper";
@@ -54,6 +62,7 @@ import { Mongoose } from "mongoose";
 import { requiresCivilIdExpiryDate } from "../../utils/validations/common/commonValidator";
 import AppStatic from "../../utils/common/AppStatic";
 import { sendNotification } from "../notification/notificationController";
+import { syncFuturePendingSkippedFlagsForGuard } from "../../utils/helper/taskSkipReasonHelper";
 
 const CLEARED_SITE_FILTER_VALUES = new Set(["", "all", "null", "undefined", "none"]);
 
@@ -134,7 +143,7 @@ async function createGuard(req: Request, res: Response) {
       drivingLicenceExpiryDate,
       qualification,
       experience,
-      siteId,
+      siteManagementId,
       leavePolicyId,
       weekOffDays,
       assetReturnEnabled,
@@ -295,7 +304,7 @@ async function createGuard(req: Request, res: Response) {
       isPresentSameAsPermanent: Boolean(isPresentSameAsPermanent),
       qualification: qualification?.trim() || undefined,
       experience: experience !== undefined && experience !== null && experience !== "" ? Number(experience) : undefined,
-      siteId: siteId || null,
+      siteManagementId: siteManagementId || null,
       leavePolicyId: leavePolicyId || null,
       weekOffDays: normalizeWeekOffDays(weekOffDays),
       assetReturnEnabled: resolvedAssetReturnEnabled,
@@ -315,7 +324,7 @@ async function createGuard(req: Request, res: Response) {
     }
 
     const payrollDefaults = {
-      guard: user._id,
+      assigneeId: user._id,
       company: companyIdFromUser,
       basicWage: 0,
       grossWage: 0,
@@ -420,11 +429,12 @@ async function getAllGuards(req: Request, res: Response) {
       siteIdParam &&
       !CLEARED_SITE_FILTER_VALUES.has(normalizedSiteIdParam) &&
       Types.ObjectId.isValid(siteIdParam) &&
-      userType !== UserType.SITES
+      userType !== UserType.SITE_MANAGEMENT &&
+      userType !== UserType.SITE_SUPERVISOR
     ) {
       const siteUser = await User.findOne({
         _id: new Types.ObjectId(siteIdParam),
-        userType: UserType.SITES,
+        userType: UserType.SITE_MANAGEMENT,
         companyId,
         isDeleted: 0,
       })
@@ -445,28 +455,62 @@ async function getAllGuards(req: Request, res: Response) {
       matchStage.isActive = +isActive;
     }
 
-    if (userType === UserType.SITES) {
-      const assignedGuards = await Guard.find({
-        siteId: userId,
-        companyId,
-      })
-        .select("user")
-        .lean();
+    if (userType === UserType.SITE_MANAGEMENT || userType === UserType.SITE_SUPERVISOR) {
+      let siteScopeIds: Types.ObjectId[] = [];
+      if (userType === UserType.SITE_MANAGEMENT) {
+        siteScopeIds = [new Types.ObjectId(String(userId))];
+      } else {
+        siteScopeIds = await getSiteSupervisorAssignedSiteIds(userId, companyId);
+        if (
+          siteIdParam &&
+          Types.ObjectId.isValid(siteIdParam) &&
+          siteScopeIds.some((id) => String(id) === siteIdParam)
+        ) {
+          siteScopeIds = [new Types.ObjectId(siteIdParam)];
+        }
+      }
 
-      const guardUserIds = assignedGuards
-        .map((guard) => guard.user)
-        .filter(Boolean)
-        .map((id) => new mongoose.Types.ObjectId(String(id)));
+      // Include primary site assignment AND employees scheduled to these sites
+      // (scheduling only writes Guard.siteManagementId when the schedule starts "today").
+      const [assignedGuards, siteSchedules] = siteScopeIds.length
+        ? await Promise.all([
+            Guard.find({ siteManagementId: { $in: siteScopeIds } }).select("user").lean(),
+            Scheduling.find({
+              siteManagementId: { $in: siteScopeIds },
+              isDeleted: 0,
+            })
+              .select("assigneeId")
+              .lean(),
+          ])
+        : [[], []];
+
+      const guardUserIds = [
+        ...new Set(
+          [
+            ...assignedGuards.map((guard) => guard.user).filter(Boolean),
+            ...siteSchedules.map((schedule) => schedule.assigneeId).filter(Boolean),
+          ].map((id) => String(id))
+        ),
+      ].map((id) => new mongoose.Types.ObjectId(id));
 
       matchStage._id = { $in: guardUserIds };
     } else if (siteFilterObjectId) {
-      // New logic: When siteIdParam is explicitly passed, find all guards (active and inactive schedules)
-      const allSchedules = await Scheduling.find({ siteId: siteFilterObjectId }).lean();
-      const guardIds = [...new Set(allSchedules.map((s: any) => s.guardId?.toString()).filter(Boolean))].map(
-        (idStr) => new mongoose.Types.ObjectId(idStr)
-      );
+      // Include primary site assignment AND employees scheduled to this site
+      // (new employees may have Guard.siteManagementId before any schedule exists).
+      const [assignedGuards, siteSchedules] = await Promise.all([
+        Guard.find({ siteManagementId: siteFilterObjectId }).select("user").lean(),
+        Scheduling.find({ siteManagementId: siteFilterObjectId }).select("assigneeId").lean(),
+      ]);
 
-      // We explicitly override the matchStage._id to restrict to only guards from this site
+      const guardIds = [
+        ...new Set(
+          [
+            ...assignedGuards.map((guard) => guard.user).filter(Boolean),
+            ...siteSchedules.map((schedule) => schedule.assigneeId).filter(Boolean),
+          ].map((id) => String(id))
+        ),
+      ].map((id) => new mongoose.Types.ObjectId(id));
+
       matchStage._id = { $in: guardIds };
     }
 
@@ -517,7 +561,7 @@ async function getAllGuards(req: Request, res: Response) {
           },
         ]
         : []),
-      // ...(siteFilterObjectId ? [{ $match: { "guard.siteId": siteFilterObjectId } }] : []),
+      // ...(siteFilterObjectId ? [{ $match: { "guard.siteManagementId": siteFilterObjectId } }] : []),
       ...(guardTypeFilter ? [{ $match: { "guard.guardType": guardTypeFilter } }] : []),
       // Lookup guard type (based on guard.guardType)
       {
@@ -532,7 +576,7 @@ async function getAllGuards(req: Request, res: Response) {
       {
         $lookup: {
           from: "users",
-          localField: "guard.siteId",
+          localField: "guard.siteManagementId",
           foreignField: "_id",
           as: "assignedSite",
           pipeline: [{ $project: { _id: 1, name: 1 } }],
@@ -617,7 +661,7 @@ async function getAllGuards(req: Request, res: Response) {
                   notes: "$guard.notes",
                   addedBy: "$guard.addedBy",
                   guardNumber: "$guard.guardNumber",
-                  siteId: "$guard.siteId",
+                  siteManagementId: "$guard.siteManagementId",
                   weekOffDays: "$guard.weekOffDays",
                   presentAddress: "$guard.presentAddress",
                   presentAddressCountryId: "$guard.presentAddressCountryId",
@@ -701,7 +745,11 @@ async function getGuardById(req: Request, res: Response) {
       // isDeleted: 0,
     };
 
-    if ([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType)) {
+    if (
+      [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR].includes(
+        userType
+      )
+    ) {
       matchStage.companyId = companyIdFromUser;
     }
 
@@ -894,7 +942,7 @@ async function getGuardById(req: Request, res: Response) {
       {
         $lookup: {
           from: "users",
-          localField: "guard.siteId",
+          localField: "guard.siteManagementId",
           foreignField: "_id",
           pipeline: [
             {
@@ -986,7 +1034,7 @@ async function getGuardById(req: Request, res: Response) {
             isPresentSameAsPermanent: "$guard.isPresentSameAsPermanent",
             qualification: "$guard.qualification",
             experience: "$guard.experience",
-            siteId: "$guard.siteId",
+            siteManagementId: "$guard.siteManagementId",
             leavePolicyId: "$guard.leavePolicyId",
             weekOffDays: "$guard.weekOffDays",
             assetReturnEnabled: "$guard.assetReturnEnabled",
@@ -1093,7 +1141,7 @@ async function updateGuard(req: Request, res: Response) {
       drivingLicenceExpiryDate,
       qualification,
       experience,
-      siteId,
+      siteManagementId,
       leavePolicyId,
       weekOffDays,
       assetReturnEnabled,
@@ -1241,7 +1289,7 @@ async function updateGuard(req: Request, res: Response) {
     if (presentAddressCityId !== undefined) guardUpdateData.presentAddressCityId = presentAddressCityId || null;
     if (isPresentSameAsPermanent !== undefined) guardUpdateData.isPresentSameAsPermanent = Boolean(isPresentSameAsPermanent);
     if (experience !== undefined && experience !== null && experience !== "") guardUpdateData.experience = Number(experience);
-    if (siteId !== undefined) guardUpdateData.siteId = siteId || null;
+    if (siteManagementId !== undefined) guardUpdateData.siteManagementId = siteManagementId || null;
 
     const existingGuardProfile = await Guard.findOne({ user: guardId }).session(session).lean();
     if (leavePolicyId !== undefined) {
@@ -1326,8 +1374,15 @@ async function updateGuard(req: Request, res: Response) {
     await User.findByIdAndUpdate(guardId, { $set: userUpdateData }, { session });
     await Guard.findOneAndUpdate({ user: guardId }, { $set: guardUpdateData }, { upsert: true, session });
 
+    const weekOffChanged =
+      weekOffDays !== undefined &&
+      !areWeekOffDaysEqual(
+        normalizeWeekOffDays(weekOffDays),
+        normalizeWeekOffDays(existingGuardProfile?.weekOffDays)
+      );
+
     const existingPayroll = await PayrollSetting.findOne({
-      guard: guardId,
+      assigneeId: guardId,
       company: companyIdFromUser,
     }).session(session);
 
@@ -1335,7 +1390,7 @@ async function updateGuard(req: Request, res: Response) {
       await PayrollSetting.create(
         [
           {
-            guard: guardId,
+            assigneeId: guardId,
             company: companyIdFromUser,
             basicWage: 0,
             grossWage: 0,
@@ -1355,6 +1410,29 @@ async function updateGuard(req: Request, res: Response) {
     }
 
     await session.commitTransaction();
+
+    if (weekOffChanged) {
+      await syncFuturePendingSkippedFlagsForGuard({
+        guardUserId: String(guardId),
+        companyUserId: String(companyIdFromUser),
+        timezone: attendanceTz,
+      });
+    }
+
+    if (siteManagementId !== undefined) {
+      const previousSiteId = existingGuardProfile?.siteManagementId
+        ? String(existingGuardProfile.siteManagementId)
+        : null;
+      const newSiteId = siteManagementId ? String(siteManagementId) : null;
+      if (previousSiteId !== newSiteId) {
+        await handleGuardSiteChangeForChat({
+          guardUserId: String(guardId),
+          previousSiteId,
+          newSiteId,
+          io,
+        });
+      }
+    }
 
     const mobileChanged = resolvedMobile !== (originalMobile || null);
     const emailChanged = resolvedEmail !== (originalEmail || null);
@@ -1414,9 +1492,19 @@ async function deleteGuard(req: Request, res: Response) {
 
     await assertGuardHasNoPendingRequests(guardId, companyIdFromUser);
 
+    await softDeleteGraceConfigsForOwner({
+      companyId: companyIdFromUser,
+      guardId: guard._id,
+      updatedBy: req.user?._id,
+    });
+
     guard.isDeleted = 1;
 
-
+    await handleUserLifecycleStopForChat({
+      userId: String(guardId),
+      stopReason: ChatStopReason.USER_DELETED,
+      io,
+    });
     // Invalidate tokens and emit logout
     await emitForceLogout(guardId, "Your account has been deactivated");
     await invalidateAllUserTokens(guardId);
@@ -1470,6 +1558,11 @@ async function updateGaurdStatus(req: Request, res: Response) {
 
       await assertGuardHasNoPendingRequests(guardId, companyIdFromUser, "deactivate");
 
+      await handleUserLifecycleStopForChat({
+        userId: String(guardId),
+        stopReason: ChatStopReason.USER_DEACTIVATED,
+        io,
+      });
       // Invalidate tokens and emit logout
       await emitForceLogout(guardId, "Your account has been deactivated");
       await invalidateAllUserTokens(guardId);
@@ -1480,6 +1573,10 @@ async function updateGaurdStatus(req: Request, res: Response) {
     // Update status
     guard.isActive = newStatus;
     await guard.save();
+
+    if (newStatus === 1) {
+      await handleUserReactivatedForChat({ userId: String(guardId), io });
+    }
 
     // Update daily attendance records for the guard
     await updateDailyAttendanceForGuardStatus(
@@ -1531,7 +1628,7 @@ function normalizePresentAddressFields(
   return fields;
 }
 
-function resolvePresentAddress(
+export function resolvePresentAddress(
   body: Record<string, unknown>
 ): GuardPresentAddressPayload | null | undefined {
 
@@ -1552,7 +1649,7 @@ function resolvePresentAddress(
   return null;
 }
 
-function extractAddressFields(body: any) {
+export function extractAddressFields(body: any) {
   const { address, city, state, country /* , street, zipcode */ } = body;
 
   const fields: any = {};

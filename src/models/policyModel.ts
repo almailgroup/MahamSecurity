@@ -2,7 +2,12 @@ import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
 import { UserType } from "../utils/enum";
 
-export const PolicyTargetTypeValues = [UserType.COMPANY, UserType.GUARD, UserType.SITES] as const;
+export const PolicyTargetTypeValues = [
+  UserType.COMPANY,
+  UserType.GUARD,
+  UserType.SITE_MANAGEMENT,
+  UserType.SITE_SUPERVISOR,
+] as const;
 export type PolicyTargetType = typeof PolicyTargetTypeValues[number];
 
 export interface ILanguage {
@@ -46,7 +51,7 @@ const policySchema = new Schema<policyModelDoc>(
       type: Number,
       enum: PolicyTargetTypeValues,
       required: true,
-      comment: "3 -> Company | 5 -> Guard | 8 -> Site",
+      comment: "3 -> Company | 5 -> Guard | 6 -> Site Management | 8 -> Site Supervisor",
     },
 
     targetOwner: {

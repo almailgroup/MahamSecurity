@@ -35,7 +35,7 @@ export const holidaySettingValidator = (req: Request) => {
             message: req.t("validation.title_max"),
             path: ["title"],
           });
-        } else if (!/^[a-zA-Z0-9 ]+$/.test(title)) {
+        } else if (!/^[\p{L}\p{M}0-9 ]+$/u.test(title)) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             message: req.t("validation.title_invalid_chars"),

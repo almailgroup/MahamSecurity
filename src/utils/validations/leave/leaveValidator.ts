@@ -24,7 +24,8 @@ const bulkApproveLeaveStatusValues = [LeaveStatus.APPROVED, LeaveStatus.REJECTED
 export const leaveValidator = (req: Request) =>
   z.object({
     _id: z.string().optional(),
-    guardId: z.string().optional(),
+    /** Subject User id (Employee / Guard or Site Supervisor). */
+    assigneeId: z.string().optional(),
     companyLeaveTypeId: objectIdValidator(req, "companyLeaveTypeId"),
     leaveDate: z.array(
       z.object({
@@ -82,23 +83,26 @@ export const leaveValidator = (req: Request) =>
     )
   }).superRefine((data, ctx) => {
     const { userType } = req.user as UserPayload;
+    const subjectId = data.assigneeId;
+
     if (
-      [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType) &&
-      !isEmpty(data.guardId) &&
-      !mongoose.Types.ObjectId.isValid(data.guardId)
+      [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR].includes(userType) &&
+      !isEmpty(subjectId) &&
+      !mongoose.Types.ObjectId.isValid(subjectId!)
     ) {
       ctx.addIssue({
-        path: ["guardId"],
+        path: ["assigneeId"],
         code: z.ZodIssueCode.custom,
         message: req.t("validation.guardId_invalid")
       });
     }
+    // Company/role always need a subject; Site Supervisor may omit for self-leave.
     if (
-      [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType) &&
-      isEmpty(data.guardId)
+      [UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType) &&
+      isEmpty(subjectId)
     ) {
       ctx.addIssue({
-        path: ["guardId"],
+        path: ["assigneeId"],
         code: z.ZodIssueCode.custom,
         message: req.t("validation.guardId_required")
       });

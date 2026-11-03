@@ -14,10 +14,10 @@ const sendEmailRoutesArray: RouteProps[] = [
     handler: sendEmailController.createSendEmail,
     validation: validation("sendEmailCreateValidator"),
     middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE]),
       checkUserPermissionMiddleware({
         [UserType.SUB_ADMIN]: ["admin_send_email_add"],
-        [UserType.SUPERVISOR]: ["company_send_email_add"],
+        [UserType.COMPANY_ROLE]: ["company_send_email_add"],
       }),
     ],
   },
@@ -26,10 +26,10 @@ const sendEmailRoutesArray: RouteProps[] = [
     path: "/list",
     handler: sendEmailController.listSentEmails,
     middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE]),
       checkUserPermissionMiddleware({
         [UserType.SUB_ADMIN]: ["admin_send_email_list"],
-        [UserType.SUPERVISOR]: ["company_send_email_list"],
+        [UserType.COMPANY_ROLE]: ["company_send_email_list"],
       }),
     ],
   },

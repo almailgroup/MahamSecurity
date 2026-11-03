@@ -1,18 +1,25 @@
 import mongoose, { Schema, Document } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-import { PenaltyStatus } from "../utils/enum";
+import { PenaltySource, PenaltyStatus, UserType } from "../utils/enum";
 
 export interface IPenalty extends Document {
   guardId: mongoose.Types.ObjectId;
+  /** UserType.GUARD (5) or UserType.SITE_SUPERVISOR (8); missing legacy rows = Employee */
+  assigneeUserType?: number;
   companyId: mongoose.Types.ObjectId;
-  siteId: mongoose.Types.ObjectId;
+  siteManagementId: mongoose.Types.ObjectId;
   inspectionId?: mongoose.Types.ObjectId | null;
+  /** Links back to selfie reminder when source is SELFIE_REMINDER. */
+  selfieReminderId?: mongoose.Types.ObjectId | null;
+  /** Where this penalty was created from. */
+  source?: PenaltySource | null;
   comments?: string | null;
   sitePenaltyAmount: number;
   penaltyOptionId?: mongoose.Types.ObjectId | null;
   companyPenaltyAmount?: number | null;
   status: PenaltyStatus;
   rejectReason?: string | null;
+  revokeReason?: string | null;
   actionBy?: mongoose.Types.ObjectId | null;
   actionAt?: Date | null;
   createdBy?: mongoose.Types.ObjectId | null;
@@ -22,6 +29,7 @@ export interface IPenalty extends Document {
     path: string;
     size?: number | null;
     type?: string | null;
+    thumbnail?: string | null;
   }[];
   location?: {
     type: "Point";
@@ -38,12 +46,19 @@ const penaltySchema = new Schema<IPenalty>(
       ref: AppStatic.modelConstants.UserModel,
       required: true,
     },
+    assigneeUserType: {
+      type: Number,
+      enum: [UserType.GUARD, UserType.SITE_SUPERVISOR],
+      required: false,
+      default: UserType.GUARD,
+      index: true,
+    },
     companyId: {
       type: Schema.Types.ObjectId,
       ref: AppStatic.modelConstants.UserModel,
       required: true,
     },
-    siteId: {
+    siteManagementId: {
       type: Schema.Types.ObjectId,
       ref: AppStatic.modelConstants.UserModel,
       required: true,
@@ -53,6 +68,20 @@ const penaltySchema = new Schema<IPenalty>(
       // ref: AppStatic.modelConstants.UserModel,
       required: false,
       default: null,
+    },
+    selfieReminderId: {
+      type: Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.SelfieReminderRequestModel,
+      required: false,
+      default: null,
+      index: true,
+    },
+    source: {
+      type: Number,
+      enum: PenaltySource,
+      required: false,
+      default: PenaltySource.MANUAL,
+      index: true,
     },
     comments: {
       type: String,
@@ -77,11 +106,21 @@ const penaltySchema = new Schema<IPenalty>(
     },
     status: {
       type: Number,
-      enum: [PenaltyStatus.PENDING, PenaltyStatus.APPROVED, PenaltyStatus.REJECTED],
+      enum: [
+        PenaltyStatus.PENDING,
+        PenaltyStatus.APPROVED,
+        PenaltyStatus.REJECTED,
+        PenaltyStatus.REVOKED,
+      ],
       default: PenaltyStatus.PENDING,
       required: true,
     },
     rejectReason: {
+      type: String,
+      required: false,
+      default: null,
+    },
+    revokeReason: {
       type: String,
       required: false,
       default: null,
@@ -115,6 +154,7 @@ const penaltySchema = new Schema<IPenalty>(
           path: { type: String, required: true },
           size: { type: Number, required: false, default: null },
           type: { type: String, required: false, default: null },
+          thumbnail: { type: String, required: false, default: null },
         },
       ],
       required: false,
@@ -139,7 +179,7 @@ const penaltySchema = new Schema<IPenalty>(
 
 // Indexes
 penaltySchema.index({ guardId: 1, companyId: 1, status: 1 });
-penaltySchema.index({ siteId: 1, companyId: 1 });
+penaltySchema.index({ siteManagementId: 1, companyId: 1 });
 penaltySchema.index({ createdBy: 1 });
 
 export const Penalty = mongoose.model<IPenalty>("Penalty", penaltySchema);

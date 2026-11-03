@@ -48,6 +48,10 @@ export interface userModelDoc {
   selfieReminderCount?: number | null;
   /** Site override: minutes after reminder to upload (null = inherit company). */
   selfieActionTimeoutMinutes?: number | null;
+  /** Site override: minutes to upload after warning (null = inherit company). */
+  selfieWarningUploadMinutes?: number | null;
+  /** Site override: minutes before another manual reminder (null = inherit company). */
+  selfieReminderResendCooldownMinutes?: number | null;
   // QR fields — only populated for userType = SITES
   qrKey: string | null;
   qrGeneratedAt: Date | null;
@@ -152,11 +156,20 @@ const userModelSchema = new Schema<userModelDoc>(
       default: null,
       comment: "Site override for selfie action timeout minutes; null inherits company",
     },
+    selfieWarningUploadMinutes: {
+      type: Number,
+      default: null,
+      comment: "Site override for upload minutes after warning; null inherits company",
+    },
+    selfieReminderResendCooldownMinutes: {
+      type: Number,
+      default: null,
+      comment: "Site override for manual reminder resend cooldown; null inherits company",
+    },
     // QR fields — only populated for userType = SITES
     qrKey: {
       type: String,
       default: null,
-      sparse: true,   // sparse index: only indexes documents where qrKey is not null
     },
     qrGeneratedAt: {
       type: Date,

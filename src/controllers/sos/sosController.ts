@@ -10,6 +10,7 @@ import { throwError } from "../../utils/handler/errorHandler";
 import { prepareErrorResponse, prepareSuccessResponse, preparePaginationResponse } from "../../utils/handler/responseHandler";
 import { NotificationType, UserType, ExportFormat } from "../../utils/enum";
 import { User } from "../../models/userModel";
+import { Guard } from "../../models/guardModel";
 import { Attendance } from "../../models/attendanceModel";
 import { sendNotification } from "../notification/notificationController";
 import { Notification } from "../../models/notificationModel";
@@ -24,20 +25,189 @@ import {
   resolveExportLanguage,
   exportFileTimestamp,
 } from "../../utils/helper/exportLanguageHelper";
+import {
+  getSiteSupervisorAssignedSiteIds,
+  getSiteSupervisorUserIdsForSite,
+} from "../../utils/helper/siteSupervisorHelper";
 
+
+const SOS_SENDER_USER_TYPES = [
+  UserType.GUARD,
+  UserType.SITE_MANAGEMENT,
+  UserType.SITE_SUPERVISOR,
+];
+
+type IdLike = string | mongoose.Types.ObjectId | mongoose.ObjectId | { toString(): string };
+
+const toObjectId = (value: IdLike) =>
+  value instanceof mongoose.Types.ObjectId ? value : new mongoose.Types.ObjectId(String(value));
+
+const getTodayRange = () => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  return { today, tomorrow };
+};
+
+/** Resolve a guard's current site: live check-in first, then assigned site. */
+const resolveGuardSiteManagementId = async (
+  guardUserId: IdLike
+): Promise<mongoose.Types.ObjectId | null> => {
+  const guardOid = toObjectId(guardUserId);
+  const { today, tomorrow } = getTodayRange();
+  const [currentAttendance, guardData] = await Promise.all([
+    Attendance.findOne({
+      userId: guardOid,
+      checkIn: { $gte: today, $lt: tomorrow },
+      checkOut: null,
+      isDeleted: 0,
+    }).populate("schedulingId", "siteManagementId"),
+    Guard.findOne({ user: guardOid }).select("siteManagementId"),
+  ]);
+
+  const fromAttendance = (currentAttendance?.schedulingId as any)?.siteManagementId;
+  if (fromAttendance) return toObjectId(fromAttendance);
+  if (guardData?.siteManagementId) return toObjectId(guardData.siteManagementId);
+  return null;
+};
+
+/** Guards assigned to the site or currently checked in on that site. */
+const getSameSiteGuardUserIds = async (
+  siteManagementId: IdLike,
+  companyId: IdLike,
+  excludeUserId?: IdLike
+): Promise<mongoose.Types.ObjectId[]> => {
+  const siteOid = toObjectId(siteManagementId);
+  const companyOid = toObjectId(companyId);
+  const { today, tomorrow } = getTodayRange();
+
+  const [assignedGuards, checkedInGuards] = await Promise.all([
+    Guard.find({
+      siteManagementId: siteOid,
+      companyId: companyOid,
+    }).select("user"),
+    Attendance.aggregate([
+      {
+        $match: {
+          checkIn: { $gte: today, $lt: tomorrow },
+          checkOut: null,
+          isDeleted: 0,
+        },
+      },
+      {
+        $lookup: {
+          from: "schedulings",
+          localField: "schedulingId",
+          foreignField: "_id",
+          pipeline: [{ $project: { siteManagementId: 1 } }],
+          as: "scheduling",
+        },
+      },
+      { $unwind: { path: "$scheduling", preserveNullAndEmptyArrays: false } },
+      { $match: { "scheduling.siteManagementId": siteOid } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "userId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $match: {
+                companyId: companyOid,
+                userType: UserType.GUARD,
+                isDeleted: 0,
+                isActive: 1,
+              },
+            },
+            { $project: { _id: 1 } },
+          ],
+          as: "user",
+        },
+      },
+      { $unwind: { path: "$user", preserveNullAndEmptyArrays: false } },
+      { $project: { _id: "$user._id" } },
+    ]),
+  ]);
+
+  const ids = new Set<string>();
+  for (const g of assignedGuards) {
+    if (g.user) ids.add(String(g.user));
+  }
+  for (const g of checkedInGuards) {
+    if (g._id) ids.add(String(g._id));
+  }
+  if (excludeUserId) ids.delete(String(excludeUserId));
+
+  return [...ids].map((id) => toObjectId(id));
+};
+
+const getCompanyRoleAndAdminRecipients = async (
+  companyId: IdLike
+): Promise<Array<{ _id: mongoose.Types.ObjectId; userType: number }>> => {
+  const [companyRoles, admins, subAdmins] = await Promise.all([
+    User.find({
+      companyId: toObjectId(companyId),
+      userType: UserType.COMPANY_ROLE,
+      isDeleted: 0,
+      isActive: 1,
+    }).select("_id userType"),
+    User.find({ userType: UserType.ADMIN, isDeleted: 0, isActive: 1 }).select("_id userType"),
+    User.find({ userType: UserType.SUB_ADMIN, isDeleted: 0, isActive: 1 }).select("_id userType"),
+  ]);
+  return [...companyRoles, ...admins, ...subAdmins] as Array<{
+    _id: mongoose.Types.ObjectId;
+    userType: number;
+  }>;
+};
+
+const buildSosSiteScopeMatch = async (
+  userId: IdLike,
+  userType: number,
+  companyId?: IdLike | null
+): Promise<Record<string, unknown>> => {
+  const userOid = toObjectId(userId);
+  if (userType === UserType.SITE_MANAGEMENT) {
+    return { siteManagementId: userOid };
+  }
+  if (userType === UserType.SITE_SUPERVISOR) {
+    const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(
+      userOid,
+      companyId != null ? toObjectId(companyId) : null
+    );
+    return {
+      $or: [
+        { siteSupervisorId: userOid },
+        ...(assignedSiteIds.length > 0
+          ? [{ siteManagementId: { $in: assignedSiteIds } }]
+          : []),
+      ],
+    };
+  }
+  if (userType === UserType.GUARD) {
+    const siteId = await resolveGuardSiteManagementId(userOid);
+    return {
+      companyId: companyId != null ? toObjectId(companyId) : companyId,
+      $or: [
+        { userId: userOid },
+        ...(siteId ? [{ siteManagementId: siteId }] : []),
+      ],
+    };
+  }
+  return {};
+};
 
 export const sosAlertNotification = async (req: Request, res: Response) => {
   try {
     const senderId = (req.user as any)?._id;
     const { address, country, city, state, street, zipcode, coordinates, message } = req.body;
-    // Find sender guard and their company ID
-    const senderGuard = await User.findOne({
+    const senderUser = await User.findOne({
       _id: senderId,
-      userType: UserType.GUARD,
+      userType: { $in: SOS_SENDER_USER_TYPES },
       isDeleted: 0,
-    }).select("companyId name");
+    }).select("companyId name userType");
 
-    if (!senderGuard?.companyId) {
+    if (!senderUser?.companyId) {
       return throwError("notification.Sender_guard_not_found", StatusCodes.NOT_FOUND);
     }
 
@@ -53,170 +223,201 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
       return throwError("validation.message_required", StatusCodes.BAD_REQUEST);
     }
 
-    // Get today's date range
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
+    const { today } = getTodayRange();
 
-    // Find all recipients in parallel
-    const [guards, sites, supervisors, admins, subAdmins] = await Promise.all([
-      // Find checked-in guards
-      User.aggregate([
-        {
-          $match: {
-            companyId: senderGuard.companyId,
-            userType: UserType.GUARD,
-            isDeleted: 0,
-          },
-        },
-        {
-          $lookup: {
-            from: "attendances",
-            let: { guardId: "$_id" },
-            pipeline: [
-              {
-                $match: {
-                  $expr: {
-                    $and: [
-                      { $eq: ["$userId", "$$guardId"] },
-                      { $gte: ["$checkIn", today] },
-                      { $lt: ["$checkIn", tomorrow] },
-                      { $eq: ["$checkOut", null] },
-                      { $eq: ["$isDeleted", 0] },
-                    ],
-                  },
-                },
-              },
-            ],
-            as: "todayAttendance",
-          },
-        },
-        {
-          $match: { "todayAttendance.0": { $exists: true } },
-        },
-        {
-          $project: {
-            _id: 1,
-            name: 1,
-            email: 1,
-            userType: 1,
-            checkInTime: { $arrayElemAt: ["$todayAttendance.checkIn", 0] },
-          },
-        },
-      ]),
-      // Find sites
-      User.find({
-        companyId: senderGuard.companyId,
-        userType: UserType.SITES,
-        isDeleted: 0,
-      }).select("_id name email userType"),
-      // Find supervisors
-      User.find({
-        companyId: senderGuard.companyId,
-        userType: UserType.SUPERVISOR,
-        isDeleted: 0,
-      }).select("_id name email userType"),
-      // Find admins
-      User.find({
-        userType: UserType.ADMIN,
-        isDeleted: 0,
-      }).select("_id name email userType"),
-      // Find sub admins
-      User.find({
-        userType: UserType.SUB_ADMIN,
-        isDeleted: 0,
-      }).select("_id name email userType"),
-    ]);
-    const allRecipients = [...guards, ...sites, ...supervisors, ...admins, ...subAdmins];
-    const recipientUsers =
-      allRecipients
-        ?.filter((recipient) => recipient?._id.toString() !== senderId.toString())
-        .map((recipient) => ({
-          recipientId: recipient._id.toString(),
-          userType: recipient.userType,
-        })) || [];
+    let siteManagementId: mongoose.Types.ObjectId | string | null = null;
+    let siteSupervisorId: mongoose.Types.ObjectId | string | null = null;
 
-    recipientUsers.push({
-      recipientId: senderGuard?.companyId.toString(),
-      userType: UserType.COMPANY,
+    if (senderUser.userType === UserType.SITE_MANAGEMENT) {
+      siteManagementId = senderId;
+    } else if (senderUser.userType === UserType.SITE_SUPERVISOR) {
+      siteSupervisorId = senderId;
+      const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(
+        String(senderId),
+        String(senderUser.companyId)
+      );
+      if (assignedSiteIds.length === 1) {
+        siteManagementId = assignedSiteIds[0];
+      }
+    } else if (senderUser.userType === UserType.GUARD) {
+      siteManagementId = await resolveGuardSiteManagementId(String(senderId));
+    }
+
+    if (siteManagementId && senderUser.userType !== UserType.SITE_SUPERVISOR) {
+      const supervisorIds = await getSiteSupervisorUserIdsForSite(
+        String(siteManagementId),
+        String(senderUser.companyId)
+      );
+      if (supervisorIds.length === 1) {
+        siteSupervisorId = supervisorIds[0];
+      }
+    } else if (siteManagementId && senderUser.userType === UserType.SITE_SUPERVISOR) {
+      // keep creator as siteSupervisorId; peer supervisors resolved for notify below
+    }
+
+    const recipientMap = new Map<string, number>();
+    const addRecipient = (id: unknown, type: number) => {
+      if (!id) return;
+      const key = String(id);
+      if (!key || key === String(senderId)) return;
+      recipientMap.set(key, type);
+    };
+
+    // Shared: Company + company roles + Admin + sub-admin roles
+    addRecipient(senderUser.companyId, UserType.COMPANY);
+    const companyRoleAndAdmins = await getCompanyRoleAndAdminRecipients(
+      String(senderUser.companyId)
+    );
+    for (const recipient of companyRoleAndAdmins) {
+      addRecipient(recipient._id, recipient.userType);
+    }
+
+    if (siteManagementId) {
+      const [sameSiteGuards, siteSupervisorIds] = await Promise.all([
+        getSameSiteGuardUserIds(
+          String(siteManagementId),
+          String(senderUser.companyId),
+          String(senderId)
+        ),
+        getSiteSupervisorUserIdsForSite(
+          String(siteManagementId),
+          String(senderUser.companyId)
+        ),
+      ]);
+
+      if (senderUser.userType === UserType.GUARD) {
+        // Guard → same-site guards, site supervisors, site management, company/admin roles
+        for (const guardId of sameSiteGuards) {
+          addRecipient(guardId, UserType.GUARD);
+        }
+        for (const supervisorUserId of siteSupervisorIds) {
+          addRecipient(supervisorUserId, UserType.SITE_SUPERVISOR);
+        }
+        addRecipient(siteManagementId, UserType.SITE_MANAGEMENT);
+      } else if (senderUser.userType === UserType.SITE_SUPERVISOR) {
+        // Site Supervisor → site guards, site management, same-site supervisors, company/admin roles
+        for (const guardId of sameSiteGuards) {
+          addRecipient(guardId, UserType.GUARD);
+        }
+        addRecipient(siteManagementId, UserType.SITE_MANAGEMENT);
+        for (const supervisorUserId of siteSupervisorIds) {
+          addRecipient(supervisorUserId, UserType.SITE_SUPERVISOR);
+        }
+      } else if (senderUser.userType === UserType.SITE_MANAGEMENT) {
+        // Site Management → site supervisors, site guards, company/admin roles (not other SM)
+        for (const supervisorUserId of siteSupervisorIds) {
+          addRecipient(supervisorUserId, UserType.SITE_SUPERVISOR);
+        }
+        for (const guardId of sameSiteGuards) {
+          addRecipient(guardId, UserType.GUARD);
+        }
+      }
+    }
+
+    const recipientUsers = Array.from(recipientMap.entries()).map(([recipientId, userType]) => ({
+      recipientId,
+      userType,
+    }));
+
+    if (recipientUsers.length === 0) {
+      return prepareSuccessResponse(StatusCodes.CREATED, req, res, "sos.sos_send");
+    }
+
+    const sosEntry = await sos.create({
+      userId: senderId,
+      companyId: senderUser.companyId,
+      siteManagementId,
+      siteSupervisorId,
+      alertType: "emergency",
+      alertTime: today,
+      message,
+      address: {
+        fullAddress: address,
+        country,
+        state,
+        city,
+        street,
+        zipCode: zipcode,
+      },
+      location: { type: "Point", coordinates },
+      responses: [],
     });
 
-    if (recipientUsers && recipientUsers.length !== 0) {
-      let siteId = null;
-      const currentAttendance = await Attendance.findOne({
-        userId: senderId,
-        checkIn: { $gte: today, $lt: tomorrow },
-        checkOut: null,
-        isDeleted: 0,
-      }).populate("schedulingId", "siteId");
+    await Promise.all(
+      recipientUsers.map(
+        async ({ recipientId }) =>
+          await sendNotification({
+            senderId,
+            recipientId,
+            notificationType: NotificationType.SOS_NOTIFICATION,
+            message,
+            address: {
+              fullAddress: address,
+              country,
+              state,
+              city,
+              street,
+              zipCode: zipcode,
+            },
+            location: { coordinates: coordinates },
+            siteManagementId,
+            siteSupervisorId,
+            sosId: sosEntry._id,
+          })
+      )
+    );
 
-      if (currentAttendance && currentAttendance.schedulingId) {
-        siteId = (currentAttendance.schedulingId as any).siteId;
-      }
-
-      const sosEntry = await sos.create({
-        userId: senderId,
-        companyId: senderGuard.companyId,
-        siteId,
-        alertType: "emergency",
-        alertTime: today,
-        message,
-        address: {
-          fullAddress: address,
-          country,
-          state,
-          city,
-          street,
-          zipCode: zipcode,
+    const fullSosEntry = await sos.aggregate([
+      { $match: { _id: sosEntry._id } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "userId",
+          foreignField: "_id",
+          pipeline: [{ $project: { _id: 1, name: 1, profileImage: 1, userType: 1 } }],
+          as: "sender",
         },
-        location: { type: "Point", coordinates },
-        responses: []
-      });
-
-      await Promise.all(
-        recipientUsers.map(
-          async ({ recipientId, userType }) =>
-            await sendNotification({
-              senderId,
-              recipientId,
-              notificationType: NotificationType.SOS_NOTIFICATION,
-              message,
-              address: {
-                fullAddress: address,
-                country,
-                state,
-                city,
-                street,
-                zipCode: zipcode,
-              },
-              location: { coordinates: coordinates },
-              siteId,
-              sosId: sosEntry._id,
-            })
-        )
-      );
-      const fullSosEntry = await sos.aggregate([
-        { $match: { _id: sosEntry._id } },
-        {
-          $lookup: {
-            from: "users",
-            localField: "userId",
-            foreignField: "_id",
-            pipeline: [
-              { $project: { _id: 1, name: 1, profileImage: 1, userType: 1 } },
-            ],
-            as: "sender",
-          },
+      },
+      { $unwind: { path: "$sender", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "siteManagementId",
+          foreignField: "_id",
+          pipeline: [{ $project: { _id: 1, name: 1, userType: 1 } }],
+          as: "siteManagement",
         },
-        { $unwind: { path: "$sender", preserveNullAndEmptyArrays: true } },
-      ]);
-      if (fullSosEntry && fullSosEntry.length > 0) {
-        const targetUserIds = [senderId.toString(), ...recipientUsers.map(r => r.recipientId.toString())];
-        emitSosUpdate(targetUserIds, { type: "new", data: fullSosEntry[0] });
-      }
-
+      },
+      { $unwind: { path: "$siteManagement", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "siteSupervisorId",
+          foreignField: "_id",
+          pipeline: [{ $project: { _id: 1, name: 1, userType: 1 } }],
+          as: "siteSupervisor",
+        },
+      },
+      { $unwind: { path: "$siteSupervisor", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "companyId",
+          foreignField: "_id",
+          pipeline: [{ $project: { _id: 1, name: 1, userType: 1 } }],
+          as: "company",
+        },
+      },
+      { $unwind: { path: "$company", preserveNullAndEmptyArrays: true } },
+    ]);
+    if (fullSosEntry && fullSosEntry.length > 0) {
+      const targetUserIds = [
+        senderId.toString(),
+        ...recipientUsers.map((r) => r.recipientId.toString()),
+      ];
+      emitSosUpdate(targetUserIds, { type: "new", data: fullSosEntry[0] });
     }
+
     return prepareSuccessResponse(StatusCodes.CREATED, req, res, "sos.sos_send");
   } catch (error: any) {
     return prepareErrorResponse(
@@ -238,11 +439,16 @@ export const sosHistoryList = async (req: Request, res: Response) => {
     let matchCondition: any = {};
     if (userType === UserType.COMPANY) {
       matchCondition.companyId = userId;
-    } else if (userType === UserType.SITES) {
-      matchCondition.siteId = userId;
-    } else if (userType === UserType.SUPERVISOR) {
-      matchCondition.companyId = companyId;
-    } else if (userType === UserType.GUARD) {
+    } else if (
+      userType === UserType.SITE_MANAGEMENT ||
+      userType === UserType.SITE_SUPERVISOR ||
+      userType === UserType.GUARD
+    ) {
+      Object.assign(
+        matchCondition,
+        await buildSosSiteScopeMatch(userId, userType, companyId)
+      );
+    } else if (userType === UserType.COMPANY_ROLE) {
       matchCondition.companyId = companyId;
     }
 
@@ -426,6 +632,74 @@ export const sosHistoryList = async (req: Request, res: Response) => {
         }
       },
       {
+        $lookup: {
+          from: "users",
+          localField: "siteManagementId",
+          foreignField: "_id",
+          pipeline: [{ $project: { _id: 1, name: 1, userType: 1 } }],
+          as: "siteManagement",
+        },
+      },
+      { $unwind: { path: "$siteManagement", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "siteSupervisorId",
+          foreignField: "_id",
+          pipeline: [{ $project: { _id: 1, name: 1, userType: 1 } }],
+          as: "siteSupervisor",
+        },
+      },
+      { $unwind: { path: "$siteSupervisor", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "companyId",
+          foreignField: "_id",
+          pipeline: [{ $project: { _id: 1, name: 1, userType: 1 } }],
+          as: "company",
+        },
+      },
+      { $unwind: { path: "$company", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "sitesupervisors",
+          let: { siteId: "$siteManagementId", companyId: "$companyId" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $in: ["$$siteId", { $ifNull: ["$siteManagementIds", []] }] },
+                    { $eq: ["$companyId", "$$companyId"] },
+                  ],
+                },
+              },
+            },
+            {
+              $lookup: {
+                from: "users",
+                localField: "user",
+                foreignField: "_id",
+                pipeline: [
+                  {
+                    $match: {
+                      userType: UserType.SITE_SUPERVISOR,
+                      isDeleted: 0,
+                    },
+                  },
+                  { $project: { _id: 1, name: 1, userType: 1 } },
+                ],
+                as: "user",
+              },
+            },
+            { $unwind: { path: "$user", preserveNullAndEmptyArrays: false } },
+            { $replaceRoot: { newRoot: "$user" } },
+          ],
+          as: "siteSupervisors",
+        },
+      },
+      {
         $sort: { createdAt: -1 }
       },
       {
@@ -469,9 +743,45 @@ export const addSosResponse = async (req: Request, res: Response) => {
     if (!sosEntry) {
       return throwError("sos.sos_not_found", StatusCodes.NOT_FOUND);
     }
-    const userCompanyId = userType === UserType.COMPANY ? senderId : companyId;
-    if (sosEntry.companyId?.toString() !== userCompanyId?.toString()) {
-      return throwError("error.unauthorized", StatusCodes.FORBIDDEN);
+    if (sosEntry.userId?.toString() === senderId?.toString()) {
+      return throwError("sos.creator_cannot_reply", StatusCodes.FORBIDDEN);
+    }
+
+    // Admin / Sub Admin can reply to any SOS. Others must match company + site scope.
+    const isPlatformAdmin =
+      userType === UserType.ADMIN || userType === UserType.SUB_ADMIN;
+
+    if (!isPlatformAdmin) {
+      const userCompanyId = userType === UserType.COMPANY ? senderId : companyId;
+      if (sosEntry.companyId?.toString() !== userCompanyId?.toString()) {
+        return throwError("error.unauthorized", StatusCodes.FORBIDDEN);
+      }
+      if (userType === UserType.SITE_MANAGEMENT) {
+        if (sosEntry.siteManagementId?.toString() !== senderId?.toString()) {
+          return throwError("error.unauthorized", StatusCodes.FORBIDDEN);
+        }
+      } else if (userType === UserType.SITE_SUPERVISOR) {
+        const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(
+          String(senderId),
+          companyId != null ? String(companyId) : null
+        );
+        const isAssignedSite = assignedSiteIds.some(
+          (id) => id.toString() === sosEntry.siteManagementId?.toString()
+        );
+        const isRecordedSupervisor =
+          sosEntry.siteSupervisorId?.toString() === senderId?.toString();
+        if (!isAssignedSite && !isRecordedSupervisor) {
+          return throwError("error.unauthorized", StatusCodes.FORBIDDEN);
+        }
+      } else if (userType === UserType.GUARD) {
+        const guardSiteId = await resolveGuardSiteManagementId(String(senderId));
+        const sameSite =
+          !!guardSiteId &&
+          sosEntry.siteManagementId?.toString() === guardSiteId.toString();
+        if (!sameSite) {
+          return throwError("error.unauthorized", StatusCodes.FORBIDDEN);
+        }
+      }
     }
     sosEntry.responses.push({
       userId: senderId as any,
@@ -539,11 +849,16 @@ export const getSosDetails = async (req: Request, res: Response) => {
     let matchCondition: any = { _id: new mongoose.Types.ObjectId(sosId) };
     if (userType === UserType.COMPANY) {
       matchCondition.companyId = userId;
-    } else if (userType === UserType.SITES) {
-      matchCondition.siteId = userId;
-    } else if (userType === UserType.SUPERVISOR) {
-      matchCondition.companyId = companyId;
-    } else if (userType === UserType.GUARD) {
+    } else if (
+      userType === UserType.SITE_MANAGEMENT ||
+      userType === UserType.SITE_SUPERVISOR ||
+      userType === UserType.GUARD
+    ) {
+      Object.assign(
+        matchCondition,
+        await buildSosSiteScopeMatch(userId, userType, companyId)
+      );
+    } else if (userType === UserType.COMPANY_ROLE) {
       matchCondition.companyId = companyId;
     }
 
@@ -705,6 +1020,74 @@ export const getSosDetails = async (req: Request, res: Response) => {
         }
       },
       {
+        $lookup: {
+          from: "users",
+          localField: "siteManagementId",
+          foreignField: "_id",
+          pipeline: [{ $project: { _id: 1, name: 1, userType: 1 } }],
+          as: "siteManagement",
+        },
+      },
+      { $unwind: { path: "$siteManagement", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "siteSupervisorId",
+          foreignField: "_id",
+          pipeline: [{ $project: { _id: 1, name: 1, userType: 1 } }],
+          as: "siteSupervisor",
+        },
+      },
+      { $unwind: { path: "$siteSupervisor", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "companyId",
+          foreignField: "_id",
+          pipeline: [{ $project: { _id: 1, name: 1, userType: 1 } }],
+          as: "company",
+        },
+      },
+      { $unwind: { path: "$company", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "sitesupervisors",
+          let: { siteId: "$siteManagementId", companyId: "$companyId" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $in: ["$$siteId", { $ifNull: ["$siteManagementIds", []] }] },
+                    { $eq: ["$companyId", "$$companyId"] },
+                  ],
+                },
+              },
+            },
+            {
+              $lookup: {
+                from: "users",
+                localField: "user",
+                foreignField: "_id",
+                pipeline: [
+                  {
+                    $match: {
+                      userType: UserType.SITE_SUPERVISOR,
+                      isDeleted: 0,
+                    },
+                  },
+                  { $project: { _id: 1, name: 1, userType: 1 } },
+                ],
+                as: "user",
+              },
+            },
+            { $unwind: { path: "$user", preserveNullAndEmptyArrays: false } },
+            { $replaceRoot: { newRoot: "$user" } },
+          ],
+          as: "siteSupervisors",
+        },
+      },
+      {
         $project: {
           updatedAt: 0,
           __v: 0,
@@ -765,11 +1148,16 @@ export const exportSosHistory = async (req: Request, res: Response) => {
     let matchCondition: any = { isDeleted: 0 };
     if (userType === UserType.COMPANY) {
       matchCondition.companyId = userId;
-    } else if (userType === UserType.SITES) {
-      matchCondition.siteId = userId;
-    } else if (userType === UserType.SUPERVISOR) {
-      matchCondition.companyId = companyId;
-    } else if (userType === UserType.GUARD) {
+    } else if (
+      userType === UserType.SITE_MANAGEMENT ||
+      userType === UserType.SITE_SUPERVISOR ||
+      userType === UserType.GUARD
+    ) {
+      Object.assign(
+        matchCondition,
+        await buildSosSiteScopeMatch(userId, userType, companyId)
+      );
+    } else if (userType === UserType.COMPANY_ROLE) {
       matchCondition.companyId = companyId;
     }
 
@@ -886,20 +1274,32 @@ export const exportSosHistory = async (req: Request, res: Response) => {
       lng
     );
 
+    const translateOr = (key: string, fallback: string) => {
+      const value = t(key);
+      return value && value !== key ? value : fallback;
+    };
+
     const getRoleText = (sender: any) => {
       if (!sender) return "-";
       if (sender.roleName) return sender.roleName;
       if (sender.guardTypeTitle) return sender.guardTypeTitle;
-      
+
       switch (sender.userType) {
-        case UserType.ADMIN: return t("roles.admin") || "Admin";
-        case UserType.SUB_ADMIN: return t("roles.sub_admin") || "Sub Admin";
-        case UserType.COMPANY: return t("roles.company") || "Company";
-        case UserType.SUPERVISOR: return t("roles.supervisor") || "Supervisor";
-        case UserType.GUARD: return t("roles.guard") || "Guard";
-        case UserType.PATROLLING: return t("roles.patrolling") || "Patrolling";
-        case UserType.MAINTENANCE: return t("roles.maintenance") || "Maintenance";
-        case UserType.SITES: return t("roles.site") || "Site";
+        case UserType.ADMIN: return translateOr("roles.admin", "Admin");
+        case UserType.SUB_ADMIN: return translateOr("roles.sub_admin", "Sub Admin");
+        case UserType.COMPANY: return translateOr("roles.company", "Company");
+        case UserType.COMPANY_ROLE: return translateOr("roles.supervisor", "Supervisor");
+        case UserType.GUARD: return translateOr("roles.guard", "Employee");
+        case UserType.SITE_MANAGEMENT:
+          return translateOr(
+            "roles.site_management",
+            translateOr("site.site_management", "Site Management")
+          );
+        case UserType.SITE_SUPERVISOR:
+          return translateOr(
+            "roles.site_supervisor",
+            translateOr("site.site_supervisor", "Site Supervisor")
+          );
         default: return "-";
       }
     };

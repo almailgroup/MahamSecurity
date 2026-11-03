@@ -21,11 +21,12 @@ const noteRoutesArray: RouteProps[] = [
         middleware: [
             JwtAuth([
                 UserType.GUARD,
-                UserType.SITES,
+                UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
                 UserType.COMPANY,
                 UserType.ADMIN,
                 UserType.SUB_ADMIN,
-                UserType.SUPERVISOR,
+                UserType.COMPANY_ROLE,
             ]),
         ],
     },
@@ -42,11 +43,12 @@ const noteRoutesArray: RouteProps[] = [
         middleware: [
             JwtAuth([
                 UserType.GUARD,
-                UserType.SITES,
+                UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
                 UserType.COMPANY,
                 UserType.ADMIN,
                 UserType.SUB_ADMIN,
-                UserType.SUPERVISOR,
+                UserType.COMPANY_ROLE,
             ]),
         ],
     },
@@ -63,11 +65,12 @@ const noteRoutesArray: RouteProps[] = [
         middleware: [
             JwtAuth([
                 UserType.GUARD,
-                UserType.SITES,
+                UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
                 UserType.COMPANY,
                 UserType.ADMIN,
                 UserType.SUB_ADMIN,
-                UserType.SUPERVISOR,
+                UserType.COMPANY_ROLE,
             ]),
         ],
     },

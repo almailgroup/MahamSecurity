@@ -171,10 +171,13 @@ export async function getUploadSignedUrlHelper(params: {
   privateBucket?: boolean;
 }) {
   try {
-    const { fileType, fileSize, fileName, folderName, privateBucket } = params;
+    const { fileType, fileName, folderName } = params;
     const date = Date.now();
     const fileExt = (fileName ?? "").split('.').pop()?.toLowerCase() || "";
-    const fileKey = `${folderName ? folderName : "images"}/${fileName ? `${date}_${md5(fileName)}.${fileExt}` : `${date}`}`;
+    const folder = folderName || "images";
+    const fileKey = fileName
+      ? `${folder}/${date}_${md5(fileName)}.${fileExt}`
+      : `${folder}/${date}`;
 
     const bucket = ENV.AWS_S3_BUCKET;
 

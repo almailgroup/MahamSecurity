@@ -63,7 +63,7 @@ const companyRoutesArray: RouteProps[] = [
     path: "/create-general-settings",
     handler: companyController.createGeneralSetting,
     validation: validation("generalSettingValidator"),
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    middleware: [JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE])],
   },
   {
     method: "post",
@@ -71,8 +71,8 @@ const companyRoutesArray: RouteProps[] = [
     handler: companyController.createCompanySettigs,
     validation: validation("companySettingsValidator"),
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["company_setting_view", "company_setting_update"] }),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["company_setting_view", "company_setting_update"] }),
     ],
   },
   {
@@ -80,8 +80,8 @@ const companyRoutesArray: RouteProps[] = [
     path: "/get-company-settings",
     handler: companyController.getCompanySettings,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["company_setting_view"] }),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["company_setting_view"] }),
     ],
   },
   {

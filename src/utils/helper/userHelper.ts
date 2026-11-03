@@ -26,6 +26,7 @@ import {
 import { addComplainAuditLog } from "./complainHistoryHelper";
 import { addSupportTicketHistoryLog } from "./supportTicketHelper";
 import moment from "moment-timezone";
+import { canonicalizeTimezone } from "./timezoneCanonicalHelper";
 
 export async function findUser(_id: string | Types.ObjectId) {
   const user = await User.findOne({
@@ -111,7 +112,7 @@ export async function findCompanyGuardById(guardId: string | Types.ObjectId, com
 
 export async function findSupervisorsByCompany(companyId: string | Types.ObjectId) {
   const users = await User.find({
-    userType: UserType.SUPERVISOR,
+    userType: UserType.COMPANY_ROLE,
     companyId: new mongoose.Types.ObjectId(companyId),
     isActive: 1,
     isDeleted: 0,
@@ -144,14 +145,18 @@ export async function getCompanyAttendanceTimezone(
     .lean();
 
   const raw = companyDoc?.attendanceTimezone;
-  const tz = raw && String(raw).trim() ? String(raw).trim() : "UTC";
+  const tz = canonicalizeTimezone(raw && String(raw).trim() ? String(raw).trim() : "UTC");
   return moment.tz.zone(tz) ? tz : "UTC";
 }
 
 export async function getCompanyId(req: Request) {
   const { _id: companyId, userType } = req.user;
 
-  if ([UserType.SUPERVISOR, UserType.SITES, UserType.GUARD].includes(userType)) {
+  if (
+    [UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR, UserType.GUARD].includes(
+      userType
+    )
+  ) {
     const companyIdFromUser = await getCompanyIdFromUserType(req);
     if (!companyIdFromUser) {
       throwError("company.Company_not_found", StatusCodes.UNPROCESSABLE_ENTITY);
@@ -320,12 +325,12 @@ export const findSchedulingById = async (schedulingId: any, companyId: any) => {
 };
 
 export const findShiftByName = async (
-  siteId: string | mongoose.ObjectId,
+  siteManagementId: string | mongoose.ObjectId,
   shiftName: string,
   excludeShiftId?: string | mongoose.ObjectId
 ) => {
   const query: any = {
-    siteId: siteId,
+    siteManagementId,
     shiftName: shiftName.trim(),
     isDeleted: 0,
   };
@@ -351,7 +356,7 @@ export async function checkPackageLimits(companyId: string, type: UserType): Pro
       _id: companyId,
       userType: UserType.COMPANY,
       isDeleted: 0,
-    });
+    }).populate({ path: "packageId", select: "guardLimit siteLimit" });
 
     if (!company || !company.packageId) throwError("package.Package_not_found", StatusCodes.NOT_FOUND);
 
@@ -364,19 +369,23 @@ export async function checkPackageLimits(companyId: string, type: UserType): Pro
     if (company?.expiryDate && today > companyExpiryDate)
       throwError("error.expiry_date_in_past", StatusCodes.BAD_REQUEST);
 
-    const limit = type === UserType.GUARD ? company.guardLimit : company.siteLimit;
+    const isGuard = type === UserType.GUARD;
+    const packageDoc = company.packageId as { guardLimit?: number; siteLimit?: number };
+    const packageLimit = isGuard ? packageDoc?.guardLimit : packageDoc?.siteLimit;
+    const companyLimit = isGuard ? company.guardLimit : company.siteLimit;
+    const limit = typeof packageLimit === "number" ? packageLimit : companyLimit;
 
-    // Get current count
+    // Active sites are SITE_MANAGEMENT users; employees are GUARD users
     const count = await User.countDocuments({
       companyId: new Types.ObjectId(companyId),
-      userType: type === UserType.GUARD ? UserType.GUARD : UserType.SITES,
+      userType: isGuard ? UserType.GUARD : UserType.SITE_MANAGEMENT,
       isActive: 1,
       isDeleted: 0,
     });
 
-    if (count >= limit) {
+    if (typeof limit === "number" && count >= limit) {
       throwError(
-        type === UserType.GUARD ? "package.Guard_limit_exceeded" : "package.Site_limit_exceeded",
+        isGuard ? "package.Guard_limit_exceeded" : "package.Site_limit_exceeded",
         StatusCodes.BAD_REQUEST
       );
     }
@@ -491,7 +500,7 @@ export async function getSuperAdminId(req: Request) {
 export const checkSiteActiveSchedules = async (siteId: string) => {
   const today = moment().startOf("day").utc().toDate();
   const existingSchedule = await Scheduling.findOne({
-    siteId: siteId,
+    siteManagementId: siteId,
     isDeleted: 0,
     isCancel: 1,
     toDate: { $gte: today }, // Check for future schedules
@@ -518,7 +527,7 @@ export const checkGuardActiveSchedules = async (guardId: string) => {
   const today = moment().startOf("day").utc().toDate();
 
   const existingSchedule = await Scheduling.findOne({
-    guardId: guardId,
+    assigneeId: guardId,
     isDeleted: 0,
     isCancel: 1,
     toDate: { $gte: today }, // Check for future schedules
@@ -539,9 +548,11 @@ export const getCompanySettingsCombo = async (
     .select("attendanceTimezone")
     .lean();
 
-  // Process attendance timezone
+  // Process attendance timezone (canonicalize aliases e.g. Asia/Calcutta → Asia/Kolkata)
   const rawTz = companyDoc?.attendanceTimezone;
-  const attendanceTimezone = rawTz && String(rawTz).trim() ? String(rawTz).trim() : "UTC";
+  const attendanceTimezone = canonicalizeTimezone(
+    rawTz && String(rawTz).trim() ? String(rawTz).trim() : "UTC"
+  );
   const validTimezone = moment.tz.zone(attendanceTimezone) ? attendanceTimezone : "UTC";
 
   return {
@@ -555,7 +566,7 @@ export const getGuardScheduleEditMetadata = async (guardId: string, timezone: st
   const todayUtc = today.utc().toDate();
 
   const activeSchedules = await Scheduling.find({
-    guardId,
+    assigneeId: guardId,
     isDeleted: 0,
     isCancel: 1,
     toDate: { $gte: todayUtc },
@@ -578,7 +589,10 @@ export const getGuardScheduleEditMetadata = async (guardId: string, timezone: st
 
 // Inactive shifting while deleting site
 export const inactiveShifting = async (siteId: string) => {
-  await Shifting.updateMany({ siteId: new mongoose.Types.ObjectId(siteId) }, { $set: { isActive: 2 } });
+  await Shifting.updateMany(
+    { siteManagementId: new mongoose.Types.ObjectId(siteId) },
+    { $set: { isActive: 2 } }
+  );
 };
 
 /**
@@ -601,13 +615,19 @@ export function getUserTypeInfo(userType: UserType): {
       successKey: "auth.guard_password_reset_success",
       nameKey: "guardName",
     },
-    [UserType.SITES]: {
+    [UserType.SITE_MANAGEMENT]: {
       label: "Site",
       activityLabel: "Site",
       successKey: "auth.site_password_reset_success",
       nameKey: "siteName",
     },
-    [UserType.SUPERVISOR]: {
+    [UserType.SITE_SUPERVISOR]: {
+      label: "Site Supervisor",
+      activityLabel: "Site Supervisor",
+      successKey: "auth.site_supervisor_password_reset_success",
+      nameKey: "siteSupervisorName",
+    },
+    [UserType.COMPANY_ROLE]: {
       label: "Supervisor",
       activityLabel: "Supervisor",
       successKey: "auth.supervisor_password_reset_success",
@@ -652,7 +672,7 @@ export function validatePasswordResetAuthorization(
   targetCompanyId: string | Types.ObjectId | ObjectId | undefined
 ): void {
   // For COMPANY, SUPERVISOR, and SITES, verify they're in the same company
-  if ([UserType.COMPANY, UserType.SUPERVISOR].includes(loggedInUserType)) {
+  if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(loggedInUserType)) {
     const loggedInCompanyIdStr = loggedInUserType === UserType.COMPANY 
       ? String(loggedInUserId) 
       : String(loggedInCompanyId);
@@ -677,13 +697,14 @@ export function getPasswordResetPermissionMap(loggedInUserType: UserType): Parti
 
   const supervisorPermissionMap: Partial<Record<UserType, string>> = {
     [UserType.GUARD]: "supervisor_employee_changes_password",
-    [UserType.SITES]: "supervisor_site_changes_password",
-    [UserType.SUPERVISOR]: "supervisor_supervisor_changes_password",
+    [UserType.SITE_MANAGEMENT]: "supervisor_site_changes_password",
+    [UserType.SITE_SUPERVISOR]: "site_supervisor_changes_password",
+    [UserType.COMPANY_ROLE]: "supervisor_supervisor_changes_password",
   };
 
   if (loggedInUserType === UserType.SUB_ADMIN) {
     return subAdminPermissionMap;
-  } else if (loggedInUserType === UserType.SUPERVISOR) {
+  } else if (loggedInUserType === UserType.COMPANY_ROLE) {
     return supervisorPermissionMap;
   }
 
@@ -806,7 +827,7 @@ export async function checkGuardPendingRequests(guardId: string | mongoose.Types
     userId: new mongoose.Types.ObjectId(String(guardId)),
     status: { $nin: [ComplainStatus.RESOLVED, ComplainStatus.CLOSED] },
     isDeleted: 0,
-  }).select("_id status reviewStatus assignToRoleId assignToSiteId assignToUserIds").lean();
+  }).select("_id status reviewStatus assignToRoleId assignToSiteManagementId assignToSiteSupervisorId assignToUserIds").lean();
 
   if (openComplaints.length > 0) {
     await complain.updateMany(
@@ -823,7 +844,8 @@ export async function checkGuardPendingRequests(guardId: string | mongoose.Types
         complainId: complainDoc._id,
         actionBy: { user: null, userType: null },
         assignToRoleId: (complainDoc as any).assignToRoleId ?? null,
-        assignToSiteId: (complainDoc as any).assignToSiteId ?? null,
+        assignToSiteManagementId: (complainDoc as any).assignToSiteManagementId ?? null,
+        assignToSiteSupervisorId: (complainDoc as any).assignToSiteSupervisorId ?? null,
         assignToUserIds: (complainDoc as any).assignToUserIds ?? [],
         fromStatus: complainDoc.status ?? ComplainStatus.PENDING,
         toStatus: ComplainStatus.CLOSED,
@@ -869,7 +891,7 @@ export async function checkSitePendingRequests(siteId: string | mongoose.Types.O
     userId: new mongoose.Types.ObjectId(String(siteId)),
     status: { $nin: [ComplainStatus.RESOLVED, ComplainStatus.CLOSED] },
     isDeleted: 0,
-  }).select("_id status reviewStatus assignToRoleId assignToSiteId assignToUserIds").lean();
+  }).select("_id status reviewStatus assignToRoleId assignToSiteManagementId assignToSiteSupervisorId assignToUserIds").lean();
 
   if (openComplaints.length > 0) {
     await complain.updateMany(
@@ -886,7 +908,8 @@ export async function checkSitePendingRequests(siteId: string | mongoose.Types.O
         complainId: complainDoc._id,
         actionBy: { user: null, userType: null },
         assignToRoleId: (complainDoc as any).assignToRoleId ?? null,
-        assignToSiteId: (complainDoc as any).assignToSiteId ?? null,
+        assignToSiteManagementId: (complainDoc as any).assignToSiteManagementId ?? null,
+        assignToSiteSupervisorId: (complainDoc as any).assignToSiteSupervisorId ?? null,
         assignToUserIds: (complainDoc as any).assignToUserIds ?? [],
         fromStatus: complainDoc.status ?? ComplainStatus.PENDING,
         toStatus: ComplainStatus.CLOSED,

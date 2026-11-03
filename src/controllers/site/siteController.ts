@@ -1,5 +1,10 @@
 import { Request, Response } from "express";
-import { UserType } from "../../utils/enum";
+import { ChatStopReason, UserType } from "../../utils/enum";
+import {
+    handleUserLifecycleStopForChat,
+    handleUserReactivatedForChat,
+} from "../../utils/helper/chatSiteChangeHelper";
+import { io } from "../../server";
 import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
 import {
@@ -27,7 +32,9 @@ import { sendEmailAndPwdUser } from "../../email";
 import { Company } from "../../models/companyModel";
 import QRCodeService from "../../services/qrCodeService";
 import { cancelAndDeactivateTasksForUser } from "../../utils/helper/taskHelper";
+import { softDeleteGraceConfigsForOwner } from "../../services/graceConfigService";
 import { isPermission } from "../../middlewares/userPermission";
+import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 function parseGeoPoint(latitude: unknown, longitude: unknown): { type: "Point"; coordinates: [number, number] } | null {
     if (latitude === undefined || longitude === undefined || latitude === null || longitude === null) {
         return null;
@@ -47,11 +54,8 @@ async function createSite(req: Request, res: Response) {
         const companyIdFromUser: any = await getCompanyId(req);
         // const { name, email, mobile, password, address, city, state, country, street, zipcode, countryId, stateId, cityId, coordinates } = req.body;
         const {
-            name,
-            email,
             mobile,
             password,
-            address,
             city,
             state,
             country,
@@ -65,6 +69,9 @@ async function createSite(req: Request, res: Response) {
             selfieActionTimeoutMinutes,
             displayAddress,
         } = req.body;
+        const name = typeof req.body.name === "string" ? req.body.name.trim() : req.body.name;
+        const email = typeof req.body.email === "string" ? req.body.email.trim() : req.body.email;
+        const address = typeof req.body.address === "string" ? req.body.address.trim() : req.body.address;
 
         if (countryId) await countriesController.getCountryById(countryId);
         if (stateId) await countriesController.getStateById(countryId, stateId);
@@ -80,7 +87,7 @@ async function createSite(req: Request, res: Response) {
             name,
             email,
             mobile,
-            userType: UserType.SITES,
+            userType: UserType.SITE_MANAGEMENT,
             password: hashedPassword,
             companyId: companyIdFromUser,
             countryId,
@@ -127,7 +134,7 @@ async function createSite(req: Request, res: Response) {
             name,
             findCmp?.companyName,
             findCmp?.company?.email,
-            UserType.SITES
+            UserType.SITE_MANAGEMENT
         );
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "site.Site_created");
     } catch (error: any) {
@@ -143,7 +150,7 @@ async function createSite(req: Request, res: Response) {
 // Company wise get all sites
 async function getAllSites(req: Request, res: Response) {
     try {
-        const { userType } = req.user as UserPayload;
+        const { _id: userId, userType } = req.user as UserPayload;
         const page = parseInt(req.query.page as string);
         const limit = parseInt(req.query.limit as string);
         const skip = page && limit ? (page - 1) * limit : 0;
@@ -156,13 +163,18 @@ async function getAllSites(req: Request, res: Response) {
             companyIdFromUser = new mongoose.Types.ObjectId(companyqueryId);
         }
         const matchStage: any = {
-            userType: UserType.SITES,
+            userType: UserType.SITE_MANAGEMENT,
             companyId: companyIdFromUser,
             isDeleted: 0,
         };
 
         if (isActive === "1" || isActive === "2") {
             matchStage.isActive = +isActive;
+        }
+
+        if (userType === UserType.SITE_SUPERVISOR) {
+            const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(userId, companyIdFromUser);
+            matchStage._id = { $in: assignedSiteIds };
         }
 
         // Add $or search conditions if search query exists
@@ -239,21 +251,26 @@ async function getSiteById(req: Request, res: Response) {
             return throwError("site.Invalid_site_id", StatusCodes.BAD_REQUEST);
         }
 
+        // Site Management may only fetch their own site record.
+        if (userType === UserType.SITE_MANAGEMENT && String(siteId) !== String(userId)) {
+            return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
+        }
+
         const matchStage: any = {
             _id: siteId,
-            userType: UserType.SITES,
+            userType: UserType.SITE_MANAGEMENT,
             isDeleted: 0,
         };
 
-        if ([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType)) {
+        if ([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR].includes(userType)) {
             matchStage.companyId = companyIdFromUser;
         }
 
         // Supervisors need site_qr to receive the QR secret; others keep existing access.
         const canAccessQR =
-            userType !== UserType.SUPERVISOR ||
+            userType !== UserType.COMPANY_ROLE ||
             (await isPermission(userId.toString(), userType, {
-                [UserType.SUPERVISOR]: ["site_qr"],
+                [UserType.COMPANY_ROLE]: ["site_qr"],
             }));
 
         const site = await User.findOne(matchStage).select({
@@ -298,10 +315,7 @@ async function updateSite(req: Request, res: Response) {
         const companyIdFromUser: any = await getCompanyId(req);
         const {
             siteId,
-            name,
-            email,
             mobile,
-            address,
             city,
             state,
             country,
@@ -315,8 +329,11 @@ async function updateSite(req: Request, res: Response) {
             selfieActionTimeoutMinutes,
             displayAddress,
         } = req.body;
+        const name = typeof req.body.name === "string" ? req.body.name.trim() : req.body.name;
+        const email = typeof req.body.email === "string" ? req.body.email.trim() : req.body.email;
+        const address = typeof req.body.address === "string" ? req.body.address.trim() : req.body.address;
 
-        const site = await findActiveUserByCompany(siteId, companyIdFromUser, UserType.SITES);
+        const site = await findActiveUserByCompany(siteId, companyIdFromUser, UserType.SITE_MANAGEMENT);
         if (!site) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
 
         // Store original email and mobile before update
@@ -428,7 +445,7 @@ async function deleteSite(req: Request, res: Response) {
         const site = await User.findOne({
             _id: siteId,
             companyId: companyIdFromUser,
-            userType: UserType.SITES,
+            userType: UserType.SITE_MANAGEMENT,
             // isActive: 1
         });
 
@@ -443,7 +460,7 @@ async function deleteSite(req: Request, res: Response) {
         }
 
         // Check if site is assigned to any guard (not deleted)
-        const guardAssigned = await Guard.findOne({ siteId }).populate({
+        const guardAssigned = await Guard.findOne({ siteManagementId: siteId }).populate({
             path: "user",
             match: {
                 isDeleted: 0,
@@ -454,7 +471,18 @@ async function deleteSite(req: Request, res: Response) {
             return throwError("site.Cannot_delete_site_assigned_to_guard", StatusCodes.BAD_REQUEST);
         }
 
+        await softDeleteGraceConfigsForOwner({
+            companyId: companyIdFromUser,
+            siteManagmentId: site._id,
+            updatedBy: req.user?._id,
+        });
+
         site.isDeleted = 1;
+        await handleUserLifecycleStopForChat({
+            userId: siteId.toString(),
+            stopReason: ChatStopReason.USER_DELETED,
+            io,
+        });
         await emitForceLogout(siteId.toString(), "Your account has been deactivated");
         await invalidateAllUserTokens(siteId.toString());
 
@@ -462,7 +490,7 @@ async function deleteSite(req: Request, res: Response) {
         await inactiveShifting(siteId.toString());
 
         // Cancel all tasks associated with this site
-        await cancelAndDeactivateTasksForUser(siteId.toString(), UserType.SITES);
+        await cancelAndDeactivateTasksForUser(siteId.toString(), UserType.SITE_SUPERVISOR);
 
         // Close pending support tickets and complaints for this site
         await checkSitePendingRequests(siteId.toString());
@@ -492,7 +520,7 @@ async function updateSiteStatus(req: Request, res: Response) {
         const site = await User.findOne({
             _id: siteId,
             companyId: companyIdFromUser,
-            userType: UserType.SITES,
+            userType: UserType.SITE_MANAGEMENT,
             isDeleted: 0,
         });
 
@@ -502,7 +530,7 @@ async function updateSiteStatus(req: Request, res: Response) {
         const newStatus = site.isActive === 1 ? 2 : 1;
 
         // If activating, check package limit
-        if (newStatus === 1) await checkPackageLimits(companyIdFromUser.toString(), UserType.SITES);
+        if (newStatus === 1) await checkPackageLimits(companyIdFromUser.toString(), UserType.SITE_MANAGEMENT);
 
         // If trying to deactivate, check for existing schedules using helper function
         if (newStatus === 2) {
@@ -515,7 +543,7 @@ async function updateSiteStatus(req: Request, res: Response) {
             }
 
             // Check if site is assigned to any guard (not deleted)
-            const guardAssigned = await Guard.findOne({ siteId }).populate({
+            const guardAssigned = await Guard.findOne({ siteManagementId: siteId }).populate({
                 path: "user",
                 match: {
                     isDeleted: 0,
@@ -533,7 +561,7 @@ async function updateSiteStatus(req: Request, res: Response) {
             await inactiveShifting(siteId.toString());
 
             // Cancel all tasks associated with this site
-            await cancelAndDeactivateTasksForUser(siteId.toString(), UserType.SITES);
+            await cancelAndDeactivateTasksForUser(siteId.toString(), UserType.SITE_SUPERVISOR);
 
             // Add this: Check if site has any active shifts assigned
             // const activeShifts = await Shifting.findOne({
@@ -547,6 +575,11 @@ async function updateSiteStatus(req: Request, res: Response) {
             //     return throwError("site.Cannot_deactivate_site_with_active_shifts", StatusCodes.BAD_REQUEST);
             // }
 
+            await handleUserLifecycleStopForChat({
+                userId: siteId,
+                stopReason: ChatStopReason.USER_DEACTIVATED,
+                io,
+            });
             // Invalidate tokens and emit logout
             await emitForceLogout(siteId, "Your account has been deactivated");
             await invalidateAllUserTokens(siteId);
@@ -556,6 +589,10 @@ async function updateSiteStatus(req: Request, res: Response) {
 
         site.isActive = newStatus;
         await site.save();
+
+        if (newStatus === 1) {
+            await handleUserReactivatedForChat({ userId: siteId, io });
+        }
 
         const message =
             newStatus === 1 ? "site.Site_activated_successfully" : "site.Site_deactivated_successfully";

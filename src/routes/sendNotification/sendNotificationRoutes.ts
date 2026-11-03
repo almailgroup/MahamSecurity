@@ -14,10 +14,10 @@ const sendNotificationRoutesArray: RouteProps[] = [
     handler: sendNotificationController.createSendNotification,
     validation: validation("sendNotificationCreateValidator"),
     middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE]),
       checkUserPermissionMiddleware({
         [UserType.SUB_ADMIN]: ["admin_send_notification_add"],
-        [UserType.SUPERVISOR]: ["company_send_notification_add"],
+        [UserType.COMPANY_ROLE]: ["company_send_notification_add"],
       }),
     ],
   },
@@ -26,10 +26,10 @@ const sendNotificationRoutesArray: RouteProps[] = [
     path: "/resend",
     handler: sendNotificationController.resendSendNotification,
     middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE]),
       checkUserPermissionMiddleware({
         [UserType.SUB_ADMIN]: ["admin_send_notification_add"],
-        [UserType.SUPERVISOR]: ["company_send_notification_add"],
+        [UserType.COMPANY_ROLE]: ["company_send_notification_add"],
       }),
     ],
   },
@@ -38,10 +38,10 @@ const sendNotificationRoutesArray: RouteProps[] = [
     path: "/list",
     handler: sendNotificationController.listSentNotifications,
     middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE]),
       checkUserPermissionMiddleware({
         [UserType.SUB_ADMIN]: ["admin_send_notification_list"],
-        [UserType.SUPERVISOR]: ["company_send_notification_list"],
+        [UserType.COMPANY_ROLE]: ["company_send_notification_list"],
       }),
     ],
   },
@@ -50,7 +50,7 @@ const sendNotificationRoutesArray: RouteProps[] = [
     path: "/roles",
     handler: sendNotificationController.listSendNotificationRoles,
     middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE]),
       checkUserPermissionMiddleware(
         {
           [UserType.SUB_ADMIN]: [
@@ -59,7 +59,7 @@ const sendNotificationRoutesArray: RouteProps[] = [
             "admin_send_email_list",
             "admin_send_email_add",
           ],
-          [UserType.SUPERVISOR]: [
+          [UserType.COMPANY_ROLE]: [
             "company_send_notification_list",
             "company_send_notification_add",
             "company_send_email_list",

@@ -8,11 +8,10 @@ import moment from "moment";
 // Array of user types that need package check
 export const PACKAGE_CHECK_USER_TYPES = [
   UserType.COMPANY,
-  UserType.SUPERVISOR,
+  UserType.COMPANY_ROLE,
   UserType.GUARD,
-  UserType.PATROLLING,
-  UserType.MAINTENANCE,
-  UserType.SITES,
+  UserType.SITE_MANAGEMENT,
+  UserType.SITE_SUPERVISOR,
 ];
 
 // package check
@@ -38,7 +37,7 @@ const validateCompanyPackage = async (user: any, auth: boolean = false) => {
   const companyExpiryDate = moment(company?.expiryDate).endOf("day").toDate();
 
   if (company?.expiryDate && today > companyExpiryDate) {
-    const errorKey = [UserType.COMPANY, UserType.SUPERVISOR].includes(user.userType)
+    const errorKey = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(user.userType)
       ? "error.expiry_date_in_past"
       : "error.Contact_company_expire_package";
 

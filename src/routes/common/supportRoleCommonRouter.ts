@@ -14,9 +14,10 @@ const supportRoleCommonRoutesArray: RouteProps[] = [
             JwtAuth([
                 UserType.ADMIN,
                 UserType.COMPANY,
-                UserType.SUPERVISOR,
+                UserType.COMPANY_ROLE,
                 UserType.GUARD,
-                UserType.SITES,
+                UserType.SITE_MANAGEMENT,
+                UserType.SITE_SUPERVISOR,
             ]),
         ],
     },
@@ -24,13 +25,13 @@ const supportRoleCommonRoutesArray: RouteProps[] = [
         method: "get",
         path: "/guard-default-site",
         handler: supportRoleCommonController.getSupportRoleCommonGuardDefaultSite,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+        middleware: [JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE])],
     },
     {
         method: "get",
         path: "/role-users",
         handler: supportRoleCommonController.listSupportRoleCommonRoleUsers,
-        middleware: [JwtAuth([UserType.ADMIN, UserType.COMPANY, UserType.SUPERVISOR])],
+        middleware: [JwtAuth([UserType.ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE])],
     },
 ];
 

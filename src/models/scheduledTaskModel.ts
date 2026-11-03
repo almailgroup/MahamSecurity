@@ -1,11 +1,18 @@
 import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-import { IncompleteTaskPenaltyDecision, TaskApprovedStatus, TaskStatus, TaskType, UserType } from "../utils/enum";
+import {
+    IncompleteTaskPenaltyDecision,
+    TaskApprovedStatus,
+    TaskSkipReason,
+    TaskStatus,
+    TaskType,
+    UserType,
+} from "../utils/enum";
 
 export interface scheduledTaskModelDoc {
     guardId?: mongoose.Types.ObjectId | null;
-    siteId?: mongoose.Types.ObjectId | null;
-    currentSiteId?: mongoose.Types.ObjectId | null;
+    siteSupervisorId?: mongoose.Types.ObjectId | null;
+    siteManagementId?: mongoose.Types.ObjectId | null;
     scheduleId?: mongoose.Types.ObjectId | null;
     taskId: mongoose.Types.ObjectId;
     startDate: Date;
@@ -13,6 +20,19 @@ export interface scheduledTaskModelDoc {
     type: number;
     userType: number;
     status: TaskStatus;
+    /** Full-day leave / holiday / week-off — company record only; not worked by the guard. */
+    skipReason?: TaskSkipReason | null;
+    /** Calendar day this row occupied before the latest reschedule. */
+    rescheduledFromDate?: Date | null;
+    /** Skip reason on that previous day, when the move left a leave, holiday, or week-off. */
+    rescheduledFromSkipReason?: TaskSkipReason | null;
+    /** Informational: approved first/second-half leave. Task remains workable. */
+    halfDayLeave?: boolean;
+    /**
+     * Assignee can see this day after a saved check-in on this row's date.
+     * Stays true after checkout. Company and site lists do not use it.
+     */
+    visibleToAssignee?: boolean;
     lastRemindedAt?: Date | null;
     isApproved: number;
     approvedAt?: Date | null;
@@ -70,13 +90,13 @@ const scheduledTaskModelSchema = new Schema<scheduledTaskModelDoc>(
             required: false,
             default: null,
         },
-        siteId: {
+        siteSupervisorId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
             required: false,
             default: null,
         },
-        currentSiteId: {
+        siteManagementId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
             required: false,
@@ -102,13 +122,32 @@ const scheduledTaskModelSchema = new Schema<scheduledTaskModelDoc>(
             default: UserType.GUARD,
         },
         status: { type: Number, enum: TaskStatus, default: TaskStatus.PENDING },
+        skipReason: {
+            type: Number,
+            enum: [TaskSkipReason.LEAVE, TaskSkipReason.HOLIDAY, TaskSkipReason.WEEK_OFF],
+            default: null,
+            required: false,
+        },
+        rescheduledFromDate: { type: Date, default: null, required: false },
+        rescheduledFromSkipReason: {
+            type: Number,
+            enum: [TaskSkipReason.LEAVE, TaskSkipReason.HOLIDAY, TaskSkipReason.WEEK_OFF],
+            default: null,
+            required: false,
+        },
+        halfDayLeave: { type: Boolean, default: false, required: false },
+        visibleToAssignee: { type: Boolean, default: false, required: false },
         lastRemindedAt: { type: Date, default: null },
         isApproved: { type: Number, enum: TaskApprovedStatus, default: TaskApprovedStatus.PENDING },
         approvedAt: { type: Date, default: null },
         attempts: { type: [taskAttemptSchema], default: [] },
         incompletePenaltyDecision: {
             type: Number,
-            enum: [IncompleteTaskPenaltyDecision.APPLIED, IncompleteTaskPenaltyDecision.WAIVED],
+            enum: [
+                IncompleteTaskPenaltyDecision.APPLIED,
+                IncompleteTaskPenaltyDecision.WAIVED,
+                IncompleteTaskPenaltyDecision.REVOKED,
+            ],
             default: null,
             required: false,
         },
@@ -127,6 +166,8 @@ const scheduledTaskModelSchema = new Schema<scheduledTaskModelDoc>(
 );
 
 scheduledTaskModelSchema.index({ taskId: 1, type: 1, startDate: 1, endDate: 1, isDeleted: 1 });
+scheduledTaskModelSchema.index({ guardId: 1, isDeleted: 1, visibleToAssignee: 1, startDate: -1 });
+scheduledTaskModelSchema.index({ siteSupervisorId: 1, isDeleted: 1, visibleToAssignee: 1, startDate: -1 });
 
 export const ScheduledTask = model<scheduledTaskModelDoc>(
     AppStatic.modelConstants.scheduledTaskModel,

@@ -1,11 +1,53 @@
 import mongoose from "mongoose";
-import { AttendanceApprovalStatus } from "../enum";
+import { AttendanceApprovalStatus, UserType } from "../enum";
 
 export type ApprovalActorStatuses = {
   siteStatus: AttendanceApprovalStatus;
   companyStatus: AttendanceApprovalStatus;
   canSiteUpdate: boolean;
 };
+
+/** Site Supervisor attendance only needs company approval. */
+export function isAttendanceSiteApprovalRequired(assigneeUserType?: number | null): boolean {
+  return assigneeUserType !== UserType.SITE_SUPERVISOR;
+}
+
+export function isAttendanceCompanyVisibleSiteStatus(
+  siteStatus?: AttendanceApprovalStatus | number | null
+): boolean {
+  return (
+    siteStatus === AttendanceApprovalStatus.APPROVED ||
+    siteStatus === AttendanceApprovalStatus.REJECTED ||
+    siteStatus === AttendanceApprovalStatus.ESCALATED
+  );
+}
+
+export function buildInitialAttendanceApprovalStatuses(
+  assigneeUserType?: number | null,
+  options?: { escalateToCompany?: boolean }
+): {
+  siteStatus: AttendanceApprovalStatus;
+  companyStatus: AttendanceApprovalStatus;
+  escalatedAt?: Date;
+} {
+  if (!isAttendanceSiteApprovalRequired(assigneeUserType)) {
+    return {
+      siteStatus: AttendanceApprovalStatus.APPROVED,
+      companyStatus: AttendanceApprovalStatus.PENDING,
+    };
+  }
+  if (options?.escalateToCompany) {
+    return {
+      siteStatus: AttendanceApprovalStatus.ESCALATED,
+      companyStatus: AttendanceApprovalStatus.PENDING,
+      escalatedAt: new Date(),
+    };
+  }
+  return {
+    siteStatus: AttendanceApprovalStatus.PENDING,
+    companyStatus: AttendanceApprovalStatus.PENDING,
+  };
+}
 
 export function canSiteUpdateApproval(companyStatus: AttendanceApprovalStatus): boolean {
   return companyStatus === AttendanceApprovalStatus.PENDING;
@@ -19,7 +61,10 @@ export function canSiteActOnApproval(meta: ApprovalActorStatuses): boolean {
 }
 
 export function canCompanyActOnApproval(meta: ApprovalActorStatuses): boolean {
-  return meta.companyStatus === AttendanceApprovalStatus.PENDING;
+  return (
+    meta.companyStatus === AttendanceApprovalStatus.PENDING &&
+    isAttendanceCompanyVisibleSiteStatus(meta.siteStatus)
+  );
 }
 
 export function hydrateApprovalActorStatuses(approval: {
@@ -99,9 +144,14 @@ export function syncApprovalDocumentStatuses(
 export type ApprovalListStatusFilterBy = "site" | "company";
 
 export function buildApprovalStatusAggregationStages(
-  statusFilter?: number,
+  statusFilter?: number | number[],
   filterBy: ApprovalListStatusFilterBy = "company",
-  extraFilters?: { siteStatus?: number; companyStatus?: number }
+  extraFilters?: {
+    siteStatus?: number;
+    companyStatus?: number;
+    companyStatusIn?: number[];
+    siteStatusIn?: number[];
+  }
 ): mongoose.PipelineStage[] {
   const stages: mongoose.PipelineStage[] = [
     {
@@ -176,14 +226,26 @@ export function buildApprovalStatusAggregationStages(
 
   if (statusFilter != null) {
     const filterField = filterBy === "site" ? "_siteStatus" : "_companyStatus";
-    stages.push({ $match: { [filterField]: statusFilter } });
+    if (Array.isArray(statusFilter)) {
+      if (statusFilter.length === 1) {
+        stages.push({ $match: { [filterField]: statusFilter[0] } });
+      } else if (statusFilter.length > 1) {
+        stages.push({ $match: { [filterField]: { $in: statusFilter } } });
+      }
+    } else {
+      stages.push({ $match: { [filterField]: statusFilter } });
+    }
   }
 
-  if (extraFilters?.siteStatus != null) {
+  if (extraFilters?.siteStatusIn != null && extraFilters.siteStatusIn.length > 0) {
+    stages.push({ $match: { _siteStatus: { $in: extraFilters.siteStatusIn } } });
+  } else if (extraFilters?.siteStatus != null) {
     stages.push({ $match: { _siteStatus: extraFilters.siteStatus } });
   }
 
-  if (extraFilters?.companyStatus != null) {
+  if (extraFilters?.companyStatusIn != null && extraFilters.companyStatusIn.length > 0) {
+    stages.push({ $match: { _companyStatus: { $in: extraFilters.companyStatusIn } } });
+  } else if (extraFilters?.companyStatus != null) {
     stages.push({ $match: { _companyStatus: extraFilters.companyStatus } });
   }
 

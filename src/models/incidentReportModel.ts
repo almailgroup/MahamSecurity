@@ -1,6 +1,6 @@
 import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-import { IncidentActionStatus, UserType } from "../utils/enum";
+import { IncidentActionStatus, IncidentAssignType, UserType } from "../utils/enum";
 
 export interface IncidentDocument {
     name: string;
@@ -8,6 +8,7 @@ export interface IncidentDocument {
     type: string;
     fileUrl: string;
     size: string;
+    thumbnail?: string | null;
 }
 
 export interface IncidentResponseEntry {
@@ -19,7 +20,8 @@ export interface IncidentResponseEntry {
 }
 
 export interface incidentReportModelDoc {
-    siteId: mongoose.Schema.Types.ObjectId;
+    siteManagementId: mongoose.Schema.Types.ObjectId;
+    siteSupervisorId?: mongoose.Schema.Types.ObjectId | null;
     companyId: mongoose.Schema.Types.ObjectId;
     guardId?: mongoose.Schema.Types.ObjectId;
     createdByType: UserType;
@@ -43,6 +45,8 @@ export interface incidentReportModelDoc {
     };
     assignedTo?: mongoose.Schema.Types.ObjectId[];
     assignedToRoleId?: mongoose.Schema.Types.ObjectId | null;
+    /** Company role or site management. Null until the company assigns the incident. */
+    assignType?: IncidentAssignType | null;
     siteResponse?: IncidentResponseEntry[] | null;
     companyResponse?: IncidentResponseEntry[] | null;
     siteStatus: IncidentActionStatus;
@@ -58,7 +62,8 @@ const incidentDocumentSchema = new Schema<IncidentDocument>(
         description: { type: String, trim: true, default: "" },
         type: { type: String, required: true, trim: true },
         fileUrl: { type: String, required: true, trim: true },
-        size: { type: String, required: true, trim: true }
+        size: { type: String, required: true, trim: true },
+        thumbnail: { type: String, required: false, default: null, trim: true },
     },
     { _id: false }
 );
@@ -79,9 +84,15 @@ const incidentResponseEntrySchema = new Schema<IncidentResponseEntry>(
 
 const incidentReportSchema = new Schema<incidentReportModelDoc>(
     {
-        siteId: {
+        siteManagementId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
+            index: true,
+        },
+        siteSupervisorId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            default: null,
             index: true,
         },
         companyId: {
@@ -99,7 +110,7 @@ const incidentReportSchema = new Schema<incidentReportModelDoc>(
         // Who created the report
         createdByType: {
             type: Number,
-            enum: [UserType.GUARD, UserType.SITES],
+            enum: [UserType.GUARD, UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR],
             default: UserType.GUARD,
             index: true,
         },
@@ -148,6 +159,12 @@ const incidentReportSchema = new Schema<incidentReportModelDoc>(
         assignedToRoleId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.RoleTemplateModel,
+            default: null,
+            index: true,
+        },
+        assignType: {
+            type: Number,
+            enum: [IncidentAssignType.ROLE, IncidentAssignType.SITE_MANAGEMENT, null],
             default: null,
             index: true,
         },

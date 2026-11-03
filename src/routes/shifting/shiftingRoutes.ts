@@ -14,8 +14,8 @@ const shiftingRoutesArray: RouteProps[] = [
         handler: shiftController.createShifting,
         validation: validation("shiftingValidator"),
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["shifting_list", "shifting_add"] }),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["shifting_list", "shifting_add"] }),
         ],
     },
     {
@@ -23,8 +23,8 @@ const shiftingRoutesArray: RouteProps[] = [
         path: "/shift-list",
         handler: shiftController.getAllShifts,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["shifting_list"] }),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["shifting_list"] }),
         ],
     },
     {
@@ -33,8 +33,8 @@ const shiftingRoutesArray: RouteProps[] = [
         handler: shiftController.updateShifting,
         validation: validation("updateShiftingValidator"),
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["shifting_list", "shifting_update"] }),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["shifting_list", "shifting_update"] }),
         ],
     },
     {
@@ -42,8 +42,8 @@ const shiftingRoutesArray: RouteProps[] = [
         path: "/shifting-status",
         handler: shiftController.updateShiftingStatus,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["shifting_list", "shifting_update"] }),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["shifting_list", "shifting_update"] }),
         ],
     },
     {
@@ -51,8 +51,8 @@ const shiftingRoutesArray: RouteProps[] = [
         path: "/delete-shifting",
         handler: shiftController.deleteShifting,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["shifting_list", "shifting_delete"] }),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["shifting_list", "shifting_delete"] }),
         ],
     },
 ];

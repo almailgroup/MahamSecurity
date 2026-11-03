@@ -2,11 +2,10 @@ export enum UserType {
   ADMIN = 1,
   SUB_ADMIN = 2,
   COMPANY = 3,
-  SUPERVISOR = 4,
+  COMPANY_ROLE = 4,
   GUARD = 5,
-  PATROLLING = 6,
-  MAINTENANCE = 7,
-  SITES = 8,
+  SITE_MANAGEMENT = 6,
+  SITE_SUPERVISOR = 8,
 }
 
 export enum Days {
@@ -63,9 +62,37 @@ export enum MessageType {
   TEXT = 1,
   IMAGE = 2,
   VIDEO = 3,
-  PDF = 4,
-  ATTACHMENT = 4,
+  AUDIO = 4,
+  /** Mixed / more than one attachment in a single message */
+  MULTIPLE = 5,
+  LOCATION = 6,
+  /** Group membership events (added / removed / left). Not user-sendable. */
+  SYSTEM = 7,
+  /** Support ticket / chat PDF attachment */
+  PDF = 8,
+  /** Support ticket / chat Word document (.doc / .docx) */
+  DOCUMENT = 9,
 }
+
+/** Peer chat vs group chat (Inbox / Chat). */
+export enum ConversationType {
+  DIRECT = "direct",
+  GROUP = "group",
+}
+
+/** Why a peer chat conversation was stopped. */
+export enum ChatStopReason {
+  GUARD_SITE_CHANGED = "GUARD_SITE_CHANGED",
+  /** Site Supervisor removed from a Site Management assignment. */
+  SITE_SUPERVISOR_UNASSIGNED = "SITE_SUPERVISOR_UNASSIGNED",
+  /** Participant account deactivated. */
+  USER_DEACTIVATED = "USER_DEACTIVATED",
+  /** Participant account deleted. */
+  USER_DELETED = "USER_DELETED",
+}
+
+/** Default minutes a sender may edit their own chat message. */
+export const DEFAULT_CHAT_MESSAGE_EDIT_WINDOW_MINUTES = 15;
 
 export enum SupportTicketStatus {
   CLOSE = 0,
@@ -80,8 +107,11 @@ export enum SupportTicketReviewStatus {
 }
 
 export enum SupportTicketAssignType {
-  ROLE = UserType.SUPERVISOR,
-  SITE = UserType.SITES,
+  ROLE = UserType.COMPANY_ROLE,
+  /** Assign to a Site Supervisor user id (stored in assignToSiteSupervisorId). */
+  SITE = UserType.SITE_SUPERVISOR,
+  /** Assign to a Site Management user id (stored in assignToSiteManagementId). */
+  SITE_MANAGER = UserType.SITE_MANAGEMENT,
   SUB_ADMIN = UserType.SUB_ADMIN,
 }
 
@@ -134,6 +164,15 @@ export enum NotificationType {
   ACCOUNT_DELETE_REQUEST = 37,
   ACCOUNT_DELETE_APPROVED = 38,
   ACCOUNT_DELETE_REJECTED = 39,
+  ACCOUNT_DELETE_ESCALATED = 69,
+  LEAVE_ESCALATED = 70,
+  ATTENDANCE_APPROVAL_ESCALATED = 71,
+  /** Site supervisor: selfie missed deadline — needs supervisor review. */
+  SELFIE_REMINDER_NEEDS_REVIEW = 72,
+  /** Company: selfie case escalated (no SS or SS timed out). */
+  SELFIE_REMINDER_ESCALATED = 73,
+  /** Company cancelled an employee / site supervisor leave. */
+  CANCEL_LEAVE = 74,
   LEAVE_PENDING_REMINDER = 35,
   COMPLAIN_ASSIGNED = 40,
   PENALTY_ISSUED = 36,
@@ -149,6 +188,21 @@ export enum NotificationType {
   INCIDENT_REPORT_ASSIGNED = 52,
   INCIDENT_REMINDER = 53,
   INCIDENT_AUTO_UNASSIGNED = 54,
+  PEER_VERIFICATION_ASSIGNED = 55,
+  PEER_VERIFICATION_VERIFIED = 56,
+  PEER_VERIFICATION_FAILED = 57,
+  SELFIE_REMINDER_WARNING = 58,
+  /** Push only. Chat messages are not written to the notification collection. */
+  CHAT_MESSAGE = 59,
+  PENALTY_REVOKED = 60,
+  DELIVERY_SUBMITTED = 61,
+  DELIVERY_EXPECTED = 62,
+  DELIVERY_ACCEPTED = 63,
+  DELIVERY_REMINDER = 64,
+  DELIVERY_RECEIVED = 65,
+  DELIVERY_APPROVED = 66,
+  DELIVERY_COMPLETED = 67,
+  DELIVERY_ASSIGNED = 68,
 }
 
 export enum AttendanceApprovalType {
@@ -160,6 +214,7 @@ export enum AttendanceApprovalStatus {
   PENDING = 1,
   APPROVED = 2,
   REJECTED = 3,
+  ESCALATED = 4,
 }
 
 /** Action taken when a late check-in or early check-out approval is rejected. */
@@ -184,6 +239,7 @@ export enum ManualEntryRequestStatus {
   REJECTED = 3,
   CANCELLED = 4,
   SUPERSEDED = 5,
+  REVOKED = 6,
 }
 
 export enum ManualEntrySource {
@@ -196,6 +252,26 @@ export enum AttendanceShiftHistoryEventType {
   APPROVED = 1,
   SHIFT_REJECTED = 2,
   SHIFT_ACTION_UPDATED = 3,
+  /** Company revoked a day-final rejection (penalty / half-day / absent). */
+  ACTION_REVOKED = 4,
+}
+
+/** Source of the day-level Final action (approval reject vs selfie review). */
+export enum DayFinalActionSource {
+  APPROVAL_REJECTION = 1,
+  SELFIE_REVIEW = 2,
+}
+
+/** Audit event types for selfie reminder review action history. */
+export enum SelfieReminderHistoryEventType {
+  APPROVED = 1,
+  REJECTED = 2,
+  ACTION_UPDATED = 3,
+  SUPERSEDED = 4,
+  /** Site supervisor review timed out or no SS — escalated to company. */
+  ESCALATED = 5,
+  /** Company revoked a day-final selfie rejection (half day / absent / penalty). */
+  REVOKED = 6,
 }
 
 export enum TaskType {
@@ -210,6 +286,13 @@ export enum TaskStatus {
   COMPLETED = 3,
   CANCELED = 4,
   RESCHEDULED = 5,
+}
+
+/** Why a scheduled guard-task day was stored without expecting work. Empty = working day. */
+export enum TaskSkipReason {
+  LEAVE = 1,
+  HOLIDAY = 2,
+  WEEK_OFF = 3,
 }
 
 export enum TaskActiveStatus {
@@ -237,7 +320,23 @@ export enum ComplainReviewStatus {
 
 export enum ComplainType {
   GUARD = 1,
-  SITE = 2,
+  /** Site Management complaints (legacy value was `SITE = 2`). */
+  SITE_MANAGEMENT = 2,
+  SITE_SUPERVISOR = 3,
+}
+
+/** Site Management or Site Supervisor complain (excludes employee/guard). */
+export const isSiteSideComplainType = (complainType?: number | null): boolean =>
+  complainType === ComplainType.SITE_MANAGEMENT ||
+  complainType === ComplainType.SITE_SUPERVISOR;
+
+/** Who a complaint is assigned to after company approval (stored on complain.assignType). */
+export enum ComplainAssignType {
+  ROLE = UserType.COMPANY_ROLE,
+  /** Assign to a Site Supervisor user id (stored in assignToSiteSupervisorId). */
+  SITE_SUPERVISOR = UserType.SITE_SUPERVISOR,
+  /** Assign to a Site Management user id (stored in assignToSiteManagementId). */
+  SITE_MANAGER = UserType.SITE_MANAGEMENT,
 }
 
 export enum ComplainPriority {
@@ -323,6 +422,36 @@ export enum IncidentAssignmentAction {
   ASSIGNED = "ASSIGNED",
   REASSIGNED = "REASSIGNED",
 }
+
+/** Who a company assigns an incident to. Role uses company-role users; site management uses the site user. */
+export enum IncidentAssignType {
+  ROLE = UserType.COMPANY_ROLE,
+  SITE_MANAGEMENT = UserType.SITE_MANAGEMENT,
+}
+
+export enum DeliveryOrigin {
+  WALK_IN = 1,
+  EXPECTED = 2,
+}
+
+export enum DeliveryStatus {
+  WAITING_FOR_GUARD = 1,
+  EXPECTED = 2,
+  RECEIVED = 3,
+  APPROVED = 4,
+  COMPLETED = 5,
+}
+
+export enum DeliveryActivityAction {
+  CREATED = 1,
+  ACCEPTED = 2,
+  REMINDED = 3,
+  RECEIVED = 4,
+  APPROVED = 5,
+  COMPLETED = 6,
+  ASSIGNED = 7,
+}
+
 export enum CompanyLeaveTypeStatus {
   INACTIVE = 0,
   ACTIVE = 1,
@@ -361,15 +490,35 @@ export function normalizeCompanyLeaveYearType(value: unknown): CompanyLeaveYearT
   return isCompanyLeaveYearType(asNumber) ? (asNumber as CompanyLeaveYearType) : undefined;
 }
 
+export enum LeavePolicyApplicableFor {
+  GUARD = 1,
+  SITE = 2,
+  BOTH = 3,
+}
+
+export function normalizeLeavePolicyApplicableFor(value: unknown): LeavePolicyApplicableFor | undefined {
+  if (value === undefined || value === null || value === "") {
+    return undefined;
+  }
+  const asNumber = typeof value === "number" ? value : Number(value);
+  return asNumber === LeavePolicyApplicableFor.GUARD ||
+    asNumber === LeavePolicyApplicableFor.SITE ||
+    asNumber === LeavePolicyApplicableFor.BOTH
+    ? (asNumber as LeavePolicyApplicableFor)
+    : undefined;
+}
+
 export enum LeaveApprovalStatus {
   PENDING = 1,
   APPROVED = 2,
   REJECTED = 3,
+  ESCALATED = 4,
 }
 
 export enum LeaveCancelledByType {
   GUARD = 1,
   COMPANY = 2,
+  SITE_SUPERVISOR = 3,
 }
 
 export enum GuardLeavePolicyTransitionStatus {
@@ -382,6 +531,7 @@ export enum AccountDeleteRequestStatus {
   PENDING = 1,
   APPROVED = 2,
   REJECTED = 3,
+  ESCALATED = 4,
 }
 
 export enum FeedbackRating {
@@ -403,12 +553,21 @@ export enum PenaltyStatus {
   PENDING = 1,
   APPROVED = 2,
   REJECTED = 3,
+  REVOKED = 4,
+}
+
+/** Origin of a Penalty document (standard list vs selfie tab). */
+export enum PenaltySource {
+  MANUAL = 1,
+  SELFIE_REMINDER = 2,
+  INSPECTION = 3,
 }
 
 /** Decision for incomplete guard task penalty (salary-release / incomplete actions). */
 export enum IncompleteTaskPenaltyDecision {
   APPLIED = 1,
   WAIVED = 2,
+  REVOKED = 3,
 }
 
 export enum ExportFormat {
@@ -421,6 +580,9 @@ export enum SelfieReminderStatus {
   SENT = 2,
   RESPONDED = 3,
   MISSED = 4,
+  WARNING = 5,
+  REASON_SUBMITTED = 6,
+  RESOLVED = 7,
 }
 
 export enum SelfieReminderSource {
@@ -430,6 +592,38 @@ export enum SelfieReminderSource {
 
 export enum SelfieReminderActionStatus {
   PENDING = 1,
+  RESOLVED = 2,
+}
+
+export enum SelfieReminderTargetType {
+  GUARD = 1,
+  GUARD_GROUP = 2,
+  SITE = 3,
+  SITES = 4,
+}
+
+export enum SelfieReminderReviewDecision {
+  ACCEPTED = 1,
+  REJECTED = 2,
+}
+
+export enum SelfieReminderReviewAction {
+  ABSENT = 1,
+  HALF_DAY = 2,
+  PENALTY = 3,
+}
+
+export enum PeerVerificationStatus {
+  PENDING = 0,
+  VERIFIED = 1,
+  FAILED = 2,
+  CLOSED = 3,
+}
+
+export enum PeerVerificationFailureReason {
+  DEADLINE = 1,
+  OUTSIDE_SITE = 2,
+  CHECKED_OUT = 3,
 }
 
 export enum AnnouncementListType {
@@ -489,4 +683,11 @@ export enum AssetAssignmentAction {
   RETURN = "RETURN",
   CANCEL = "CANCEL",
   REASSIGN = "REASSIGN",
+}
+
+export enum GraceScopeType {
+  COMPANY = "COMPANY",
+  SITE = "SITE",
+  GROUP = "GROUP",
+  GUARD = "GUARD",
 }

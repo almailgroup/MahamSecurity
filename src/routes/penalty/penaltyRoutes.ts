@@ -11,6 +11,7 @@ import {
   getPenaltyById,
   getPenaltySalaryLimitByGuard,
   reviewPenalty,
+  revokePenalty,
 } from "../../controllers/penalty/penaltyController";
 
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
@@ -22,9 +23,14 @@ const penaltyRoutesArray: RouteProps[] = [
     handler: createPenalty,
     validation: validation("createPenaltyValidator"),
     middleware: [
-      JwtAuth([UserType.SITES, UserType.SUPERVISOR, UserType.COMPANY]),
+      JwtAuth([
+        UserType.SITE_MANAGEMENT,
+        UserType.SITE_SUPERVISOR,
+        UserType.COMPANY_ROLE,
+        UserType.COMPANY,
+      ]),
       checkUserPermissionMiddleware({
-        [UserType.SUPERVISOR]: ["penalty_add"],
+        [UserType.COMPANY_ROLE]: ["penalty_add"],
       }),
     ],
   },
@@ -35,12 +41,13 @@ const penaltyRoutesArray: RouteProps[] = [
     middleware: [
       JwtAuth([
         UserType.COMPANY,
-        UserType.SUPERVISOR,
-        UserType.SITES,
+        UserType.COMPANY_ROLE,
+        UserType.SITE_MANAGEMENT,
+        UserType.SITE_SUPERVISOR,
         UserType.GUARD,
       ]),
       checkUserPermissionMiddleware({
-        [UserType.SUPERVISOR]: ["penalty_list"],
+        [UserType.COMPANY_ROLE]: ["penalty_list"],
       }),
     ],
   },
@@ -51,12 +58,13 @@ const penaltyRoutesArray: RouteProps[] = [
     middleware: [
       JwtAuth([
         UserType.COMPANY,
-        UserType.SUPERVISOR,
-        UserType.SITES,
+        UserType.COMPANY_ROLE,
+        UserType.SITE_MANAGEMENT,
+        UserType.SITE_SUPERVISOR,
         UserType.GUARD,
       ]),
       checkUserPermissionMiddleware({
-        [UserType.SUPERVISOR]: ["penalty_list"],
+        [UserType.COMPANY_ROLE]: ["penalty_list"],
       }),
     ],
   },
@@ -65,10 +73,15 @@ const penaltyRoutesArray: RouteProps[] = [
     path: "/salary-limit/:guardId",
     handler: getPenaltySalaryLimitByGuard,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+      JwtAuth([
+        UserType.COMPANY,
+        UserType.COMPANY_ROLE,
+        UserType.SITE_MANAGEMENT,
+        UserType.SITE_SUPERVISOR,
+      ]),
       checkUserPermissionMiddleware(
         {
-          [UserType.SUPERVISOR]: [
+          [UserType.COMPANY_ROLE]: [
             "penalty_add",
             "penalty_review",
             "penalty_list",
@@ -90,12 +103,13 @@ const penaltyRoutesArray: RouteProps[] = [
     middleware: [
       JwtAuth([
         UserType.COMPANY,
-        UserType.SUPERVISOR,
-        UserType.SITES,
+        UserType.COMPANY_ROLE,
+        UserType.SITE_MANAGEMENT,
+        UserType.SITE_SUPERVISOR,
         UserType.GUARD,
       ]),
       checkUserPermissionMiddleware({
-        [UserType.SUPERVISOR]: ["penalty_view"],
+        [UserType.COMPANY_ROLE]: ["penalty_view"],
       }),
     ],
   },
@@ -105,9 +119,21 @@ const penaltyRoutesArray: RouteProps[] = [
     handler: reviewPenalty,
     validation: validation("reviewPenaltyValidator"),
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
       checkUserPermissionMiddleware({
-        [UserType.SUPERVISOR]: ["penalty_review"],
+        [UserType.COMPANY_ROLE]: ["penalty_review"],
+      }),
+    ],
+  },
+  {
+    method: "patch",
+    path: "/:id/revoke",
+    handler: revokePenalty,
+    validation: validation("revokePenaltyValidator"),
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      checkUserPermissionMiddleware({
+        [UserType.COMPANY_ROLE]: ["penalty_review"],
       }),
     ],
   },

@@ -1,25 +1,25 @@
 import { Request } from "express";
 import { z } from "zod";
-import { objectIdValidator } from "../common/commonValidator";
-import { Guard } from "../../../models/guardModel";
+import { objectIdValidator, PERSON_NAME_PATTERN } from "../common/commonValidator";
 import { Salary } from "../../../models/salaryModel";
 import { PayrollSetting } from "../../../models/payrollSettingModel";
 import { SalaryStatus } from "../../../utils/enum";
 import { getCompanyId } from "../../helper/userHelper";
+import { findPayrollSubjectProfile } from "../../helper/payrollEmployeeHelper";
 
 export async function getPayrollMinDateLimit(guardId: string, companyId: string): Promise<string> {
-  const guardModel = await Guard.findOne({ user: guardId });
-  if (!guardModel) {
+  const profile = await findPayrollSubjectProfile(guardId);
+  if (!profile) {
     throw new Error("guard.Guard_not_found");
   }
-  const joinDate = guardModel.joinDate;
+  const joinDate = profile.joinDate;
   if (!joinDate) {
     throw new Error("payroll.guard_details_or_joindate_not_found");
   }
 
   // Find all released salaries for the guard (not deleted)
   const releasedSalaries = await Salary.find({
-    guard: guardId,
+    assigneeId: guardId,
     status: SalaryStatus.RELEASED,
     isDeleted: { $ne: 1 },
   });
@@ -53,9 +53,9 @@ const validateEffectedDateLimit = (req: Request) => {
 
     let guardId = data.guardId;
     if (!guardId && data.payrollSettingId) {
-      const setting = await PayrollSetting.findById(data.payrollSettingId).select("guard").lean();
+      const setting = await PayrollSetting.findById(data.payrollSettingId).select("assigneeId").lean();
       if (setting) {
-        guardId = setting.guard.toString();
+        guardId = setting.assigneeId.toString();
       }
     }
 
@@ -163,7 +163,7 @@ const basePayrollSettingObject = (req: Request) =>
       .trim()
       .min(9, req.t("validation.account_number_min"))
       .max(18, req.t("validation.account_number_max"))
-      .regex(/^[A-Za-z0-9]+$/, {
+      .regex(/^[0-9]+$/, {
         message: req.t("validation.account_number_numeric"),
       })
       .refine(val => val !== '', {
@@ -178,7 +178,7 @@ const basePayrollSettingObject = (req: Request) =>
       .min(2, req.t("validation.account_holder_name_min"))
       .max(55, req.t("validation.account_holder_name_max"))
       // Uncomment below if you want to enforce alphabets only
-      .regex(/^[A-Za-z\s]+$/, {
+      .regex(PERSON_NAME_PATTERN, {
         message: req.t("validation.account_holder_name_alpha_only"),
       })
       .refine(val => val !== '', {
@@ -237,6 +237,9 @@ const updateMultipleBankDetailsValidator = (req: Request) =>
           .min(1, req.t("validation.account_number_required"))
           .min(16, req.t("validation.account_number_min"))
           .max(30, req.t("validation.account_number_max"))
+          .regex(/^[0-9]+$/, {
+            message: req.t("validation.account_number_numeric"),
+          })
           .optional(),
         accountHolderName: z
           .string({ required_error: req.t("validation.account_holder_name_required") })

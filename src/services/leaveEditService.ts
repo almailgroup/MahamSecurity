@@ -26,9 +26,11 @@ import {
 } from "./leaveSalaryGuardService";
 import { decrementTakenDays, getActiveAssignment, incrementTakenDays } from "./guardLeavePolicyService";
 import { Guard } from "../models/guardModel";
+import { SiteSupervisor } from "../models/siteSupervisorModel";
 import { getEarliestLeaveDate } from "./leavePolicyRulesService";
 import { User } from "../models/userModel";
 import { calendarDateKeyInZone } from "../utils/helper/attendanceDateHelper";
+import { getSiteSupervisorAssignedSiteIds } from "../utils/helper/siteSupervisorHelper";
 import { updateDailyAttendanceForLeave } from "../utils/helper/dailyAttendanceHelper";
 import { recordLeaveEditHistory } from "../utils/helper/leaveEditHistoryHelper";
 
@@ -63,6 +65,31 @@ const computeTotalDaysFromLeaveDates = (
 
 const toObjectId = (id: string | Types.ObjectId) =>
     id instanceof Types.ObjectId ? id : new Types.ObjectId(String(id));
+
+const resolveSubjectJoinDate = async (
+    subjectUserId: Types.ObjectId | string,
+    session?: ClientSession
+): Promise<Date | undefined> => {
+    const userOid = toObjectId(subjectUserId);
+    const user = await User.findById(userOid).select("userType").session(session ?? null).lean();
+    if (user?.userType === UserType.SITE_SUPERVISOR) {
+        const ss = await SiteSupervisor.findOne({ user: userOid })
+            .select("joinDate")
+            .session(session ?? null)
+            .lean();
+        return ss?.joinDate;
+    }
+    const guardProfile = await Guard.findOne({ user: userOid })
+        .select("joinDate")
+        .session(session ?? null)
+        .lean();
+    if (guardProfile?.joinDate) return guardProfile.joinDate;
+    const ss = await SiteSupervisor.findOne({ user: userOid })
+        .select("joinDate")
+        .session(session ?? null)
+        .lean();
+    return ss?.joinDate;
+};
 
 const serializeLeaveDates = (
     leaveDate: Array<{ date: Date; durationType: number }>,
@@ -125,8 +152,8 @@ export const isLeaveBothPending = (leave: leaveModelDoc): boolean =>
 export const isLeaveAdminEditable = (leave: leaveModelDoc): boolean => {
     if (leave.isCancelled) return false;
     if (leave.isPolicyChanged) return false;
+    // Site reject is not final — company can still act / edit while company is pending.
     if (leave.companyStatus === LeaveApprovalStatus.REJECTED) return false;
-    if (leave.siteStatus === LeaveApprovalStatus.REJECTED) return false;
     if (leave.status === LeaveStatus.REJECTED) return false;
     return true;
 };
@@ -187,7 +214,7 @@ const performLeaveCoreUpdate = async (
         session?: ClientSession;
         /** Site/company edits skip medical document requirement. */
         enforceMedicalDocument?: boolean;
-        /** Site/company apply/edit skip eligible-after and advance-notice checks. */
+        /** Site/company apply/edit skip advance-notice. Eligible-after-join still applies. */
         enforceApplicantTimingRules?: boolean;
     }
 ) => {
@@ -246,10 +273,7 @@ const performLeaveCoreUpdate = async (
             throwError("validation.companyLeaveTypeId_required", StatusCodes.BAD_REQUEST);
         }
 
-        const guardProfile = await Guard.findOne({ user: toObjectId(guardId) })
-            .select("joinDate")
-            .session(session ?? null)
-            .lean();
+        const subjectJoinDate = await resolveSubjectJoinDate(guardId, session);
 
         if (previousLeaveCode) {
             await decrementTakenDays(guardId, previousLeaveCode, previousTotalDays, session);
@@ -264,7 +288,7 @@ const performLeaveCoreUpdate = async (
                     totalDays,
                     earliestLeaveDate: getEarliestLeaveDate(normalizedLeaveDate, zone),
                     attendanceZone: zone,
-                    joinDate: guardProfile?.joinDate,
+                    joinDate: subjectJoinDate,
                     attachmentCount: options?.attachmentCount ?? 0,
                     enforceMedicalDocument: options?.enforceMedicalDocument ?? true,
                     enforceApplicantTimingRules: options?.enforceApplicantTimingRules ?? true,
@@ -301,14 +325,22 @@ const performLeaveCoreUpdate = async (
 };
 
 export const assertSiteLeaveDatesWithinSchedule = async (
-    siteId: string | Types.ObjectId,
+    siteIds: string | Types.ObjectId | Array<string | Types.ObjectId>,
     guardId: string | Types.ObjectId,
     leaveDates: Array<{ date: Date }>,
     zone: string
 ) => {
+    const siteObjectIds = [...new Set((Array.isArray(siteIds) ? siteIds : [siteIds]).map((id) => String(id)))]
+        .filter((id) => mongoose.Types.ObjectId.isValid(id))
+        .map((id) => toObjectId(id));
+
+    if (!siteObjectIds.length) {
+        throwError("leave.No_scheduling_found", StatusCodes.NOT_FOUND);
+    }
+
     const schedules = await Scheduling.find({
-        siteId: toObjectId(siteId),
-        guardId: toObjectId(guardId),
+        siteManagementId: { $in: siteObjectIds },
+        assigneeId: toObjectId(guardId),
         isDeleted: 0,
         isCancel: 1,
     })
@@ -346,7 +378,8 @@ export const assertSiteLeaveDatesWithinSchedule = async (
 
 export const assertSiteCanAccessLeave = async (
     leave: leaveModelDoc,
-    siteId: string | Types.ObjectId,
+    supervisorUserId: string | Types.ObjectId,
+    companyId: string | Types.ObjectId,
     zone: string
 ) => {
     const leaveDates = leave.leaveDate ?? [];
@@ -354,7 +387,8 @@ export const assertSiteCanAccessLeave = async (
         throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
     }
 
-    await assertSiteLeaveDatesWithinSchedule(siteId, leave.userId, leaveDates, zone);
+    const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(supervisorUserId, companyId);
+    await assertSiteLeaveDatesWithinSchedule(assignedSiteIds, leave.userId, leaveDates, zone);
 };
 
 export const editGuardLeave = async (
@@ -453,12 +487,12 @@ export const editLeaveByActor = async (
 
     const zone = options?.attendanceZone ?? (await resolveGuardAttendanceZone(guardId));
 
-    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(actor.userType)) {
+    if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(actor.userType)) {
         if (options?.companyId && String(guardUser.companyId) !== String(options.companyId)) {
             throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
         }
-    } else if (actor.userType === UserType.SITES) {
-        await assertSiteCanAccessLeave(leave!, actor._id, zone);
+    } else if (actor.userType === UserType.SITE_SUPERVISOR) {
+        await assertSiteCanAccessLeave(leave!, actor._id, String(guardUser.companyId), zone);
     } else {
         throwError("leave.Cannot_edit_leave", StatusCodes.FORBIDDEN);
     }
@@ -482,7 +516,7 @@ export const editLeaveByActor = async (
         session: options?.session,
         // Site/company/supervisor may apply/edit without medical documents even when leave type requires them.
         enforceMedicalDocument: false,
-        // Same as apply: eligibility + advance-notice apply only when the employee applies.
+        // Advance notice applies only when the employee applies. Eligible-after-join still applies.
         enforceApplicantTimingRules: false,
     });
 
@@ -492,7 +526,7 @@ export const editLeaveByActor = async (
 
     let resetCompanyApproval = false;
 
-    if (actor.userType === UserType.SITES && wasSiteApproved) {
+    if (actor.userType === UserType.SITE_SUPERVISOR && wasSiteApproved) {
         leave!.companyStatus = LeaveApprovalStatus.PENDING;
         leave!.companyActionBy = null;
         leave!.companyActionAt = null;
@@ -509,7 +543,7 @@ export const editLeaveByActor = async (
 
         await (leave! as any).save({ session: options?.session ?? null });
     } else if (
-        [UserType.COMPANY, UserType.SUPERVISOR].includes(actor.userType) &&
+        [UserType.COMPANY, UserType.COMPANY_ROLE].includes(actor.userType) &&
         wasCompanyApproved
     ) {
         await revertAttendanceForLeave(leaveBeforeAttendanceRevert);

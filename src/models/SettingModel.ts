@@ -5,11 +5,14 @@ export interface Setting extends Document {
     companyId?: string;
     type: number;
     isDeleted: number;
-    lateCheckInTime: number;
     earlyCheckInTime: number;
-    earlyCheckOutTime: number;
     autoCheckoutAfterShiftMinutes: number;
     profileUpdateThreshold: number;
+    accountDeleteThreshold: number;
+    /** Minutes before a site-pending leave escalates to company (default 2880 = 48 hours). */
+    leaveEscalationThreshold: number;
+    /** Minutes before a site-pending attendance approval escalates to company (default 2880 = 48 hours). */
+    attendanceApprovalEscalationThreshold: number;
     supportTicketReminderInterval: number;
     supportTicketEscalationInterval: number;
     complaintReminderMinutes: number;
@@ -28,6 +31,10 @@ export interface Setting extends Document {
     selfieReminderCount: number;
     /** Minutes after a reminder send before upload is closed and row becomes missed. */
     selfieActionTimeoutMinutes: number;
+    /** Minutes allowed to upload a selfie after the warning notification. */
+    selfieWarningUploadMinutes: number;
+    /** Minutes to wait before company / site supervisor can send another reminder to the same employee. */
+    selfieReminderResendCooldownMinutes: number;
     /**
      * Minutes after assignment before a reminder notification is sent to the
      * assigned user if they have not yet responded to the incident (default 1440 = 24 h).
@@ -55,23 +62,27 @@ const SettingSchema: Schema = new Schema(
             type: Number,
             enum: SettingType,
         },
-        lateCheckInTime: {
-            type: Number,
-            default: 15,
-        },
         earlyCheckInTime: {
             type: Number,
             default: 30,
-        },
-        earlyCheckOutTime: {
-            type: Number,
-            default: 15,
         },
         autoCheckoutAfterShiftMinutes: {
             type: Number,
             default: 120,
         },
         profileUpdateThreshold: {
+            type: Number,
+            default: 2880,
+        },
+        accountDeleteThreshold: {
+            type: Number,
+            default: 2880,
+        },
+        leaveEscalationThreshold: {
+            type: Number,
+            default: 2880,
+        },
+        attendanceApprovalEscalationThreshold: {
             type: Number,
             default: 2880,
         },
@@ -135,6 +146,18 @@ const SettingSchema: Schema = new Schema(
             default: 15,
             min: 1,
             max: 120,
+        },
+        selfieWarningUploadMinutes: {
+            type: Number,
+            default: 15,
+            min: 1,
+            max: 120,
+        },
+        selfieReminderResendCooldownMinutes: {
+            type: Number,
+            default: 30,
+            min: 1,
+            max: 1440,
         },
         incidentReminderMinutes: {
             type: Number,

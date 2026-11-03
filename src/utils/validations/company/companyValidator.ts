@@ -3,11 +3,14 @@ import { Request } from "express";
 import moment from "moment-timezone";
 import { emailExistsForOtherUser, mobileExistsForOtherUser } from "../../helper/userHelper";
 import { checkValidPhoneNumber } from "../../helper/commonHelper";
-import { objectIdValidator } from "../common/commonValidator";
+import { objectIdValidator, PERSON_NAME_PATTERN, uploadRelativePathValidator } from "../common/commonValidator";
 
 export const companyValidator = (req: Request) =>
   z.object({
     packageId: objectIdValidator(req, "packageId"),
+    profileImage: uploadRelativePathValidator(req, "guard.Profile_image_required")
+      .optional()
+      .nullable(),
     name: z.preprocess(
       (val) => val === "" ? undefined : val,
       z.string({
@@ -15,15 +18,20 @@ export const companyValidator = (req: Request) =>
       })
         .min(2, req.t("validation.name_min"))
         .max(100, req.t("validation.name_max"))
-        .regex(/^[A-Za-z\s]+$/, req.t("validation.name_no_special_characters")),
+        .regex(PERSON_NAME_PATTERN, req.t("validation.name_no_special_characters")),
     ),
     cmpName: z.preprocess(
       (val) => val === "" ? undefined : val,
       z.string({
         required_error: req.t("validation.companyName_required"),
       })
+        .trim()
         .min(2, req.t("validation.companyName_min_length"))
         .max(100, req.t("validation.companyName_max_length"))
+        .regex(
+          /^(?=.*\p{L})[\p{L}\p{M}0-9\s.&'\-()]+$/u,
+          req.t("validation.companyName_invalid")
+        )
     ),
 
     email: z
@@ -115,6 +123,9 @@ export const updatedcompanyValidator = (req: Request) =>
   z.object({
     packageId: objectIdValidator(req, "packageId"),
     userId: objectIdValidator(req, "userId"),
+    profileImage: uploadRelativePathValidator(req, "guard.Profile_image_required")
+      .optional()
+      .nullable(),
     name: z.preprocess(
       (val) => val === "" ? undefined : val,
       z.string({
@@ -122,15 +133,20 @@ export const updatedcompanyValidator = (req: Request) =>
       })
         .min(2, req.t("validation.name_min"))
         .max(100, req.t("validation.name_max"))
-        .regex(/^[A-Za-z\s]+$/, req.t("validation.name_no_special_characters")),
+        .regex(PERSON_NAME_PATTERN, req.t("validation.name_no_special_characters")),
     ),
     cmpName: z.preprocess(
       (val) => val === "" ? undefined : val,
       z.string({
         required_error: req.t("validation.companyName_required"),
       })
+        .trim()
         .min(2, req.t("validation.companyName_min_length"))
         .max(100, req.t("validation.companyName_max_length"))
+        .regex(
+          /^(?=.*\p{L})[\p{L}\p{M}0-9\s.&'\-()]+$/u,
+          req.t("validation.companyName_invalid")
+        )
     ),
     email: z
       .string({ required_error: req.t("validation.email_required") })

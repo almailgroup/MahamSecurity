@@ -97,7 +97,7 @@ async function verifyKey(
 
   const site = await User.findOne({
     qrKey,
-    userType: UserType.SITES,
+    userType: UserType.SITE_MANAGEMENT,
     isDeleted: 0,
     isActive: 1,
   }).select("_id");
@@ -112,7 +112,7 @@ async function verifyKey(
 async function getQRCode(siteId: string, companyId: string): Promise<QRCodeResult> {
   const site = await User.findOne({
     _id: siteId,
-    userType: UserType.SITES,
+    userType: UserType.SITE_MANAGEMENT,
     isDeleted: 0,
     companyId,
   }).select("qrKey qrGeneratedAt qrGeneratedBy");
@@ -146,7 +146,7 @@ async function regenerateForSite(
   regeneratedBy: string,
   selfService = false
 ): Promise<QRCodeResult> {
-  const query: any = { _id: siteId, userType: UserType.SITES, isDeleted: 0 };
+  const query: any = { _id: siteId, userType: UserType.SITE_MANAGEMENT, isDeleted: 0 };
   if (!selfService && companyId) query.companyId = companyId;
 
   const site = await User.findOne(query).select("_id");

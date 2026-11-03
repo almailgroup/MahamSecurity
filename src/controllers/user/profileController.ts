@@ -6,25 +6,46 @@ import { throwError } from "../../utils/handler/errorHandler";
 import mongoose from "mongoose";
 import { checkValidPhoneNumber } from "../../utils/helper/commonHelper";
 import { generateOtpToken } from "../../utils/helper/otpHelper";
-import { checkAvailable, getCompanyAttendanceTimezone, getCompanyId, checkGuardPendingRequests, checkSitePendingRequests } from "../../utils/helper/userHelper";
-import { tokenVerificationType } from "../../utils/enum";
+import { checkAvailable, getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
+import {
+    AccountDeleteRequestStatus,
+    NotificationType,
+    tokenVerificationType,
+    UserType,
+} from "../../utils/enum";
 import { ChangeCredentialPayload, UserPayload } from "../../utils/interface/user";
 import redisClient, {
-    invalidateAllUserTokens,
     safeDecrement,
 } from "../../utils/helper/redisHelper";
-import { UserType } from "../../utils/enum";
 import { Company } from "../../models/companyModel";
 import { Guard } from "../../models/guardModel";
 import { Salary } from "../../models/salaryModel";
 import { CompnaySetting } from "../../models/SettingModel";
 import { getUnreadNotificationCount } from "../../utils/helper/notificationHelper";
-import { emitForceLogout } from "../../utils/helper/socketHelper";
 import faceRecognitionService from "../../services/faceRecognitionService";
 import { AccountDeleteRequest } from "../../models/accountDeleteRequestModel";
-import { AccountDeleteRequestStatus, NotificationType } from "../../utils/enum";
 import { sendNotification } from "../notification/notificationController";
 import { assertGuardHasNoPendingRequests } from "../../services/guardDeleteValidationService";
+import {
+    getSiteSupervisorAssignedSiteIds,
+    getSiteSupervisorUserIdsForSite,
+} from "../../utils/helper/siteSupervisorHelper";
+import {
+    normalizeCompanyLocalDayEndToStoredInstant,
+    normalizeJoinDateToStoredInstant,
+} from "../../utils/helper/attendanceDateHelper";
+import {
+    ACCOUNT_DELETE_REQUEST_ONLY_TYPES,
+    ADMIN_INBOX_REQUESTER_TYPES,
+    COMPANY_INBOX_REQUESTER_TYPES,
+    COMPANY_ROLE_ACTABLE_REQUESTER_TYPES,
+    findAdminAndSubAdminUserIds,
+    findAdminUserIds,
+    notifyAccountDeleteRecipients,
+    notifyCompanyAccountDeleteInbox,
+    softDeleteAccountDeleteTarget,
+    softDeleteCompanyAccountCascade,
+} from "../../utils/helper/accountDeleteRequestHelper";
 // Get user profile
 async function getProfile(req: Request, res: Response) {
     try {
@@ -78,7 +99,7 @@ async function getProfile(req: Request, res: Response) {
                 if (company) userData.companyDetails = company;
                 break;
 
-            case UserType.SUPERVISOR:
+            case UserType.COMPANY_ROLE:
                 const companyId = await getCompanyId(req);
                 const supervisor: any = await User.findOne({ _id: companyId });
                 userData.startDate = supervisor.createdAt;
@@ -89,7 +110,7 @@ async function getProfile(req: Request, res: Response) {
                     .select("-isDeleted -__v -updatedAt")
                     .lean();
 
-                const lastSalary = await Salary.findOne({ guard: _id }, "month year")
+                const lastSalary = await Salary.findOne({ assigneeId: _id }, "month year")
                     .sort({ createdAt: -1 })
                     .lean();
                 if (lastSalary) userData.lastSalary = lastSalary;
@@ -114,7 +135,8 @@ async function getProfile(req: Request, res: Response) {
                     userData.guardLeavePolicyVisible = false;
                 }
                 break;
-            case UserType.SITES:
+            case UserType.SITE_MANAGEMENT:
+            case UserType.SITE_SUPERVISOR:
                 const siteCompanyId = await getCompanyId(req);
                 userData.attendanceTimezone = await getCompanyAttendanceTimezone(siteCompanyId);
                 break;
@@ -367,7 +389,7 @@ async function changeCredential(req: Request, res: Response) {
     }
 }
 
-// Delete Account
+// Delete Account — request-flow roles must use account-delete-request (no bypass).
 async function deleteAccount(req: Request, res: Response) {
     try {
         const { _id: userId } = req.user as UserPayload;
@@ -377,58 +399,14 @@ async function deleteAccount(req: Request, res: Response) {
             return await prepareErrorResponse(req, res, "user.user_not_found", StatusCodes.NOT_FOUND);
         }
 
-        const usersToLogout: string[] = [];
-
-        switch (user.userType) {
-            case UserType.COMPANY: {
-                const relatedUsers = await User.find({
-                    $or: [{ _id: user._id }, { companyId: user._id }],
-                    isDeleted: 0,
-                }).select("_id");
-
-                await User.updateMany(
-                    {
-                        _id: { $in: relatedUsers.map((u) => u._id) },
-                    },
-                    {
-                        $set: {
-                            isActive: 2,
-                        },
-                    }
-                );
-
-                usersToLogout.push(...relatedUsers.map((u) => u._id.toString()));
-                break;
-            }
-
-            case UserType.SITES:
-            case UserType.GUARD:
-            case UserType.SUPERVISOR:
-                user.isActive = 2;
-                await user.save();
-                usersToLogout.push(user._id.toString());
-                break;
+        if (ACCOUNT_DELETE_REQUEST_ONLY_TYPES.includes(user.userType)) {
+            return throwError(
+                "user.use_account_delete_request",
+                StatusCodes.BAD_REQUEST
+            );
         }
 
-        // Respond first so the client gets success before socket force-logout redirects.
-        const successResponse = await prepareSuccessResponse(
-            StatusCodes.OK,
-            req,
-            res,
-            "user.account_deleted"
-        );
-
-        // Delay logout slightly so the HTTP success response reaches the client first.
-        setTimeout(() => {
-            void Promise.all(
-                usersToLogout.map(async (id) => {
-                    await emitForceLogout(id, "Your account has been deleted");
-                    await invalidateAllUserTokens(id);
-                })
-            );
-        }, 300);
-
-        return successResponse;
+        return throwError("error.you_are_not_authorized", StatusCodes.FORBIDDEN);
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -439,7 +417,7 @@ async function deleteAccount(req: Request, res: Response) {
     }
 }
 
-// delete account request 
+// delete account request
 async function accountDeleteRequest(req: Request, res: Response) {
     try {
         const user = await User.findOne({ _id: req.user._id, isActive: 1, isDeleted: 0 });
@@ -448,54 +426,208 @@ async function accountDeleteRequest(req: Request, res: Response) {
             return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
         }
 
-        const pendingAccountDeleteRequest = await AccountDeleteRequest.findOne({ userId: user._id, companyStatus: AccountDeleteRequestStatus.PENDING, isDeleted: 0 });
+        if (!ACCOUNT_DELETE_REQUEST_ONLY_TYPES.includes(user.userType)) {
+            return throwError("error.you_are_not_authorized", StatusCodes.FORBIDDEN);
+        }
+
+        const pendingAccountDeleteRequest = await AccountDeleteRequest.findOne({
+            userId: user._id,
+            status: AccountDeleteRequestStatus.PENDING,
+            isDeleted: 0,
+        });
 
         if (pendingAccountDeleteRequest) {
             return throwError("user.account_delete_request_already_pending", StatusCodes.BAD_REQUEST);
         }
 
+        const deleteReason =
+            req.body.accountDeleteReason ||
+            req.body.accountDeleteReson ||
+            null;
+        const now = new Date();
+
+        // ── Guard: Site → Company (existing) ───────────────────────────────
         if (user.userType === UserType.GUARD) {
             const guard = await Guard.findOne({ user: user._id });
-            if (guard) {
-                const { companyId, siteId } = guard;
-                const deleteReason = req.body.accountDeleteReson
+            if (!guard || (!guard.companyId && !guard.siteManagementId)) {
+                return throwError("user.user_not_found", StatusCodes.BAD_REQUEST);
+            }
 
-                if (companyId || siteId) {
-                    const deleteRequest = new AccountDeleteRequest({
-                        userId: user._id,
-                        companyId: companyId || null,
-                        siteId: siteId || null,
-                        accountDeleteReason: deleteReason || null,
-                        companyStatus: AccountDeleteRequestStatus.PENDING,
-                        siteStatus: AccountDeleteRequestStatus.PENDING,
-                        status: AccountDeleteRequestStatus.PENDING,
+            const { companyId, siteManagementId } = guard;
+            const siteSupervisorIds = siteManagementId
+                ? await getSiteSupervisorUserIdsForSite(siteManagementId, companyId)
+                : [];
+            const escalateToCompany =
+                Boolean(companyId) && siteSupervisorIds.length === 0;
+
+            const deleteRequest = new AccountDeleteRequest({
+                userId: user._id,
+                companyId: companyId || null,
+                siteManagementId: siteManagementId || null,
+                requesterUserType: UserType.GUARD,
+                accountDeleteReason: deleteReason,
+                companyStatus: AccountDeleteRequestStatus.PENDING,
+                siteStatus: escalateToCompany
+                    ? AccountDeleteRequestStatus.ESCALATED
+                    : AccountDeleteRequestStatus.PENDING,
+                status: AccountDeleteRequestStatus.PENDING,
+                ...(escalateToCompany ? { escalatedAt: now } : {}),
+            });
+            await deleteRequest.save();
+
+            if (escalateToCompany) {
+                await notifyCompanyAccountDeleteInbox({
+                    companyId: String(companyId),
+                    senderId: String(siteManagementId || user._id),
+                    title: "Account Deletion Request Escalated",
+                    message: `An account deletion request for employee ${user.name || "Employee"} has been escalated to the company (no site supervisor assigned).`,
+                    notificationType: NotificationType.ACCOUNT_DELETE_ESCALATED,
+                    siteManagementId: siteManagementId
+                        ? String(siteManagementId)
+                        : undefined,
+                });
+            } else {
+                const notifyMessage = `Guard ${user.name || "User"} has requested account deletion.`;
+                for (const recipientId of [...new Set(siteSupervisorIds.map((id) => String(id)))]) {
+                    await sendNotification({
+                        title: "Account Deletion Request",
+                        message: notifyMessage,
+                        senderId: user._id,
+                        recipientId,
+                        notificationType: NotificationType.ACCOUNT_DELETE_REQUEST,
+                        siteManagementId,
+                        siteSupervisorId: recipientId,
                     });
-                    await deleteRequest.save();
-
-                    if (companyId) {
-                        await sendNotification({
-                            title: "Account Deletion Request",
-                            message: `Guard ${user.name || "User"} has requested account deletion.`,
-                            senderId: user._id,
-                            recipientId: companyId,
-                            notificationType: NotificationType.ACCOUNT_DELETE_REQUEST,
-                        });
-                    }
-
-                    if (siteId) {
-                        await sendNotification({
-                            title: "Account Deletion Request",
-                            message: `Guard ${user.name || "User"} has requested account deletion.`,
-                            senderId: user._id,
-                            recipientId: siteId,
-                            notificationType: NotificationType.ACCOUNT_DELETE_REQUEST,
-                        });
-                    }
                 }
             }
+
+            return await prepareSuccessResponse(
+                StatusCodes.OK,
+                req,
+                res,
+                "user.account_deleted_request"
+            );
         }
 
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "user.account_deleted_request");
+        // ── SM / SS / Company Role → Company ───────────────────────────────
+        if (
+            user.userType === UserType.SITE_MANAGEMENT ||
+            user.userType === UserType.SITE_SUPERVISOR ||
+            user.userType === UserType.COMPANY_ROLE
+        ) {
+            const companyId = user.companyId;
+            if (!companyId) {
+                return throwError("company.Company_not_found", StatusCodes.BAD_REQUEST);
+            }
+
+            const deleteRequest = new AccountDeleteRequest({
+                userId: user._id,
+                companyId,
+                siteManagementId:
+                    user.userType === UserType.SITE_MANAGEMENT ? user._id : null,
+                requesterUserType: user.userType,
+                accountDeleteReason: deleteReason,
+                companyStatus: AccountDeleteRequestStatus.PENDING,
+                siteStatus: AccountDeleteRequestStatus.ESCALATED,
+                status: AccountDeleteRequestStatus.PENDING,
+                escalatedAt: now,
+            });
+            await deleteRequest.save();
+
+            const roleLabel =
+                user.userType === UserType.SITE_MANAGEMENT
+                    ? "Site Management"
+                    : user.userType === UserType.SITE_SUPERVISOR
+                      ? "Site Supervisor"
+                      : "Company Role";
+
+            // Company Role self-delete is Company-only (peers cannot act)
+            await notifyCompanyAccountDeleteInbox({
+                companyId: String(companyId),
+                senderId: String(user._id),
+                title: "Account Deletion Request",
+                message: `${roleLabel} ${user.name || "User"} has requested account deletion.`,
+                notificationType: NotificationType.ACCOUNT_DELETE_REQUEST,
+                siteManagementId:
+                    user.userType === UserType.SITE_MANAGEMENT
+                        ? String(user._id)
+                        : undefined,
+                includeCompanyRoles: user.userType !== UserType.COMPANY_ROLE,
+            });
+
+            return await prepareSuccessResponse(
+                StatusCodes.OK,
+                req,
+                res,
+                "user.account_deleted_request"
+            );
+        }
+
+        // ── Company → Admin + Sub-admin ────────────────────────────────────
+        if (user.userType === UserType.COMPANY) {
+            const deleteRequest = new AccountDeleteRequest({
+                userId: user._id,
+                companyId: user._id,
+                siteManagementId: null,
+                requesterUserType: UserType.COMPANY,
+                accountDeleteReason: deleteReason,
+                companyStatus: AccountDeleteRequestStatus.PENDING,
+                siteStatus: AccountDeleteRequestStatus.PENDING,
+                adminStatus: AccountDeleteRequestStatus.PENDING,
+                status: AccountDeleteRequestStatus.PENDING,
+            });
+            await deleteRequest.save();
+
+            const recipients = await findAdminAndSubAdminUserIds();
+            await notifyAccountDeleteRecipients({
+                recipientIds: recipients,
+                senderId: user._id,
+                title: "Account Deletion Request",
+                message: `Company ${user.name || "User"} has requested account deletion.`,
+                notificationType: NotificationType.ACCOUNT_DELETE_REQUEST,
+            });
+
+            return await prepareSuccessResponse(
+                StatusCodes.OK,
+                req,
+                res,
+                "user.account_deleted_request"
+            );
+        }
+
+        // ── Sub-admin → Admin only ─────────────────────────────────────────
+        if (user.userType === UserType.SUB_ADMIN) {
+            const deleteRequest = new AccountDeleteRequest({
+                userId: user._id,
+                companyId: null,
+                siteManagementId: null,
+                requesterUserType: UserType.SUB_ADMIN,
+                accountDeleteReason: deleteReason,
+                companyStatus: AccountDeleteRequestStatus.PENDING,
+                siteStatus: AccountDeleteRequestStatus.PENDING,
+                adminStatus: AccountDeleteRequestStatus.PENDING,
+                status: AccountDeleteRequestStatus.PENDING,
+            });
+            await deleteRequest.save();
+
+            const recipients = await findAdminUserIds();
+            await notifyAccountDeleteRecipients({
+                recipientIds: recipients,
+                senderId: user._id,
+                title: "Account Deletion Request",
+                message: `Sub-admin ${user.name || "User"} has requested account deletion.`,
+                notificationType: NotificationType.ACCOUNT_DELETE_REQUEST,
+            });
+
+            return await prepareSuccessResponse(
+                StatusCodes.OK,
+                req,
+                res,
+                "user.account_deleted_request"
+            );
+        }
+
+        return throwError("error.you_are_not_authorized", StatusCodes.FORBIDDEN);
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -506,29 +638,107 @@ async function accountDeleteRequest(req: Request, res: Response) {
     }
 }
 
-// Get list of account delete requests for company/site
+// Get list of account delete requests for company/site/admin
 async function getAccountDeleteRequestList(req: Request, res: Response) {
     try {
         const { _id: userId, userType } = req.user as UserPayload;
 
-        const page = parseInt(req.query.page as string);
-        const limit = parseInt(req.query.limit as string);
-        const skip = page && limit ? (page - 1) * limit : 0;
+        const page = parseInt(req.query.page as string) || 1;
+        const limit = parseInt(req.query.limit as string) || 10;
+        const skip = (page - 1) * limit;
         const search = (req.query.search as string)?.trim();
 
-        const companyId: any = await getCompanyId(req);
+        const isAdminActor =
+            userType === UserType.ADMIN || userType === UserType.SUB_ADMIN;
+        const isCompanyActor =
+            userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE;
 
-        const matchFilter: any = {};
+        let companyId: any = null;
+        if (!isAdminActor) {
+            companyId = await getCompanyId(req);
+        }
+
+        const matchFilter: any = { isDeleted: 0 };
 
         switch (userType) {
-            case UserType.COMPANY:
-            case UserType.SUPERVISOR:
-                matchFilter.companyId = companyId;
+            case UserType.ADMIN:
+                matchFilter.requesterUserType = { $in: ADMIN_INBOX_REQUESTER_TYPES };
+                matchFilter.adminStatus = { $ne: null };
                 break;
 
-            case UserType.SITES:
-                matchFilter.siteId = userId;
+            case UserType.SUB_ADMIN:
+                // Company requests for approval inbox + own Sub-admin request
+                matchFilter.$or = [
+                    {
+                        requesterUserType: UserType.COMPANY,
+                        adminStatus: { $ne: null },
+                    },
+                    { userId },
+                ];
                 break;
+
+            case UserType.COMPANY:
+                matchFilter.companyId = companyId;
+                matchFilter.siteStatus = {
+                    $in: [
+                        AccountDeleteRequestStatus.APPROVED,
+                        AccountDeleteRequestStatus.ESCALATED,
+                    ],
+                };
+                // Guard + SM/SS/Role only (exclude Company/Sub-admin admin-inbox rows)
+                matchFilter.$and = [
+                    {
+                        $or: [
+                            { requesterUserType: { $in: COMPANY_INBOX_REQUESTER_TYPES } },
+                            { requesterUserType: null },
+                            { requesterUserType: { $exists: false } },
+                        ],
+                    },
+                ];
+                break;
+
+            case UserType.COMPANY_ROLE:
+                // Company Role can act on Guard/SM/SS; Company Role self-delete is Company-only
+                matchFilter.companyId = companyId;
+                matchFilter.siteStatus = {
+                    $in: [
+                        AccountDeleteRequestStatus.APPROVED,
+                        AccountDeleteRequestStatus.ESCALATED,
+                    ],
+                };
+                matchFilter.$and = [
+                    {
+                        $or: [
+                            {
+                                requesterUserType: {
+                                    $in: COMPANY_ROLE_ACTABLE_REQUESTER_TYPES,
+                                },
+                            },
+                            { requesterUserType: null },
+                            { requesterUserType: { $exists: false } },
+                        ],
+                    },
+                ];
+                break;
+
+            case UserType.SITE_MANAGEMENT:
+                matchFilter.$or = [
+                    { siteManagementId: userId },
+                    { userId },
+                ];
+                break;
+
+            case UserType.SITE_SUPERVISOR: {
+                const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(
+                    userId,
+                    companyId
+                );
+                matchFilter.$or = [
+                    { siteManagementId: { $in: assignedSiteIds } },
+                    { userId },
+                ];
+                break;
+            }
 
             case UserType.GUARD:
                 matchFilter.userId = userId;
@@ -541,66 +751,222 @@ async function getAccountDeleteRequestList(req: Request, res: Response) {
                 );
         }
 
-        let query = AccountDeleteRequest.find(matchFilter)
+        if (req.query.siteStatus) {
+            const siteStatusVal = parseInt(req.query.siteStatus as string);
+            if (!Number.isNaN(siteStatusVal)) {
+                if (isCompanyActor) {
+                    if (
+                        [
+                            AccountDeleteRequestStatus.APPROVED,
+                            AccountDeleteRequestStatus.ESCALATED,
+                        ].includes(siteStatusVal)
+                    ) {
+                        matchFilter.siteStatus = siteStatusVal;
+                    } else {
+                        matchFilter.siteStatus = -1;
+                    }
+                } else if (!isAdminActor) {
+                    matchFilter.siteStatus = siteStatusVal;
+                }
+            }
+        }
+
+        if (req.query.companyStatus) {
+            const companyStatusVal = parseInt(req.query.companyStatus as string);
+            if (!Number.isNaN(companyStatusVal)) {
+                matchFilter.companyStatus = companyStatusVal;
+            }
+        }
+
+        if (req.query.adminStatus) {
+            const adminStatusVal = parseInt(req.query.adminStatus as string);
+            if (!Number.isNaN(adminStatusVal)) {
+                matchFilter.adminStatus = adminStatusVal;
+            }
+        }
+
+        if (req.query.requesterUserType) {
+            const requesterTypeVal = parseInt(req.query.requesterUserType as string);
+            if (!Number.isNaN(requesterTypeVal)) {
+                if (requesterTypeVal === UserType.GUARD) {
+                    // Legacy guard rows may not have requesterUserType set
+                    matchFilter.$and = [
+                        ...(matchFilter.$and || []),
+                        {
+                            $or: [
+                                { requesterUserType: UserType.GUARD },
+                                { requesterUserType: null },
+                                { requesterUserType: { $exists: false } },
+                            ],
+                        },
+                    ];
+                } else {
+                    matchFilter.requesterUserType = requesterTypeVal;
+                }
+            }
+        }
+
+        if (!isAdminActor && (req.query.siteId || req.query.siteManagementId)) {
+            const rawSiteId = (req.query.siteManagementId || req.query.siteId) as string;
+            if (mongoose.Types.ObjectId.isValid(rawSiteId)) {
+                const filterObjId = new mongoose.Types.ObjectId(rawSiteId);
+                const supervisorUser = await User.findOne({
+                    _id: filterObjId,
+                    userType: UserType.SITE_SUPERVISOR,
+                    isDeleted: 0,
+                })
+                    .select("_id")
+                    .lean();
+
+                if (supervisorUser) {
+                    const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(
+                        supervisorUser._id,
+                        companyId
+                    );
+                    matchFilter.siteManagementId = { $in: assignedSiteIds };
+                } else {
+                    matchFilter.siteManagementId = filterObjId;
+                }
+            }
+        }
+
+        if (companyId || req.query.startDate || req.query.endDate) {
+            const companyAttendanceTz = companyId
+                ? await getCompanyAttendanceTimezone(String(companyId))
+                : "UTC";
+            if (req.query.startDate && req.query.endDate) {
+                matchFilter.createdAt = {
+                    $gte: normalizeJoinDateToStoredInstant(
+                        req.query.startDate as string,
+                        companyAttendanceTz
+                    ),
+                    $lte: normalizeCompanyLocalDayEndToStoredInstant(
+                        req.query.endDate as string,
+                        companyAttendanceTz
+                    ),
+                };
+            } else if (req.query.startDate) {
+                matchFilter.createdAt = {
+                    $gte: normalizeJoinDateToStoredInstant(
+                        req.query.startDate as string,
+                        companyAttendanceTz
+                    ),
+                };
+            } else if (req.query.endDate) {
+                matchFilter.createdAt = {
+                    $lte: normalizeCompanyLocalDayEndToStoredInstant(
+                        req.query.endDate as string,
+                        companyAttendanceTz
+                    ),
+                };
+            }
+        }
+
+        if (search) {
+            const searchRegex = new RegExp(search, "i");
+            const matchingUsers = await User.find({
+                name: searchRegex,
+                isDeleted: 0,
+            })
+                .select("_id")
+                .lean();
+            const userIds = matchingUsers.map((u) => u._id);
+            if (userType === UserType.GUARD) {
+                if (!userIds.some((id) => String(id) === String(userId))) {
+                    matchFilter.userId = new mongoose.Types.ObjectId();
+                }
+            } else {
+                matchFilter.userId = { $in: userIds };
+            }
+        }
+
+        const data: any = await AccountDeleteRequest.find(matchFilter)
             .populate({
                 path: "userId",
-                select: "name",
-                match: search
-                    ? { name: { $regex: search, $options: "i" } }
-                    : {},
+                select: "name userType",
             })
             .populate({
-                path: "siteId",
+                path: "siteManagementId",
                 select: "name",
-                match: search
-                    ? { name: { $regex: search, $options: "i" } }
-                    : {},
             })
-            .sort({ createdAt: -1 });
+            .populate({
+                path: "siteActionBy",
+                select: "name userType",
+            })
+            .populate({
+                path: "companyActionBy",
+                select: "name userType",
+            })
+            .populate({
+                path: "adminActionBy",
+                select: "name userType",
+            })
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit);
 
-        if (page && limit) {
-            query = query.skip(skip).limit(limit);
-        }
-
-        let data: any = await query;
-
-        // Search hoy to populate match null return kare etle remove kari devana
-        if (search) {
-            data = data.filter(
-                (item: any) => item.userId || item.siteId
-            );
-        }
-
-        const response = data.map((item: any) => ({
-            _id: item._id,
-            userId: item.userId?._id,
-            name: item.userId?.name || "",
-            siteId: item.siteId?._id,
-            siteName: item.siteId?.name || "",
-            status: item.status,
-            companyStatus: item.companyStatus,
-            companyRejectReason: item.companyRejectReason,
-            siteStatus: item.siteStatus,
-            siteRejectReason: item.siteRejectReason,
-            accountDeleteReason: item.accountDeleteReason || null,
-            createdAt: item.createdAt,
-            canSiteAct: item.companyId
-                ? item.companyStatus === 3
-                : true,
-        }));
+        const response = data.map((item: any) => {
+            const requesterUserType =
+                item.requesterUserType ?? item.userId?.userType ?? null;
+            return {
+                _id: item._id,
+                userId: item.userId?._id,
+                name: item.userId?.name || "",
+                requesterUserType,
+                siteManagementId: item.siteManagementId?._id ?? item.siteManagementId,
+                siteId: item.siteManagementId?._id ?? item.siteManagementId,
+                siteName: item.siteManagementId?.name || "",
+                status: item.status,
+                companyStatus: item.companyStatus,
+                companyActionBy: item.companyActionBy
+                    ? {
+                          _id: item.companyActionBy._id,
+                          name: item.companyActionBy.name,
+                          userType: item.companyActionBy.userType,
+                      }
+                    : null,
+                companyRejectReason: item.companyRejectReason,
+                siteStatus: item.siteStatus,
+                siteActionBy: item.siteActionBy
+                    ? {
+                          _id: item.siteActionBy._id,
+                          name: item.siteActionBy.name,
+                          userType: item.siteActionBy.userType,
+                      }
+                    : null,
+                siteRejectReason: item.siteRejectReason,
+                adminStatus: item.adminStatus ?? null,
+                adminActionBy: item.adminActionBy
+                    ? {
+                          _id: item.adminActionBy._id,
+                          name: item.adminActionBy.name,
+                          userType: item.adminActionBy.userType,
+                      }
+                    : null,
+                adminRejectReason: item.adminRejectReason ?? null,
+                accountDeleteReason: item.accountDeleteReason || null,
+                escalatedAt: item.escalatedAt || null,
+                createdAt: item.createdAt,
+                canSiteAct:
+                    (requesterUserType === UserType.GUARD ||
+                        requesterUserType == null) &&
+                    item.siteStatus === AccountDeleteRequestStatus.PENDING &&
+                    item.companyStatus === AccountDeleteRequestStatus.PENDING &&
+                    item.status === AccountDeleteRequestStatus.PENDING,
+                canAdminAct:
+                    item.adminStatus === AccountDeleteRequestStatus.PENDING &&
+                    item.status === AccountDeleteRequestStatus.PENDING &&
+                    ADMIN_INBOX_REQUESTER_TYPES.includes(Number(requesterUserType)),
+            };
+        });
 
         const total = await AccountDeleteRequest.countDocuments(matchFilter);
 
-        return await preparePaginationResponse(StatusCodes.OK,
-            req,
-            res,
-            response,
-            {
-                total: search ? response.length : total,
-                page: page || 1,
-                limit: limit || total,
-            }
-        );
+        return await preparePaginationResponse(StatusCodes.OK, req, res, response, {
+            total,
+            page,
+            limit,
+        });
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -615,7 +981,6 @@ async function accountDeleteRequestApprovalReject(req: Request, res: Response) {
     try {
         const { _id: userId, userType } = req.user as UserPayload;
         const { requestId, status, rejectReason } = req.body;
-        const companyId: any = await getCompanyId(req);
 
         const accountDeleteRequest = await AccountDeleteRequest.findById(requestId);
 
@@ -627,18 +992,71 @@ async function accountDeleteRequestApprovalReject(req: Request, res: Response) {
             return throwError("error.reject_reason_required", StatusCodes.BAD_REQUEST);
         }
 
+        // Never approve/reject own request
+        if (String(accountDeleteRequest.userId) === String(userId)) {
+            return throwError("error.you_are_not_authorized", StatusCodes.FORBIDDEN);
+        }
+
+        const requesterType = Number(
+            accountDeleteRequest.requesterUserType ?? UserType.GUARD
+        );
+
         let isCompanyActor = false;
         let isSiteActor = false;
+        let isAdminActor = false;
+        let companyId: any = null;
 
-        if (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) {
-            isCompanyActor = accountDeleteRequest.companyId?.toString() === companyId.toString();
-        } else if (userType === UserType.SITES) {
-            isSiteActor = accountDeleteRequest.siteId?.toString() === userId.toString();
+        if (userType === UserType.ADMIN) {
+            isAdminActor =
+                accountDeleteRequest.adminStatus != null &&
+                ADMIN_INBOX_REQUESTER_TYPES.includes(requesterType);
+        } else if (userType === UserType.SUB_ADMIN) {
+            // Sub-admin may only act on Company requests (not Sub-admin / own)
+            isAdminActor =
+                requesterType === UserType.COMPANY &&
+                accountDeleteRequest.adminStatus != null;
+        } else if (userType === UserType.COMPANY) {
+            companyId = await getCompanyId(req);
+            isCompanyActor =
+                Boolean(accountDeleteRequest.companyId) &&
+                accountDeleteRequest.companyId?.toString() === companyId.toString() &&
+                (COMPANY_INBOX_REQUESTER_TYPES.includes(requesterType) ||
+                    accountDeleteRequest.requesterUserType == null);
+        } else if (userType === UserType.COMPANY_ROLE) {
+            // Company Role may approve Guard/SM/SS — not peer Company Role deletes
+            companyId = await getCompanyId(req);
+            isCompanyActor =
+                Boolean(accountDeleteRequest.companyId) &&
+                accountDeleteRequest.companyId?.toString() === companyId.toString() &&
+                (COMPANY_ROLE_ACTABLE_REQUESTER_TYPES.includes(requesterType) ||
+                    accountDeleteRequest.requesterUserType == null);
+        } else if (userType === UserType.SITE_SUPERVISOR) {
+            companyId = await getCompanyId(req);
+            const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(
+                userId,
+                companyId
+            );
+            isSiteActor =
+                (requesterType === UserType.GUARD ||
+                    accountDeleteRequest.requesterUserType == null) &&
+                assignedSiteIds.some(
+                    (id) =>
+                        String(id) === String(accountDeleteRequest.siteManagementId)
+                );
         } else {
             return throwError("error.you_are_not_authorized", StatusCodes.FORBIDDEN);
         }
 
-        if (status === AccountDeleteRequestStatus.APPROVED) {
+        if (!isCompanyActor && !isSiteActor && !isAdminActor) {
+            return throwError("error.you_are_not_authorized", StatusCodes.FORBIDDEN);
+        }
+
+        if (
+            status === AccountDeleteRequestStatus.APPROVED &&
+            isCompanyActor &&
+            (requesterType === UserType.GUARD ||
+                accountDeleteRequest.requesterUserType == null)
+        ) {
             const targetCompanyId = accountDeleteRequest.companyId ?? companyId;
             await assertGuardHasNoPendingRequests(
                 accountDeleteRequest.userId,
@@ -646,13 +1064,48 @@ async function accountDeleteRequestApprovalReject(req: Request, res: Response) {
             );
         }
 
+        // ── ADMIN ACTION RULES ───────────────────────────────────────────────
+        if (isAdminActor) {
+            if (accountDeleteRequest.adminStatus !== AccountDeleteRequestStatus.PENDING) {
+                return throwError(
+                    "error.company_already_acted_cannot_change",
+                    StatusCodes.CONFLICT
+                );
+            }
+
+            accountDeleteRequest.adminStatus = status;
+            accountDeleteRequest.adminActionBy = new mongoose.Types.ObjectId(String(userId));
+
+            if (status === AccountDeleteRequestStatus.REJECTED) {
+                accountDeleteRequest.adminRejectReason = rejectReason;
+                accountDeleteRequest.status = AccountDeleteRequestStatus.REJECTED;
+            } else {
+                accountDeleteRequest.adminRejectReason = null;
+            }
+        }
+
         // ── SITE ACTION RULES ────────────────────────────────────────────────
         if (isSiteActor) {
-            if (accountDeleteRequest.companyId && accountDeleteRequest.companyStatus !== AccountDeleteRequestStatus.PENDING) {
-                return throwError( "error.company_already_acted_cannot_change", StatusCodes.BAD_REQUEST );
+            if (accountDeleteRequest.siteStatus === AccountDeleteRequestStatus.ESCALATED) {
+                return throwError("user.account_delete_request_escalated", StatusCodes.BAD_REQUEST);
+            }
+
+            if (
+                accountDeleteRequest.companyId &&
+                accountDeleteRequest.companyStatus !== AccountDeleteRequestStatus.PENDING
+            ) {
+                return throwError(
+                    "error.company_already_acted_cannot_change",
+                    StatusCodes.BAD_REQUEST
+                );
+            }
+
+            if (accountDeleteRequest.siteStatus !== AccountDeleteRequestStatus.PENDING) {
+                return throwError("attendance.Site_approval_already_acted", StatusCodes.CONFLICT);
             }
 
             accountDeleteRequest.siteStatus = status;
+            accountDeleteRequest.siteActionBy = new mongoose.Types.ObjectId(String(userId));
 
             if (status === AccountDeleteRequestStatus.REJECTED) {
                 accountDeleteRequest.siteRejectReason = rejectReason;
@@ -664,7 +1117,26 @@ async function accountDeleteRequestApprovalReject(req: Request, res: Response) {
 
         // ── COMPANY ACTION RULES ─────────────────────────────────────────────
         if (isCompanyActor) {
+            const siteReadyForCompany =
+                accountDeleteRequest.siteStatus === AccountDeleteRequestStatus.APPROVED ||
+                accountDeleteRequest.siteStatus === AccountDeleteRequestStatus.ESCALATED;
+
+            if (!siteReadyForCompany) {
+                return throwError(
+                    "user.account_delete_request_pending_site_approval",
+                    StatusCodes.BAD_REQUEST
+                );
+            }
+
+            if (accountDeleteRequest.companyStatus !== AccountDeleteRequestStatus.PENDING) {
+                return throwError(
+                    "error.company_already_acted_cannot_change",
+                    StatusCodes.CONFLICT
+                );
+            }
+
             accountDeleteRequest.companyStatus = status;
+            accountDeleteRequest.companyActionBy = new mongoose.Types.ObjectId(String(userId));
 
             if (status === AccountDeleteRequestStatus.REJECTED) {
                 accountDeleteRequest.companyRejectReason = rejectReason;
@@ -674,41 +1146,36 @@ async function accountDeleteRequestApprovalReject(req: Request, res: Response) {
             }
         }
 
-        // ── FINAL STATUS CHECK ───────────────────────────────────────────────
-        const isCompanyApproved = accountDeleteRequest.companyId
-            ? accountDeleteRequest.companyStatus === AccountDeleteRequestStatus.APPROVED
-            : true;
-        const isSiteApproved = accountDeleteRequest.siteId
-            ? accountDeleteRequest.siteStatus === AccountDeleteRequestStatus.APPROVED
-            : true;
+        const isCompanyApproved =
+            isCompanyActor &&
+            accountDeleteRequest.companyStatus === AccountDeleteRequestStatus.APPROVED;
 
-        const actor = isCompanyActor ? "Company" : "Site";
+        const isAdminApproved =
+            isAdminActor &&
+            accountDeleteRequest.adminStatus === AccountDeleteRequestStatus.APPROVED;
 
-        if (isCompanyApproved) {
+        const actor = isAdminActor
+            ? userType === UserType.ADMIN
+                ? "Admin"
+                : "Sub-admin"
+            : isCompanyActor
+              ? "Company"
+              : "Site Supervisor";
+
+        if (isAdminApproved) {
             accountDeleteRequest.status = AccountDeleteRequestStatus.APPROVED;
 
-            const targetUser = await User.findById(accountDeleteRequest.userId);
-            if (targetUser && targetUser.isDeleted === 0) {
-                targetUser.isActive = 2;
-                targetUser.isDeleted = 1;
-                targetUser.deletedAt = new Date();
-                await targetUser.save();
-
-                if (targetUser.userType === UserType.GUARD) {
-                    await checkGuardPendingRequests(targetUser._id.toString());
-                }
-
-                if (targetUser._id) {
-                    emitForceLogout(targetUser._id.toString());
-                    await invalidateAllUserTokens(targetUser._id.toString());
-
-                    // Close pending support tickets and complaints for guard or site
-                    if (targetUser.userType === UserType.GUARD) {
-                        await checkGuardPendingRequests(targetUser._id.toString());
-                    } else if (targetUser.userType === UserType.SITES) {
-                        await checkSitePendingRequests(targetUser._id.toString());
-                    }
-                }
+            if (requesterType === UserType.COMPANY) {
+                await softDeleteCompanyAccountCascade({
+                    companyUserId: accountDeleteRequest.userId,
+                    performedBy: userId,
+                });
+            } else {
+                await softDeleteAccountDeleteTarget({
+                    userId: accountDeleteRequest.userId,
+                    performedBy: userId,
+                    companyId: accountDeleteRequest.companyId,
+                });
             }
 
             await sendNotification({
@@ -718,15 +1185,38 @@ async function accountDeleteRequestApprovalReject(req: Request, res: Response) {
                 recipientId: accountDeleteRequest.userId,
                 notificationType: NotificationType.ACCOUNT_DELETE_APPROVED,
             });
+        } else if (isCompanyApproved) {
+            accountDeleteRequest.status = AccountDeleteRequestStatus.APPROVED;
 
-        } else if (status === AccountDeleteRequestStatus.APPROVED) {
+            await softDeleteAccountDeleteTarget({
+                userId: accountDeleteRequest.userId,
+                performedBy: userId,
+                companyId: accountDeleteRequest.companyId,
+            });
+
             await sendNotification({
                 title: "Account Deletion Approved",
-                message: `Your account deletion request has been approved by ${actor}.`,
+                message: `Your account deletion request has been approved by ${actor}. Your account has been deleted.`,
                 senderId: userId,
                 recipientId: accountDeleteRequest.userId,
                 notificationType: NotificationType.ACCOUNT_DELETE_APPROVED,
             });
+        } else if (isSiteActor && status === AccountDeleteRequestStatus.APPROVED) {
+            if (accountDeleteRequest.companyId) {
+                const guardUser = await User.findById(accountDeleteRequest.userId)
+                    .select("name")
+                    .lean();
+                await notifyCompanyAccountDeleteInbox({
+                    companyId: String(accountDeleteRequest.companyId),
+                    senderId: String(userId),
+                    title: "Account Deletion Request",
+                    message: `A site-approved account deletion request for ${guardUser?.name || "Employee"} is ready for company review.`,
+                    notificationType: NotificationType.ACCOUNT_DELETE_REQUEST,
+                    siteManagementId: accountDeleteRequest.siteManagementId
+                        ? String(accountDeleteRequest.siteManagementId)
+                        : undefined,
+                });
+            }
         } else if (status === AccountDeleteRequestStatus.REJECTED) {
             await sendNotification({
                 title: "Account Deletion Rejected",
@@ -761,33 +1251,46 @@ async function deleteAccountRequest(req: Request, res: Response) {
         const { _id: userId, userType } = req.user as UserPayload;
         const { requestId } = req.body;
 
-        // Only Guard can delete request
-        if (userType !== UserType.GUARD) {
-            return throwError( "error.you_are_not_authorized", StatusCodes.FORBIDDEN );
+        if (!ACCOUNT_DELETE_REQUEST_ONLY_TYPES.includes(userType)) {
+            return throwError("error.you_are_not_authorized", StatusCodes.FORBIDDEN);
         }
 
-        const accountDeleteRequest = await AccountDeleteRequest.findOne({ _id: requestId, userId: userId, isDeleted: 0 });
+        const accountDeleteRequest = await AccountDeleteRequest.findOne({
+            _id: requestId,
+            userId,
+            isDeleted: 0,
+        });
 
         if (!accountDeleteRequest) {
-            return throwError("error.account_delete_request_already_deleted", StatusCodes.BAD_REQUEST);
-        }
-
-        if (accountDeleteRequest.isDeleted === 1) {
             return throwError(
                 "error.account_delete_request_already_deleted",
                 StatusCodes.BAD_REQUEST
             );
         }
 
-        // Guard can delete only own request
         if (accountDeleteRequest.userId.toString() !== userId.toString()) {
-            return throwError("error.you_are_not_authorized_to_delete_this_request", StatusCodes.FORBIDDEN);
+            return throwError(
+                "error.you_are_not_authorized_to_delete_this_request",
+                StatusCodes.FORBIDDEN
+            );
         }
 
-        // Company/Supervisor has already taken action
+        const requesterType = Number(
+            accountDeleteRequest.requesterUserType ?? userType
+        );
+
         if (
-            accountDeleteRequest.companyStatus !==
-            AccountDeleteRequestStatus.PENDING
+            requesterType === UserType.COMPANY ||
+            requesterType === UserType.SUB_ADMIN
+        ) {
+            if (accountDeleteRequest.adminStatus !== AccountDeleteRequestStatus.PENDING) {
+                return throwError(
+                    "error.company_already_acted_cannot_delete_request",
+                    StatusCodes.BAD_REQUEST
+                );
+            }
+        } else if (
+            accountDeleteRequest.companyStatus !== AccountDeleteRequestStatus.PENDING
         ) {
             return throwError(
                 "error.company_already_acted_cannot_delete_request",
@@ -805,7 +1308,12 @@ async function deleteAccountRequest(req: Request, res: Response) {
             "user.account_delete_request_deleted"
         );
     } catch (error: any) {
-        return await prepareErrorResponse(req, res, error?.message || "error.internal_server_error", error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR);
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
     }
 }
 

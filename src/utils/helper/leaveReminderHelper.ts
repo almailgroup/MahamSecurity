@@ -1,13 +1,8 @@
-import moment from "moment-timezone";
 import { leaveModelDoc } from "../../models/leaveModel";
 import { CompnaySetting } from "../../models/SettingModel";
-import { Scheduling } from "../../models/schedulingModel";
-import { NotificationType } from "../enum";import { sendNotification } from "../../controllers/notification/notificationController";
+import { NotificationType } from "../enum";
 import { sendNotificationToCompanyAndSupervisors } from "./notificationHelper";
-import {
-    isLeaveCompanyPending,
-    isLeaveSitePending,
-} from "../../services/leaveApprovalService";
+import { isLeaveCompanyPending } from "../../services/leaveApprovalService";
 
 const DEFAULT_REMINDER_INTERVAL_MINUTES = 1440;
 
@@ -29,7 +24,6 @@ export const sendLeavePendingReminderNotifications = async ({
     };
 
     const companyPending = isLeaveCompanyPending(leave as leaveModelDoc);
-    const sitePending = isLeaveSitePending(leave as leaveModelDoc);
 
     if (companyPending) {
         await sendNotificationToCompanyAndSupervisors(
@@ -40,37 +34,6 @@ export const sendLeavePendingReminderNotifications = async ({
             },
             "leave"
         );
-    }
-
-    if (companyPending && sitePending) {
-        const schedules = await Scheduling.find({
-            guardId: guard._id,
-            isDeleted: 0,
-            isCancel: 1,
-        }).select("siteId fromDate toDate");
-
-        const leaveDateStrings = (leave.leaveDate || []).map((ld) => ld.date);
-        const notifiedSiteIds = new Set<string>();
-
-        for (const schedule of schedules) {
-            const scheduleFrom = moment(schedule.fromDate).startOf("day").utc();
-            const scheduleTo = moment(schedule.toDate).endOf("day").utc();
-
-            for (const leaveDateStr of leaveDateStrings) {
-                const leaveDay = moment(leaveDateStr).startOf("day").utc();
-                if (leaveDay.isBetween(scheduleFrom, scheduleTo, undefined, "[]")) {
-                    const siteIdStr = String(schedule.siteId);
-                    if (!notifiedSiteIds.has(siteIdStr)) {
-                        await sendNotification({
-                            ...baseNotification,
-                            senderId: guard._id,
-                            recipientId: schedule.siteId,
-                        });
-                        notifiedSiteIds.add(siteIdStr);
-                    }
-                }
-            }
-        }
     }
 };
 

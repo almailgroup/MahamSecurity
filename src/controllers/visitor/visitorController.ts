@@ -38,6 +38,43 @@ import {
 } from "../../utils/helper/visitorHelper";
 import { VisitorScanHistory } from "../../models/visitorScanHistoryModel";
 import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
+import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
+
+/** `visitor.site` is Site Management user id. SS sees visitors for assigned sites only. */
+const resolveSiteScopedVisitorMatch = async (
+  req: Request,
+  userType: number,
+  userId: string | Types.ObjectId
+): Promise<{ site: Types.ObjectId } | { site: { $in: Types.ObjectId[] } }> => {
+  if (userType === UserType.SITE_MANAGEMENT) {
+    return { site: new Types.ObjectId(String(userId)) };
+  }
+  const companyId = await getCompanyId(req);
+  const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(userId, companyId);
+  return { site: { $in: assignedSiteIds } };
+};
+
+const assertSiteScopedVisitorAccess = async (
+  req: Request,
+  userType: number,
+  userId: string | Types.ObjectId,
+  visitorSite: unknown
+) => {
+  const siteId = String((visitorSite as { _id?: unknown })?._id ?? visitorSite ?? "");
+  if (userType === UserType.SITE_MANAGEMENT) {
+    if (String(userId) !== siteId) {
+      throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
+    }
+    return;
+  }
+  if (userType === UserType.SITE_SUPERVISOR) {
+    const companyId = await getCompanyId(req);
+    const assignedSiteIds = await getSiteSupervisorAssignedSiteIds(userId, companyId);
+    if (!assignedSiteIds.some((id) => String(id) === siteId)) {
+      throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
+    }
+  }
+};
 
 export const createVisitor = async (req: Request, res: Response) => {
   const session = await mongoose.startSession();
@@ -72,7 +109,7 @@ export const createVisitor = async (req: Request, res: Response) => {
     const endOfDay = nowInZone.clone().endOf("day").toDate();
 
     const currentSchedule = await Scheduling.findOne({
-      guardId: userId,
+      assigneeId: userId,
       isDeleted: 0,
       isCancel: 1,
       fromDate: { $lte: endOfDay },
@@ -82,7 +119,7 @@ export const createVisitor = async (req: Request, res: Response) => {
     if (!currentSchedule) {
       return throwError("visitor.schedule_not_found", StatusCodes.NOT_FOUND);
     }
-    if (String(currentSchedule.siteId) != String(site)) {
+    if (String(currentSchedule.siteManagementId) != String(site)) {
       return throwError("visitor.schedule_not_found", StatusCodes.NOT_FOUND);
     }
 
@@ -222,9 +259,9 @@ export const getVisitor = async (req: Request, res: Response) => {
         { guard: new Types.ObjectId(_id) },
         { _id: { $in: scannedVisitorIds } },
       ];
-    } else if ([UserType.SITES].includes(userType)) {
-      match.site = new Types.ObjectId(_id);
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    } else if ([UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR].includes(userType)) {
+      Object.assign(match, await resolveSiteScopedVisitorMatch(req, userType, _id));
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       const companyId = await getCompanyId(req);
 
       if (guardId && Types.ObjectId.isValid(guardId)) {
@@ -255,7 +292,7 @@ export const getVisitor = async (req: Request, res: Response) => {
         const siteExists = await User.exists({
           _id: siteId,
           companyId,
-          userType: UserType.SITES,
+          userType: { $in: [UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR] },
           isDeleted: 0,
         });
         if (siteExists) {
@@ -426,8 +463,8 @@ export const updateVisitor = async (req: Request, res: Response) => {
     const endOfDay = nowInZone.clone().endOf("day").toDate();
 
     const currentSchedule = await Scheduling.findOne({
-      guardId: userId,
-      siteId: visitor.site,
+      assigneeId: userId,
+      siteManagementId: visitor.site,
       isDeleted: 0,
       isCancel: 1,
       fromDate: { $lte: endOfDay },
@@ -678,11 +715,9 @@ export const deleteVisitor = async (req: Request, res: Response) => {
       if (String(userId) != String((visitor.guard as any)._id)) {
         return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
       }
-    } else if ([UserType.SITES].includes(userType)) {
-      if (String(userId) != String(visitor.site)) {
-        return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
-      }
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    } else if ([UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR].includes(userType)) {
+      await assertSiteScopedVisitorAccess(req, userType, userId, visitor.site);
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       if (String(companyId) != String((visitor.guard as any).companyId)) {
         return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
       }
@@ -738,11 +773,9 @@ export const getVisitorDetails = async (req: Request, res: Response) => {
       if (String(userId) != String((visitor.guard as any)._id)) {
         return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
       }
-    } else if ([UserType.SITES].includes(userType)) {
-      if (String(userId) != String((visitor.site as any)._id)) {
-        return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
-      }
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    } else if ([UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR].includes(userType)) {
+      await assertSiteScopedVisitorAccess(req, userType, userId, visitor.site);
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       if (String(companyId) != String((visitor.guard as any).companyId)) {
         return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
       }
@@ -801,8 +834,8 @@ export const scanVisitorQR = async (req: Request, res: Response) => {
 
       // 1) Guard must be scheduled at the same site as the visitor
       const activeSchedule = await Scheduling.findOne({
-        guardId: userId,
-        siteId: visitor.site,
+        assigneeId: userId,
+        siteManagementId: visitor.site,
         fromDate: { $lte: currentDate },
         toDate: { $gte: currentDate },
         isDeleted: 0,
@@ -1020,9 +1053,9 @@ export const exportVisitors = async (req: Request, res: Response) => {
         { guard: new Types.ObjectId(_id) },
         { _id: { $in: scannedVisitorIds } },
       ];
-    } else if ([UserType.SITES].includes(userType)) {
-      match.site = new Types.ObjectId(_id);
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    } else if ([UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR].includes(userType)) {
+      Object.assign(match, await resolveSiteScopedVisitorMatch(req, userType, _id));
+    } else if ([UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)) {
       if (guardId && Types.ObjectId.isValid(guardId)) {
         const guardExists = await User.exists({ _id: guardId, companyId, userType: UserType.GUARD, isDeleted: 0 });
         match.guard = guardExists ? new Types.ObjectId(guardId) : "";
@@ -1031,7 +1064,12 @@ export const exportVisitors = async (req: Request, res: Response) => {
         match.guard = { $in: guardIds };
       }
       if (siteId && Types.ObjectId.isValid(siteId)) {
-        const siteExists = await User.exists({ _id: siteId, companyId, userType: UserType.SITES, isDeleted: 0 });
+        const siteExists = await User.exists({
+          _id: siteId,
+          companyId,
+          userType: { $in: [UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR] },
+          isDeleted: 0,
+        });
         match.site = siteExists ? new Types.ObjectId(siteId) : "";
       }
     } else {
@@ -1143,8 +1181,10 @@ export const exportVisitors = async (req: Request, res: Response) => {
         t("visitor.mobile") || "Mobile",
         t("visitor.email") || "Email",
         t("visitor.purpose") || "Purpose",
-        t("visitor.employee_guard") || "Employee (Guard)",
-        t("visitor.site") || "Site Name",
+        t("visitor.employee_guard") || "Employee",
+        (t("visitor.site") && t("visitor.site") !== "Site Name" && t("visitor.site") !== "اسم الموقع" && t("visitor.site") !== "साइट का नाम" && t("visitor.site") !== "سائٹ کا نام"
+          ? t("visitor.site")
+          : (lng === "ar" ? "إدارة الموقع" : lng === "hi" ? "साइट प्रबंधन" : lng === "ur" ? "سائٹ مینجمنٹ" : "Site Management")),
         t("visitor.check_in") || "Check In",
         t("visitor.check_out") || "Check Out",
         t("visitor.civil_id") || "Civil ID",
@@ -1254,8 +1294,10 @@ export const exportVisitors = async (req: Request, res: Response) => {
             mobile: t("visitor.mobile") || "Mobile",
             email: t("visitor.email") || "Email",
             purpose: t("visitor.purpose") || "Purpose",
-            guard: t("visitor.employee_guard") || "Employee (Guard)",
-            site: t("visitor.site") || "Site",
+            guard: t("visitor.employee_guard") || "Employee",
+            site: (t("visitor.site") && t("visitor.site") !== "Site Name" && t("visitor.site") !== "Site" && t("visitor.site") !== "الموقع" && t("visitor.site") !== "اسم الموقع" && t("visitor.site") !== "साइट का नाम" && t("visitor.site") !== "سائٹ کا نام"
+              ? t("visitor.site")
+              : (lng === "ar" ? "إدارة الموقع" : lng === "hi" ? "साइट प्रबंधन" : lng === "ur" ? "سائٹ مینجمنٹ" : "Site Management")),
             checkIn: t("visitor.check_in") || "Check In",
             checkOut: t("visitor.check_out") || "Check Out",
             civilId: t("visitor.civil_id") || "Civil ID",

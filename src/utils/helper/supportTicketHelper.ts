@@ -16,8 +16,12 @@ import {
 import { Scheduling } from "../../models/schedulingModel";
 import moment from "moment";
 
-export const GUARD_SITE_USER_TYPES = [UserType.GUARD, UserType.SITES];
-export const COMPANY_ADMIN_TICKET_USER_TYPES = [UserType.COMPANY, UserType.SUPERVISOR];
+export const GUARD_SITE_USER_TYPES = [
+    UserType.GUARD,
+    UserType.SITE_MANAGEMENT,
+    UserType.SITE_SUPERVISOR,
+];
+export const COMPANY_ADMIN_TICKET_USER_TYPES = [UserType.COMPANY, UserType.COMPANY_ROLE];
 
 export const isGuardOrSiteTicket = (userType: number) =>
     GUARD_SITE_USER_TYPES.includes(userType);
@@ -241,7 +245,7 @@ export const validateSupportAssignToUserIds = async (
         roleId: new mongoose.Types.ObjectId(roleId),
         isActive: 1,
         isDeleted: 0,
-        userType: UserType.SUPERVISOR,
+        userType: UserType.COMPANY_ROLE,
     }).select("_id");
 
     if (validUsers.length !== userIds.length) {
@@ -252,35 +256,35 @@ export const validateSupportAssignToUserIds = async (
 
 export const getActiveGuardForSite = async (siteId: string) => {
     const activeSchedule = await Scheduling.findOne({
-        siteId,
+        siteManagementId: siteId,
         isDeleted: 0,
         isCancel: 1,
-        guardId: { $ne: null },
+        assigneeId: { $ne: null },
         fromDate: { $lte: moment.utc().endOf("day").toDate() },
         toDate: { $gte: moment.utc().startOf("day").toDate() },
     })
         .sort({ createdAt: -1 })
-        .select("guardId")
+        .select("assigneeId")
         .lean();
 
-    return activeSchedule?.guardId ?? null;
+    return activeSchedule?.assigneeId ?? null;
 };
 
 export const getActiveSiteForGuard = async (guardUserId: string) => {
-    // Look up the guard's assigned siteId directly from the Guard model
+    // Look up the guard's assigned Site Management id from the Guard model
     const guardRecord = await Guard.findOne({
         user: new mongoose.Types.ObjectId(guardUserId),
     })
-        .select("siteId")
+        .select("siteManagementId")
         .lean();
 
-    if (!guardRecord?.siteId) {
+    if (!guardRecord?.siteManagementId) {
         return null;
     }
 
     const site = await User.findOne({
-        _id: guardRecord.siteId,
-        userType: UserType.SITES,
+        _id: guardRecord.siteManagementId,
+        userType: UserType.SITE_MANAGEMENT,
         isDeleted: 0,
     })
         .select("_id name")
@@ -294,7 +298,8 @@ export const getActiveSiteForGuard = async (guardUserId: string) => {
 export const getAssignmentRecipients = async (params: {
     assignType?: number | null;
     assignToRoleId?: mongoose.Types.ObjectId | string | null;
-    assignToSiteId?: mongoose.Types.ObjectId | string | null;
+    assignToSiteManagementId?: mongoose.Types.ObjectId | string | null;
+    assignToSiteSupervisorId?: mongoose.Types.ObjectId | string | null;
     assignToUserIds?: mongoose.Types.ObjectId[] | string[] | null;
     companyId: string;
 }) => {
@@ -303,7 +308,7 @@ export const getAssignmentRecipients = async (params: {
     if (params.assignType === SupportTicketAssignType.ROLE && params.assignToRoleId) {
         if (params.assignToUserIds?.length) {
             for (const userId of params.assignToUserIds) {
-                recipients.push({ id: userId.toString(), type: UserType.SUPERVISOR });
+                recipients.push({ id: userId.toString(), type: UserType.COMPANY_ROLE });
             }
         } else {
             const roleUsers = await getUsersByRoleId(
@@ -314,10 +319,17 @@ export const getAssignmentRecipients = async (params: {
         }
     }
 
-    if (params.assignType === SupportTicketAssignType.SITE && params.assignToSiteId) {
+    if (params.assignType === SupportTicketAssignType.SITE_MANAGER && params.assignToSiteManagementId) {
         recipients.push({
-            id: params.assignToSiteId.toString(),
-            type: UserType.SITES,
+            id: params.assignToSiteManagementId.toString(),
+            type: UserType.SITE_MANAGEMENT,
+        });
+    }
+
+    if (params.assignType === SupportTicketAssignType.SITE && params.assignToSiteSupervisorId) {
+        recipients.push({
+            id: params.assignToSiteSupervisorId.toString(),
+            type: UserType.SITE_SUPERVISOR,
         });
     }
 
@@ -328,7 +340,9 @@ export const buildGuardSiteTicketProjectionFields = () => ({
     reviewStatus: 1,
     assignType: 1,
     assignToRoleId: 1,
-    assignToSiteId: 1,
+    assignToSiteManagementId: 1,
+    assignToSiteSupervisorId: 1,
+    defaultSiteManagementId: 1,
     assignToUserIds: 1,
     assignmentNotes: 1,
     firstReminderSentAt: 1,
@@ -354,13 +368,23 @@ export const buildSupportTicketAssignmentLookupStages = (): PipelineStage[] => [
     {
         $lookup: {
             from: "users",
-            localField: "assignToSiteId",
+            localField: "assignToSiteManagementId",
             foreignField: "_id",
-            as: "assignToSiteData",
+            as: "assignToSiteManagementData",
             pipeline: [{ $project: { name: 1 } }],
         },
     },
-    { $unwind: { path: "$assignToSiteData", preserveNullAndEmptyArrays: true } },
+    { $unwind: { path: "$assignToSiteManagementData", preserveNullAndEmptyArrays: true } },
+    {
+        $lookup: {
+            from: "users",
+            localField: "assignToSiteSupervisorId",
+            foreignField: "_id",
+            as: "assignToSiteSupervisorData",
+            pipeline: [{ $project: { name: 1 } }],
+        },
+    },
+    { $unwind: { path: "$assignToSiteSupervisorData", preserveNullAndEmptyArrays: true } },
     {
         $addFields: {
             assignedTo: {
@@ -390,8 +414,19 @@ export const buildSupportTicketAssignmentLookupStages = (): PipelineStage[] => [
                                     case: { $eq: ["$assignType", SupportTicketAssignType.SITE] },
                                     then: {
                                         $concat: [
-                                            "Site: ",
-                                            { $ifNull: ["$assignToSiteData.name", ""] },
+                                            "Site Supervisor: ",
+                                            { $ifNull: ["$assignToSiteSupervisorData.name", ""] },
+                                        ],
+                                    },
+                                },
+                                {
+                                    case: {
+                                        $eq: ["$assignType", SupportTicketAssignType.SITE_MANAGER],
+                                    },
+                                    then: {
+                                        $concat: [
+                                            "Site Management: ",
+                                            { $ifNull: ["$assignToSiteManagementData.name", ""] },
                                         ],
                                     },
                                 },
@@ -426,7 +461,8 @@ export const buildSupportTicketAssignmentLookupStages = (): PipelineStage[] => [
 export const buildSupportTicketListProjection = () => ({
     ...buildGuardSiteTicketProjectionFields(),
     assignToRoleData: { roleName: "$assignToRoleData.roleName" },
-    assignToSiteData: { name: "$assignToSiteData.name" },
+    assignToSiteManagementData: { name: "$assignToSiteManagementData.name" },
+    assignToSiteSupervisorData: { name: "$assignToSiteSupervisorData.name" },
     assignedTo: 1,
 });
 
@@ -506,7 +542,8 @@ export const canUserApproveTicket = (
     viewerUserType: number,
     ticket: Parameters<typeof canApproveTicket>[0] & {
         assignToRoleId?: any;
-        assignToSiteId?: any;
+        assignToSiteManagementId?: any;
+        assignToSiteSupervisorId?: any;
     },
     isCeo = false,
     hasCeoUser = true
@@ -519,10 +556,13 @@ export const canUserApproveTicket = (
             isGuardOrSiteTicket(ticket.userType ?? 0) &&
             ticket.status !== SupportTicketStatus.CLOSE &&
             ticket.reviewStatus === SupportTicketReviewStatus.ESCALATED &&
-            (!hasCeoUser || (!ticket.assignToRoleId && !ticket.assignToSiteId))
+            (!hasCeoUser ||
+                (!ticket.assignToRoleId &&
+                    !ticket.assignToSiteManagementId &&
+                    !ticket.assignToSiteSupervisorId))
         );
     }
-    if (viewerUserType === UserType.SUPERVISOR && isCeo) {
+    if (viewerUserType === UserType.COMPANY_ROLE && isCeo) {
         return (
             isGuardOrSiteTicket(ticket.userType ?? 0) &&
             ticket.status !== SupportTicketStatus.CLOSE &&
@@ -536,7 +576,8 @@ export const applyTicketAssignment = async (params: {
     ticket: any;
     assignType: number;
     assignToRoleId?: string | null;
-    assignToSiteId?: string | null;
+    assignToSiteManagementId?: string | null;
+    assignToSiteSupervisorId?: string | null;
     assignToUserIds?: string[] | null;
     assignmentNotes?: string | null;
     companyId: string;
@@ -548,7 +589,8 @@ export const applyTicketAssignment = async (params: {
         assignType: params.assignType,
         assignmentNotes: params.assignmentNotes?.trim() || null,
         assignToRoleId: null,
-        assignToSiteId: null,
+        assignToSiteManagementId: null,
+        assignToSiteSupervisorId: null,
         assignToUserIds: [],
         reviewStatus: SupportTicketReviewStatus.APPROVED,
         assignedAt: new Date(),
@@ -578,22 +620,37 @@ export const applyTicketAssignment = async (params: {
         );
         updatePayload.assignToRoleId = params.assignToRoleId;
         updatePayload.assignToUserIds = assignToUserIds;
-        actionAssign = { user: params.assignToRoleId, userType: UserType.SUPERVISOR };
-    } else if (params.assignType === SupportTicketAssignType.SITE) {
-        if (!params.assignToSiteId || !mongoose.Types.ObjectId.isValid(params.assignToSiteId)) {
+        actionAssign = { user: params.assignToRoleId, userType: UserType.COMPANY_ROLE };
+    } else if (
+        params.assignType === SupportTicketAssignType.SITE ||
+        params.assignType === SupportTicketAssignType.SITE_MANAGER
+    ) {
+        const assigneeId =
+            params.assignType === SupportTicketAssignType.SITE_MANAGER
+                ? params.assignToSiteManagementId
+                : params.assignToSiteSupervisorId;
+        if (!assigneeId || !mongoose.Types.ObjectId.isValid(assigneeId)) {
             throwError("support.assign_site_required", StatusCodes.BAD_REQUEST);
         }
+        const expectedUserType =
+            params.assignType === SupportTicketAssignType.SITE_MANAGER
+                ? UserType.SITE_MANAGEMENT
+                : UserType.SITE_SUPERVISOR;
         const site = await User.findOne({
-            _id: params.assignToSiteId,
+            _id: assigneeId,
             companyId: params.companyId,
-            userType: UserType.SITES,
+            userType: expectedUserType,
             isDeleted: 0,
         }).select("_id userType");
         if (!site) {
             throwError("support.invalid_assign_site", StatusCodes.BAD_REQUEST);
         }
-        updatePayload.assignToSiteId = params.assignToSiteId;
-        actionAssign = { user: site._id, userType: UserType.SITES };
+        if (params.assignType === SupportTicketAssignType.SITE_MANAGER) {
+            updatePayload.assignToSiteManagementId = assigneeId;
+        } else {
+            updatePayload.assignToSiteSupervisorId = assigneeId;
+        }
+        actionAssign = { user: site._id, userType: expectedUserType };
     } else {
         throwError("support.invalid_assign_type", StatusCodes.BAD_REQUEST);
     }
@@ -624,7 +681,8 @@ export const applyTicketAssignment = async (params: {
     const recipients = await getAssignmentRecipients({
         assignType: params.assignType,
         assignToRoleId: updatePayload.assignToRoleId as string,
-        assignToSiteId: updatePayload.assignToSiteId as string,
+        assignToSiteManagementId: updatePayload.assignToSiteManagementId as string,
+        assignToSiteSupervisorId: updatePayload.assignToSiteSupervisorId as string,
         assignToUserIds: updatePayload.assignToUserIds as mongoose.Types.ObjectId[],
         companyId: params.companyId,
     });
@@ -898,7 +956,8 @@ export const applyAdminTicketAssignment = async (params: {
     const updatePayload: Record<string, unknown> = {
         assignType: SupportTicketAssignType.SUB_ADMIN,
         assignToRoleId: params.assignToRoleId,
-        assignToSiteId: null,
+        assignToSiteManagementId: null,
+        assignToSiteSupervisorId: null,
         assignToUserIds,
         assignmentNotes: params.assignmentNotes?.trim() || null,
         reviewStatus: SupportTicketReviewStatus.APPROVED,
@@ -946,7 +1005,8 @@ export const reassignAdminTicketToAdmin = async (params: {
         lastReminderAt: null,
         assignType: null,
         assignToRoleId: null,
-        assignToSiteId: null,
+        assignToSiteManagementId: null,
+        assignToSiteSupervisorId: null,
         assignToUserIds: [],
     };
 

@@ -30,28 +30,42 @@ import newPayrollController from "../../controllers/payroll/newPayrollController
 import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
 import { calculateDistanceInKm } from "../../utils/helper/distanceHelper";
 import { verifyAttendanceSiteLocation, resolveAttendanceCoordinates } from "../../utils/helper/attendanceSiteLocationHelper";
-import { verifyAttendanceProfileFace } from "../../utils/helper/attendanceProfileFaceHelper";
+import {
+  recordAttendanceSelfieWithoutFaceMatch,
+  verifyAttendanceProfileFace,
+} from "../../utils/helper/attendanceProfileFaceHelper";
 import {
   getCompanyGraceSettings,
   getCheckInWindowViolation,
   resolveScheduleDayContextForCheckIn,
   isEarlyCheckOut,
   isLateCheckIn,
-  minutesEarlyFromShiftEnd,
-  minutesLateFromShiftStart,
+  earlyMinutesBeyondGrace,
+  lateMinutesBeyondGrace,
 } from "../../utils/helper/attendanceGraceHelper";
 import { AttendanceApproval } from "../../models/attendanceApprovalModel";
 import { sendAttendanceApprovalRequestNotifications } from "../../utils/helper/notificationHelper";
 import { ensureSelfieReminderSlotsForCheckIn } from "../../utils/helper/selfieReminderHelper";
+import {
+  guardHasCheckedInOnDay,
+  notifyAssigneeScheduledTasksForDay,
+} from "../../utils/helper/guardScheduledTaskNotificationHelper";
+import { resolveGraceConfig } from "../../services/graceConfigService";
 import QRCodeService from "../../services/qrCodeService";
 import {
   loadManualShiftContext,
   parseManualDateTimeInZone,
   resolveManualCheckOutDateTime,
   validateManualCheckInAgainstShift,
+  validateManualCheckOutAgainstShift,
 } from "../../utils/helper/manualAttendanceHelper";
 import { softDeleteAttendanceRecord } from "../../utils/helper/manualEntryActionHelper";
-import { isAttendanceSessionCountable } from "../../utils/helper/attendanceApprovalStatusHelper";
+import {
+  buildInitialAttendanceApprovalStatuses,
+  isAttendanceSessionCountable,
+  isAttendanceSiteApprovalRequired,
+} from "../../utils/helper/attendanceApprovalStatusHelper";
+import { getSiteSupervisorUserIdsForSite } from "../../utils/helper/siteSupervisorHelper";
 import { acquireLock, releaseLock } from "../../utils/redisLock";
 import {
   buildAttendanceCheckInLockKey,
@@ -61,16 +75,34 @@ import {
 import manualEntryController from "./manualEntryController";
 
 /**
- * POST /attendance/check-in (Guard)
+ * Schedule assigneeUserType must match the punching user:
+ * GUARD → 5 or missing/null (legacy), SITE_SUPERVISOR → 8.
+ */
+const buildAssigneeUserTypeMatch = (loginUserType: number) => {
+  if (loginUserType === UserType.SITE_SUPERVISOR) {
+    return { assigneeUserType: UserType.SITE_SUPERVISOR };
+  }
+  // Guard (and default): treat missing/null as Employee for legacy rows
+  return {
+    $or: [
+      { assigneeUserType: { $exists: false } },
+      { assigneeUserType: null },
+      { assigneeUserType: UserType.GUARD },
+    ],
+  };
+};
+
+/**
+ * POST /attendance/check-in (Guard / Site Supervisor)
  *
- * Required body: schedulingId, checkInImage, coordinates [longitude, latitude]
+ * Required body: schedulingId, coordinates [longitude, latitude]. checkInImage is required for a guard and optional for a site supervisor.
  * Optional: qrKey, deviceInfo, address fields
  *
  * Verification order (all must pass before attendance is created):
  * 1. QR key — decode, verify in DB, match scheduling site (when qrKey sent)
  * 2. Active scheduling for guard on current UTC day
  * 3. Site geofence — guard coordinates within site allowedRadius
- * 4. Profile face — guard profile image exists; checkInImage matches profile (Rekognition)
+ * 4. Profile face — guard only: profile image exists and checkInImage matches it (Rekognition). Site supervisor image is stored without a match.
  * 5. Check-in window — from (shift start − early allowance) through shift end
  * 6. Late check-in or mid-shift re-check-in → approval required
  * 7. No duplicate open check-in for same scheduling today (company timezone)
@@ -134,21 +166,23 @@ const checkIn = async (req: Request, res: Response) => {
     const nowUtc = moment.utc();
     const utcDayStart = nowUtc.clone().startOf("day").toDate();
     const utcDayEnd = nowUtc.clone().endOf("day").toDate();
+    const loginUserType = (req.user as { userType: number }).userType;
 
     const scheduling = await Scheduling.findOne({
       _id: schedulingId,
-      guardId: userId,
+      assigneeId: userId,
       isDeleted: 0,
       isCancel: 1,
       fromDate: { $lte: utcDayEnd },
       toDate: { $gte: utcDayStart },
+      ...buildAssigneeUserTypeMatch(loginUserType),
     });
 
     if (!scheduling) {
       return prepareErrorResponse(req, res, "attendance.No_active_scheduling", StatusCodes.BAD_REQUEST);
     }
 
-    if (qrSiteId && scheduling.siteId?.toString() !== qrSiteId) {
+    if (qrSiteId && scheduling.siteManagementId?.toString() !== qrSiteId) {
       return prepareErrorResponse(
         req, res,
         "qr.Qr_site_does_not_match_schedule",
@@ -157,9 +191,14 @@ const checkIn = async (req: Request, res: Response) => {
     }
 
     const companyTz = await getCompanyAttendanceTimezone(scheduling.companyId.toString());
-    const siteId = scheduling.siteId ? String(scheduling.siteId) : undefined;
+    const siteId = scheduling.siteManagementId ? String(scheduling.siteManagementId) : undefined;
     const zone = resolveAttendanceZone(companyTz);
     const graceSettings = await getCompanyGraceSettings(scheduling.companyId.toString());
+    const effectiveGrace = await resolveGraceConfig({
+      companyId: scheduling.companyId.toString(),
+      guardId: userId,
+      siteManagmentId: siteId,
+    });
     const checkInTime = nowUtc.toDate();
 
     const scheduleDayContext = await resolveScheduleDayContextForCheckIn({
@@ -220,18 +259,30 @@ const checkIn = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, locationVerification.messageKey, StatusCodes.BAD_REQUEST);
     }
 
-    // ── Profile + face match on check-in selfie ─────────────────────────────
-    const profileVerification = await verifyAttendanceProfileFace(
-      userId,
-      checkInImage,
-      guardLatitude,
-      guardLongitude,
-      companyTz
-    );
-    if (profileVerification.ok === false) {
-      return prepareErrorResponse(req, res, profileVerification.messageKey, StatusCodes.BAD_REQUEST);
+    // ── Profile face match on check-in selfie (guard only) ──────────────────
+    let verifiedSelfie;
+    if (loginUserType === UserType.SITE_SUPERVISOR) {
+      verifiedSelfie = checkInImage
+        ? recordAttendanceSelfieWithoutFaceMatch(
+            checkInImage,
+            guardLatitude,
+            guardLongitude,
+            companyTz
+          )
+        : undefined;
+    } else {
+      const profileVerification = await verifyAttendanceProfileFace(
+        userId,
+        checkInImage,
+        guardLatitude,
+        guardLongitude,
+        companyTz
+      );
+      if (profileVerification.ok === false) {
+        return prepareErrorResponse(req, res, profileVerification.messageKey, StatusCodes.BAD_REQUEST);
+      }
+      verifiedSelfie = profileVerification.selfie;
     }
-    const { selfie: verifiedSelfie } = profileVerification;
 
     const findCountry = await Country.findOne({
       name: { $regex: new RegExp(`^${country}$`, "i") },
@@ -245,7 +296,7 @@ const checkIn = async (req: Request, res: Response) => {
       name: { $regex: new RegExp(`^${city}$`, "i") },
     });
 
-    const isLate = isLateCheckIn(checkInTime, shiftWindow.shiftStart, graceSettings.lateCheckInTime);
+    const isLate = isLateCheckIn(checkInTime, shiftWindow.shiftStart, effectiveGrace.lateCheckInTime);
 
     const hasCompletedSessionToday = await Attendance.exists({
       schedulingId,
@@ -264,7 +315,7 @@ const checkIn = async (req: Request, res: Response) => {
       checkIn: checkInTime,
       ipAddress,
       deviceInfo,
-      selfieVerifications: verifiedSelfie,
+      ...(verifiedSelfie ? { selfieVerifications: verifiedSelfie } : {}),
       checkInApprovalStatus: requiresCheckInApproval ? AttendanceApprovalStatus.PENDING : null,
       ...(qrSiteId && {
         checkInMethod: "qr",
@@ -286,6 +337,14 @@ const checkIn = async (req: Request, res: Response) => {
           type: "Point",
           coordinates: guardCoordinates,
         },
+      },
+      gracePolicySnapshot: {
+        lateCheckInTime: effectiveGrace.lateCheckInTime,
+        earlyCheckOutTime: effectiveGrace.earlyCheckOutTime,
+        sourceType: effectiveGrace.sourceType,
+        sourceId: effectiveGrace.sourceId ? new Types.ObjectId(effectiveGrace.sourceId) : null,
+        policyVersion: effectiveGrace.policyVersion,
+        resolvedAt: effectiveGrace.resolvedAt,
       },
       isDeleted: 0,
     });
@@ -313,28 +372,70 @@ const checkIn = async (req: Request, res: Response) => {
       console.error("Failed to create selfie reminder slots after check-in:", selfieReminderError);
     }
 
+    try {
+      const earlierCheckIn = await guardHasCheckedInOnDay(
+        userId,
+        startOfDay,
+        endOfDay,
+        attendance._id
+      );
+      if (!earlierCheckIn) {
+        await notifyAssigneeScheduledTasksForDay({
+          assigneeId: userId,
+          userType:
+            loginUserType === UserType.SITE_SUPERVISOR
+              ? UserType.SITE_SUPERVISOR
+              : UserType.GUARD,
+          companyId: String(scheduling.companyId),
+          dayStart: startOfDay,
+          dayEnd: endOfDay,
+        });
+      }
+    } catch (taskNotifyError) {
+      console.error("Failed to send scheduled task notifications after check-in:", taskNotifyError);
+    }
+
     if (requiresCheckInApproval) {
+      const siteApprovalRequired = isAttendanceSiteApprovalRequired(req.user.userType);
+      let escalateToCompany = false;
+      if (siteApprovalRequired) {
+        const supervisors = await getSiteSupervisorUserIdsForSite(
+          scheduling.siteManagementId,
+          scheduling.companyId
+        );
+        escalateToCompany = supervisors.length === 0;
+      }
+      const approvalStatuses = buildInitialAttendanceApprovalStatuses(req.user.userType, {
+        escalateToCompany,
+      });
       await AttendanceApproval.create({
         attendanceId: attendance._id,
         guardId: userId,
         companyId: scheduling.companyId,
-        siteId: scheduling.siteId,
+        siteManagementId: scheduling.siteManagementId,
         schedulingId: scheduling._id,
         type: AttendanceApprovalType.LATE_CHECK_IN,
         scheduledTime: shiftWindow.shiftStart,
         actualTime: checkInTime,
-        graceMinutes: graceSettings.lateCheckInTime,
-        minutesDeviation: minutesLateFromShiftStart(checkInTime, shiftWindow.shiftStart),
+        graceMinutes: effectiveGrace.lateCheckInTime,
+        minutesDeviation: lateMinutesBeyondGrace(
+          checkInTime,
+          shiftWindow.shiftStart,
+          effectiveGrace.lateCheckInTime
+        ),
+        ...approvalStatuses,
       });
 
       await sendAttendanceApprovalRequestNotifications({
         guardId: userId,
-        siteId: String(scheduling.siteId),
+        siteId: String(scheduling.siteManagementId),
         companyId: String(scheduling.companyId),
         senderId: userId,
         attendanceId: attendance._id,
         schedulingId: scheduling._id,
         approvalType: AttendanceApprovalType.LATE_CHECK_IN,
+        skipSiteRecipients: !siteApprovalRequired || escalateToCompany,
+        escalatedToCompany: escalateToCompany,
       });
 
       return prepareSuccessResponse(
@@ -369,7 +470,7 @@ const checkIn = async (req: Request, res: Response) => {
 /**
  * POST /attendance/check-out (Guard)
  *
- * Required body: attendanceId, checkOutImage, coordinates [longitude, latitude]
+ * Required body: attendanceId, coordinates [longitude, latitude]. checkOutImage is required for a guard and optional for a site supervisor.
  * Optional: qrKey, deviceInfo, address fields
  *
  * Verification order (all must pass before check-out is saved):
@@ -378,7 +479,7 @@ const checkIn = async (req: Request, res: Response) => {
  * 3. Scheduling linked to attendance
  * 4. Shift window — check-out not before shift start; after shift end is allowed
  * 5. Site geofence — guard coordinates within site allowedRadius
- * 6. Profile face — profile image exists; checkOutImage matches profile (Rekognition)
+ * 6. Profile face — guard only: profile image exists and checkOutImage matches it (Rekognition). Site supervisor image is stored without a match.
  *
  * Persists: checkOut time, checkOutLocation, checkOutSelfieVerifications; updates daily attendance + payroll
  */
@@ -453,12 +554,18 @@ const checkOut = async (req: Request, res: Response) => {
       );
     }
 
-    const scheduling = await Scheduling.findOne({ _id: attendance.schedulingId, isDeleted: 0 });
+    const loginUserType = (req.user as { userType: number }).userType;
+    const scheduling = await Scheduling.findOne({
+      _id: attendance.schedulingId,
+      assigneeId: userId,
+      isDeleted: 0,
+      ...buildAssigneeUserTypeMatch(loginUserType),
+    });
     if (!scheduling) {
       return prepareErrorResponse(req, res, "attendance.No_active_scheduling", StatusCodes.BAD_REQUEST);
     }
 
-    if (qrSiteId && scheduling.siteId?.toString() !== qrSiteId) {
+    if (qrSiteId && scheduling.siteManagementId?.toString() !== qrSiteId) {
       return prepareErrorResponse(
         req, res,
         "qr.Qr_site_does_not_match_schedule",
@@ -467,10 +574,17 @@ const checkOut = async (req: Request, res: Response) => {
     }
 
     const companyTz = await getCompanyAttendanceTimezone(scheduling.companyId.toString());
-    const siteId = scheduling.siteId ? String(scheduling.siteId) : undefined;
+    const siteId = scheduling.siteManagementId ? String(scheduling.siteManagementId) : undefined;
     const nowUtc = moment.utc();
     const checkInMoment = moment.utc(attendance.checkIn);
     const graceSettings = await getCompanyGraceSettings(scheduling.companyId.toString());
+    const liveGrace = await resolveGraceConfig({
+      companyId: scheduling.companyId.toString(),
+      guardId: userId,
+      siteManagmentId: siteId,
+      skipCache: true,
+    });
+    const effectiveEarlyCheckOut = liveGrace.earlyCheckOutTime;
 
     const scheduleDayContext = await resolveScheduleDayContextForCheckIn({
       shiftId: String(scheduling.shiftId),
@@ -516,23 +630,35 @@ const checkOut = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, locationVerification.messageKey, StatusCodes.BAD_REQUEST);
     }
 
-    // ── Profile + face match on check-out selfie ────────────────────────────
-    const profileVerification = await verifyAttendanceProfileFace(
-      userId,
-      checkOutImage,
-      guardLatitude,
-      guardLongitude,
-      companyTz,
-      "attendance.Profile_image_required_before_checkout"
-    );
-    if (profileVerification.ok === false) {
-      return prepareErrorResponse(req, res, profileVerification.messageKey, StatusCodes.BAD_REQUEST);
+    // ── Profile face match on check-out selfie (guard only) ─────────────────
+    let verifiedCheckOutSelfie;
+    if (loginUserType === UserType.SITE_SUPERVISOR) {
+      verifiedCheckOutSelfie = checkOutImage
+        ? recordAttendanceSelfieWithoutFaceMatch(
+            checkOutImage,
+            guardLatitude,
+            guardLongitude,
+            companyTz
+          )
+        : undefined;
+    } else {
+      const profileVerification = await verifyAttendanceProfileFace(
+        userId,
+        checkOutImage,
+        guardLatitude,
+        guardLongitude,
+        companyTz,
+        "attendance.Profile_image_required_before_checkout"
+      );
+      if (profileVerification.ok === false) {
+        return prepareErrorResponse(req, res, profileVerification.messageKey, StatusCodes.BAD_REQUEST);
+      }
+      verifiedCheckOutSelfie = profileVerification.selfie;
     }
-    const { selfie: verifiedCheckOutSelfie } = profileVerification;
 
     // Early check-out approval applies only when the schedule has active shift start/end times.
     const isEarly = shiftWindow
-      ? isEarlyCheckOut(checkOutTime, shiftWindow.shiftEnd, graceSettings.earlyCheckOutTime)
+      ? isEarlyCheckOut(checkOutTime, shiftWindow.shiftEnd, effectiveEarlyCheckOut)
       : false;
 
     const findCountry: countryModelDoc = await Country.findOne({
@@ -547,10 +673,17 @@ const checkOut = async (req: Request, res: Response) => {
       name: { $regex: new RegExp(`^${city}$`, "i") },
     });
 
+    if (attendance.gracePolicySnapshot) {
+      attendance.gracePolicySnapshot.earlyCheckOutTime = effectiveEarlyCheckOut;
+      attendance.markModified("gracePolicySnapshot");
+    }
+
     attendance.checkOut = checkOutTime;
     attendance.ipAddress = ipAddress || attendance.ipAddress;
     attendance.deviceInfo = deviceInfo || attendance.deviceInfo;
-    attendance.checkOutSelfieVerifications = verifiedCheckOutSelfie;
+    if (verifiedCheckOutSelfie) {
+      attendance.checkOutSelfieVerifications = verifiedCheckOutSelfie;
+    }
     attendance.checkOutLocation = {
       address: {
         fullAddress: address,
@@ -575,27 +708,46 @@ const checkOut = async (req: Request, res: Response) => {
 
       await updateDailyAttendanceForCheckOut(attendanceId, startOfDay, endOfDay);
 
+      const siteApprovalRequired = isAttendanceSiteApprovalRequired(req.user.userType);
+      let escalateToCompany = false;
+      if (siteApprovalRequired) {
+        const supervisors = await getSiteSupervisorUserIdsForSite(
+          scheduling.siteManagementId,
+          scheduling.companyId
+        );
+        escalateToCompany = supervisors.length === 0;
+      }
+      const approvalStatuses = buildInitialAttendanceApprovalStatuses(req.user.userType, {
+        escalateToCompany,
+      });
       await AttendanceApproval.create({
         attendanceId: attendance._id,
         guardId: userId,
         companyId: scheduling.companyId,
-        siteId: scheduling.siteId,
+        siteManagementId: scheduling.siteManagementId,
         schedulingId: scheduling._id,
         type: AttendanceApprovalType.EARLY_CHECK_OUT,
         scheduledTime: shiftWindow.shiftEnd,
         actualTime: checkOutTime,
-        graceMinutes: graceSettings.earlyCheckOutTime,
-        minutesDeviation: minutesEarlyFromShiftEnd(checkOutTime, shiftWindow.shiftEnd),
+        graceMinutes: effectiveEarlyCheckOut,
+        minutesDeviation: earlyMinutesBeyondGrace(
+          checkOutTime,
+          shiftWindow.shiftEnd,
+          effectiveEarlyCheckOut
+        ),
+        ...approvalStatuses,
       });
 
       await sendAttendanceApprovalRequestNotifications({
         guardId: userId,
-        siteId: String(scheduling.siteId),
+        siteId: String(scheduling.siteManagementId),
         companyId: String(scheduling.companyId),
         senderId: userId,
         attendanceId: attendance._id,
         schedulingId: scheduling._id,
         approvalType: AttendanceApprovalType.EARLY_CHECK_OUT,
+        skipSiteRecipients: !siteApprovalRequired || escalateToCompany,
+        escalatedToCompany: escalateToCompany,
       });
 
       return await prepareSuccessResponse(
@@ -655,9 +807,22 @@ const uploadSelfieVerification = async (req: Request, res: Response) => {
       );
     }
 
-    const scheduling = await Scheduling.findOne({ _id: attendance.schedulingId }).select("companyId siteId");
-    const site = scheduling?.siteId
-      ? await User.findOne({ _id: scheduling.siteId, isDeleted: 0 })
+    const loginUserType = (req.user as { userType: number }).userType;
+    const scheduling = await Scheduling.findOne({
+      _id: attendance.schedulingId,
+      assigneeId: userId,
+      ...buildAssigneeUserTypeMatch(loginUserType),
+    }).select("companyId siteManagementId");
+    if (!scheduling) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "attendance.No_active_scheduling",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+    const site = scheduling.siteManagementId
+      ? await User.findOne({ _id: scheduling.siteManagementId, isDeleted: 0 })
           .select("location allowedRadius")
           .lean()
       : null;
@@ -696,9 +861,7 @@ const uploadSelfieVerification = async (req: Request, res: Response) => {
       );
     }
 
-    const companyTz = scheduling
-      ? await getCompanyAttendanceTimezone(scheduling.companyId.toString())
-      : "UTC";
+    const companyTz = await getCompanyAttendanceTimezone(scheduling.companyId.toString());
     const zone = resolveAttendanceZone(companyTz);
     const nowUtc = moment.utc();
     const capturedAtUtc = moment.tz(nowUtc.valueOf(), zone).utc().toDate();
@@ -744,7 +907,7 @@ const manualAttendance = async (req: Request, res: Response) => {
   }
 
   const userType = (req.user as { userType: UserType }).userType;
-  if (userType === UserType.SITES) {
+  if (userType === UserType.SITE_SUPERVISOR) {
     await releaseLock(lock);
     return manualEntryController.submitManualEntryEdit(req, res);
   }
@@ -780,7 +943,7 @@ const manualAttendance = async (req: Request, res: Response) => {
     const guard = await User.findOne({
       _id: attendance.userId,
       companyId,
-      userType: UserType.GUARD,
+      userType: { $in: [UserType.GUARD, UserType.SITE_SUPERVISOR] },
       isDeleted: 0,
     });
 
@@ -802,7 +965,7 @@ const manualAttendance = async (req: Request, res: Response) => {
 
     const scheduling = await Scheduling.findOne({
       _id: attendance.schedulingId,
-      guardId: attendance.userId,
+      assigneeId: attendance.userId,
       fromDate: { $lte: endOfDay },
       toDate: { $gte: startOfDay },
     });
@@ -887,7 +1050,7 @@ const manualAttendance = async (req: Request, res: Response) => {
       }
 
       const dailyAttendance = await DailyAttendance.findOne({
-        guardId: attendance.userId,
+        assigneeId: attendance.userId,
         companyId,
         date: { $gte: startOfDay, $lte: endOfDay },
         isDeleted: 0,
@@ -949,11 +1112,17 @@ const manualAttendance = async (req: Request, res: Response) => {
         checkOutTime = moment(checkOutTime).add(1, "day").toDate();
       }
 
-      if (checkOutTime <= attendance.checkIn) {
+      const checkOutValidation = validateManualCheckOutAgainstShift({
+        checkOutTime,
+        checkInTime: attendance.checkIn,
+        shiftWindow,
+        graceSettings,
+      });
+      if (checkOutValidation.ok === false) {
         return prepareErrorResponse(
           req,
           res,
-          "attendance.Check_out_time_must_be_after_check_in",
+          checkOutValidation.messageKey,
           StatusCodes.BAD_REQUEST
         );
       }
@@ -974,7 +1143,7 @@ const manualAttendance = async (req: Request, res: Response) => {
       }
 
       const dailyAttendance = await DailyAttendance.findOne({
-        guardId: attendance.userId,
+        assigneeId: attendance.userId,
         companyId,
         date: { $gte: startOfDay, $lte: endOfDay },
         isDeleted: 0,
@@ -1154,7 +1323,7 @@ const getRunningAttendance = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "users",
-          localField: "scheduling.siteId",
+          localField: "scheduling.siteManagementId",
           foreignField: "_id",
           as: "site",
         },
@@ -1175,7 +1344,7 @@ const getRunningAttendance = async (req: Request, res: Response) => {
             fromDate: "$scheduling.fromDate",
             toDate: "$scheduling.toDate",
             shiftId: "$scheduling.shiftId",
-            siteId: "$scheduling.siteId",
+            siteId: "$scheduling.siteManagementId",
           },
           shift: {
             _id: "$shift._id",
@@ -1225,7 +1394,7 @@ const getAttendanceList = async (req: Request, res: Response) => {
     const guardId = req.query.guardId as string;
     let siteId;
     siteId = req.query.siteId as string;
-    if (req.user.userType == UserType.SITES) {
+    if (req.user.userType == UserType.SITE_SUPERVISOR) {
       siteId = req.user._id;
     }
 
@@ -1316,7 +1485,7 @@ const getAttendanceList = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "users",
-          localField: "scheduling.siteId",
+          localField: "scheduling.siteManagementId",
           foreignField: "_id",
           as: "site",
         },
@@ -1326,7 +1495,7 @@ const getAttendanceList = async (req: Request, res: Response) => {
         ? [
             {
               $match: {
-                "scheduling.siteId": new mongoose.Types.ObjectId(siteId),
+                "scheduling.siteManagementId": new mongoose.Types.ObjectId(siteId),
               },
             },
           ]
@@ -1398,7 +1567,7 @@ const getAttendanceList = async (req: Request, res: Response) => {
             fromDate: "$scheduling.fromDate",
             toDate: "$scheduling.toDate",
             shiftId: "$scheduling.shiftId",
-            siteId: "$scheduling.siteId",
+            siteId: "$scheduling.siteManagementId",
           },
           shift: {
             _id: "$shift._id",
@@ -1537,7 +1706,7 @@ const getGuardAttendanceList = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "users",
-          localField: "scheduling.siteId",
+          localField: "scheduling.siteManagementId",
           foreignField: "_id",
           as: "site",
         },
@@ -1608,7 +1777,7 @@ const getGuardAttendanceList = async (req: Request, res: Response) => {
             fromDate: "$scheduling.fromDate",
             toDate: "$scheduling.toDate",
             shiftId: "$scheduling.shiftId",
-            siteId: "$scheduling.siteId",
+            siteId: "$scheduling.siteManagementId",
           },
           shift: {
             _id: "$shift._id",
@@ -2049,7 +2218,7 @@ const getAttendanceSummary = async (req: Request, res: Response) => {
 export const deleteAttendance = async (req: Request, res: Response) => {
   const userType = (req.user as { userType: UserType }).userType;
 
-  if (userType === UserType.SITES) {
+  if (userType === UserType.SITE_SUPERVISOR) {
     return manualEntryController.submitManualEntryDelete(req, res);
   }
 

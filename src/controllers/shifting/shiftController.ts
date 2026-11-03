@@ -17,30 +17,40 @@ import {
 import { Types } from "mongoose";
 import { UserType } from "../../utils/enum";
 import { UserPayload } from "../../utils/interface/user";
-import { Scheduling } from "../../models/schedulingModel";
 import { recalculateGrossMinutesIfShiftNotStarted } from "../../utils/helper/dailyAttendanceHelper";
+import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
+import { findOverlappingShift } from "../../utils/helper/shiftTimeConflictHelper";
 
 // Create Shifting
 async function createShifting(req: Request, res: Response) {
   try {
     const companyId: any = await getCompanyId(req);
-    const { siteId, shiftName: rawShiftName, startTime, endTime, description } = req.body;
+    const siteManagementId = (req.body.siteManagementId || req.body.siteId) as string;
+    const { shiftName: rawShiftName, startTime, endTime, description } = req.body;
     const createdBy = req.user._id;
 
     // Trim the shiftName
     const shiftName = rawShiftName?.trim();
 
     // DB Existence Checks for site
-    const site = await findActiveUserByCompany(siteId, companyId, UserType.SITES);
+    const site = await findActiveUserByCompany(
+      siteManagementId,
+      companyId,
+      UserType.SITE_MANAGEMENT
+    );
     if (!site) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
 
-    // Conflict check: same site, overlapping shift time
-    const conflict = await hasShiftConflict({ siteId, startTime, endTime });
+    // Conflict check: same site + identical start/end only (name / partial overlap allowed).
+    const conflict = await findOverlappingShift({
+      siteManagementId,
+      startTime,
+      endTime,
+    });
     if (conflict) throwError("shifting.Shift_conflict", StatusCodes.CONFLICT);
 
     await Shifting.create({
       companyId,
-      siteId,
+      siteManagementId,
       shiftName,
       startTime,
       endTime,
@@ -70,7 +80,7 @@ async function getAllShifts(req: Request, res: Response) {
     const skip = page && limit ? (page - 1) * limit : 0;
 
     // Filters
-    const siteId = req.query.siteId as string;
+    const siteId = (req.query.siteManagementId || req.query.siteId) as string;
     const search = (req.query.search as string)?.trim();
     const isActive = req.query.isActive as string;
 
@@ -80,10 +90,14 @@ async function getAllShifts(req: Request, res: Response) {
       isDeleted: 0,
     };
 
-    if (userType === UserType.SITES) {
-      matchStage.siteId = new Types.ObjectId(String(loginUserId));
+    if (userType === UserType.SITE_MANAGEMENT) {
+      matchStage.siteManagementId = new Types.ObjectId(String(loginUserId));
+    } else if (userType === UserType.SITE_SUPERVISOR) {
+      matchStage.siteManagementId = {
+        $in: await getSiteSupervisorAssignedSiteIds(loginUserId, companyId),
+      };
     } else if (siteId && Types.ObjectId.isValid(siteId)) {
-      matchStage.siteId = new Types.ObjectId(siteId);
+      matchStage.siteManagementId = new Types.ObjectId(siteId);
     }
 
     // if (search) {
@@ -127,7 +141,7 @@ async function getAllShifts(req: Request, res: Response) {
       {
         $lookup: {
           from: "users",
-          localField: "siteId",
+          localField: "siteManagementId",
           foreignField: "_id",
           as: "site",
         },
@@ -157,16 +171,9 @@ async function getAllShifts(req: Request, res: Response) {
               description: 1,
               isActive: 1,
               createdAt: 1,
+              siteManagementId: 1,
 
-              // flattened company info (user + company details merged)
-              // "company._id": 1,
-              // "company.name": 1,
-              // "company.appName": 1,
-              // "company.favicon": 1,
-              // "company.logo": 1,
-              // "company.lightLogo": 1,
-
-              // site info
+              // site info (legacy `site` alias for portal)
               "site._id": 1,
               "site.name": 1,
               "site.isDeleted": 1,
@@ -210,14 +217,14 @@ async function updateShifting(req: Request, res: Response) {
     // Determine what start and end times will be after update
     const newStartTime = startTime ?? existingShift.startTime;
     const newEndTime = endTime ?? existingShift.endTime;
-    const newSiteId: any = existingShift.siteId;
+    const newSiteManagementId: any = existingShift.siteManagementId;
 
     // validateStartEndTime(newStartTime, newEndTime);
 
-    // If siteId, startTime and endTime are all present after update, check conflicts
-    if (newSiteId && newStartTime && newEndTime) {
-      const conflict = await hasShiftConflict({
-        siteId: newSiteId,
+    // If site, startTime and endTime are all present after update, check conflicts
+    if (newSiteManagementId && newStartTime && newEndTime) {
+      const conflict = await findOverlappingShift({
+        siteManagementId: newSiteManagementId,
         startTime: newStartTime,
         endTime: newEndTime,
         excludeId: shiftingId,
@@ -226,10 +233,18 @@ async function updateShifting(req: Request, res: Response) {
     }
 
     // Update only provided fields
-    if (shiftName) existingShift.shiftName = shiftName.trim();
     if (startTime) existingShift.startTime = startTime;
     if (endTime) existingShift.endTime = endTime;
     if (description !== undefined) existingShift.description = description;
+
+    const standardNames = ["Morning", "Afternoon", "Evening"];
+    const wasCustom = !standardNames.includes(String(existingShift.shiftName || "").trim());
+    if (wasCustom) {
+      // Keep Custom name in sync with times (never rename to Morning/Afternoon/Evening here)
+      existingShift.shiftName = `Custom ${existingShift.startTime}-${existingShift.endTime}`;
+    } else if (shiftName) {
+      existingShift.shiftName = shiftName.trim();
+    }
 
     await existingShift.save();
 
@@ -278,10 +293,10 @@ async function updateShiftingStatus(req: Request, res: Response) {
     // Toggle isActive
     const newStatus = existingShift.isActive === 1 ? 2 : 1;
 
-    // If activating, check conflicts on the same site
+    // If activating, block only identical start/end on the same site
     if (newStatus === 1) {
-      const conflict = await hasShiftConflict({
-        siteId: existingShift.siteId.toString(),
+      const conflict = await findOverlappingShift({
+        siteManagementId: existingShift.siteManagementId.toString(),
         startTime: existingShift.startTime,
         endTime: existingShift.endTime,
         excludeId: shiftingId,
@@ -361,114 +376,6 @@ async function deleteShifting(req: Request, res: Response) {
     );
   }
 }
-
-// Utility to convert "HH:mm" => minutes
-const toMinutes = (time: string) => {
-  const [h, m] = time.split(":").map(Number);
-  return h * 60 + m;
-};
-
-// Reusable conflict check function
-async function hasShiftConflict({
-  siteId,
-  startTime,
-  endTime,
-  excludeId,
-}: {
-  siteId: string;
-  startTime: string;
-  endTime: string;
-  excludeId?: string;
-}) {
-  const query: any = {
-    siteId,
-    // isActive: 1,
-    isDeleted: 0,
-    startTime,
-    endTime,
-  };
-
-  if (excludeId) {
-    query._id = { $ne: excludeId };
-  }
-  return await Shifting.findOne(query);
-}
-
-// Validate start < end time
-function validateStartEndTime(startTime: string, endTime: string) {
-  if (toMinutes(startTime) >= toMinutes(endTime)) {
-    throw new Error("validation.start_must_be_less_than_end");
-  }
-}
-
-// Check for existing scheduling
-async function checkExistingScheduling(shiftingId: string) {
-  const today = new Date();
-
-  // Check for existing schedules
-  const existingSchedules = await Scheduling.findOne({
-    shiftId: shiftingId,
-    isDeleted: 0,
-    isCancel: 1,
-    $or: [
-      // Schedule starts today or in future
-      {
-        $expr: {
-          $gte: [
-            { $dateToString: { format: "%Y-%m-%d", date: "$fromDate" } },
-            { $dateToString: { format: "%Y-%m-%d", date: today } },
-          ],
-        },
-      },
-      // Schedule ends today or in future
-      {
-        $expr: {
-          $gte: [
-            { $dateToString: { format: "%Y-%m-%d", date: "$toDate" } },
-            { $dateToString: { format: "%Y-%m-%d", date: today } },
-          ],
-        },
-      },
-    ],
-  });
-  return existingSchedules;
-}
-
-// async function hasShiftConflict({
-//   siteId,
-//   startTime,
-//   endTime,
-//   excludeId,
-// }: {
-//   siteId: string;
-//   startTime: string;
-//   endTime: string;
-//   excludeId?: string;
-// }) {
-//   return await Shifting.findOne({
-//     _id: { $ne: excludeId },
-//     siteId,
-//     isActive: 1,
-//     isDeleted: 0,
-//     $or: [
-//       {
-//         $and: [
-//           { startTime: { $lte: startTime } },
-//           { endTime: { $gt: startTime } },
-//         ],
-//       },
-//       {
-//         $and: [{ startTime: { $lt: endTime } }, { endTime: { $gte: endTime } }],
-//       },
-//       {
-//         $and: [
-//           { startTime: { $gte: startTime } },
-//           { endTime: { $lte: endTime } },
-//         ],
-//       },
-//     ],
-//   });
-// }
 
 export default {
   createShifting,

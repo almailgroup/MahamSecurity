@@ -10,7 +10,7 @@ interface BankDetails {
 
 export interface PayrollHistory extends Document {
     payrollSetting: mongoose.Types.ObjectId;
-    guard: mongoose.Types.ObjectId;
+    assigneeId: mongoose.Types.ObjectId;
     company: mongoose.Types.ObjectId;
     basicWage: number;
     grossWage: number;
@@ -46,7 +46,7 @@ const PayrollHistorySchema = new Schema<PayrollHistory>(
             ref: AppStatic.modelConstants.PayrollSettingModal,
             required: true,
         },
-        guard: {
+        assigneeId: {
             type: Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
             required: true,

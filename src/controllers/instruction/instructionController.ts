@@ -11,10 +11,11 @@ import { throwError } from "../../utils/handler/errorHandler";
 import { Types } from "mongoose";
 import { findUserByType, getCompanyId } from "../../utils/helper/userHelper";
 import { UserType } from "../../utils/enum";
+import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 
 const getInstructionScopeFilter = (req: Request) => {
   const user = req.user as UserPayload;
-  if (user.userType === UserType.SITES) {
+  if (user.userType === UserType.SITE_MANAGEMENT) {
     return { site: user._id };
   }
   return { company: user._id };
@@ -25,10 +26,10 @@ export const createInstruction = async (req: Request, res: Response) => {
     const user = req.user as UserPayload;
     const companyId = await getCompanyId(req);
     let { site, title, description } = req.body;
-    if (user.userType === UserType.SITES) {
+    if (user.userType === UserType.SITE_MANAGEMENT) {
       site = String(user._id);
     }
-    const findSite = await findUserByType(site, UserType.SITES);
+    const findSite = await findUserByType(site, UserType.SITE_MANAGEMENT);
     if (!findSite) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
 
     const instruction = await Instruction.create({ site, title, description, company: companyId });
@@ -50,7 +51,7 @@ export const createInstruction = async (req: Request, res: Response) => {
 
 export const getInstructions = async (req: Request, res: Response) => {
   try {
-    const userId = (req.user as UserPayload)._id;
+    const { _id: userId, userType } = req.user as UserPayload;
 
     const page = parseInt(req.query.page as string);
     const limit = parseInt(req.query.limit as string);
@@ -58,13 +59,23 @@ export const getInstructions = async (req: Request, res: Response) => {
     const siteId = req.query.siteId as string;
     const skip = page && limit ? (page - 1) * limit : 0;
     const matchStage: Record<string, any> = { isDeleted: 0 };
-    if ([UserType.SITES].includes(req.user.userType)) {
+
+    if (userType === UserType.SITE_MANAGEMENT) {
       matchStage.site = userId;
+    } else if (userType === UserType.SITE_SUPERVISOR) {
+      matchStage.site = {
+        $in: await getSiteSupervisorAssignedSiteIds(userId),
+      };
     } else {
-      matchStage.company = userId;
+      matchStage.company = await getCompanyId(req);
     }
 
-    if (siteId && Types.ObjectId.isValid(siteId)) {
+    if (
+      siteId &&
+      Types.ObjectId.isValid(siteId) &&
+      userType !== UserType.SITE_MANAGEMENT &&
+      userType !== UserType.SITE_SUPERVISOR
+    ) {
       matchStage.site = new Types.ObjectId(siteId);
     }
 
@@ -149,7 +160,7 @@ export const updateInstruction = async (req: Request, res: Response) => {
     }
 
     // Check if the site is deleted
-    const siteData = await findUserByType(instruction.site.toString(), UserType.SITES);
+    const siteData = await findUserByType(instruction.site.toString(), UserType.SITE_MANAGEMENT);
     if (!siteData || siteData.isDeleted === 1) {
       return await prepareErrorResponse(
         req,

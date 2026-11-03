@@ -34,8 +34,8 @@ export interface guardModelDoc {
     isPresentSameAsPermanent?: boolean;
     qualification?: string;
     experience?: number;
-    /** Optional default/home site assignment at time of guard creation */
-    siteId?: mongoose.ObjectId;
+    /** Optional default/home Site Management assignment at time of guard creation */
+    siteManagementId?: mongoose.ObjectId;
     leavePolicyId?: mongoose.ObjectId;
     activeLeaveAssignmentId?: mongoose.ObjectId | null;
     /** Recurring week-off days: 0=Sunday … 6=Saturday */
@@ -131,7 +131,7 @@ const guardModelSchema = new Schema<guardModelDoc>(
         },
         qualification: { type: String },
         experience: { type: Number },
-        siteId: {
+        siteManagementId: {
             type: mongoose.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
         },
@@ -174,6 +174,6 @@ const guardModelSchema = new Schema<guardModelDoc>(
 
 guardModelSchema.index({ user: 1 });
 guardModelSchema.index({ guardType: 1 });
-guardModelSchema.index({ siteId: 1 });
+guardModelSchema.index({ siteManagementId: 1 });
 
 export const Guard = model<guardModelDoc>(AppStatic.modelConstants.GuardModel, guardModelSchema);

@@ -7,6 +7,7 @@ import {
   AttendanceApprovalType,
   AttendanceRejectionActionType,
   AttendanceShiftHistoryEventType,
+  DayFinalActionSource,
 } from "../enum";
 import { isCheckInApprovalType } from "./attendanceApprovalTypeHelper";
 import { syncApprovalDocumentStatuses, hydrateApprovalActorStatuses } from "./attendanceApprovalStatusHelper";
@@ -25,6 +26,7 @@ import {
   findDailyAttendanceForDay,
   recordDailyAttendanceRejectionAction,
 } from "./dailyAttendanceApprovalActionHelper";
+import { replaceAndStampDayFinalAction } from "./dayFinalActionHelper";
 
 async function applyRejectionToAttendanceRecord(
   attendance: mongoose.Document & {
@@ -149,50 +151,91 @@ export async function applyApprovalRequestAction(params: {
 
   if (
     input.actionType === AttendanceRejectionActionType.FULL_DAY_ABSENT ||
-    input.actionType === AttendanceRejectionActionType.HALF_DAY_LEAVE
+    input.actionType === AttendanceRejectionActionType.HALF_DAY_LEAVE ||
+    input.actionType === AttendanceRejectionActionType.PENALTY_DEDUCTION
   ) {
-    for (const approval of targets) {
-      await revertPreviousPenaltyIfAny(approval, refDate);
-    }
-
-    const rejectionResult = await applyAttendanceRejectionAction({
+    // Day-final revert removes prior salary/status effects (incl. selfie).
+    // Avoid double salary removal via revertPreviousPenaltyIfAny here.
+    const dayFinalResult = await replaceAndStampDayFinalAction({
       guardId: triggerApproval.guardId,
       companyId: triggerApproval.companyId,
       startOfDay,
       endOfDay,
-      schedulingId: triggerApproval.schedulingId,
-      attendanceId: triggerApproval.attendanceId,
-      refDate,
-      input,
+      source: DayFinalActionSource.APPROVAL_REJECTION,
+      actionType: input.actionType,
+      at: rejectedAt,
+      penaltyAmount:
+        input.actionType === AttendanceRejectionActionType.PENALTY_DEDUCTION
+          ? Number(input.penaltyAmount ?? 0)
+          : null,
+      refs: {
+        approvalId: triggerApproval._id,
+        approvalType: triggerApproval.type,
+      },
+      performedBy: approverId,
+      applyFn: async () => {
+        if (
+          input.actionType === AttendanceRejectionActionType.FULL_DAY_ABSENT ||
+          input.actionType === AttendanceRejectionActionType.HALF_DAY_LEAVE
+        ) {
+          return applyAttendanceRejectionAction({
+            guardId: triggerApproval.guardId,
+            companyId: triggerApproval.companyId,
+            startOfDay,
+            endOfDay,
+            schedulingId: triggerApproval.schedulingId,
+            attendanceId: triggerApproval.attendanceId,
+            refDate,
+            input,
+          });
+        }
+
+        const penaltyAmount = Number(input.penaltyAmount ?? 0);
+        let appliedSalary = null;
+        if (penaltyAmount > 0) {
+          appliedSalary = await applyPenaltyDeductionToSalary(
+            triggerApproval.guardId,
+            triggerApproval.companyId,
+            refDate,
+            penaltyAmount
+          );
+        }
+        await recordDailyAttendanceRejectionAction({
+          guardId: triggerApproval.guardId,
+          companyId: triggerApproval.companyId,
+          startOfDay,
+          endOfDay,
+          schedulingId: triggerApproval.schedulingId,
+          attendanceId: triggerApproval.attendanceId,
+          rejectionActionType: input.actionType,
+        });
+        return {
+          dailyAttendance: null,
+          salary: appliedSalary,
+          penaltyAmount,
+        };
+      },
     });
 
-    dailyAttendance = rejectionResult.dailyAttendance;
-    salary = rejectionResult.salary;
-    resolvedPenaltyAmount = rejectionResult.penaltyAmount ?? 0;
-  } else if (input.actionType === AttendanceRejectionActionType.PENALTY_DEDUCTION) {
-    for (const approval of targets) {
-      await revertPreviousPenaltyIfAny(approval, refDate);
-    }
+    if (!dayFinalResult.skipped && dayFinalResult.result) {
+      dailyAttendance =
+        dayFinalResult.result.dailyAttendance ?? dayFinalResult.dailyAttendance;
+      salary = dayFinalResult.result.salary;
+      resolvedPenaltyAmount = dayFinalResult.result.penaltyAmount ?? 0;
 
-    resolvedPenaltyAmount = Number(input.penaltyAmount ?? 0);
-    if (resolvedPenaltyAmount > 0) {
-      salary = await applyPenaltyDeductionToSalary(
-        triggerApproval.guardId,
-        triggerApproval.companyId,
-        refDate,
-        resolvedPenaltyAmount
-      );
+      // Persist half-day salary amount on day stamp for later revert.
+      if (
+        input.actionType === AttendanceRejectionActionType.HALF_DAY_LEAVE &&
+        dayFinalResult.dailyAttendance &&
+        resolvedPenaltyAmount > 0
+      ) {
+        dayFinalResult.dailyAttendance.dayFinalActionPenaltyAmount =
+          resolvedPenaltyAmount;
+        await dayFinalResult.dailyAttendance.save();
+      }
+    } else if (dayFinalResult.skipped) {
+      dailyAttendance = dayFinalResult.dailyAttendance;
     }
-
-    await recordDailyAttendanceRejectionAction({
-      guardId: triggerApproval.guardId,
-      companyId: triggerApproval.companyId,
-      startOfDay,
-      endOfDay,
-      schedulingId: triggerApproval.schedulingId,
-      attendanceId: triggerApproval.attendanceId,
-      rejectionActionType: input.actionType,
-    });
   }
 
   const updatedApprovals: mongoose.HydratedDocument<any>[] = [];
@@ -210,7 +253,6 @@ export async function applyApprovalRequestAction(params: {
     const previousPenaltyAmount = historyPrevious.previousPenaltyAmount;
     const isTrigger = String(approval._id) === String(triggerApproval._id);
 
-    approval.shiftRejectionId = null;
     approval.rejectedBy = approverId;
     approval.rejectionReason = rejectionReason.trim();
     approval.rejectedAt = rejectedAt;
@@ -221,6 +263,12 @@ export async function applyApprovalRequestAction(params: {
         ? resolvedPenaltyAmount > 0
           ? resolvedPenaltyAmount
           : null
+        : null;
+    approval.penaltyOptionId =
+      input.actionType === AttendanceRejectionActionType.PENALTY_DEDUCTION &&
+      isTrigger &&
+      input.penaltyOptionId
+        ? new mongoose.Types.ObjectId(String(input.penaltyOptionId))
         : null;
 
     syncApprovalDocumentStatuses(approval);
@@ -250,7 +298,7 @@ export async function applyApprovalRequestAction(params: {
     await recordShiftActionHistory({
       companyId: approval.companyId,
       guardId: approval.guardId,
-      siteId: approval.siteId,
+      siteManagementId: approval.siteManagementId,
       schedulingId: approval.schedulingId,
       shiftDate: startOfDay,
       approvalRequestId: approval._id,

@@ -11,6 +11,7 @@ import {
   deleteAsset,
   getAssetById,
   getAssets,
+  getHandoverGuards,
   reassignGuard,
   returnAssetById,
   updateAsset,
@@ -23,8 +24,14 @@ import {
   updateAssetCategory,
 } from "../../controllers/asset/assetCategoryController";
 
-const companySupervisor = [UserType.COMPANY, UserType.SUPERVISOR];
-const companySupervisorSite = [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES];
+const companySupervisor = [UserType.COMPANY, UserType.COMPANY_ROLE];
+const companySupervisorSite = [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR];
+/** List / detail / category read — site management is view-only */
+const companySupervisorSiteRead = [
+  ...companySupervisorSite,
+  UserType.SITE_MANAGEMENT,
+];
+const assetReaders = [...companySupervisorSiteRead, UserType.GUARD];
 
 const assetRoutesArray: RouteProps[] = [
   {
@@ -34,7 +41,7 @@ const assetRoutesArray: RouteProps[] = [
     validation: validation("createAssetCategoryValidator"),
     middleware: [
       JwtAuth(companySupervisor),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["asset_category_add"] }),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["asset_category_add"] }),
     ],
   },
   {
@@ -42,8 +49,8 @@ const assetRoutesArray: RouteProps[] = [
     path: "/categories",
     handler: getAssetCategories,
     middleware: [
-      JwtAuth(companySupervisorSite),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["asset_category_list", "asset_list", "asset_add"] }, true),
+      JwtAuth(assetReaders),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["asset_category_list", "asset_list", "asset_add"] }, true),
     ],
   },
   {
@@ -53,7 +60,7 @@ const assetRoutesArray: RouteProps[] = [
     validation: validation("updateAssetCategoryValidator"),
     middleware: [
       JwtAuth(companySupervisor),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["asset_category_update"] }),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["asset_category_update"] }),
     ],
   },
   {
@@ -62,7 +69,7 @@ const assetRoutesArray: RouteProps[] = [
     handler: toggleAssetCategoryStatus,
     middleware: [
       JwtAuth(companySupervisor),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["asset_category_update"] }),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["asset_category_update"] }),
     ],
   },
   {
@@ -72,7 +79,7 @@ const assetRoutesArray: RouteProps[] = [
     validation: validation("createAssetValidator"),
     middleware: [
       JwtAuth(companySupervisor),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["asset_add"] }),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["asset_add"] }),
     ],
   },
   {
@@ -80,9 +87,15 @@ const assetRoutesArray: RouteProps[] = [
     path: "/",
     handler: getAssets,
     middleware: [
-      JwtAuth(companySupervisorSite),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["asset_list"] }),
+      JwtAuth(assetReaders),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["asset_list"] }),
     ],
+  },
+  {
+    method: "get",
+    path: "/handover-guards",
+    handler: getHandoverGuards,
+    middleware: [JwtAuth([UserType.GUARD])],
   },
   {
     method: "post",
@@ -91,7 +104,7 @@ const assetRoutesArray: RouteProps[] = [
     validation: validation("createAssignmentValidator"),
     middleware: [
       JwtAuth(companySupervisorSite),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["asset_assign"] }),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["asset_assign"] }),
     ],
   },
   {
@@ -101,7 +114,7 @@ const assetRoutesArray: RouteProps[] = [
     validation: validation("assignmentActionValidator"),
     middleware: [
       JwtAuth([...companySupervisorSite, UserType.GUARD]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["asset_assign"] }),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["asset_assign"] }),
     ],
   },
   {
@@ -110,8 +123,8 @@ const assetRoutesArray: RouteProps[] = [
     handler: reassignGuard,
     validation: validation("reassignGuardValidator"),
     middleware: [
-      JwtAuth(companySupervisorSite),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["asset_assign"] }),
+      JwtAuth([...companySupervisorSite, UserType.GUARD]),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["asset_assign"] }),
     ],
   },
   {
@@ -119,8 +132,8 @@ const assetRoutesArray: RouteProps[] = [
     path: "/:id",
     handler: getAssetById,
     middleware: [
-      JwtAuth(companySupervisorSite),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["asset_view"] }),
+      JwtAuth(assetReaders),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["asset_view"] }),
     ],
   },
   {
@@ -130,7 +143,7 @@ const assetRoutesArray: RouteProps[] = [
     validation: validation("updateAssetValidator"),
     middleware: [
       JwtAuth(companySupervisor),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["asset_update"] }),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["asset_update"] }),
     ],
   },
   {
@@ -140,7 +153,7 @@ const assetRoutesArray: RouteProps[] = [
     validation: validation("assetStatusValidator"),
     middleware: [
       JwtAuth(companySupervisorSite),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["asset_update"] }),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["asset_update"] }),
     ],
   },
   {
@@ -149,7 +162,7 @@ const assetRoutesArray: RouteProps[] = [
     handler: deleteAsset,
     middleware: [
       JwtAuth(companySupervisor),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["asset_delete"] }),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["asset_delete"] }),
     ],
   },
 ];

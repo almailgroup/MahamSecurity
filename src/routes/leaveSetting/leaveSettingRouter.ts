@@ -18,8 +18,8 @@ const leaveSettingRoutesArray: RouteProps[] = [
     //     handler: leaveSettingController.createLeaveSetting,
     //     validation: validation("leaveSettingValidator"),
     //     middleware: [
-    //         JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-    //         checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["leave_setting_view", "leave_setting_update"] }),
+    //         JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+    //         checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["leave_setting_view", "leave_setting_update"] }),
     //     ],
     // },
     // {
@@ -27,8 +27,8 @@ const leaveSettingRoutesArray: RouteProps[] = [
     //     path: "/get-leave-setting",
     //     handler: leaveSettingController.getLeaveSetting,
     //     middleware: [
-    //         JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD]),
-    //         checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["leave_setting_view"] }),
+    //         JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD]),
+    //         checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["leave_setting_view"] }),
     //     ],
     // },
 ];

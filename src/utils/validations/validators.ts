@@ -5,6 +5,7 @@ import companyValidator from "./company/companyValidator";
 import emailSmtpValidator from "./company/emailSmtpValidator";
 import userValidator from "./user/userValidator";
 import siteValidator from "./site/siteValidator";
+import siteSupervisorValidator from "./siteSupervisor/siteSupervisorValidator";
 import instructionValidator from "./instruction/instructionValidator";
 import visitorValidator from "./visitor/visitorValidator";
 import packageValidator from "./package/packageValidator";
@@ -22,7 +23,7 @@ import sosValidator from "./sos/sosValidator";
 import payrollSettingValidator from "./payroll/payrollSettingValidator";
 import payrollValidator from "./payroll/payrollValidator";
 import noteValidator from "./note/noteValidator";
-import taxSettingValidator from "./tax/taxSettingValidator";
+// import taxSettingValidator from "./tax/taxSettingValidator";
 import taskValidator from "./task/taskValidator";
 import permissionValidator from "./permission/permissionValidator";
 import roleValidator from "./role/roleValidator";
@@ -38,6 +39,7 @@ import newsValidator from "./news/newsValidator";
 import announcementValidator from "./announcement/announcementValidator";
 import penaltyValidator from "./penalty/penaltyValidator";
 import selfieReminderValidator from "./selfieReminder/selfieReminderValidator";
+import peerVerificationValidator from "./peerVerification/peerVerificationValidator";
 import adminSettingValidator from "./adminSetting/adminSettingValidator";
 import selfieReminderSettingValidator from "./setting/selfieReminderSettingValidator";
 import sendNotificationValidator from "./sendNotification/sendNotificationValidator";
@@ -48,6 +50,10 @@ import assetValidator from "./asset/assetValidator";
 import assetCategoryValidator from "./asset/assetCategoryValidator";
 import incidentTypeValidator from "./incidentType/incidentTypeValidator";
 import penaltyOptionValidator from "./penalty/penaltyOptionValidator";
+import graceConfigValidator from "./setting/graceConfigValidator";
+import guardGroupValidator from "./guard/guardGroupValidator";
+import deliveryValidator from "./delivery/deliveryValidator";
+import deliveryTypeValidator from "./delivery/deliveryTypeValidator";
 
 export default {
   // Policy template validator
@@ -94,6 +100,8 @@ export default {
   // Site validator
   siteValidator: siteValidator.siteValidator,
   siteUpdateValidator: siteValidator.siteUpdateValidator,
+  siteSupervisorValidator: siteSupervisorValidator.siteSupervisorValidator,
+  siteSupervisorUpdateValidator: siteSupervisorValidator.siteSupervisorUpdateValidator,
 
   //instructor validator
   instructionValidator: instructionValidator.instructionValidator,
@@ -111,6 +119,7 @@ export default {
   // scheduling validator
   schedulingValidator: schedulingValidator.schedulingValidator,
   updateSchedulingValidator: schedulingValidator.updateSchedulingValidator,
+  changePeriodSchedulingValidator: schedulingValidator.changePeriodSchedulingValidator,
 
   //leave policy validator
   leavePolicyValidator: leavePolicyValidator.leavePolicyValidator,
@@ -140,9 +149,13 @@ export default {
   manualAttendanceTimesValidator: attendanceValidator.manualAttendanceTimesValidator,
   approveAttendanceApprovalValidator: attendanceApprovalValidator.approveAttendanceApprovalValidator,
   rejectAttendanceApprovalValidator: attendanceApprovalValidator.rejectAttendanceApprovalValidator,
+  revokeAttendanceApprovalPenaltyValidator:
+    attendanceApprovalValidator.revokeAttendanceApprovalPenaltyValidator,
   approveManualEntryRequestValidator: manualEntryValidator.approveManualEntryRequestValidator,
   rejectManualEntryRequestValidator: manualEntryValidator.rejectManualEntryRequestValidator,
   cancelManualEntryRequestValidator: manualEntryValidator.cancelManualEntryRequestValidator,
+  revokeManualEntryPenaltyValidator: manualEntryValidator.revokeManualEntryPenaltyValidator,
+  revokeIncompleteTaskPenaltyValidator: penaltyValidator.revokeIncompleteTaskPenaltyValidator,
 
   //holiday validator
   holidaySettingValidator: holidaySettingValidator.holidaySettingValidator,
@@ -168,7 +181,7 @@ export default {
   sosResponseValidator: sosValidator.sosResponseValidator,
 
   //tax validator
-  taxSettingValidator: taxSettingValidator.taxSettingValidator,
+  // taxSettingValidator: taxSettingValidator.taxSettingValidator,
 
   //task validator
   taskCreteAndUpdateValidator: taskValidator.taskCreteAndUpdateValidator,
@@ -233,10 +246,17 @@ export default {
   // penalty validator
   createPenaltyValidator: penaltyValidator.createPenaltyValidator,
   reviewPenaltyValidator: penaltyValidator.reviewPenaltyValidator,
+  revokePenaltyValidator: penaltyValidator.revokePenaltyValidator,
 
   // selfie reminder validator
   sendSelfieReminderValidator: selfieReminderValidator.sendSelfieReminderValidator,
   uploadSelfieReminderValidator: selfieReminderValidator.uploadSelfieReminderValidator,
+  reviewSelfieReminderValidator: selfieReminderValidator.reviewSelfieReminderValidator,
+  revokeSelfieReminderValidator: selfieReminderValidator.revokeSelfieReminderValidator,
+  assignPeerVerificationValidator: peerVerificationValidator.assignPeerVerificationValidator,
+  reassignPeerVerificationValidator: peerVerificationValidator.reassignPeerVerificationValidator,
+  closePeerVerificationValidator: peerVerificationValidator.closePeerVerificationValidator,
+  submitPeerVerificationValidator: peerVerificationValidator.submitPeerVerificationValidator,
   sendNotificationCreateValidator: sendNotificationValidator.sendNotificationCreateValidator,
   sendEmailCreateValidator: sendEmailValidator.sendEmailCreateValidator,
 
@@ -255,4 +275,24 @@ export default {
   updateIncidentTypeValidator: incidentTypeValidator.updateIncidentTypeValidator,
   createPenaltyOptionValidator: penaltyOptionValidator.createPenaltyOptionValidator,
   updatePenaltyOptionValidator: penaltyOptionValidator.updatePenaltyOptionValidator,
+
+  // Grace config validators
+  createGraceConfigValidator: graceConfigValidator.createGraceConfigValidator,
+  updateGraceConfigValidator: graceConfigValidator.updateGraceConfigValidator,
+
+  // Guard group validators
+  createGuardGroupValidator: guardGroupValidator.createGuardGroupValidator,
+  updateGuardGroupValidator: guardGroupValidator.updateGuardGroupValidator,
+  updateGuardGroupMembersValidator: guardGroupValidator.updateGuardGroupMembersValidator,
+  addGuardGroupMemberValidator: guardGroupValidator.addGuardGroupMemberValidator,
+
+  createDeliveryTypeValidator: deliveryTypeValidator.createDeliveryTypeValidator,
+  updateDeliveryTypeValidator: deliveryTypeValidator.updateDeliveryTypeValidator,
+  toggleDeliveryTypeStatusValidator: deliveryTypeValidator.toggleDeliveryTypeStatusValidator,
+  createDeliveryValidator: deliveryValidator.createDeliveryValidator,
+  acceptDeliveryValidator: deliveryValidator.acceptDeliveryValidator,
+  receivedDeliveryValidator: deliveryValidator.receivedDeliveryValidator,
+  reviewDeliveryValidator: deliveryValidator.reviewDeliveryValidator,
+  closeDeliveryValidator: deliveryValidator.closeDeliveryValidator,
+  assignDeliveryValidator: deliveryValidator.assignDeliveryValidator,
 };

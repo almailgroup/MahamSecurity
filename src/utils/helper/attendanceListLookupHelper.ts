@@ -9,6 +9,7 @@ import {
   UserType,
 } from "../enum";
 import moment from "moment-timezone";
+import { DEFAULT_LATE_CHECK_IN_MINUTES } from "../constants/graceConfigConstants";
 
 /** Resolve the latest pending manual entry request for a guard on the same calendar day. */
 export function buildPendingManualEntryRequestLookupStages(timezone: string): PipelineStage[] {
@@ -17,7 +18,7 @@ export function buildPendingManualEntryRequestLookupStages(timezone: string): Pi
       $lookup: {
         from: "manualentryrequests",
         let: {
-          guardId: "$guardId",
+          guardId: "$assigneeId",
           companyId: "$companyId",
           dayDate: "$date",
           reqId: "$manualEntryRequestId",
@@ -252,6 +253,7 @@ export const attendanceRecordsLookupPipeline: Record<string, unknown>[] = [
             companyStatus: 1,
             rejectionActionType: 1,
             penaltyAmount: 1,
+            penaltyRevoked: 1,
             rejectionReason: 1,
             scheduledTime: 1,
             actualTime: 1,
@@ -328,6 +330,7 @@ export const attendanceRecordsLookupPipeline: Record<string, unknown>[] = [
                   AttendanceRejectionActionType.PENALTY_DEDUCTION,
                 ],
               },
+              { $ne: ["$checkInApprovalRequest.penaltyRevoked", true] },
             ],
           },
           "$checkInApprovalRequest.penaltyAmount",
@@ -345,6 +348,7 @@ export const attendanceRecordsLookupPipeline: Record<string, unknown>[] = [
                   AttendanceRejectionActionType.PENALTY_DEDUCTION,
                 ],
               },
+              { $ne: ["$checkOutApprovalRequest.penaltyRevoked", true] },
             ],
           },
           "$checkOutApprovalRequest.penaltyAmount",
@@ -457,7 +461,7 @@ export const attendanceRecordsLookupPipeline: Record<string, unknown>[] = [
               {
                 $in: [
                   { $arrayElemAt: ["$manualCheckInByUserArr.userType", 0] },
-                  [UserType.COMPANY, UserType.SUPERVISOR],
+                  [UserType.COMPANY, UserType.COMPANY_ROLE],
                 ],
               },
             ],
@@ -498,6 +502,7 @@ export const attendanceRecordsLookupPipeline: Record<string, unknown>[] = [
       checkOutPenaltyAmount: 1,
       checkInApprovalRequest: 1,
       checkOutApprovalRequest: 1,
+      gracePolicySnapshot: 1,
       isCompanyDirectManualEntry: 1,
       manualEntryRequestedByName: 1,
       manualEntrySource: 1,
@@ -574,7 +579,7 @@ export function buildGuardDayCheckInsLookupStage(zone: string): PipelineStage {
   return {
     $lookup: {
       from: "attendances",
-      let: { guardId: "$guardId", dayDate: "$date" },
+      let: { guardId: "$assigneeId", dayDate: "$date" },
       pipeline: [
         {
           $match: {
@@ -604,19 +609,26 @@ export function buildGuardDayCheckInsLookupStage(zone: string): PipelineStage {
             },
           },
         },
-        { $project: { checkIn: 1 } },
+        { $project: { checkIn: 1, lateCheckInTime: "$gracePolicySnapshot.lateCheckInTime" } },
+        { $sort: { checkIn: 1 } },
       ],
       as: "dayCheckIns",
     },
   };
 }
 
-/** Match dashboard on-time / late check-in counts (strictly after shift start, no grace). */
+/** Match dashboard on-time / late counts: late only after shift start plus the check-in grace. */
 export function buildCheckInTimingMatchStage(
   zone: string,
   timing: "onTime" | "late"
 ): PipelineStage {
-  const firstCheckInExpr = { $min: "$dayCheckIns.checkIn" };
+  const firstCheckInExpr = { $arrayElemAt: ["$dayCheckIns.checkIn", 0] };
+  const graceMinutesExpr = {
+    $ifNull: [
+      { $arrayElemAt: ["$dayCheckIns.lateCheckInTime", 0] },
+      DEFAULT_LATE_CHECK_IN_MINUTES,
+    ],
+  };
 
   const shiftStartExpr = {
     $dateFromParts: {
@@ -636,6 +648,13 @@ export function buildCheckInTimingMatchStage(
       timezone: zone,
     },
   };
+  const graceEndExpr = {
+    $dateAdd: {
+      startDate: shiftStartExpr,
+      unit: "minute",
+      amount: graceMinutesExpr,
+    },
+  };
 
   const timingCondition: Record<string, unknown> =
     timing === "late"
@@ -648,7 +667,7 @@ export function buildCheckInTimingMatchStage(
             },
             { $ne: [firstCheckInExpr, null] },
             {
-              $gt: [firstCheckInExpr, shiftStartExpr],
+              $gt: [firstCheckInExpr, graceEndExpr],
             },
           ],
         }
@@ -660,7 +679,7 @@ export function buildCheckInTimingMatchStage(
                 { $eq: [{ $size: { $ifNull: ["$shifting", []] } }, 0] },
                 { $in: [{ $arrayElemAt: ["$shifting.startTime", 0] }, [null, ""]] },
                 {
-                  $lte: [firstCheckInExpr, shiftStartExpr],
+                  $lte: [firstCheckInExpr, graceEndExpr],
                 },
               ],
             },

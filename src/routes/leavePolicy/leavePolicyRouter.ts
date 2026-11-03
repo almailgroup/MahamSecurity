@@ -14,8 +14,8 @@ const leavePolicyRoutesArray: RouteProps[] = [
         handler: leavePolicyController.createLeavePolicy,
         validation: validation("leavePolicyValidator"),
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["leave_policy_list", "leave_policy_upsert"] }),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["leave_policy_list", "leave_policy_upsert"] }),
         ],
     },
     {
@@ -23,8 +23,8 @@ const leavePolicyRoutesArray: RouteProps[] = [
         path: "/get-leave-policy1",
         handler: leavePolicyController.getLeavePolicy,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["leave_policy_list"] }),
+            JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.GUARD]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["leave_policy_list"] }),
         ],
     },
 ];

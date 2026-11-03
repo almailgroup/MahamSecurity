@@ -8,9 +8,11 @@ export function checkLoginUserType(user: { userType: number }, loginUserType?: n
     if (loginUserType === UserType.ADMIN) {
       allowedTypes = [UserType.ADMIN, UserType.SUB_ADMIN];
     } else if (loginUserType === UserType.COMPANY) {
-      allowedTypes = [UserType.COMPANY, UserType.SUPERVISOR];
-    } else if (loginUserType === UserType.SITES) {
-      allowedTypes = [UserType.SITES];
+      allowedTypes = [UserType.COMPANY, UserType.COMPANY_ROLE];
+    } else if (loginUserType === UserType.SITE_MANAGEMENT) {
+      allowedTypes = [UserType.SITE_MANAGEMENT];
+    } else if (loginUserType === UserType.SITE_SUPERVISOR) {
+      allowedTypes = [UserType.SITE_SUPERVISOR];
     } else {
       // If an unsupported loginUserType is passed, block the action
       throw throwError("user.user_not_found", StatusCodes.NOT_FOUND);
