@@ -65,12 +65,13 @@ export function canListManualEntries(
   return false;
 }
 
-/** Manual Entry — create / cancel (site management: view-only) */
+/** Manual Entry — create / cancel (site management: view-only; SS: Guards only, never self) */
 export function canAddManualEntries(
   userType?: number,
   permissions: string[] = []
 ): boolean {
   if (userType === UserType.COMPANY) return true;
+  if (userType === UserType.SITE_SUPERVISOR) return true;
   if (userType === UserType.COMPANY_ROLE) return permissions.includes("manual_entry_add");
   return false;
 }
@@ -144,11 +145,28 @@ export function canAddManualEntryForDay(options: {
   isToday: boolean;
   userType?: number;
   hasPendingManualEntry?: boolean;
+  /** Attendance subject userType — required so SS cannot add for self / other SS. */
+  subjectUserType?: number | null;
 }): boolean {
-  const { canUpsert, attendances, isToday, userType, hasPendingManualEntry } = options;
+  const {
+    canUpsert,
+    attendances,
+    isToday,
+    userType,
+    hasPendingManualEntry,
+    subjectUserType,
+  } = options;
 
   if (!canUpsert) return false;
   if (isToday) return false;
+  if (
+    !canSiteSupervisorManualEntryForSubject({
+      actorUserType: userType,
+      subjectUserType,
+    })
+  ) {
+    return false;
+  }
   if (hasPendingAttendanceApproval(attendances)) return false;
   if (
     hasPendingManualEntry &&
@@ -258,10 +276,23 @@ export function canManualAttendanceUpsert(
   if (userType === UserType.COMPANY) {
     return true;
   }
+  // Site Supervisor: only for Employee (Guard) rows — never personal / SS subjects.
+  if (userType === UserType.SITE_SUPERVISOR) {
+    return true;
+  }
   if (userType === UserType.COMPANY_ROLE) {
     return supervisorHasAttendancePermission(permissions);
   }
   return false;
+}
+
+/** SS may file Manual Entry only when the attendance subject is an Employee (Guard). */
+export function canSiteSupervisorManualEntryForSubject(options: {
+  actorUserType?: number;
+  subjectUserType?: number | null;
+}): boolean {
+  if (options.actorUserType !== UserType.SITE_SUPERVISOR) return true;
+  return Number(options.subjectUserType) === UserType.GUARD;
 }
 
 function mapApprovalRequest(

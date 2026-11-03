@@ -106,6 +106,7 @@ export interface AttendanceData {
     email: string;
     mobile: string;
     profileImage: string | null;
+    userType?: number;
   };
   attendances: Array<{
     _id: string;
@@ -1107,6 +1108,7 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
     isToday: dayActionOptions.isToday,
     userType: adminData.userType,
     hasPendingManualEntry,
+    subjectUserType: attendanceData.guard?.userType,
   });
   // Site management: view-only (no cancel / add / edit / delete / approve)
   const canCancelPendingManualEntry = false;
