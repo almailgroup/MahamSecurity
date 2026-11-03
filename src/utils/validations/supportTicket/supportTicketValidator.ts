@@ -17,7 +17,7 @@ const createTicketValidator = (req: Request) =>
           z
             .string()
             .min(5, { message: req.t("validation.subject_min_length") })
-            .refine((val) => /[a-zA-Z]/.test(val), {
+            .refine((val) => /\p{L}/u.test(val), {
               message: req.t("validation.subject_must_contain_letters"),
             })
         ),

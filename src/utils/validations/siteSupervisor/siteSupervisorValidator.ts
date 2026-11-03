@@ -1,7 +1,7 @@
 import { Request } from "express";
 import { Types } from "mongoose";
 import { z } from "zod";
-import { objectIdValidator, uploadRelativePathValidator } from "../common/commonValidator";
+import { objectIdValidator, PERSON_NAME_PATTERN, uploadRelativePathValidator } from "../common/commonValidator";
 import {
     civilIdExpiryDateValidator,
     civilIdValidator,
@@ -42,7 +42,7 @@ const siteSupervisorFields = (req: Request) => ({
         })
         .min(2, req.t("validation.name_min"))
         .max(50, req.t("validation.name_max"))
-        .regex(/^[A-Za-z\s]+$/, req.t("validation.name_only_letters")),
+        .regex(PERSON_NAME_PATTERN, req.t("validation.name_only_letters")),
 
     email: optionalEmailValidator(req),
 

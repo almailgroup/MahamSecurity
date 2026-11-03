@@ -3,7 +3,7 @@ import { Request } from "express";
 import moment from "moment-timezone";
 import { emailExistsForOtherUser, mobileExistsForOtherUser } from "../../helper/userHelper";
 import { checkValidPhoneNumber } from "../../helper/commonHelper";
-import { objectIdValidator, uploadRelativePathValidator } from "../common/commonValidator";
+import { objectIdValidator, PERSON_NAME_PATTERN, uploadRelativePathValidator } from "../common/commonValidator";
 
 export const companyValidator = (req: Request) =>
   z.object({
@@ -18,7 +18,7 @@ export const companyValidator = (req: Request) =>
       })
         .min(2, req.t("validation.name_min"))
         .max(100, req.t("validation.name_max"))
-        .regex(/^[A-Za-z\s]+$/, req.t("validation.name_no_special_characters")),
+        .regex(PERSON_NAME_PATTERN, req.t("validation.name_no_special_characters")),
     ),
     cmpName: z.preprocess(
       (val) => val === "" ? undefined : val,
@@ -29,7 +29,7 @@ export const companyValidator = (req: Request) =>
         .min(2, req.t("validation.companyName_min_length"))
         .max(100, req.t("validation.companyName_max_length"))
         .regex(
-          /^(?=.*[A-Za-z])[A-Za-z0-9\s.&'\-()]+$/,
+          /^(?=.*\p{L})[\p{L}\p{M}0-9\s.&'\-()]+$/u,
           req.t("validation.companyName_invalid")
         )
     ),
@@ -133,7 +133,7 @@ export const updatedcompanyValidator = (req: Request) =>
       })
         .min(2, req.t("validation.name_min"))
         .max(100, req.t("validation.name_max"))
-        .regex(/^[A-Za-z\s]+$/, req.t("validation.name_no_special_characters")),
+        .regex(PERSON_NAME_PATTERN, req.t("validation.name_no_special_characters")),
     ),
     cmpName: z.preprocess(
       (val) => val === "" ? undefined : val,
@@ -144,7 +144,7 @@ export const updatedcompanyValidator = (req: Request) =>
         .min(2, req.t("validation.companyName_min_length"))
         .max(100, req.t("validation.companyName_max_length"))
         .regex(
-          /^(?=.*[A-Za-z])[A-Za-z0-9\s.&'\-()]+$/,
+          /^(?=.*\p{L})[\p{L}\p{M}0-9\s.&'\-()]+$/u,
           req.t("validation.companyName_invalid")
         )
     ),

@@ -1,6 +1,6 @@
 import { Request } from "express";
 import { z } from "zod";
-import { objectIdValidator } from "../common/commonValidator";
+import { objectIdValidator, PERSON_NAME_PATTERN } from "../common/commonValidator";
 import { Salary } from "../../../models/salaryModel";
 import { PayrollSetting } from "../../../models/payrollSettingModel";
 import { SalaryStatus } from "../../../utils/enum";
@@ -178,7 +178,7 @@ const basePayrollSettingObject = (req: Request) =>
       .min(2, req.t("validation.account_holder_name_min"))
       .max(55, req.t("validation.account_holder_name_max"))
       // Uncomment below if you want to enforce alphabets only
-      .regex(/^[A-Za-z\s]+$/, {
+      .regex(PERSON_NAME_PATTERN, {
         message: req.t("validation.account_holder_name_alpha_only"),
       })
       .refine(val => val !== '', {

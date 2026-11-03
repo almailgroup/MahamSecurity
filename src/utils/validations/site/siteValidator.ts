@@ -17,7 +17,7 @@ const siteValidator = (req: Request) =>
       .trim()
       .min(2, req.t("validation.name_min"))
       .max(50, req.t("validation.name_max"))
-      .regex(/^[a-zA-Z0-9\s_-]+$/, {
+      .regex(/^[\p{L}\p{M}0-9\s_-]+$/u, {
         message: req.t("validation.name_format"),
       }),
 
@@ -167,7 +167,7 @@ const siteUpdateValidator = (req: Request) =>
         .trim()
         .min(2, req.t("validation.name_min"))
         .max(50, req.t("validation.name_max"))
-        .regex(/^[a-zA-Z0-9\s_-]+$/, {
+        .regex(/^[\p{L}\p{M}0-9\s_-]+$/u, {
           message: req.t("validation.name_format"),
         })
         .optional(),
