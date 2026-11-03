@@ -1271,6 +1271,7 @@
     "Manual_entry_site_pending_blocks_company": "कम्पनी म्यानुअल प्रविष्टि सिर्जना गर्नुअघि विचाराधीन साइट म्यानुअल प्रविष्टि समाधान गर्नुहोस्।",
     "Manual_entry_already_applied": "यस दिनको लागि म्यानुअल प्रविष्टि कार्य पहिले नै लागू भइसकेको छ।",
     "Manual_entry_not_allowed_for_today": "आजको मितिका लागि म्यानुअल प्रविष्टि अनुमति छैन।",
+    "Manual_entry_site_supervisor_guard_only": "साइट सुपरवाइजरहरूले कर्मचारीहरूका लागि मात्र म्यानुअल हाजिरी बनाउन सक्छन्, आफ्नो वा अन्य साइट सुपरवाइजरहरूका लागि होइन।",
     "Manual_entry_delete_request_submitted": "हाजिरी हटाउने अनुरोध कम्पनीमा पेश गरियो।",
     "Manual_entry_delete_applied": "हाजिरी हटाउने अनुरोध स्वीकृत भयो।",
     "Manual_entry_edit_request_submitted": "हाजिरी सम्पादन अनुरोध कम्पनीमा पेश गरियो।",

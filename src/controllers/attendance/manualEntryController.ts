@@ -91,6 +91,35 @@ async function resolveSchedulingContext(
   return scheduling;
 }
 
+/** Site Supervisor may only file Manual Entry for Employees (Guards)—never self or another SS. */
+async function assertSiteSupervisorManualEntrySubjectIsGuard(params: {
+  actorUserType: number;
+  subjectUserId: string;
+  companyId: string;
+}): Promise<{ ok: true } | { ok: false; message: string }> {
+  if (params.actorUserType !== UserType.SITE_SUPERVISOR) {
+    return { ok: true };
+  }
+
+  if (!mongoose.Types.ObjectId.isValid(String(params.subjectUserId ?? ""))) {
+    return { ok: false, message: "attendance.Manual_entry_site_supervisor_guard_only" };
+  }
+
+  const subject = await User.findOne({
+    _id: params.subjectUserId,
+    companyId: params.companyId,
+    isDeleted: 0,
+  })
+    .select("_id userType")
+    .lean();
+
+  if (!subject || Number(subject.userType) !== UserType.GUARD) {
+    return { ok: false, message: "attendance.Manual_entry_site_supervisor_guard_only" };
+  }
+
+  return { ok: true };
+}
+
 function resolveSchedulingSiteManagementId(siteManagementId: unknown): string {
   if (siteManagementId == null || siteManagementId === "") {
     return "";
@@ -652,6 +681,20 @@ const submitManualEntryCreate = async (req: Request, res: Response) => {
       }
     }
 
+    const subjectGuardCheck = await assertSiteSupervisorManualEntrySubjectIsGuard({
+      actorUserType: userType,
+      subjectUserId: String(guardId),
+      companyId,
+    });
+    if (subjectGuardCheck.ok === false) {
+      return prepareErrorResponse(
+        req,
+        res,
+        subjectGuardCheck.message,
+        StatusCodes.FORBIDDEN
+      );
+    }
+
     const sharedPayload = {
       guardId,
       companyId,
@@ -1070,6 +1113,20 @@ const submitManualEntryEdit = async (req: Request, res: Response) => {
     const guardId = String(scheduling.assigneeId ?? attendance.userId);
     const schedulingId = String(scheduling._id);
 
+    const subjectGuardCheck = await assertSiteSupervisorManualEntrySubjectIsGuard({
+      actorUserType: userType,
+      subjectUserId: guardId,
+      companyId,
+    });
+    if (subjectGuardCheck.ok === false) {
+      return prepareErrorResponse(
+        req,
+        res,
+        subjectGuardCheck.message,
+        StatusCodes.FORBIDDEN
+      );
+    }
+
     dayLock = await acquireManualEntryDayLock(guardId, schedulingId, baseDateStr);
     if (!dayLock) {
       return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
@@ -1198,6 +1255,20 @@ const submitManualEntryDelete = async (req: Request, res: Response) => {
     const baseDateStr = moment(attendance.checkIn).tz(zone).format("YYYY-MM-DD");
     const guardId = String(scheduling.assigneeId ?? attendance.userId);
     const schedulingId = String(scheduling._id);
+
+    const subjectGuardCheck = await assertSiteSupervisorManualEntrySubjectIsGuard({
+      actorUserType: userType,
+      subjectUserId: guardId,
+      companyId,
+    });
+    if (subjectGuardCheck.ok === false) {
+      return prepareErrorResponse(
+        req,
+        res,
+        subjectGuardCheck.message,
+        StatusCodes.FORBIDDEN
+      );
+    }
 
     dayLock = await acquireManualEntryDayLock(guardId, schedulingId, baseDateStr);
     if (!dayLock) {
@@ -1356,6 +1427,20 @@ const submitManualAttendanceTimes = async (req: Request, res: Response) => {
       if (!ownsSite) {
         return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
       }
+    }
+
+    const subjectGuardCheck = await assertSiteSupervisorManualEntrySubjectIsGuard({
+      actorUserType: userType,
+      subjectUserId: String(guardId),
+      companyId,
+    });
+    if (subjectGuardCheck.ok === false) {
+      return prepareErrorResponse(
+        req,
+        res,
+        subjectGuardCheck.message,
+        StatusCodes.FORBIDDEN
+      );
     }
 
     const result = await applyManualAttendanceTimesOnly({

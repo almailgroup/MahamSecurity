@@ -1271,6 +1271,7 @@
     "Manual_entry_site_pending_blocks_company": "يرجى حل طلب الإدخال اليدوي المعلق من الموقع قبل إنشاء إدخال يدوي من الشركة.",
     "Manual_entry_already_applied": "تم بالفعل تطبيق إجراء إدخال يدوي لهذا اليوم.",
     "Manual_entry_not_allowed_for_today": "الإدخال اليدوي غير مسموح لتاريخ اليوم.",
+    "Manual_entry_site_supervisor_guard_only": "يمكن لمشرفي الموقع إنشاء حضور يدوي للموظفين فقط، وليس لأنفسهم أو لمشرفي موقع آخرين.",
     "Manual_entry_delete_request_submitted": "تم إرسال طلب حذف الحضور إلى الشركة.",
     "Manual_entry_delete_applied": "تمت الموافقة على طلب حذف الحضور.",
     "Manual_entry_edit_request_submitted": "تم إرسال طلب تعديل الحضور إلى الشركة.",

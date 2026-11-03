@@ -1271,6 +1271,7 @@
     "Manual_entry_site_pending_blocks_company": "کمپنی کا دستی اندراج بنانے سے پہلے سائٹ کی زیر التواء دستی اندراج درخواست حل کریں۔",
     "Manual_entry_already_applied": "اس دن کے لیے دستی اندراج کی کارروائی پہلے ہی لاگو ہو چکی ہے۔",
     "Manual_entry_not_allowed_for_today": "آج کی تاریخ کے لیے دستی اندراج کی اجازت نہیں ہے۔",
+    "Manual_entry_site_supervisor_guard_only": "سائٹ سپروائزر صرف ملازمین کے لیے دستی حاضری بنا سکتے ہیں، اپنے لیے یا دیگر سائٹ سپروائزرز کے لیے نہیں۔",
     "Manual_entry_delete_request_submitted": "حاضری حذف کرنے کی درخواست کمپنی کو بھیج دی گئی۔",
     "Manual_entry_delete_applied": "حاضری حذف کرنے کی درخواست منظور ہو گئی۔",
     "Manual_entry_edit_request_submitted": "حاضری میں ترمیم کی درخواست کمپنی کو بھیج دی گئی۔",
