@@ -325,7 +325,6 @@ export const routeArray = [
          UserType.SUB_ADMIN,
          UserType.COMPANY,
          UserType.COMPANY_ROLE,
-         UserType.SITE_MANAGEMENT,
       ],
    },
    {

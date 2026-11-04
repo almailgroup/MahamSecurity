@@ -43,7 +43,7 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
     const isSiteManagement = adminData?.userType === UserType.SITE_MANAGEMENT;
 
     const canViewSalaryHistory =
-        [UserType.ADMIN, UserType.COMPANY, UserType.SITE_MANAGEMENT].includes(adminData?.userType) ||
+        [UserType.ADMIN, UserType.COMPANY].includes(adminData?.userType) ||
         ([UserType.COMPANY_ROLE].includes(adminData?.userType) &&
             permissions.includes("payroll_setting_history_list")) ||
         ([UserType.SUB_ADMIN].includes(adminData?.userType) &&
