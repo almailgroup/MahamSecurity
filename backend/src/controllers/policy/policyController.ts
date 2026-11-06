@@ -32,22 +32,23 @@ async function resolveRoleIdsFromRoleCodes(
   // "all" → broadcast, no role IDs to store
   if (roleCodes.length === 1 && roleCodes[0].toLowerCase() === "all") return [];
 
-  const roleFilter: any = {
-    isDeleted: 0,
-    roleCode: { $in: roleCodes },
-  };
-
   const isCompanyBased = [UserType.COMPANY, UserType.COMPANY_ROLE].includes(createdByType);
   let roles;
 
   if (isCompanyBased && companyId) {
-    // Company-scoped creators → lookup actual Role documents under this company
-    roleFilter.userId = new Types.ObjectId(companyId);
-    roles = await Role.find(roleFilter).select("_id");
+    // Company roles are matched by template code or the company's own role name.
+    roles = await Role.find({
+      isDeleted: 0,
+      userId: new Types.ObjectId(companyId),
+      $or: [{ roleCode: { $in: roleCodes } }, { roleName: { $in: roleCodes } }],
+    }).select("_id");
   } else {
     // Admin / SubAdmin → lookup global RoleTemplate
-    roleFilter.status = 1;
-    roles = await RoleTemplate.find(roleFilter).select("_id");
+    roles = await RoleTemplate.find({
+      isDeleted: 0,
+      status: 1,
+      roleCode: { $in: roleCodes },
+    }).select("_id");
   }
 
   return roles.map((role) => new Types.ObjectId(role._id.toString()));
@@ -610,6 +611,9 @@ export const deletePolicy = async (req: Request, res: Response) => {
     const query: Record<string, any> = { _id: policyId, isDeleted: 0 };
     if (userType === UserType.COMPANY) {
       query.companyId = new Types.ObjectId(userId.toString());
+    } else if (userType === UserType.COMPANY_ROLE) {
+      const companyId = await getCompanyId(req);
+      query.companyId = new Types.ObjectId(companyId.toString());
     } else if (![UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
       query.createdBy = new Types.ObjectId(userId.toString());
     }
@@ -681,6 +685,9 @@ export const togglePolicyStatus = async (req: Request, res: Response) => {
     const query: Record<string, any> = { _id: policyId, isDeleted: 0 };
     if (userType === UserType.COMPANY) {
       query.companyId = new Types.ObjectId(userId.toString());
+    } else if (userType === UserType.COMPANY_ROLE) {
+      const companyId = await getCompanyId(req);
+      query.companyId = new Types.ObjectId(companyId.toString());
     } else if (![UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
       query.createdBy = new Types.ObjectId(userId.toString());
     }

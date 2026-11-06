@@ -2,6 +2,7 @@ import { Router } from "express";
 import apiRouteHandler from "../../utils/handler/routehandler";
 import { RouteProps } from "../../utils/interface/common";
 import JwtAuth from "../../middlewares/jwtAuth";
+import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 import { UserType } from "../../utils/enum";
 import { validation } from "../../utils/validations/validateRequest";
 import deliveryController from "../../controllers/delivery/deliveryController";
@@ -28,27 +29,42 @@ const deliveryRoutesArray: RouteProps[] = [
         path: "/types",
         handler: createDeliveryType,
         validation: validation("createDeliveryTypeValidator"),
-        middleware: [JwtAuth([...managers])],
+        middleware: [
+            JwtAuth([...managers]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["delivery_type_add"] }),
+        ],
     },
     {
         method: "get",
         path: "/types",
         handler: getDeliveryTypes,
-        middleware: [JwtAuth([...readers])],
+        middleware: [
+            JwtAuth([...readers]),
+            checkUserPermissionMiddleware(
+                { [UserType.COMPANY_ROLE]: ["delivery_type_list", "delivery_list", "delivery_type_add"] },
+                true
+            ),
+        ],
     },
     {
         method: "put",
         path: "/types",
         handler: updateDeliveryType,
         validation: validation("updateDeliveryTypeValidator"),
-        middleware: [JwtAuth([...managers])],
+        middleware: [
+            JwtAuth([...managers]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["delivery_type_update"] }),
+        ],
     },
     {
         method: "patch",
         path: "/types/status",
         handler: toggleDeliveryTypeStatus,
         validation: validation("toggleDeliveryTypeStatusValidator"),
-        middleware: [JwtAuth([...managers])],
+        middleware: [
+            JwtAuth([...managers]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["delivery_type_update"] }),
+        ],
     },
     {
         method: "post",
@@ -61,13 +77,19 @@ const deliveryRoutesArray: RouteProps[] = [
         method: "get",
         path: "/list",
         handler: deliveryController.listDeliveries,
-        middleware: [JwtAuth([...readers])],
+        middleware: [
+            JwtAuth([...readers]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["delivery_list"] }),
+        ],
     },
     {
         method: "get",
         path: "/details",
         handler: deliveryController.getDeliveryDetails,
-        middleware: [JwtAuth([...readers])],
+        middleware: [
+            JwtAuth([...readers]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["delivery_view"] }),
+        ],
     },
     {
         method: "post",

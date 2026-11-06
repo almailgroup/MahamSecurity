@@ -17,6 +17,7 @@ import { checkUserPermission } from "../../middlewares/userPermission";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { UserDocumentType, Document as AnnouncementDocumentModel } from "../../models/documentModel";
 import { sendAnnouncementNotifications } from "../../utils/helper/notificationHelper";
+import { getCompanyId } from "../../utils/helper/userHelper";
 
 async function resolveRoleIdsFromRoleCodes(roleCodes: string[], createdByType: number, companyId: string | null): Promise<Types.ObjectId[]> {
   if (!roleCodes?.length) return [];
@@ -499,6 +500,9 @@ export const deleteAnnouncement = async (req: Request, res: Response) => {
     const query: Record<string, any> = { _id: announcementId, isDeleted: 0 };
     if (userType === UserType.COMPANY) {
       query.companyId = new Types.ObjectId(userId.toString());
+    } else if (userType === UserType.COMPANY_ROLE) {
+      const companyId = await getCompanyId(req);
+      query.companyId = new Types.ObjectId(companyId.toString());
     } else if (![UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
       query.createdBy = new Types.ObjectId(userId.toString());
     }
@@ -571,6 +575,9 @@ export const toggleAnnouncementStatus = async (req: Request, res: Response) => {
     const query: Record<string, any> = { _id: announcementId, isDeleted: 0 };
     if (userType === UserType.COMPANY) {
       query.companyId = new Types.ObjectId(userId.toString());
+    } else if (userType === UserType.COMPANY_ROLE) {
+      const companyId = await getCompanyId(req);
+      query.companyId = new Types.ObjectId(companyId.toString());
     } else if (![UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
       query.createdBy = new Types.ObjectId(userId.toString());
     }

@@ -81,8 +81,8 @@ const policyRoutesArray: RouteProps[] = [
       ]),
       checkUserPermissionMiddleware(
         {
-          [UserType.SUB_ADMIN]: ["admin_policy_status"],
-          [UserType.COMPANY_ROLE]: ["policy_status"],
+          [UserType.SUB_ADMIN]: ["admin_policy_status", "admin_status_policy"],
+          [UserType.COMPANY_ROLE]: ["policy_status", "status_policy"],
         },
         true
       ),

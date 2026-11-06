@@ -78,7 +78,9 @@ async function listRole(req: Request, res: Response) {
     const isAll = parseInt(req.query.isAll as string);
 
     if (isAll === 1) {
-      const roleList = await Role.find({ isDeleted: 0, userId, status: 1 }).select("roleName");
+      const roleList = await Role.find({ isDeleted: 0, userId, status: 1 }).select(
+        "roleName roleCode"
+      );
       return await prepareSuccessResponse(
         StatusCodes.OK,
         req,
@@ -659,11 +661,40 @@ export const updateSubAdminStatus = async (req: Request, res: Response) => {
   }
 };
 
-// Get all RoleTemplates
+function companyRoleKey(role: {
+  roleCode?: string | null;
+  roleName?: string | null;
+  defaultName?: string | null;
+}) {
+  return String(role.roleCode || role.roleName || role.defaultName || "")
+    .trim()
+    .toUpperCase();
+}
+
+// Get company roles for policy/news/announcement targeting.
+// Company users see their own roles. Admins see role templates plus every
+// distinct company role that is not already covered by a template.
 export async function getRoleTemplates(req: Request, res: Response) {
   try {
     const { userType } = req.user as UserPayload;
     const isAdminUser = [UserType.ADMIN, UserType.SUB_ADMIN].includes(userType);
+
+    if (!isAdminUser) {
+      const { userId } = await getUserId(req);
+      const companyRoles = await Role.find({ isDeleted: 0, userId, status: 1 })
+        .select("roleName roleCode")
+        .sort({ roleName: 1 });
+
+      if (companyRoles.length > 0) {
+        return await prepareSuccessResponse(
+          StatusCodes.OK,
+          req,
+          res,
+          "role.Roles_retrieved",
+          companyRoles
+        );
+      }
+    }
 
     const filter: Record<string, unknown> = { isDeleted: 0 };
     if (!isAdminUser) {
@@ -672,14 +703,53 @@ export async function getRoleTemplates(req: Request, res: Response) {
 
     const templates = await RoleTemplate.find(filter)
       .select(isAdminUser ? "_id roleCode defaultName status" : "_id roleCode defaultName")
-      .sort({ createdAt: 1 });
+      .sort({ createdAt: 1 })
+      .lean();
+
+    let roles: any[] = templates.map((template) => ({
+      ...template,
+      roleName: template.defaultName,
+    }));
+
+    if (isAdminUser) {
+      const companies = await User.find({
+        userType: UserType.COMPANY,
+        isDeleted: 0,
+      })
+        .select("_id")
+        .lean();
+
+      const companyRoles = companies.length
+        ? await Role.find({
+            isDeleted: 0,
+            status: 1,
+            userId: { $in: companies.map((company) => company._id) },
+          })
+            .select("roleName roleCode")
+            .sort({ roleName: 1 })
+            .lean()
+        : [];
+
+      const seen = new Set(roles.map(companyRoleKey).filter(Boolean));
+      for (const role of companyRoles) {
+        const key = companyRoleKey(role);
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        roles.push({
+          _id: role._id,
+          roleCode: role.roleCode || role.roleName,
+          roleName: role.roleName,
+          defaultName: role.roleName,
+        });
+      }
+    }
 
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,
       res,
       "role.Role_templates_retrieved",
-      templates
+      roles
     );
   } catch (error: any) {
     return await prepareErrorResponse(

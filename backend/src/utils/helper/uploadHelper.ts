@@ -21,17 +21,31 @@ import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { logger } from "../../utils/logger";
 
 const ffmpeg = require("fluent-ffmpeg");
-let ffmpegPath = ENV.FFMPEG_PATH || "/usr/bin/ffmpeg";
-if (fs.existsSync(ffmpegPath) && fs.statSync(ffmpegPath).isDirectory()) {
-    ffmpegPath = path.join(ffmpegPath, process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg');
-}
-ffmpeg.setFfmpegPath(ffmpegPath);
 
-let ffprobePath = ENV.FFPROBE_PATH || "/usr/bin/ffprobe";
-if (fs.existsSync(ffprobePath) && fs.statSync(ffprobePath).isDirectory()) {
-    ffprobePath = path.join(ffprobePath, process.platform === 'win32' ? 'ffprobe.exe' : 'ffprobe');
-}
+const resolveMediaBinary = (envPath: string | undefined, name: "ffmpeg" | "ffprobe") => {
+    const exe = process.platform === "win32" ? `${name}.exe` : name;
+    const configured = (envPath || "").trim().replace(/^["']|["']$/g, "");
+    const candidates = configured ? [configured] : [];
+    if (configured && fs.existsSync(configured) && fs.statSync(configured).isDirectory()) {
+        candidates.push(path.join(configured, exe));
+    }
+    for (const candidate of candidates) {
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return candidate;
+    }
+    try {
+        const installer = name === "ffmpeg" ? require("@ffmpeg-installer/ffmpeg") : require("@ffprobe-installer/ffprobe");
+        if (installer?.path && fs.existsSync(installer.path)) return installer.path as string;
+    } catch (error) {
+        logger.error(`[uploadHelper.ts] ${name} installer unavailable`, error);
+    }
+    return configured || exe;
+};
+
+const ffmpegPath = resolveMediaBinary(ENV.FFMPEG_PATH, "ffmpeg");
+const ffprobePath = resolveMediaBinary(ENV.FFPROBE_PATH, "ffprobe");
+ffmpeg.setFfmpegPath(ffmpegPath);
 ffmpeg.setFfprobePath(ffprobePath);
+logger.info(`[uploadHelper.ts] ffmpeg=${ffmpegPath} ffprobe=${ffprobePath}`);
 
 export const uploadFiles = async (req: Request, res: Response, next: NextFunction) => {
     const tempDestination = `./uploads`;
@@ -563,34 +577,42 @@ export const generateS3Thumbnail = async (req: Request, res: Response): Promise<
         let thumbnailBuffer: Buffer;
 
         if (isVideo) {
-            // 2️⃣ Generate thumbnail for video
+            // 2️⃣ Generate thumbnail for video. A missing ffmpeg binary must not fail the upload.
             const tempDir = path.join(process.cwd(), "uploads", "temp");
             createDirectoryIfNotExists(tempDir);
-            
+
             const tempVideoPath = path.join(tempDir, `temp-${Date.now()}${path.extname(s3Key)}`);
             const tempThumbPath = path.join(tempDir, `thumb-${Date.now()}.jpg`);
-            
-            fs.writeFileSync(tempVideoPath, originalBuffer);
 
-            await new Promise<void>((resolve, reject) => {
-                ffmpeg(tempVideoPath)
-                    .seekInput(1)
-                    .frames(1)
-                    .output(tempThumbPath)
-                    .size("320x240")
-                    .on("end", () => resolve())
-                    .on("error", (err: any) => reject(err))
-                    .run();
-            });
+            try {
+                fs.writeFileSync(tempVideoPath, originalBuffer);
 
-            const generatedJpgBuffer = fs.readFileSync(tempThumbPath);
-            thumbnailBuffer = await sharp(generatedJpgBuffer)
-                .webp({ quality: 85, effort: 4 })
-                .toBuffer();
+                await new Promise<void>((resolve, reject) => {
+                    ffmpeg(tempVideoPath)
+                        .seekInput(1)
+                        .frames(1)
+                        .output(tempThumbPath)
+                        .size("320x240")
+                        .on("end", () => resolve())
+                        .on("error", (err: any) => reject(err))
+                        .run();
+                });
 
-            // cleanup
-            if (fs.existsSync(tempVideoPath)) fs.unlinkSync(tempVideoPath);
-            if (fs.existsSync(tempThumbPath)) fs.unlinkSync(tempThumbPath);
+                const generatedJpgBuffer = fs.readFileSync(tempThumbPath);
+                thumbnailBuffer = await sharp(generatedJpgBuffer)
+                    .webp({ quality: 85, effort: 4 })
+                    .toBuffer();
+            } catch (error) {
+                logger.error(`[uploadHelper.ts:generateS3Thumbnail] video thumbnail skipped`, error);
+                console.error("video thumbnail skipped:", error);
+                await prepareSuccessResponse(StatusCodes.OK, req, res, "Thumbnail skipped.", {
+                    thumbnail: null,
+                });
+                return;
+            } finally {
+                if (fs.existsSync(tempVideoPath)) fs.unlinkSync(tempVideoPath);
+                if (fs.existsSync(tempThumbPath)) fs.unlinkSync(tempThumbPath);
+            }
         } else {
             const isSvg =
                 getObject.ContentType === "image/svg+xml" || /\.svg$/i.test(s3Key);

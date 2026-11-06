@@ -69,6 +69,25 @@ const peerVerificationPermission = (
   ur: { showName: showName.ur, moduleName: PEER_VERIFICATION_MODULE.ur },
 });
 
+const DELIVERY_MODULE = {
+  en: "Delivery",
+  ar: "التوصيل",
+  hi: "डिलीवरी",
+  ur: "ڈیلیوری",
+};
+
+const deliveryPermission = (
+  permissionName: string,
+  showName: { en: string; ar: string; hi: string; ur: string }
+): PermissionSeed => ({
+  permissionName,
+  type: RolePermissionType.COMPANY,
+  en: { showName: showName.en, moduleName: DELIVERY_MODULE.en },
+  ar: { showName: showName.ar, moduleName: DELIVERY_MODULE.ar },
+  hi: { showName: showName.hi, moduleName: DELIVERY_MODULE.hi },
+  ur: { showName: showName.ur, moduleName: DELIVERY_MODULE.ur },
+});
+
 const MISSED_SELFIE_MODULE = {
   en: "Missed Selfie Actions",
   ar: "إجراءات السيلفي الفائتة",
@@ -172,6 +191,36 @@ const PERMISSION_SEEDS: PermissionSeed[] = [
     ar: "إرسال تذكير السيلفي",
     hi: "सेल्फी अनुस्मारक भेजें",
     ur: "سیلفی یاد دہانی بھیجیں",
+  }),
+  deliveryPermission("delivery_list", {
+    en: "Delivery List",
+    ar: "قائمة التوصيل",
+    hi: "डिलीवरी सूची",
+    ur: "ڈیلیوری فہرست",
+  }),
+  deliveryPermission("delivery_view", {
+    en: "View Delivery Details",
+    ar: "عرض تفاصيل التوصيل",
+    hi: "डिलीवरी विवरण देखें",
+    ur: "ڈیلیوری کی تفصیلات دیکھیں",
+  }),
+  deliveryPermission("delivery_type_list", {
+    en: "Delivery Type List",
+    ar: "قائمة أنواع التوصيل",
+    hi: "डिलीवरी प्रकार सूची",
+    ur: "ڈیلیوری کی اقسام کی فہرست",
+  }),
+  deliveryPermission("delivery_type_add", {
+    en: "Add Delivery Type",
+    ar: "إضافة نوع التوصيل",
+    hi: "डिलीवरी प्रकार जोड़ें",
+    ur: "ڈیلیوری کی قسم شامل کریں",
+  }),
+  deliveryPermission("delivery_type_update", {
+    en: "Update Delivery Type",
+    ar: "تحديث نوع التوصيل",
+    hi: "डिलीवरी प्रकार अपडेट करें",
+    ur: "ڈیلیوری کی قسم اپڈیٹ کریں",
   }),
   siteSupervisorPermission("site_supervisor_changes_password", {
     en: "Change Site Supervisor Password",

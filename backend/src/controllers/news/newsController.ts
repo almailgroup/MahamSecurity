@@ -15,6 +15,7 @@ import { emitNewsUpdate } from "../../utils/helper/socketHelper";
 import { Role } from "../../models/roleModel";
 import { RoleTemplate } from "../../models/roleTemplateModel";
 import { checkUserPermission } from "../../middlewares/userPermission";
+import { getCompanyId } from "../../utils/helper/userHelper";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { UserDocumentType, Document as NewsDocumentModel } from "../../models/documentModel";
 
@@ -522,6 +523,9 @@ export const deleteNews = async (req: Request, res: Response) => {
     const query: Record<string, any> = { _id: newsId, isDeleted: 0 };
     if (userType === UserType.COMPANY) {
       query.companyId = new Types.ObjectId(userId.toString());
+    } else if (userType === UserType.COMPANY_ROLE) {
+      const companyId = await getCompanyId(req);
+      query.companyId = new Types.ObjectId(companyId.toString());
     } else if (![UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
       query.createdBy = new Types.ObjectId(userId.toString());
     }
@@ -584,6 +588,9 @@ export const toggleNewsStatus = async (req: Request, res: Response) => {
     const query: Record<string, any> = { _id: newsId, isDeleted: 0 };
     if (userType === UserType.COMPANY) {
       query.companyId = new Types.ObjectId(userId.toString());
+    } else if (userType === UserType.COMPANY_ROLE) {
+      const companyId = await getCompanyId(req);
+      query.companyId = new Types.ObjectId(companyId.toString());
     } else if (![UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
       query.createdBy = new Types.ObjectId(userId.toString());
     }
