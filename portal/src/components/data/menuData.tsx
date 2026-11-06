@@ -1007,7 +1007,7 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-    ...(cmpSchedulingList || cmpShiftingList || cmpInstructionList
+    ...(cmpSchedulingList || cmpShiftingList || cmpInstructionList || cmpEmployeeAvailabilityList
       ? [
         {
           groupLabel: "",
@@ -1048,15 +1048,15 @@ export function useMenuList(pathname: string): Group[] {
                         pathname.includes("/scheduling") &&
                         !pathname.includes("employee-availability"),
                     },
-                    ...(cmpEmployeeAvailabilityList
-                      ? [
-                        {
-                          href: `/${lng}/${webUser}/scheduling/employee-availability`,
-                          label: t("dashboard.workforce_availability"),
-                          active: pathname.includes("employee-availability"),
-                        },
-                      ]
-                      : []),
+                  ]
+                  : []),
+                ...(cmpEmployeeAvailabilityList
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/scheduling/employee-availability`,
+                      label: t("dashboard.workforce_availability"),
+                      active: pathname.includes("employee-availability"),
+                    },
                   ]
                   : []),
               ],
