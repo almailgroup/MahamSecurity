@@ -163,7 +163,7 @@ const SendNotificationModal: FC<Props> = ({ open, close, t, onSuccess }) => {
   const { data: siteSupervisorsData, isFetching: siteSupervisorsLoading } = useQuery(
     ["send-notification-site-supervisors", open, isCompanyActor],
     async () => {
-      const response = await siteSupervisorList({ isActive: "1", limit: 1000 });
+      const response = await siteSupervisorList({ isActive: "1", limit: 1000, isPermission: true });
       if (response?.status == 2) {
         handleApiError(response);
         return [];

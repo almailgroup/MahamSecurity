@@ -17,6 +17,7 @@ export interface SiteSupervisorListParams {
     search?: string;
     isActive?: string;
     siteId?: string;
+    isPermission?: boolean;
 }
 
 type DocumentPayload = { name: string; size: number; type: string; path: string; thumbnail: string | null };

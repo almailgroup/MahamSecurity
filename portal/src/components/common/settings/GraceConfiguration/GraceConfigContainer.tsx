@@ -278,6 +278,7 @@ export default function GraceConfigContainer({
           limit: ssPageSize,
           search: debouncedSsSearch,
           isActive: "1",
+          isPermission: true,
         })
       ),
     {

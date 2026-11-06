@@ -337,8 +337,8 @@ const NewsModal: FC<Props> = ({ open, close, editData, t }) => {
                 const selectedRoleCodes = isAllSelected
                     ? ["all"]
                     : selectedRoleIds.map((id: string) => {
-                        const role = roles.find((r: any) => r._id === id);
-                        return role?.roleCode || role?.roleName;
+                        const role = roles.find((r: any) => String(r._id) === String(id));
+                        return role?.roleCode || role?.roleName || role?.defaultName;
                     }).filter(Boolean);
 
                 const targetTypeMap: Record<string, number> = {
@@ -544,10 +544,12 @@ const NewsModal: FC<Props> = ({ open, close, editData, t }) => {
                                                 disabled={Boolean(editData)}
                                                 options={[
                                                     { _id: "all", title: t("news.all") || "All" },
-                                                    ...roles.map((role: any) => ({
-                                                        _id: role._id,
-                                                        title: role.roleName || role.defaultName || "",
-                                                    }))
+                                                    ...roles
+                                                        .map((role: any) => ({
+                                                            _id: String(role._id),
+                                                            title: role.roleName || role.defaultName || role.roleCode || "",
+                                                        }))
+                                                        .filter((role: { title: string }) => role.title),
                                                 ]}
                                                 value={values.roleIds}
                                                 onChange={(val) => {

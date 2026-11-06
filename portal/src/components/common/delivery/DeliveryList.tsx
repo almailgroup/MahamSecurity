@@ -9,6 +9,7 @@ import { sitesList } from "@/actions/siteAction";
 import { DeliveryOrigin, DeliveryRecord, DeliveryStatus } from "@/actions/deliveryTypes";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
 import { DataTable } from "@/components/common/tables/DataTable";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -40,6 +41,9 @@ export default function DeliveryList({ t, lng }: { t: (key: string) => string; l
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const userType = Number(adminData?.userType);
+    const { permissions } = permissionProvider();
+    const canViewDetails =
+        userType !== UserType.COMPANY_ROLE || permissions.includes("delivery_view");
     const companyTimezone = adminData?.attendanceTimezone || "UTC";
     const [page, setPage] = useState(1);
     const [limit, setLimit] = useState(10);
@@ -184,23 +188,25 @@ export default function DeliveryList({ t, lng }: { t: (key: string) => string; l
             });
         }
 
-        cols.push({
-            id: "actions",
-            header: t("delivery.actions"),
-            cell: ({ row }) => (
-                <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setSelected(row.original)}
-                >
-                    <EyeIcon className="size-4" />
-                </Button>
-            ),
-        });
+        if (canViewDetails) {
+            cols.push({
+                id: "actions",
+                header: t("delivery.actions"),
+                cell: ({ row }) => (
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setSelected(row.original)}
+                    >
+                        <EyeIcon className="size-4" />
+                    </Button>
+                ),
+            });
+        }
 
         return cols;
-    }, [t, lng, showSiteFilter]);
+    }, [t, lng, showSiteFilter, canViewDetails]);
 
     const rows = data?.rows || [];
     const total = data?.total || 0;

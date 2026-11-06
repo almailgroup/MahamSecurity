@@ -113,6 +113,7 @@ export default function ManageGroupMembersModal({
             limit: PAGE_SIZE,
             search: debouncedSearch,
             isActive: "1",
+            isPermission: true,
           })
         : await getGuardList({
             page,

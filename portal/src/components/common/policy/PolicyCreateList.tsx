@@ -213,8 +213,22 @@ const PolicyCreateList = ({ t, lng }: { t: (key: string) => string; lng: string 
         }
     };
 
+    const hasPolicyListPermission =
+        isAdmin ||
+        isCompany ||
+        (isSubAdmin && (
+            permissions.includes("admin_policy_create_list") ||
+            permissions.includes("admin_policy_list") ||
+            permissions.includes("admin_policy_List")
+        )) ||
+        (isSupervisor && (
+            permissions.includes("policy_create_list") ||
+            permissions.includes("policy_list") ||
+            permissions.includes("policy_List")
+        ));
+
     const canAdd =
-        isManagementUser &&
+        hasPolicyListPermission &&
         (isAdmin ||
             (isSubAdmin && permissions.includes("admin_add_policy")) ||
             isCompany ||

@@ -70,6 +70,10 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
+    const canUpdate =
+        [UserType.COMPANY].includes(adminData.userType) ||
+        ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
+            permissions.includes("common_setting_update"));
     const [btnLoading, setBtnLoading] = useState(false);
     const queryClient = useQueryClient();
 
@@ -212,6 +216,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                 {t("common_setting.early_checkin_time")}
                                             </label>
                                             <Input
+                                                readOnly={!canUpdate}
                                                 id="earlyCheckInTime"
                                                 type="text"
                                                 inputMode="numeric"
@@ -274,6 +279,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                 {t("common_setting.support_ticket_reminder_interval")}
                                             </label>
                                             <Input
+                                                readOnly={!canUpdate}
                                                 id="supportTicketReminderInterval"
                                                 type="text"
                                                 inputMode="numeric"
@@ -296,6 +302,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                 {t("common_setting.support_ticket_escalation_interval")}
                                             </label>
                                             <Input
+                                                readOnly={!canUpdate}
                                                 id="supportTicketEscalationInterval"
                                                 type="text"
                                                 inputMode="numeric"
@@ -318,6 +325,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                 {t("common_setting.profile_update_threshold")}
                                             </label>
                                             <Input
+                                                readOnly={!canUpdate}
                                                 id="profileUpdateThreshold"
                                                 type="text"
                                                 inputMode="numeric"
@@ -340,6 +348,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                 {t("common_setting.account_delete_threshold")}
                                             </label>
                                             <Input
+                                                readOnly={!canUpdate}
                                                 id="accountDeleteThreshold"
                                                 type="text"
                                                 inputMode="numeric"
@@ -362,6 +371,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                 {t("common_setting.leave_escalation_threshold")}
                                             </label>
                                             <Input
+                                                readOnly={!canUpdate}
                                                 id="leaveEscalationThreshold"
                                                 type="text"
                                                 inputMode="numeric"
@@ -384,6 +394,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                 {t("common_setting.attendance_approval_escalation_threshold")}
                                             </label>
                                             <Input
+                                                readOnly={!canUpdate}
                                                 id="attendanceApprovalEscalationThreshold"
                                                 type="text"
                                                 inputMode="numeric"
@@ -406,6 +417,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                 {t("common_setting.complaint_reminder_interval")}
                                             </label>
                                             <Input
+                                                readOnly={!canUpdate}
                                                 id="complaintReminderMinutes"
                                                 type="text"
                                                 inputMode="numeric"
@@ -428,6 +440,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                 {t("common_setting.complaint_escalation_interval")}
                                             </label>
                                             <Input
+                                                readOnly={!canUpdate}
                                                 id="complaintEscalationMinutes"
                                                 type="text"
                                                 inputMode="numeric"
@@ -450,6 +463,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                 {t("common_setting.leave_pending_reminder_interval")}
                                             </label>
                                             <Input
+                                                readOnly={!canUpdate}
                                                 id="leavePendingReminderIntervalMinutes"
                                                 type="text"
                                                 inputMode="numeric"
@@ -484,6 +498,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                 {t("common_setting.incident_report_reminder_interval")}
                                             </label>
                                             <Input
+                                                readOnly={!canUpdate}
                                                 id="incidentReminderMinutes"
                                                 type="text"
                                                 inputMode="numeric"
@@ -506,6 +521,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                 {t("common_setting.incident_report_escalation_interval")}
                                             </label>
                                             <Input
+                                                readOnly={!canUpdate}
                                                 id="incidentAutoUnassignMinutes"
                                                 type="text"
                                                 inputMode="numeric"
@@ -528,6 +544,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                 {t("common_setting.guard_onetime_task_reminder")}
                                             </label>
                                             <Input
+                                                readOnly={!canUpdate}
                                                 id="guardOneTimeTaskReminderMinutes"
                                                 type="text"
                                                 inputMode="numeric"
@@ -549,6 +566,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                 {t("common_setting.guard_daily_task_reminder")}
                                             </label>
                                             <Input
+                                                readOnly={!canUpdate}
                                                 id="guardDailyTaskReminderMinutes"
                                                 type="text"
                                                 inputMode="numeric"
@@ -570,6 +588,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                 {t("common_setting.guard_weekly_task_reminder")}
                                             </label>
                                             <Input
+                                                readOnly={!canUpdate}
                                                 id="guardWeeklyTaskReminderMinutes"
                                                 type="text"
                                                 inputMode="numeric"
@@ -591,6 +610,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                 {t("common_setting.site_onetime_task_reminder")}
                                             </label>
                                             <Input
+                                                readOnly={!canUpdate}
                                                 id="siteOneTimeTaskReminderMinutes"
                                                 type="text"
                                                 inputMode="numeric"
@@ -612,6 +632,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                 {t("common_setting.site_daily_task_reminder")}
                                             </label>
                                             <Input
+                                                readOnly={!canUpdate}
                                                 id="siteDailyTaskReminderMinutes"
                                                 type="text"
                                                 inputMode="numeric"
@@ -633,6 +654,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                 {t("common_setting.site_weekly_task_reminder")}
                                             </label>
                                             <Input
+                                                readOnly={!canUpdate}
                                                 id="siteWeeklyTaskReminderMinutes"
                                                 type="text"
                                                 inputMode="numeric"
@@ -660,9 +682,10 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                     </p>
                                                 </div>
                                                 <Switch
+                                                    disabled={!canUpdate}
                                                     id="guardAssetReturnEnabled"
                                                     checked={Boolean(values.guardAssetReturnEnabled)}
-                                                    onCheckedChange={(checked) => setFieldValue("guardAssetReturnEnabled", checked)}
+                                                    onCheckedChange={(checked) => canUpdate && setFieldValue("guardAssetReturnEnabled", checked)}
                                                 />
                                             </div>
                                         </div>
@@ -677,15 +700,14 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                     </p>
                                                 </div>
                                                 <Switch
+                                                    disabled={!canUpdate}
                                                     id="guardLeavePolicyVisible"
                                                     checked={Boolean(values.guardLeavePolicyVisible)}
-                                                    onCheckedChange={(checked) => setFieldValue("guardLeavePolicyVisible", checked)}
+                                                    onCheckedChange={(checked) => canUpdate && setFieldValue("guardLeavePolicyVisible", checked)}
                                                 />
                                             </div>
                                         </div>
-                                        {([UserType.COMPANY].includes(adminData.userType) ||
-                                            ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
-                                                permissions.includes("common_setting_update"))) && (
+                                        {canUpdate && (
                                                 <div className="md:col-span-2 xl:col-span-3">
                                                     <Button type="submit" disabled={btnLoading || !formik.dirty} className="w-full">
                                                         {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("auth.save")}

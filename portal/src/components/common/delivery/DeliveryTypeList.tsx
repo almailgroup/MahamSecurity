@@ -6,6 +6,9 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Edit, Plus } from "lucide-react";
 import Swal from "sweetalert2";
 import { listDeliveryTypes, updateDeliveryTypeStatus } from "@/actions/deliveryAction";
+import { UserType } from "@/actions/clientCommon";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -24,6 +27,15 @@ const DeliveryTypeList = ({ t, lng }: { t: (key: string) => string; lng: string 
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [statusFilter, setStatusFilter] = useState("");
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const { permissions } = permissionProvider();
+    const canAdd =
+        [UserType.COMPANY].includes(adminData.userType) ||
+        ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("delivery_type_add"));
+    const canUpdate =
+        [UserType.COMPANY].includes(adminData.userType) ||
+        ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("delivery_type_update"));
 
     const { data: listData, isLoading: isListLoading, refetch } = useQuery(
         ["deliveryTypeList", searchText, currentPage, limit, statusFilter],
@@ -82,16 +94,23 @@ const DeliveryTypeList = ({ t, lng }: { t: (key: string) => string; lng: string 
             header: t("common.status"),
             cell: ({ row }) => {
                 const data = row.original;
+                const badge = (
+                    <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
+                        {data?.isActive === 1 ? t("common.actived") : t("common.inactived")}
+                    </Badge>
+                );
+                if (!canUpdate) return badge;
                 return (
                     <button type="button" onClick={() => handleChangeStatus(data)} className="btn btn-link">
-                        <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
-                            {data?.isActive === 1 ? t("common.actived") : t("common.inactived")}
-                        </Badge>
+                        {badge}
                     </button>
                 );
             },
         },
-        {
+    ];
+
+    if (canUpdate) {
+        columns.push({
             id: "actions",
             header: t("common.action"),
             cell: ({ row }) => (
@@ -113,8 +132,8 @@ const DeliveryTypeList = ({ t, lng }: { t: (key: string) => string; lng: string 
                     </Tooltip>
                 </TooltipProvider>
             ),
-        },
-    ];
+        });
+    }
 
     return (
         <>
@@ -161,16 +180,18 @@ const DeliveryTypeList = ({ t, lng }: { t: (key: string) => string; lng: string 
                     </Select>
                 }
                 headerActions={
-                    <Button
-                        type="button"
-                        onClick={() => {
-                            setEditData(null);
-                            setModalOpen(true);
-                        }}
-                    >
-                        <Plus className="mr-2 h-4 w-4" />
-                        {t("delivery.add_type")}
-                    </Button>
+                    canAdd && (
+                        <Button
+                            type="button"
+                            onClick={() => {
+                                setEditData(null);
+                                setModalOpen(true);
+                            }}
+                        >
+                            <Plus className="mr-2 h-4 w-4" />
+                            {t("delivery.add_type")}
+                        </Button>
+                    )
                 }
             />
             <DeliveryTypeModal

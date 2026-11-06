@@ -51,6 +51,7 @@ export function useServerSearchOptions(kind: ServerSearchKind | null) {
                   limit: PAGE_SIZE,
                   search,
                   isActive: "1",
+                  isPermission: true,
                 })
               : await getGuardList(params);
 

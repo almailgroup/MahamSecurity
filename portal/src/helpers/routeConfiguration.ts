@@ -128,9 +128,10 @@ export const routeArray = [
       routeName: "/send-email",
       permissionName: [
          { admin: ["admin_send_email_list"] },
-         { company: ["company_send_email_list"] },
+         { company: ["company_send_email_list", "company_send_email_add"] },
       ],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE],
+      differentMatch: true,
    },
    {
       routeName: "/news",
@@ -708,12 +709,12 @@ export const routeArray = [
    },
    {
       routeName: "/delivery/types",
-      permissionName: [],
+      permissionName: [{ company: ["delivery_type_list"] }],
       userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/delivery",
-      permissionName: [],
+      permissionName: [{ company: ["delivery_list"] }],
       userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT],
    },
 ];

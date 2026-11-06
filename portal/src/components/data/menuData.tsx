@@ -311,7 +311,8 @@ export function useMenuList(pathname: string): Group[] {
   const cmpSendEmailList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
-      permissions.includes("company_send_email_list"));
+      (permissions.includes("company_send_email_list") ||
+        permissions.includes("company_send_email_add")));
   // News Assign is always visible for Company and all Supervisor roles
   const cmpNewsList =
     [UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData.userType);
@@ -432,6 +433,12 @@ export function useMenuList(pathname: string): Group[] {
   const cmpAssetCategoryList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("asset_category_list"));
+  const cmpDeliveryList =
+    [UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("delivery_list"));
+  const cmpDeliveryTypeList =
+    [UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.COMPANY_ROLE].includes(adminData.userType) && permissions.includes("delivery_type_list"));
   const cmpMissedSelfieList =
     [UserType.COMPANY, UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR].includes(
       adminData.userType
@@ -1217,7 +1224,7 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-    ...([UserType.COMPANY, UserType.COMPANY_ROLE].includes(adminData.userType)
+    ...(cmpDeliveryList || cmpDeliveryTypeList
       ? [
         {
           groupLabel: "",
@@ -1228,16 +1235,24 @@ export function useMenuList(pathname: string): Group[] {
               active: pathname.includes("/delivery"),
               icon: <Package className="size-5" />,
               submenus: [
-                {
-                  href: `/${lng}/${webUser}/delivery`,
-                  label: t("delivery.menu"),
-                  active: pathname.includes("/delivery") && !pathname.includes("/delivery/types"),
-                },
-                {
-                  href: `/${lng}/${webUser}/delivery/types`,
-                  label: t("delivery.types"),
-                  active: pathname.includes("/delivery/types"),
-                },
+                ...(cmpDeliveryList
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/delivery`,
+                      label: t("delivery.menu"),
+                      active: pathname.includes("/delivery") && !pathname.includes("/delivery/types"),
+                    },
+                  ]
+                  : []),
+                ...(cmpDeliveryTypeList
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/delivery/types`,
+                      label: t("delivery.types"),
+                      active: pathname.includes("/delivery/types"),
+                    },
+                  ]
+                  : []),
               ],
             },
           ],
@@ -1787,6 +1802,36 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
+    ...(cmpPolicyList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: cmpPolicyManagementList ? "" : `${webUser}/policy/assign`,
+              label: t("policy.policy") || "Policy",
+              active: pathname.includes("/policy"),
+              icon: <LeavePolicyIcon className="size-5" />,
+              submenus: cmpPolicyManagementList
+                ? [
+                  {
+                    href: `/${lng}/${webUser}/policy/create`,
+                    label: t("policy.create_policy") || "Create Policy",
+                    active: pathname.includes("/policy/create"),
+                  },
+                  {
+                    href: `/${lng}/${webUser}/policy/assign`,
+                    label: t("policy.assign_policy") || "My Policy",
+                    active: pathname.includes("/policy/assign"),
+                  },
+                ]
+                : [],
+            },
+          ],
+        },
+      ]
+      : []),
+
     ...(cmpSendNotificationList || cmpSendEmailList
       ? [
         {
@@ -1825,36 +1870,6 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-    ...(cmpPolicyList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: cmpPolicyManagementList ? "" : `${webUser}/policy/assign`,
-              label: t("policy.policy") || "Policy",
-              active: pathname.includes("/policy"),
-              icon: <LeavePolicyIcon className="size-5" />,
-              submenus: cmpPolicyManagementList
-                ? [
-                  {
-                    href: `/${lng}/${webUser}/policy/create`,
-                    label: t("policy.create_policy") || "Create Policy",
-                    active: pathname.includes("/policy/create"),
-                  },
-                  {
-                    href: `/${lng}/${webUser}/policy/assign`,
-                    label: t("policy.assign_policy") || "My Policy",
-                    active: pathname.includes("/policy/assign"),
-                  },
-                ]
-                : [],
-            },
-          ],
-        },
-      ]
-      : []),
-
     ...(cmpSettingList
       ? [
         {
@@ -1871,17 +1886,6 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("settings/grace-configuration"),
               icon: <SettingsIcon className="size-5" />,
               submenus: [
-                ...([UserType.COMPANY].includes(adminData.userType) ||
-                  ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
-                    permissions.includes("holiday_setting_view"))
-                  ? [
-                    {
-                      href: `/${lng}/${webUser}/settings/holiday-setting`,
-                      label: t("general_module.holiday_setting"),
-                      active: pathname.includes("settings/holiday-setting"),
-                    },
-                  ]
-                  : []),
                 ...([UserType.COMPANY].includes(adminData.userType) ||
                   ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
                     permissions.includes("common_setting_view"))
@@ -1901,6 +1905,17 @@ export function useMenuList(pathname: string): Group[] {
                       href: `/${lng}/${webUser}/settings/selfie-reminder-setting`,
                       label: t("general_module.selfie_reminder_setting"),
                       active: pathname.includes("/settings/selfie-reminder-setting"),
+                    },
+                  ]
+                  : []),
+                ...([UserType.COMPANY].includes(adminData.userType) ||
+                  ([UserType.COMPANY_ROLE].includes(adminData.userType) &&
+                    permissions.includes("holiday_setting_view"))
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/settings/holiday-setting`,
+                      label: t("general_module.holiday_setting"),
+                      active: pathname.includes("settings/holiday-setting"),
                     },
                   ]
                   : []),

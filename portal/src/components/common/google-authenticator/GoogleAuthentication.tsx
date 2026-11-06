@@ -50,7 +50,7 @@ const GoogleAuthentication = ({ t }: { t: (key: string) => string }) => {
     } = useQuery(
         useMemo(() => ["adminProfile"], []),
         async () => {
-            const response = await getProfile();
+            const response = await getProfile({ isPermission: true });
             if (response?.status == 2) {
                 handleApiError(response);
             }

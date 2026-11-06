@@ -21,7 +21,7 @@ import { IncidentReportFormDocuments } from "@/components/common/incident-report
 import dynamic from "next/dynamic";
 import "react-quill/dist/quill.snow.css";
 import { cn } from "@/lib/utils";
-import { roleTemplateList } from "@/actions/roleAction";
+import { roleList, roleTemplateList } from "@/actions/roleAction";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -194,11 +194,18 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
     const schema = useMemo(() => policyValidationSchema(t, { isAdmin }), [t, isAdmin]);
 
     const { data: rolesResponse } = useQuery(
-        ["all-roles", isAdmin],
+        ["policy-company-roles", isAdmin, open],
         async () => {
-            const response = await roleTemplateList();
-            if (response?.status === 2) return [];
-            return response?.data || [];
+            const extract = (response: any) =>
+                response?.status === 2 || !Array.isArray(response?.data) ? [] : response.data;
+
+            // Company accounts assign their own roles. Admins assign global role templates.
+            if (!isAdmin) {
+                const companyRoles = extract(await roleList({ isAll: 1 }));
+                if (companyRoles.length > 0) return companyRoles;
+            }
+
+            return extract(await roleTemplateList());
         },
         { enabled: open, refetchOnWindowFocus: false }
     );
@@ -290,14 +297,21 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
                 if ((editData as any).roleCodes?.length > 0 && roles.length > 0) {
                     return (editData as any).roleCodes
                         .map((code: string) => {
-                            const role = roles.find((r: any) => r.roleCode === code || r.roleName === code);
-                            return role?._id;
+                            const role = roles.find(
+                                (r: any) => r.roleCode === code || r.roleName === code || r.defaultName === code
+                            );
+                            return role?._id ? String(role._id) : undefined;
                         })
                         .filter(Boolean) as string[];
                 }
                 if (editData.roleCodes && roles.length > 0) {
-                    const role = roles.find((r: any) => r.roleCode === editData.roleCodes || r.roleName === editData.roleCodes);
-                    return role?._id ? [role._id] : [];
+                    const role = roles.find(
+                        (r: any) =>
+                            r.roleCode === editData.roleCodes ||
+                            r.roleName === editData.roleCodes ||
+                            r.defaultName === editData.roleCodes
+                    );
+                    return role?._id ? [String(role._id)] : [];
                 }
                 if (editData.roleId) return [(editData.roleId as any)?._id ?? editData.roleId];
                 return [] as string[];
@@ -375,8 +389,8 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
                 const selectedRoleCodes = isAllSelected
                     ? ["all"]
                     : selectedRoleIds.map((id: string) => {
-                        const role = roles.find((r: any) => r._id === id);
-                        return role?.roleCode || role?.roleName;
+                        const role = roles.find((r: any) => String(r._id) === String(id));
+                        return role?.roleCode || role?.roleName || role?.defaultName;
                     }).filter(Boolean);
 
                 const targetTypeMap: Record<string, number> = {
@@ -452,15 +466,22 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
         if (roleCodes?.length) {
             const ids = roleCodes
                 .map((code) => {
-                    const role = roles.find((r: any) => r.roleCode === code || r.roleName === code);
-                    return role?._id;
+                    const role = roles.find(
+                        (r: any) => r.roleCode === code || r.roleName === code || r.defaultName === code
+                    );
+                    return role?._id ? String(role._id) : undefined;
                 })
                 .filter(Boolean) as string[];
             if (ids.length) { formik.setFieldValue("roleIds", ids); return; }
         }
         if (editData.roleCodes) {
-            const role = roles.find((r: any) => r.roleCode === editData.roleCodes || r.roleName === editData.roleCodes);
-            if (role?._id) { formik.setFieldValue("roleIds", [role._id]); return; }
+            const role = roles.find(
+                (r: any) =>
+                    r.roleCode === editData.roleCodes ||
+                    r.roleName === editData.roleCodes ||
+                    r.defaultName === editData.roleCodes
+            );
+            if (role?._id) { formik.setFieldValue("roleIds", [String(role._id)]); return; }
         }
         if (editData.roleId) {
             const id = (editData.roleId as any)?._id ?? editData.roleId;
@@ -650,10 +671,12 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
                                             <MultiSelect
                                                 options={[
                                                     { _id: "all", title: t("policy.all") || "All" },
-                                                    ...roles.map((role: any) => ({
-                                                        _id: role._id,
-                                                        title: role.roleName || role.defaultName || "",
-                                                    }))
+                                                    ...roles
+                                                        .map((role: any) => ({
+                                                            _id: String(role._id),
+                                                            title: role.roleName || role.defaultName || role.roleCode || "",
+                                                        }))
+                                                        .filter((role: { title: string }) => role.title),
                                                 ]}
                                                 value={values.roleIds}
                                                 onChange={(val) => {

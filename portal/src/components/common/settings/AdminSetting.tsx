@@ -93,6 +93,7 @@ const AdminSetting = ({ t }: { t: (key: string) => string }) => {
                                         {t("admin_support_setting.reminder_interval")}
                                     </label>
                                     <Input
+                                        readOnly={!canUpdate}
                                         id="supportTicketReminderInterval"
                                         type="text"
                                         inputMode="numeric"
@@ -127,6 +128,7 @@ const AdminSetting = ({ t }: { t: (key: string) => string }) => {
                                         {t("admin_support_setting.escalation_interval")}
                                     </label>
                                     <Input
+                                        readOnly={!canUpdate}
                                         id="supportTicketEscalationInterval"
                                         type="text"
                                         inputMode="numeric"
