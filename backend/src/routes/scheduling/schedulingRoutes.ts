@@ -33,7 +33,7 @@ const schedulingRoutesArray: RouteProps[] = [
     handler: schedulingController.getEmployeeAvailability,
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
-      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["scheduling_list"] }),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["employee_availability_list"] }),
     ],
   },
   {
