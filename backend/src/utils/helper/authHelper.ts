@@ -7,7 +7,7 @@ export function checkLoginUserType(user: { userType: number }, loginUserType?: n
     let allowedTypes: number[] = [];
     if (loginUserType === UserType.ADMIN) {
       allowedTypes = [UserType.ADMIN, UserType.SUB_ADMIN];
-    } else if (loginUserType === UserType.COMPANY) {
+    } else if (loginUserType === UserType.COMPANY || loginUserType === UserType.COMPANY_ROLE) {
       allowedTypes = [UserType.COMPANY, UserType.COMPANY_ROLE];
     } else if (loginUserType === UserType.SITE_MANAGEMENT) {
       allowedTypes = [UserType.SITE_MANAGEMENT];

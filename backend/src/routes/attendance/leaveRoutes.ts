@@ -22,7 +22,7 @@ const leaveRoutesArray: RouteProps[] = [
         handler: leaveController.getLeaveList,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.GUARD, UserType.SITE_SUPERVISOR, UserType.COMPANY_ROLE]),
-            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["leave_list", "payroll_release"] }),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["leave_list", "payroll_release"] }, true),
         ],
     },
     {
@@ -37,7 +37,7 @@ const leaveRoutesArray: RouteProps[] = [
                 UserType.SITE_SUPERVISOR,
                 UserType.COMPANY_ROLE,
             ]),
-            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["leave_list", "payroll_release"] }),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["leave_list", "payroll_release"] }, true),
         ],
     },
     {

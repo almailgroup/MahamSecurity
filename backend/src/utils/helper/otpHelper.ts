@@ -9,6 +9,7 @@ import { checkLoginUserType } from "./authHelper";
 import { sendEmailOtp } from "../../email";
 import { Company } from "../../models/companyModel";
 import smsController from "../../sms/smsController";
+import { checkValidPhoneNumber } from "./commonHelper";
 let env = ENV.NODE_ENV ?? "";
 
 export function generateRandomOTP(length: number = 4) {
@@ -156,6 +157,26 @@ async function verifyMobileOtp({
         if (tokenVerifyType === tokenVerificationType.VERIFY_NEW_CREDS && isOldCedsVerified !== true) {
             return throwError("validation.creds_not_verified", StatusCodes.BAD_REQUEST);
         }
+    if (tokenVerifyType === tokenVerificationType.VERIFY_NEW_CREDS) {
+                if (!userId) return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+                const user = await User.findOne({ _id: userId, isDeleted: 0 });
+                if (!user) return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+
+            const newMobile = String(data || "").trim();
+            if (!newMobile || !checkValidPhoneNumber(newMobile)) {
+                return throwError("validation.mobile_invalid", StatusCodes.BAD_REQUEST);
+            }
+
+            const mobileTaken = await User.findOne({
+                mobile: newMobile,
+                isDeleted: 0,
+                _id: { $ne: user._id },
+            }).select("_id");
+            if (mobileTaken) return throwError("validation.mobile_already_exist", StatusCodes.UNPROCESSABLE_ENTITY);
+
+            user.mobile = newMobile;
+            await user.save();
+        }
         let verifyToken = generateUniqueToken();
         let stringifyData = JSON.stringify(jsonData);
         await redisClient.del([token]);
@@ -217,6 +238,24 @@ async function verifyEmailOtp({
         if (tokenVerifyType === tokenVerificationType.VERIFY_NEW_CREDS && isOldCedsVerified !== true) {
             return throwError("validation.creds_not_verified", StatusCodes.BAD_REQUEST);
         }
+if (tokenVerifyType === tokenVerificationType.VERIFY_NEW_CREDS) {
+            if (!userId) return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+            const user = await User.findOne({ _id: userId, isDeleted: 0 });
+            if (!user) return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+
+        const newEmail = String(data || "").trim().toLowerCase();
+        if (!newEmail) return throwError("validation.email_required", StatusCodes.BAD_REQUEST);
+
+        const emailTaken = await User.findOne({
+            email: newEmail,
+            isDeleted: 0,
+            _id: { $ne: user._id },
+        }).select("_id");
+        if (emailTaken) return throwError("validation.email_already_exist", StatusCodes.UNPROCESSABLE_ENTITY);
+
+        user.email = newEmail;
+        await user.save();
+    }
         let stringifyData = JSON.stringify(jsonData);
         let verifyToken = generateUniqueToken();
         await redisClient.del([token]);
