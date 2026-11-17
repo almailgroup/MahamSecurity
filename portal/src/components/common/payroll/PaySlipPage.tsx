@@ -157,7 +157,7 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
         return null;
       }      
 
-      const guardResponse = await getGuardByIdApi(guardId);
+      const guardResponse = await getGuardByIdApi(guardId, true);
       if (guardResponse?.data) {
         await getYearsAndMonthsFromJoinDate(
           guardResponse?.data?.isDeleted,

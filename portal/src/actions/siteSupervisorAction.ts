@@ -100,10 +100,10 @@ export async function editSiteSupervisor(payload: SiteSupervisorPayload) {
     }
 }
 
-export async function getOneSiteSupervisor(id: string) {
+export async function getOneSiteSupervisor(id: string, isPermission = false) {
     try {
         const response = await createAxiosPrivate().get(ADMIN_API_URL.getSiteSupervisorDetails, {
-            params: { siteSupervisorId: id },
+            params: { siteSupervisorId: id, ...(isPermission ? { isPermission: true } : {}) },
         });
         return response.data as DataResponse;
     } catch (error: any) {

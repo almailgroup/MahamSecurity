@@ -573,7 +573,7 @@ const ChangeSchedulePeriodModal: FC<Props> = ({
    const { data: siteSupervisorOptions = [] } = useQuery(
       ["change-period-site-supervisor-list"],
       async () => {
-         const response = await siteSupervisorList({ page: 1, limit: 500, isActive: "1" });
+         const response = await siteSupervisorList({ page: 1, limit: 500, isActive: "1", isPermission: true });
          if (response?.status === 2) {
             handleApiError(response);
             return [];

@@ -396,7 +396,6 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 startDate: startDate ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD") : undefined,
                 endDate: endDate ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD") : undefined,
                 leaveType: filterLeave,
-                isPermission: true,
                 isAll: true,
                 assigneeUserType: showWorkforceTabs ? assigneeUserTypeFilter : undefined,
             };

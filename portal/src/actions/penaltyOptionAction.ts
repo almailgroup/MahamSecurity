@@ -38,9 +38,11 @@ export async function getPenaltyOptionsApi(params?: {
   }
 }
 
-export async function getActivePenaltyOptionsApi() {
+export async function getActivePenaltyOptionsApi(isPermission = false) {
   try {
-    const response = await createAxiosPrivate().get(ADMIN_API_URL.getActivePenaltyOptions);
+    const response = await createAxiosPrivate().get(ADMIN_API_URL.getActivePenaltyOptions, {
+      params: isPermission ? { isPermission: true } : undefined,
+    });
     return response.data as DataResponse;
   } catch (error: any) {
     return asError(error);

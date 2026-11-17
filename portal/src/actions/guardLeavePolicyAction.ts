@@ -47,10 +47,11 @@ export interface PolicyChangePreview {
     newLeaveBalances: Array<{ leaveCode: string; allocatedDays: number }>;
 }
 
-export async function getGuardLeaveBalances(guardId: string) {
+export async function getGuardLeaveBalances(guardId: string, isPermission = false) {
     try {
         const response = await createAxiosPrivate().get(
-            `${ADMIN_API_URL.guardLeavePolicyBase}/${guardId}/leave-balances`
+            `${ADMIN_API_URL.guardLeavePolicyBase}/${guardId}/leave-balances`,
+            { params: isPermission ? { isPermission: true } : undefined }
         );
         return response.data as DataResponse;
     } catch (error: any) {

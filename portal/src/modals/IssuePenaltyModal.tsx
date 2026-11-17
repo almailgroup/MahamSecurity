@@ -139,7 +139,7 @@ const IssuePenaltyModal: FC<Props> = ({
     const { data: penaltyOptionsResponse, isLoading: penaltyOptionsLoading } = useQuery(
         ["penaltyOptionsActive", open],
         async () => {
-            const response = await getActivePenaltyOptionsApi();
+            const response = await getActivePenaltyOptionsApi(true);
             if (response?.status === 2) {
                 handleApiError(response);
                 return [];
@@ -189,6 +189,7 @@ const IssuePenaltyModal: FC<Props> = ({
                   siteId: siteManagementId,
                   page: 1,
                   limit: 500,
+                  isPermission: true,
               })
             : getGuardList({ isActive: "1", isPermission: true, siteId: siteManagementId });
 

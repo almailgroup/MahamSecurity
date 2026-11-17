@@ -85,7 +85,6 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
             status: filterOption,
             startDate,
             endDate,
-            isPermission: true,
             isAll: false,
             assigneeUserType,
          };

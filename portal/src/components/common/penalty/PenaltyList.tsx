@@ -1350,6 +1350,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
                                 {!revocableOnly &&
                                     (userType === UserType.COMPANY ||
                                         (userType === UserType.COMPANY_ROLE &&
+                                            permissions.includes("penalty_list") &&
                                             permissions.includes("penalty_add"))) && (
                                     <Button
                                         onClick={() => setIsIssueModalOpen(true)}

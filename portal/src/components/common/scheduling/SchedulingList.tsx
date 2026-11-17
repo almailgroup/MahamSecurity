@@ -39,6 +39,7 @@ import SchedulingViewModal from "@/modals/SchedulingViewModal";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
+import PermissionDenied from "@/components/common/PermissionDenied";
 import { convertToEnglishNumerals, formatTableRowIndex } from "@/utils/numeralUtils";
 import { formatDateInTimezone, formatPickerDateAsYmd, getTimezoneTodayYmd } from "@/helpers/timezoneHelper";
 import { getChangePeriodMinYmd } from "@/lib/schedulingDateHelper";
@@ -77,6 +78,12 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
+    const isCompany = adminData?.userType === UserType.COMPANY;
+    const isCompanyRole = adminData?.userType === UserType.COMPANY_ROLE;
+    const canList = !isCompanyRole || permissions.includes("scheduling_list");
+    const canAdd = isCompany || (isCompanyRole && permissions.includes("scheduling_add"));
+    const canUpdateScheduling = isCompany || (isCompanyRole && permissions.includes("scheduling_update"));
+    const canDeleteScheduling = isCompany || (isCompanyRole && permissions.includes("scheduling_delete"));
     const companyTimezone = adminData?.attendanceTimezone ?? "";
     const todayYmd = getTimezoneTodayYmd(companyTimezone);
     const showWorkforceTabs = [
@@ -164,7 +171,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             };
         },
         {
-            enabled: adminData?.userType !== UserType.SITE_MANAGEMENT,
+            enabled: adminData?.userType !== UserType.SITE_MANAGEMENT && canList,
             refetchOnWindowFocus: false,
         }
     );
@@ -258,7 +265,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 sitesList({ page: 1, limit: 500, isActive: "1", isPermission: true }),
                 isEmployeeTab
                     ? getGuardList({ page: 1, limit: 500, isActive: "1", isPermission: true })
-                    : siteSupervisorList({ page: 1, limit: 500, isActive: "1" }),
+                    : siteSupervisorList({ page: 1, limit: 500, isActive: "1", isPermission: true }),
             ]);
 
             if (siteRes?.status === 2) {
@@ -677,10 +684,6 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 const toDate = toDateRaw && toDateRaw !== "-" ? toDateRaw : null;
                 const canChangeStatus = toDate && toDate > todayYmd;
 
-                const isCompany = adminData?.userType === UserType.COMPANY;
-                const isSupervisor = adminData?.userType === UserType.COMPANY_ROLE;
-                const canUpdate = isCompany || (isSupervisor && permissions.includes("scheduling_update"));
-
                 // SITE user: read-only badge
                 if (adminData?.userType === UserType.SITE_MANAGEMENT) {
                     return (
@@ -697,7 +700,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                             data?.shift?.isDeleted === 0 &&
                             data?.site?.isDeleted === 0 &&
                             canChangeStatus &&
-                            canUpdate ? (
+                            canDeleteScheduling ? (
                             <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
                                 <Badge variant={data?.isCancel === 1 ? "lightSuccess" : "lightDanger"}>
                                     {data?.isCancel === 1 ? t("common.actived") : t("scheduling.cancelled")}
@@ -742,12 +745,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                     data?.shift?.isDeleted === 0 &&
                     data?.site?.isDeleted === 0;
 
-                const isCompany = adminData?.userType === UserType.COMPANY;
-                const isSupervisor = adminData?.userType === UserType.COMPANY_ROLE;
-                const canUpdate = isCompany || (isSupervisor && permissions.includes("scheduling_update"));
-                const canDelete =
-                    !hasScheduleStarted &&
-                    (isCompany || (isSupervisor && permissions.includes("scheduling_delete")));
+                const canDelete = !hasScheduleStarted && canDeleteScheduling;
 
                 const siteStatus = data.site?.isActive;
                 const shiftStatus = data.shift?.isActive;
@@ -777,7 +775,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                 data?.shift?.isDeleted === 0 &&
                                 data?.site?.isDeleted === 0 &&
                                 canEdit &&
-                                canUpdate && (
+                                canUpdateScheduling && (
                                     <Tooltip>
                                         <TooltipTrigger asChild>
                                             <Button
@@ -795,7 +793,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                 )}
 
                             {/* Change period within this schedule date range */}
-                            {canChangePeriod && canUpdate && (
+                            {canChangePeriod && canUpdateScheduling && (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button
@@ -940,15 +938,9 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                     </div>
                 }
                 headerActions={
-                    adminData?.userType !== UserType.SITE_MANAGEMENT &&
-                    ([UserType.COMPANY].includes(adminData.userType) ||
-                        (adminData.userType === UserType.COMPANY_ROLE &&
-                            (permissions.includes("scheduling_add") ||
-                                permissions.includes("scheduling_update")))) ? (
+                    adminData?.userType !== UserType.SITE_MANAGEMENT && (canAdd || canUpdateScheduling) ? (
                         <div className="flex flex-wrap gap-2">
-                            {([UserType.COMPANY].includes(adminData.userType) ||
-                                (adminData.userType === UserType.COMPANY_ROLE &&
-                                    permissions.includes("scheduling_add"))) && (
+                            {canAdd && (
                                 <Button
                                     type="button"
                                     onClick={handleAddScheduling}
@@ -962,9 +954,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                     {t("scheduling.add_scheduling")}
                                 </Button>
                             )}
-                            {([UserType.COMPANY].includes(adminData.userType) ||
-                                (adminData.userType === UserType.COMPANY_ROLE &&
-                                    permissions.includes("scheduling_update"))) && (
+                            {canUpdateScheduling && (
                                 <Button
                                     type="button"
                                     variant="outline"
@@ -1015,6 +1005,10 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             )}
         </>
     );
+
+    if (isCompanyRole && !canList) {
+        return <PermissionDenied />;
+    }
 
     if (!showWorkforceTabs) {
         return tableContent;

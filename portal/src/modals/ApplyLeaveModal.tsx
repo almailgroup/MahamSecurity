@@ -244,6 +244,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({
             isActive: "1",
             page: 1,
             limit: 500,
+            isPermission: true,
          });
          if (response?.status === 2) {
             handleApiError(response);
@@ -312,7 +313,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({
       useMemo(() => ["guard-leave-balances", selectedGuardId], [selectedGuardId]),
       async () => {
          if (!selectedGuardId) return null;
-         const response = await getGuardLeaveBalances(selectedGuardId);
+         const response = await getGuardLeaveBalances(selectedGuardId, true);
          if (response?.status === 2) {
             return null;
          }
@@ -360,7 +361,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({
       useMemo(() => ["ss-profile-weekoff", selectedGuardId], [selectedGuardId]),
       async () => {
          if (!selectedGuardId) return null;
-         const response = await getOneSiteSupervisor(selectedGuardId);
+         const response = await getOneSiteSupervisor(selectedGuardId, true);
          if (response?.status === 2) return null;
          return response?.data ?? null;
       },

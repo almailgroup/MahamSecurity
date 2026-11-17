@@ -153,7 +153,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t, defaultAssigneeUse
    const { data: siteSupervisorData, isFetching: siteSupervisorFetching } = useQuery(
       useMemo(() => ["scheduling-site-supervisor-list"], []),
       async () => {
-         const response = await siteSupervisorList({ isActive: "1", page: 1, limit: 500 });
+         const response = await siteSupervisorList({ isActive: "1", page: 1, limit: 500, isPermission: true });
          if (response?.status == 2) {
             handleApiError(response);
             return [];
