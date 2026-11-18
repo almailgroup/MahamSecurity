@@ -7,14 +7,14 @@ import JwtAuth from "../../middlewares/jwtAuth";
 import attendanceController from "../../controllers/attendance/attendanceController";
 import manualEntryController from "../../controllers/attendance/manualEntryController";
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
-import { SUPERVISOR_ATTENDANCE_PERMISSIONS } from "../../utils/helper/attendancePermissionHelper";
+import {
+  ATTENDANCE_DELETE_PERMISSION,
+  ATTENDANCE_UPSERT_MANUAL_PERMISSION,
+} from "../../utils/helper/attendancePermissionHelper";
 
-const supervisorAttendancePermissionMiddleware = checkUserPermissionMiddleware(
-  {
-    [UserType.COMPANY_ROLE]: [...SUPERVISOR_ATTENDANCE_PERMISSIONS],
-  },
-  true
-);
+const manualAttendanceUpsertMiddleware = checkUserPermissionMiddleware({
+  [UserType.COMPANY_ROLE]: [ATTENDANCE_UPSERT_MANUAL_PERMISSION],
+});
 
 const manualEntryListMiddleware = [
   JwtAuth([
@@ -44,7 +44,7 @@ const manualEntryActionMiddleware = [
 
 const manualEntryMiddleware = [
   JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR]),
-  supervisorAttendancePermissionMiddleware,
+  manualAttendanceUpsertMiddleware,
 ];
 
 const attendanceRoutesArray: RouteProps[] = [
@@ -153,12 +153,9 @@ const attendanceRoutesArray: RouteProps[] = [
     handler: attendanceController.deleteAttendance,
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR]),
-      checkUserPermissionMiddleware(
-        {
-          [UserType.COMPANY_ROLE]: [...SUPERVISOR_ATTENDANCE_PERMISSIONS],
-        },
-        true
-      ),
+      checkUserPermissionMiddleware({
+        [UserType.COMPANY_ROLE]: [ATTENDANCE_DELETE_PERMISSION],
+      }),
     ],
   },
 ];

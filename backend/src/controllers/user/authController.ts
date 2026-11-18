@@ -169,7 +169,14 @@ async function loginUser(req: Request, res: Response) {
     );
 
     const attendanceTimezone =
-      user.userType === UserType.COMPANY || user.userType === UserType.SITE_MANAGEMENT  || user.userType === UserType.SITE_SUPERVISOR? await getCompanyAttendanceTimezone(user.userType === UserType.COMPANY ? String(user._id) : String(user.companyId)) : undefined;
+      user.userType === UserType.COMPANY ||
+      user.userType === UserType.COMPANY_ROLE ||
+      user.userType === UserType.SITE_MANAGEMENT ||
+      user.userType === UserType.SITE_SUPERVISOR
+        ? await getCompanyAttendanceTimezone(
+            user.userType === UserType.COMPANY ? String(user._id) : String(user.companyId)
+          )
+        : undefined;
 
     const responseUserData = {
       _id: user._id,
@@ -416,7 +423,10 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
       }
 
       const attendanceTimezone =
-        user.userType === UserType.COMPANY || user.userType === UserType.SITE_SUPERVISOR|| user.userType === UserType.SITE_MANAGEMENT
+        user.userType === UserType.COMPANY ||
+        user.userType === UserType.COMPANY_ROLE ||
+        user.userType === UserType.SITE_SUPERVISOR ||
+        user.userType === UserType.SITE_MANAGEMENT
           ? await getCompanyAttendanceTimezone(
               user.userType === UserType.COMPANY ? String(user._id) : String(user.companyId)
             )

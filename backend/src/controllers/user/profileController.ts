@@ -103,6 +103,9 @@ async function getProfile(req: Request, res: Response) {
                 const companyId = await getCompanyId(req);
                 const supervisor: any = await User.findOne({ _id: companyId });
                 userData.startDate = supervisor.createdAt;
+                if (companyId) {
+                    userData.attendanceTimezone = await getCompanyAttendanceTimezone(companyId);
+                }
                 break;
 
             case UserType.GUARD:
