@@ -1150,6 +1150,7 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
               webUser={webUser}
               companyId={companyId}
               className="text-sm"
+              isPermission
             />
           </div>
           {canAddManualEntry && attendanceData?.schedule && (
@@ -1744,6 +1745,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
             webUser={webUser}
             companyId={companyId}
             className="text-[13px] font-medium"
+            isPermission
           />
         </div>
 

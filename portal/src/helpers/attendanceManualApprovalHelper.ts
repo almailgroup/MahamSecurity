@@ -217,7 +217,7 @@ export function canDeleteAttendanceSession(
   // Site management: list + detail only (no delete)
   const hasDeleteRole =
     userType === UserType.COMPANY ||
-    (userType === UserType.COMPANY_ROLE && supervisorHasAttendancePermission(permissions));
+    (userType === UserType.COMPANY_ROLE && permissions.includes("attendance_delete"));
 
   if (!hasDeleteRole) return false;
   if (isToday) return false;
@@ -253,7 +253,7 @@ export function canEditAttendanceSession(
   // Site management: list + detail only (no edit)
   const hasEditRole =
     userType === UserType.COMPANY ||
-    (userType === UserType.COMPANY_ROLE && supervisorHasAttendancePermission(permissions));
+    (userType === UserType.COMPANY_ROLE && permissions.includes("attendance_upsert_manual"));
 
   if (!hasEditRole) return false;
   if (isToday) return false;
@@ -281,7 +281,7 @@ export function canManualAttendanceUpsert(
     return true;
   }
   if (userType === UserType.COMPANY_ROLE) {
-    return supervisorHasAttendancePermission(permissions);
+    return permissions.includes("attendance_upsert_manual");
   }
   return false;
 }

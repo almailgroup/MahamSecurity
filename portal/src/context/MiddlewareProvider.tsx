@@ -137,10 +137,22 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
          }
       });
 
+      const openedGuardFromAttendance =
+         cleanPathname === "/guard/view" &&
+         currentUserType === UserType.COMPANY_ROLE &&
+         permissions.includes("attendance_list") &&
+         typeof window !== "undefined" &&
+         new URLSearchParams(window.location.search).get("isPermission") === "true";
+
       if (isAuthenticated) {
          if (cleanPathname == "/google_authenticator") {
             return;
-         } else if (permissionGranted || cleanPathname == `/dashboard` || cleanPathname == `/permission_denied`) {
+         } else if (
+            permissionGranted ||
+            openedGuardFromAttendance ||
+            cleanPathname == `/dashboard` ||
+            cleanPathname == `/permission_denied`
+         ) {
             return;
          } else {
             route.push(`/${lng}/${webUser}/permission_denied`);

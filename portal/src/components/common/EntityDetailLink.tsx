@@ -38,6 +38,7 @@ type EntityDetailLinkProps = {
     companyId?: string;
     className?: string;
     fallback?: string;
+    isPermission?: boolean;
 };
 
 const ENTITY_VIEW_PATH: Record<EntityDetailLinkProps["kind"], string> = {
@@ -58,6 +59,7 @@ export function EntityDetailLink({
     companyId,
     className,
     fallback = "-",
+    isPermission = false,
 }: EntityDetailLinkProps) {
     const label = name?.trim() || "";
     const id = resolveEntityId(entityId);
@@ -65,7 +67,7 @@ export function EntityDetailLink({
         id && webUser && label && label !== "-" && label !== "—"
             ? `/${lng}/${webUser}/${ENTITY_VIEW_PATH[kind]}/view?id=${id}${
                   companyId ? `&companyId=${companyId}` : ""
-              }`
+              }${isPermission ? "&isPermission=true" : ""}`
             : null;
 
     if (!href) {

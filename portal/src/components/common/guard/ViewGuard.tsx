@@ -35,6 +35,7 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const guardId: any = searchParams.get("id");
     const companyId = searchParams.get("companyId");
+    const skipPermissionCheck = searchParams.get("isPermission") === "true";
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
     const [leaveBalanceModalOpen, setLeaveBalanceModalOpen] = useState(false);
@@ -62,9 +63,9 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
     };
 
     const { data: guardData, isLoading: isGuardDetailLoading } = useQuery(
-        useMemo(() => ["get-guard-details", guardId], [guardId]),
+        useMemo(() => ["get-guard-details", guardId, skipPermissionCheck], [guardId, skipPermissionCheck]),
         async () => {
-            const response = await getGuardByIdApi(guardId);
+            const response = await getGuardByIdApi(guardId, skipPermissionCheck);
             if (response?.status == 2) {
                 handleApiError(response);
             }
@@ -77,9 +78,12 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
     );
 
     const { data: guardLeavePolicyData } = useQuery(
-        useMemo(() => ["guard-leave-policy-assignment", guardId], [guardId]),
+        useMemo(
+            () => ["guard-leave-policy-assignment", guardId, skipPermissionCheck],
+            [guardId, skipPermissionCheck]
+        ),
         async () => {
-            const response = await getGuardLeaveBalances(guardId);
+            const response = await getGuardLeaveBalances(guardId, skipPermissionCheck);
             if (response?.status === 2) {
                 return null;
             }

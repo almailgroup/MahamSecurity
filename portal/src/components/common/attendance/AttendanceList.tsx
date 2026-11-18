@@ -86,12 +86,9 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
   const companyTimezone = adminData?.attendanceTimezone;
 
   const isSiteSupervisorSelf = adminData?.userType === UserType.SITE_SUPERVISOR;
-  const canFilterEmployees =
-    !isSiteSupervisorSelf &&
-    (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("employee_list"));
-  const canFilterSiteSupervisors =
-    !isSiteSupervisorSelf &&
-    (adminData?.userType !== UserType.COMPANY_ROLE || permissions.includes("site_supervisor_list"));
+  const isCompanyRole = adminData?.userType === UserType.COMPANY_ROLE;
+  const canFilterEmployees = !isSiteSupervisorSelf;
+  const canFilterSiteSupervisors = !isSiteSupervisorSelf;
   const showPersonFilters = canFilterEmployees || canFilterSiteSupervisors;
   const showWorkforceTabs = canFilterEmployees && canFilterSiteSupervisors;
 
@@ -334,7 +331,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
   const { data: guardData, isFetched: guardsFetched } = useQuery(
     useMemo(() => ["attendance-guard-list"], []),
     async () => {
-      const response = await getGuardList({});
+      const response = await getGuardList(isCompanyRole ? { isPermission: true } : {});
       if (response?.status == 2) {
         handleApiError(response);
         return [];
@@ -355,6 +352,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
         page: 1,
         limit: 500,
         ...(siteId ? { siteId } : {}),
+        ...(isCompanyRole ? { isPermission: true } : {}),
       });
       if (response?.status == 2) {
         handleApiError(response);
