@@ -28,6 +28,8 @@ import { toast } from "react-toastify";
 import Swal from "sweetalert2";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import permissionProvider from "@/context/PermissionProvider";
+import PermissionDenied from "@/components/common/PermissionDenied";
 import { NoteFormModal } from "./NoteFormModal";
 import { IncidentReportViewAttachments } from "@/components/common/incident-report/incidentReportDocuments";
 
@@ -317,7 +319,11 @@ export default function NotesList({
 }) {
     const useStore = useAuthStore();
     const { adminData } = useStore();
+    const { permissions } = permissionProvider();
     const isAuthReady = !!adminData;
+    const userType = Number(adminData?.userType);
+    const canListNotes =
+        userType !== UserType.COMPANY_ROLE || permissions.includes("employee_list_notes");
     const companyTimezone = adminData?.attendanceTimezone ?? "";
     const params = useParams() as { webUser?: string };
     const webUser = params?.webUser || "";
@@ -372,7 +378,7 @@ export default function NotesList({
             }));
         },
         {
-            enabled: isAuthReady,
+            enabled: isAuthReady && canListNotes,
             refetchOnWindowFocus: false,
             keepPreviousData: true,
         }
@@ -543,6 +549,8 @@ export default function NotesList({
             },
         },
     ];
+
+    if (!canListNotes) return <PermissionDenied />;
 
     return (
         <>

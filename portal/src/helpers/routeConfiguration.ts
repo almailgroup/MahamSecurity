@@ -538,7 +538,7 @@ export const routeArray = [
    },
    {
       routeName: "/notes",
-      permissionName: [],
+      permissionName: [{ company: ["employee_list_notes"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT],
    },
    {
@@ -558,7 +558,7 @@ export const routeArray = [
    },
    {
       routeName: "/notes/company",
-      permissionName: [{ admin: ["admin_employee_list_notes"] }],
+      permissionName: [{ admin: ["admin_employee_list_notes"] }, { company: ["employee_list_notes"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {

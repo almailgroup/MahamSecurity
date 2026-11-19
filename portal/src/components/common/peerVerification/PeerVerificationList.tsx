@@ -39,6 +39,7 @@ import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import AssignPeerVerificationModal from "@/modals/AssignPeerVerificationModal";
 import PeerVerificationViewModal from "@/modals/PeerVerificationViewModal";
+import PermissionDenied from "@/components/common/PermissionDenied";
 
 const STATUS = {
   PENDING: 0,
@@ -105,6 +106,9 @@ const PeerVerificationList = ({
   const { permissions } = permissionProvider();
   const userType = Number(adminData?.userType);
   const isCompanyRole = userType === UserType.COMPANY_ROLE;
+  const canListPeerVerification =
+    [UserType.COMPANY, UserType.SITE_SUPERVISOR, UserType.SITE_MANAGEMENT].includes(userType) ||
+    (isCompanyRole && permissions.includes("peer_verification_list"));
   const canAssignPeerVerification =
     [UserType.COMPANY, UserType.SITE_SUPERVISOR].includes(userType) ||
     (isCompanyRole && permissions.includes("peer_verification_add"));
@@ -114,7 +118,9 @@ const PeerVerificationList = ({
   const canClosePeerVerification =
     [UserType.COMPANY, UserType.SITE_SUPERVISOR].includes(userType) ||
     (isCompanyRole && permissions.includes("peer_verification_close"));
-  const canViewPhoto = !isCompanyRole || permissions.includes("peer_verification_view");
+  const canViewPhoto =
+    [UserType.COMPANY, UserType.SITE_SUPERVISOR].includes(userType) ||
+    (isCompanyRole && permissions.includes("peer_verification_view"));
   const queryClient = useQueryClient();
   const tz = adminData?.attendanceTimezone || moment.tz.guess();
   const [currentPage, setCurrentPage] = useState(1);
@@ -180,7 +186,7 @@ const PeerVerificationList = ({
       setTotal(response?.meta?.total || 0);
       return (response?.data as PeerVerificationRow[]) || [];
     },
-    { keepPreviousData: true, refetchOnWindowFocus: false, enabled: !!adminData }
+    { keepPreviousData: true, refetchOnWindowFocus: false, enabled: !!adminData && canListPeerVerification }
   );
 
   const closeRequest = async () => {
@@ -255,9 +261,9 @@ const PeerVerificationList = ({
     ];
 
       const showActions =
+        canListPeerVerification ||
         canClosePeerVerification ||
-        canReassignPeerVerification ||
-        canViewPhoto;
+        canReassignPeerVerification;
 
       if (showActions) {
         tableColumns.push({
@@ -266,7 +272,7 @@ const PeerVerificationList = ({
           cell: ({ row }) => (
             <TooltipProvider>
               <div className="flex items-center gap-2">
-                {canViewPhoto ? (
+                {canListPeerVerification ? (
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Button
@@ -327,8 +333,10 @@ const PeerVerificationList = ({
 
       return tableColumns;
     },
-    [t, lng, limit, currentPage, tz, data, userType, canViewPhoto, canClosePeerVerification, canReassignPeerVerification]
+    [t, lng, limit, currentPage, tz, data, userType, canListPeerVerification, canClosePeerVerification, canReassignPeerVerification]
   );
+
+  if (!canListPeerVerification) return <PermissionDenied />;
 
   if (isLoading && !data.length) return <Loading />;
 
@@ -479,7 +487,7 @@ const PeerVerificationList = ({
         open={Boolean(detailRow)}
         onClose={() => setDetailRow(null)}
         row={detailRow}
-        imageUrl={detailRow?.photoUrl ? resolveImageUrl(detailRow.photoUrl) : ""}
+        imageUrl={canViewPhoto && detailRow?.photoUrl ? resolveImageUrl(detailRow.photoUrl) : ""}
         timezone={tz}
         statusLabel={detailRow ? statusLabel(detailRow.status) : ""}
         statusVariant={
