@@ -708,6 +708,7 @@ export const createIncidentReport = async (req: Request, res: Response) => {
             description,
             address,
             incidentTypeId,
+            incidentDate,
         } = req.body;
 
         // Accept both "document" and "documents" keys from frontend
@@ -820,6 +821,7 @@ export const createIncidentReport = async (req: Request, res: Response) => {
             createdById: userId,
             subject: subject?.trim(),
             description: description?.trim(),
+            incidentDate: incidentDate ? new Date(incidentDate) : null,
             incidentTypeId: new Types.ObjectId(incidentTypeId),
             address: cleanAddress,
             location: finalLocation,
@@ -903,6 +905,7 @@ export const updateIncidentReport = async (req: Request, res: Response) => {
             description,
             address,
             incidentTypeId,
+            incidentDate,
         } = req.body;
 
         // Accept both "document" and "documents" keys from frontend
@@ -970,6 +973,9 @@ export const updateIncidentReport = async (req: Request, res: Response) => {
         if (description !== undefined) updateData.description = description.trim();
         if (incidentTypeId !== undefined) {
             updateData.incidentTypeId = new Types.ObjectId(incidentTypeId);
+        }
+        if (incidentDate !== undefined) {
+            updateData.incidentDate = incidentDate ? new Date(incidentDate) : null;
         }
 
         if (address !== undefined) {

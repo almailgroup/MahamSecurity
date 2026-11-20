@@ -74,6 +74,12 @@ const addIncidentReportValidator = (req: Request) =>
       .trim()
       .min(5, { message: req.t("validation.description_min_length") || "Description is too short" }),
     incidentTypeId: incidentTypeIdSchema(req, true),
+    incidentDate: z
+      .string()
+      .refine((value) => !Number.isNaN(Date.parse(value)), {
+        message: "Invalid date and time",
+      })
+      .optional(),
     document: z.array(incidentDocumentValidator).optional().nullable(),
     address: z.object({
       fullAddress: z.string({
@@ -107,6 +113,12 @@ const updateIncidentReportValidator = (req: Request) =>
       .min(5, { message: req.t("validation.description_min_length") || "Description is too short" })
       .optional(),
     incidentTypeId: incidentTypeIdSchema(req, false),
+    incidentDate: z
+      .string()
+      .refine((value) => !Number.isNaN(Date.parse(value)), {
+        message: "Invalid date and time",
+      })
+      .optional(),
     document: z.array(incidentDocumentValidator).optional().nullable(),
     address: z.object({
       fullAddress: z.string({
