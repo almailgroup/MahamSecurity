@@ -3747,7 +3747,15 @@
     "assign_incident": "تعيين تقرير الحادث",
     "incident_type": "نوع الحادث",
     "select_incident_type": "اختر نوع الحادث",
-    "type_required": "نوع الحادث مطلوب"
+    "type_required": "نوع الحادث مطلوب",
+    "date_time": "التاريخ والوقت",
+    "date": "التاريخ",
+    "time": "الوقت",
+    "select_date": "اختر التاريخ",
+    "select_time": "اختر الوقت",
+    "date_time_required": "التاريخ والوقت مطلوبان",
+    "date_time_invalid": "أدخل تاريخاً ووقتاً صالحين",
+    "date_time_future": "لا يمكن أن يكون التاريخ والوقت في المستقبل"
   },
   "incident_type": {
     "types": "أنواع الحوادث",

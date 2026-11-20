@@ -105,6 +105,8 @@ const IssuePenaltyModal: FC<Props> = ({
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const companyTimezone = adminData?.attendanceTimezone || "UTC";
+    const isSiteManagementUser = Number(adminData?.userType) === UserType.SITE_MANAGEMENT;
+    const ownSiteId = isSiteManagementUser ? String(adminData?._id || "") : "";
     const [btnLoading, setBtnLoading] = useState(false);
     const [siteManagementId, setSiteManagementId] = useState("");
     const [assigneeUserType, setAssigneeUserType] = useState(() =>
@@ -161,14 +163,16 @@ const IssuePenaltyModal: FC<Props> = ({
             }
             return Array.isArray(response?.data) ? response.data : [];
         },
-        { enabled: open && !guardData, refetchOnWindowFocus: false }
+        { enabled: open && !guardData && !isSiteManagementUser, refetchOnWindowFocus: false }
     );
 
     useEffect(() => {
         if (!open) {
             setAssigneeUserType(resolveDefaultAssigneeUserType(defaultAssigneeUserType));
+            return;
         }
-    }, [open, defaultAssigneeUserType]);
+        if (ownSiteId) setSiteManagementId(ownSiteId);
+    }, [open, defaultAssigneeUserType, ownSiteId]);
 
     useEffect(() => {
         if (!open || guardData) {
@@ -574,7 +578,7 @@ const IssuePenaltyModal: FC<Props> = ({
                                                 value={String(assigneeUserType)}
                                                 onValueChange={(val) => {
                                                     setAssigneeUserType(Number(val) || UserType.GUARD);
-                                                    setSiteManagementId("");
+                                                    setSiteManagementId(ownSiteId);
                                                     setFieldValue("guardId", "");
                                                     setAssigneeList([]);
                                                 }}
@@ -595,6 +599,7 @@ const IssuePenaltyModal: FC<Props> = ({
                                                 </SelectContent>
                                             </Select>
                                         </div>
+                                        {!isSiteManagementUser && (
                                         <div>
                                             <label
                                                 htmlFor="siteManagementId"
@@ -633,6 +638,7 @@ const IssuePenaltyModal: FC<Props> = ({
                                                 </SelectContent>
                                             </Select>
                                         </div>
+                                        )}
                                         <div>
                                             <label htmlFor="guardId" className="block text-sm font-medium text-foreground mb-1">
                                                 {isSsAssignee

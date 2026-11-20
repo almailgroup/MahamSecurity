@@ -316,6 +316,19 @@ const IncidentReportViewDetails = ({
                             </p>
                         </div>
                     </div>
+                    <div className="flex items-start gap-3">
+                        <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                            <CalendarDays className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                        </span>
+                        <div>
+                            <p className="text-xs text-muted-foreground">{t("incident_report.date_time")}</p>
+                            <p className="text-sm font-semibold">
+                                {report.incidentDate
+                                    ? formatDateInTimezone(report.incidentDate, companyTimezone, "DD MMM YYYY, hh:mm A")
+                                    : "-"}
+                            </p>
+                        </div>
+                    </div>
                     <div className="flex items-start gap-3 ">
                         <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
                             <CheckCircle2 className="w-4 h-4 text-slate-500 dark:text-slate-400" />
@@ -1168,6 +1181,14 @@ const IncidentReportList = ({
                 );
                 const truncated = value.length > 30 ? `${value.slice(0, 30)}...` : value;
                 return <div title={value}>{truncated}</div>;
+            },
+        },
+        {
+            accessorKey: "incidentDate",
+            header: t("incident_report.date_time"),
+            cell: ({ row }) => {
+                const value = row.original.incidentDate;
+                return value ? formatDateInTimezone(value, companyTimezone, "DD MMM YYYY, hh:mm A") : "-";
             },
         },
         {

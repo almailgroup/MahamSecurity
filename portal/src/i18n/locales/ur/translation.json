@@ -3747,7 +3747,15 @@
     "assign_incident": "واقعہ کی رپورٹ تفویض کریں",
     "incident_type": "واقعہ کی قسم",
     "select_incident_type": "واقعہ کی قسم منتخب کریں",
-    "type_required": "واقعہ کی قسم ضروری ہے"
+    "type_required": "واقعہ کی قسم ضروری ہے",
+    "date_time": "تاریخ اور وقت",
+    "date": "تاریخ",
+    "time": "وقت",
+    "select_date": "تاریخ منتخب کریں",
+    "select_time": "وقت منتخب کریں",
+    "date_time_required": "تاریخ اور وقت ضروری ہے",
+    "date_time_invalid": "درست تاریخ اور وقت درج کریں",
+    "date_time_future": "تاریخ اور وقت مستقبل میں نہیں ہو سکتا"
   },
   "incident_type": {
     "types": "واقعہ کی اقسام",

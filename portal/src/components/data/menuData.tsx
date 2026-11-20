@@ -2059,31 +2059,6 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/peer-verifications`,
-              label: t("peer_verification.menu"),
-              active: pathname.includes("peer-verifications"),
-              icon: <UserCheck className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/selfie-reminders/missed?tab=missed`,
-              label: t("selfie_reminder.missed_selfie_actions"),
-              active: pathname.includes("selfie-reminders"),
-              icon: <Camera className="size-5" />,
-              badgeCount: pendingMissedSelfieActions,
-              submenus: [],
-            },
-          ],
-        },
-        {
-          groupLabel: "",
-          menus: [
-            {
               href: `${webUser}/penalties/list`,
               label: t("penalty.penalties") || "Penalties",
               active: pathname.includes("penalties"),
@@ -2278,19 +2253,6 @@ export function useMenuList(pathname: string): Group[] {
                   active: pathname.includes("notes/guard"),
                 },
               ],
-            },
-          ],
-        },
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/profile-update-requests`,
-              label: t("profile_request.profile_update_requests"),
-              active: pathname.includes("profile-update-requests"),
-              icon: <GuardIcon className="size-5" />,
-              badgeCount: pendingProfileRequests,
-              submenus: [],
             },
           ],
         },

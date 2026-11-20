@@ -3818,7 +3818,15 @@
     "assign_incident": "Assign Incident Report",
     "incident_type": "Incident Type",
     "select_incident_type": "Select incident type",
-    "type_required": "Incident type is required"
+    "type_required": "Incident type is required",
+    "date_time": "Date & Time",
+    "date": "Date",
+    "time": "Time",
+    "select_date": "Select date",
+    "select_time": "Select time",
+    "date_time_required": "Date and time is required",
+    "date_time_invalid": "Enter a valid date and time",
+    "date_time_future": "Date and time cannot be in the future"
   },
   "incident_type": {
     "types": "Incident Types",

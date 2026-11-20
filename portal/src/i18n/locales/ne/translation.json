@@ -3605,7 +3605,15 @@
     "assign_incident": "घटना प्रतिवेदन असाइन गर्नुहोस्",
     "incident_type": "घटना प्रकार",
     "select_incident_type": "घटना प्रकार चयन गर्नुहोस्",
-    "type_required": "घटना प्रकार आवश्यक छ"
+    "type_required": "घटना प्रकार आवश्यक छ",
+    "date_time": "मिति र समय",
+    "date": "मिति",
+    "time": "समय",
+    "select_date": "मिति छान्नुहोस्",
+    "select_time": "समय छान्नुहोस्",
+    "date_time_required": "मिति र समय आवश्यक छ",
+    "date_time_invalid": "मान्य मिति र समय प्रविष्ट गर्नुहोस्",
+    "date_time_future": "मिति र समय भविष्यको हुन सक्दैन"
   },
   "incident_type": {
     "types": "घटना प्रकारहरू",

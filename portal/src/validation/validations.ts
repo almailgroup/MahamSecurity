@@ -2868,10 +2868,12 @@ export const IncidentReportResponseValidationSchema = (t: any) =>
          .refine((val) => val === "" || val.length >= 5, { message: t("incident_report.response_min") }),
    });
 
-export const IncidentReportValidationSchema = (t: any) =>
+export const IncidentReportValidationSchema = (t: any, timezone?: string) =>
    z
       .object({
          guardId: z.string().trim().optional(),
+         incidentDate: z.string().trim().min(1, { message: t("incident_report.date_time_required") }),
+         incidentTime: z.string().trim().min(1, { message: t("incident_report.date_time_required") }),
          incidentTypeId: z
             .string()
             .trim()
@@ -2928,6 +2930,29 @@ export const IncidentReportValidationSchema = (t: any) =>
                   path: ["longitude"],
                });
             }
+         }
+
+         const zone = timezone && moment.tz.zone(timezone) ? timezone : moment.tz.guess();
+         const selected = moment.tz(
+            `${data.incidentDate} ${data.incidentTime}`,
+            "YYYY-MM-DD HH:mm",
+            true,
+            zone
+         );
+         if (!selected.isValid()) {
+            ctx.addIssue({
+               code: z.ZodIssueCode.custom,
+               message: t("incident_report.date_time_invalid"),
+               path: ["incidentDate"],
+            });
+            return;
+         }
+         if (selected.isAfter(moment.tz(zone))) {
+            ctx.addIssue({
+               code: z.ZodIssueCode.custom,
+               message: t("incident_report.date_time_future"),
+               path: ["incidentTime"],
+            });
          }
       });
 

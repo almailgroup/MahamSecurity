@@ -3818,7 +3818,15 @@
     "assign_incident": "घटना रिपोर्ट असाइन करें",
     "incident_type": "घटना प्रकार",
     "select_incident_type": "घटना प्रकार चुनें",
-    "type_required": "घटना प्रकार आवश्यक है"
+    "type_required": "घटना प्रकार आवश्यक है",
+    "date_time": "दिनांक और समय",
+    "date": "दिनांक",
+    "time": "समय",
+    "select_date": "दिनांक चुनें",
+    "select_time": "समय चुनें",
+    "date_time_required": "दिनांक और समय आवश्यक है",
+    "date_time_invalid": "मान्य दिनांक और समय दर्ज करें",
+    "date_time_future": "दिनांक और समय भविष्य का नहीं हो सकता"
   },
   "incident_type": {
     "types": "घटना प्रकार",

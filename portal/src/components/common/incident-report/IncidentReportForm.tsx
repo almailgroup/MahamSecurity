@@ -47,6 +47,14 @@ import {
 } from "@/components/ui/select";
 import { useParams } from "next/navigation";
 import { getLocalizedText } from "@/utils/multiLangUtils";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import moment from "moment-timezone";
+import { SingleDatePicker } from "@/components/ui/CustomDatePicker";
+import {
+    formatPickerDateAsYmd,
+    getTimezoneTodayLocalDate,
+    getTimezoneTodayYmd,
+} from "@/helpers/timezoneHelper";
 
 export const INCIDENT_REPORT_FORM_ID = "incident-report-form";
 
@@ -102,6 +110,19 @@ interface IncidentReportFormProps {
 const resolveEditGuardId = (editData?: IncidentReportPayload | null) =>
     editData?.guardId || editData?.guard?._id || editData?.user?._id || "";
 
+const resolveCompanyZone = (timezone?: string | null) =>
+    timezone && moment.tz.zone(timezone) ? timezone : moment.tz.guess();
+
+const splitIncidentDateTime = (value: string | undefined, timezone?: string | null) => {
+    const zone = resolveCompanyZone(timezone);
+    const parsed = value ? moment(value) : moment();
+    const zoned = (parsed.isValid() ? parsed : moment()).tz(zone);
+    return {
+        incidentDate: zoned.format("YYYY-MM-DD"),
+        incidentTime: zoned.format("HH:mm"),
+    };
+};
+
 const resolveEditIncidentTypeId = (editData?: IncidentReportPayload | null) => {
     if (!editData?.incidentTypeId) return "";
     if (typeof editData.incidentTypeId === "string") return editData.incidentTypeId;
@@ -126,6 +147,9 @@ const IncidentReportForm = ({
 }: IncidentReportFormProps) => {
     const params = useParams() as { lng?: string };
     const lng = params?.lng || "en";
+    const useStore = useAuthStore();
+    const companyTimezone = useStore((state) => state.adminData?.attendanceTimezone) || "";
+    const companyZone = resolveCompanyZone(companyTimezone);
     const [btnLoading, setBtnLoading] = useState(false);
     const [submitAttempted, setSubmitAttempted] = useState(false);
     const isEditing = Boolean(editData?._id);
@@ -182,6 +206,7 @@ const IncidentReportForm = ({
         () => ({
             guardId: resolveEditGuardId(editData),
             incidentTypeId: resolveEditIncidentTypeId(editData),
+            ...splitIncidentDateTime(editData?.incidentDate || editData?.createdAt, companyTimezone),
             subject: editData?.subject || editData?.title || "",
             description: editData?.description || "",
             address: resolveIncidentReportAddressText(editData?.address),
@@ -190,7 +215,7 @@ const IncidentReportForm = ({
             document: formatReportDocuments(editData?.document),
             removeDocument: [] as string[],
         }),
-        [editData, editCoordinates.latitude, editCoordinates.longitude]
+        [editData, editCoordinates.latitude, editCoordinates.longitude, companyTimezone]
     );
 
     const formik = useFormik({
@@ -198,7 +223,7 @@ const IncidentReportForm = ({
         initialValues,
         validateOnBlur: true,
         validateOnChange: submitAttempted,
-        validate: createZodValidator(IncidentReportValidationSchema(t)),
+        validate: createZodValidator(IncidentReportValidationSchema(t, companyTimezone)),
         onSubmit: async (values :any) => {
             if (!companyId) {
                 toast.error(t("incident_report.missing_context"));
@@ -288,6 +313,23 @@ const IncidentReportForm = ({
                 });
                 const locationPayload = buildIncidentReportLocationPayload(latitude, longitude);
                 const resolvedGuardId = values.guardId?.trim() || null;
+                const incidentMoment = moment.tz(
+                    `${values.incidentDate} ${values.incidentTime}`,
+                    "YYYY-MM-DD HH:mm",
+                    true,
+                    companyZone
+                );
+                if (!incidentMoment.isValid()) {
+                    toast.error(t("incident_report.date_time_invalid"));
+                    setBtnLoading(false);
+                    return;
+                }
+                if (incidentMoment.isAfter(moment.tz(companyZone))) {
+                    toast.error(t("incident_report.date_time_future"));
+                    setBtnLoading(false);
+                    return;
+                }
+                const incidentDate = incidentMoment.toISOString();
 
                 if (isEditing && editData?._id) {
                     const payload: UpdateIncidentReportPayload = {
@@ -299,6 +341,7 @@ const IncidentReportForm = ({
                         subject: values.subject.trim(),
                         description: values.description.trim(),
                         incidentTypeId: values.incidentTypeId.trim(),
+                        incidentDate,
                         address: addressPayload,
                         location: locationPayload,
                         document: combinedDocuments,
@@ -352,6 +395,7 @@ const IncidentReportForm = ({
                         subject: values.subject.trim(),
                         description: values.description.trim(),
                         incidentTypeId: values.incidentTypeId.trim(),
+                        incidentDate,
                         address: addressPayload,
                         location: locationPayload,
                         siteId,
@@ -533,6 +577,43 @@ const IncidentReportForm = ({
                         </SelectContent>
                     </Select>
                     <ErrorMessage name="incidentTypeId" component="p" className={INCIDENT_REPORT_FIELD_ERROR_CLASS} />
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label htmlFor="incidentDate" className="block text-sm font-medium mb-1">
+                            {t("incident_report.date")}
+                            <span className="text-red-600">*</span>
+                        </label>
+                        <SingleDatePicker
+                            date={values.incidentDate || undefined}
+                            onDateChange={(date) => {
+                                setFieldValue("incidentDate", date ? formatPickerDateAsYmd(date) ?? "" : "");
+                                setFieldTouched("incidentDate", true, false);
+                            }}
+                            placeholder={t("incident_report.select_date")}
+                            maxDate={getTimezoneTodayLocalDate(companyZone)}
+                            today={getTimezoneTodayLocalDate(companyZone)}
+                        />
+                        <ErrorMessage name="incidentDate" component="p" className={INCIDENT_REPORT_FIELD_ERROR_CLASS} />
+                    </div>
+                    <div>
+                        <label htmlFor="incidentTime" className="block text-sm font-medium mb-1">
+                            {t("incident_report.time")}
+                            <span className="text-red-600">*</span>
+                        </label>
+                        <Input
+                            id="incidentTime"
+                            type="time"
+                            max={
+                                values.incidentDate === getTimezoneTodayYmd(companyZone)
+                                    ? moment.tz(companyZone).format("HH:mm")
+                                    : undefined
+                            }
+                            {...getFieldProps("incidentTime")}
+                        />
+                        <ErrorMessage name="incidentTime" component="p" className={INCIDENT_REPORT_FIELD_ERROR_CLASS} />
+                    </div>
                 </div>
 
                 <div>

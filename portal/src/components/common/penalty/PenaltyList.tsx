@@ -1349,6 +1349,7 @@ const PenaltyList = ({ t, lng, revocableOnly = false, lockedDateRange = null, lo
                                 )}
                                 {!revocableOnly &&
                                     (userType === UserType.COMPANY ||
+                                        userType === UserType.SITE_MANAGEMENT ||
                                         (userType === UserType.COMPANY_ROLE &&
                                             permissions.includes("penalty_list") &&
                                             permissions.includes("penalty_add"))) && (

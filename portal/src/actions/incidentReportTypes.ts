@@ -55,6 +55,7 @@ export interface IncidentReportPayload {
     assignedToRoleData?: { _id?: string; roleName?: string } | null;
     assignedToUsers?: { _id?: string; name?: string }[];
     description?: string;
+    incidentDate?: string;
     incidentTypeId?:
         | string
         | {
@@ -169,6 +170,7 @@ export interface AddIncidentReportPayload {
     subject: string;
     description: string;
     incidentTypeId: string;
+    incidentDate: string;
     address: IncidentReportAddress;
     companyId: string;
     siteId: string;
@@ -185,6 +187,7 @@ export interface UpdateIncidentReportPayload {
     subject: string;
     description: string;
     incidentTypeId: string;
+    incidentDate: string;
     address: IncidentReportAddress;
     companyId: string;
     guardId: string | null;

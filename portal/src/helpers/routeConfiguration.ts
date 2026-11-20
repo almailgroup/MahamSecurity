@@ -569,7 +569,7 @@ export const routeArray = [
    {
       routeName: "/profile-update-requests",
       permissionName: [{ company: ["view_request_profile_list"] }],
-      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE],
    },
    {
       routeName: "/employee-activation-requests",
@@ -675,17 +675,12 @@ export const routeArray = [
    {
       routeName: "/selfie-reminders/missed",
       permissionName: [{ company: ["missed_selfie_list"] }],
-      userType: [
-         UserType.COMPANY,
-         UserType.COMPANY_ROLE,
-         UserType.SITE_MANAGEMENT,
-         UserType.SITE_SUPERVISOR,
-      ],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR],
    },
    {
       routeName: "/peer-verifications",
       permissionName: [{ company: ["peer_verification_list"] }],
-      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_SUPERVISOR],
    },
    {
       routeName: "/penalties/details",
