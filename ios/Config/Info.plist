@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>FirebaseAppDelegateProxyEnabled</key>
+	<false/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
+	<key>MahamEnvironment</key>
+	<string>$(MAHAM_ENVIRONMENT)</string>
+	<key>MahamAPIBaseURL</key>
+	<string>$(MAHAM_API_BASE_URL)</string>
+	<key>MahamSocketURL</key>
+	<string>$(MAHAM_SOCKET_URL)</string>
+	<key>MahamAPIEncryptionKey</key>
+	<string>$(MAHAM_API_ENCRYPTION_KEY)</string>
+	<key>MahamAPIEncryptionIV</key>
+	<string>$(MAHAM_API_ENCRYPTION_IV)</string>
+	<key>MahamAPIDecryptionKey</key>
+	<string>$(MAHAM_API_DECRYPTION_KEY)</string>
+	<key>MahamAPIDecryptionIV</key>
+	<string>$(MAHAM_API_DECRYPTION_IV)</string>
+	<key>MahamS3Bucket</key>
+	<string>$(MAHAM_S3_BUCKET)</string>
+	<key>MahamS3Region</key>
+	<string>$(MAHAM_S3_REGION)</string>
+</dict>
+</plist>
