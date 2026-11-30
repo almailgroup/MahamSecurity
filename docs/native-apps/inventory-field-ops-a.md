@@ -960,3 +960,79 @@ Differences from the product documentation (SOS):
 - Packages `sensors_plus`, `google_maps_flutter`, `url_launcher`, `hydrated_bloc`.
 - Home area: `ActiveSosAlertsCubit` and the notification channel setup consume SOS events but live elsewhere.
 
+---
+
+## Summary of features in this area
+
+Endpoints are distinct HTTP method and path pairs called by the feature, shared pickers and upload calls included. UI surfaces are screens, sheets and dialogs defined in the folder.
+
+| # | Feature | Folder (under `mobile/lib/src/presentation/ui/`) | Accounts that can open it | UI surfaces | Endpoints | Dart files / lines | Device capabilities | Complexity |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Task management (creator and reviewer side) | `profile/options/task` | Company owner; staff (`task_main_*`, `task_schedule_*` permissions, see section 1); site supervisor | 11 (3 screens, 3 sheets, 5 dialogs) | 16 | 20 / 6,777 | File picker, image, video and PDF viewers, export download | XL |
+| 2 | My tasks (assignee side) | `tasks_logs` | Guard; site supervisor | 3 screens | 5 | 13 / 2,251 (379 dead) | Camera, file picker, viewers | M |
+| 3 | Penalties, penalty options, task penalties | `profile/options/penalties` | Company owner; staff (`penalty_list`, `penalty_view`, `penalty_add`, `penalty_review`, `penalty_option_list`, `penalty_option_add`, `penalty_option_update`); site supervisor; guard (own penalties, read only) | 16 (8 screens, 3 sheets, 5 dialogs) plus the host screen | 18 | 31 / 5,699 | GPS, reverse geocoding, file picker, image preview, export download | L |
+| 4 | Selfie requests | `profile/options/missed_selfie_actions` | Company owner; staff (`missed_selfie_list`, `missed_selfie_send`, `penalty_review`); site supervisor | 7 (2 screens, 2 sheets, 3 dialogs) | 9 | 9 / 3,080 | Image viewer, export download | L |
+| 5 | Peer verification | `profile/options/peer_verification` | Company owner; staff (`peer_verification_list`, `peer_verification_add`, `peer_verification_update`, `peer_verification_close`, `peer_verification_view`); site supervisor; guard (assigned checks only) | 7 | 12 | 14 / 1,876 | Camera, GPS, image viewer | M |
+| 6 | SOS | `sos` | Send: guard, site supervisor. History and details: all four (staff need `sos_list`). Reply: company owner. | 5 (3 screens, 1 sheet, 1 dialog) | 5 | 16 / 1,955 | Accelerometer, GPS, reverse geocoding, map, external maps app, export download | M |
+| | Total | | | 49 | | 103 / 21,638 | | |
+
+Shared building blocks to write once for the native apps (details in section 0.3): paged list with search and filter sheet, company time zone formatting, export download (Excel or PDF), presigned upload with thumbnail, permission lookup for staff, the revoke dialog (used by penalties, selfie requests, attendance approval and manual entry), and the three pickers (site, employee or site supervisor, penalty option).
+
+---
+
+## Open questions
+
+Decisions are needed from the owner unless marked "technical".
+
+Tasks
+
+1. Task edit on mobile does not send `userType`, `siteSupervisorId`, `scheduleId`, `daysOfWeek` or `priority`, so the server refuses edits of daily and weekly tasks and of site supervisor tasks (read from the code; the web portal sends the full payload). Should the native apps send the full payload like the web? (technical, assumed yes)
+2. The server has "turn a task off" (`PUT /task/update-task-status`). Mobile has no such action. Add it to the native apps?
+3. The task list filter Active / Inactive sends `isActive`; the server reads `status`. Which is right? (technical)
+4. The task-day filter "Incomplete" fails with a type cast error on mobile and "All" cannot clear a filter. Confirm the intended filter values for the native apps.
+5. The site supervisor "Site" tab search box sends `search`, which the server ignores for that endpoint. Add server support or remove the box?
+6. Title and description limits differ: mobile allows 500 and 500 characters; the server allows 100 and 1000. Which limits apply?
+7. For daily and weekly tasks the date picker accepts the same start and end day; the server refuses it. Which is right?
+8. Should a site supervisor see "Incomplete" task days of guards and act on them? Mobile never shows that status to site supervisors.
+9. Should a penalty be applicable to a site supervisor's incomplete task day, and should "Waive" exist in the task screens? Today only "apply" is offered there.
+10. "Extra task" for a site supervisor's task can never pass validation on mobile. Should extra tasks exist for site supervisor tasks?
+11. After a company user edits a task, the list calls the guard-only endpoint `/task/get-scheduled-task` and gets HTTP 406. Confirm this call can be dropped. (technical)
+12. Dead code (`tasks_logs/widgets/task_logs_item_view.dart`, `tasks_logs/logs/logic/*`, the standalone branch of `PenaltyListScreen`): confirm it is not ported.
+13. The assignee update form cannot remove photos uploaded in an earlier attempt. Intended?
+
+Penalties
+
+14. Should a guard be able to export their penalties (the product documentation says yes, mobile hides it)?
+15. Should the add and approve forms show the maximum allowed amount (the server has `GET /penalties/salary-limit/<guardId>`, mobile never calls it and hard-codes 99999.99)?
+16. Should approved and rejected cases show who decided and when (mobile shows this only for revoked cases)?
+17. Should the option "Others" be deactivatable (documentation says yes; mobile blocks edit and deactivate; the server does not lock it)?
+18. A guard who taps a penalty notification is sent to `/home/notification-screen/attendance-info`, which is not a registered route. Where should a guard land? Also, notification types 43, 44 and 60 are never sent by the server: keep the handlers or drop them?
+19. A revoke reason must contain at least one Latin letter, on mobile and on the server. A reason written only in Arabic, Hindi or Urdu is refused. Is that intended?
+20. Guards have no "Task Penalties" list although the server allows it. Add it?
+21. Tapping a task penalty row inside payroll review builds a route that does not exist. What should the tap do there? (technical)
+22. `CompanyAttendanceHubScreen` lives in `profile/options/attendance/company` but only hosts the penalties list. Which inventory and which native module owns it? This file treats it as part of penalties.
+
+Selfie requests
+
+23. Send targets: should "Employee group" mean real employee groups (server `targetType` 2 with `groupIds`, as the documentation describes) or stay a multi-select of checked-in guards?
+24. Approve and Reject exist only on the list card, not on the detail screen. Keep that, or add them to the detail screen?
+25. Notification type 58 (`selfieReminderWarning`) is handled but never sent, and type 15 is shared by `attendanceAlert` and `selfieReminder`. Confirm how the native apps should tell them apart. (technical)
+
+Peer verification
+
+26. Is a note allowed together with a photo (mobile) or only when a photo cannot be taken (documentation)?
+27. The employee list shortcut "start peer verification" is offered to company accounts but not to site supervisors. Intended?
+28. The server allows "assign again" for a pending check; mobile offers it only for a failed one. Keep the mobile rule?
+
+SOS
+
+29. Who may reply to an alert? Mobile: company owner only. Documentation and server: company staff, site supervisors and guards as well, except the sender.
+30. Shake to send: keep it? If yes, how many shakes (code 2, info text 3), only on the SOS screen or app-wide, and should it respect check-in and account type? The current trigger keeps running app-wide after the first visit to the SOS screen.
+31. The info text mentions an SMS. No SMS is sent. Fix the text or add SMS?
+32. Coordinates are sent as `[latitude, longitude]` for SOS and `[longitude, latitude]` elsewhere. Keep the SOS order for compatibility with stored data? (technical, assumed yes)
+33. A failed send leaves the screen without a failure state, and a network error can retry the send up to 3 times. What should the native apps show, and should a send be retried automatically?
+34. Should the server check that a guard is checked in before accepting an alert? No such check was found (UNVERIFIED outside `sosAlertNotification`).
+
+General
+
+35. Several strings are hard-coded in English and never translated (examples: "End date must be on or after start date", "Please select a schedule", "Select at least one day", "Amount must be between 0 and 99999.99", "No Status Available", "Response SOS Alert", "KWD", "One Time", the priority labels Low, Medium, High, Urgent). Confirm they get keys in all four languages in the native apps.

@@ -61,7 +61,7 @@ Short names used for the files cited most often (each short name is one file):
 | Envelope | Success: HTTP 2xx with `{ "message"?, "data"? }` or, for paged lists, `{ "data", "meta" }`. Failure: HTTP 4xx/5xx with `{ "error": <string or object> }`, never encrypted. There is no `success` flag. |
 | Auth | Login returns `accessToken` and `refreshToken` (JWTs). The access token goes in `Authorization: Bearer <token>`. On HTTP 401 the client calls `GET /user/auth/refresh-token` with the refresh token as the Bearer value; both tokens are rotated. |
 | Session store | Server keeps each session as one entry in a Redis list keyed by user id. A token that is not in that list is rejected even if its signature is valid. |
-| Forced logout | Socket event `forceLogout`, or a refresh call that fails with 401/404/409. |
+| Forced logout | Socket event `forceLogout`, or a refresh call that fails with 401/404/409. In the Flutter app also any HTTP 403 that reaches the global error handler (QUIRK, 4.8). |
 | Uploads | No multipart endpoint is in use. Files go straight to S3 with a presigned PUT URL (valid 60 seconds) obtained from `POST /upload/get-upload-signed-url`. |
 | Downloads | Exports and payslips are plain binary GETs saved to the Downloads folder (Android) or the app Documents folder (iOS). |
 | Language | Header `lang`: `en`, `ar`, `hi` or `ur`. Server messages, validation errors and exports follow it. |
@@ -112,7 +112,7 @@ Checked without printing the values:
 | --- | --- | --- |
 | REST call | `env.apiBaseUrl` + path. Every path in the app starts with `/`. | `https://maham.solutions/api/user/auth/login` |
 | Socket.IO | `env.socketUrl`, default Socket.IO path (`backend/src/server.ts:21` creates the server with default options). No `/api` prefix. | `https://maham.solutions` |
-| File display | `https://{env.bucketName}.s3.{env.region}.amazonaws.com/` + stored key (`environment.dart:41-43`). See 7.6. | `https://maham-prod.s3.eu-west-2.amazonaws.com/profile/1717482510123_0cc175b9c0f1b6a831c399e269772661.jpg` |
+| File display | `https://{env.bucketName}.s3.{env.region}.amazonaws.com/` + stored key (`environment.dart:41-43`). See 7.8. | `https://maham-prod.s3.eu-west-2.amazonaws.com/profile/1717482510123_0cc175b9c0f1b6a831c399e269772661.jpg` |
 
 The Node application mounts its routers at `/` (`backend/src/app.ts:47`, `backend/src/routes/index.ts:65-117`); the string `/api` does not appear in the backend routing code. The `/api` segment in the base URL is therefore removed by the reverse proxy in front of Node. The proxy configuration is not in the repository: UNVERIFIED.
 
@@ -187,7 +187,7 @@ The refresh call sends `Accept-Language`, which the server never reads: language
 | `User-Agent` | No | `authController.ts:86-93`, `authController.ts:342-348`, `authController.ts:720-722` | Decides which account types may log in from this client (2.5) and is written to the activity log. | Treated as an empty string. |
 | `x-client-type` | No | `authController.ts:94` | Read into a variable that is never used. | Nothing. |
 
-Response headers a client may rely on: `Content-Type` (JSON or the file type), `Content-Disposition: attachment; filename="..."` on exports, `RateLimit-Policy`, `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` and `Retry-After` on the four rate-limited routes (section 6.5). The i18n middleware is configured with `caches: ["cookie"]` (`i18n.ts:37`) and may set a cookie named `i18next`; nothing reads it back (`order: ["header"]`). A native client can ignore cookies.
+Response headers a client may rely on: `Content-Type` (JSON or the file type), `Content-Disposition: attachment; filename="..."` on exports, `RateLimit-Policy`, `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` and `Retry-After` on the four rate-limited routes (section 6.5). The i18n middleware is configured with `caches: ["cookie"]` (`i18n.ts:38`) and may set a cookie named `i18next`; nothing reads it back (`order: ["header"]`). A native client can ignore cookies.
 
 ### 2.4 Language
 
@@ -302,7 +302,7 @@ The flag `isPermission=true` is a cross-cutting convention: for account types CO
 
 Inputs: `K_req` = UTF-8 bytes of `env.apiEncryptionKey` (32 bytes), `IV_req` = UTF-8 bytes of `env.apiEncryptionIvKey` (16 bytes), `body` = the JSON value to send.
 
-1. If the method is GET, or `body` is absent, or `body` is an empty object or empty array, or the request carries `env: test`: send `body` unchanged and stop.
+1. If the method is GET, or `body` is absent, or `body` is an empty object or empty array: send `body` unchanged and stop. (The Flutter client also stops here for the two calls that carry `env: test`, 3.4.)
 2. Serialize `body` to compact JSON text `P`. Any valid JSON serialization works, because the server only parses it. Numbers must be JSON numbers and booleans JSON booleans: the request validators are strict (for example `type` must be a number, `backend/src/utils/validations/user/authValidator.ts:7-11`).
 3. Encode `P` as UTF-8 bytes.
 4. Encrypt with AES-256-CBC, PKCS#7 padding, key `K_req`, IV `IV_req`. Call the result `C`.
@@ -362,7 +362,7 @@ Vector 2: a response envelope with Arabic text (multi-byte UTF-8).
 | Field | Value |
 | --- | --- |
 | Plaintext (119 bytes, 21 Arabic code points in `message`) | `{"message":"تم تسجيل الدخول بنجاح","data":{"accessToken":"aaa.bbb.ccc","refreshToken":"ddd.eee.fff"}}` |
-| Same plaintext with escapes, for source code. Encrypt the unescaped string, not this form. | `{"message":"تم تسجيل الدخول بنجاح","data":{"accessToken":"aaa.bbb.ccc","refreshToken":"ddd.eee.fff"}}` |
+| Same plaintext with the Arabic characters written as JSON escapes, for source code. Encrypt the unescaped string, not this form. | `{"message":"\u062a\u0645 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062f\u062e\u0648\u0644 \u0628\u0646\u062c\u0627\u062d","data":{"accessToken":"aaa.bbb.ccc","refreshToken":"ddd.eee.fff"}}` |
 | SHA-256 of plaintext bytes | `d674a559b02a4a783ea81379f28729d08499cbcbf908aa64c9f664eece404a0c` |
 | `value` (128 ciphertext bytes) | `BghrJ6oF9PNvVl6PsHfpKdeWQmjuGdYd9tTJjk75tpAlJb1JN/BrNm+PuX+4Myyw6iEm2gZtb6/qxQYMsFAk8ST9RbNrXvSa/YAQHN2oK57VENKATp7SESfNhsc04WoqGsUiotJ6mYFyFBwjnv41xGhXCxno3kNfp62/GH76+t0=` |
 | `mac` | `ba069dd9822454327151af33f89124b9a6e4ccbe449129923824cc94c3071e58` |
@@ -659,7 +659,8 @@ Checks on every guarded request, in order (`jwtAuth.ts:13-48`, `jwtAuth.ts:50-83
 | Token is in the user's Redis list | 401 | `auth.token_expired_or_invalidated` ("Token expired or invalidated"). If the token has a `deviceId` claim, that device's push token is deleted too. |
 | User exists | 404 | `user.user_not_found` ("User not found.") |
 | User `isActive` is 1 | 401 | `user.inactive_account` ("Your account is inactive") |
-| For account types 3, 4, 5, 6, 8: the company is active | 401 | `user.inactive_account` (`checkCompanyPackage.ts:29-31`) |
+| For account types 3, 4, 5, 6, 8: the user is not deleted and belongs to a company | 403 | `user.user_not_found`; `company.Company_not_found` ("Company not found.") (`checkCompanyPackage.ts:19-21`, `:53-59`) |
+| For the same types: the company is active | 401 | `user.inactive_account` (`checkCompanyPackage.ts:29-31`) |
 | For the same types: the company `expiryDate` is not before today | 401 | Types 3 and 4: `error.expiry_date_in_past` ("Company package has expired."). Others: `error.Contact_company_expire_package` ("Your company package has expired, please contact the company to renew it."). The server also deletes every session of this user (`checkCompanyPackage.ts:39-46`). |
 | Account type is allowed on the route | 406 | Untranslated text `Access denied. Required roles: [...], but your role is: ...` (`jwtAuth.ts:22-29`) |
 | For types 2 and 4 on routes with a permission list: the role has the permissions (skipped when the query has `isPermission=true`) | 406, or 401 when the user has no role | `permission.module_access_denied`; `role.role_not_found` (`userPermission.ts:98-137`) |
@@ -716,6 +717,7 @@ QUIRKS of the Flutter flow that a native client should not copy blindly:
 | Replay depends on the caller | Only calls made through `processRequest` are replayed after a refresh. A call made directly on a repository gets the 401 and stops. |
 | Other HTTP clients do not refresh | Exports and payslip downloads use their own clients without the interceptor (section 8). A 401 there is a plain failure. |
 | A 401 that is not about the token loops | `user.inactive_account` from the company check and `role.role_not_found` are 401s that a refresh cannot cure. The client refreshes successfully, replays, gets 401 again, three times, rotating the tokens each time, then stops silently. |
+| A 401 on a public endpoint is treated as a dead session | Login answers 401 with `user.inactive_account` when the user is active but the company is deactivated (`checkCompanyPackage.ts:29-31`, called from `authController.ts:125`). There is no stored token, so the interceptor takes the "no refresh token" branch, raises `InvalidSessionException` and the app runs the forced-logout path. The server's message is never shown; the login screen shows no error. |
 | The package check in the refresh handler does nothing | `authController.ts:687` calls the package check with a user object that was loaded without `userType` (`backend/src/utils/helper/userHelper.ts:31-40`), so the check returns at once (`checkCompanyPackage.ts:65-66`). Package expiry is enforced by the ordinary request guard instead. |
 
 Recommended native shape, equivalent in outcome: one refresh task shared by all waiters (Swift `actor` holding an optional `Task`, Kotlin `Mutex` around the refresh). On 401: if the token used by the failed request is not the current token, replay once with the current token; otherwise run or join the refresh, then replay once. A second 401 on the replay is final.
@@ -744,7 +746,7 @@ Server side, "all sessions deleted" means `invalidateAllUserTokens` (`redisHelpe
 | Guard email or mobile changed by a manager | All deleted | `Your credentials were updated. Please log in again.` | `backend/src/controllers/guard/guardController.ts:1437-1443` |
 | Guard deleted | All deleted | `Your account has been deactivated` | `backend/src/controllers/guard/guardController.ts:1501-1510` |
 | Guard deactivated | All deleted | `Your account has been deactivated` | `backend/src/controllers/guard/guardController.ts:1561-1568` |
-| `DELETE /gaurd/delete-all-guards-permanently` (bulk permanent deletion; the company filter in the query is commented out at `:47`, so it selects every guard) | All deleted | `Your account has been permanently deleted.` | `backend/src/controllers/guard/deleteGuardController.ts:46-68` |
+| `DELETE /gaurd/delete-all-guards-permanently` (bulk permanent deletion; the company filter in the query is commented out at `deleteGuardController.ts:47`, so it selects every guard) | All deleted | `Your account has been permanently deleted.` | `backend/src/controllers/guard/deleteGuardController.ts:46-68` |
 | Site Management credentials changed, deactivated or deleted | All deleted | `Your credentials were updated. Please log in again.` / `Your account has been deactivated` | `backend/src/controllers/site/siteController.ts:420-421`, `:486-487`, `:584-585` |
 | Site Supervisor credentials changed, deactivated or deleted | All deleted | `Your credentials were updated. Please log in again.` / `Your account has been deactivated` | `backend/src/controllers/siteSupervisor/siteSupervisorController.ts:656-657`, `:688-689`, `:718-719` |
 | Account-delete request approved | All deleted | `Your account has been deleted` | `backend/src/utils/helper/accountDeleteRequestHelper.ts:88-94` |
@@ -849,10 +851,10 @@ Four routes are limited to 5 requests per hour per key (`backend/src/utils/rateL
 
 | Route | Limiter name | Reference |
 | --- | --- | --- |
-| `POST /user/auth/forgot-password` | `forgotPassword` | `authRoutes.ts:56-61` |
-| `POST /user/auth/resend-otp` | `resendOtp` | `authRoutes.ts:69-74` |
-| `POST /user/send-otp-old-cred` | `verifyOldCreds` | `backend/src/routes/user/profileRoutes.ts:32-41` |
-| `POST /user/change-credential` | `verifyNewCreds` | `backend/src/routes/user/profileRoutes.ts:43-51` |
+| `POST /user/auth/forgot-password` | `forgotPassword` | `authRoutes.ts:55-61` |
+| `POST /user/auth/resend-otp` | `resendOtp` | `authRoutes.ts:68-74` |
+| `POST /user/send-otp-old-cred` | `verifyOldCreds` | `backend/src/routes/user/profileRoutes.ts:31-41` |
+| `POST /user/change-credential` | `verifyNewCreds` | `backend/src/routes/user/profileRoutes.ts:42-51` |
 
 When the limit is hit the answer is HTTP 429 with the body shown in 4.6 and the headers `RateLimit-Policy`, `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` and `Retry-After`. The key combines the user id (when logged in), the limiter name with a `Mobile` or `Email` suffix taken from the body member `type`, and the client IP (`rateLimiter.ts:72-85`). For `forgot-password` and `resend-otp` a request that ends in an error is not counted (`authController.ts:478-479`, `:526-527`). The Flutter app has no special handling: the 429 body's `error` text is shown as a normal error toast.
 
@@ -998,7 +1000,7 @@ Rule, combining what the call sites do (for example `mobile/lib/src/presentation
 3. Value is the path of an existing local file (an attachment picked but not yet saved): use the local file.
 4. Otherwise: remove a leading `/` and prefix `imageBaseUrl`.
 
-Most call sites only do step 4 by string concatenation (`'${imageBaseUrl}$key'`, 67 places). One screen adds a missing folder: visitor document images that do not start with `document` get `document/` prefixed (`mobile/lib/src/presentation/ui/profile/options/visitor/security/visitor_detail/visitor_detail_view.dart:895-899`). Videos and PDFs use the same base URL. The thumbnail of an image or video is its own key (7.3).
+Most call sites only do step 4 by string concatenation (`'${imageBaseUrl}$key'`, in about 70 places). One screen adds a missing folder: visitor document images that do not start with `document` get `document/` prefixed (`mobile/lib/src/presentation/ui/profile/options/visitor/security/visitor_detail/visitor_detail_view.dart:895-899`). Videos and PDFs use the same base URL. The thumbnail of an image or video is its own key (7.3).
 
 ## 8. Downloads and exports
 
@@ -1125,7 +1127,7 @@ The tokens are in plain preferences. For the native apps store `session_token` a
 
 ### 9.2 Cached screen state
 
-Fifteen screens persist their last state so that they can show data immediately, also offline, before the fresh response arrives. The store is a Hive box in the temporary directory, created at start-up (`mobile/lib/bootstrap.dart:262-267`); the operating system may delete it at any time. The storage key of an entry is the class name plus an optional id. Everything is deleted at logout (`user_profile_bloc.dart:85`, full path in 5.8).
+Fifteen state holders (blocs and cubits) persist their last state so that their screens can show data immediately, also offline, before the fresh response arrives. The store is a Hive box in the temporary directory, created at start-up (`mobile/lib/bootstrap.dart:262-267`); the operating system may delete it at any time. The storage key of an entry is the class name plus an optional id. Everything is deleted at logout (`user_profile_bloc.dart:85`, full path in 5.8).
 
 | Class (storage key) | Id suffix | Cached content | Not cached when | Reference |
 | --- | --- | --- | --- | --- |
@@ -1167,7 +1169,7 @@ A native client is free to implement this cache differently (or to leave it out 
 | --- | --- | --- | --- | --- |
 | Instant | ISO-8601, UTC, milliseconds, suffix `Z` | Server to app | `2026-11-30T09:46:00.000Z` | Every date stored in MongoDB is serialized this way by `JSON.stringify` (`encryptData.ts:8`): `createdAt`, `updatedAt`, check-in and check-out times and so on. |
 | Instant | ISO-8601, UTC, suffix `Z` | App to server | `2026-11-30T09:46:00.000Z` | Built with `toUtc().toIso8601String()`, for example `expectedAt` (`api_client_service.dart:2686`), `incidentDate` (`mobile/lib/src/data/repository/task_repository.dart:630`, `:666`), manual attendance times (`mobile/lib/src/presentation/ui/profile/options/attendance/company/add_manual_attendance/widget/widget.dart:629-633`). |
-| Calendar date | `yyyy-MM-dd` | Both | `2026-11-30` | List filters `fromDate`, `toDate`, `startDate`, `endDate`, and date-only fields. The server reads a date-only string as a day in the company timezone (`backend/src/utils/helper/attendanceDateHelper.ts:56-66`, `:70-80`). |
+| Calendar date | `yyyy-MM-dd` | Both | `2026-11-30` | List filters `fromDate`, `toDate`, `startDate`, `endDate`, and date-only fields. The server reads a date-only string as a day in the company timezone (`backend/src/utils/helper/attendanceDateHelper.ts:54-66`, `:72-80`). |
 | Time of day | `HH:mm`, 24-hour | Both | `08:00`, `20:30` | Shift times. They are wall-clock times in the company timezone (`mobile/packages/common_extensions/lib/src/date_time_extensions.dart:120-177`, `:188-220`). |
 | Month and year | Two integers `month` (1-12) and `year` | App to server | `month=11&year=2026` | Payroll calls (`payslips_details_bloc.dart:74`). |
 | Epoch milliseconds | Integer | Local cache only | | `home_bloc.dart:797`, `:801` |
@@ -1176,7 +1178,7 @@ The exact format of every date member of every endpoint is in the module specs. 
 
 1. Parse incoming instants as UTC and convert for display; never display the raw string.
 2. Send instants with an explicit `Z`. QUIRK: Dart's `toIso8601String()` on a local value prints no offset (`2026-11-30T12:46:00.000`), and a few Flutter call sites send that form (for example `mobile/lib/src/presentation/ui/profile/options/employee_notes/employee_notes_view.dart:650-652`). The server then reads the value in its own timezone. Do not copy this; the module specs say what each of those fields means.
-3. Produce wire strings with a fixed locale: Gregorian calendar, ASCII digits, English. iOS: `Locale(identifier: "en_US_POSIX")` and `Calendar(identifier: .gregorian)` on the formatter. Android: `DateTimeFormatter` with `Locale.ROOT` or `Locale.US`. The Flutter app formats most wire dates with `DateFormat('yyyy-MM-dd')` without a locale argument (44 places), which uses the app's current language because the generated localization code sets `Intl.defaultLocale` (`mobile/lib/src/localization/generated/l10n.dart:34-36`). Whether that ever produces non-ASCII digits for `ar`, `hi` or `ur` depends on the `intl` package data: UNVERIFIED. The server accepts only ASCII digits (`attendanceDateHelper.ts:45`).
+3. Produce wire strings with a fixed locale: Gregorian calendar, ASCII digits, English. iOS: `Locale(identifier: "en_US_POSIX")` and `Calendar(identifier: .gregorian)` on the formatter. Android: `DateTimeFormatter` with `Locale.ROOT` or `Locale.US`. The Flutter app formats most wire dates with `DateFormat('yyyy-MM-dd')` without a locale argument (44 places), which uses the app's current language because the generated localization code sets `Intl.defaultLocale` (`mobile/lib/src/localization/generated/l10n.dart:34-36`). Whether that ever produces non-ASCII digits for `ar`, `hi` or `ur` depends on the `intl` package data: UNVERIFIED. The server matches date-only strings with the pattern `^\d{4}-\d{2}-\d{2}$` and a strict `YYYY-MM-DD` parse, which accept ASCII digits only (`attendanceDateHelper.ts:63-64`).
 
 ### 10.2 Company timezone versus device timezone
 
@@ -1184,9 +1186,10 @@ The exact format of every date member of every endpoint is in the module specs. 
 | --- | --- |
 | Each company has one IANA timezone, `attendanceTimezone`, stored on the company profile. The server falls back to `UTC` when it is missing or invalid. | `backend/src/utils/helper/userHelper.ts:137-150` |
 | The server maps old zone names to current ones (`Asia/Calcutta` to `Asia/Kolkata`, `Asia/Katmandu` to `Asia/Kathmandu`, `Asia/Saigon` to `Asia/Ho_Chi_Minh`, `Asia/Rangoon` to `Asia/Yangon`, `Europe/Kiev` to `Europe/Kyiv`, and six `US/...` names). | `backend/src/utils/helper/timezoneCanonicalHelper.ts:5-17` |
-| All day boundaries (attendance day, "today", date filters, deadlines) are computed by the server in the company timezone. A "day" is stored as the UTC instant of that day's start in the company timezone. | `backend/src/utils/helper/attendanceDateHelper.ts:5-6`, `:56-66`, `:95-103` |
+| All day boundaries (attendance day, "today", date filters, deadlines) are computed by the server in the company timezone. A "day" is stored as the UTC instant of that day's start in the company timezone. | `backend/src/utils/helper/attendanceDateHelper.ts:5-6`, `:54-66`, `:93-103` |
 | The app reads the company timezone from the stored user: `user.attendanceTimezone`, else `user.companyDetails.attendanceTimezone`, else the empty string. | `mobile/lib/src/data/repository/common_repository.dart:61-65` |
-| Login returns `attendanceTimezone` only for account types 3, 6 and 8 (5.1). For other types it arrives with the profile. | `authController.ts:156-169` |
+| Login returns `attendanceTimezone` only for account types 3, 6 and 8 (5.1). The profile call `GET /user/get-profile` sets it for types 5, 6 and 8 and returns the whole company record, which contains it, as `companyDetails` for type 3. | `authController.ts:156-169`, `backend/src/controllers/user/profileController.ts:94-143` |
+| QUIRK: neither call returns a timezone for account type 4 (COMPANY_ROLE). The field exists only on the company record (`backend/src/models/companyModel.ts:64`). For those users the app's company timezone is empty and every date falls back to the device timezone. | `profileController.ts:102-106` |
 | Display helpers convert a UTC instant to the company timezone. With an empty timezone they use the device timezone. With an unknown zone name they fall back to `Asia/Kuwait`, then to the device timezone. `Asia/Calcutta` is treated as `Asia/Kolkata`. | `date_time_extensions.dart:45-80` |
 | "Today" and "N days ago" for filters are computed in the company timezone. | `date_time_extensions.dart:82-118` |
 | Shift times (`HH:mm` in the company timezone) can be converted to the device timezone for display; the device zone id comes from the platform. | `date_time_extensions.dart:120-220`, `common_repository.dart:67-70` |
@@ -1201,7 +1204,6 @@ Rule for the native apps: use the company timezone for anything that is a busine
 | Display formats | Named patterns: date `dd/MM/yyyy`, time `hh:mm a`, date and time `dd/MM/yyyy hh:mm a`, date of birth `yyyy/MM/dd`, transaction and support dates `MMM dd, yyyy`. | `mobile/lib/src/utils/constants.dart:31-36` |
 | Default locale of the shared helpers | `en`. `toLocalString`, `toUtcString`, `convertUtcToZone` and `dateFormat` all format with English names and digits unless a language is passed. | `date_time_extensions.dart:7-29`, `:45-57` |
 | Localized display | Some screens pass the current language code to the formatter so that month and day names are translated. | For example `delivery_support.dart:49-57` |
-| Text scaling | The app disables system text scaling. | `mobile/lib/src/app/security_saas_app.dart:94-99` |
 | Server text | Follows `lang` (2.4). Exported files use ASCII digits in file names on purpose. | `backend/src/utils/helper/exportLanguageHelper.ts:25-30` |
 
 ## 11. Pagination
@@ -1230,10 +1232,10 @@ All of these are query parameters of a GET. Conventions:
 
 | Variant | Members | Used by |
 | --- | --- | --- |
-| Usual | `total`, `page`, `limit` | 49 of the 51 `meta` literals passed directly to `preparePaginationResponse` (example `dailyAttendanceController.ts:421-425`) |
+| Usual | `total`, `page`, `limit` | Most list endpoints (example `dailyAttendanceController.ts:421-425`) |
 | `perPage` instead of `limit` | `page`, `perPage`, `total` | Guard groups, grace configs, policy templates (`backend/src/controllers/guard/guardGroupController.ts:138-148`, `backend/src/controllers/setting/graceConfigController.ts:146`, `backend/src/controllers/policyTemplate/policyTemplateController.ts:75-81`) |
-| With page count | adds `totalPages` | Deliveries, policies (`backend/src/controllers/delivery/deliveryController.ts:335-340`, `backend/src/controllers/policy/policyController.ts:586`) |
-| With navigation flags | adds `totalPages`, `hasNextPage`, `hasPreviousPage` | News, announcements (`backend/src/controllers/news/newsController.ts:494-501`, `backend/src/controllers/announcement/announcementController.ts:475`) |
+| With page count | adds `totalPages` | Deliveries (`backend/src/controllers/delivery/deliveryController.ts:335-340`) |
+| With navigation flags | adds `totalPages`, `hasNextPage`, `hasPreviousPage` | News, announcements, policies (`backend/src/controllers/news/newsController.ts:494-501`, `backend/src/controllers/announcement/announcementController.ts:471-478`, `backend/src/controllers/policy/policyController.ts:582-589`) |
 
 When the request had no `page` and `limit`, typical controllers answer `page: 1` and `limit: <total>` (`dailyAttendanceController.ts:421-425`). Decode `meta` leniently: all members optional, `total` the only one the app uses.
 
@@ -1254,3 +1256,162 @@ State (`mobile/lib/src/core/base/base_state.dart:61-88`): `data` (items so far),
 
 The end of a list is detected only by a short page. `meta` is not used for this. A list whose length is an exact multiple of the page size therefore costs one extra request that returns an empty page.
 
+## 12. A native client must
+
+Each item is written so that it can be checked in a test or a network trace. Items marked (changed) differ from the Flutter app on purpose; the reason is in Appendix B. Where a change needs the owner's confirmation, Appendix C lists it; until it is confirmed, the Flutter behaviour described in the section referenced by the item is the fallback.
+
+Configuration and headers
+
+1. Ship a `development` and a `production` build, each with its own `apiBaseUrl`, `socketUrl`, `bucketName`, `region`, request key, request IV, response key and response IV, and build every REST URL as `apiBaseUrl` + path, using the paths exactly as written, including the spelling `/gaurd`.
+2. Send `Content-Type: application/json`, `Accept: application/json` and `lang` on every API call. `lang` is the stored language code (`en`, `ar`, `hi` or `ur`), or `en` when none is stored. (changed: also on token refresh, exports and payslip downloads.)
+3. Send `Authorization: Bearer <access token>` on every API call once a token is stored, and never send it to an S3 URL.
+4. Send a `User-Agent` that contains none of the substrings `Mozilla`, `Chrome` and `Safari`. Test: a guard can log in.
+5. Never send the header `env: test`. (changed: the Flutter app sends it on two POST calls and on downloads; the same calls work without it, by code reading of `routehandler.ts:10-14`.)
+
+Encryption
+
+6. Encrypt every non-empty JSON body of a POST, PUT, PATCH or DELETE request as `{"mac","value"}` following 3.6, and reproduce test vectors 1, 2 and 3 of 3.9 byte for byte in a unit test.
+7. Send empty bodies, GET requests, query strings and path segments unencrypted, and send S3 uploads as raw bytes.
+8. For every 2xx JSON response that has a `mac` member: verify the MAC, decrypt following 3.7, and treat a MAC mismatch, a decryption error or invalid JSON as a failed request. (changed: the Flutter app passes the undecrypted object on.)
+9. Accept a 2xx JSON response without a `mac` member as plain JSON. Test: `GET /setting/v2/get-setting`.
+10. Send numbers as JSON numbers and booleans as JSON booleans, and omit members whose value is null.
+
+Envelope and errors
+
+11. Decide success or failure by the HTTP status alone.
+12. Unwrap a success body as follows: if `data` is present and not null, decode the model from `data`; otherwise decode it from the whole body. Read `message` and `meta` from the top level.
+13. Decode failures as follows: `error` as text when it is a string; `error` as a map of field path to message when it is an object (HTTP 422); `message` as the text when `error` is absent; a generic failure when the body is not JSON. Ignore unknown members.
+14. Never compare translated `message` or `error` text, except the two machine codes `2fa_enable` and `recalculation_required`.
+
+Session
+
+15. Store the access and refresh tokens in the Keychain (iOS) or Keystore-backed encrypted storage (Android), and never write tokens, keys or decrypted bodies to logs in release builds. (changed: the Flutter app uses plain preferences.)
+16. On HTTP 401 from any API call other than the refresh call: obtain new tokens with `GET /user/auth/refresh-token` and header `Authorization: Bearer <refresh token>`, store both new tokens, then repeat the failed request once with the new access token.
+17. Never run two refresh calls at the same time. Requests that fail with 401 while a refresh is running wait for it and then repeat once. Test: ten parallel requests with an expired access token produce exactly one refresh call and ten successes.
+18. When the refresh call answers 401, 404 or 409, or its response cannot be decoded: delete both tokens and perform the forced logout of 5.8. When it fails for another reason (no connection, timeout, 5xx): keep the tokens and report the original request as failed.
+19. Treat a second 401 on the repeated request as final for that request; do not refresh again for it. (changed: the Flutter app loops three times.)
+20. Perform the forced logout of 5.8 when the socket delivers `forceLogout` with a non-null payload.
+21. On user logout call `PATCH /user/auth/log-out?deviceId=<id>` with no body, using the same `deviceId` that was sent at login, then clean up locally.
+22. At any logout delete the tokens, the stored user, the permission list and all cached screen state, delete the push token on the device, disconnect the socket, and keep the language, the intro flag and the notifications switch.
+23. Send a `deviceId` at login that is unique per installation and stays the same until logout. (changed on Android: see 5.9.)
+
+Transport behaviour
+
+24. Use a 60 second connect timeout and a 60 second idle (read and write) timeout for API calls, and set explicit timeouts for uploads and downloads as well.
+25. Retry a GET that failed because no connection could be made at most twice more, waiting 150 to 300 ms between attempts. Do not automatically retry timeouts, 4xx responses other than the 401 flow, or 5xx responses. (changed: the Flutter app also re-sends writes; see 6.2 and Appendix C.)
+
+Files
+
+26. Upload files only as follows: `POST /upload/get-upload-signed-url`, then `PUT` the raw bytes to the returned `url` with `Content-Type` equal to the declared `fileType`, starting each PUT within 60 seconds of receiving its URL; use the returned `fileKey` in the feature's JSON body; use the folder names of 7.5.
+27. After uploading an image or a video, call `POST /upload/generate-s3-thumbnail` with `{ "s3Key": fileKey }`, keep `data.thumbnail.s3Key`, and continue without a thumbnail if the call fails.
+28. Build a display URL as in 7.8: values starting with `http://`, `https://` or `data:` unchanged; anything else as `https://{bucketName}.s3.{region}.amazonaws.com/` + key without a leading `/`.
+29. Download exports with `GET` + `exportType` (`1` Excel, `2` PDF), check that the status is 2xx before writing anything, save the bytes as `<prefix>-<yyyyMMddHHmmss>.xlsx` or `.pdf` in the Downloads collection (Android) or the Documents directory (iOS), then notify the user and offer to open the file. On a non-2xx status decode the JSON error and show it.
+
+Dates and lists
+
+30. Write every date and time that goes on the wire with a fixed English, Gregorian formatter and ASCII digits, whatever the device language, calendar or numbering system: `yyyy-MM-dd` for days, `HH:mm` for times of day, ISO-8601 UTC with `Z` for instants. Test: with the device set to Arabic and an Islamic calendar the query still reads `fromDate=2026-11-30`. For lists, request `page` (from 1) and `limit` (10 unless the screen says otherwise), stop when a page has fewer items than `limit`, and never show the same `_id` twice.
+
+## Appendix A. Calling conventions found in the Flutter client
+
+All 333 API calls of `api_client_service.dart` follow one of these shapes (29 DELETE, 135 GET, 19 PATCH, 112 POST, 38 PUT).
+
+| Shape | Example | Body on the wire | Reference |
+| --- | --- | --- | --- |
+| GET, no parameters | `GET /dashboard/get-dashboard` | none | `api_client_service.dart:246-252` |
+| GET with query map | `GET /note/get-notes?page=1&limit=10&search=...` | none | `api_client_service.dart:268-286` |
+| GET with query written in the path plus a query map (both are merged) | `GET /gaurd/guard-list?isPermission=true&page=1&limit=10` | none | `api_client_service.dart:300-313` |
+| GET with a path parameter | `GET /penalties/{id}` | none | `api_client_service.dart:2434-2437` |
+| POST with JSON | `POST /user/auth/login` | encrypted | `api_client_service.dart:114-120` |
+| POST with JSON and a query | `POST /company-leave-policy/company-add-leave-type?policyId={id}` | encrypted | `api_client_service.dart:1199-1205` |
+| POST with an empty object | `POST /user/account-delete-request`, body `{}` | plain `{}` | `api_client_service.dart:134-136` |
+| PUT with JSON | `PUT /user/update-personal-profile` | encrypted | `api_client_service.dart:229-231` |
+| PUT with no body | `PUT /notification/read-all` | none | `api_client_service.dart:941-943` |
+| PUT with a query only | `PUT /notification/read?notificationId={id}` | none | `api_client_service.dart:937-939` |
+| PUT with JSON and a query | `PUT /company-leave-policy/company-update-leave-type?leaveTypeId={id}` | encrypted | `api_client_service.dart:1227-1233` |
+| PATCH with a query only | `PATCH /gaurd/guard-status?guardId={id}` | none | `api_client_service.dart:349-351` |
+| PATCH with JSON | `PATCH /penalties/{id}/review` | encrypted | `api_client_service.dart:2443-2445` |
+| DELETE with a query | `DELETE /gaurd/delete-guard?guardId={id}` | none | `api_client_service.dart:341-343` |
+| DELETE with a path parameter | `DELETE /visitor/delete-visitor/{visitorId}` | none | `api_client_service.dart:652-654` |
+| DELETE with JSON | `DELETE /gaurd/delete-guard-type`, body `{"_id": "{id}"}` | encrypted | `api_client_service.dart:345-347` |
+| POST with plain JSON and `env: test` | `POST /feedback/add-feedback`, `POST /incident-report/assign-incident-report` | plain | `api_client_service.dart:104-110`, `:1591-1604` |
+| Binary GET outside the API client | Exports, payslip | none | section 8 |
+| PUT of raw bytes to S3 | Uploads | file bytes | section 7 |
+
+Notes for the native HTTP layer:
+
+- DELETE and PATCH requests can carry a JSON body. Both URLSession and OkHttp allow this; make sure the request builder does not drop it.
+- Path parameters are record ids (24 hexadecimal characters) inserted as they are. One call percent-encodes its id (`api_client_service.dart:1949-1951`).
+- The same endpoint is sometimes called with and without `isPermission=true`; it is part of the call, not a constant.
+
+DEAD methods in `api_client_service.dart` (declared, never called; do not port): `uploadProfilePicture` (`:237-240`), `deletePreviousProfilePicture` (`:100-102`), `removeFile` (`:1854-1856`), `downloadPayrollSlip` (`:1762-1764`), `listCountry` (`:164-169`), `getVersionData` (`:1831-1837`, reachable only through an event nothing dispatches).
+
+## Appendix B. Differences and defects found
+
+Flutter client versus backend:
+
+| # | Finding | Client | Server |
+| --- | --- | --- | --- |
+| B1 | Request MAC | Always computed and sent (`encryption.dart:50-54`). | Never verified (`decryptData.ts:11-18`). |
+| B2 | Response decryption failure | Swallowed; the encrypted object is handed to the parser (`interceptors.dart:66-70`). `ResponseDecryptionException` exists (`exceptions.dart:35-42`) but the interceptor never throws it. | Not applicable. |
+| B3 | Language of the refresh call | Sends `Accept-Language` (`interceptors.dart:169`). | Reads only `lang` (`i18n.ts:35-37`). |
+| B4 | Headers `type` and `timezone` | Sent on every call (`interceptors.dart:88-89`). | Not read. |
+| B5 | Login body member `deviceType` | Sent (`auth_repository.dart:71`). | Not read. `loginUserType` is read but not sent (`authController.ts:77-79`). |
+| B6 | App version check | `GET /user/auth/get-version` (`api_client_service.dart:1831-1837`). | No such route. The client flow is never started, so nothing breaks. The app has no working forced-update mechanism. |
+| B7 | Multipart upload | `POST /upload-file` declared (`api_client_service.dart:237-240`). | Route commented out (`backend/src/routes/index.ts:62`). |
+| B8 | `DELETE /remove-file` | Declared with a raw string body (`api_client_service.dart:1854-1856`). | Only `DELETE /user/remove-file` exists (`backend/src/routes/user/profileRoutes.ts:130-134`), and it deletes local files, not S3 objects. |
+| B9 | HTTP 403 | Always "account inactive" and logout (`repository.dart:37-38`, `bloc_observer.dart:91-97`). | Used for about 166 unrelated refusals. |
+| B10 | HTTP 401 not caused by the token | Refreshes and repeats three times (5.5). | Sends 401 for inactive company and missing role, which a refresh cannot fix (`checkCompanyPackage.ts:29-31`, `userPermission.ts:107-110`). |
+| B11 | "No company profile" detection | Compares `message` with the English text `Data not found.` (`api_client_service.dart:2076`). | Sends the translated text of `companySettings.Company_settings_not_found`. |
+| B12 | Payslip language | Sends no `lang` (`payslips_details_bloc.dart:71`). | Renders the PDF in the request language, default English (`backend/src/utils/helper/payslipPdfHelper.ts:56`). |
+| B13 | Export and payslip calls | No token refresh, error body not decoded (8.1, 8.2). | Sends 401 and JSON errors like any other route. |
+| B14 | Presigned URL lifetime | Requests all URLs first, uploads one by one (`aws_upload_file_helper.dart:42-55`). | URLs expire after 60 s (`s3StorageHelper.ts:190`). |
+| B15 | Android `deviceId` | A firmware build id, not unique per device (5.9, UNVERIFIED in repo). | Keys push tokens by user and `deviceId`. |
+| B16 | Retries of writes | POST, PUT, PATCH and DELETE are re-sent after connection errors (`request_handler.dart:25-31`). | No idempotency keys. |
+| B17 | Logout offline | Not possible; the app stays logged in when the call fails (5.6). | Not applicable. |
+| B18 | Theme at logout | Theme and accent colour are wiped with the session (`local_storage_service.dart:13-23`). | Not applicable. |
+| B19 | Local date-times without offset | A few call sites send `toIso8601String()` of a local time (10.1). | Parses such strings in the server's own timezone. |
+| B20 | Company timezone for COMPANY_ROLE users | Falls back to the device timezone when the stored user has no `attendanceTimezone` (`mobile/packages/common_extensions/lib/src/date_time_extensions.dart:45-48`, `:59-62`). | Never sends `attendanceTimezone` to account type 4, at login or with the profile (10.2). |
+
+Server behaviour worth knowing (not a client difference):
+
+| # | Finding | Reference |
+| --- | --- | --- |
+| S1 | `env: test` disables encryption in every environment. | `decryptData.ts:32`, `responseHandler.ts:17` |
+| S2 | The thumbnail endpoint overwrites the original raster image with a 1200 × 1200 centre crop. | `uploadHelper.ts:612-630` |
+| S3 | `POST /upload/delete-s3-file` deletes any key it is given; `POST /upload/get-upload-signed-url` signs any folder name. | `uploadHelper.ts:463-505`, `s3StorageHelper.ts:175-180` |
+| S4 | The nightly job removes sessions whose access token has expired, even when the refresh token is still valid. | `backend/src/cronjobs/unsubscribeExpiredTokens.ts:15-35` |
+| S5 | Tokens issued by a refresh carry only `id`; tokens from 2FA login carry no `deviceId`. Server code that removes a device's push token when its session dies works only for tokens that still have the `deviceId` claim. | `authController.ts:376-378`, `:690-691`, `jwtAuth.ts:64-69` |
+| S6 | The package check inside the refresh handler never runs (5.5). | `authController.ts:683-687` |
+| S7 | Two success endpoints return plain, unwrapped JSON. | 3.4 |
+| S8 | Two error paths return `{ "message" }` instead of `{ "error" }`. | 4.5 |
+| S9 | Unknown paths return an HTML 404 page. | 1.2 |
+| S10 | Development and production share the same key and IV values; the IV never changes. | 1.1, 3.12 |
+
+Product documentation versus code (the code wins):
+
+| Topic | Documentation | Code |
+| --- | --- | --- |
+| Transport | The documentation does not describe encryption, the envelope, tokens or headers. | This spec. |
+| Incident report attachments | "Up to 5 files ... Each file at most 5 MB" (documentation line 7449). | The phone picker allows 5 files of up to 30 MB each (7.6). |
+| Delivery attachments | "Server: accepts files up to 25 MB" (documentation line 5125). | The server never receives the file. It validates the size the client declares in the delivery request (`deliveryValidator.ts:8`). |
+| Sessions after company deletion, role switch-off, password change | Described as "signed out" (documentation lines 503, 7979, 8391). | Matches 5.7. The documentation does not mention that devices without a live socket only notice at their next request. |
+| Package expiry message | "Company users receive a message indicating that their package has expired" and "Employees and site users are instructed to contact their company" (documentation lines 557-559). | The server sends those two texts (`checkCompanyPackage.ts:39-45`), but the Flutter app never displays them. On a running session the 401 ends in a silent forced logout (5.5, 5.8). At login the 403 is mapped to the generic "account inactive" text (4.8, `mobile/lib/src/presentation/ui/auth/login/login_screen.dart:35-38` shows only string errors). |
+
+## Appendix C. Open questions for the product owner
+
+| # | Question | Why it matters |
+| --- | --- | --- |
+| C1 | What are the values of `JWT_ACCESS_TIME` and `JWT_REFRESH_TIME` in production? | They decide how often the refresh runs and, with the nightly clean-up (S4), how long an idle device stays logged in. |
+| C2 | Is the `/api` prefix removed by a reverse proxy, and are there limits there (body size, timeouts)? | Not in the repository. A proxy limit below the app's 60 s timeout or below typical upload sizes would change client behaviour. |
+| C3 | Should the backend recognise the native apps' `User-Agent` so that admin accounts stay blocked on iOS (2.5)? Until then the apps rely on the client-side account-type check. | Parity with the Flutter rule "admins cannot use the app". |
+| C4 | Should every HTTP 403 log the user out (B9)? Proposal: log out only on the session signals of 5.7 and show the server's `error` text for a 403, and show the server's text when a session ends because the package expired. | Today a permission refusal can end a session, and the package-expiry message the documentation promises is never shown. |
+| C5 | May the native apps stop sending `env: test` (item 5), and can the backend disable that switch in production (S1)? | Removes an encryption bypass. |
+| C6 | Should a user who updates from the Flutter app to the native app stay logged in? | Requires reading the Flutter preferences store at first launch; otherwise everyone logs in once more. |
+| C7 | Should logout work offline (B17)? Proposal: always clean up locally and call the endpoint best-effort. | Shared devices at sites with poor coverage. |
+| C8 | Is the square 1200 × 1200 crop of every uploaded image intended for documents and selfies (S2)? | Affects readability of ID scans; it is server behaviour the apps cannot avoid while they request thumbnails. |
+| C9 | Is a forced app update mechanism wanted (B6)? | Needs a new backend endpoint. |
+| C10 | Should payslips follow the app language (B12)? Proposal: send `lang`. | One-line client change. |
+| C11 | Is a staging environment needed (1.1)? | `staging.json` is empty. |
+| C12 | Are the shared, static keys acceptable (S10), and should the native repositories contain them? | Rotation needs a coordinated backend, portal and app release. |
+| C13 | May the native apps stop re-sending writes after connection errors (B16, item 25)? | Avoids duplicate check-ins or submissions; users would see an error and retry themselves. |
+| C14 | Which stable identifier should the Android app send as `deviceId` (B15)? Proposal: a random id generated at first launch. | Push delivery to the right phone. |

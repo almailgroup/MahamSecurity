@@ -40,14 +40,15 @@ on Linux too.
 | `ios-architecture.md` | Structure and rules for the iOS app, including how Liquid Glass is used |
 | `android-architecture.md` | Structure and rules for the Android app |
 | `01-networking.md` | How the app talks to the API: headers, payload encryption, tokens, errors, uploads |
-| `02-endpoint-index.md` | Every API call the Flutter app makes and the backend route behind it |
-| `03-realtime-push.md` | Socket events and push notifications |
 | `04-navigation-roles.md` | Startup, account types, tabs, menus and permissions |
-| `05-design-system.md` | The Flutter app's colours, type, components and icons |
-| `06-auth.md` | Sign-in, one-time codes, password reset, two-factor |
-| `07-home-dashboard.md` | Home screen per account type, notifications list |
-| `08-attendance.md` | Check-in, check-out and the attendance screens |
-| `inventory-*.md` | Every other feature: screens, API calls, rules and size, for planning |
+| `inventory-time-pay.md` | Leave, attendance approval, manual entry, payroll, payslips, shifts, instructions, availability |
+| `inventory-field-ops-a.md` | Tasks, task logs, penalties, missed selfie actions, peer verification, SOS |
+| `inventory-people-org.md` | Employees, employee types, site supervisors, sites, scheduling, roles. Not finished: profile editing, account deletion requests and notes are still to be added. |
+
+Not written yet: realtime events and push, the design system, sign-in, home, attendance, an
+index of every API call, and inventories for visitors, assets, complaints, incidents, delivery,
+policies, chat, support, news, announcements and settings. Until they exist, read the Flutter
+code for those areas directly.
 
 The specifications describe the Flutter app and the backend as they are in this repository.
 Where a specification and the code disagree, the code is right and the specification should
