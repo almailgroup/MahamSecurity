@@ -1,3 +1,6 @@
 <resources>
-    <style name="Theme.Maham" parent="Theme.AppCompat.DayNight.NoActionBar" />
+    <!-- All screens are Compose; this theme only colours the window before the first frame. -->
+    <style name="Theme.Maham" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
 </resources>

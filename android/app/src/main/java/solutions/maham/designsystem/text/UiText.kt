@@ -1,0 +1,36 @@
+package solutions.maham.designsystem.text
+
+import android.content.res.Resources
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.res.stringResource
+
+/**
+ * Text that a ViewModel hands to the screen: either one of the app's strings, which the screen
+ * resolves in the current language, or text that is already final, such as a server message.
+ */
+@Immutable
+sealed interface UiText {
+
+    data class Resource(@StringRes val id: Int, val args: List<Any> = emptyList()) : UiText
+
+    data class Plain(val value: String) : UiText
+}
+
+fun uiText(@StringRes id: Int, vararg args: Any): UiText = UiText.Resource(id, args.toList())
+
+fun uiText(value: String): UiText = UiText.Plain(value)
+
+@Composable
+@ReadOnlyComposable
+fun UiText.asString(): String = when (this) {
+    is UiText.Plain -> value
+    is UiText.Resource -> stringResource(id, *args.toTypedArray())
+}
+
+fun UiText.resolve(resources: Resources): String = when (this) {
+    is UiText.Plain -> value
+    is UiText.Resource -> resources.getString(id, *args.toTypedArray())
+}

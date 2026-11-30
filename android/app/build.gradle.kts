@@ -57,6 +57,11 @@ android {
         compose = true
         buildConfig = true
     }
+
+    testOptions {
+        // The screen tests run on the JVM with Robolectric and read the app's real strings and icons.
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 kotlin {
@@ -84,6 +89,9 @@ dependencies {
     implementation(libs.compose.material3)
     debugImplementation(libs.compose.ui.tooling)
 
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
+
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
 
@@ -91,4 +99,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
 }

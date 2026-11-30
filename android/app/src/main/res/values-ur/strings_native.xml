@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text that exists only in the native app. strings.xml is generated from the Flutter ARB files;
+     anything added by hand goes here, in all four languages. -->
+<resources>
+    <string name="feature_unavailable_title">اس ورژن میں ابھی دستیاب نہیں</string>
+    <string name="feature_unavailable_message">ہم ایپ کے اس حصے کو نئے سرے سے بنا رہے ہیں۔ یہ جلد ہی ایک اپ ڈیٹ میں دستیاب ہوگا۔</string>
+    <string name="show_password">پاس ورڈ دکھائیں</string>
+    <string name="hide_password">پاس ورڈ چھپائیں</string>
+    <string name="loading">لوڈ ہو رہا ہے…</string>
+    <string name="theme_follows_device">ڈیوائس کے مطابق</string>
+</resources>
