@@ -1,0 +1,643 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@import "react-toastify/dist/ReactToastify.css";
+
+@layer base {
+  :root {
+    --font-poppins: "Poppins", sans-serif;
+    --font-roboto: "Roboto", sans-serif;
+    --font-opensans: "Open Sans", sans-serif;
+    --font-outfit: "Outfit", sans-serif;
+    --background: 0 0% 96%;
+    --sidebar: 0 0% 100%;
+    --primary: 0 0% 24%;
+    --secondary: 206 20% 16%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 9%;
+    --card-shadow: 251 46% 25%;
+    --heading-color: 0 0% 9%;
+    --footer-shadow: 216 16% 41%;
+    --foreground: 0 0% 9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 9%;
+    --primary-foreground: 150 40% 98%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 212 6% 46%;
+    --muted-foreground: 212 6% 46%;
+    --accent: 156 54% 43%;
+    --accent-foreground: 0 0% 9%;
+    --destructive: 0 85% 60%;
+    --destructive-foreground: 0 0% 9%;
+    --border: 225 9% 91%;
+    --input: 0 0% 49%;
+    --ring: 156 54% 40%;
+    --radius: 0.5rem;
+    --chart-1: 197 70% 24%;
+    --chart-2: 206 20% 16%;
+    --chart-3: 197 37% 24%;
+    --chart-4: 43 74% 66%;
+    --chart-5: 27 87% 67%;
+  }
+
+  .dark {
+    --background: 0 0% 7%;
+    --sidebar: 0 0% 0%;
+    --active: 0 0% 100% / 0.2;
+    --primary: 0 0% 24%;
+    --secondary: 219 44% 8%;
+    --footer-shadow: 216 16% 41%;
+    --card: 0 0% 0%;
+    --card-foreground: 0 0% 100%;
+    --card-shadow: 251 46% 25%;
+    --heading-color: 0 0% 100%;
+    --foreground: 0 0% 100%;
+    --popover: 0 0% 0%;
+    --popover-foreground: 0 0% 100%;
+    --primary-foreground: 150 40% 98%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 213 6% 61%;
+    --muted-foreground: 213 6% 61%;
+    --accent: 156 54% 43%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 85% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 49%;
+    --input: 0 0% 49%;
+    --ring: 156 54% 40%;
+    --radius: 0.5rem;
+    --chart-1: 210 100% 5%;
+    /* #000e19 */
+    --chart-2: 210 100% 10%;
+    /* #001c32 */
+    --chart-3: 196 48% 32%;
+    --chart-4: 208 6% 45%;
+    --chart-5: 210 13% 30%;
+  }
+}
+
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  margin: 0;
+}
+
+/* Opt-in class to restore native number spinner arrows */
+input[type="number"].show-spinner::-webkit-inner-spin-button,
+input[type="number"].show-spinner::-webkit-outer-spin-button {
+  -webkit-appearance: inner-spin-button !important;
+  appearance: auto !important;
+  opacity: 1;
+  margin-inline-start: 2px;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground !leading-[1.3];
+  }
+
+  .border-s-solid {
+    border-inline-start-style: solid !important;
+  }
+}
+
+.shim-green::after {
+  transform: translateX(-100%);
+  background-image: linear-gradient(90deg,
+      rgba(233, 233, 233, 1) 0,
+      rgba(233, 233, 233, 0.9) 50%,
+      rgba(233, 233, 233, 0.8) 100%);
+  animation: shimmer 3s ease-out infinite;
+  content: "";
+}
+
+.style_root__5NlSP {
+  --rdp-day_button-height: 28px !important;
+  --rdp-day_button-width: 28px !important;
+  --rdp-day-height: 28px !important;
+  --rdp-day-width: 28px !important;
+}
+
+
+/* .theme-scrollbar {
+  scrollbar-width: thin;
+} */
+
+.theme-scrollbar {
+  scrollbar-width: thin;
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+
+/* For webkit browsers */
+.theme-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.theme-scrollbar::-webkit-scrollbar-track {
+  background: #001a33;
+}
+
+.theme-scrollbar::-webkit-scrollbar-thumb {
+  background: #000d1a;
+  border-radius: 3px;
+}
+
+.theme-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+.select_icon_color {
+  color: gold;
+}
+
+.unselect_icon_color {
+  color: #d3d3d3b7;
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(0%);
+    opacity: 0;
+  }
+}
+
+.react-international-phone-country-selector-dropdown__list-item--focused {
+  @apply !bg-card;
+}
+
+.style-module_emptyIcons__Bg-FZ {
+  display: flex !important;
+  align-items: center !important;
+}
+
+div:where(.swal2-container) div:where(.swal2-popup) {
+  /* Light mode default if needed */
+}
+
+.dark div:where(.swal2-container) div:where(.swal2-popup) {
+  @apply !bg-sidebar !text-white;
+}
+
+/* Above Radix/shadcn dialogs (z-50); body gets pointer-events:none while a dialog is open */
+.swal2-container {
+  z-index: 10001 !important;
+  pointer-events: auto !important;
+}
+
+.payroll-failure-swal .swal2-html-container {
+  overflow: visible !important;
+  text-align: start !important;
+  margin-top: 0.75em !important;
+}
+
+.payroll-failure-block + .payroll-failure-block {
+  margin-top: 14px;
+}
+
+.payroll-failure-count {
+  margin: 0 0 6px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: start;
+}
+
+.payroll-failure-message {
+  margin: 0;
+  line-height: 1.5;
+  text-align: start;
+}
+
+.payroll-failure-swal .swal2-styled.swal2-confirm {
+  background-color: hsl(var(--primary)) !important;
+  color: hsl(var(--primary-foreground)) !important;
+  border-radius: var(--radius) !important;
+  box-shadow: none !important;
+}
+
+.payroll-failure-toggle {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: hsl(var(--primary));
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.dark .payroll-failure-toggle {
+  color: hsl(var(--foreground));
+}
+
+.payroll-failure-names {
+  display: none;
+  flex-wrap: wrap;
+  gap: 8px;
+  box-sizing: border-box;
+  max-height: 168px;
+  margin: 12px 0 0;
+  padding: 10px;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  list-style: none;
+  text-align: start;
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+
+.payroll-failure-names.is-open {
+  display: flex;
+}
+
+.payroll-failure-names li {
+  box-sizing: border-box;
+  flex: 1 1 calc(50% - 8px);
+  max-width: calc(50% - 4px);
+  margin: 0;
+  padding: 8px 10px;
+  list-style: none;
+  line-height: 1.35;
+  text-align: start;
+  border-radius: 8px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+
+
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+
+.imagePreview-modal .swiper-button-next {
+  @apply size-10 rounded-full bg-white/80;
+  background-image: url("../../public/assets/images/arrow-with-tail-next.svg") !important;
+  background-repeat: no-repeat;
+  background-size: 24px auto;
+  background-position: center;
+  top: 50% !important;
+  right: 0px !important;
+}
+
+.imagePreview-modal .swiper-button-prev {
+  @apply size-10 rounded-full bg-white/80;
+  background-image: url("../../public/assets/images/arrow-with-tail-prev.svg") !important;
+  background-repeat: no-repeat;
+  background-size: 24px auto;
+  background-position: center;
+  top: 50% !important;
+  left: 0px !important;
+}
+
+.imagePreview-modal .swiper-button-next:hover,
+.imagePreview-modal .swiper-button-prev:hover {
+  @apply bg-white
+}
+
+.imagePreview-modal.swiper-backface-hidden .swiper-slide {
+  height: auto;
+}
+
+.imagePreview-modal .swiper-button-next::after {
+  display: none;
+}
+
+.imagePreview-modal .swiper-button-prev::after {
+  display: none;
+}
+
+.react-datepicker {
+  @apply bg-card text-foreground border-border dark:bg-background dark:text-white dark:border-primary/40;
+  --datepicker-today-color: transparent;
+  --datepicker-accent: hsl(var(--primary));
+  --datepicker-accent-foreground: hsl(var(--primary-foreground));
+  --datepicker-accent-soft: hsl(var(--primary) / 0.35);
+  --datepicker-accent-muted: hsl(var(--primary) / 0.2);
+  --datepicker-accent-hover: hsl(var(--primary) / 0.88);
+}
+
+.react-datepicker-popper-elevated {
+  z-index: 9999 !important;
+}
+
+.react-datepicker__header {
+  @apply bg-muted/30 border-border dark:bg-primary/40 dark:border-transparent;
+}
+
+.react-datepicker__day-name,
+.react-datepicker__day,
+.react-datepicker__time-name,
+.react-datepicker__current-month,
+.react-datepicker-time__header,
+.react-datepicker-year-header {
+  @apply text-foreground dark:text-white;
+}
+
+.react-datepicker__day:not([aria-disabled=true]):hover,
+.react-datepicker__month-text:not([aria-disabled=true]):hover,
+.react-datepicker__quarter-text:not([aria-disabled=true]):hover,
+.react-datepicker__year-text:not([aria-disabled=true]):hover {
+  @apply bg-primary/20 text-foreground dark:text-white;
+}
+
+.react-datepicker__day--selected,
+.react-datepicker__day--in-selecting-range,
+.react-datepicker__day--in-range,
+.react-datepicker__day--range-start,
+.react-datepicker__day--range-end,
+.react-datepicker__month-text--selected,
+.react-datepicker__month-text--in-selecting-range,
+.react-datepicker__month-text--in-range,
+.react-datepicker__quarter-text--selected,
+.react-datepicker__quarter-text--in-selecting-range,
+.react-datepicker__quarter-text--in-range,
+.react-datepicker__year-text--selected,
+.react-datepicker__year-text--in-selecting-range,
+.react-datepicker__year-text--in-range,
+.react-datepicker__week-number--selected,
+.react-datepicker__time-container
+  .react-datepicker__time
+  .react-datepicker__time-box
+  ul.react-datepicker__time-list
+  li.react-datepicker__time-list-item--selected {
+  background-color: var(--datepicker-accent) !important;
+  color: var(--datepicker-accent-foreground) !important;
+}
+
+.react-datepicker__day--selected:not([aria-disabled=true]):hover,
+.react-datepicker__day--in-selecting-range:not([aria-disabled=true]):hover,
+.react-datepicker__day--in-range:not([aria-disabled=true]):hover,
+.react-datepicker__month-text--selected:not([aria-disabled=true]):hover,
+.react-datepicker__month-text--in-selecting-range:not([aria-disabled=true]):hover,
+.react-datepicker__month-text--in-range:not([aria-disabled=true]):hover,
+.react-datepicker__quarter-text--selected:not([aria-disabled=true]):hover,
+.react-datepicker__quarter-text--in-selecting-range:not([aria-disabled=true]):hover,
+.react-datepicker__quarter-text--in-range:not([aria-disabled=true]):hover,
+.react-datepicker__year-text--selected:not([aria-disabled=true]):hover,
+.react-datepicker__year-text--in-selecting-range:not([aria-disabled=true]):hover,
+.react-datepicker__year-text--in-range:not([aria-disabled=true]):hover,
+.react-datepicker__week-number--selected:hover,
+.react-datepicker__time-container
+  .react-datepicker__time
+  .react-datepicker__time-box
+  ul.react-datepicker__time-list
+  li.react-datepicker__time-list-item--selected:hover {
+  background-color: var(--datepicker-accent-hover) !important;
+  color: var(--datepicker-accent-foreground) !important;
+}
+
+.react-datepicker__day--keyboard-selected,
+.react-datepicker__month-text--keyboard-selected,
+.react-datepicker__quarter-text--keyboard-selected,
+.react-datepicker__year-text--keyboard-selected {
+  background-color: var(--datepicker-accent-muted) !important;
+  color: hsl(var(--foreground)) !important;
+}
+
+.dark .react-datepicker__day--keyboard-selected,
+.dark .react-datepicker__month-text--keyboard-selected,
+.dark .react-datepicker__quarter-text--keyboard-selected,
+.dark .react-datepicker__year-text--keyboard-selected {
+  background-color: var(--datepicker-accent) !important;
+  color: var(--datepicker-accent-foreground) !important;
+}
+
+.react-datepicker__day--keyboard-selected:not([aria-disabled=true]):hover,
+.react-datepicker__month-text--keyboard-selected:not([aria-disabled=true]):hover,
+.react-datepicker__quarter-text--keyboard-selected:not([aria-disabled=true]):hover,
+.react-datepicker__year-text--keyboard-selected:not([aria-disabled=true]):hover {
+  background-color: var(--datepicker-accent-hover) !important;
+  color: var(--datepicker-accent-foreground) !important;
+}
+
+.react-datepicker__close-icon::after {
+  background-color: var(--datepicker-accent) !important;
+  color: var(--datepicker-accent-foreground) !important;
+}
+
+.react-datepicker-wrapper input:focus,
+.react-datepicker__input-container input:focus {
+  border-color: hsl(var(--input)) !important;
+  box-shadow: 0 0 0 1px hsl(var(--input)) !important;
+  outline: none !important;
+}
+
+.react-datepicker__navigation-icon::before {
+  border-color: hsl(var(--muted-foreground));
+}
+
+.react-datepicker__navigation:hover *::before {
+  border-color: hsl(var(--primary));
+}
+
+/* Neutralise the library's browser-clock-based today highlight */
+.react-datepicker__day--today,
+.react-datepicker__day--today:hover,
+[data-theme="dark"] .react-datepicker__day--today,
+.dark .react-datepicker__day--today,
+.react-datepicker__day--today:not(.tz-today),
+.react-datepicker__day--today:not(.tz-today):hover {
+  font-weight: inherit !important;
+  background-color: transparent !important;
+  background: transparent !important;
+  color: inherit !important;
+  border-radius: 50% !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Timezone-correct today highlight */
+.react-datepicker__day.tz-today,
+.react-datepicker__day.tz-today:hover,
+[data-theme="dark"] .react-datepicker__day.tz-today,
+.dark .react-datepicker__day.tz-today {
+  background-color: var(--datepicker-accent) !important;
+  background: var(--datepicker-accent) !important;
+  color: var(--datepicker-accent-foreground) !important;
+  border-radius: 50% !important;
+  font-weight: bold !important;
+}
+
+.rdp-theme-root {
+  --rdp-accent-color: hsl(var(--primary));
+  --rdp-accent-background-color: hsl(var(--primary) / 0.15);
+  --rdp-today-color: hsl(var(--primary));
+  --rdp-selected-border: 2px solid hsl(var(--primary));
+  --rdp-range_start-color: hsl(var(--primary-foreground));
+  --rdp-range_end-color: hsl(var(--primary-foreground));
+  --rdp-range_start-date-background-color: hsl(var(--primary));
+  --rdp-range_end-date-background-color: hsl(var(--primary));
+  --rdp-range_middle-background-color: hsl(var(--primary) / 0.15);
+  --rdp-range_middle-color: hsl(var(--foreground));
+}
+
+.dark .rdp-theme-root,
+[data-theme="dark"] .rdp-theme-root {
+  --rdp-accent-color: hsl(var(--primary));
+  --rdp-accent-background-color: hsl(var(--primary) / 0.2);
+  --rdp-today-color: hsl(var(--primary));
+  --rdp-range_start-color: hsl(var(--primary-foreground));
+  --rdp-range_end-color: hsl(var(--primary-foreground));
+}
+
+/* react-day-picker (AdvanceDatePicker / CustomDatePicker) */
+.custome-datepicker-calendar [role="gridcell"] button:hover:not(:disabled) {
+  background-color: hsl(var(--primary) / 0.12);
+  color: hsl(var(--foreground));
+  border-radius: 9999px;
+}
+
+.custome-datepicker-calendar [data-selected="true"] button {
+  background-color: hsl(var(--primary)) !important;
+  color: hsl(var(--primary-foreground)) !important;
+  border-color: transparent !important;
+  border-radius: 9999px;
+  font-weight: 600;
+}
+
+.custome-datepicker-calendar [data-selected="true"] button:hover {
+  background-color: hsl(var(--primary) / 0.88) !important;
+  color: hsl(var(--primary-foreground)) !important;
+}
+
+.custome-datepicker-calendar [data-today="true"]:not([data-selected="true"]):not([data-disabled="true"]) button {
+  color: hsl(var(--primary)) !important;
+  background-color: hsl(var(--primary) / 0.15) !important;
+  border-color: transparent !important;
+  border-radius: 9999px;
+  font-weight: 700;
+}
+
+.custome-datepicker-calendar [data-disabled="true"] button,
+.custome-datepicker-calendar button:disabled {
+  opacity: 0.35 !important;
+  color: hsl(var(--muted-foreground)) !important;
+  background-color: transparent !important;
+  cursor: not-allowed !important;
+  pointer-events: none !important;
+}
+
+/* Keep day cells transparent so button styles show through */
+.custome-datepicker-calendar [data-selected="true"],
+.custome-datepicker-calendar [data-today="true"] {
+  background-color: transparent !important;
+  color: inherit !important;
+}
+
+.custome-datepicker-calendar .rdp-theme-root svg {
+  fill: hsl(var(--primary));
+}
+
+html[dir="rtl"] .react-datepicker__close-icon {
+  right: auto;
+  left: 10px;
+}
+
+html[dir="rtl"] .ql-snow .ql-picker:not(.ql-color-picker):not(.ql-icon-picker) svg {
+  left: 0 !important;
+  right: auto !important;
+}
+
+html[dir="rtl"] .ql-editor {
+  text-align: right;
+}
+
+/* Google Places Autocomplete — portaled to <body>; must be solid on light map tiles */
+.pac-container {
+  z-index: 10000 !important;
+  margin-top: 4px;
+  border-radius: 0.375rem;
+  border: 2px solid rgb(203 213 225);
+  background-color: #fff;
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.12), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+}
+
+html.dark .pac-container {
+  border-color: hsl(var(--border));
+  background-color: hsl(var(--card));
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.25);
+}
+
+.pac-item {
+  border-top: 1px solid rgb(241 245 249);
+  padding: 0.5rem 0.75rem;
+}
+
+html.dark .pac-item {
+  border-color: hsl(var(--border) / 0.45);
+  color: hsl(var(--foreground) / 0.8);
+}
+
+html.dark .pac-item .pac-item-query {
+  color: hsl(var(--foreground));
+}
+
+html.dark .pac-item span {
+  color: inherit;
+}
+
+.pac-item:hover,
+.pac-item-selected {
+  background-color: rgb(241 245 250);
+}
+
+html.dark .pac-item:hover,
+html.dark .pac-item-selected {
+  background-color: hsl(210 100% 14%);
+}
+
+/* ReactQuill Dark Mode Overrides */
+.dark .ql-toolbar.ql-snow,
+.dark .ql-container.ql-snow {
+  border-color: hsl(var(--border)) !important;
+}
+
+.dark .ql-toolbar.ql-snow {
+  background-color: transparent !important;
+}
+
+.dark .ql-container.ql-snow {
+  background-color: transparent !important;
+  color: hsl(var(--foreground)) !important;
+}
+
+.dark .ql-snow .ql-stroke {
+  stroke: hsl(var(--foreground)) !important;
+}
+
+.dark .ql-snow .ql-fill,
+.dark .ql-snow .ql-stroke.ql-fill {
+  fill: hsl(var(--foreground)) !important;
+}
+
+.dark .ql-snow .ql-picker {
+  color: hsl(var(--foreground)) !important;
+}
+
+.dark .ql-snow .ql-picker-options {
+  background-color: hsl(var(--card)) !important;
+  border-color: hsl(var(--border)) !important;
+}
+
+.dark .ql-snow .ql-picker-item:hover,
+.dark .ql-snow .ql-picker-item.ql-selected {
+  color: hsl(var(--primary)) !important;
+}
+

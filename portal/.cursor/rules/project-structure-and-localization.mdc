@@ -1,0 +1,58 @@
+---
+description: Portal structure, required fields, theme, localization, and notifications
+alwaysApply: true
+---
+
+# Project Structure and Localization Rules
+
+## Project structure
+- Inspect existing folders before adding code. Follow module boundaries under `src/components`, `src/modals`, `src/actions`, `src/hooks`, `src/helpers`, and `src/utils`.
+- Reuse shared UI (`src/components/ui`, common feature folders) before creating duplicates.
+- Extract reusable or non-trivial subcomponents into separate files in the same feature folder (for example `FeatureHeader.tsx`, `FeatureFilters.tsx`).
+- Keep parent/container components focused on data flow, permissions, and layout.
+
+## Required fields (*)
+- Every required form field label must show a red asterisk: `{required && <span className="text-red-600">*</span>}`.
+- Match existing patterns in `src/components/ui/input.tsx` and guard form fields.
+- Required state must align with validation schema (Yup/Zod/react-hook-form) — do not mark optional fields with `*`.
+- Use `FormLabel` + `FormMessage` from `src/components/ui/form.tsx` for react-hook-form fields; show validation errors with `text-destructive`.
+
+## Theme and views
+- New views, modals, detail pages, and cards must follow the app theme tokens — not hardcoded one-off colors.
+- Prefer semantic Tailwind classes: `text-primary`, `bg-primary/10`, `text-muted-foreground`, `text-secondary/80`, `border-primary/20`, `text-destructive`, `bg-card`.
+- Support dark mode with existing patterns: `dark:text-white/70`, `dark:bg-card`, `dark:text-primary/50`.
+- Match layout/spacing of similar screens (for example tabbed detail views like Attendance Approval / Manual Entry Details).
+- Status badges and actions should reuse existing badge/button variants instead of new inline hex colors.
+
+## Localization (all languages)
+- Do not hardcode user-facing text in components, modals, tables, toasts, or alerts.
+- Use `useTranslation(lng, ["validations", "translation"])` (or the namespaces the feature already uses).
+- When adding a new UI key, update **all** portal locale files:
+  - `src/i18n/locales/en/translation.json`
+  - `src/i18n/locales/ar/translation.json`
+  - `src/i18n/locales/hi/translation.json`
+  - `src/i18n/locales/ur/translation.json`
+- Add validation/API error keys to all `validations.json` files when needed (en, ar, hi, ur).
+
+## New notification types
+When backend adds a new `NotificationType`:
+1. Add enum in `src/actions/clientCommon.ts` (keep in sync with backend `enum.ts`).
+2. Add localized copy under `notification.*` in all four `translation.json` files.
+3. Handle the type in `src/components/common/NotificationDescription.tsx`.
+4. For attendance/manual-entry style messages, extend `src/helpers/notificationMessageHelper.ts` — build text from type + linked data, **not** raw English `notification.message`.
+5. Update `src/modals/notificationViewModal.tsx` (title + detail content) for the new type.
+6. Ensure notification list API returns any fields the helper needs (via backend `$lookup`).
+
+## Default behavior
+- Apply these rules automatically for every task without waiting for prompt reminders.
+- Do NOT make unnecessary changes or refactor unrelated logic.
+- Only update the minimum required files for the task.
+- Preserve existing UI behavior unless the task explicitly changes it.
+
+## Quick examples
+- Bad: label `"Guard Name"` hardcoded in JSX.
+- Good: `{t("attendance.guard_name")}` with keys in en/ar/hi/ur.
+- Bad: notification list shows `notification.message` (English from DB).
+- Good: `getNotificationDescription(notification, t, userType)` with `notification.manualEntryRequestDetailed` keys in all locales.
+- Bad: required field with no asterisk.
+- Good: `{t("label")} {required && <span className="text-red-600">*</span>}`.

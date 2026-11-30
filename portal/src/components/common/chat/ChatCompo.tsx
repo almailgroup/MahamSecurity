@@ -1,0 +1,1088 @@
+// 'use client'
+// import { Button } from "@/components/ui/button"
+// import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
+// import H6 from "@/components/ui/h6"
+// import { InputIcon } from "@/components/ui/input-icon"
+// import { ScrollArea } from "@/components/ui/scroll-area"
+// import { cn } from "@/lib/utils"
+// import { ArrowLeft, Loader, PlusIcon, Send, Smile, X } from "lucide-react"
+// import Image from "next/image"
+// import { useMemo, useState, useRef, useEffect, useContext, useCallback } from "react"
+// import { useMutation, useQuery, useQueryClient } from "react-query"
+// import { usePathname, useRouter, useSearchParams } from "next/navigation"
+// import { getSupportTicketMessages, getSupportTicketData, closeSupportTicket, sendMessages } from "@/actions/authAction"
+// import Swal from "sweetalert2";
+// import moment from "moment";
+// import ImagePreviewModal from "../../common/ImagePreviewModal"
+// import IconPdf from "@/components/icons/IconPdf"
+// import { SocketContext } from "@/context/SocketProvider"
+// import EmojiPicker from 'emoji-picker-react'
+// import { uploadMultipleFiles } from "@/helpers/uploadImageHelper"
+// import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+// import permissionProvider from "@/context/PermissionProvider"
+// import { toast } from "react-toastify"
+// import SwiperSupportImagePreviewModal from "../../common/SwiperSupportImagePreviewModal";
+
+// const BASE_PATH = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
+// interface SendMessagePayload {
+//     ticketId: string;
+//     senderType: number;
+//     mediaMessage: string[];
+//     message: string;
+//     msgType: number;
+// }
+
+// interface Message {
+//     _id: string;
+//     ticketId: string;
+//     senderType: number;
+//     mediaMessage: string[];
+//     message: string;
+//     msgType: number;
+//     createdAt: any;
+// }
+
+// type ChatCompoProps = {
+//     toggle?: any;
+//     setToggle?: any;
+//     backArrowClass?: string;
+// }
+// interface FilePreview {
+//     url: string
+//     type: 'image' | 'pdf' | 'video'
+//     file: File
+//     preview?: string
+//     thumbnail?: string
+// }
+// const MAX_IMAGE_SIZE = 5 * 1024 * 1024  // 5MB for images
+// const MAX_VIDEO_SIZE = 30 * 1024 * 1024 // 30MB for videos
+// const MAX_PDF_SIZE = 30 * 1024 * 1024
+
+// const generateVideoThumbnail = (file: File): Promise<string> => {
+//     return new Promise((resolve, reject) => {
+//         // Create video and canvas elements
+//         const video = document.createElement('video')
+//         const canvas = document.createElement('canvas')
+//         const ctx = canvas.getContext('2d')
+//         // Handle video metadata load
+//         video.onloadedmetadata = () => {
+//             // Set canvas size based on video dimensions
+//             // Maintain aspect ratio but limit max dimensions
+//             const maxDimension = 400
+//             let width = video.videoWidth
+//             let height = video.videoHeight
+
+//             if (width > height) {
+//                 if (width > maxDimension) {
+//                     height = height * (maxDimension / width)
+//                     width = maxDimension
+//                 }
+//             } else {
+//                 if (height > maxDimension) {
+//                     width = width * (maxDimension / height)
+//                     height = maxDimension
+//                 }
+//             }
+//             canvas.width = width
+//             canvas.height = height
+//             // Seek to 1 second or 25% of duration, whichever is less
+//             const seekTime = Math.min(1, video.duration * 0.25)
+//             video.currentTime = seekTime
+//         }
+//         // Handle when frame is ready
+//         video.onseeked = () => {
+//             // Draw the video frame
+//             ctx?.drawImage(video, 0, 0, canvas.width, canvas.height)
+
+//             try {
+//                 // Convert to JPEG with quality 0.8
+//                 const thumbnail = canvas.toDataURL('image/jpeg', 0.8)
+//                 URL.revokeObjectURL(video.src)
+//                 resolve(thumbnail)
+//             } catch (error) {
+//                 reject(new Error('Failed to generate thumbnail'))
+//             }
+//         }
+//         // Handle errors
+//         video.onerror = () => {
+//             URL.revokeObjectURL(video.src)
+//             reject(new Error('Error loading video'))
+//         }
+//         // Load the video
+//         video.src = URL.createObjectURL(file)
+//         video.load()
+//     })
+// }
+
+// export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCompoProps) {
+//     const route = useRouter();
+//     const pathname = usePathname();
+//     const searchParams = useSearchParams();
+//     const [loading, setLoading] = useState(false);
+//     const queryClient = useQueryClient();
+//     const ticketId: any = searchParams.get("id");
+//     const [imagePreviewModal, setImagePreviewModal] = useState(false);
+//     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
+//     const [message, setMessage] = useState("");
+//     const [mediaFiles, setMediaFiles] = useState<string[]>([]);
+//     const [isImageLoaded, setIsImageLoaded] = useState(false)
+//     const [isVideoLoaded, setIsVideoLoaded] = useState(false)
+//     const { joinSupportChat, hanldeSendMessage, connected, chatClient, closeTicket } =
+//         useContext(SocketContext);
+//     const messagesEndRef = useRef<HTMLDivElement>(null);
+//     const inputRef = useRef<HTMLInputElement | null>(null);
+//     const emojiPickerRef = useRef<HTMLDivElement | null>(null);
+//     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+//     const [selectedFiles, setSelectedFiles] = useState<FilePreview[]>([])
+//     const [previewUrls, setPreviewUrls] = useState<string[]>([]);
+//     const fileInputRef = useRef<HTMLInputElement>(null);
+
+//     const [page, setPage] = useState(1);
+//     const [loadingMore, setLoadingMore] = useState(false);
+//     const [hasMore, setHasMore] = useState(true);
+//     const prevScrollHeightRef = useRef<number>(0);
+//     const scrollAreaRef = useRef<HTMLDivElement>(null);
+//     const isInitialLoad = useRef(true);
+//     const [messages, setMessages] = useState<Message[]>([])
+
+//     const { admin, permissions } = permissionProvider();
+
+//     const showError = (message: string) => {
+//         if (fileInputRef.current) {
+//             fileInputRef.current.value = ""
+//         }
+//         toast.error(message)
+//     }
+
+//     const validateFileSize = (file: File): { valid: boolean; message: string } => {
+//         if (file.type.startsWith('video/')) {
+//             if (file.size > MAX_VIDEO_SIZE) {
+//                 return {
+//                     valid: false,
+//                     message: `Video size must be under 30MB. Current size: ${(file.size / (1024 * 1024)).toFixed(2)}MB`
+//                 }
+//             }
+//         } else if (file.type.startsWith('image/')) {
+//             if (file.size > MAX_IMAGE_SIZE) {
+//                 return {
+//                     valid: false,
+//                     message: `Image size must be under 5MB. Current size: ${(file.size / (1024 * 1024)).toFixed(2)}MB`
+//                 }
+//             }
+//         } else if (file.type === 'application/pdf') {
+//             if (file.size > MAX_PDF_SIZE) {
+//                 return {
+//                     valid: false,
+//                     message: `PDF size must be under 30MB. Current size: ${(file.size / (1024 * 1024)).toFixed(2)}MB`
+//                 }
+//             }
+//         }
+//         return { valid: true, message: '' }
+//     }
+
+//     const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+//         const files = Array.from(event.target.files || [])
+//         const allowedTypes = [
+//             "application/pdf",
+//             "image/jpeg",
+//             "image/jpg",
+//             "image/png",
+//             "image/webp",
+//             "video/mp4",
+//             "video/avi",
+//             "video/quicktime", // .mov
+//             "video/x-matroska", // .mkv
+//         ]
+
+//         if (files.length + selectedFiles.length > 5) {
+//             showError("You can only upload a maximum of 5 files!")
+//             return
+//         }
+
+//         const hasInvalidType = files.some(file => !allowedTypes.includes(file.type))
+//         if (hasInvalidType) {
+//             showError("Only PDF, JPEG, JPG, PNG, WEBP, MP4, AVI, MOV, MKV files are allowed!")
+//             return
+//         }
+
+//         // Validate file sizes
+//         for (const file of files) {
+//             const sizeValidation = validateFileSize(file)
+//             if (!sizeValidation.valid) {
+//                 showError(sizeValidation.message)
+//                 return
+//             }
+//         }
+
+//         // Process valid files
+//         try {
+//             setLoading(true)
+
+//             const newFilePreviews: FilePreview[] = await Promise.all(
+//                 files.map(async file => {
+//                     const filePreview: FilePreview = {
+//                         url: URL.createObjectURL(file),
+//                         type: file.type.startsWith('video/') ? 'video' :
+//                             file.type === 'application/pdf' ? 'pdf' : 'image',
+//                         file: file
+//                     }
+
+//                     if (file.type.startsWith('image/')) {
+//                         filePreview.preview = await new Promise((resolve) => {
+//                             const reader = new FileReader()
+//                             reader.onload = () => resolve(reader.result as string)
+//                             reader.readAsDataURL(file)
+//                         })
+//                     } else if (file.type.startsWith('video/')) {
+//                         try {
+//                             filePreview.thumbnail = await generateVideoThumbnail(file)
+//                         } catch (error) {
+//                             console.error('Failed to generate video thumbnail:', error)
+//                             filePreview.thumbnail = '/default-video-thumbnail.jpg'
+//                         }
+//                     }
+
+//                     return filePreview
+//                 })
+//             )
+
+//             setSelectedFiles(prev => [...prev, ...newFilePreviews])
+
+//         } catch (error) {
+//             console.error('File processing error:', error)
+//             showError('Error processing files. Please try again.')
+//         } finally {
+//             setLoading(false)
+//             if (fileInputRef.current) {
+//                 fileInputRef.current.value = ""
+//             }
+//             if (inputRef.current) {
+//                 inputRef.current.focus()
+//             }
+//         }
+//     }
+
+//     const removeFile = (index: number) => {
+//         setSelectedFiles(prev => {
+//             const newFiles = [...prev]
+//             URL.revokeObjectURL(newFiles[index].url)
+//             newFiles.splice(index, 1)
+//             return newFiles
+//         })
+//     }
+
+//     useEffect(() => {
+//         if (inputRef.current) {
+//             inputRef.current.focus();
+//         }
+//     }, []);
+
+//     const scrollToBottom = useCallback(() => {
+//         if (scrollAreaRef.current) {
+//             const scrollElement = scrollAreaRef.current.querySelector("[data-radix-scroll-area-viewport]")
+//             if (scrollElement) {
+//                 scrollElement.scrollTop = scrollElement.scrollHeight
+//             }
+//         }
+//     }, [])
+
+//     const onEmojiClick = (emojiData: any) => {
+//         if (inputRef.current) {
+//             const input = inputRef.current;
+//             const start = input.selectionStart || 0;
+//             const end = input.selectionEnd || 0;
+//             // Insert emoji at the cursor position
+//             const newValue = message.slice(0, start) + emojiData.emoji + message.slice(end);
+//             setMessage(newValue);
+//             // Update cursor position
+//             requestAnimationFrame(() => {
+//                 input.focus();
+//                 input.selectionStart = input.selectionEnd = start + emojiData.emoji.length;
+//             });
+//         }
+//         if (inputRef.current) {
+//             inputRef.current.focus();
+//         }
+//     };
+
+//     const queryKey = useMemo(() => ["ticketDetails", ticketId], [ticketId]);
+//     const { data: userData } = useQuery(
+//         queryKey,
+//         async () => {
+//             const response = await getSupportTicketData(ticketId);
+//             return response?.data;
+//         },
+//         {
+//             enabled: !!ticketId,
+//             refetchOnWindowFocus: false,
+//         }
+//     );
+
+//     useEffect(() => {
+//         if (userData?._id) {
+//             joinSupportChat(userData?._id);
+//         }
+//     }, [userData, connected])
+
+//     // Add this useEffect to handle incoming messages
+//     useEffect(() => {
+//         if (connected && chatClient) {
+//             const handleNewMessage = (value: any) => {
+//                 const newMessage = value[0]
+//                 if (String(newMessage?.ticketId) === String(userData?._id)) {
+//                     // Add new message to state immediately for instant UI update
+//                     setMessages((prevMessages) => {
+//                         const messageExists = prevMessages.some((msg) => msg._id === newMessage._id)
+//                         if (!messageExists) {
+//                             const updatedMessages = [...prevMessages, newMessage].sort(
+//                                 (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+//                             )
+//                             // Scroll to bottom for new messages
+//                             setTimeout(scrollToBottom, 100)
+//                             return updatedMessages
+//                         }
+//                         return prevMessages
+//                     })
+
+//                     // Also invalidate the query to ensure consistency with server
+//                     queryClient.invalidateQueries(["getMessageList", ticketId])
+//                 }
+//             }
+//             chatClient.on("supportSendMessage", handleNewMessage)
+//             return () => {
+//                 chatClient.off("supportSendMessage", handleNewMessage)
+//             }
+//         }
+//     }, [connected, chatClient, userData?._id, ticketId, queryClient])
+
+//     useEffect(() => {
+//         if (connected && chatClient) {
+//             const handleTicketClose = (data: any) => {
+//                 if (data.ticketId === ticketId) {
+//                     queryClient.invalidateQueries(["ticketDetails", ticketId])
+//                 }
+//             }
+//             chatClient.on("closeTicket", handleTicketClose)
+//             chatClient.on("closeToPending", handleTicketClose)
+//             return () => {
+//                 chatClient.off("closeTicket", handleTicketClose)
+//                 chatClient.off("closeToPending", handleTicketClose)
+//             }
+//         }
+//     }, [connected, chatClient, ticketId])
+
+//     const { mutateAsync: changeStatus } = useMutation(
+//         async (ticketId: string) => {
+//             return await closeSupportTicket(ticketId);
+//         },
+//         {
+//             onSuccess: (res: any) => {
+//                 //   refetch();
+//             },
+//             onError: (error: any) => { },
+//         }
+//     );
+
+//     const handleChangeStatus = async (data: any) => {
+//         const confirmed = await Swal.fire({
+//             title: "Are you sure?",
+//             text: "You want to close this ticket?",
+//             icon: "warning",
+//             showCancelButton: true,
+//             confirmButtonColor: "#3085d6",
+//             cancelButtonColor: "#d33",
+//             confirmButtonText: "Yes",
+//             showLoaderOnConfirm: true,
+//         });
+//         if (confirmed.isConfirmed) {
+//             try {
+//                 await changeStatus(data);
+//                 closeTicket(data)
+//                 return Swal.fire("Success", "Ticket closed successfully", "success");
+//             } catch (error: any) {
+//                 Swal.fire("Error", error.message || "Failed to update status", "error");
+//             }
+//         }
+//     };
+
+//     useEffect(() => {
+//         if (userData?._id) {
+//             closeTicket(userData?._id);
+//         }
+//     }, [userData, connected])
+
+//     const queryKeyMsg = useMemo(() => ["getMessageList", ticketId, page], [ticketId, page]);
+//     const { isLoading } = useQuery(
+//         queryKeyMsg,
+//         async () => {
+//             const response = await getSupportTicketMessages({
+//                 params: {
+//                     ticketId: ticketId,
+//                     page: page,
+//                     limit: 50
+//                 },
+//             });
+
+//             // Update hasMore based on response
+//             if (response?.data?.length < 50) {
+//                 setHasMore(false);
+//             }
+//             setMessages((prev: any) => {
+//                 const newMessages = [...prev]
+//                 response.data.forEach((message: any) => {
+//                     if (!newMessages.some((m) => m._id == message._id)) {
+//                         newMessages.push(message)
+//                     }
+//                 })
+
+//                 // Sort by timestamp to ensure correct order
+//                 return newMessages.sort((a, b) => b.createdAt - a.createdAt)
+//             })
+
+//             return response?.data;
+//         },
+//         {
+//             enabled: !!ticketId,
+//             refetchOnWindowFocus: false,
+//             keepPreviousData: true,
+//             onSuccess: (data) => {
+//                 if (isInitialLoad.current && page == 1) {
+//                     scrollToBottom();
+//                     isInitialLoad.current = false;
+//                 }
+//                 setLoadingMore(false);
+//             },
+//             onError: () => {
+//                 setLoadingMore(false);
+//                 setHasMore(false);
+//             }
+//         }
+//     );
+//     useEffect(() => {
+//         if (page == 1) {
+//             scrollToBottom()
+//         }
+//     }, [messages, page])
+
+//     useEffect(() => {
+//         if (scrollAreaRef.current && !isInitialLoad.current) {
+//             const scrollElement = scrollAreaRef.current.querySelector("[data-radix-scroll-area-viewport]")
+//             if (scrollElement) {
+//                 const newScrollHeight = scrollElement.scrollHeight
+//                 const scrollDiff = newScrollHeight - prevScrollHeightRef.current
+//                 const isScrolledToBottom =
+//                     scrollElement.scrollTop + scrollElement.clientHeight >= prevScrollHeightRef.current - 20 // 20px threshold
+
+//                 if (isScrolledToBottom) {
+//                     scrollToBottom()
+//                 } else {
+//                     scrollElement.scrollTop += scrollDiff
+//                 }
+//                 prevScrollHeightRef.current = newScrollHeight
+//             }
+//         } else if (isInitialLoad.current && messages.length > 0) {
+//             scrollToBottom()
+//             isInitialLoad.current = false
+//         }
+//     }, [messages, scrollToBottom])
+
+//     // Improved scroll handler with debounce
+//     const handleScroll = useCallback(() => {
+//         if (!scrollAreaRef.current || loadingMore || !hasMore || isLoading) return
+
+//         const scrollElement = scrollAreaRef.current.querySelector("[data-radix-scroll-area-viewport]")
+//         if (!scrollElement) return
+
+//         const { scrollTop, scrollHeight, clientHeight } = scrollElement
+
+//         // Load more when user scrolls to the top (within 200px)
+//         if (scrollTop < 200) {
+//             setLoadingMore(true)
+//             setPage((prev) => prev + 1)
+//         }
+//     }, [loadingMore, hasMore, isLoading])
+
+//     useEffect(() => {
+//         if (scrollAreaRef.current) {
+//             const scrollElement = scrollAreaRef.current.querySelector("[data-radix-scroll-area-viewport]")
+//             if (scrollElement) {
+//                 prevScrollHeightRef.current = scrollElement.scrollHeight
+//             }
+//         }
+//     }, [])
+
+//     const { mutateAsync: sendMessageMutation } = useMutation(
+//         async (payload: SendMessagePayload) => {
+//             return await sendMessages(payload);
+//         },
+//         {
+//             onSuccess: (res: any) => {
+//                 queryClient.invalidateQueries(["getMessageList", ticketId]);
+//                 setMessage("");
+//                 setMediaFiles([]);
+//                 hanldeSendMessage(res.data);
+//                 scrollToBottom();
+//             },
+//             onError: (error: any) => {
+//                 Swal.fire("Error", error.message || "Failed to send message", "error");
+//             }
+//         }
+//     );
+
+//     // Send Messages
+//     const handleSendMessage = async () => {
+//         if (!message.trim() && selectedFiles.length === 0) return
+//         if (message.length > 500) {
+//             toast.error('Your message is too long! Please keep it under 500 characters.');
+//             return;
+//         }
+//         try {
+//             setLoading(true)
+//             let uploadedFileNames: string[] = []
+
+//             if (selectedFiles.length > 0) {
+//                 const filesToUpload = selectedFiles.map(fp => fp.file)
+//                 try {
+//                     uploadedFileNames = await uploadMultipleFiles(filesToUpload, 'support')
+
+//                     if (!uploadedFileNames || uploadedFileNames.length === 0) {
+//                         throw new Error('Failed to upload files')
+//                     }
+//                 } catch (error: any) {
+//                     console.error('Upload error:', error)
+//                     Swal.fire('Error', `Failed to upload files: ${error.message}`, 'error')
+//                     return
+//                 }
+//             }
+
+//             // Determine message type based on files
+//             let msgType = 1 // Default to text
+//             if (selectedFiles.length > 0) {
+//                 const firstFile = selectedFiles[0]
+//                 msgType = firstFile.type === 'video' ? 3 :
+//                     firstFile.type === 'pdf' ? 4 : 2
+//             }
+
+//             const payload: SendMessagePayload = {
+//                 ticketId,
+//                 senderType: 3,
+//                 mediaMessage: [...mediaFiles, ...uploadedFileNames],
+//                 message: message.trim(),
+//                 msgType
+//             }
+
+//             await sendMessageMutation(payload)
+//             // Clean up
+//             setMessage("")
+//             setMediaFiles([])
+//             selectedFiles.forEach(file => URL.revokeObjectURL(file.url))
+//             setSelectedFiles([])
+//             setShowEmojiPicker(false)
+
+//         } catch (error: any) {
+//             console.error('Send message error:', error)
+//             Swal.fire('Error', error.message || 'Failed to send message', 'error')
+//         } finally {
+//             setLoading(false)
+//         }
+//     }
+
+//     useEffect(() => {
+//         return () => {
+//             previewUrls.forEach(url => URL.revokeObjectURL(url));
+//         };
+//     }, []);
+
+//     // Add this useEffect to handle outside click for emoji picker
+//     useEffect(() => {
+//         const handleClickOutside = (event: MouseEvent) => {
+//             if (
+//                 showEmojiPicker &&
+//                 emojiPickerRef.current &&
+//                 !emojiPickerRef.current.contains(event.target as Node)
+//             ) {
+//                 setShowEmojiPicker(false);
+//             }
+//         };
+//         document.addEventListener('mousedown', handleClickOutside);
+//         return () => {
+//             document.removeEventListener('mousedown', handleClickOutside);
+//         };
+//     }, [showEmojiPicker]);
+
+//     const handleClickImage = (imageUrl: string) => {
+//         setImagePreviewLink(imageUrl);
+//         setImagePreviewModal(true);
+//     };
+//     // const handleImageModalClose = () => {
+//     //     setImagePreviewLink("");
+//     //     setImagePreviewModal(false);
+//     // };
+
+//     const handleIconClick = (pdf: any) => {
+//         const pdfUrl = BASE_PATH + `/${pdf}`;
+//         window.open(pdfUrl, "_blank");
+//     };
+//     const handleBack = () => {
+//         if (toggle === false) {
+//             setToggle?.(true)
+//         }
+//         if (pathname.includes('support')) {
+//             route.back()
+//         }
+//     }
+
+//     type MediaItem = string; // or a more specific type if you have more structure
+
+//     const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
+//     const [initialIndex, setInitialIndex] = useState<number>(0);
+//     const [previewModalOpen, setPreviewModalOpen] = useState<boolean>(false);
+
+//     // Handle media click with proper typing
+//     const handleMediaClick = (mediaList: MediaItem[], index: number = 0) => {
+//         setMediaItems(mediaList);
+//         setInitialIndex(index);
+//         setPreviewModalOpen(true);
+//     };
+
+//     // Handle modal close
+//     const handleImageModalClose = () => {
+//         setMediaItems([]);
+//         setInitialIndex(0);
+//         setPreviewModalOpen(false);
+//     };
+
+//     const isImage = (filename: string) =>
+//         [".jpeg", ".jpg", ".png", ".gif" , ".webp"].some((ext) => filename.toLowerCase().endsWith(ext));
+
+//     const isVideo = (filename: string) =>
+//         [".mp4", ".avi", ".mov", ".mkv"].some((ext) => filename.toLowerCase().endsWith(ext));
+
+//     return (
+//         <Card>
+//             <CardHeader className="flex-row justify-between items-center border-b p-2 xl:p-4">
+//                 <div className="flex gap-3">
+//                     <div className="w-10 h-10 rounded-full overflow-hidden">
+//                         <Avatar className="w-10 h-10 rounded-[14px] mx-auto mb-5">
+//                             {userData?.profileImage && userData?.profileImage !== "null" ? (
+//                                 <Image
+//                                     src={`${BASE_PATH}/${userData.profileImage}`}
+//                                     alt="Profile"
+//                                     width={112}
+//                                     height={112}
+//                                     className="object-cover rounded-full"
+//                                 />
+//                             ) : (
+//                                 <AvatarFallback className="bg-primary text-white">
+//                                     {`${userData?.firstName?.charAt(0) ?? ""}${userData?.lastName?.charAt(0) ?? ""}`.toUpperCase()}
+//                                 </AvatarFallback>
+//                             )}
+//                         </Avatar>
+//                     </div>
+//                     <div className="flex flex-col">
+//                         <H6>{userData?.name ?? "-"}</H6>
+//                         <p className="text-secondary/70 text-sm">Subject : {userData?.subject ?? "-"}</p>
+//                     </div>
+//                 </div>
+
+//                 <div className="flex items-center gap-3">
+//                     {(
+//                         admin === 0 ||
+//                         (admin === 1 &&
+//                             (userData?.senderType === 2
+//                                 ? permissions?.includes("doctor_support_ticket_status_changes")
+//                                 : permissions?.includes("patient_support_ticket_status_changes")
+//                             )
+//                         )
+//                     ) && userData?.status !== 0 && (
+//                             <Button
+//                                 size="sm"
+//                                 onClick={() => handleChangeStatus(userData?.ticketId)}
+//                                 className="justify-content-end"
+//                                 variant="danger"
+//                             >
+//                                 Close Ticket
+//                             </Button>
+//                         )}
+//                     <Button className={cn('ps-2 lg:hidden', backArrowClass)} size={'sm'} onClick={handleBack}>
+//                         <ArrowLeft className="me-1" /> Back
+//                     </Button>
+//                 </div>
+//             </CardHeader>
+
+//             <CardContent className="p-0 xl:p-0">
+//                 <ScrollArea className="[&>div>div[style]]:!block" ref={scrollAreaRef} onScroll={handleScroll} type="hover">
+//                     <div className="px-4 rounded-lg p-3 xl:p-6 h-[calc(100vh-280px)] xl:h-[calc(100vh-312px)] xxl:h-[calc(100vh-328px)] max-h-full">
+//                         {loadingMore && hasMore && (
+//                             <div className="sticky top-0 flex justify-center p-4">
+//                                 <Loader className="border-primary" />
+//                             </div>
+//                         )}
+//                         <ul className="space-y-4">
+//                             {messages
+//                                 ?.sort(
+//                                     (a: any, b: any) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+//                                 )
+//                                 .map((newMessage: any, index: number) => {
+//                                     const messageDate = moment(newMessage.createdAt).startOf("day");
+//                                     const today = moment().startOf("day");
+//                                     const yesterday = moment().subtract(1, "day").startOf("day");
+
+//                                     let dateLabel = "";
+//                                     if (messageDate.isSame(today)) {
+//                                         dateLabel = "Today";
+//                                     } else if (messageDate.isSame(yesterday)) {
+//                                         dateLabel = "Yesterday";
+//                                     } else {
+//                                         dateLabel = messageDate.format("DD MMM YYYY");
+//                                     }
+
+//                                     const showDateLabel =
+//                                         index === 0 ||
+//                                         !moment(messages[index - 1]?.createdAt)
+//                                             .startOf("day")
+//                                             .isSame(messageDate);
+
+//                                     console.log(newMessage?.mediaMessage?.length)
+
+//                                     return (
+//                                         <div key={index}>
+//                                             {showDateLabel && (
+//                                                 <div className="text-center text-base font-medium text-primary py-2 relative after:absolute after:top-1/2 after:start-0 after:bg-primary/30 after:h-0.5 after:w-[30%] after:md:w-[40%] after:lg:w-[35%] after:xl:w-[43%] before:absolute before:top-1/2 before:end-0 before:bg-primary/30 before:h-0.5 before:w-[30%] before:md:w-[40%] before:lg:w-[35%] before:xl:w-[43%]">
+//                                                     {dateLabel}
+//                                                 </div>
+//                                             )}
+//                                             <li>
+//                                                 <div
+//                                                     className={cn(
+//                                                         "",
+//                                                         newMessage.senderType === 3 ? "text-end" : "text-start"
+//                                                     )}
+//                                                 >
+//                                                     <div className="relative">
+//                                                         {/* ===== MEDIA + TEXT SECTION ===== */}
+//                                                         {newMessage?.mediaMessage.length > 0 ? (
+//                                                             <div
+//                                                                 className={cn(
+//                                                                     "inline-flex flex-col p-2 rounded-xl",
+//                                                                     newMessage.senderType === 3 ? "bg-primary text-white" : "bg-primary text-white"
+//                                                                 )}
+//                                                                 style={{ maxWidth: "220px" }}
+//                                                             >
+//                                                                 {/* MULTIPLE MEDIA (more than 1) */}
+//                                                                 {newMessage?.mediaMessage?.length > 1 ? (
+
+//                                                                     <>
+//                                                                         <div className="grid grid-cols-2 gap-2">
+//                                                                             {newMessage?.mediaMessage.slice(0, 4).map((media: any, idx: number) => (
+//                                                                                 <div
+//                                                                                     key={idx}
+//                                                                                     className="relative aspect-square w-full rounded-md overflow-hidden bg-gray-100"
+//                                                                                 >
+//                                                                                     {isImage(media) ? (
+
+//                                                                                         <Image
+//                                                                                             onClick={() => handleMediaClick(newMessage.mediaMessage, idx)}
+//                                                                                             src={`${BASE_PATH}/${media}`}
+//                                                                                             alt="media"
+//                                                                                             height={180}
+//                                                                                             width={200}
+//                                                                                             className="object-cover cursor-pointer"
+//                                                                                         />
+//                                                                                     ) : isVideo(media) ? (
+//                                                                                         <video
+//                                                                                             onLoadedData={() => setIsVideoLoaded(true)}
+//                                                                                             className="object-cover w-full h-full rounded-md cursor-pointer"
+//                                                                                             controls
+//                                                                                         >
+//                                                                                             <source src={`${BASE_PATH}/${media}`} />
+//                                                                                         </video>
+//                                                                                     ) : (
+//                                                                                         <div
+//                                                                                             className="flex items-center justify-center w-full h-full cursor-pointer"
+//                                                                                             onClick={() => handleIconClick(`${BASE_PATH}/${media}`)}
+//                                                                                         >
+//                                                                                             <IconPdf className="w-[60%]" />
+//                                                                                         </div>
+//                                                                                     )}
+
+//                                                                                     {/* +More media overlay */}
+//                                                                                     {idx === 3 && newMessage?.mediaMessage.length > 4 && (
+//                                                                                         <div
+//                                                                                             className="absolute inset-0 bg-black/60 flex items-center justify-center text-white font-bold text-xl cursor-pointer"
+//                                                                                             onClick={() => handleMediaClick(newMessage.mediaMessage, 3)}
+//                                                                                         >
+//                                                                                             +{newMessage.mediaMessage.length - 4}
+//                                                                                         </div>
+//                                                                                     )}
+//                                                                                 </div>
+//                                                                             ))}
+//                                                                         </div>
+
+//                                                                         {/* TEXT BELOW MULTIPLE MEDIA */}
+//                                                                         {newMessage?.message && (
+//                                                                             <div className="text-sm mt-2 text-white text-left">
+//                                                                                 {newMessage.message}
+//                                                                             </div>
+//                                                                         )}
+//                                                                     </>
+//                                                                 ) : (
+//                                                                     /* SINGLE MEDIA + TEXT */
+//                                                                     <>
+//                                                                         {(() => {
+//                                                                             const media = newMessage.mediaMessage[0];
+//                                                                             if (!media) return null;
+
+//                                                                             return (
+//                                                                                 <div className="w-full max-w-[200px] rounded-md overflow-hidden mb-2 bg-gray-100">
+//                                                                                     {isImage(media) ? (
+//                                                                                         <Image
+//                                                                                             onClick={() => handleMediaClick(newMessage.mediaMessage, 0)}
+//                                                                                             src={`${BASE_PATH}/${media}`}
+//                                                                                             alt="media"
+//                                                                                             height={180}
+//                                                                                             width={200}
+//                                                                                             className="object-cover cursor-pointer"
+//                                                                                         />
+//                                                                                     ) : isVideo(media) ? (
+//                                                                                         <video
+//                                                                                             className="object-cover w-full rounded-md cursor-pointer"
+//                                                                                             controls
+//                                                                                             style={{ height: "180px" }}
+//                                                                                         >
+//                                                                                             <source src={`${BASE_PATH}/${media}`} />
+//                                                                                         </video>
+//                                                                                     ) : (
+//                                                                                         <div
+//                                                                                             className="flex items-center justify-center w-full h-[180px] cursor-pointer"
+//                                                                                             onClick={() => handleIconClick(`${BASE_PATH}/${media}`)}
+//                                                                                         >
+//                                                                                             <IconPdf className="w-[60%]" />
+//                                                                                         </div>
+//                                                                                     )}
+//                                                                                 </div>
+//                                                                             );
+//                                                                         })()}
+
+//                                                                         {/* TEXT BELOW SINGLE MEDIA */}
+//                                                                         {newMessage?.message && (
+//                                                                             <div className="mt-1 px-1 py-1 text-sm text-white text-left">
+//                                                                                 {newMessage.message}
+//                                                                             </div>
+//                                                                         )}
+//                                                                     </>
+//                                                                 )}
+//                                                             </div>
+//                                                         ) : (
+//                                                             /* ===== ONLY TEXT (NO MEDIA) ===== */
+//                                                             newMessage?.message && (
+//                                                                 <div
+//                                                                     className={cn(
+//                                                                         "inline-block px-4 py-2 rounded-lg max-w-[60%]",
+//                                                                         newMessage.senderType === 3 ? "bg-primary text-white" : "bg-primary text-white"
+//                                                                     )}
+//                                                                 >
+//                                                                     {newMessage.message}
+//                                                                 </div>
+//                                                             )
+//                                                         )}
+
+//                                                         {/* ===== SHOW TIME BELOW ALL ===== */}
+//                                                         <div className="text-sm text-gray-500 mt-1">
+//                                                             {moment(newMessage?.createdAt).format("LT")}
+//                                                         </div>
+//                                                     </div>
+//                                                 </div>
+//                                             </li>
+
+//                                         </div>
+//                                     );
+//                                 })}
+//                         </ul>
+//                         <div ref={messagesEndRef} />
+//                     </div>
+//                 </ScrollArea>
+//             </CardContent>
+
+//             {userData?.status === 0 ? (
+//                 <div className="p-4 text-center border-t bg-muted/10">
+//                     <p className="text-base font-medium text-secondary-foreground">
+//                         This ticket has been closed
+//                     </p>
+//                 </div>
+//             ) : (
+//                 <CardFooter className="p-2 xl:p-4 gap-2 border-t relative">
+//                     {selectedFiles.length > 0 && (
+//                         <div className="absolute bottom-full left-0 w-full pb-2 sm:pb-3 pt-3 sm:pt-5 px-3 bg-background text-white">
+//                             <div className="grid grid-cols-5 xxl:grid-cols-6 gap-2 p-2 bg-muted/20 rounded-lg">
+//                                 {selectedFiles.map((file, index) => (
+//                                     <div key={index} className="relative file-preview p-1 bg-card border border-border rounded-md aspect-[8/5] select-none">
+//                                         {file.type === 'image' ? (
+//                                             <Image
+//                                                 src={file.preview || file.url}
+//                                                 alt={`Preview ${index + 1}`}
+//                                                 width={250}
+//                                                 height={250}
+//                                                 className="w-full h-full object-contain object-center"
+//                                             />
+//                                         ) : file.type === 'video' ? (
+//                                             <div className="relative w-full h-full bg-black rounded-lg overflow-hidden">
+//                                                 {file.thumbnail ? (
+//                                                     <Image
+//                                                         src={file.thumbnail}
+//                                                         alt={`Video thumbnail ${index + 1}`}
+//                                                         width={250}
+//                                                         height={250}
+//                                                         className="w-full h-full object-contain object-center"
+//                                                     />
+//                                                 ) : (
+//                                                     <div className="w-full h-full flex items-center justify-center bg-gray-800">
+//                                                         <span className="text-white text-xs">Loading...</span>
+//                                                     </div>
+//                                                 )}
+//                                                 {/* Video play icon overlay */}
+//                                                 <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+//                                                     <div className="w-8 h-8 rounded-full bg-white/30 flex items-center justify-center">
+//                                                         <div className="w-0 h-0 border-t-[6px] border-t-transparent border-l-[10px] border-l-white border-b-[6px] border-b-transparent ml-1" />
+//                                                     </div>
+//                                                 </div>
+//                                             </div>
+//                                         ) : (
+//                                             <div className="w-full h-full flex items-center justify-center bg-gray-100 rounded-lg">
+//                                                 <IconPdf className="w-full h-full" />
+//                                             </div>
+//                                         )}
+//                                         {!loading && (
+//                                             <Button
+//                                                 size={'icon-xl'}
+//                                                 variant={'danger'}
+//                                                 className="absolute -top-2 -right-2 h-6 w-6"
+//                                                 onClick={() => removeFile(index)}
+//                                             >
+//                                                 <X className="h-4 w-4" />
+//                                             </Button>
+//                                         )}
+//                                     </div>
+//                                 ))}
+//                             </div>
+//                         </div>
+//                     )}
+//                     <input
+//                         type="file"
+//                         ref={fileInputRef}
+//                         className="hidden"
+//                         multiple
+//                         accept=".pdf,.jpg,.jpeg,.png,.webp,.mp4,.avi,.mov,.mkv"
+//                         onChange={handleFileSelect}
+//                     />
+//                     <Button
+//                         size={'icon-lg'}
+//                         className="min-w-10"
+//                         variant={'lightPrimary'}
+//                         disabled={loading}
+//                         onClick={() => fileInputRef.current?.click()}
+//                     >
+//                         <PlusIcon />
+//                     </Button>
+
+//                     <div className="w-full flex flex-col gap-2">
+//                         {/* selected file preview */}
+//                         <InputIcon
+//                             placeholder="Type Message here.."
+//                             groupClassName="w-full"
+//                             value={message}
+//                             onChange={(e) => setMessage(e.target.value)}
+//                             ref={inputRef}
+//                             className="w-full p-0 m-0"
+//                             inputClassName="pl-2"
+//                             onKeyPress={(e) => {
+//                                 if (e.key === "Enter" && !e.shiftKey) {
+//                                     e.preventDefault();
+//                                     if (message.length > 500) {
+//                                         toast.error('Your message is too long! Please keep it under 500 characters.');
+//                                         return;
+//                                     }
+//                                     // Check permissions based on senderType
+//                                     const canSendMessage =
+//                                         admin === 0 ||
+//                                         (admin === 1 &&
+//                                             (userData?.senderType === 2
+//                                                 ? permissions?.includes("doctor_support_ticket_send_message")
+//                                                 : permissions?.includes("patient_support_ticket_send_message")));
+
+//                                     // Send message only if permission is granted
+//                                     if (canSendMessage) {
+//                                         handleSendMessage();
+//                                     }
+//                                 }
+//                             }}
+//                         />
+//                     </div>
+
+//                     <div className="flex gap-2">
+//                         <div className="relative">
+//                             <Button
+//                                 size={'icon-lg'}
+//                                 variant={'lightPrimary'}
+//                                 disabled={loading}
+//                                 onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+//                             >
+//                                 <Smile />
+//                             </Button>
+//                             {showEmojiPicker && (
+//                                 <div
+//                                     ref={emojiPickerRef}
+//                                     className="absolute bottom-full right-0 mb-2"
+//                                     style={{ zIndex: 1000 }}
+//                                 >
+//                                     <EmojiPicker
+//                                         onEmojiClick={onEmojiClick}
+//                                         autoFocusSearch={false}
+//                                         width={300}
+//                                         height={400}
+//                                     />
+//                                 </div>
+//                             )}
+//                         </div>
+//                         {/* Send Messages */}
+//                         {(
+//                             admin === 0 ||
+//                             (admin === 1 &&
+//                                 (userData?.senderType === 2
+//                                     ? permissions?.includes("doctor_support_ticket_send_message")
+//                                     : permissions?.includes("patient_support_ticket_send_message")
+//                                 )
+//                             )
+//                         ) && (
+//                                 <Button
+//                                     size="icon-lg"
+//                                     variant="lightPrimary"
+//                                     onClick={handleSendMessage}
+//                                     disabled={loading}
+//                                 >
+//                                     {loading ? (
+//                                         <Loader className="w-4 h-4 animate-spin" />
+//                                     ) : (
+//                                         <Send />
+//                                     )}
+//                                 </Button>
+//                             )}
+
+//                     </div>
+//                 </CardFooter>
+//             )}
+//             {/* < ImagePreviewModal
+//                 modalOpen={imagePreviewModal}
+//                 modelClose={handleImageModalClose}
+//                 imagePreview={imagePreviewLink}
+//             /> */}
+
+//             <SwiperSupportImagePreviewModal
+//                 modalOpen={previewModalOpen}
+//                 modelClose={handleImageModalClose}
+//                 mediaItems={mediaItems}
+//                 initialIndex={initialIndex}
+//             />
+//         </Card>
+//     )
+// }

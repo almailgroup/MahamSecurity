@@ -1,0 +1,238 @@
+"use client";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { FC, useState } from "react";
+import { useFormik, FormikProvider, ErrorMessage } from "formik";
+import { useMutation, useQueryClient } from "react-query";
+import { toast } from "react-toastify";
+import { Loader, X } from "lucide-react";
+import { addPackageApi, editPackageApi } from "@/actions/package";
+import { packageValidationSchema } from "@/validation/validations";
+import { createZodValidator, handleApiError } from "@/lib/validation";
+import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
+
+interface Props {
+   open: boolean;
+   close: () => void;
+   editDeviceData: any;
+   t: (key: string) => string;
+}
+
+const PackageModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
+   const queryClient = useQueryClient();
+   const [btnLoading, setBtnLoading] = useState(false);
+
+   const formik = useFormik({
+      enableReinitialize: true,
+      initialValues: {
+         title: editDeviceData?.title ?? "",
+         amount: editDeviceData?.amount ?? "",
+         guardLimit: editDeviceData?.guardLimit ?? "",
+         siteLimit: editDeviceData?.siteLimit ?? "",
+         interval: editDeviceData?.interval ?? "",
+         packageId: editDeviceData?._id ?? "",
+      },
+      validateOnBlur: false,
+      // validate: createZodValidator(companySchema),
+      validate: createZodValidator(packageValidationSchema(t)),
+      onSubmit: async (values) => {
+         const payload = {
+            ...values,
+         };
+         setBtnLoading(true);
+
+         if (editDeviceData) {
+            await editPackageApiData(payload);
+         } else {
+            await addPackageApiData(payload);
+         }
+      },
+   });
+
+   const { mutateAsync: addPackageApiData } = useMutation(
+      async (data: any) => {
+         return await addPackageApi(data);
+      },
+      {
+         onSuccess: async (data: any) => {
+            const errorStatus = data?.status;
+            if (errorStatus == 2) {
+               handleApiError(data?.error, setFieldError);
+            } else {
+               const message = data?.message;
+               toast.success(message);
+               setBtnLoading(false);
+               handleClose();
+               queryClient.invalidateQueries(["packageList"]);
+            }
+            setBtnLoading(false);
+         },
+         onError: (error: any) => {
+            setBtnLoading(false);
+         },
+      }
+   );
+
+   const { mutateAsync: editPackageApiData } = useMutation(
+      async (data: any) => {
+         return await editPackageApi(data);
+      },
+      {
+         onSuccess: async (data) => {
+            const errorStatus = data?.status;
+            if (errorStatus == 2) {
+               handleApiError(data?.error, setFieldError);
+            } else {
+               const message = data?.message;
+               toast.success(message);
+               setBtnLoading(false);
+               handleClose();
+               queryClient.invalidateQueries(["packageList"]);
+            }
+            setBtnLoading(false);
+         },
+         onError: (error: any) => {
+            setBtnLoading(false);
+         },
+      }
+   );
+
+   const handleClose = () => {
+      close();
+      resetForm();
+      setBtnLoading(false);
+   };
+
+   const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, setFieldTouched } = formik;
+
+   const preventPlusMinus = (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.key === "+" || e.key === "-") {
+         e.preventDefault();
+      }
+   };
+
+   const handleKeyDown = (e: any) => {
+      const allowedKeys = ["Backspace", "Tab", "ArrowLeft", "ArrowRight", "Delete", "Home", "End", " "];
+      if (allowedKeys.includes(e.key)) return;
+      if (!/^[a-zA-Z0-9]$/.test(e.key)) {
+         e.preventDefault();
+      }
+   };
+
+   // Updated function to handle only integer values (no decimals)
+   const handleIntegerChange = (fieldName: string) => (e: any) => {
+      const value = e.target.value;
+      // Updated regex to allow only up to 5 digits (no decimals)
+      const regex = /^\d{0,5}$/;
+      if (regex.test(value)) {
+         setFieldValue(fieldName, value);
+      }
+   };
+
+   useHeadlessDialogEscapeClose(open, handleClose);
+
+   return (
+      <Dialog
+         open={open}
+         onOpenChange={v => {
+            if (!v) {
+               close();
+            }
+         }}>
+         <DialogContent>
+            <DialogHeader><DialogTitle>
+                  {editDeviceData ? t("package.edit_package") : t("package.add_package")}
+               </DialogTitle></DialogHeader>
+            <div className="px-6 py-4 overflow-y-auto" style={{ maxHeight: "calc(90vh - 80px)" }}>
+               <div className="dialog-body">
+                  <FormikProvider value={formik}>
+                     <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
+                           <label htmlFor="title" className="block text-sm font-medium">
+                              {t("package.title")}
+                              <span className="text-red-600">*</span>
+                           </label>
+                           <div>
+                              <Input
+                                 id="title"
+                                 type="text"
+                                 placeholder={t("package.enter_title")}
+                                 {...getFieldProps("title")}
+                                 onKeyDown={handleKeyDown}
+                              />
+                              <ErrorMessage name="title" component="span" className="pt-1 text-red-600 text-sm" />
+                           </div>
+                           <label htmlFor="amount" className="block text-sm font-medium">
+                              {t("package.amount")}
+                              <span className="text-red-600">*</span>
+                           </label>
+                           <div>
+                              <Input
+                                 id="amount"
+                                 type="text"
+                                 placeholder={t("package.enter_amount")}
+                                 {...getFieldProps("amount")}
+                                 onChange={(e) => {
+                                    const value = e.target.value;
+                                    const regex = /^\d{0,5}(\.\d{0,2})?$/;
+                                    if (regex.test(value)) {
+                                       setFieldValue("amount", value);
+                                    }
+                                 }}
+                                 onKeyDown={preventPlusMinus}
+                              />
+                              <ErrorMessage name="amount" component="span" className="pt-1 text-red-600 text-sm" />
+                           </div>
+                           <label htmlFor="guardLimit" className="block text-sm font-medium">
+                              {t("package.guardLimit")}
+                              <span className="text-red-600">*</span>
+                           </label>
+                           <div>
+                              <Input
+                                 id="guardLimit"
+                                 type="text"
+                                 placeholder={t("package.enter_guard_limit")}
+                                 {...getFieldProps("guardLimit")}
+                                 onChange={handleIntegerChange("guardLimit")}
+                                 onKeyDown={preventPlusMinus}
+                              />
+                              <ErrorMessage
+                                 name="guardLimit"
+                                 component="span"
+                                 className="pt-1 text-red-600 text-sm"
+                              />
+                           </div>
+                           <label htmlFor="siteLimit" className="block text-sm font-medium">
+                              {t("package.siteLimit")}
+                              <span className="text-red-600">*</span>
+                           </label>
+                           <div>
+                              <Input
+                                 id="siteLimit"
+                                 type="text"
+                                 placeholder={t("package.enter_site_limit")}
+                                 {...getFieldProps("siteLimit")}
+                                 onChange={handleIntegerChange("siteLimit")}
+                                 onKeyDown={preventPlusMinus}
+                              />
+                              <ErrorMessage
+                                 name="siteLimit"
+                                 component="span"
+                                 className="pt-1 text-red-600 text-sm"
+                              />
+                           </div>
+
+                        </div><DialogFooter>
+                           <Button type="submit" disabled={btnLoading} className="w-full">
+                              {btnLoading ? <Loader /> : editDeviceData ? t("common.update") : t("common.submit")}
+                           </Button>
+                        </DialogFooter></form>
+                  </FormikProvider>
+               </div>
+            </div>
+         </DialogContent>
+      </Dialog>
+   );
+};
+
+export default PackageModal;

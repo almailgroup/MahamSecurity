@@ -1,0 +1,641 @@
+"use client";
+
+import { parse, isValid } from "date-fns";
+import { Calendar, ChevronDown } from "lucide-react";
+import type React from "react";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
+import { DayPicker } from "react-day-picker";
+import "react-day-picker/dist/style.css";
+import { themedDayPickerClassNames } from "@/components/ui/datePickerTheme";
+
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { isRtlLanguage } from "@/i18n/settings";
+import {
+    buildDayPickerFormatters,
+    formatLocalizedMonthLabel,
+    formatLocalizedYearLabel,
+    resolveDateFnsLocale,
+} from "@/utils/dateFnsLocale";
+import { useTranslation } from "@/i18n/client";
+import { useParams } from "next/navigation";
+import { localizeDigitString, convertToEnglishNumerals, formatLocalizedDdMmYyyy, localizeDatePlaceholder } from "@/utils/numeralUtils";
+import { toValidDateOrNull } from "@/helpers/timezoneHelper";
+import moment from "moment";
+
+type SingleDatePickerProps = {
+   date: Date | string | undefined;
+   onDateChange: (date: Date | undefined) => void;
+   placeholder?: string;
+   disabled?: boolean;
+   minDate?: Date;
+   maxDate?: Date;
+   disabledFuture?: boolean;
+   /** Override "today" date for timezone-correct highlighting (defaults to browser new Date()) */
+   today?: Date;
+};
+
+export function AdvanceDatePicker({
+   date,
+   onDateChange,
+   placeholder = "DD/MM/YYYY",
+   disabled = false,
+   minDate,
+   maxDate,
+   disabledFuture = false,
+   today,
+}: SingleDatePickerProps) {
+   const params = useParams() as { lng: string; webUser: string };
+   const { lng } = params;
+   const { t } = useTranslation(lng, "validations");
+   const isRTL = isRtlLanguage(lng);
+
+   const locale = useMemo(() => resolveDateFnsLocale(lng), [lng]);
+
+   const effectiveToday = useMemo(() => {
+      const base = today ?? new Date();
+      return new Date(base.getFullYear(), base.getMonth(), base.getDate());
+   }, [today?.getTime()]);
+
+   const [inputValue, setInputValue] = useState("");
+   const [isCalendarVisible, setIsCalendarVisible] = useState(false);
+   const [isEditingInput, setIsEditingInput] = useState(false);
+   const [calendarMonth, setCalendarMonth] = useState<Date>();
+   const [lastValidValue, setLastValidValue] = useState("");
+   const [calendarPosition, setCalendarPosition] = useState<"bottom" | "top">("bottom");
+   const [calendarAlignment, setCalendarAlignment] = useState<"left" | "right">("left");
+   const calendarRef = useRef<any>(null);
+   const inputRef = useRef<any>(null);
+   const containerRef = useRef<HTMLDivElement>(null);
+
+   const dateObject = useMemo(() => {
+      if (!date) return undefined;
+      if (date instanceof Date) return toValidDateOrNull(date) ?? undefined;
+      const strictDdMmYyyy = moment(date, "DD-MM-YYYY", true);
+      if (strictDdMmYyyy.isValid()) return strictDdMmYyyy.toDate();
+      const strictYyyyMmDd = moment(date, "YYYY-MM-DD", true);
+      if (strictYyyyMmDd.isValid()) return strictYyyyMmDd.toDate();
+      const fallback = moment(date);
+      return fallback.isValid() ? fallback.toDate() : undefined;
+   }, [date]);
+
+   // Strict date validation
+   const isValidDateString = useCallback(
+      (value: string): boolean => {
+         if (!value || value.trim() === "") return true;
+
+         // Convert Arabic numerals to English for validation
+         const englishValue = convertToEnglishNumerals(value, lng);
+
+         // Must be exactly in DD/MM/YYYY format
+         const exactPattern = /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/\d{4}$/;
+         if (!exactPattern.test(englishValue)) return false;
+
+         // Try to parse and validate the actual date
+         const parsedDate = parse(englishValue, "dd/MM/yyyy", new Date());
+         if (!isValid(parsedDate)) return false;
+
+         // Check constraints
+         const isWithinRange =
+            (!minDate || parsedDate >= minDate) &&
+            (!maxDate || parsedDate <= maxDate) &&
+            (!disabledFuture || parsedDate <= effectiveToday);
+
+         return isWithinRange;
+      },
+      [minDate, maxDate, disabledFuture, lng, effectiveToday]
+   );
+
+   // Smart positioning calculation with container awareness
+   const calculateCalendarPosition = useCallback(() => {
+      if (!containerRef.current) return;
+
+      const containerRect = containerRef.current.getBoundingClientRect();
+      const viewportHeight = window.innerHeight;
+      const viewportWidth = window.innerWidth;
+
+      // Calendar dimensions (approximate)
+      const calendarHeight = 400;
+      const calendarWidth = 500;
+
+      // Find the nearest scrollable container or modal
+      let scrollContainer = containerRef.current.parentElement;
+      let constrainingContainer = null;
+
+      while (scrollContainer && scrollContainer !== document.body) {
+         const computedStyle = window.getComputedStyle(scrollContainer);
+         const overflow = computedStyle.overflow + computedStyle.overflowY + computedStyle.overflowX;
+
+         // Check if this is a modal, dialog, or constraining container
+         if (
+            overflow.includes("auto") ||
+            overflow.includes("scroll") ||
+            overflow.includes("hidden") ||
+            scrollContainer.classList.contains("modal") ||
+            scrollContainer.classList.contains("dialog") ||
+            scrollContainer.getAttribute("role") === "dialog" ||
+            computedStyle.position === "fixed" ||
+            computedStyle.position === "absolute"
+         ) {
+            constrainingContainer = scrollContainer;
+            break;
+         }
+         scrollContainer = scrollContainer.parentElement;
+      }
+
+      // Use constraining container bounds if found, otherwise use viewport
+      let availableRect;
+      if (constrainingContainer) {
+         availableRect = constrainingContainer.getBoundingClientRect();
+      } else {
+         availableRect = {
+            top: 0,
+            left: 0,
+            right: viewportWidth,
+            bottom: viewportHeight,
+            width: viewportWidth,
+            height: viewportHeight,
+         };
+      }
+
+      // Calculate available space within the constraining container
+      const spaceBelow = availableRect.bottom - containerRect.bottom - 10; // 10px margin
+      const spaceAbove = containerRect.top - availableRect.top - 10;
+      const spaceRight = availableRect.right - containerRect.left - 10;
+      const spaceLeft = containerRect.right - availableRect.left - 10;
+
+      // Determine vertical position
+      if (spaceBelow >= calendarHeight || spaceBelow >= spaceAbove) {
+         setCalendarPosition("bottom");
+      } else {
+         setCalendarPosition("top");
+      }
+
+      // Determine horizontal alignment
+      if (spaceRight >= calendarWidth) {
+         setCalendarAlignment("left");
+      } else if (spaceLeft >= calendarWidth) {
+         setCalendarAlignment("right");
+      } else {
+         // If neither side has enough space, align to the side with more space
+         setCalendarAlignment(spaceRight >= spaceLeft ? "left" : "right");
+      }
+   }, []);
+
+   // Force input synchronization
+   const forceInputSync = useCallback(() => {
+      const inputElement = inputRef.current;
+      if (!inputElement) return;
+
+      const domValue = inputElement.value;
+
+      // If DOM value doesn't match our state, validate and correct
+      if (domValue !== inputValue) {
+         if (isValidDateString(domValue)) {
+            // Valid date - update state
+            setInputValue(domValue);
+            setLastValidValue(domValue);
+
+            if (domValue) {
+               const englishValue = convertToEnglishNumerals(domValue, lng);
+               const parsedDate = parse(englishValue, "dd/MM/yyyy", new Date());
+               if (isValid(parsedDate)) {
+                  onDateChange(parsedDate);
+               }
+            } else {
+               onDateChange(undefined);
+            }
+         } else {
+            // Invalid - restore last valid value
+            const valueToRestore =
+               lastValidValue ||
+               (dateObject ? formatLocalizedDdMmYyyy(dateObject, lng) : "");
+            inputElement.value = valueToRestore;
+            setInputValue(valueToRestore);
+         }
+      }
+   }, [inputValue, lastValidValue, isValidDateString, dateObject, onDateChange, lng, locale]);
+
+   // Multiple monitoring approaches
+   useEffect(() => {
+      const inputElement = inputRef.current;
+      if (!inputElement) return;
+
+      // 1. MutationObserver for attribute changes
+      const attributeObserver = new MutationObserver(() => {
+         forceInputSync();
+      });
+
+      attributeObserver.observe(inputElement, {
+         attributes: true,
+         attributeFilter: ["value"],
+      });
+
+      // 2. Input event listener (catches most programmatic changes)
+      const handleInputEvent = () => {
+         if (!isEditingInput) {
+            forceInputSync();
+         }
+      };
+
+      inputElement.addEventListener("input", handleInputEvent, true);
+
+      // 3. Property change detection (for direct property assignment)
+      let lastKnownValue = inputElement.value;
+      const propertyObserver = new MutationObserver(() => {
+         if (inputElement.value !== lastKnownValue) {
+            lastKnownValue = inputElement.value;
+            if (!isEditingInput) {
+               forceInputSync();
+            }
+         }
+      });
+
+      propertyObserver.observe(inputElement.parentNode!, {
+         childList: true,
+         subtree: true,
+      });
+
+      // 4. Frequent polling as final fallback
+      const intervalId = setInterval(() => {
+         if (!isEditingInput && inputElement.value !== inputValue) {
+            forceInputSync();
+         }
+      }, 100); // More frequent checking
+
+      // 5. Focus/blur monitoring
+      const handleFocusCapture = () => {
+         // Check value when focus is gained
+         setTimeout(forceInputSync, 0);
+      };
+
+      inputElement.addEventListener("focus", handleFocusCapture, true);
+
+      return () => {
+         attributeObserver.disconnect();
+         propertyObserver.disconnect();
+         inputElement.removeEventListener("input", handleInputEvent, true);
+         inputElement.removeEventListener("focus", handleFocusCapture, true);
+         clearInterval(intervalId);
+      };
+   }, [forceInputSync, inputValue, isEditingInput]);
+
+   // Calculate position when calendar opens
+   useEffect(() => {
+      if (isCalendarVisible) {
+         calculateCalendarPosition();
+
+         // Recalculate on window resize or scroll
+         const handleResize = () => calculateCalendarPosition();
+         const handleScroll = () => calculateCalendarPosition();
+
+         window.addEventListener("resize", handleResize);
+         window.addEventListener("scroll", handleScroll, true);
+
+         return () => {
+            window.removeEventListener("resize", handleResize);
+            window.removeEventListener("scroll", handleScroll, true);
+         };
+      }
+   }, [isCalendarVisible, calculateCalendarPosition]);
+
+   // Update input value when date prop changes
+   // Update input value when date prop changes
+   useEffect(() => {
+      if (!date) {
+         setInputValue("");
+         setLastValidValue("");
+         if (inputRef.current) {
+            inputRef.current.value = "";
+         }
+         return;
+      }
+
+      if (dateObject && isValid(dateObject)) {
+         const formattedDate = formatLocalizedDdMmYyyy(dateObject, lng);
+         const localizedDate = formattedDate;
+         setInputValue(localizedDate);
+         setLastValidValue(localizedDate);
+
+         if (inputRef.current && inputRef.current.value !== localizedDate) {
+            inputRef.current.value = localizedDate;
+         }
+      }
+   }, [date, dateObject, locale, lng]);
+
+   // Set default calendar month
+   useEffect(() => {
+      if (minDate && maxDate) {
+         if (effectiveToday >= minDate && effectiveToday <= maxDate) {
+            setCalendarMonth(effectiveToday);
+         } else {
+            setCalendarMonth(minDate);
+         }
+      } else if (maxDate) {
+         setCalendarMonth(maxDate);
+      } else if (minDate) {
+         setCalendarMonth(minDate);
+      } else if (dateObject && isValid(dateObject)) {
+         setCalendarMonth(dateObject);
+      } else {
+         setCalendarMonth(effectiveToday);
+      }
+   }, [minDate, maxDate, dateObject, effectiveToday]);
+
+   const openCalendar = () => {
+      if (!disabled) {
+         setIsCalendarVisible(true);
+      }
+   };
+
+   const handleInputFocus = () => {
+      if (!disabled) {
+         setIsEditingInput(false);
+         openCalendar();
+         setTimeout(forceInputSync, 0);
+      }
+   };
+
+   const handleInputBlur = () => {
+      setIsEditingInput(false);
+   };
+
+   const toggleCalendar = () => {
+      if (!disabled) {
+         setIsCalendarVisible(true);
+      }
+   };
+
+   const handleClearDate = () => {
+      onDateChange(undefined);
+      setInputValue("");
+      setLastValidValue("");
+      if (inputRef.current) {
+         inputRef.current.value = "";
+      }
+      setIsCalendarVisible(false);
+   };
+
+   // Create disabled date matcher
+   const getDisabledDates = () => {
+      const disabledConditions = [];
+
+      if (minDate) {
+         disabledConditions.push({ before: minDate });
+      }
+
+      if (maxDate) {
+         disabledConditions.push({ after: maxDate });
+      }
+
+      if (disabledFuture) {
+         const endOfToday = new Date(effectiveToday);
+         endOfToday.setHours(23, 59, 59, 999);
+         disabledConditions.push({ after: endOfToday });
+         disabledConditions.push(effectiveToday);
+      }
+
+      return disabledConditions;
+   };
+   const getMonthOptions = () => {
+      return Array.from({ length: 12 }, (_, i) => ({
+         value: i,
+         label: formatLocalizedMonthLabel(i, lng, locale),
+      }));
+   };
+
+   const getYearOptions = () => {
+      const currentYear = effectiveToday.getFullYear();
+      const startYear = minDate ? minDate.getFullYear() : currentYear - 100;
+      const endYear = maxDate ? maxDate.getFullYear() : currentYear + 10;
+
+      const years = [];
+      for (let year = startYear; year <= endYear; year++) {
+         years.push({ value: year, label: formatLocalizedYearLabel(year, lng) });
+      }
+
+      return years.reverse();
+   };
+
+   const formatters = useMemo(() => buildDayPickerFormatters(lng, locale), [lng, locale]);
+
+   const handleMonthChange = (monthIndex: number) => {
+      if (calendarMonth) {
+         const newDate = new Date(calendarMonth.getFullYear(), monthIndex, 1);
+         setCalendarMonth(newDate);
+      }
+   };
+
+   const handleYearChange = (year: number) => {
+      if (calendarMonth) {
+         const newDate = new Date(year, calendarMonth.getMonth(), 1);
+         setCalendarMonth(newDate);
+      }
+   };
+
+   // Dynamic calendar classes based on position with better overflow handling
+   const getCalendarClasses = () => {
+      let classes =
+         "absolute z-[9999] bg-popover rounded-lg shadow-xl border border-border";
+
+      // Vertical positioning
+      if (calendarPosition === "top") {
+         classes += " bottom-full mb-2";
+      } else {
+         classes += " top-full mt-2";
+      }
+
+      // Horizontal alignment
+      if (calendarAlignment === "right") {
+         classes += " right-0";
+      } else {
+         classes += " left-0";
+      }
+
+      // Responsive width handling with better constraints
+      classes += " w-auto min-w-[320px] max-w-[min(500px,95vw)]";
+
+      // Add max height and scrolling for constrained spaces
+      classes += " max-h-[min(400px,80vh)] overflow-hidden";
+
+      return classes;
+   };
+
+   useEffect(() => {
+      const handleClickOutside = (event: MouseEvent) => {
+         if (calendarRef.current && !calendarRef.current.contains(event.target as Node)) {
+            setIsCalendarVisible(false);
+         }
+      };
+
+      document.addEventListener("mousedown", handleClickOutside);
+      return () => {
+         document.removeEventListener("mousedown", handleClickOutside);
+      };
+   }, []);
+
+   return (
+      <div className="date-picker-container" ref={calendarRef}>
+         <div className="relative w-full" ref={containerRef}>
+            <Input
+               type="text"
+               value={inputValue}
+               readOnly
+               onFocus={handleInputFocus}
+               onBlur={handleInputBlur}
+               ref={inputRef}
+               placeholder={localizeDatePlaceholder(placeholder, lng)}
+               disabled={disabled}
+               // Anti-fake-filler attributes
+               autoComplete="off"
+               autoCorrect="off"
+               autoCapitalize="off"
+               spellCheck="false"
+               data-form-type="other"
+               data-lpignore="true"
+               data-1p-ignore="true"
+               data-bwignore="true"
+               // Additional attributes to confuse fake fillers
+               role="textbox"
+               aria-label="Date input"
+               // Disable HTML5 validation to prevent "Please match the requested format" error
+               // We handle validation through our custom isValidDateString function
+               maxLength={10}
+               inputMode="numeric"
+               title={t("date_format_tooltip")}
+               className={`${
+                  isRTL ? "ps-10" : "pe-10"
+               } cursor-pointer`}
+               onClick={(e) => {
+                  e.preventDefault();
+                  openCalendar();
+               }}
+            />
+            <button
+               onClick={toggleCalendar}
+               disabled={disabled}
+               className={`absolute ${
+                  isRTL ? "start-3" : "end-3"
+               } top-1/2 transform -translate-y-1/2 text-primary hover:text-primary/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors`}
+               type="button"
+               aria-label="Open calendar"
+            >
+               <Calendar size={20} />
+            </button>
+
+            {isCalendarVisible && !disabled && (
+               <div className={getCalendarClasses()}>
+                  <div
+                     className={`flex flex-col sm:flex-row max-h-full overflow-hidden ${
+                        isRTL ? "sm:flex-row-reverse" : ""
+                     }`}
+                  >
+                     <div className="p-4 flex-shrink-0 overflow-y-auto max-h-[310px] custome-datepicker-calendar">
+                        <DayPicker
+                           mode="single"
+                           selected={dateObject}
+                           today={effectiveToday}
+                           onSelect={(newDate) => {
+                              if (newDate) {
+                                 const correctedDate = new Date(
+                                    newDate.getFullYear(),
+                                    newDate.getMonth(),
+                                    newDate.getDate()
+                                 );
+                                 onDateChange(correctedDate);
+                                 setIsCalendarVisible(false);
+                              }
+                           }}
+                           defaultMonth={calendarMonth}
+                           month={calendarMonth}
+                           onMonthChange={setCalendarMonth}
+                           fromDate={minDate}
+                           toDate={maxDate}
+                           showOutsideDays={false}
+                           disabled={getDisabledDates()}
+                           locale={locale}
+                           formatters={formatters}
+                           styles={{
+                              root: { width: "100%" },
+                           }}
+                           classNames={themedDayPickerClassNames}
+                           weekStartsOn={isRTL ? 6 : 1}
+                           dir={isRTL ? "rtl" : "ltr"}
+                           footer={
+                              <div className="flex justify-between items-center mt-3 pt-3 border-t border-border">
+                                 <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={handleClearDate}
+                                    className="text-primary border-border hover:border-primary/40"
+                                 >
+                                    {t("date_time_picker.clear")}
+                                 </Button>
+                              </div>
+                           }
+                        />
+                     </div>
+
+                     <div
+                        className={`border-t sm:border-t-0 ${
+                           isRTL ? "sm:border-r" : "sm:border-l"
+                        } border-border min-w-[120px] sm:min-w-[150px] p-4 bg-muted/30 overflow-y-auto max-h-[300px]`}
+                     >
+                        <div className="space-y-4">
+                           <div>
+                              <label className="block text-sm font-medium text-foreground mb-2">
+                                 {t("date_time_picker.month")}
+                              </label>
+                              <div className="relative">
+                                 <select
+                                    value={calendarMonth?.getMonth() || 0}
+                                    onChange={(e) => handleMonthChange(Number.parseInt(e.target.value))}
+                                    className="w-full appearance-none bg-background border border-input rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary text-foreground"
+                                 >
+                                    {getMonthOptions().map((month) => (
+                                       <option key={month.value} value={month.value}>
+                                          {month.label}
+                                       </option>
+                                    ))}
+                                 </select>
+                                 <ChevronDown
+                                    className={`absolute ${
+                                       isRTL ? "start-2" : "end-2"
+                                    } top-2.5 h-4 w-4 text-muted-foreground pointer-events-none`}
+                                 />
+                              </div>
+                           </div>
+
+                           <div>
+                              <label className="block text-sm font-medium text-foreground mb-2">
+                                 {t("date_time_picker.year")}
+                              </label>
+                              <div className="relative">
+                                 <select
+                                    value={calendarMonth?.getFullYear() || new Date().getFullYear()}
+                                    onChange={(e) => handleYearChange(Number.parseInt(e.target.value))}
+                                    className="w-full appearance-none bg-background border border-input rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary text-foreground"
+                                 >
+                                    {getYearOptions().map((year) => (
+                                       <option key={year.value} value={year.value}>
+                                          {year.label}
+                                       </option>
+                                    ))}
+                                 </select>
+                                 <ChevronDown
+                                    className={`absolute ${
+                                       isRTL ? "start-2" : "end-2"
+                                    } top-2.5 h-4 w-4 text-muted-foreground pointer-events-none`}
+                                 />
+                              </div>
+                           </div>
+                        </div>
+                     </div>
+                  </div>
+               </div>
+            )}
+         </div>
+      </div>
+   );
+}
