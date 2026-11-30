@@ -27,8 +27,8 @@ struct ErrorTextTests {
         #expect(APIError.noConnection.summary.title == .key(.internetErrorTitle))
         #expect(APIError.timeout.displayText == .key(.timeoutErrorMessage))
         #expect(APIError.timeout.summary.title == .key(.internetErrorTitle))
-        #expect(APIError.invalidResponse(.undecodable).displayText == .key(.serverErrorDescription))
-        #expect(APIError.invalidResponse(.undecryptable).summary.title == .key(.serverErrorTitle))
+        #expect(APIError.invalidResponse(.undecodable("data")).displayText == .key(.serverErrorDescription))
+        #expect(APIError.invalidResponse(.undecryptable(.macMismatch)).summary.title == .key(.serverErrorTitle))
         #expect(APIError.transport("tls").displayText == .key(.unknownErrorDescription))
         #expect(APIError.invalidRequest("body").summary.title == .key(.unknownErrorTitle))
     }
@@ -58,7 +58,7 @@ struct PersonInitialsTests {
         ("ahmed", "A"),
         ("  mary   ann  ", "MA"),
         ("محمد العلي", "ما"),
-        ("राज कुमार", "रक"),
+        ("राज कुमार", "राकु"),
         ("(Site) 4 guard", "SG"),
         ("7", "7"),
         ("", ""),

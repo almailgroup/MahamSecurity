@@ -6,7 +6,7 @@ import MahamCore
 @Suite("Build configuration")
 struct AppConfigurationTests {
     // Dummy values of the real lengths; never the real keys.
-    private static let complete: [String: Any] = [
+    private static var complete: [String: Any] { [
         "MahamEnvironment": "development",
         "MahamAPIBaseURL": "https://api.example.test/api/v1",
         "MahamSocketURL": "https://socket.example.test",
@@ -17,7 +17,7 @@ struct AppConfigurationTests {
         "MahamS3Bucket": "example-bucket",
         "MahamS3Region": "eu-west-2",
         "CFBundleName": "MahamSecurity",
-    ]
+    ] }
 
     private static let requiredKeys = [
         "MahamEnvironment", "MahamAPIBaseURL", "MahamSocketURL", "MahamAPIEncryptionKey",

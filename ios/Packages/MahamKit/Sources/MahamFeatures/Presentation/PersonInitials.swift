@@ -4,7 +4,8 @@ import Foundation
 public enum PersonInitials {
     /// The first letter of the first and of the last word of a name, upper-cased where the
     /// script has cases. One word gives one letter; a name without letters or digits gives
-    /// nothing, and the avatar then shows its placeholder symbol.
+    /// nothing, and the avatar then shows its placeholder symbol. A letter is a whole
+    /// written unit, so a consonant keeps its vowel sign in Hindi.
     public static func of(_ name: String) -> String {
         let words = name
             .split(whereSeparator: { $0.isWhitespace })
