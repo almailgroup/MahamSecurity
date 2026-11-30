@@ -34,8 +34,21 @@ interface AppNavigator {
      */
     fun open(route: Any)
 
+    /**
+     * Opens the screen of [route] in place of the current one, for a step of a flow that must
+     * not be returned to, such as a one-time code that has been used. Back then leads to the
+     * screen below the replaced one.
+     */
+    fun replace(route: Any)
+
     /** Leaves the current screen. Returns false when it is a root and there is nothing to go back to. */
     fun back(): Boolean
+
+    /**
+     * Closes every pushed screen: back to sign-in while signed out, back to the shell while
+     * signed in. For the end of a flow that spans several screens.
+     */
+    fun backToRoot()
 
     /**
      * Leaves the current screen and hands [value] to the screen below, which receives it in a
@@ -57,15 +70,31 @@ interface AppNavigator {
 @Serializable
 internal data object NotAvailableRoute
 
+/**
+ * @param root the screen at the bottom of the host's back stack: sign-in or the shell.
+ */
 internal class NavControllerNavigator(
     private val navController: NavHostController,
+    private val root: AppRoute,
     private val onSelectTab: (MainDestination) -> Boolean,
 ) : AppNavigator {
 
     override fun open(route: Any) {
-        val target = if (navController.graph.declares(route::class)) route else NotAvailableRoute
         // A second tap that arrives before the first screen is drawn must not open it twice.
-        navController.navigate(target) { launchSingleTop = true }
+        navController.navigate(target(route)) { launchSingleTop = true }
+    }
+
+    private fun target(route: Any): Any = if (navController.graph.declares(route::class)) route else NotAvailableRoute
+
+    override fun replace(route: Any) {
+        val current = navController.currentDestination
+        navController.navigate(target(route)) {
+            if (current != null) popUpTo(current.id) { inclusive = true }
+        }
+    }
+
+    override fun backToRoot() {
+        navController.popBackStack(root, inclusive = false)
     }
 
     override fun back(): Boolean {
@@ -82,7 +111,7 @@ internal class NavControllerNavigator(
 
     override fun selectTab(destination: MainDestination): Boolean {
         if (!onSelectTab(destination)) return false
-        navController.popBackStack<AppRoute.Main>(inclusive = false)
+        backToRoot()
         return true
     }
 }

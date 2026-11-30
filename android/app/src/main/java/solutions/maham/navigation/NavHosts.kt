@@ -26,7 +26,6 @@ import solutions.maham.core.navigation.AppRoute
 import solutions.maham.core.navigation.MainDestination
 import solutions.maham.core.navigation.MainNavigationState
 import solutions.maham.designsystem.message.MahamSnackbarHost
-import solutions.maham.feature.signedout.SignedOutPlaceholderScreen
 import solutions.maham.feature.unavailable.NotAvailableScreen
 
 /**
@@ -46,7 +45,9 @@ internal fun SignedOutNavHost(
     modifier: Modifier = Modifier,
 ) {
     val navController = rememberNavController()
-    val navigator = remember(navController) { NavControllerNavigator(navController, onSelectTab = { false }) }
+    val navigator = remember(navController) {
+        NavControllerNavigator(navController, root = AppRoute.SignIn, onSelectTab = { false })
+    }
     // Decided once and kept across process death, because a restored back stack needs the
     // graph it was saved with.
     val startsAtIntro = rememberSaveable { entry == AppRoute.Intro }
@@ -62,9 +63,7 @@ internal fun SignedOutNavHost(
             }
             composable<AppRoute.SignIn> { backStackEntry ->
                 ScreenFrame(backStackEntry) {
-                    // THE SIGN-IN SEAM: the placeholder shows until a feature registers
-                    // EntryScreen.SIGN_IN.
-                    features.entryScreen(EntryScreen.SIGN_IN)?.invoke(navigator) ?: SignedOutPlaceholderScreen()
+                    features.entryScreen(EntryScreen.SIGN_IN)?.invoke(navigator) ?: NotAvailableScreen()
                 }
             }
             composable<AppRoute.TwoFactorChallenge> { backStackEntry ->
@@ -128,7 +127,9 @@ internal fun SignedInNavHost(
     modifier: Modifier = Modifier,
 ) {
     val navController = rememberNavController()
-    val navigator = remember(navController, onSelectTab) { NavControllerNavigator(navController, onSelectTab) }
+    val navigator = remember(navController, onSelectTab) {
+        NavControllerNavigator(navController, root = AppRoute.Main, onSelectTab)
+    }
     // Read through a state inside the graph, so that switching tabs does not rebuild the graph.
     val currentNavigation by rememberUpdatedState(navigation)
     val current by navController.currentBackStackEntryAsState()

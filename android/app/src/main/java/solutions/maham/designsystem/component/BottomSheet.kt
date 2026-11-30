@@ -27,6 +27,9 @@ import solutions.maham.designsystem.theme.Spacing
  * The sheet opens at its full height and its content scrolls, so that it works at large text
  * sizes and above the keyboard. The content gets no horizontal padding: rows reach the edges,
  * anything else adds [Spacing.normal] itself.
+ *
+ * @param scrollsContent false for content that scrolls by itself, such as a lazy list; a lazy
+ *   list inside a scrolling sheet cannot be measured.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,6 +37,7 @@ fun MahamBottomSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     title: String? = null,
+    scrollsContent: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ModalBottomSheet(
@@ -48,7 +52,8 @@ fun MahamBottomSheet(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
-        Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Spacing.normal)) {
+        val scroll = if (scrollsContent) Modifier.verticalScroll(rememberScrollState()) else Modifier
+        Column(modifier = Modifier.fillMaxWidth().then(scroll).padding(bottom = Spacing.normal)) {
             if (title != null) {
                 Text(
                     text = title,

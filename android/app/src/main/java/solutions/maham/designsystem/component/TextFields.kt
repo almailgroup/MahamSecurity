@@ -4,10 +4,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.maxLengthTrim
+import androidx.compose.foundation.text.input.then
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
@@ -44,6 +46,8 @@ import solutions.maham.core.validation.Validators
  * @param error shown under the field in the error colour, in place of [helper]; null when the
  *   value is fine.
  * @param maxLength longer input is cut, as in the Flutter fields.
+ * @param inputTransformation what may be typed, for example [DigitsOnly]; it runs before the
+ *   length limit.
  * @param textDirection set [TextDirection.Ltr] for values that are always left-to-right, such
  *   as an email address or a phone number, so that they read correctly in Arabic and Urdu.
  */
@@ -59,6 +63,7 @@ fun MahamTextField(
     readOnly: Boolean = false,
     lineLimits: TextFieldLineLimits = TextFieldLineLimits.SingleLine,
     maxLength: Int? = null,
+    inputTransformation: InputTransformation? = null,
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
@@ -78,7 +83,8 @@ fun MahamTextField(
         trailingIcon = trailingIcon,
         supportingText = supporting?.let { { Text(it) } },
         isError = error != null,
-        inputTransformation = maxLength?.let { InputTransformation.maxLengthTrim(it) },
+        inputTransformation = listOfNotNull(inputTransformation, maxLength?.let { InputTransformation.maxLengthTrim(it) })
+            .reduceOrNull { first, second -> first.then(second) },
         keyboardOptions = keyboardOptions,
         onKeyboardAction = onKeyboardAction,
         lineLimits = lineLimits,
@@ -96,6 +102,7 @@ fun MahamPasswordField(
     state: TextFieldState,
     label: String,
     modifier: Modifier = Modifier,
+    placeholder: String? = null,
     helper: String? = null,
     error: String? = null,
     enabled: Boolean = true,
@@ -114,6 +121,7 @@ fun MahamPasswordField(
         enabled = enabled,
         textStyle = LocalTextStyle.current.copy(textDirection = direction),
         label = { Text(label) },
+        placeholder = placeholder?.let { { Text(it) } },
         trailingIcon = {
             IconButton(onClick = { revealed = !revealed }) {
                 Icon(
@@ -136,6 +144,18 @@ fun MahamPasswordField(
         shape = MaterialTheme.shapes.small,
         colors = fieldColors(),
     )
+}
+
+/**
+ * Keeps the ASCII digits of what is typed or pasted and drops everything else, like the
+ * digits-only formatter of the Flutter fields. Pair it with a number keyboard.
+ */
+object DigitsOnly : InputTransformation {
+    override fun TextFieldBuffer.transformInput() {
+        val typed = asCharSequence()
+        if (typed.all { it in '0'..'9' }) return
+        replace(0, length, typed.filter { it in '0'..'9' }.toString())
+    }
 }
 
 /** Fields are filled with the card colour and outlined, so that they show on a screen and on a card. */
