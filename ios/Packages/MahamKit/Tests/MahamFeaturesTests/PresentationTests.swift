@@ -1,0 +1,160 @@
+import Foundation
+import Testing
+import MahamCore
+@testable import MahamFeatures
+
+@Suite("Text for failed requests")
+struct ErrorTextTests {
+    @Test("the server's own message is shown as it is")
+    func serverMessage() {
+        let error = APIError.http(HTTPFailure(status: 422, message: "Mobile number already exists."))
+        #expect(error.displayText == .verbatim("Mobile number already exists."))
+        #expect(error.summary.title == .key(.unknownErrorTitle))
+        #expect(error.summary.message == .verbatim("Mobile number already exists."))
+    }
+
+    @Test("a refusal without a message gets the app's text, by status")
+    func withoutMessage() {
+        #expect(APIError.http(HTTPFailure(status: 400)).displayText == .key(.unknownErrorDescription))
+        #expect(APIError.http(HTTPFailure(status: 404, message: "  ")).displayText == .key(.unknownErrorDescription))
+        #expect(APIError.http(HTTPFailure(status: 503)).displayText == .key(.serverErrorDescription))
+        #expect(APIError.http(HTTPFailure(status: 503)).summary.title == .key(.serverErrorTitle))
+    }
+
+    @Test("failures below HTTP have their own texts")
+    func belowHTTP() {
+        #expect(APIError.noConnection.displayText == .key(.internetErrorDescription))
+        #expect(APIError.noConnection.summary.title == .key(.internetErrorTitle))
+        #expect(APIError.timeout.displayText == .key(.timeoutErrorMessage))
+        #expect(APIError.timeout.summary.title == .key(.internetErrorTitle))
+        #expect(APIError.invalidResponse(.undecodable).displayText == .key(.serverErrorDescription))
+        #expect(APIError.invalidResponse(.undecryptable).summary.title == .key(.serverErrorTitle))
+        #expect(APIError.transport("tls").displayText == .key(.unknownErrorDescription))
+        #expect(APIError.invalidRequest("body").summary.title == .key(.unknownErrorTitle))
+    }
+
+    @Test("only a cancellation and the end of the session are silent")
+    func silence() {
+        #expect(APIError.cancelled.isSilent)
+        #expect(APIError.sessionEnded.isSilent)
+        #expect(!APIError.noConnection.isSilent)
+        #expect(!APIError.http(HTTPFailure(status: 401)).isSilent)
+    }
+
+    @Test("a load phase exposes its failure")
+    func loadPhase() {
+        let summary = APIError.noConnection.summary
+        #expect(LoadPhase.failed(summary).failure == summary)
+        #expect(LoadPhase.loaded.failure == nil)
+        #expect(LoadPhase.loading.isLoading)
+        #expect(!LoadPhase.idle.isLoading)
+    }
+}
+
+@Suite("Initials and badges")
+struct PersonInitialsTests {
+    @Test("first letters of the first and last word", arguments: [
+        ("Ahmed Al Sabah", "AS"),
+        ("ahmed", "A"),
+        ("  mary   ann  ", "MA"),
+        ("محمد العلي", "ما"),
+        ("राज कुमार", "रक"),
+        ("(Site) 4 guard", "SG"),
+        ("7", "7"),
+        ("", ""),
+        ("   ", ""),
+        ("-- !!", ""),
+    ])
+    func initials(name: String, expected: String) {
+        #expect(PersonInitials.of(name) == expected)
+    }
+
+    @Test("a badge is hidden at zero and capped at 99+", arguments: [
+        (0, nil), (-3, nil), (1, "1"), (42, "42"), (99, "99"), (100, "99+"), (12_345, "99+"),
+    ] as [(Int, String?)])
+    func badge(count: Int, expected: String?) {
+        #expect(BadgeCount.text(for: count) == expected)
+    }
+}
+
+@MainActor
+@Suite("Message banner")
+struct MessageCenterTests {
+    /// A sleep that ends only when the test says so.
+    private final class ManualTimer: Sendable {
+        let gate = Gate()
+        let sleeps = Locked<[Duration]>([])
+
+        var sleep: MessageCenter.Sleep {
+            { [gate, sleeps] duration in
+                sleeps.update { $0.append(duration) }
+                await gate.pass()
+                try Task.checkCancellation()
+            }
+        }
+    }
+
+    @Test("a message is visible until its time is over")
+    func autoDismiss() async {
+        let timer = ManualTimer()
+        let center = MessageCenter(displayDuration: .seconds(3), sleep: timer.sleep)
+
+        center.showSuccess(.key(.success))
+
+        #expect(center.current?.kind == .success)
+        #expect(center.current?.text == .key(.success))
+        #expect(await eventually { await timer.gate.hasArrival })
+        #expect(center.current != nil)
+        #expect(timer.sleeps.get() == [.seconds(3)])
+
+        await timer.gate.open()
+        #expect(await eventually { center.current == nil })
+    }
+
+    @Test("a new message replaces the visible one, and the old timer cannot remove it")
+    func replacement() async {
+        let never = ManualTimer()
+        let center = MessageCenter(sleep: never.sleep)
+
+        center.show(.verbatim("first"))
+        let first = center.current
+        #expect(await eventually { await never.gate.hasArrival })
+        center.show(.verbatim("second"), kind: .error)
+
+        #expect(center.current?.text == .verbatim("second"))
+        #expect(center.current?.kind == .error)
+        #expect(center.current?.id != first?.id)
+
+        // Both timers end now: the first was cancelled, the second removes its own message.
+        await never.gate.open()
+        #expect(await eventually { center.current == nil })
+    }
+
+    @Test("the user can dismiss a message at once")
+    func manualDismiss() async {
+        let timer = ManualTimer()
+        let center = MessageCenter(sleep: timer.sleep)
+
+        center.show(.verbatim("saved"))
+        center.dismiss()
+        #expect(center.current == nil)
+
+        center.show(.verbatim("again"))
+        #expect(center.current?.text == .verbatim("again"))
+        await timer.gate.open()
+    }
+
+    @Test("a failed request is shown with its text, unless it is silent")
+    func errors() {
+        let center = MessageCenter(sleep: { _ in try await Task.sleep(for: .seconds(60)) })
+
+        center.showError(.cancelled)
+        center.showError(.sessionEnded)
+        #expect(center.current == nil)
+
+        center.showError(.noConnection)
+        #expect(center.current?.kind == .error)
+        #expect(center.current?.text == .key(.internetErrorDescription))
+        center.dismiss()
+    }
+}

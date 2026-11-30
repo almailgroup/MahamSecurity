@@ -1,0 +1,58 @@
+package solutions.maham
+
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import solutions.maham.core.navigation.MainNavigator
+import solutions.maham.core.session.SessionManager
+import solutions.maham.core.session.TokenStore
+import solutions.maham.core.settings.IntroFlag
+import solutions.maham.core.settings.LanguageManager
+import solutions.maham.core.settings.ThemeManager
+import solutions.maham.di.ApplicationScope
+import solutions.maham.di.IoDispatcher
+
+/**
+ * What happens between process start and the first screen: read the device settings, start
+ * listening for the end of the session, then restore the session. There is no fixed wait; the
+ * first screen is decided as soon as the stored state has been read.
+ */
+@Singleton
+class AppStartup @Inject constructor(
+    private val languageManager: LanguageManager,
+    private val themeManager: ThemeManager,
+    private val introFlag: IntroFlag,
+    private val sessionManager: SessionManager,
+    private val mainNavigator: MainNavigator,
+    private val tokenStore: TokenStore,
+    @ApplicationScope private val scope: CoroutineScope,
+    @IoDispatcher private val io: CoroutineDispatcher,
+) {
+    /** Call once, from `Application.onCreate`, on the main thread. */
+    fun start() {
+        // The one blocking read of the start-up: a small preferences file. It has to finish
+        // before the first activity exists, so that the first frame already has the right
+        // theme and the first request the right language.
+        runBlocking {
+            themeManager.load()
+            languageManager.load()
+            introFlag.load()
+        }
+
+        // Undispatched, so that both are listening before anything can change the session.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { sessionManager.collectSessionEnd() }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { mainNavigator.follow(sessionManager.state) }
+
+        scope.launch {
+            // The first read opens the Keystore and the session file; keep that off the main
+            // thread. Afterwards the token store answers from memory.
+            withContext(io) { tokenStore.read() }
+            sessionManager.restore()
+        }
+    }
+}

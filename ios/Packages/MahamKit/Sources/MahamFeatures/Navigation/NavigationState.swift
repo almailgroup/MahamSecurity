@@ -1,0 +1,91 @@
+import Foundation
+import Observation
+import MahamCore
+
+/// The state of the main shell: which bottom bar destinations exist, which one is selected,
+/// and the stack of pushed screens of each. Plain data for the tab view and its navigation
+/// stacks to bind to.
+///
+/// Unlike the Flutter shell, which rebuilds a tab on every switch and has one stack for the
+/// whole app, each destination keeps its own stack while another one is selected.
+@MainActor
+@Observable
+public final class NavigationState {
+    public private(set) var accountType: AccountType = .unknown
+
+    /// The selected destination. Bind the tab view's selection to it.
+    public var selection: MainDestination = .home
+
+    /// The pushed screens of each destination, root first. A destination without an entry
+    /// shows its root screen.
+    public var paths: [MainDestination: [Route]] = [:]
+
+    public init() {}
+
+    public var destinations: [MainDestination] {
+        MainDestination.destinations(for: accountType)
+    }
+
+    /// Starts the shell for an account: Home selected and nothing pushed. Called at every
+    /// sign-in and sign-out.
+    public func start(for accountType: AccountType) {
+        self.accountType = accountType
+        selection = .home
+        paths = [:]
+    }
+
+    /// Keeps this state in step with the session: the shell starts afresh whenever a user
+    /// signs in, and is emptied when the session ends.
+    public func follow(_ session: SessionStore) {
+        session.onStateChange { [weak self, weak session] state in
+            guard let self else { return }
+            self.start(for: state == .signedIn ? session?.accountType ?? .unknown : .unknown)
+        }
+        start(for: session.state == .signedIn ? session.accountType : .unknown)
+    }
+
+    /// Selects a destination of the current bar. Selecting the one that is already selected
+    /// returns it to its root screen.
+    public func select(_ destination: MainDestination) {
+        guard destinations.contains(destination) else { return }
+        if selection == destination {
+            popToRoot(destination)
+        } else {
+            selection = destination
+        }
+    }
+
+    public func path(for destination: MainDestination) -> [Route] {
+        paths[destination] ?? []
+    }
+
+    /// For a navigation stack's path binding.
+    public func setPath(_ path: [Route], for destination: MainDestination) {
+        paths[destination] = path.isEmpty ? nil : path
+    }
+
+    /// Pushes a screen on the selected destination.
+    public func push(_ route: Route) {
+        paths[selection, default: []].append(route)
+    }
+
+    /// Selects a destination and shows a screen on top of its root, replacing whatever was
+    /// pushed there. For arriving from outside the current stack, such as a notification.
+    public func open(_ route: Route, in destination: MainDestination) {
+        guard destinations.contains(destination) else { return }
+        selection = destination
+        paths[destination] = [route]
+    }
+
+    /// Removes the top screen of the selected destination. Does nothing at the root.
+    public func pop() {
+        guard var path = paths[selection], !path.isEmpty else { return }
+        path.removeLast()
+        setPath(path, for: selection)
+    }
+
+    /// Returns a destination to its root screen; the selected one when none is given.
+    public func popToRoot(_ destination: MainDestination? = nil) {
+        paths[destination ?? selection] = nil
+    }
+}
