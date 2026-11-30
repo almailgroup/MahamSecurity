@@ -1,0 +1,16 @@
+import 'package:formz/formz.dart';
+
+enum OtpCodeInputError { required, invalidLength }
+
+class OtpCodeInput extends FormzInput<String, OtpCodeInputError> {
+  const OtpCodeInput.pure([String? initialValue]) : super.pure(initialValue ?? '');
+
+  const OtpCodeInput.dirty(super.value) : super.dirty();
+
+  @override
+  OtpCodeInputError? validator(String value) {
+    if (value.isEmpty) return OtpCodeInputError.required;
+    if (value.length < 4) return OtpCodeInputError.invalidLength;
+    return null;
+  }
+}

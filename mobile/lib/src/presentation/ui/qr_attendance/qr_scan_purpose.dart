@@ -1,0 +1,4 @@
+enum QrScanPurpose {
+  attendance,
+  visitor,
+}
