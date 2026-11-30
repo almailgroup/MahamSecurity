@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html dir="<%= typeof isRtl !== 'undefined' && isRtl ? 'rtl' : 'ltr' %>">
+<head>
+  <meta charset="utf-8">
+  <title><%= labels.reportTitle %></title>
+  <%- include('partials/pdfUnicodeFonts') %>
+  <style>
+    @page {
+      size: A4 landscape;
+      margin: 10mm 10mm 10mm 10mm;
+    }
+
+    body {
+      font-family: "Noto Sans Tamil", "Noto Sans Devanagari", "Noto Sans Arabic", "Noto Sans", Arial, sans-serif;
+      color: #1f2937;
+      margin: 0;
+      padding: 0;
+      font-size: 10px;
+      line-height: 1.4;
+    }
+
+    .header-meta-container {
+      padding-bottom: 8px;
+      border-bottom: 2px solid #e5e7eb !important;
+      text-align: left;
+      margin-bottom: 12px;
+    }
+
+    html[dir="rtl"] .header-meta-container {
+      text-align: right;
+    }
+
+    .company-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: #111827;
+      margin-bottom: 2px;
+    }
+
+    .report-title {
+      font-size: 12px;
+      color: #111827;
+      font-weight: 700;
+    }
+
+    .meta-info {
+      font-size: 9.5px;
+      color: #9ca3af;
+      margin-top: 2px;
+    }
+
+    .report-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .total-badge {
+      font-size: 10px;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      page-break-inside: auto;
+    }
+
+    thead {
+      display: table-header-group;
+    }
+
+    tbody {
+      display: table-row-group;
+    }
+
+    tr {
+      page-break-inside: avoid;
+      page-break-after: auto;
+    }
+
+    th,
+    td {
+      border: 1px solid #e5e7eb;
+      padding: 6px 5px;
+      text-align: left;
+      vertical-align: middle;
+      word-wrap: break-word;
+      word-break: break-all;
+      font-size: 9.5px;
+    }
+
+    html[dir="rtl"] th,
+    html[dir="rtl"] td {
+      text-align: right;
+    }
+
+    th {
+      background-color: #f3f4f6;
+      font-weight: 700;
+      color: #111827;
+      font-size: 9px;
+      padding: 5px 3px;
+    }
+
+    tr:nth-child(even) td {
+      background-color: #fdfdfd;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-size: 8.5px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .badge-success {
+      background-color: #def7ec;
+      color: #03543f;
+    }
+
+    .badge-danger {
+      background-color: #fde8e8;
+      color: #9b1c1c;
+    }
+
+    .badge-warning {
+      background-color: #fef08a;
+      color: #713f12;
+    }
+
+    .badge-info {
+      background-color: #e1effe;
+      color: #1e429f;
+    }
+
+    .badge-secondary {
+      background-color: #f3f4f6;
+      color: #374151;
+    }
+
+    .nowrap-col {
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="header-meta-container">
+    <div class="report-meta">
+      <div>
+        <div class="company-name"><%= companyName %></div>
+        <div class="report-title"><%= labels.reportTitle %></div>
+        <div class="meta-info">
+          <%= labels.dateFilter %>: <%= dateFilter %> &mdash; <%= labels.generatedOn %>: <%= generatedAt %>
+        </div>
+      </div>
+      <div class="total-badge"><%= totalText %></div>
+    </div>
+  </div>
+
+  <%
+    let colsCount = 7;
+    if (showGuardNameCol) colsCount++;
+    if (showSiteNameCol) colsCount++;
+    if (showSiteStatusCol) colsCount++;
+
+    let guardNameWidth = showGuardNameCol ? 12 : 0;
+    let siteNameWidth = showSiteNameCol ? 12 : 0;
+    let siteStatusWidth = showSiteStatusCol ? 5 : 0;
+    let assignedToWidth = 12;
+    let fixedWidth = 4 + 10 + 10 + 5 + assignedToWidth + guardNameWidth + siteNameWidth + siteStatusWidth;
+    let remainingWidth = 100 - fixedWidth;
+    let subjectWidth = Math.round(remainingWidth * 0.4);
+    let descriptionWidth = remainingWidth - subjectWidth;
+  %>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 4%; text-align: center;">#</th>
+        <th width="<%= subjectWidth %>%"><%= labels.subject %></th>
+        <th style="width: 10%;"><%= labels.incidentType %></th>
+        <th width="<%= descriptionWidth %>%"><%= labels.description %></th>
+        <% if (showGuardNameCol) { %>
+          <th style="width: 12%;"><%= labels.guardName %></th>
+        <% } %>
+        <% if (showSiteNameCol) { %>
+          <th style="width: 12%;"><%= labels.siteName %></th>
+        <% } %>
+        <th style="width: 12%;"><%= labels.assignedTo %></th>
+        <th style="width: 10%;"><%= labels.createdAt %></th>
+        <% if (showSiteStatusCol) { %>
+          <th style="width: 5%; text-align: center;"><%= labels.siteStatus %></th>
+        <% } %>
+        <th style="width: 5%; text-align: center;"><%= labels.companyStatus %></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% if (reports && reports.length > 0) { %>
+        <% reports.forEach(function(r, index) { %>
+          <tr>
+            <td style="text-align: center;"><%= r.rowNumber %></td>
+            <td><strong><%= r.subject %></strong></td>
+            <td><%= r.incidentType %></td>
+            <td><%= r.description %></td>
+            <% if (showGuardNameCol) { %>
+              <td><%= r.guardName %></td>
+            <% } %>
+            <% if (showSiteNameCol) { %>
+              <td><%= r.siteName %></td>
+            <% } %>
+            <td><%= r.assignedTo %></td>
+            <td class="nowrap-col"><%= r.createdAt %></td>
+            <% if (showSiteStatusCol) { %>
+              <td style="text-align: center;">
+                <% if (r.showSiteStatus) { %>
+                  <span class="badge <%= r.siteStatusClass %>">
+                    <%= r.siteStatus %>
+                  </span>
+                <% } else { %>
+                  -
+                <% } %>
+              </td>
+            <% } %>
+            <td style="text-align: center;">
+              <span class="badge <%= r.companyStatusClass %>">
+                <%= r.companyStatus %>
+              </span>
+            </td>
+          </tr>
+        <% }); %>
+      <% } else { %>
+        <tr>
+          <td colspan="<%= colsCount %>" style="text-align: center; color: #9ca3af; padding: 16px;"><%= labels.noReports %></td>
+        </tr>
+      <% } %>
+    </tbody>
+  </table>
+</body>
+</html>

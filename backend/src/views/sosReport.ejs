@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title><%= titleText %></title>
+  <%- include('partials/pdfUnicodeFonts') %>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+
+    body {
+      font-family: "Noto Sans Tamil", "Noto Sans Devanagari", "Noto Sans Arabic", "Noto Sans", Arial, sans-serif;
+      color: #1f2937;
+      margin: 0;
+      padding: 0;
+      font-size: 9.5px;
+      line-height: 1.4;
+    }
+
+    .header-meta-container {
+      padding-bottom: 8px;
+      border-bottom: 2px solid #e5e7eb;
+      text-align: left;
+      margin-bottom: 12px;
+    }
+
+    .company-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #111827;
+      margin: 0 0 2px 0;
+    }
+
+    .report-subtitle {
+      font-size: 9px;
+      color: #6b7280;
+    }
+
+    .report-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .total-badge {
+      font-size: 10px;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th {
+      background-color: #f3f4f6;
+      padding: 5px 6px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 9px;
+      color: #374151;
+      border: 1px solid #e5e7eb;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 5px 6px;
+      border: 1px solid #e5e7eb;
+      font-size: 9px;
+      color: #1f2937;
+      vertical-align: top;
+      word-break: break-word;
+    }
+
+    tr:nth-child(even) td {
+      background-color: #f9fafb;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 8px;
+      font-weight: 600;
+    }
+
+    .badge-danger {
+      background-color: #fef2f2;
+      color: #dc2626;
+      border: 1px solid #fee2e2;
+    }
+
+    .text-muted {
+      color: #9ca3af;
+    }
+  </style>
+</head>
+<body>
+  <div class="header-meta-container">
+    <div class="report-meta">
+      <div>
+        <div class="company-name"><%= companyName %></div>
+        <div class="report-subtitle">
+          <%= reportText %> <%= dateFilter %> &mdash; <%= generatedOnText %> <%= generatedAt %>
+        </div>
+      </div>
+      <div class="total-badge"><%= totalText %>: <%= alertsCount %></div>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 5%;">#</th>
+        <th style="width: 20%;"><%= headers.senderName %></th>
+        <th style="width: 15%;"><%= headers.role %></th>
+        <th style="width: 25%;"><%= headers.message %></th>
+        <th style="width: 20%;"><%= headers.address %></th>
+        <th style="width: 15%;"><%= headers.triggeredAt %></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% if (alerts.length === 0) { %>
+        <tr>
+          <td colspan="6" style="text-align:center; color:#9ca3af; padding: 16px;">
+            <%= noRecordsText %>
+          </td>
+        </tr>
+      <% } %>
+      <% alerts.forEach(function(a) { %>
+        <tr>
+          <td><%= a.rowNumber %></td>
+          <td><strong><%= a.senderName %></strong></td>
+          <td><span class="badge badge-danger"><%= a.role %></span></td>
+          <td><%= a.message %></td>
+          <td><%= a.address %></td>
+          <td><%= a.triggeredAt %></td>
+        </tr>
+      <% }); %>
+    </tbody>
+  </table>
+</body>
+</html>

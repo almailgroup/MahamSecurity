@@ -1,0 +1,10 @@
+node_modules
+build
+uploads
+package-lock.json
+.env.dev
+.env
+.cursor
+.DS_Store
+logs
+tsconfig.tsbuildinfo
