@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import org.junit.Assert.assertEquals
@@ -26,6 +27,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.annotation.Config
 import solutions.maham.R
+import solutions.maham.core.country.Country
 import solutions.maham.core.network.ApiException
 import solutions.maham.core.paging.PagedList
 import solutions.maham.core.paging.PagingPhase
@@ -34,17 +36,20 @@ import solutions.maham.core.settings.ThemeMode
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.Avatar
 import solutions.maham.designsystem.component.ConfirmationDialog
+import solutions.maham.designsystem.component.CountryPickerSheet
 import solutions.maham.designsystem.component.ErrorState
 import solutions.maham.designsystem.component.LanguagePicker
+import solutions.maham.designsystem.component.LanguagePickerSheet
 import solutions.maham.designsystem.component.ListRow
 import solutions.maham.designsystem.component.MahamPasswordField
 import solutions.maham.designsystem.component.MahamTextField
+import solutions.maham.designsystem.component.NoticeDialog
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.ThemeModePicker
+import solutions.maham.designsystem.component.ThemeModePickerSheet
 import solutions.maham.designsystem.theme.MahamTheme
-import solutions.maham.feature.signedout.SignedOutPlaceholderContent
 import solutions.maham.testing.ScreenTest
 
 class ComponentScreenTest : ScreenTest() {
@@ -196,42 +201,53 @@ class ComponentScreenTest : ScreenTest() {
     }
 
     @Test
-    fun `the signed-out placeholder changes the language through the picker sheet`() {
+    fun `the language sheet lists the four languages and reports the choice`() {
         var chosen: AppLanguage? = null
-        show {
-            SignedOutPlaceholderContent(
-                language = AppLanguage.ENGLISH,
-                themeMode = ThemeMode.LIGHT,
-                onSelectLanguage = { chosen = it },
-                onSelectTheme = {},
-            )
-        }
-        compose.onNodeWithText(string(R.string.feature_unavailable_title)).assertIsDisplayed()
+        show { LanguagePickerSheet(selected = AppLanguage.ENGLISH, onSelect = { chosen = it }, onDismiss = {}) }
 
-        compose.onNodeWithContentDescription(string(R.string.change_language)).performClick()
+        compose.onNodeWithText(string(R.string.change_language)).assertIsDisplayed()
+        compose.onNodeWithText(AppLanguage.ENGLISH.nativeName).assertIsSelected()
         compose.onNodeWithText(AppLanguage.ARABIC.nativeName).performClick()
 
         assertEquals(AppLanguage.ARABIC, chosen)
-        compose.onNodeWithText(AppLanguage.ARABIC.nativeName).assertDoesNotExist()
     }
 
     @Test
-    fun `the signed-out placeholder changes the theme through the picker sheet`() {
+    fun `the theme sheet reports the choice in dark mode`() {
         var chosen: ThemeMode? = null
-        show(dark = true) {
-            SignedOutPlaceholderContent(
-                language = AppLanguage.ENGLISH,
-                themeMode = ThemeMode.DARK,
-                onSelectLanguage = {},
-                onSelectTheme = { chosen = it },
-            )
-        }
+        show(dark = true) { ThemeModePickerSheet(selected = ThemeMode.DARK, onSelect = { chosen = it }, onDismiss = {}) }
 
-        compose.onNodeWithContentDescription(string(R.string.change_theme)).performClick()
+        compose.onNodeWithText(string(R.string.change_theme)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.dark_mode)).assertIsSelected()
         compose.onNodeWithText(string(R.string.light_mode)).performClick()
 
         assertEquals(ThemeMode.LIGHT, chosen)
+    }
+
+    @Test
+    fun `the country sheet finds a country by name or code and reports the choice`() {
+        var chosen: Country? = null
+        show { CountryPickerSheet(onSelect = { chosen = it }, onDismiss = {}) }
+
+        compose.onNode(hasSetTextAction()).performTextInput("zzzz")
+        compose.onNodeWithText(string(R.string.no_data_found)).assertIsDisplayed()
+
+        compose.onNode(hasSetTextAction()).performTextReplacement("965")
+        compose.onNodeWithText("Kuwait").performClick()
+
+        assertEquals("KW", chosen?.isoCode)
+    }
+
+    @Test
+    fun `a notice dialog waits for its one button`() {
+        var confirmed = 0
+        show { NoticeDialog(title = string(R.string.success), confirmLabel = string(R.string.continue_label), onConfirm = { confirmed++ }) }
+
+        pressBack()
+        compose.onNodeWithText(string(R.string.success)).assertIsDisplayed()
+
+        compose.onNodeWithText(string(R.string.continue_label)).performClick()
+        assertEquals(1, confirmed)
     }
 
     @Test

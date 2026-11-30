@@ -50,3 +50,33 @@ fun ConfirmationDialog(
         properties = DialogProperties(dismissOnBackPress = canLeave, dismissOnClickOutside = canLeave),
     )
 }
+
+/**
+ * Tells the user that something has happened and waits for the one button, such as "Continue"
+ * after a step of a flow has succeeded.
+ *
+ * @param onDismiss called when the user leaves the dialog without the button (back, a tap
+ *   outside); null for a dialog that can only be answered with its button.
+ */
+@Composable
+fun NoticeDialog(
+    title: String,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    modifier: Modifier = Modifier,
+    message: String? = null,
+    onDismiss: (() -> Unit)? = null,
+) {
+    AlertDialog(
+        onDismissRequest = { onDismiss?.invoke() },
+        confirmButton = { MahamTextButton(text = confirmLabel, onClick = onConfirm) },
+        modifier = modifier,
+        title = { Text(title) },
+        text = message?.let { { Text(it) } },
+        shape = MaterialTheme.shapes.large,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        properties = DialogProperties(dismissOnBackPress = onDismiss != null, dismissOnClickOutside = onDismiss != null),
+    )
+}
