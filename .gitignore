@@ -1,0 +1,13 @@
+# Secrets: keep these out of Git in every project folder.
+.env
+.env.*
+!.env.example
+*.p12
+*.jks
+*.keystore
+key.properties
+firebaseToken.json
+
+# Dependencies and OS files
+node_modules/
+.DS_Store
