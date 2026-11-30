@@ -52,4 +52,8 @@ abstract class ScreenTest {
     }
 
     fun string(@StringRes id: Int): String = ApplicationProvider.getApplicationContext<Application>().getString(id)
+
+    /** A string with arguments. Kept apart, because formatting a plain string trips over a stray percent sign. */
+    fun string(@StringRes id: Int, vararg args: Any): String =
+        ApplicationProvider.getApplicationContext<Application>().getString(id, *args)
 }

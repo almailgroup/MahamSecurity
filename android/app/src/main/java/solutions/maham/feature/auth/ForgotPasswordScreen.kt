@@ -9,7 +9,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
 import solutions.maham.core.country.Country
@@ -18,10 +17,10 @@ import solutions.maham.designsystem.component.PrimaryButton
 /** The first step of a password reset: where to send the one-time code. */
 @Composable
 fun ForgotPasswordScreen(
+    viewModel: ForgotPasswordViewModel,
     onBack: () -> Unit,
     onCodeSent: (OtpVerificationRoute) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: ForgotPasswordViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val openCodeStep by rememberUpdatedState(onCodeSent)

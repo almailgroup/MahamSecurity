@@ -53,7 +53,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import solutions.maham.R
@@ -88,7 +87,7 @@ private const val PANEL_MAX_HEIGHT_FRACTION = 0.6f
 
 /** The first-launch pages. The app leaves them by itself once [IntroViewModel.finish] has run. */
 @Composable
-fun IntroScreen(modifier: Modifier = Modifier, viewModel: IntroViewModel = hiltViewModel()) {
+fun IntroScreen(viewModel: IntroViewModel, modifier: Modifier = Modifier) {
     val language by viewModel.language.collectAsStateWithLifecycle()
     IntroContent(
         language = language,

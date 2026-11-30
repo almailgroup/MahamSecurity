@@ -18,13 +18,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import solutions.maham.R
+import solutions.maham.core.country.Countries
 import solutions.maham.core.network.ApiException
 import solutions.maham.core.settings.AppLanguage
 import solutions.maham.core.settings.ThemeMode
 import solutions.maham.designsystem.component.Avatar
+import solutions.maham.designsystem.component.CountryCodeButton
+import solutions.maham.designsystem.component.DigitsOnly
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.ErrorState
 import solutions.maham.designsystem.component.LanguagePicker
@@ -72,6 +76,13 @@ internal fun DesignSystemCatalog() {
                     state = rememberTextFieldState("guard@example.com"),
                     label = stringResource(R.string.search),
                     helper = stringResource(R.string.not_available),
+                )
+                MahamTextField(
+                    state = rememberTextFieldState("55512345"),
+                    label = stringResource(R.string.mobile_number),
+                    leadingIcon = { CountryCodeButton(country = Countries.default, onClick = {}) },
+                    inputTransformation = DigitsOnly,
+                    textDirection = TextDirection.Ltr,
                 )
                 MahamPasswordField(
                     state = rememberTextFieldState("secret"),

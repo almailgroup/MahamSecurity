@@ -20,7 +20,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
 import solutions.maham.core.country.Country
@@ -35,9 +34,9 @@ import solutions.maham.designsystem.theme.Spacing
 /** Sign-in: the root of the signed-out screens. Back closes the app. */
 @Composable
 fun SignInScreen(
+    viewModel: SignInViewModel,
     onForgotPassword: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: SignInViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     SignInContent(

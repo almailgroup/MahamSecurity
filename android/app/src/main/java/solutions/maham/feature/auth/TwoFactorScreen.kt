@@ -12,7 +12,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDirection
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
 import solutions.maham.core.validation.Validators
@@ -22,7 +21,7 @@ import solutions.maham.designsystem.component.PrimaryButton
 
 /** The authenticator code after a sign-in that needs one. Back returns to sign-in. */
 @Composable
-fun TwoFactorScreen(modifier: Modifier = Modifier, viewModel: TwoFactorViewModel = hiltViewModel()) {
+fun TwoFactorScreen(viewModel: TwoFactorViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     TwoFactorContent(
         state = state,

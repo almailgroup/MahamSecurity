@@ -39,6 +39,12 @@ data class SiteRoute(val siteId: String)
 @Serializable
 data object UnbuiltRoute
 
+@Serializable
+data object SecondStepRoute
+
+@Serializable
+data object LastStepRoute
+
 class NavigationScreenTest : ScreenTest() {
 
     private var navigation by mutableStateOf(MainNavigationState())
@@ -326,5 +332,84 @@ class NavigationScreenTest : ScreenTest() {
         compose.onNodeWithText("forgot password").performClick()
 
         compose.onNodeWithText("screen reset").assertIsDisplayed()
+    }
+
+    /** A flow of three steps over sign-in, the shape of the password reset. */
+    private val flowFeature = AppFeature { app ->
+        app.entryScreen(EntryScreen.SIGN_IN) { navigator ->
+            Button(onClick = { navigator.open(SiteRoute("first")) }) { Text("start flow") }
+        }
+        app.signedOutScreens {
+            screen<SiteRoute> { route ->
+                Column {
+                    Text("step ${route.siteId}")
+                    Button(onClick = { navigator.open(SecondStepRoute) }) { Text("next") }
+                }
+            }
+            screen<SecondStepRoute> {
+                Column {
+                    Text("step second")
+                    Button(onClick = { navigator.replace(LastStepRoute) }) { Text("replace") }
+                    Button(onClick = { navigator.backToRoot() }) { Text("finish") }
+                }
+            }
+            screen<LastStepRoute> { Text("step third") }
+        }
+    }
+
+    @Test
+    fun `a replaced screen is not returned to`() {
+        showSignedOut(FeatureRegistry.of(listOf(flowFeature)))
+        compose.onNodeWithText("start flow").performClick()
+        compose.onNodeWithText("next").performClick()
+        compose.onNodeWithText("step second").assertIsDisplayed()
+
+        compose.onNodeWithText("replace").performClick()
+        compose.onNodeWithText("step third").assertIsDisplayed()
+
+        pressBack()
+
+        compose.onNodeWithText("step first").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the end of a signed-out flow returns to sign-in, where back closes the app`() {
+        showSignedOut(FeatureRegistry.of(listOf(flowFeature)))
+        compose.onNodeWithText("start flow").performClick()
+        compose.onNodeWithText("next").performClick()
+
+        compose.onNodeWithText("finish").performClick()
+
+        compose.onNodeWithText("start flow").assertIsDisplayed()
+        assertFalse(backIsHandled())
+    }
+
+    @Test
+    fun `the end of a signed-in flow returns to the shell`() {
+        signInAs(AccountType.GUARD)
+        val features = FeatureRegistry.of(
+            listOf(
+                homeFeature,
+                AppFeature { app ->
+                    app.signedInScreens {
+                        screen<SiteRoute> { route ->
+                            Column {
+                                Text("site ${route.siteId}")
+                                Button(onClick = { navigator.open(UnbuiltRoute) }) { Text("deeper") }
+                            }
+                        }
+                        screen<UnbuiltRoute> { Button(onClick = { navigator.backToRoot() }) { Text("finish") } }
+                    }
+                },
+            ),
+        )
+        showSignedIn(features)
+        compose.onNodeWithText("open site").performClick()
+        compose.onNodeWithText("deeper").performClick()
+
+        compose.onNodeWithText("finish").performClick()
+
+        compose.onNodeWithText("home, picked nothing").assertIsDisplayed()
+        tab(R.string.home).assertIsDisplayed()
     }
 }

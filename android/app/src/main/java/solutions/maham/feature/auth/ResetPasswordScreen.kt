@@ -14,7 +14,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
 import solutions.maham.designsystem.component.BrandMark
@@ -26,12 +25,10 @@ import solutions.maham.designsystem.theme.Spacing
 /** The last step of a password reset: the new password. Ends at sign-in. */
 @Composable
 fun ResetPasswordScreen(
-    route: ResetPasswordRoute,
+    viewModel: ResetPasswordViewModel,
     onBack: () -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: ResetPasswordViewModel =
-        hiltViewModel<ResetPasswordViewModel, ResetPasswordViewModel.Factory> { it.create(route) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ResetPasswordContent(

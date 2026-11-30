@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import solutions.maham.R
@@ -71,12 +72,20 @@ fun MahamTextField(
     textDirection: TextDirection = TextDirection.Unspecified,
 ) {
     val supporting = error ?: helper
+    // A value that is always written left to right would otherwise sit at the far left of a
+    // right-to-left screen, away from its label and its leading icon.
+    val alignment =
+        if (textDirection == TextDirection.Ltr && LocalLayoutDirection.current == LayoutDirection.Rtl) {
+            TextAlign.Right
+        } else {
+            TextAlign.Unspecified
+        }
     OutlinedTextField(
         state = state,
         modifier = modifier.fillMaxWidth(),
         enabled = enabled,
         readOnly = readOnly,
-        textStyle = LocalTextStyle.current.copy(textDirection = textDirection),
+        textStyle = LocalTextStyle.current.copy(textDirection = textDirection, textAlign = alignment),
         label = { Text(label) },
         placeholder = placeholder?.let { { Text(it) } },
         leadingIcon = leadingIcon,

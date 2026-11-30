@@ -30,8 +30,4 @@ class IntroViewModel @Inject constructor(
     fun finish() {
         viewModelScope.launch { introFlag.complete() }
     }
-
-    companion object {
-        const val PAGE_COUNT = 3
-    }
 }

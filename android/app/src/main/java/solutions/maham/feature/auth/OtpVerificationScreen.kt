@@ -16,7 +16,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
 import solutions.maham.core.validation.Validators
@@ -32,12 +31,10 @@ private const val POP_ISOLATE = '⁩'
 /** The second step of a password reset: the one-time code. */
 @Composable
 fun OtpVerificationScreen(
-    route: OtpVerificationRoute,
+    viewModel: OtpVerificationViewModel,
     onBack: () -> Unit,
     onVerified: (ResetPasswordRoute) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: OtpVerificationViewModel =
-        hiltViewModel<OtpVerificationViewModel, OtpVerificationViewModel.Factory> { it.create(route) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     OtpVerificationContent(
