@@ -1,0 +1,62 @@
+name: iOS
+
+# Builds the native iOS app. The logic package is tested on Linux (cheap) and the app is
+# compiled on a Mac, which is the only place SwiftUI code can be compiled. In a private
+# repository a Mac minute counts as ten, so this runs only when ios/ changes.
+
+on:
+  push:
+    branches: [main]
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  logic:
+    name: Logic tests (Linux)
+    runs-on: ubuntu-24.04
+    container: swift:6.2
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Test MahamKit
+        run: swift test --package-path ios/Packages/MahamKit
+
+  app:
+    name: Build app (macOS)
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Test MahamKit
+        run: swift test --package-path ios/Packages/MahamKit
+      - name: Build MahamSecurity for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ios/MahamSecurity.xcodeproj \
+            -scheme MahamSecurity \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | xcbeautify --renderer github-actions
+      - name: List compile errors
+        if: failure()
+        run: |
+          grep -E "(error|fatal error):" "$RUNNER_TEMP/xcodebuild.log" | sort -u | head -300 || true
+      - name: Keep the full build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: ${{ runner.temp }}/xcodebuild.log
+          if-no-files-found: ignore
+          retention-days: 7

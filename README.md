@@ -12,10 +12,25 @@ works in English, Arabic, Hindi and Urdu.
 | ---------- | -------------------------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------- |
 | `backend/` | The API every panel and the app talk to, plus live updates and the scheduled jobs | Node.js, TypeScript, Express, MongoDB, Redis, Socket.IO | `security-saas-backend`, branch `production` (commit `6e322b46`, 3 Nov 2026) |
 | `portal/`  | The web panels: Admin, Security Company and Site Management                 | Next.js 14, React, Tailwind                  | `security-saas-portal`, branch `production` (commit `d8406a2d`, 4 Nov 2026) |
-| `mobile/`  | The mobile app for Site Supervisors and Guards                              | Flutter                                      | `security-saas-flutter`, branch `development` (commit `3fc9bac`, 30 Nov 2026) |
+| `mobile/`  | The current mobile app for Security Companies, Site Supervisors and Guards  | Flutter                                      | `security-saas-flutter`, branch `development` (commit `3fc9bac`, 30 Nov 2026) |
 
 Each folder keeps its full commit history from GitLab. Branches other than the ones
 above (for example `dev-new`, which holds a few changes not yet released) stay on GitLab.
+
+### Native mobile apps (in progress)
+
+The Flutter app is being rebuilt as two native apps that talk to the same backend. Until
+they cover every feature, `mobile/` stays as the reference and as the app in the stores.
+
+| Folder     | What it is                                                              | Built with                                             |
+| ---------- | ----------------------------------------------------------------------- | ------------------------------------------------------ |
+| `ios/`     | Native iOS app, iOS 17 and later, Liquid Glass design on iOS 26 and later | Swift, SwiftUI. Needs Xcode 26 or newer.               |
+| `android/` | Native Android app, Android 7.0 and later                               | Kotlin, Jetpack Compose, Material 3                    |
+| `docs/native-apps/` | How the apps are structured, the API contract they follow, what the Flutter app does feature by feature, and the build plan | |
+| `tools/`   | Scripts that produce both apps' translations and server settings from the Flutter app's files | Python 3                      |
+
+Both apps use the Flutter app's store identifier, `solutions.maham`, so each can replace it
+as an update. Start with `docs/native-apps/README.md`.
 
 ## Left out of Git on purpose
 
