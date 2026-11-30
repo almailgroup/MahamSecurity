@@ -16,7 +16,10 @@ base class SupervisorListBloc extends PaginationListBloc<SupervisorResponseData>
     on<SearchSupervisorList>(_onSearchSupervisorList);
     on<DebouncedSearchSupervisorList>(_performSearch);
     on<ChangeStatusEvent>(_changeStatusEvent);
+    on<ClearSupervisorFilters>(_onClearSupervisorFilters);
   }
+
+  bool get isFilterApplied => selectStatus != null && selectStatus != ActiveStatus.all;
 
   final RolePermissionRepository rolePermissionRepository;
   final LoadingHandler loadingHandler;
@@ -94,7 +97,7 @@ base class SupervisorListBloc extends PaginationListBloc<SupervisorResponseData>
     Emitter<PaginationListState<SupervisorResponseData>> emit,
   ) async {
     try {
-      emit(state.copyWith(loading: true, error: null));
+      emit(state.copyWith(loading: true, data: [], error: null));
       final result = await _getList(1);
       emit(PaginationListState(data: result, reachAtEnd: result.length < pageSize, loading: false));
     } catch (e, st) {
@@ -110,12 +113,18 @@ base class SupervisorListBloc extends PaginationListBloc<SupervisorResponseData>
     if (!event.selectStatus.isNullOrEmpty) {
       selectStatus =
           ActiveStatus.values.firstWhereOrNull(
-            (element) =>
-                element.title ==
-                ActiveStatus.values.firstWhere((element) => element.getLocalizedValue() == event.selectStatus).title,
+            (element) => element.getLocalizedValue() == event.selectStatus,
           ) ??
           ActiveStatus.all;
       add(const DebouncedSearchSupervisorList());
     }
+  }
+
+  FutureOr<void> _onClearSupervisorFilters(
+    ClearSupervisorFilters event,
+    Emitter<PaginationListState<SupervisorResponseData>> emit,
+  ) {
+    selectStatus = ActiveStatus.all;
+    add(const DebouncedSearchSupervisorList());
   }
 }

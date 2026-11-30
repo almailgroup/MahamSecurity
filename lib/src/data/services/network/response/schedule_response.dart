@@ -11,6 +11,8 @@ class ScheduleResponseData extends Equatable {
     this.companyId,
     this.shiftId,
     this.guardId,
+    this.assigneeId,
+    this.assigneeUserType,
     this.siteId,
     this.assignedBy,
     this.fromDate,
@@ -32,6 +34,8 @@ class ScheduleResponseData extends Equatable {
   final String? companyId;
   final String? shiftId;
   final String? guardId;
+  final String? assigneeId;
+  final int? assigneeUserType;
   final String? siteId;
   final String? assignedBy;
   final String? moduleType;
@@ -59,6 +63,8 @@ class ScheduleResponseData extends Equatable {
     companyId,
     shiftId,
     guardId,
+    assigneeId,
+    assigneeUserType,
     siteId,
     assignedBy,
     fromDate,
@@ -80,6 +86,8 @@ class ScheduleResponseData extends Equatable {
     String? companyId,
     String? shiftId,
     String? guardId,
+    String? assigneeId,
+    int? assigneeUserType,
     String? siteId,
     String? assignedBy,
     String? moduleType,
@@ -100,6 +108,8 @@ class ScheduleResponseData extends Equatable {
       companyId: companyId ?? this.companyId,
       shiftId: shiftId ?? this.shiftId,
       guardId: guardId ?? this.guardId,
+      assigneeId: assigneeId ?? this.assigneeId,
+      assigneeUserType: assigneeUserType ?? this.assigneeUserType,
       siteId: siteId ?? this.siteId,
       assignedBy: assignedBy ?? this.assignedBy,
       moduleType: moduleType ?? this.moduleType,
@@ -195,4 +205,22 @@ class Shift extends Equatable {
       isDeleted: isDeleted ?? this.isDeleted,
     );
   }
+}
+
+@JsonSerializable()
+class ActiveScheduleResponse extends Equatable {
+  final String? scheduleId;
+  final String? label;
+  final DateTime? fromDate;
+  final DateTime? toDate;
+  final Shift? shift;
+
+  const ActiveScheduleResponse({this.scheduleId, this.label, this.fromDate, this.toDate, this.shift});
+
+  @override
+  List<Object?> get props => [scheduleId, label, fromDate, toDate, shift];
+
+  factory ActiveScheduleResponse.fromJson(Map<String, dynamic> json) => _$ActiveScheduleResponseFromJson(json);
+
+  Map<String, dynamic> toJson() => _$ActiveScheduleResponseToJson(this);
 }

@@ -11,8 +11,7 @@ class PayrollRequest extends Equatable {
     this.basicWage,
     this.grossWage,
     this.netWage,
-    this.hourlyWage,
-    this.overTimeWage,
+    this.effectedDate,
     this.accountNumber,
     this.accountHolderName,
     this.bankName,
@@ -24,8 +23,7 @@ class PayrollRequest extends Equatable {
   final int? basicWage;
   final int? grossWage;
   final int? netWage;
-  final int? hourlyWage;
-  final double? overTimeWage;
+  final String? effectedDate;
   final String? accountNumber;
   final String? accountHolderName;
   final String? bankName;
@@ -42,8 +40,7 @@ class PayrollRequest extends Equatable {
     basicWage,
     grossWage,
     netWage,
-    hourlyWage,
-    overTimeWage,
+    effectedDate,
     accountNumber,
     accountHolderName,
     bankName,
@@ -56,8 +53,7 @@ class PayrollRequest extends Equatable {
     int? basicWage,
     int? grossWage,
     int? netWage,
-    int? hourlyWage,
-    double? overTimeWage,
+    String? effectedDate,
     String? accountNumber,
     String? accountHolderName,
     String? bankName,
@@ -69,8 +65,7 @@ class PayrollRequest extends Equatable {
       basicWage: basicWage ?? this.basicWage,
       grossWage: grossWage ?? this.grossWage,
       netWage: netWage ?? this.netWage,
-      hourlyWage: hourlyWage ?? this.hourlyWage,
-      overTimeWage: overTimeWage ?? this.overTimeWage,
+      effectedDate: effectedDate ?? this.effectedDate,
       accountNumber: accountNumber ?? this.accountNumber,
       accountHolderName: accountHolderName ?? this.accountHolderName,
       bankName: bankName ?? this.bankName,
@@ -83,14 +78,15 @@ class PayrollRequest extends Equatable {
 class MonthlyPayrollRequest extends Equatable {
   final int? month;
   final int? year;
-  final String? guardId;
   final int? page;
   final int? limit;
+  final int? assigneeUserType;
+  final String? guardId;
 
-  const MonthlyPayrollRequest({this.month, this.year, this.guardId, this.page, this.limit});
+  const MonthlyPayrollRequest({this.month, this.year, this.page, this.limit, this.assigneeUserType, this.guardId});
 
   @override
-  List<Object?> get props => [month, year, guardId, page, limit];
+  List<Object?> get props => [month, year, page, limit, assigneeUserType, guardId];
 
   factory MonthlyPayrollRequest.fromJson(Map<String, dynamic> json) => _$MonthlyPayrollRequestFromJson(json);
 
@@ -102,13 +98,25 @@ class BulkMonthlyPayrollRequest extends Equatable {
   final int? month;
   final int? year;
   final String? guardId;
+  final String? guardTypeId;
+  final String? search;
   final int? page;
   final int? limit;
+  final int? assigneeUserType;
 
-  const BulkMonthlyPayrollRequest({this.month, this.year, this.guardId, this.page, this.limit});
+  const BulkMonthlyPayrollRequest({
+    this.month,
+    this.year,
+    this.guardId,
+    this.guardTypeId,
+    this.search,
+    this.page,
+    this.limit,
+    this.assigneeUserType,
+  });
 
   @override
-  List<Object?> get props => [month, year, guardId, page, limit];
+  List<Object?> get props => [month, year, guardId, guardTypeId, search, page, limit, assigneeUserType];
 
   factory BulkMonthlyPayrollRequest.fromJson(Map<String, dynamic> json) => _$BulkMonthlyPayrollRequestFromJson(json);
 
@@ -164,13 +172,87 @@ class ReleasePayrollRequest extends Equatable {
 class UpdateSalaryRequest extends Equatable {
   final int? month;
   final int? year;
+  final int? assigneeUserType;
 
-  const UpdateSalaryRequest({this.month, this.year});
+  const UpdateSalaryRequest({this.month, this.year, this.assigneeUserType});
 
   @override
-  List<Object?> get props => [month, year];
+  List<Object?> get props => [month, year, assigneeUserType];
 
   factory UpdateSalaryRequest.fromJson(Map<String, dynamic> json) => _$UpdateSalaryRequestFromJson(json);
 
   Map<String, dynamic> toJson() => _$UpdateSalaryRequestToJson(this);
+}
+
+class BonusGuardUpdate {
+  const BonusGuardUpdate({
+    required this.id,
+    required this.bonus,
+    required this.bonusNote,
+    required this.penaltyDeductions,
+  });
+
+  final String id;
+  final double bonus;
+  final String bonusNote;
+  final double penaltyDeductions;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'bonus': bonus,
+    'bonusNote': bonusNote,
+    'penaltyDeductions': penaltyDeductions,
+  };
+}
+
+class BankGuardUpdate {
+  const BankGuardUpdate({
+    required this.guardId,
+    required this.accountNumber,
+    required this.accountHolderName,
+    required this.bankName,
+    required this.swiftCode,
+  });
+
+  final String guardId;
+  final String accountNumber;
+  final String accountHolderName;
+  final String bankName;
+  final String swiftCode;
+
+  Map<String, dynamic> toJson() => {
+    'guardId': guardId,
+    'accountNumber': accountNumber,
+    'accountHolderName': accountHolderName,
+    'bankName': bankName,
+    'swiftCode': swiftCode,
+  };
+}
+
+class UpdateMultipleBankDetailsRequest {
+  const UpdateMultipleBankDetailsRequest({required this.month, required this.year, required this.guards});
+
+  final int month;
+  final int year;
+  final List<BankGuardUpdate> guards;
+
+  Map<String, dynamic> toJson() => {
+    'month': month,
+    'year': year,
+    'guards': guards.map((guard) => guard.toJson()).toList(),
+  };
+}
+
+class UpdateBonusOvertimeRequest {
+  const UpdateBonusOvertimeRequest({required this.month, required this.year, required this.guards});
+
+  final int month;
+  final int year;
+  final List<BonusGuardUpdate> guards;
+
+  Map<String, dynamic> toJson() => {
+    'month': month,
+    'year': year,
+    'guards': guards.map((guard) => guard.toJson()).toList(),
+  };
 }

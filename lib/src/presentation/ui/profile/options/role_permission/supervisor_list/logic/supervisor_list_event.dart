@@ -27,3 +27,7 @@ class ChangeStatusEvent extends PaginationListEvent {
 
   const ChangeStatusEvent({required this.selectStatus});
 }
+
+class ClearSupervisorFilters extends PaginationListEvent {
+  const ClearSupervisorFilters();
+}

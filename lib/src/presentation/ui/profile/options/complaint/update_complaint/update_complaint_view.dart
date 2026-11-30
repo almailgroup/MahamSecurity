@@ -5,13 +5,12 @@ import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/services/network/response/complaint_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
-import 'package:security_saas/src/presentation/components/alert_message.dart';
-import 'package:security_saas/src/presentation/components/appbar.dart';
-import 'package:security_saas/src/presentation/components/bottom_button_view.dart';
+import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/complaint/update_complaint/logic/update_complaint_cubit.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/complaint/update_complaint/logic/update_complaint_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/complaint/update_complaint/widgets/widgets.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
 class UpdateComplaintView extends StatelessWidget {
@@ -30,7 +29,7 @@ class UpdateComplaintView extends StatelessWidget {
     return BlocProvider(
       create: (context) => UpdateComplaintCubit(
         args: args,
-        userRepository: RepositoryProvider.of(context),
+        amazonRepository: RepositoryProvider.of(context),
         taskRepository: RepositoryProvider.of(context),
         loadingHandler: LoadingDialogHandler(context: context),
       ),
@@ -61,50 +60,53 @@ class _UpdateComplaintViewState extends State<_UpdateComplaintView> {
     final localizations = context.localizations;
     final state = context.read<UpdateComplaintCubit>().state;
 
-    return Scaffold(
-      bottomNavigationBar: BottomButtonView(
-        child: BlocSelector<UpdateComplaintCubit, UpdateComplaintState, bool>(
-          selector: (state) => state.isValid,
-          builder: (context, isValid) {
-            return ElevatedButton(
-              style: ElevatedButtonPrimaryStyle(context),
-              onPressed: !isValid
-                  ? null
-                  : () async {
-                      await context.read<UpdateComplaintCubit>().updateComplaint(() {
-                        showSuccessMessage(
-                          context: context,
-                          content: AppLocalizations.of(context).complaintUpdatedSuccessfully,
-                        );
-                        context.pop(true);
-                      });
-                    },
-              child: Text(localizations.update, style: TextStyle(color: context.colorScheme.onPrimary)),
-            );
-          },
+    return PermissionGuard(
+      permissionKey: RolePermissionEnum.complaintReply.key,
+      title: localizations.replyComplaint,
+      child: Scaffold(
+        bottomNavigationBar: BottomButtonView(
+          child: BlocSelector<UpdateComplaintCubit, UpdateComplaintState, bool>(
+            selector: (state) => state.isValid,
+            builder: (context, isValid) {
+              return ElevatedButton(
+                style: ElevatedButtonPrimaryStyle(context),
+                onPressed: !isValid
+                    ? null
+                    : () async {
+                        await context.read<UpdateComplaintCubit>().updateComplaint(() {
+                          showSuccessMessage(
+                            context: context,
+                            content: AppLocalizations.of(context).complaintUpdatedSuccessfully,
+                          );
+                          context.pop(true);
+                        });
+                      },
+                child: Text(localizations.update, style: TextStyle(color: context.colorScheme.onPrimary)),
+              );
+            },
+          ),
         ),
-      ),
-      appBar: CustomAppBar(title: localizations.updateComplaint),
-
-      body: CustomScrollView(
-        slivers: [
-          SliverSafeArea(
-            minimum: const EdgeInsets.all(Spacing.large),
-            sliver: SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: ConstrainedBox(
-                      constraints: LayoutConstraints.forms,
-                      child: Form(child: UpdateComplaintForm(args: state.args ?? const ComplaintResponseData())),
+        appBar: CustomAppBar(title: localizations.replyComplaint),
+        body: CustomScrollView(
+          slivers: [
+            SliverSafeArea(
+              minimum: const EdgeInsets.all(Spacing.large),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: LayoutConstraints.forms,
+                        child: Form(child: UpdateComplaintForm(args: state.args ?? const ComplaintResponseData())),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

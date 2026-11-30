@@ -20,8 +20,14 @@ abstract interface class AppColors {
   static const lightPurpleColor = Color(0xFF9486BE);
   static const mustardGreenColor = Color(0xFF9DB339);
   static const mustardColor = Color(0xff876a14);
-  static const themeBlue = Color(0xFF008EFB);
+  /// Default accent aligned with branded neutral primary (#D3D3D3).
+  static const themeBlue = Color(0xFFD3D3D3);
+  /// Dark neutral used for readable chrome on white bars (matches dark theme primary surface).
+  static const neutralChromeDark = Color(0xFF3D3D3D);
   static const themeRed = Color(0xffb6507a);
   static const themeGreen = Color(0xff86c06a);
   static const themeYellow = Color(0xffe1983d);
+  static const backgroundColor = Color(0xFFFFF8E1);
+  static const borderColor = Color(0xFFFFCC80);
+  static const contentColor = Color(0xFF663C00);
 }

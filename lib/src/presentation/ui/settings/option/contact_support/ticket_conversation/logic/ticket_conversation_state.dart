@@ -21,6 +21,12 @@ class TicketConversationState extends Equatable with FormzMixin {
   final ProgressStatus<bool> progressStatus;
   final ExtraInput title;
   final ExtraInput subTitle;
+  final ExtraInput assignRole;
+  final List<SupportRoleModel> supportRoleList;
+  final bool isRolesLoading;
+  final bool rolesLoadFailed;
+  final bool requiresAssignRole;
+  final bool ticketAccessReady;
 
   @override
   List<Object?> get props => [
@@ -39,6 +45,12 @@ class TicketConversationState extends Equatable with FormzMixin {
     reachAtEnd,
     title,
     subTitle,
+    assignRole,
+    supportRoleList,
+    isRolesLoading,
+    rolesLoadFailed,
+    requiresAssignRole,
+    ticketAccessReady,
   ];
 
   const TicketConversationState({
@@ -56,10 +68,20 @@ class TicketConversationState extends Equatable with FormzMixin {
     this.progressStatus = const ProgressStatus.initial(),
     this.title = const ExtraInput.pure(),
     this.subTitle = const ExtraInput.pure(),
+    this.assignRole = const ExtraInput.pure('', 1, 10000, false, false),
+    this.supportRoleList = const [],
+    this.isRolesLoading = false,
+    this.rolesLoadFailed = false,
+    this.requiresAssignRole = false,
+    this.ticketAccessReady = false,
   });
 
   @override
-  List<FormzInput<Object, Object?>> get inputs => [title, subTitle];
+  List<FormzInput<Object, Object?>> get inputs {
+    if (args != null) return [title, subTitle];
+    if (requiresAssignRole) return [title, subTitle, assignRole];
+    return [title, subTitle];
+  }
 
   TicketConversationState copyWith({
     List<TicketListModel>? list,
@@ -76,6 +98,12 @@ class TicketConversationState extends Equatable with FormzMixin {
     ProgressStatus<bool>? progressStatus,
     ExtraInput? title,
     ExtraInput? subTitle,
+    ExtraInput? assignRole,
+    List<SupportRoleModel>? supportRoleList,
+    bool? isRolesLoading,
+    bool? rolesLoadFailed,
+    bool? requiresAssignRole,
+    bool? ticketAccessReady,
   }) {
     return TicketConversationState(
       list: list ?? this.list,
@@ -92,6 +120,12 @@ class TicketConversationState extends Equatable with FormzMixin {
       progressStatus: progressStatus ?? this.progressStatus,
       title: title ?? this.title,
       subTitle: subTitle ?? this.subTitle,
+      assignRole: assignRole ?? this.assignRole,
+      supportRoleList: supportRoleList ?? this.supportRoleList,
+      isRolesLoading: isRolesLoading ?? this.isRolesLoading,
+      rolesLoadFailed: rolesLoadFailed ?? this.rolesLoadFailed,
+      requiresAssignRole: requiresAssignRole ?? this.requiresAssignRole,
+      ticketAccessReady: ticketAccessReady ?? this.ticketAccessReady,
     );
   }
 }

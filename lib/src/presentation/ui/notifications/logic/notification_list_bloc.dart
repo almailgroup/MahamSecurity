@@ -23,8 +23,9 @@ base class NotificationListBloc extends PaginationListBloc<NotificationData> {
   final LoadingHandler _loadingHandler;
 
   @override
-  Future<List<NotificationData>> fetchListData(int page) {
-    return _notificationRepository.getNotificationList(page: page);
+  Future<List<NotificationData>> fetchListData(int page) async {
+    final list = await _notificationRepository.getNotificationList(page: page);
+    return list;
   }
 
   Future<void> readSingleNotification(

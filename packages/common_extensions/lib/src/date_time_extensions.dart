@@ -9,8 +9,8 @@ extension DateTimeExtensions on DateTime {
     return strDate;
   }
 
-  String toUtcString([String format = 'yyyy-MM-dd HH:mm:ss']) {
-    var strDate = DateFormat(format).format(toUtc());
+  String toUtcString([String format = 'yyyy-MM-dd HH:mm:ss', String lang = 'en']) {
+    var strDate = DateFormat(format, lang).format(toUtc());
     return strDate;
   }
 
@@ -42,9 +42,9 @@ extension DateTimeExtensions on DateTime {
     }
   }
 
-  String convertUtcToZone(String timeZone, [String format = 'yyyy-MM-dd']) {
+  String convertUtcToZone(String timeZone, [String format = 'yyyy-MM-dd', String lang = 'en']) {
     if (timeZone.isNullOrEmpty) {
-      return toLocalString(format);
+      return toLocalString(format, lang);
     }
     tz.initializeTimeZones();
     // Get location
@@ -53,7 +53,7 @@ extension DateTimeExtensions on DateTime {
     // Convert
     final converted = tz.TZDateTime.from(this, location);
 
-    return DateFormat(format).format(converted);
+    return DateFormat(format, lang).format(converted);
   }
 
   DateTime toCompanyTimeZone(String timeZone) {

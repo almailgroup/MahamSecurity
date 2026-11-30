@@ -30,6 +30,7 @@ class SocketClientService {
 
   final List<SocketListener> _listeners = [];
   Socket? _socket;
+  String? _authorization;
 
   bool get connected => _socket?.connected ?? false;
 
@@ -89,22 +90,33 @@ class SocketClientService {
     _listeners.remove(listener);
   }
 
+  Future<void> ensureConnected({String? authorization}) {
+    return connect(authorization: authorization ?? _authorization);
+  }
+
   Future<void> connect({String? namespace, String? authToken, String? authorization}) async {
+    if (authorization != null && authorization.isNotEmpty) _authorization = authorization;
     if (connected) return;
+    final existing = _socket;
+    if (existing != null) {
+      existing.connect();
+      return;
+    }
     try {
       final optionsBuilder = OptionBuilder()
         ..setTransports(['websocket'])
-        ..setExtraHeaders({'Connection': 'upgrade', 'Upgrade': 'websocket', 'authorization': authorization})
+        ..setExtraHeaders({'Connection': 'upgrade', 'Upgrade': 'websocket', 'authorization': _authorization ?? ''})
         ..enableAutoConnect()
-        ..setReconnectionAttempts(5)
-        ..setReconnectionDelay(500)
+        ..setReconnectionAttempts(1000)
+        ..setReconnectionDelay(1000)
         ..enableForceNew()
         ..enableForceNewConnection()
         ..setTimeout(60000);
 
-      if (authorization != null) {
-        optionsBuilder.setAuth({'token': authorization});
-      }
+      // if (authorization != null) {
+
+      //   optionsBuilder.setAuth({'token': authorization});
+      // }
       String url = this.url;
       if (namespace != null) url = url + namespace;
 

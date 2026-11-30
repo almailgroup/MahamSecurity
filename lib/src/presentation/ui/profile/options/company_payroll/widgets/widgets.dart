@@ -15,6 +15,7 @@ class PayrollListItemView extends StatelessWidget {
     required this.data,
     required this.onEditTap,
     required this.onReleaseTap,
+    this.onTapHistory,
     this.showEditButton = true,
     this.showReleaseSalaryButton = true,
   });
@@ -22,6 +23,7 @@ class PayrollListItemView extends StatelessWidget {
   final PayrollResponseData data;
   final VoidCallback onEditTap;
   final VoidCallback onReleaseTap;
+  final VoidCallback? onTapHistory;
   final bool showEditButton;
   final bool showReleaseSalaryButton;
 
@@ -89,6 +91,21 @@ class PayrollListItemView extends StatelessWidget {
                           },
                           child: SvgImageFromAsset(SvgIcons.icnBank, height: 22, color: colorScheme.onSurface),
                         ),
+                        if (onTapHistory != null) ...[
+                          const Gap(Spacing.small),
+                          InkWell(
+                            onTap: onTapHistory,
+                            child: Container(
+                              margin: PaddingValue.xSmall,
+                              padding: PaddingValue.xSmall,
+                              decoration: BoxDecoration(
+                                color: context.colorScheme.onSurface.withValues(alpha: 0.08),
+                                borderRadius: ShapeBorderRadius.xSmall,
+                              ),
+                              child: Icon(Icons.history, color: context.colorScheme.onSurface),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                     const Gap(Spacing.medium),
@@ -104,7 +121,7 @@ class PayrollListItemView extends StatelessWidget {
                                 width: itemWidth,
                                 child: WageColumn(
                                   label: localizations.basicWage,
-                                  value: data.basicWage?.toString(),
+                                  value: data.basicWage?.toAmountString(),
                                   textStyle: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
                                 ),
                               ),
@@ -113,7 +130,7 @@ class PayrollListItemView extends StatelessWidget {
                                 width: itemWidth,
                                 child: WageColumn(
                                   label: localizations.grossWage,
-                                  value: data.grossWage?.toString(),
+                                  value: data.grossWage?.toAmountString(),
                                   textStyle: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
                                 ),
                               ),
@@ -122,25 +139,7 @@ class PayrollListItemView extends StatelessWidget {
                                 width: itemWidth,
                                 child: WageColumn(
                                   label: localizations.netWage,
-                                  value: data.netWage?.toString(),
-                                  textStyle: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
-                                ),
-                              ),
-                            if (data.overTimeWage != null)
-                              SizedBox(
-                                width: itemWidth,
-                                child: WageColumn(
-                                  label: localizations.overTimeWage,
-                                  value: data.overTimeWage?.toString(),
-                                  textStyle: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
-                                ),
-                              ),
-                            if (data.hourlyWage != null)
-                              SizedBox(
-                                width: itemWidth,
-                                child: WageColumn(
-                                  label: localizations.hourlyWage,
-                                  value: data.hourlyWage?.toString(),
+                                  value: data.netWage?.toAmountString(),
                                   textStyle: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
                                 ),
                               ),
@@ -157,14 +156,21 @@ class PayrollListItemView extends StatelessWidget {
                 children: [
                   if (showEditButton && isEditPayrollData) ...[
                     Expanded(
-                      child: CommonTileButton(onTap: onEditTap, text: context.localizations.edit),
+                      child: CommonTileButton(
+                        onTap: onEditTap,
+                        text: context.localizations.edit,
+                        color: colorScheme.onPrimaryContainer,
+                      ),
                     ),
                   ],
-                  if (showReleaseSalaryButton && showEditButton && isEditPayrollData)
-                    SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
+                  if (showReleaseSalaryButton && showEditButton && isEditPayrollData) const CommonVerticalDivider(),
                   if (showReleaseSalaryButton)
                     Expanded(
-                      child: CommonTileButton(onTap: onReleaseTap, text: localizations.payslips),
+                      child: CommonTileButton(
+                        onTap: onReleaseTap,
+                        text: localizations.payslips,
+                        color: colorScheme.onPrimaryContainer,
+                      ),
                     ),
                 ],
               ),
@@ -398,11 +404,11 @@ class PayrollListItemShimmer extends StatelessWidget {
               ),
               const Gap(Spacing.normal),
               const CommonDivider(paddingSize: Spacing.none),
-              Row(
+              const Row(
                 children: [
-                  const Expanded(child: Center(child: TextShimmer(width: 100))),
-                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
-                  const Expanded(child: Center(child: TextShimmer(width: 100))),
+                  Expanded(child: Center(child: TextShimmer(width: 100))),
+                  CommonVerticalDivider(),
+                  Expanded(child: Center(child: TextShimmer(width: 100))),
                 ],
               ),
               // Edit button shimmer

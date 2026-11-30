@@ -149,4 +149,12 @@ final class CommonRepository extends BaseRepository {
       throw transformError(error, stackTrace);
     }
   }
+
+  Future<void> addFeedback(FeedbackRequest request) async {
+    try {
+      await _apiClientService.addFeedback(request);
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
 }

@@ -21,6 +21,8 @@ ComplaintRequest _$ComplaintRequestFromJson(Map<String, dynamic> json) =>
           ?.map((e) => UploadFileResponse.fromJson(e as Map<String, dynamic>))
           .toList(),
       removereplyDocument: json['removereplyDocument'] as List<dynamic>?,
+      assignToRoleId: json['assignToRoleId'] as String?,
+      priority: (json['priority'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$ComplaintRequestToJson(ComplaintRequest instance) =>
@@ -34,4 +36,6 @@ Map<String, dynamic> _$ComplaintRequestToJson(ComplaintRequest instance) =>
       'reply': ?instance.reply,
       'replyDocument': ?instance.replyDocument,
       'removereplyDocument': ?instance.removereplyDocument,
+      'assignToRoleId': ?instance.assignToRoleId,
+      'priority': ?instance.priority,
     };

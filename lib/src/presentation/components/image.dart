@@ -1,6 +1,7 @@
 import 'package:extended_image/extended_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:security_saas/src/utils/media_thumbnail.dart';
 import 'shimmer.dart';
 
 class ImageFromAsset extends StatelessWidget {
@@ -10,7 +11,7 @@ class ImageFromAsset extends StatelessWidget {
     this.width,
     this.color,
     this.fit = BoxFit.contain,
-    this.matchTextDirection = true,
+    this.matchTextDirection = false,
     this.package,
     super.key,
   });
@@ -20,7 +21,7 @@ class ImageFromAsset extends StatelessWidget {
     double size = 24,
     this.color,
     this.fit = BoxFit.contain,
-    this.matchTextDirection = true,
+    this.matchTextDirection = false,
     this.package,
     super.key,
   }) : height = size,
@@ -55,7 +56,7 @@ class SvgImageFromAsset extends StatelessWidget {
     this.color,
     this.fit = BoxFit.contain,
     this.package,
-    this.matchTextDirection = true,
+    this.matchTextDirection = false,
     this.alignment,
     super.key,
   });
@@ -65,7 +66,7 @@ class SvgImageFromAsset extends StatelessWidget {
     double size = 24,
     this.color,
     this.fit = BoxFit.contain,
-    this.matchTextDirection = true,
+    this.matchTextDirection = false,
     this.package,
     this.alignment,
     super.key,
@@ -103,7 +104,7 @@ class SvgImageFromNetwork extends StatelessWidget {
     this.width,
     this.color,
     this.fit = BoxFit.contain,
-    this.matchTextDirection = true,
+    this.matchTextDirection = false,
     this.alignment,
     required this.placeholderBuilder,
     super.key,
@@ -114,7 +115,7 @@ class SvgImageFromNetwork extends StatelessWidget {
     double size = 24,
     this.color,
     this.fit = BoxFit.contain,
-    this.matchTextDirection = true,
+    this.matchTextDirection = false,
     this.alignment,
     required this.placeholderBuilder,
     super.key,
@@ -145,7 +146,7 @@ class SvgImageFromNetwork extends StatelessWidget {
   }
 }
 
-class NetworkImageBuilder extends StatelessWidget {
+class NetworkImageBuilder extends StatefulWidget {
   const NetworkImageBuilder({
     super.key,
     required this.imageUrl,
@@ -159,6 +160,7 @@ class NetworkImageBuilder extends StatelessWidget {
     this.onLongPressed,
     this.shape,
     this.borderRadius,
+    this.preferThumbnail,
   });
 
   const NetworkImageBuilder.square({
@@ -171,6 +173,7 @@ class NetworkImageBuilder extends StatelessWidget {
     this.onPressed,
     this.onLongPressed,
     this.borderRadius,
+    this.preferThumbnail,
     double size = 48,
   }) : height = size,
        width = size,
@@ -185,6 +188,7 @@ class NetworkImageBuilder extends StatelessWidget {
     this.elevation,
     this.onPressed,
     this.onLongPressed,
+    this.preferThumbnail,
     double size = 48,
   }) : height = size,
        width = size,
@@ -203,12 +207,42 @@ class NetworkImageBuilder extends StatelessWidget {
   final BoxShape? shape;
   final BorderRadius? borderRadius;
 
+  /// Small list images use the thumbnail. Full-size views keep the original.
+  /// When null, images at most 120px on both sides use the thumbnail.
+  final bool? preferThumbnail;
+
+  bool get usesThumbnail {
+    if (preferThumbnail != null) return preferThumbnail!;
+    final boxHeight = height;
+    final boxWidth = width;
+    if (boxHeight == null || boxWidth == null) return false;
+    return boxHeight <= 120 && boxWidth <= 120;
+  }
+
+  @override
+  State<NetworkImageBuilder> createState() => _NetworkImageBuilderState();
+}
+
+class _NetworkImageBuilderState extends State<NetworkImageBuilder> {
+  bool _usingOriginal = false;
+
+  @override
+  void didUpdateWidget(NetworkImageBuilder oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.imageUrl != widget.imageUrl || oldWidget.preferThumbnail != widget.preferThumbnail) {
+      _usingOriginal = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final imageUrl = this.imageUrl ?? '';
+    final originalUrl = widget.imageUrl ?? '';
+    final thumbnailUrl = widget.usesThumbnail ? thumbnailUrlFor(originalUrl) : null;
+    final thumbnailReady = thumbnailUrl != null && !missingThumbnailUrls.contains(thumbnailUrl);
+    final imageUrl = !_usingOriginal && thumbnailReady ? thumbnailUrl : originalUrl;
 
-    final effectiveShape = shape ?? BoxShape.rectangle;
-    final effectiveBorderRadius = effectiveShape == BoxShape.circle ? null : borderRadius;
+    final effectiveShape = widget.shape ?? BoxShape.rectangle;
+    final effectiveBorderRadius = effectiveShape == BoxShape.circle ? null : widget.borderRadius;
     final effectiveShapeBorder = switch (effectiveShape) {
       BoxShape.rectangle => RoundedRectangleBorder(borderRadius: effectiveBorderRadius ?? BorderRadius.zero),
       BoxShape.circle => const CircleBorder(),
@@ -217,31 +251,41 @@ class NetworkImageBuilder extends StatelessWidget {
     Widget child = Visibility(
       visible: imageUrl.isNotEmpty,
       replacement: Container(
-        height: height,
-        width: width,
+        height: widget.height,
+        width: widget.width,
         clipBehavior: Clip.antiAliasWithSaveLayer,
         decoration: ShapeDecoration(shape: effectiveShapeBorder),
-        child: Builder(builder: placeholderBuilder),
+        child: Builder(builder: widget.placeholderBuilder),
       ),
       child: ExtendedImage.network(
         imageUrl,
-        height: height,
-        width: width,
-        fit: fit ?? BoxFit.cover,
+        key: ValueKey(imageUrl),
+        height: widget.height,
+        width: widget.width,
+        fit: widget.fit ?? BoxFit.cover,
         shape: effectiveShape,
         borderRadius: effectiveBorderRadius,
         enableLoadState: true,
         clearMemoryCacheWhenDispose: false,
         cacheMaxAge: const Duration(days: 7),
+        retries: imageUrl == thumbnailUrl ? 0 : 3,
+        printError: false,
         loadStateChanged: (state) {
           switch (state.extendedImageLoadState) {
             case LoadState.loading:
-              if (loadingBuilder != null) {
-                return Builder(builder: loadingBuilder!);
+              if (widget.loadingBuilder != null) {
+                return Builder(builder: widget.loadingBuilder!);
               }
               return const CommonShimmer(child: Material());
             case LoadState.failed:
-              return Builder(builder: placeholderBuilder);
+              if (!_usingOriginal && thumbnailUrl != null && thumbnailUrl != originalUrl) {
+                missingThumbnailUrls.add(thumbnailUrl);
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted && !_usingOriginal) setState(() => _usingOriginal = true);
+                });
+                return const CommonShimmer(child: Material());
+              }
+              return Builder(builder: widget.placeholderBuilder);
             case LoadState.completed:
               return state.completedWidget;
           }
@@ -249,12 +293,12 @@ class NetworkImageBuilder extends StatelessWidget {
       ),
     );
 
-    if (onPressed != null || onLongPressed != null) {
-      child = GestureDetector(onTap: onPressed, onLongPress: onLongPressed, child: child);
+    if (widget.onPressed != null || widget.onLongPressed != null) {
+      child = GestureDetector(onTap: widget.onPressed, onLongPress: widget.onLongPressed, child: child);
     }
 
     return Material(
-      elevation: elevation ?? 0,
+      elevation: widget.elevation ?? 0,
       type: MaterialType.canvas,
       shape: effectiveShapeBorder,
       clipBehavior: Clip.antiAlias,

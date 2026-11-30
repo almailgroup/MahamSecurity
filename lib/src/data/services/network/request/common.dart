@@ -41,6 +41,14 @@ class CommonQueryParams extends PaginationRequest {
     this.type,
     this.guardTypeId,
     this.complainType,
+    this.creatorUserType,
+    this.listScope,
+    this.userType,
+    this.checkInTiming,
+    this.isExpire,
+    this.targetType,
+    this.pendingApproval,
+    this.assigneeUserType,
   });
 
   factory CommonQueryParams.fromJson(Map<String, dynamic> json) => _$CommonQueryParamsFromJson(json);
@@ -58,6 +66,16 @@ class CommonQueryParams extends PaginationRequest {
   final String? guardId;
   final String? guardTypeId;
   final int? complainType;
+  final int? creatorUserType;
+  final String? listScope;
+  final int? userType;
+  final String? checkInTiming;
+  final int? isExpire;
+  final String? targetType;
+  final int? pendingApproval;
+
+  /// UserType.guard or UserType.siteSupervisor. Filters the leave subject.
+  final int? assigneeUserType;
 
   @override
   List<Object?> get props =>
@@ -76,6 +94,14 @@ class CommonQueryParams extends PaginationRequest {
         type,
         guardTypeId,
         complainType,
+        creatorUserType,
+        listScope,
+        userType,
+        checkInTiming,
+        isExpire,
+        targetType,
+        pendingApproval,
+        assigneeUserType,
       ];
 
   @override

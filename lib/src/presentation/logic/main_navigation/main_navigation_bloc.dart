@@ -6,8 +6,11 @@ import 'package:security_saas/src/core/base/base_bloc.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/presentation/ui/settings/option/chat/chat_socket_bus.dart';
 import 'package:security_saas/src/utils/constants.dart';
 import 'package:security_saas/src/utils/enum.dart';
+import 'package:security_saas/src/utils/event/event_dispatcher.dart';
+import 'package:security_saas/src/utils/event/events.dart';
 import 'main_navigation_event.dart';
 import 'main_navigation_state.dart';
 
@@ -37,17 +40,28 @@ base class MainNavigationBloc extends BaseBloc<MainNavigationEvent, MainNavigati
   final AuthRepository _authRepository;
   final LoadingHandler _loadingHandler;
 
+  bool _socketListening = false;
+
   void _socketConnect(MainSocketConnect event, Emitter<MainNavigationState> emit) {
-    if (!_socketClientService.connected) {
-      _socketClientService.connect(authorization: _localStorageService.sessionToken);
+    if (!_socketListening) {
+      _socketListening = true;
+      _socketClientService.addListener(
+        SocketListener(onConnected: _onListenAllEvent, onReconnect: _onListenAllEvent),
+      );
     }
-    _socketClientService.addListener(SocketListener(onConnected: _onListenAllEvent, onDisconnect: _offAllEvents));
+    _socketClientService.ensureConnected(authorization: _localStorageService.sessionToken);
   }
 
   void _onListenAllEvent() {
+    _socketClientService.off(SocketEvent.forceLogout);
+    _socketClientService.off(SocketEvent.notificationCount);
+    _socketClientService.off(SocketEvent.notification);
+    _socketClientService.off(SocketEvent.roleUpdated);
     _socketClientService.listen(SocketEvent.forceLogout, _handleForceLogout);
     _socketClientService.listen(SocketEvent.notificationCount, _handleNotificationCount);
+    _socketClientService.listen(SocketEvent.notification, _handleNotification);
     _socketClientService.listen(SocketEvent.roleUpdated, _roleUpdated);
+    ChatSocketBus.instance.attach(_socketClientService);
   }
 
   void _handleForceLogout(dynamic data) {
@@ -62,32 +76,47 @@ base class MainNavigationBloc extends BaseBloc<MainNavigationEvent, MainNavigati
     }
   }
 
+  void _handleNotification(dynamic data) {
+    if (data is! Map) return;
+    if (data['type']?.toString() != 'new') return;
+    if (!notificationRefreshesPendingCounts(_readNotificationType(data['data']))) return;
+    EventDispatcher.instance.dispatch(const RefreshDashboardSummaryEvent());
+  }
+
+  int? _readNotificationType(dynamic payload) {
+    if (payload is! Map) return null;
+    final nested = payload['data'];
+    final raw = payload['notificationType'] ?? (nested is Map ? nested['notificationType'] : null);
+    if (raw is num) return raw.toInt();
+    return int.tryParse(raw?.toString() ?? '');
+  }
+
   void _roleUpdated(dynamic data) {
-    if (_localStorageService.userData?.userType == UserType.supervisor.value) {
+    if (_localStorageService.userData?.userType == UserType.companyRole.value) {
       add(const GetRolePermissionSocket());
     }
   }
 
   Future<void> _onUserInactiveSocket(UserInactiveSocket event, Emitter<MainNavigationState> emit) async {
+    emit(state.copyWith(logoutStatus: const ProgressStatus.processing()));
+    _loadingHandler.handleLoading(true);
     try {
-      emit(state.copyWith(logoutStatus: const ProgressStatus.processing()));
-      await processRequest(_authRepository.userLogout, loadingHandler: _loadingHandler.handleLoading);
-      emit(state.copyWith(logoutStatus: const ProgressStatus.success(true)));
-    } catch (error, stackTrace) {
-      emit(state.copyWith(logoutStatus: ProgressStatus.failed(error)));
-      handleError(error, stackTrace);
+      final hasSession = _localStorageService.sessionToken?.isNotEmpty ?? false;
+      if (hasSession) {
+        try {
+          await _authRepository.userLogout();
+        } catch (_) {
+          // Session may already be invalid (e.g. refresh-token returned 401).
+        }
+      }
+    } finally {
+      _loadingHandler.handleLoading(false);
     }
+    emit(state.copyWith(logoutStatus: const ProgressStatus.success(true)));
   }
 
   Future<void> _notificationCount(GetNotificationCount event, Emitter<MainNavigationState> emit) async {
     emit(state.copyWith(notificationCount: event.count));
-  }
-
-  void _offAllEvents() {
-    _socketClientService.off(SocketEvent.forceLogout);
-    _socketClientService.off(SocketEvent.roleUpdated);
-    _socketClientService.off(SocketEvent.notificationCount);
-    _socketClientService.disconnect();
   }
 
   void _onDestinationChanged(MainNavigationDestinationChanged event, Emitter<MainNavigationState> emit) {
@@ -148,9 +177,11 @@ base class MainNavigationBloc extends BaseBloc<MainNavigationEvent, MainNavigati
   }
 
   FutureOr<void> _socketDisConnect(MainSocketDisConnect event, Emitter<MainNavigationState> emit) {
+    ChatSocketBus.instance.detach(_socketClientService);
     _socketClientService.off(SocketEvent.forceLogout);
     _socketClientService.off(SocketEvent.roleUpdated);
     _socketClientService.off(SocketEvent.notificationCount);
+    _socketClientService.off(SocketEvent.notification);
     _socketClientService.dispose();
   }
 

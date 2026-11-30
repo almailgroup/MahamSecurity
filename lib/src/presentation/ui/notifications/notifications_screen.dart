@@ -4,18 +4,24 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:lottie/lottie.dart';
 import 'package:readmore/readmore.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/notification_model.dart';
+import 'package:security_saas/src/data/services/network/request/support_ticket_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/notifications/logic/notification_list_event.dart';
 import 'package:security_saas/src/presentation/ui/notifications/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/task/task_details/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/qr_attendance/selfie_verification_route_extra.dart';
+import 'package:security_saas/src/presentation/ui/settings/option/contact_support/ticket_conversation/ticket_conversation_view.dart';
+import 'package:security_saas/src/presentation/ui/settings/option/contact_support/ticket_list/support_ticket_flow.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
@@ -146,7 +152,7 @@ class _NotificationListView extends StatelessWidget {
                     onScrollToEnd: () => context.read<NotificationListBloc>().add(const LoadMorePaginationList()),
                     child: Builder(
                       builder: (context) {
-                        final groupedList = groupNotifications(notifications, timezone);
+                        final groupedList = groupNotifications(notifications, timezone, context);
                         return CustomScrollView(
                           slivers: [
                             const SliverGap(Spacing.large),
@@ -182,14 +188,11 @@ class _NotificationListView extends StatelessWidget {
                             ],
                             Builder(
                               builder: (context) {
-                                final loading = context.select<NotificationListBloc, bool>(
-                                  (value) => value.state.loading,
-                                );
                                 final reachAtEnd = context.select<NotificationListBloc, bool>(
                                   (value) => value.state.reachAtEnd,
                                 );
 
-                                final showLoaderMore = loading && !reachAtEnd && notifications.isNotEmpty;
+                                final showLoaderMore = !reachAtEnd && notifications.isNotEmpty;
 
                                 return SliverVisibility(
                                   visible: showLoaderMore,
@@ -224,12 +227,19 @@ class NotificationGroup {
   NotificationGroup({required this.label, required this.items});
 }
 
-List<NotificationGroup> groupNotifications(List<NotificationData> notifications, String timezone) {
+List<NotificationGroup> groupNotifications(
+  List<NotificationData> notifications,
+  String timezone,
+  BuildContext context,
+) {
   final grouped = <String, List<NotificationData>>{};
 
   for (final notification in notifications) {
     final label =
-        notification.createdAt?.convertUtcToZone(timezone, 'yyyy-MM-dd HH:mm:ss').creationLabel(timezone) ?? '';
+        notification.createdAt
+            ?.convertUtcToZone(timezone, 'yyyy-MM-dd HH:mm:ss')
+            .creationLabel(timezone, context.localizations) ??
+        '';
     grouped.putIfAbsent(label, () => []).add(notification);
   }
 
@@ -251,54 +261,155 @@ class _NotificationItemView extends StatelessWidget {
     );
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+
     String getNotificationTitle(int? type) {
-      switch (type) {
-        case 1:
+      switch (NotificationTypeExtension.fromValue(type)) {
+        case NotificationType.sosNotification:
           return l10n.sosAlertTriggered;
-        case 2:
+        case NotificationType.taskSchedule:
           return l10n.taskScheduled;
-        case 3:
+        case NotificationType.taskStatusUpdate:
           return l10n.taskStatusUpdated;
-        case 4:
+        case NotificationType.leaveApplied:
           return l10n.leaveApplied;
-        case 5:
+        case NotificationType.approveLeave:
           return l10n.leaveApproved;
-        case 6:
+        case NotificationType.rejectLeave:
           return l10n.leaveRejected;
-        case 7:
+        case NotificationType.cancelLeave:
+          return l10n.leaveCancelled;
+        case NotificationType.schedulingCreated:
           return l10n.schedulingCreated;
-        case 8:
+        case NotificationType.complain:
           return l10n.complaintAdded;
-        case 9:
+        case NotificationType.complainStatusUpdate:
           return l10n.complainStatusUpdate;
-        case 10:
+        case NotificationType.createSupportTicket:
           return l10n.support;
-        case 12:
+        case NotificationType.supportTicketChat:
+          return l10n.supportTicketChat;
+        case NotificationType.supportTicketClose:
           return l10n.supportTicketClosed;
-        case 13:
-          return l10n.leaveAssigned;
-        case 14:
-          return 'Complaint Escalated';
-        case 15:
+        case NotificationType.leaveAppliedOnBehalf:
+          final currentUserId = userData?.id;
+          final leaveSubjectId = data.leaves?.guard?.id ?? data.leaves?.userId;
+          final isOwnLeave =
+              currentUserId != null && leaveSubjectId != null && currentUserId == leaveSubjectId;
+          return isOwnLeave ? l10n.leaveAssigned : l10n.leaveAppliedOnBehalf;
+        case NotificationType.complainEscalated:
+          return l10n.complaintEscalated;
+        case NotificationType.attendanceAlert:
           return l10n.attendanceAlert;
-        case 16:
-          return 'New Reply on Complaint';
-        case 17:
-          return 'Complaint Replied & Status Updated';
+        case NotificationType.complainReply:
+          return l10n.newReplyOnComplaint;
+        case NotificationType.complainReplyAndStatusUpdate:
+          return l10n.complaintRepliedStatusUpdated;
+        case NotificationType.sosRespond:
+          return l10n.sosRespondTitle;
+        case NotificationType.profileUpdateRequested:
+          return l10n.profileUpdateRequested;
+        case NotificationType.profileUpdateApproved:
+          return l10n.profileUpdateApproved;
+        case NotificationType.profileUpdateRejected:
+          return l10n.profileUpdateRejected;
+        case NotificationType.profileUpdateEscalated:
+          return l10n.profileUpdateEscalated;
+        case NotificationType.attendanceApprovalRequest:
+          return l10n.lateCheckInApproval;
+        case NotificationType.attendanceApprovalEscalated:
+          return data.attendanceApprovalType == 2 ? l10n.earlyCheckOutEscalated : l10n.lateCheckInEscalated;
+        case NotificationType.attendanceApprovalGranted:
+          return l10n.lateCheckInApproved;
+        case NotificationType.incidentReportSiteResponse:
+          return l10n.incidentReportSiteResponseUpdated;
+        case NotificationType.taskReminder:
+          return l10n.taskReminder;
+        case NotificationType.supportTicketAssigned:
+          return l10n.supportTicketAssigned;
+        case NotificationType.supportTicketEscalated:
+          return l10n.supportTicketEscalated;
+        case NotificationType.supportTicketReminder:
+          return l10n.supportTicketReminderLabel;
+        case NotificationType.manualEntryRequest:
+          return l10n.manualEntryRequest;
+        case NotificationType.manualEntryApproved:
+          return l10n.manualEntryApproved;
+        case NotificationType.manualEntryRejected:
+          return l10n.manualEntryRejected;
+        case NotificationType.incidentReportCreated:
+          return l10n.newIncidentReportCreated;
+        case NotificationType.incidentReportCompanyResponse:
+          return l10n.incidentReportResponseUpdated;
+        case NotificationType.leavePendingReminder:
+          return l10n.pendingLeaveReminder;
+        case NotificationType.leaveEscalated:
+          return l10n.leaveRequestEscalated;
+        case NotificationType.penaltyIssued:
+          return l10n.penaltyIssued;
+        case NotificationType.penaltyRevoked:
+          return l10n.penaltyRequestRevoked;
+
+        case NotificationType.incidentReportAssigned:
+          return l10n.incidentReportAssigned;
+        case NotificationType.incidentReminder:
+          return l10n.incidentReminder;
+        case NotificationType.incidentAutoUnassigned:
+          return l10n.incidentAutoUnassigned;
+        case NotificationType.accountDeleteRequest:
+          return l10n.accountDeleteRequest;
+        case NotificationType.accountDeleteApproved:
+          return l10n.accountDeleteApproved;
+        case NotificationType.accountDeleteRejected:
+          return l10n.accountDeleteRejected;
+        case NotificationType.accountDeleteEscalated:
+          return l10n.accountDeleteRequestEscalated;
+        case NotificationType.complainAssigned:
+          return l10n.complainAssigned;
+        case NotificationType.complainReminder:
+          return l10n.complainReminder;
+        case NotificationType.attendanceApprovalRejected:
+          return l10n.attendanceApprovalRejected;
+        case NotificationType.taskApproved:
+        case NotificationType.taskRescheduled:
+          return data.scheduledTask?.task?.title ?? notificationType?.getLocalizedValue() ?? '';
+        case NotificationType.announcementCreated:
+          return l10n.newAnnouncement;
+        case NotificationType.policyPosted:
+          return l10n.policy;
+        case NotificationType.penaltyApproved:
+        case NotificationType.penaltyRejected:
+          return l10n.penalties;
+        case NotificationType.sendNotification:
+          final lang = commonRepo.getLanguageCode() ?? 'en';
+          final contents = data.contents;
+          if (contents != null) {
+            if (contents[lang] != null && contents[lang]['title'] != null) {
+              return contents[lang]['title'].toString();
+            } else if (contents['en'] != null && contents['en']['title'] != null) {
+              return contents['en']['title'].toString();
+            }
+          }
+          return notificationType?.getLocalizedValue() ?? '';
         default:
           return notificationType?.getLocalizedValue() ?? '';
       }
     }
 
     String getNotificationMessage(NotificationData data, int? type, String timezone) {
-      switch (type) {
-        case 1:
+      final senderName = data.sender?.name?.capitalize ?? context.localizations.someone;
+      switch (NotificationTypeExtension.fromValue(type)) {
+        case NotificationType.sosNotification:
           return context.localizations.sosAlertAddress(
             data.sender?.name ?? '',
-            data.message ?? '',
+            data.siteDetails?.name ?? '',
             data.address?.fullAddress ?? context.localizations.unknownLocation,
+            DateFormat(
+              'd MMM yyyy, hh:mm a',
+              commonRepo.getLanguageCode() ?? 'en',
+            ).format(data.createdAt?.toCompanyTimeZone(timezone) ?? getTimezoneCurrentDate(timezone)),
           );
-        case 2:
+        case NotificationType.taskSchedule:
           final schedulingDate =
               data.scheduledTask?.startDate?.convertUtcToZone(timezone, 'dd-MM-yyyy') ??
               getTimezoneCurrentDate(timezone);
@@ -309,7 +420,7 @@ class _NotificationItemView extends StatelessWidget {
             data.scheduledTask?.task?.description ?? '',
             schedulingDate,
           );
-        case 3:
+        case NotificationType.taskStatusUpdate:
           final statusCode = data.taskStatus ?? data.scheduledTask?.status ?? 1;
           final TasksStatus? statusText = TasksStatus.values.firstWhereOrNull((e) => e.value == statusCode);
           return context.localizations.taskUpdatedByUser(
@@ -317,77 +428,223 @@ class _NotificationItemView extends StatelessWidget {
             (statusText?.name) ?? context.localizations.updated,
             data.sender?.name ?? '',
           );
-        case 4:
+        case NotificationType.leaveApplied:
           final totalDays = data.leaves?.totalDays.toRound ?? 0;
-          if (userType == UserType.sites) {
+          if (userType == UserType.siteSupervisor) {
             return context.localizations.leaveRequestSubmitted(data.sender?.name?.capitalize ?? '', totalDays);
           } else {
             return context.localizations.totalDaysLeaveRequestSubmitted(data.sender?.name?.capitalize ?? '', totalDays);
           }
-        case 5:
+        case NotificationType.approveLeave:
           return context.localizations.leaveApprovedBy(data.leaves?.approvedBy?.name ?? '');
-        case 6:
+        case NotificationType.rejectLeave:
           return context.localizations.leaveRejectedBy(data.leaves?.approvedBy?.name ?? '');
-        case 7:
+        case NotificationType.cancelLeave:
+          return context.localizations.leaveCancelledDesc(senderName);
+        case NotificationType.schedulingCreated:
           final fromDate = data.schedulings?.fromDate?.convertUtcToZone(timezone, 'dd-MM-yyyy');
           final toDate = data.schedulings?.toDate?.convertUtcToZone(timezone, 'dd-MM-yyyy');
           return context.localizations.schedulingAssigned(fromDate ?? '', toDate ?? '');
-        case 8:
+        case NotificationType.complain:
           return context.localizations.raisedAComplaint(
             data.sender?.name?.capitalize ?? '',
             data.complains?.subject ?? '',
           );
-        case 9:
+        case NotificationType.complainStatusUpdate:
           final statusText = data.complainStatus == ComplaintStatus.pending.value
-              ? 'Pending'
+              ? context.localizations.pending
               : data.complainStatus == ComplaintStatus.inProgress.value
-              ? 'In Progress'
+              ? context.localizations.inprogress
               : data.complainStatus == ComplaintStatus.resolved.value
-              ? 'Resolved'
-              : data.complainStatus == ComplaintStatus.closed.value
-              ? 'Closed'
-              : 'Escalated';
+              ? context.localizations.resolved
+              : context.localizations.escalated;
 
-          final senderName = data.sender?.name?.capitalize ?? 'Someone';
-          final subject = data.complains?.subject ?? 'your complaint';
+          final subject = data.complains?.subject ?? context.localizations.yourComplaint;
 
-          return 'Complaint $subject has been marked as $statusText by $senderName.';
-        case 10:
+          return context.localizations.complaintSubjectHasBeenMarkedAsStatusTextBySenderName(
+            subject,
+            statusText,
+            senderName,
+          );
+        case NotificationType.createSupportTicket:
           return context.localizations.supportTicketCreated(
             data.sender?.name ?? '',
             '${data.supportTicketDetails?.subject}',
           );
-        case 12:
+        case NotificationType.supportTicketChat:
+          return data.message ?? '';
+        case NotificationType.supportTicketClose:
           return context.localizations.supportTicketHasBeenClosed(
             '${data.supportTicketDetails?.subject}',
             data.sender?.name ?? '',
           );
-        case 13:
+        case NotificationType.leaveAppliedOnBehalf:
           final totalDays = data.leaves?.totalDays.toRound ?? 0;
-          return context.localizations.leaveOnYourBehalf(data.sender?.name ?? '', totalDays);
-        case 14:
-          final senderName = data.sender?.name?.capitalize ?? 'your supervisor';
-          final subject = data.complains?.subject ?? 'your complaint';
-          return 'Your complaint $subject has been escalated to higher authority by $senderName.';
-        case 15:
-          return context.localizations.attendanceWarning;
-        case 16:
-          final senderName = data.sender?.name?.capitalize ?? 'Someone';
-          final subject = data.complains?.subject ?? 'your complaint';
-          return '$senderName replied to your complaint $subject.';
-        case 17:
+          final senderName = data.sender?.name ?? '';
+          final currentUserId = userData?.id;
+          final leaveSubjectId = data.leaves?.guard?.id ?? data.leaves?.userId;
+          final isOwnLeave =
+              currentUserId != null && leaveSubjectId != null && currentUserId == leaveSubjectId;
+          if (isOwnLeave) {
+            return context.localizations.leaveOnYourBehalf(senderName, totalDays);
+          }
+          final guardName = data.leaves?.guard?.name?.trim();
+          final employeeName = (guardName == null || guardName.isEmpty) ? context.localizations.employee : guardName;
+          return context.localizations.leaveAppliedOnBehalfOfEmployee(senderName, employeeName, totalDays);
+        case NotificationType.complainEscalated:
+          final subject = data.complains?.subject ?? context.localizations.yourComplaint;
+          return context.localizations.yourComplaintSubjectHasBeenEscalatedToHigherAuthorityBy(subject, senderName);
+        case NotificationType.attendanceAlert:
+          return data.message.isNullOrEmpty ? context.localizations.attendanceWarning : data.message!;
+        case NotificationType.complainReply:
+          final subject = data.complains?.subject ?? context.localizations.yourComplaint;
+          return context.localizations.senderNameRepliedToYourComplaintSubject(senderName, subject);
+        case NotificationType.complainReplyAndStatusUpdate:
           final statusText = data.complainStatus == ComplaintStatus.pending.value
-              ? 'Pending'
+              ? context.localizations.pending
               : data.complainStatus == ComplaintStatus.inProgress.value
-              ? 'In Progress'
+              ? context.localizations.inprogress
               : data.complainStatus == ComplaintStatus.resolved.value
-              ? 'Resolved'
-              : data.complainStatus == ComplaintStatus.closed.value
-              ? 'Closed'
-              : 'Escalated';
-          final senderName = data.sender?.name?.capitalize ?? 'Someone';
-          final subject = data.complains?.subject ?? 'your complaint';
-          return '$senderName replied to your complaint $subject and marked it as $statusText.';
+              ? context.localizations.resolved
+              : context.localizations.escalated;
+          final subject = data.complains?.subject ?? context.localizations.yourComplaint;
+          return context.localizations.senderNameRepliedToYourComplaintSubjectAndMarkedItAs(
+            senderName,
+            subject,
+            statusText,
+          );
+        case NotificationType.sosRespond:
+          final sosTitle = data.sosDetails?.message ?? '';
+          return context.localizations.sosRespondMessage(senderName, sosTitle);
+        case NotificationType.profileUpdateRequested:
+          final senderUserType = data.senderType ?? data.sender?.userType;
+          final isEmployeeRequest =
+              senderUserType == UserType.guard.value || (senderUserType == null && userType == UserType.siteSupervisor);
+          final employeeName =
+              (isEmployeeRequest ? (data.sender?.name ?? data.guardDetails?.name) : data.guardDetails?.name)?.trim();
+          final name = (employeeName == null || employeeName.isEmpty) ? context.localizations.employee : employeeName;
+          if (isEmployeeRequest) {
+            return context.localizations.profileUpdateRequestedByEmployeeDesc(name);
+          }
+          return context.localizations.profileUpdateRequestedDesc(name);
+        case NotificationType.profileUpdateApproved:
+          return context.localizations.profileUpdateApprovedDesc;
+        case NotificationType.profileUpdateRejected:
+          return data.sender?.userType == UserType.siteSupervisor.value
+              ? context.localizations.profileUpdateRejectedBySiteDesc(data.rejectionReason ?? '')
+              : context.localizations.profileUpdateRejectedByCompanyDesc(data.rejectionReason ?? '');
+        case NotificationType.profileUpdateEscalated:
+          return context.localizations.profileUpdateEscalatedDesc(data.guardDetails?.name ?? '');
+        case NotificationType.attendanceApprovalRequest:
+          return data.message ?? (context.localizations.isLateCheckInDesc(senderName));
+        case NotificationType.attendanceApprovalEscalated:
+          return context.localizations.attendanceApprovalEscalatedDesc(
+            _escalatedAttendanceGuardName(data, senderName),
+          );
+        case NotificationType.attendanceApprovalGranted:
+          return data.message ?? (context.localizations.isLateCheckInApprovedDesc(senderName));
+        case NotificationType.incidentReportSiteResponse:
+          String message = data.incidentReportDetails?.subject ?? '';
+          return context.localizations.siteRespondedToIncidentReport(message);
+        case NotificationType.taskReminder:
+          return data.message ?? '';
+        case NotificationType.supportTicketAssigned:
+          String subject = data.supportTicketDetails?.subject ?? '';
+          return context.localizations.supportTicketAssignedYou(subject);
+        case NotificationType.supportTicketEscalated:
+          String subject = data.supportTicketDetails?.subject ?? '';
+          return context.localizations.supportTicketEscalatedYou(subject);
+        case NotificationType.supportTicketReminder:
+          String subject = data.supportTicketDetails?.subject ?? '';
+          return context.localizations.supportTicketReminderNotificationDesc(subject);
+        case NotificationType.manualEntryRequest:
+          return context.localizations.manualEntryRequestDesc(senderName);
+        case NotificationType.manualEntryApproved:
+          return context.localizations.manualEntryApprovedDesc(senderName);
+        case NotificationType.manualEntryRejected:
+          return data.message ?? context.localizations.manualEntryRejectedDesc(senderName);
+        case NotificationType.incidentReportCreated:
+          String message = data.incidentReportDetails?.subject ?? '';
+          return context.localizations.aNewIncidentReportHasBeenCreated(message);
+        case NotificationType.incidentReportCompanyResponse:
+          String message = data.incidentReportDetails?.subject ?? '';
+          return context.localizations.companyRespondedToIncidentReport(message);
+        case NotificationType.leavePendingReminder:
+          final leaveData = data.leaves;
+          final totalDays = leaveData?.totalDays ?? 0;
+          return context.localizations.leavePendingReminderDesc(senderName, totalDays);
+        case NotificationType.leaveEscalated:
+          return context.localizations.leaveEscalatedDesc(_escalatedPersonName(data, senderName));
+
+        case NotificationType.accountDeleteRequest:
+          return context.localizations.aGuardHasRequestedAccountDeletion;
+        case NotificationType.accountDeleteApproved:
+          return context.localizations.yourAccountDeletionRequestHasBeenApproved;
+        case NotificationType.accountDeleteRejected:
+          return context.localizations.yourAccountDeletionRequestHasBeenRejected;
+        case NotificationType.accountDeleteEscalated:
+          return context.localizations.accountDeleteEscalatedDesc(_escalatedPersonName(data, senderName));
+        case NotificationType.complainAssigned:
+          String subject = data.complains?.subject ?? '';
+          return context.localizations.complaintAssignedDesc(subject);
+        case NotificationType.complainReminder:
+          String subject = data.complains?.subject ?? '';
+          return context.localizations.complaintReminderNotificationDesc(subject);
+        case NotificationType.attendanceApprovalRejected:
+          return data.message ?? '';
+        case NotificationType.taskApproved:
+          return data.message ?? '';
+        case NotificationType.taskRescheduled:
+          return data.message ?? context.localizations.taskRescheduledDesc(senderName);
+        case NotificationType.announcementCreated:
+          return data.message ?? '';
+        case NotificationType.policyPosted:
+          return data.message ?? '';
+        case NotificationType.penaltyApproved:
+        case NotificationType.penaltyRejected:
+        case NotificationType.penaltyIssued:
+          return data.message ?? context.localizations.penaltyIssuedDesc(senderName);
+        case NotificationType.penaltyRevoked:
+          final reason = data.rejectionReason?.trim();
+          final guardName = _escalatedPersonName(data, senderName);
+          if (reason != null && reason.isNotEmpty) {
+            return context.localizations.penaltyRevokedWithReasonDesc(guardName, senderName, reason);
+          }
+          return context.localizations.penaltyRevokedDesc(guardName, senderName);
+        case NotificationType.incidentReportAssigned:
+          return data.message ?? context.localizations.incidentReportAssignedDesc;
+        case NotificationType.incidentReminder:
+          return data.message ?? context.localizations.incidentReminderDesc;
+        case NotificationType.incidentAutoUnassigned:
+          return data.message ?? context.localizations.incidentAutoUnassignedDesc;
+        case NotificationType.sendNotification:
+          final lang = commonRepo.getLanguageCode() ?? 'en';
+          final contents = data.contents;
+          if (contents != null) {
+            if (contents[lang] != null && contents[lang]['description'] != null) {
+              return contents[lang]['description'].toString();
+            } else if (contents['en'] != null && contents['en']['description'] != null) {
+              return contents['en']['description'].toString();
+            }
+          }
+          return data.message ?? '';
+        case NotificationType.documentExpiryReminder:
+        case NotificationType.documentExpiredReminder:
+          return data.message ?? '';
+        case NotificationType.deliverySubmitted:
+        case NotificationType.deliveryExpected:
+        case NotificationType.deliveryAccepted:
+        case NotificationType.deliveryReminder:
+        case NotificationType.deliveryReceived:
+        case NotificationType.deliveryApproved:
+        case NotificationType.deliveryCompleted:
+        case NotificationType.deliveryAssigned:
+          return data.message ?? notificationType?.getLocalizedValue() ?? '';
+        case NotificationType.selfieReminder:
+        case NotificationType.selfieReminderWarning:
+        case NotificationType.selfieReminderNeedsReview:
+        case NotificationType.selfieReminderEscalated:
+          return data.message ?? notificationType?.getLocalizedValue() ?? '';
         default:
           return notificationType?.getLocalizedValue() ?? '';
       }
@@ -444,7 +701,7 @@ class _NotificationItemView extends StatelessWidget {
                 ),
                 child: InkWell(
                   onTap: () {
-                    onTap(context);
+                    onTap(context, userType);
                     if (!(data.isRead ?? false)) {
                       context.read<NotificationListBloc>().add(
                         ReadSingleNotificationEvent(data.id ?? '', () {}, index),
@@ -474,10 +731,12 @@ class _NotificationItemView extends StatelessWidget {
                               )
                             : CircleAvatar(
                                 radius: 24,
-                                child: Text(
-                                  (data.sender?.name ?? '').toDefaultProfile(),
-                                  style: TextStyle(color: colorScheme.onPrimary),
-                                ),
+                                child: (data.sender?.name != null && data.sender!.name!.isNotEmpty)
+                                    ? Text(
+                                        data.sender!.name!.toDefaultProfile(),
+                                        style: TextStyle(color: colorScheme.onPrimary),
+                                      )
+                                    : Icon(Icons.notifications, color: colorScheme.onPrimary),
                               ),
                         const Gap(Spacing.medium),
                         Expanded(
@@ -488,7 +747,7 @@ class _NotificationItemView extends StatelessWidget {
                               const Gap(Spacing.xSmall),
                               ReadMoreText(
                                 getNotificationMessage(data, notificationType?.value, timezone),
-                                trimMode: TrimMode.Line,
+                                trimMode: TrimMode.line,
                                 trimLines: 2,
                                 trimCollapsedText: l10n.readMore,
                                 trimExpandedText: l10n.readLess,
@@ -524,60 +783,332 @@ class _NotificationItemView extends StatelessWidget {
     );
   }
 
-  void onTap(BuildContext context) {
+  void onTap(BuildContext context, UserType? userType) {
     NotificationType type = NotificationType.values.firstWhere((element) => element.value == data.notificationType);
 
     switch (type) {
       case NotificationType.sosNotification:
+      case NotificationType.sosRespond:
+        final sosId = data.sosId;
+        if (sosId != null && sosId.isNotEmpty) {
+          context.push('${context.currentPath}/alert-details', extra: sosId);
+        }
         break;
       case NotificationType.taskSchedule:
-        context.push('${context.currentPath}/assign-task-list');
-        break;
       case NotificationType.taskStatusUpdate:
-        context.push('${context.currentPath}/task-list');
+      case NotificationType.taskReminder:
+      case NotificationType.taskApproved:
+      case NotificationType.taskRescheduled:
+        if (userType == UserType.guard) {
+          context.push('${context.currentPath}/assign-task-list');
+        } else if (userType == UserType.siteSupervisor) {
+          // Workaround logic:
+          // A site only receives an employee task notification if they created it and a guard updates it.
+          final isEmployeeTask =
+              data.notificationType == NotificationType.taskStatusUpdate.value &&
+              data.senderType == UserType.guard.value;
+
+          if (isEmployeeTask) {
+            final taskId = data.scheduledTask?.task?.id;
+            if (taskId != null && taskId.isNotEmpty) {
+              context.push('${context.currentPath}/task-list/task-details', extra: TaskDetailsArgs(id: taskId));
+            } else {
+              context.push('${context.currentPath}/task-list');
+            }
+          } else {
+            // Site's own task
+            context.push('${context.currentPath}/assign-task-list');
+          }
+        } else {
+          // Company or Supervisor
+          final taskId = data.scheduledTask?.task?.id;
+          if (taskId != null && taskId.isNotEmpty) {
+            context.push('${context.currentPath}/task-list/task-details', extra: TaskDetailsArgs(id: taskId));
+          } else {
+            context.push('${context.currentPath}/task-list');
+          }
+        }
         break;
       case NotificationType.leaveApplied:
-        context.push('${context.currentPath}/leave');
-        break;
       case NotificationType.approveLeave:
-        context.push('${context.currentPath}/leave');
-        break;
       case NotificationType.rejectLeave:
-        context.push('${context.currentPath}/leave');
-        break;
+      case NotificationType.cancelLeave:
       case NotificationType.leaveAppliedOnBehalf:
-        context.push('${context.currentPath}/leave');
+      case NotificationType.leavePendingReminder:
+      case NotificationType.leaveEscalated:
+        final leaveId = data.leaves?.id;
+        if (leaveId != null && leaveId.isNotEmpty) {
+          context.push('${context.currentPath}/leave/leave-details', extra: leaveId);
+        } else {
+          context.push('${context.currentPath}/leave');
+        }
         break;
       case NotificationType.schedulingCreated:
-        context.push('${context.currentPath}/shift-list');
+        if (userType == UserType.guard || userType == UserType.siteSupervisor) {
+          context.push('${context.currentPath}/shift-list');
+        } else {
+          context.push('${context.currentPath}/schedule-list');
+        }
         break;
       case NotificationType.createSupportTicket:
-        context.push('${context.currentPath}/ticket-list');
+      case NotificationType.supportTicketClose:
+      case NotificationType.supportTicketAssigned:
+      case NotificationType.supportTicketEscalated:
+      case NotificationType.supportTicketReminder:
+        final ticket = data.supportTicketDetails;
+        if (ticket != null && ticket.ticketId != null && ticket.ticketId!.isNotEmpty) {
+          context.push(
+            '${context.currentPath}/ticket-list/ticket-conversation',
+            extra: _ticketConversationArgs(context, viewer: userType, ticket: ticket),
+          );
+        } else {
+          if (userType == UserType.guard || userType == UserType.siteSupervisor) {
+            context.push('${context.currentPath}/ticket-list');
+          } else {
+            context.push('${context.currentPath}/ticket-list/list', extra: data.supportTicketDetails?.userType);
+          }
+        }
         break;
       case NotificationType.complain:
-        context.push('${context.currentPath}/complaint');
+      case NotificationType.complainEscalated:
+      case NotificationType.complainReply:
+      case NotificationType.complainStatusUpdate:
+      case NotificationType.complainReplyAndStatusUpdate:
+      case NotificationType.complainAssigned:
+      case NotificationType.complainReminder:
+        final complainData = data.complains;
+        if (complainData != null && complainData.id != null && complainData.id!.isNotEmpty) {
+          context.push('${context.currentPath}/complaint/complaint-details', extra: complainData);
+        } else {
+          context.push('${context.currentPath}/complaint');
+        }
         break;
       case NotificationType.supportTicketChat:
-      case NotificationType.supportTicketClose:
-        context.push('${context.currentPath}/ticket-list');
+        context.push(
+          '${context.currentPath}/ticket-list/ticket-conversation',
+          extra: _ticketConversationArgs(context, viewer: userType, ticket: data.supportTicketDetails),
+        );
         break;
-      case NotificationType.complainEscalated:
-        context.push('${context.currentPath}/complaint');
-        break;
+
       case NotificationType.attendanceAlert:
-        context.push('${context.currentPath}/selfie-verification');
+      case NotificationType.selfieReminder:
+      case NotificationType.selfieReminderWarning:
+        final attendanceId = data.attendanceId;
+        final selfieReminderId = data.selfieReminderId;
+        context.push(
+          '${context.currentPath}/selfie-verification',
+          extra:
+              (attendanceId != null && attendanceId.isNotEmpty) ||
+                  (selfieReminderId != null && selfieReminderId.isNotEmpty)
+              ? SelfieVerificationRouteExtra(
+                  attendanceId: attendanceId,
+                  selfieReminderId: selfieReminderId,
+                  isWarning: type == NotificationType.selfieReminderWarning,
+                )
+              : null,
+        );
         break;
-      case NotificationType.complainReply:
-        context.push('${context.currentPath}/complaint');
+      case NotificationType.selfieReminderNeedsReview:
+      case NotificationType.selfieReminderEscalated:
+        if (userType == UserType.company || userType == UserType.companyRole || userType == UserType.siteSupervisor) {
+          context.push('${context.currentPath}/missed-selfie-actions');
+        }
         break;
-      case NotificationType.complainStatusUpdate:
-        context.push('${context.currentPath}/complaint');
+
+      case NotificationType.profileUpdateRequested:
+        final id = data.profileRequestId;
+        context.push('${context.currentPath}/profile-update-request-details', extra: {'requestId': id ?? ''});
         break;
-      case NotificationType.complainReplyAndStatusUpdate:
-        context.push('${context.currentPath}/complaint');
+      case NotificationType.profileUpdateApproved:
+        if (userType == UserType.guard) {
+          context.push('${context.currentPath}/edit-profile');
+        } else {
+          final approvedId = data.profileRequestId;
+          context.push('${context.currentPath}/profile-update-request-details', extra: {'requestId': approvedId ?? ''});
+        }
+        break;
+      case NotificationType.profileUpdateRejected:
+        final rejectedId = data.profileRequestId;
+        if (rejectedId != null && rejectedId.isNotEmpty) {
+          context.push('${context.currentPath}/profile-update-request-details', extra: {'requestId': rejectedId});
+        } else {
+          context.push('${context.currentPath}/edit-profile');
+        }
+        break;
+      case NotificationType.profileUpdateEscalated:
+        final id = data.profileRequestId;
+        context.push('${context.currentPath}/profile-update-request-details', extra: {'requestId': id ?? ''});
+        break;
+      case NotificationType.attendanceApprovalRequest:
+      case NotificationType.attendanceApprovalEscalated:
+        if (userType == UserType.company || userType == UserType.companyRole || userType == UserType.siteSupervisor) {
+          context.push('${context.currentPath}/attendance-approval');
+        }
+        break;
+      case NotificationType.attendanceApprovalGranted:
+      case NotificationType.attendanceApprovalRejected:
+        break;
+
+      case NotificationType.manualEntryRequest:
+        if (userType == UserType.company || userType == UserType.companyRole) {
+          context.push('${context.currentPath}/manual-entry');
+        }
+        break;
+      case NotificationType.manualEntryApproved:
+      case NotificationType.manualEntryRejected:
+        break;
+      case NotificationType.incidentReportCreated:
+      case NotificationType.incidentReportCompanyResponse:
+      case NotificationType.incidentReportSiteResponse:
+      case NotificationType.incidentReportAssigned:
+      case NotificationType.incidentReminder:
+      case NotificationType.incidentAutoUnassigned:
+        final reportData = data.incidentReportDetails;
+        if (reportData != null && reportData.id != null && reportData.id!.isNotEmpty) {
+          context.push('${context.currentPath}/incident-reports/incident-report-details', extra: reportData);
+        } else {
+          context.push('${context.currentPath}/incident-reports');
+        }
+        break;
+      case NotificationType.accountDeleteRequest:
+      case NotificationType.accountDeleteEscalated:
+        context.push('${context.currentPath}/account-delete-requests');
+        break;
+      case NotificationType.accountDeleteApproved:
+      case NotificationType.accountDeleteRejected:
+        break;
+      case NotificationType.sendNotification:
+        break;
+      case NotificationType.announcementCreated:
+        if (userType == UserType.company || userType == UserType.companyRole) {
+          context.push('/home/announcements');
+        } else {
+          context.push('/home/my-announcements');
+        }
+        break;
+      case NotificationType.policyPosted:
+        if (userType == UserType.company || userType == UserType.companyRole) {
+          context.push('${context.currentPath}/policy');
+        } else {
+          context.push('${context.currentPath}/my-policy');
+        }
+        break;
+      case NotificationType.penaltyIssued:
+      case NotificationType.penaltyApproved:
+      case NotificationType.penaltyRejected:
+      case NotificationType.penaltyRevoked:
+        if (userType == UserType.company || userType == UserType.companyRole || userType == UserType.siteSupervisor) {
+          context.push('${context.currentPath}/attendance-hub');
+        } else if (userType == UserType.guard) {
+          context.push('${context.currentPath}/attendance-info', extra: {'initialIndex': 0});
+        }
+        break;
+      case NotificationType.peerVerificationAssigned:
+      case NotificationType.peerVerificationVerified:
+      case NotificationType.peerVerificationFailed:
+        context.push('${context.currentPath}/peer-verifications');
+        break;
+      case NotificationType.deliverySubmitted:
+      case NotificationType.deliveryExpected:
+      case NotificationType.deliveryAccepted:
+      case NotificationType.deliveryReminder:
+      case NotificationType.deliveryReceived:
+      case NotificationType.deliveryApproved:
+      case NotificationType.deliveryCompleted:
+      case NotificationType.deliveryAssigned:
+        final id = data.deliveryId?.trim() ?? '';
+        if (id.isNotEmpty) {
+          context.push('${context.currentPath}/delivery/delivery-details', extra: id);
+        } else {
+          context.push('${context.currentPath}/delivery');
+        }
+        break;
+      case NotificationType.localDownload:
+        break;
+      case NotificationType.chatMessage:
+        context.go('/home/chat');
+        break;
+      case NotificationType.documentExpiryReminder:
+      case NotificationType.documentExpiredReminder:
+        if (userType == UserType.company || userType == UserType.siteSupervisor) {
+          if (data.guardId != null && data.guardId!.isNotEmpty) {
+            context.push('${context.currentPath}/guard-details', extra: GuardResponseData(id: data.guardId!));
+          }
+        } else {
+          context.push('${context.currentPath}/edit-profile');
+        }
         break;
     }
   }
+}
+
+TicketConversationArgument _ticketConversationArgs(
+  BuildContext context, {
+  required UserType? viewer,
+  required TicketListModel? ticket,
+}) {
+  final profile = context.read<UserProfileBloc>().state;
+  final permissions = profile.rolePermissionList;
+  final canSend = ticket == null
+      ? viewer == UserType.guard
+      : canSendSupportTicketMessage(
+          ticket: ticket,
+          viewer: viewer,
+          viewerId: profile.data?.id,
+          viewerRoleId: profile.data?.roleId,
+          canSupervisorSend: permissions.contains(RolePermissionEnum.supervisorSupportTicketSendMessage.key),
+        );
+  final canClose = ticket == null
+      ? false
+      : canCloseSupportTicket(
+          ticket: ticket,
+          viewer: viewer,
+          viewerId: profile.data?.id,
+          canSupervisorClose: permissions.contains(RolePermissionEnum.supervisorSupportTicketClose.key),
+        );
+  return TicketConversationArgument(
+    subject: ticket?.subject,
+    status: ticket?.status,
+    ticketId: ticket?.ticketId,
+    userType: ticket?.userType ?? viewer?.value,
+    isChat: canSend,
+    canClose: canClose,
+  );
+}
+
+String _escalatedAttendanceGuardName(NotificationData data, String fallback) {
+  return _namedPerson(
+    data,
+    fallback,
+    patterns: [RegExp(r'for (.+?) has been escalated', caseSensitive: false)],
+  );
+}
+
+String _escalatedPersonName(NotificationData data, String fallback) {
+  return _namedPerson(
+    data,
+    fallback,
+    patterns: [
+      RegExp(r'for employee (.+?) has been escalated', caseSensitive: false),
+      RegExp(r'for (.+?) has been escalated', caseSensitive: false),
+      RegExp(r'for (.+?) has been revoked', caseSensitive: false),
+    ],
+  );
+}
+
+String _namedPerson(NotificationData data, String fallback, {required List<RegExp> patterns}) {
+  final names = [data.guardDetails?.name, data.leaves?.guard?.name];
+  for (final name in names) {
+    final trimmed = name?.trim();
+    if (trimmed != null && trimmed.isNotEmpty) return trimmed;
+  }
+
+  final message = data.message ?? '';
+  for (final pattern in patterns) {
+    final extracted = pattern.firstMatch(message)?.group(1)?.trim();
+    if (extracted != null && extracted.isNotEmpty) return extracted;
+  }
+  return fallback;
 }
 
 class _NotificationItemShimmer extends StatelessWidget {

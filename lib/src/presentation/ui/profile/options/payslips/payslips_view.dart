@@ -38,7 +38,7 @@ class _PayrollViewState extends State<_PayrollView> {
   void initState() {
     super.initState();
     final userData = context.read<UserProfileBloc>().state.data;
-    joinDate = userData?.guardDetails?.joinDate != null ? DateTime.tryParse(userData!.guardDetails!.joinDate!) : null;
+    joinDate = _resolveJoinDate(userData);
     selectedYear = DateTime.now().year;
   }
 
@@ -104,7 +104,7 @@ class _PayrollViewState extends State<_PayrollView> {
                 context.push(
                   '${context.currentPath}/payroll-details',
                   extra: PaySlipsDetailsArgs(
-                    guardId: userData?.guardDetails?.user,
+                    guardId: _payrollSubjectId(userData),
                     month: month.value,
                     year: selectedYear,
                   ),
@@ -169,7 +169,7 @@ class _PayrollViewState extends State<_PayrollView> {
                           ),
                         ),
                       ),
-                      if (isSelected) Icon(Icons.check_circle, color: context.colorScheme.primary),
+                      if (isSelected) Icon(Icons.check_circle, color: context.colorScheme.onPrimaryContainer),
                     ],
                   ),
                 ),
@@ -180,6 +180,20 @@ class _PayrollViewState extends State<_PayrollView> {
         ),
       ),
     );
+  }
+
+  DateTime? _resolveJoinDate(UserData? userData) {
+    final guardJoinDate = userData?.guardDetails?.joinDate;
+    if (guardJoinDate != null && guardJoinDate.trim().isNotEmpty) {
+      return DateTime.tryParse(guardJoinDate);
+    }
+    return userData?.joinDate ?? userData?.createdAt;
+  }
+
+  String? _payrollSubjectId(UserData? userData) {
+    final guardUserId = userData?.guardDetails?.user?.trim();
+    if (guardUserId != null && guardUserId.isNotEmpty) return guardUserId;
+    return userData?.id;
   }
 
   List<int> getAvailableYears(DateTime? joinDate) {

@@ -259,7 +259,7 @@ class _CountryPicker extends StatelessWidget {
               ),
             ),
           ),
-          SizedBox(height: 20, child: VerticalDivider(color: context.colorScheme.onSecondary)),
+          CommonVerticalDivider(height: 20, color: context.colorScheme.onSecondary),
         ],
       ),
     );

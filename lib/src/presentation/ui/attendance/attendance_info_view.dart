@@ -52,7 +52,7 @@ class _AttendanceInfoViewState extends State<_AttendanceInfoView> {
             action: [
               IconButton(
                 onPressed: () => context.push('${context.currentPath}/attendance'),
-                icon: SvgImageFromAsset(SvgIcons.icnInfo, color: context.colorScheme.primary),
+                icon: SvgImageFromAsset(SvgIcons.icnInfo, color: context.colorScheme.onPrimaryContainer),
               ),
               const Gap(Spacing.small),
             ],

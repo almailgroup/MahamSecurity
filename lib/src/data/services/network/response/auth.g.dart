@@ -8,14 +8,18 @@ part of 'auth.dart';
 
 AuthSuccessResponse _$AuthSuccessResponseFromJson(Map<String, dynamic> json) =>
     AuthSuccessResponse(
-      accessToken: json['accessToken'] as String,
-      refreshToken: json['refreshToken'] as String,
-      user: UserData.fromJson(json['user'] as Map<String, dynamic>),
+      message: json['message'] as String?,
+      accessToken: json['accessToken'] as String?,
+      refreshToken: json['refreshToken'] as String?,
+      user: json['user'] == null
+          ? null
+          : UserData.fromJson(json['user'] as Map<String, dynamic>),
     );
 
 Map<String, dynamic> _$AuthSuccessResponseToJson(
   AuthSuccessResponse instance,
 ) => <String, dynamic>{
+  'message': instance.message,
   'accessToken': instance.accessToken,
   'refreshToken': instance.refreshToken,
   'user': instance.user,
@@ -52,6 +56,7 @@ VerifyOtpRequest _$VerifyOtpRequestFromJson(Map<String, dynamic> json) =>
       verifyType: (json['verifyType'] as num?)?.toInt(),
       type: (json['type'] as num?)?.toInt(),
       preToken: json['preToken'] as String?,
+      loginUserType: (json['loginUserType'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$VerifyOtpRequestToJson(VerifyOtpRequest instance) =>
@@ -61,6 +66,7 @@ Map<String, dynamic> _$VerifyOtpRequestToJson(VerifyOtpRequest instance) =>
       'preToken': ?instance.preToken,
       'verifyType': ?instance.verifyType,
       'type': ?instance.type,
+      'loginUserType': ?instance.loginUserType,
     };
 
 ResetPasswordRequest _$ResetPasswordRequestFromJson(
@@ -80,21 +86,3 @@ Map<String, dynamic> _$ResetPasswordRequestToJson(
   'password': instance.password,
   'confirmPassword': instance.confirmPassword,
 };
-
-UploadFileResponse _$UploadFileResponseFromJson(Map<String, dynamic> json) =>
-    UploadFileResponse(
-      path: json['path'] as String,
-      name: json['name'] as String,
-      size: (json['size'] as num?)?.toInt(),
-      type: json['type'] as String?,
-      thumbnail: json['thumbnail'] as String?,
-    );
-
-Map<String, dynamic> _$UploadFileResponseToJson(UploadFileResponse instance) =>
-    <String, dynamic>{
-      'path': instance.path,
-      'name': instance.name,
-      'size': instance.size,
-      'type': instance.type,
-      'thumbnail': instance.thumbnail,
-    };

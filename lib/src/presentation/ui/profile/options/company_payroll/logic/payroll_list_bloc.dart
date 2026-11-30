@@ -6,15 +6,24 @@ import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/payroll_response_data.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/logic/payroll_list_event.dart';
+import 'package:security_saas/src/utils/enum.dart';
 
 base class PayrollListBloc extends PaginationListBloc<PayrollResponseData> {
-  PayrollListBloc(super.initialState, {required this.userRepository, required this.loadingHandler}) {
+  PayrollListBloc(
+    super.initialState, {
+    required this.userRepository,
+    required this.loadingHandler,
+    this.filterByAssigneeType = false,
+  }) {
     on<SearchPayrollList>(_onSearchPayrollList);
     on<DebouncedSearchPayrollList>(_performSearch);
+    on<ChangePayrollWorkforceTab>(_onChangeWorkforceTab);
   }
 
   final UserRepository userRepository;
   final LoadingHandler loadingHandler;
+  final bool filterByAssigneeType;
+  int assigneeUserType = UserType.guard.value;
   Timer? _debounce;
   String? search;
 
@@ -22,7 +31,11 @@ base class PayrollListBloc extends PaginationListBloc<PayrollResponseData> {
   Future<List<PayrollResponseData>> fetchListData(int page) => _getList(page);
 
   Future<List<PayrollResponseData>> _getList(int page) async {
-    return userRepository.getCompanyPayrollList(page: page, search: search);
+    return userRepository.getCompanyPayrollList(
+      page: page,
+      search: search,
+      assigneeUserType: filterByAssigneeType ? assigneeUserType : null,
+    );
   }
 
   void _onSearchPayrollList(SearchPayrollList event, Emitter<PaginationListState<PayrollResponseData>> emit) {
@@ -46,5 +59,15 @@ base class PayrollListBloc extends PaginationListBloc<PayrollResponseData> {
       handleError(e, st);
       emit(state.copyWith(loading: false, error: e));
     }
+  }
+
+  void _onChangeWorkforceTab(
+    ChangePayrollWorkforceTab event,
+    Emitter<PaginationListState<PayrollResponseData>> emit,
+  ) {
+    if (!filterByAssigneeType || assigneeUserType == event.assigneeUserType) return;
+    assigneeUserType = event.assigneeUserType;
+    search = null;
+    add(const DebouncedSearchPayrollList());
   }
 }

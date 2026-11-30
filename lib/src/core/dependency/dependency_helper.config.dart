@@ -16,6 +16,7 @@ import 'package:security_saas/src/core/core.dart' as _i142;
 import 'package:security_saas/src/core/core_dependency.dart' as _i618;
 import 'package:security_saas/src/data/data.dart' as _i916;
 import 'package:security_saas/src/data/data_dependency.dart' as _i622;
+import 'package:security_saas/src/utils/aws_upload_file_helper.dart' as _i669;
 
 // initializes the registration of main-scope dependencies inside of GetIt
 Future<_i174.GetIt> $initializeDependencies(
@@ -47,7 +48,17 @@ Future<_i174.GetIt> $initializeDependencies(
       gh<_i916.LocalStorageService>(),
     ),
   );
-  gh.factory<_i916.SocketClientService>(
+  gh.lazySingleton<_i916.ExportService>(
+    () => dataDependency.providesExportService(
+      gh<_i142.AppEnvironment>(),
+      gh<_i916.LocalStorageService>(),
+    ),
+  );
+  gh.lazySingleton<_i669.AmazonRepository>(
+    () =>
+        _i669.AmazonRepository(apiClientService: gh<_i916.ApiClientService>()),
+  );
+  gh.lazySingleton<_i916.SocketClientService>(
     () =>
         dataDependency.providesSocketClientService(gh<_i142.AppEnvironment>()),
   );

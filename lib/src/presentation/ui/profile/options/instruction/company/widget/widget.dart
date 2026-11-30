@@ -99,7 +99,7 @@ class InstructionItemView extends StatelessWidget {
                                 const TextStyle(fontWeight: FontWeight.bold),
                             child: ReadMoreText(
                               data.title ?? '',
-                              trimMode: TrimMode.Line,
+                              trimMode: TrimMode.line,
                               trimLines: 2,
                               trimCollapsedText: l10n.readMore,
                               trimExpandedText: l10n.readLess,
@@ -111,29 +111,29 @@ class InstructionItemView extends StatelessWidget {
                           const Gap(Spacing.small),
                           if (data.description?.isNotEmpty == true)
                             QuillReadMoreViewer(key: ValueKey(data.description), rawDescription: data.description!),
-                          CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
+                          const CommonDivider(paddingSize: Spacing.xSmall),
                           iconTextRow(
                             icon: Icons.corporate_fare_outlined,
                             text: data.site?.name ?? '',
-                            color: colorScheme.primary,
+                            color: colorScheme.onPrimaryContainer,
                             textColor: colorScheme.onSurface,
                           ),
                           iconTextRow(
                             icon: Icons.phone,
                             text: data.site?.mobile ?? '',
-                            color: colorScheme.primary,
+                            color: colorScheme.onPrimaryContainer,
                             textColor: colorScheme.onSurface,
                           ),
                           iconTextRow(
                             icon: Icons.email,
                             text: data.site?.email ?? '',
-                            color: colorScheme.primary,
+                            color: colorScheme.onPrimaryContainer,
                             textColor: colorScheme.onSurface,
                           ),
                           iconTextRow(
                             icon: Icons.location_pin,
                             text: (data.site?.address?.fullAddress ?? '').toString(),
-                            color: colorScheme.primary,
+                            color: colorScheme.onPrimaryContainer,
                             textColor: colorScheme.onSurface,
                           ),
                         ],
@@ -153,15 +153,12 @@ class InstructionItemView extends StatelessWidget {
                           onPressed: onTapEdit,
                           child: Text(
                             l10n.edit,
-                            style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                            style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.onPrimaryContainer),
                           ),
                         ),
                       ),
                     if (showDeleteButton && showEditButton && isSiteActive)
-                      SizedBox(
-                        height: 48,
-                        child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1)),
-                      ),
+                      CommonVerticalDivider(color: context.colorScheme.onPrimaryContainer.applyOpacity(0.5)),
                     if (showDeleteButton)
                       Expanded(
                         child: TextButton(
@@ -192,10 +189,10 @@ class InstructionItemShimmer extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: CommonCard(
+        child: const CommonCard(
           child: Column(
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.all(Spacing.normal),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -219,12 +216,12 @@ class InstructionItemShimmer extends StatelessWidget {
                   ],
                 ),
               ),
-              const CommonDivider(paddingSize: Spacing.none),
+              CommonDivider(paddingSize: Spacing.none),
               Row(
                 children: [
-                  const Expanded(child: Center(child: TextShimmer(width: 100))),
-                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
-                  const Expanded(child: Center(child: TextShimmer(width: 100))),
+                  Expanded(child: Center(child: TextShimmer(width: 100))),
+                  CommonVerticalDivider(),
+                  Expanded(child: Center(child: TextShimmer(width: 100))),
                 ],
               ),
             ],
@@ -270,50 +267,59 @@ Future<void> onDeleteInstruction(BuildContext context, {required VoidCallback on
   );
 }
 
-/// filter visitor dialog
+/// filter instruction dialog
 Future<Map<String, String?>?> filterInstructionDialog({
   required BuildContext context,
   required List<String> siteList,
   required String? selectSite,
+  VoidCallback? onClearFilter,
+  bool showSiteFilter = true,
 }) async {
   final l10n = context.localizations;
+  String? tempSite = selectSite;
 
-  return await showDialog<Map<String, String?>>(
+  return await showModalBottomSheet<Map<String, String?>>(
     context: context,
-    builder: (_) {
-      return CustomAlertDialog(
-        title: l10n.filter,
-        descriptionWidget: Padding(
-          padding: const EdgeInsetsGeometry.only(top: Spacing.small + 2),
-          child: Column(
-            spacing: Spacing.small,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              InputFieldDecoration(
-                labelText: l10n.selectSite,
-                child: CustomDropDown(
-                  dropDownPadding: false,
-                  items: siteList,
-                  value: selectSite,
-                  noDataText: l10n.noSiteAvailable,
-                  onChanged: (value) => selectSite = value,
-                  hintText: l10n.selectSite,
-                ),
-              ),
-            ],
-          ),
-        ),
-        action: ElevatedButton(
-          onPressed: () async {
-            if (context.mounted) {
-              context.pop({'selectSite': selectSite});
-            }
-          },
-          style: ElevatedButtonPrimaryStyle(context),
-          child: Text(l10n.apply),
-        ),
-        // description: '------------------------------------',
-        descriptionTextAlign: AlignmentDirectional.center,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    builder: (dialogContext) {
+      return StatefulBuilder(
+        builder: (ctx, setState) {
+          return CommonFilterBottomSheet(
+            title: l10n.filter,
+            subtitle: l10n.instructionList,
+            onClear: onClearFilter != null
+                ? () {
+                    onClearFilter();
+                    ctx.pop();
+                  }
+                : null,
+            onApply: () {
+              if (ctx.mounted) {
+                ctx.pop({'selectSite': tempSite});
+              }
+            },
+            child: Column(
+              spacing: Spacing.medium,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (showSiteFilter)
+                  InputFieldDecoration(
+                    labelText: l10n.selectSite,
+                    child: CustomDropDown(
+                      dropDownPadding: false,
+                      items: siteList,
+                      value: tempSite,
+                      noDataText: l10n.noSiteAvailable,
+                      onChanged: (value) => setState(() => tempSite = value),
+                      hintText: l10n.selectSite,
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
       );
     },
   );

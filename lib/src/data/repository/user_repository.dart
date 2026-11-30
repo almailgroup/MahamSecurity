@@ -7,6 +7,7 @@ import 'package:mime/mime.dart' as mime;
 import 'package:path/path.dart' as path;
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/data/model/incomplete_task_penalty_model.dart';
 import 'package:security_saas/src/data/model/monthly_payroll_summary_model.dart';
 import 'package:security_saas/src/data/model/slips_details_model.dart';
 import 'package:security_saas/src/data/services/network/request/common.dart';
@@ -15,9 +16,26 @@ import 'package:security_saas/src/data/services/network/request/payslips_release
 import 'package:security_saas/src/data/services/network/response/bank_bonus_overtime.dart';
 import 'package:security_saas/src/data/services/network/response/manage_payslips_response.dart';
 import 'package:security_saas/src/data/services/network/response/payroll_response_data.dart';
+import 'package:security_saas/src/data/services/network/response/payroll_setting_history_response.dart';
 import 'package:security_saas/src/utils/log.dart';
 
 import '../services/network/request/user.dart';
+
+enum ReleaseBulkPayslipsStatus { success, recalculationRequired, partialFailure }
+
+class BulkPayslipReleaseError {
+  const BulkPayslipReleaseError({required this.name, required this.error});
+
+  final String name;
+  final String error;
+}
+
+class ReleaseBulkPayslipsResult {
+  const ReleaseBulkPayslipsResult({required this.status, this.errors = const []});
+
+  final ReleaseBulkPayslipsStatus status;
+  final List<BulkPayslipReleaseError> errors;
+}
 
 final class UserRepository extends BaseRepository {
   UserRepository({
@@ -58,6 +76,8 @@ final class UserRepository extends BaseRepository {
     return _localStorageService.sessionToken != null;
   }
 
+  List<String> get rolePermissionList => _localStorageService.rolePermissionList ?? const [];
+
   UserData? getCurrentUser() {
     try {
       return _localStorageService.userData;
@@ -96,14 +116,90 @@ final class UserRepository extends BaseRepository {
     }
   }
 
-  Future<void> updateProfile({/*String? fullName, String? dateOfBirth,*/ String? profileImage}) async {
+  Future<bool> updateProfile({
+    String? profileImage,
+    String? name,
+    String? email,
+    String? mobile,
+    String? gender,
+    String? dateOfBirth,
+    String? height,
+    String? weight,
+    String? language,
+    String? nationality,
+    String? nationalityId,
+    int? experience,
+    String? qualification,
+    String? civilId,
+    String? civilIdExpiryDate,
+    String? passportNumber,
+    String? passportExpiryDate,
+    String? drivingLicence,
+    String? drivingLicenceExpiryDate,
+    String? emailToken,
+    String? mobileToken,
+  }) async {
     try {
-      await _apiClientService.updateUserProfile(UpdateProfileRequest(profileImage: profileImage));
+      await _apiClientService.updateUserProfile(
+        UpdateProfileRequest(
+          profileImage: profileImage,
+          name: name,
+          email: email,
+          mobile: mobile,
+          gender: gender,
+          dateOfBirth: dateOfBirth,
+          height: height,
+          weight: weight,
+          language: language,
+          nationalityId: nationalityId,
+          experience: experience,
+          qualification: qualification,
+          civilId: civilId,
+          civilIdExpiryDate: civilIdExpiryDate,
+          passportNumber: passportNumber,
+          passportExpiryDate: passportExpiryDate,
+          drivingLicence: drivingLicence,
+          drivingLicenceExpiryDate: drivingLicenceExpiryDate,
+          emailToken: emailToken,
+          mobileToken: mobileToken,
+        ),
+      );
 
-      UserData? userData = _localStorageService.userData?.copyWith(profileImage: profileImage);
+      // We should re-fetch profile to get updated details, or just update local
+      UserData? userData = _localStorageService.userData?.copyWith(
+        profileImage: profileImage,
+        name: name,
+        mobile: mobile,
+        gender: gender,
+        height: height,
+        weight: weight,
+        language: language,
+        guardDetails: _localStorageService.userData?.guardDetails?.copyWith(
+          nationality: nationality,
+          experience: experience,
+          qualification: qualification,
+          civilId: civilId,
+          civilIdExpiryDate: civilIdExpiryDate,
+          passportNumber: passportNumber,
+          passportExpiryDate: passportExpiryDate,
+          drivingLicence: drivingLicence,
+          drivingLicenceExpiryDate: drivingLicenceExpiryDate,
+          dateOfBirth: dateOfBirth,
+        ),
+      );
       if (userData != null) {
         _updateUserData(userData);
       }
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> createProfileUpdateRequest(Map<String, dynamic> requestBody) async {
+    try {
+      await _apiClientService.createProfileUpdateRequest(requestBody);
+      return true;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }
@@ -114,36 +210,10 @@ final class UserRepository extends BaseRepository {
     _userStreamController.add(null);
   }
 
-  Future<List<UploadFileResponse>> uploadFiles({required XFile upload, required String type}) async {
+  Future<bool> removeFile(List<String> fileList) async {
     try {
-      final bytes = await upload.readAsBytes();
-      final mimeType = mime.lookupMimeType(upload.name);
-
-      final multipartFile = MultipartFile.fromBytes(
-        bytes,
-        filename: upload.name,
-        contentType: mimeType == null ? null : MediaType.parse(mimeType),
-      );
-
-      final formData = FormData.fromMap({'upload': multipartFile, 'type': type});
-
-      final response = await _apiClientService.uploadProfilePicture(formData);
-      return response;
-    } catch (error, stackTrace) {
-      throw transformError(error, stackTrace);
-    }
-  }
-
-  Future<List<UploadFileResponse>> uploadMultipleFiles({required List<dynamic> files, required String type}) async {
-    try {
-      List<MultipartFile> multipartFiles = [];
-      await Future.forEach(files, (file) async {
-        multipartFiles.add(await getMultipartFile(file));
-      });
-      Map<String, dynamic> data = {'type': type, 'upload': multipartFiles};
-      final formData = FormData.fromMap(data);
-      final response = await _apiClientService.uploadProfilePicture(formData);
-      return response;
+      await _apiClientService.deleteFile(fileList);
+      return true;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }
@@ -175,17 +245,15 @@ final class UserRepository extends BaseRepository {
     }
   }
 
-  Future<void> deletePreviousProfilePicture({required String filePath}) async {
+  Future<List<PayrollResponseData>> getCompanyPayrollList({
+    required int page,
+    String? search,
+    int? assigneeUserType,
+  }) async {
     try {
-      await _apiClientService.deletePreviousProfilePicture(RemoveProfilePictureRequest(filepath: filePath));
-    } catch (error, stackTrace) {
-      throw transformError(error, stackTrace);
-    }
-  }
-
-  Future<List<PayrollResponseData>> getCompanyPayrollList({required int page,String? search}) async {
-    try {
-      final responseData = await _apiClientService.getCompanyPayrollList(CommonQueryParams(page: page,search:search ));
+      final responseData = await _apiClientService.getCompanyPayrollList(
+        CommonQueryParams(page: page, search: search, assigneeUserType: assigneeUserType),
+      );
       return responseData;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
@@ -197,8 +265,7 @@ final class UserRepository extends BaseRepository {
     required int basicWage,
     required int grossWage,
     required int netWage,
-    required int hourlyWage,
-    required double overTimeWage,
+    required String effectiveDate,
     required String accountNumber,
     required String accountHolderName,
     required String bankName,
@@ -211,8 +278,7 @@ final class UserRepository extends BaseRepository {
           basicWage: basicWage,
           grossWage: grossWage,
           netWage: netWage,
-          hourlyWage: hourlyWage,
-          overTimeWage: overTimeWage,
+          effectedDate: effectiveDate,
           accountNumber: accountNumber,
           accountHolderName: accountHolderName,
           bankName: bankName,
@@ -231,8 +297,7 @@ final class UserRepository extends BaseRepository {
     required int basicWage,
     required int grossWage,
     required int netWage,
-    required int hourlyWage,
-    required double overTimeWage,
+    required String effectiveDate,
     required String accountNumber,
     required String accountHolderName,
     required String bankName,
@@ -246,8 +311,7 @@ final class UserRepository extends BaseRepository {
           basicWage: basicWage,
           grossWage: grossWage,
           netWage: netWage,
-          hourlyWage: hourlyWage,
-          overTimeWage: overTimeWage,
+          effectedDate: effectiveDate,
           accountNumber: accountNumber,
           accountHolderName: accountHolderName,
           bankName: bankName,
@@ -260,11 +324,19 @@ final class UserRepository extends BaseRepository {
     }
   }
 
+  Future<PayrollSettingHistoryResponse> getPayrollSettingHistory({required String guardId}) async {
+    try {
+      return await _apiClientService.getPayrollSettingHistory(guardId: guardId);
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
   Future<MonthlyPayrollSummaryData?> monthlyPayrollSummary({String? guardId, int? month, int? year}) async {
     try {
       if (kIsWeb) return null;
       final responseData = await _apiClientService.monthlyPayrollSummary(
-        MonthlyPayrollRequest(guardId: guardId ?? '', month: month, year: year),
+        MonthlyPayrollRequest(month: month, year: year, guardId: guardId),
       );
       return responseData;
     } catch (error, stackTrace) {
@@ -305,18 +377,16 @@ final class UserRepository extends BaseRepository {
     }
   }
 
-  Future<bool> updateSalary({
-    required int month,
-    required int year,
-  }) async {
+  Future<List<String>> updateSalary({required int month, required int year, int? assigneeUserType}) async {
     try {
-      await _apiClientService.updateSalary(
-        UpdateSalaryRequest(
-          month: month,
-          year: year,
-        ),
+      final rows = await _apiClientService.updateSalary(
+        UpdateSalaryRequest(month: month, year: year, assigneeUserType: assigneeUserType),
       );
-      return true;
+      return rows
+          .where((row) => row['code'] == 'NET_WAGE_NOT_SET')
+          .map((row) => (row['name'] as String?)?.trim() ?? '')
+          .where((name) => name.isNotEmpty)
+          .toList();
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }
@@ -326,7 +396,7 @@ final class UserRepository extends BaseRepository {
     try {
       if (kIsWeb) return null;
       final responseData = await _apiClientService.getOneSalary(
-        MonthlyPayrollRequest(guardId: guardId ?? '', month: month, year: year),
+        MonthlyPayrollRequest(month: month, year: year),
       );
       return responseData;
     } catch (error, stackTrace) {
@@ -334,47 +404,149 @@ final class UserRepository extends BaseRepository {
     }
   }
 
-  Future<dynamic> getRolePermission() async {
+  Future<List<String>> getRolePermission() async {
     try {
       final responseData = await _apiClientService.getRolePermissionList();
-      _updateRolePermission((responseData as List<dynamic>).map((e) => e.toString()).toList());
-      return responseData;
+      final permissions = (responseData as List<dynamic>)
+          .map((item) => item.toString().trim())
+          .where((item) => item.isNotEmpty)
+          .toList();
+      _updateRolePermission(permissions);
+      return permissions;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }
   }
 
-  Future<List<MonthlyStatusResponse>> getMonthlyStatus({required int year}) async {
+  Future<List<IncompleteTaskPenaltyModel>> getIncompleteTaskPenalties({
+    required int month,
+    required int year,
+    required List<String> guardIds,
+  }) async {
     try {
-      final responseData = await _apiClientService.getMonthlyStatusResponse(MonthlyPayrollRequest(year: year));
-      return responseData;
+      return await _apiClientService.getIncompleteTaskPenalties(month, year, guardIds);
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }
   }
 
-  Future<bool> releaseBulkPayslips({required int year, required int month, required List<String> guardIds}) async {
+  Future<bool> decideIncompleteTaskPenalties(IncompleteTaskPenaltyDecisionPayload payload) async {
     try {
-      await _apiClientService.releaseBulkPayslips(PayslipsReleaseRequest(year: year, month: month, guardIds: guardIds));
+      await _apiClientService.decideIncompleteTaskPenalties(payload);
       return true;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }
   }
 
-  Future<bool> sendPayslipByEmail({required int year, required int month, required List<String> guardIds}) async {
+  Future<List<MonthlyStatusResponse>> getMonthlyStatus({required int year, int? assigneeUserType}) async {
     try {
-      await _apiClientService.sendPayslipByEmail(PayslipsReleaseRequest(year: year, month: month, guardIds: guardIds));
+      final responseData = await _apiClientService.getMonthlyStatusResponse(
+        MonthlyPayrollRequest(year: year, assigneeUserType: assigneeUserType),
+      );
+      return responseData;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<ReleaseBulkPayslipsResult> releaseBulkPayslips({
+    required int year,
+    required int month,
+    required List<String> guardIds,
+    int? assigneeUserType,
+  }) async {
+    try {
+      final response = await _apiClientService.releaseBulkPayslips(
+        PayslipsReleaseRequest(
+          year: year,
+          month: month,
+          guardIds: guardIds,
+          assigneeUserType: assigneeUserType,
+        ),
+      );
+      if (_isRecalculationRequired(response.data)) {
+        return const ReleaseBulkPayslipsResult(status: ReleaseBulkPayslipsStatus.recalculationRequired);
+      }
+
+      final releaseErrors = _extractReleaseErrors(response.data);
+      if (releaseErrors.isNotEmpty) {
+        return ReleaseBulkPayslipsResult(
+          status: ReleaseBulkPayslipsStatus.partialFailure,
+          errors: releaseErrors,
+        );
+      }
+
+      return const ReleaseBulkPayslipsResult(status: ReleaseBulkPayslipsStatus.success);
+    } catch (error, stackTrace) {
+      final exception = transformError(error, stackTrace);
+      if (exception is InvalidResponseException && exception.message == 'recalculation_required') {
+        return const ReleaseBulkPayslipsResult(status: ReleaseBulkPayslipsStatus.recalculationRequired);
+      }
+      throw exception;
+    }
+  }
+
+  List<BulkPayslipReleaseError> _extractReleaseErrors(dynamic data) {
+    if (data is! Map<String, dynamic>) return [];
+
+    final dataList = data['data'];
+    if (dataList is! Iterable) return [];
+
+    final errors = <BulkPayslipReleaseError>[];
+    for (final item in dataList) {
+      if (item is! Map<String, dynamic>) continue;
+
+      final error = item['error'] as String?;
+      if (error == null || error.isEmpty) continue;
+
+      errors.add(
+        BulkPayslipReleaseError(
+          name: item['name'] as String? ?? '',
+          error: error,
+        ),
+      );
+    }
+
+    return errors;
+  }
+
+  bool _isRecalculationRequired(dynamic data) {
+    if (data is Map<String, dynamic>) {
+      return data['error'] == 'recalculation_required';
+    }
+    return false;
+  }
+
+  Future<bool> sendPayslipByEmail({
+    required int year,
+    required int month,
+    required List<String> guardIds,
+    int? assigneeUserType,
+  }) async {
+    try {
+      await _apiClientService.sendPayslipByEmail(
+        PayslipsReleaseRequest(
+          year: year,
+          month: month,
+          guardIds: guardIds,
+          assigneeUserType: assigneeUserType,
+        ),
+      );
       return true;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }
   }
 
-  Future<DashboardSummaryResponse> getDashboardSummary({required int year, required int month}) async {
+  Future<DashboardSummaryResponse> getDashboardSummary({
+    required int year,
+    required int month,
+    int? assigneeUserType,
+  }) async {
     try {
       final responseData = await _apiClientService.getDashboardSummaryResponse(
-        MonthlyPayrollRequest(month: month, year: year),
+        MonthlyPayrollRequest(month: month, year: year, assigneeUserType: assigneeUserType),
       );
       return responseData;
     } catch (error, stackTrace) {
@@ -386,10 +558,22 @@ final class UserRepository extends BaseRepository {
     required int month,
     required int year,
     required int page,
+    String? guardTypeId,
+    String? search,
+    int? assigneeUserType,
   }) async {
     try {
+      final trimmedSearch = search?.trim();
       final responseData = await _apiClientService.bulkMonthlyPayrollSummary(
-        BulkMonthlyPayrollRequest(month: month, year: year, page: page, limit: 10),
+        BulkMonthlyPayrollRequest(
+          month: month,
+          year: year,
+          page: page,
+          limit: 10,
+          guardTypeId: guardTypeId,
+          search: (trimmedSearch != null && trimmedSearch.isNotEmpty) ? trimmedSearch : null,
+          assigneeUserType: assigneeUserType,
+        ),
       );
       return responseData;
     } catch (error, stackTrace) {
@@ -413,12 +597,92 @@ final class UserRepository extends BaseRepository {
     required int page,
     required int year,
     required int month,
+    String? search,
+    int? assigneeUserType,
   }) async {
     try {
       final responseData = await _apiClientService.bankDetailsAndBonusAndOvertime(
-        MonthlyPayrollRequest(month: month, year: year, limit: limit, page: page),
+        MonthlyPayrollRequest(
+          month: month,
+          year: year,
+          limit: limit,
+          page: page,
+          assigneeUserType: assigneeUserType,
+        ),
+        search: search,
       );
       return responseData;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> updateMultipleBankDetails({
+    required int month,
+    required int year,
+    required List<BankGuardUpdate> guards,
+  }) async {
+    try {
+      await _apiClientService.updateMultipleBankDetails(
+        UpdateMultipleBankDetailsRequest(month: month, year: year, guards: guards),
+      );
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> updateBonusOvertime({
+    required int month,
+    required int year,
+    required List<BonusGuardUpdate> guards,
+  }) async {
+    try {
+      await _apiClientService.updateBonusOvertime(
+        UpdateBonusOvertimeRequest(month: month, year: year, guards: guards),
+      );
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<GenerateAuthModel> onRegenerateGoogle2faCode() async {
+    try {
+      final responseData = await _apiClientService.generateGoogle2FA();
+      return responseData;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<dynamic> check2FAVerification({required String verificationCode}) async {
+    try {
+      final responseData = await _apiClientService.check2FAVerification(otp: verificationCode);
+      return responseData;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<void> verifyGoogleTwoFactorOtp({required String otp}) async {
+    try {
+      await _apiClientService.verifyGoogleTwoFactorOtp(otp: otp);
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> resetUserPassword({
+    required String userId,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    try {
+      await _apiClientService.resetUserPassword(
+        ResetUserPasswordRequest(userId: userId, newPassword: newPassword, confirmPassword: confirmPassword),
+      );
+      return true;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }

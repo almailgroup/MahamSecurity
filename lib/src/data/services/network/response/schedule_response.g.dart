@@ -13,6 +13,8 @@ ScheduleResponseData _$ScheduleResponseDataFromJson(
   companyId: json['companyId'] as String?,
   shiftId: json['shiftId'] as String?,
   guardId: json['guardId'] as String?,
+  assigneeId: json['assigneeId'] as String?,
+  assigneeUserType: (json['assigneeUserType'] as num?)?.toInt(),
   siteId: json['siteId'] as String?,
   assignedBy: json['assignedBy'] as String?,
   fromDate: json['fromDate'] == null
@@ -52,6 +54,8 @@ Map<String, dynamic> _$ScheduleResponseDataToJson(
   'companyId': instance.companyId,
   'shiftId': instance.shiftId,
   'guardId': instance.guardId,
+  'assigneeId': instance.assigneeId,
+  'assigneeUserType': instance.assigneeUserType,
   'siteId': instance.siteId,
   'assignedBy': instance.assignedBy,
   'moduleType': instance.moduleType,
@@ -104,4 +108,30 @@ Map<String, dynamic> _$ShiftToJson(Shift instance) => <String, dynamic>{
   'endTime': instance.endTime,
   'isActive': instance.isActive,
   'isDeleted': instance.isDeleted,
+};
+
+ActiveScheduleResponse _$ActiveScheduleResponseFromJson(
+  Map<String, dynamic> json,
+) => ActiveScheduleResponse(
+  scheduleId: json['scheduleId'] as String?,
+  label: json['label'] as String?,
+  fromDate: json['fromDate'] == null
+      ? null
+      : DateTime.parse(json['fromDate'] as String),
+  toDate: json['toDate'] == null
+      ? null
+      : DateTime.parse(json['toDate'] as String),
+  shift: json['shift'] == null
+      ? null
+      : Shift.fromJson(json['shift'] as Map<String, dynamic>),
+);
+
+Map<String, dynamic> _$ActiveScheduleResponseToJson(
+  ActiveScheduleResponse instance,
+) => <String, dynamic>{
+  'scheduleId': instance.scheduleId,
+  'label': instance.label,
+  'fromDate': instance.fromDate?.toIso8601String(),
+  'toDate': instance.toDate?.toIso8601String(),
+  'shift': instance.shift,
 };

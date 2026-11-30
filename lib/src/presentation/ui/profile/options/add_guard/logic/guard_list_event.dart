@@ -33,10 +33,27 @@ class FilterGuardList extends PaginationListEvent {
   final String? siteId;
   final String? guardTypeId;
   final String? selectStatus;
+  final bool? isExpire;
 
-  const FilterGuardList({this.siteId, this.guardTypeId, this.selectStatus});
+  const FilterGuardList({this.siteId, this.guardTypeId, this.selectStatus, this.isExpire});
 }
 
 class GetFilterData extends PaginationListEvent {
   const GetFilterData();
+}
+
+class ClearGuardFilters extends PaginationListEvent {
+  const ClearGuardFilters();
+}
+
+class SendSelfieReminderEvent extends PaginationListEvent {
+  const SendSelfieReminderEvent(this.guardId, this.callback);
+  final String guardId;
+  final VoidCallback callback;
+}
+
+class SendManualNotificationEvent extends PaginationListEvent {
+  const SendManualNotificationEvent(this.guardId, this.callback);
+  final String guardId;
+  final VoidCallback callback;
 }

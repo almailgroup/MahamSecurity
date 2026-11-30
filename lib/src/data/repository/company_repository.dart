@@ -1,17 +1,20 @@
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/data/model/employee_note_model.dart';
 import 'package:security_saas/src/data/services/network/request/common.dart';
 import 'package:security_saas/src/data/services/network/request/company.dart';
+import 'package:security_saas/src/data/services/network/request/employee_availability_request.dart';
 import 'package:security_saas/src/data/services/network/request/holiday.dart';
 import 'package:security_saas/src/data/services/network/request/leave_policy_request.dart';
 import 'package:security_saas/src/data/services/network/request/legal_data_request.dart';
+import 'package:security_saas/src/data/services/network/request/notes.dart';
 import 'package:security_saas/src/data/services/network/request/scheduling.dart';
 import 'package:security_saas/src/data/services/network/response/response.dart';
 import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
 import 'package:security_saas/src/utils/constants.dart';
+import 'package:security_saas/src/utils/enum.dart';
 
 import '../model/shifting_model.dart';
-import '../model/site_list_model.dart';
 
 final class CompanyRepository extends BaseRepository {
   CompanyRepository({required ApiClientService apiClientService, required AppEnvironment environment})
@@ -34,6 +37,7 @@ final class CompanyRepository extends BaseRepository {
     double? radius,
     double? latitude,
     double? longitude,
+    String? displayAddress,
   }) async {
     try {
       await _apiClientService.createSite(
@@ -52,6 +56,7 @@ final class CompanyRepository extends BaseRepository {
           allowedRadius: radius,
           latitude: latitude,
           longitude: longitude,
+          displayAddress: displayAddress,
         ),
       );
       return true;
@@ -75,6 +80,7 @@ final class CompanyRepository extends BaseRepository {
     double? radius,
     double? latitude,
     double? longitude,
+    String? displayAddress,
   }) async {
     try {
       await _apiClientService.updateSite(
@@ -93,6 +99,7 @@ final class CompanyRepository extends BaseRepository {
           allowedRadius: radius,
           latitude: latitude,
           longitude: longitude,
+          displayAddress: displayAddress,
         ),
       );
       return true;
@@ -139,10 +146,11 @@ final class CompanyRepository extends BaseRepository {
     int limit = AppConstants.pageSize,
     String? search,
     int? isActive,
+    String? siteId,
   }) async {
     try {
       final response = await _apiClientService.getShiftingList(
-        CommonQueryParams(page: page, limit: limit, search: search, isActive: isActive),
+        CommonQueryParams(page: page, limit: limit, search: search, isActive: isActive, siteId: siteId),
       );
       return response;
     } catch (error, stackTrace) {
@@ -150,10 +158,95 @@ final class CompanyRepository extends BaseRepository {
     }
   }
 
+  Future<List<EmployeeNoteData>> getEmployeeNotes({
+    int page = 1,
+    int limit = AppConstants.pageSize,
+    String? guardId,
+    String? search,
+  }) async {
+    try {
+      final response = await _apiClientService.getEmployeeNotes(
+        CommonQueryParams(page: page, limit: limit, search: search, guardId: guardId),
+      );
+      return response;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  // region -------------------- Notes (Guard / Site / Company) --------------------
+
+  Future<List<EmployeeNoteData>> getNotes({
+    int page = 1,
+    int limit = AppConstants.pageSize,
+    String? search,
+    int? userType,
+    String? siteId,
+    String? guardId,
+  }) async {
+    try {
+      return await _apiClientService.getCompanyNotesList(
+        page: page,
+        limit: limit,
+        search: search,
+        userType: userType,
+        siteId: siteId,
+        guardId: guardId,
+      );
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<void> addUpdateNote({
+    String? noteId,
+    required String title,
+    required String description,
+    required String date,
+    List<UploadFileResponse>? document,
+  }) async {
+    try {
+      await _apiClientService.noteAddUpdate(
+        NotesRequest(noteId: noteId, title: title, description: description, date: date, document: document),
+      );
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<void> deleteNote(String noteId) async {
+    try {
+      await _apiClientService.deleteNote(noteId);
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  // endregion -------------------- Notes --------------------
+
   Future<bool> activeInactiveSite({String siteId = ''}) async {
     try {
       await _apiClientService.activeInactiveSite(DeleteSiteRequest(siteId: siteId));
       return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<({String? qrKey, String? generatedAt})?> getSiteQrCode({required String siteId}) async {
+    try {
+      return await _apiClientService.getSiteQrCode(siteId);
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<RegenerateSiteQrData?> regenerateSiteQrCode({required String siteId, required UserType userType}) async {
+    try {
+      final request = DeleteSiteRequest(siteId: siteId);
+      return userType == UserType.siteSupervisor
+          ? await _apiClientService.getMySiteQr(request)
+          : await _apiClientService.regenerateSiteQrCode(request);
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }
@@ -171,7 +264,8 @@ final class CompanyRepository extends BaseRepository {
   Future<bool> addSchedule({
     required String siteId,
     required String shiftId,
-    required String guardId,
+    required String assigneeId,
+    required int assigneeUserType,
     required String fromDate,
     required String toDate,
     required List<String>? instructions,
@@ -179,7 +273,8 @@ final class CompanyRepository extends BaseRepository {
     try {
       await _apiClientService.addSchedule(
         SchedulingRequest(
-          guardId: guardId,
+          assigneeId: assigneeId,
+          assigneeUserType: assigneeUserType,
           fromDate: fromDate,
           toDate: toDate,
           shiftId: shiftId,
@@ -197,7 +292,8 @@ final class CompanyRepository extends BaseRepository {
     required String schedulingId,
     required String siteId,
     required String shiftId,
-    required String guardId,
+    required String assigneeId,
+    required int assigneeUserType,
     required String fromDate,
     required String toDate,
     required List<String>? instructions,
@@ -206,7 +302,8 @@ final class CompanyRepository extends BaseRepository {
       await _apiClientService.updateSchedule(
         SchedulingRequest(
           schedulingId: schedulingId,
-          guardId: guardId,
+          assigneeId: assigneeId,
+          assigneeUserType: assigneeUserType,
           fromDate: fromDate,
           toDate: toDate,
           shiftId: shiftId,
@@ -265,6 +362,8 @@ final class CompanyRepository extends BaseRepository {
     int? isCancel,
     String? fromDate,
     String? toDate,
+    int? assigneeUserType,
+    bool assignedSchedules = false,
   }) async {
     try {
       final response = await _apiClientService.getScheduleList(
@@ -278,8 +377,83 @@ final class CompanyRepository extends BaseRepository {
           toDate: toDate,
         ),
         guardId: guardId,
+        assigneeUserType: assigneeUserType,
+        assignedSchedules: assignedSchedules,
       );
       return response;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<void> changeSchedulePeriod({
+    required List<String> assigneeIds,
+    String? schedulingId,
+    String? siteId,
+    required int assigneeUserType,
+    required String fromDate,
+    required String toDate,
+    required String startTime,
+    required String endTime,
+    String? shiftName,
+  }) async {
+    try {
+      await _apiClientService.changeSchedulePeriod({
+        'assigneeIds': assigneeIds,
+        if (schedulingId != null && schedulingId.isNotEmpty) 'schedulingId': schedulingId,
+        if (siteId != null && siteId.isNotEmpty) 'siteId': siteId,
+        'assigneeUserType': assigneeUserType,
+        'fromDate': fromDate,
+        'toDate': toDate,
+        'startTime': startTime,
+        'endTime': endTime,
+        if (shiftName != null && shiftName.isNotEmpty) 'shiftName': shiftName,
+      });
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<List<EmployeeAvailabilityResponse>> getEmployeeAvailability({
+    int page = 1,
+    int limit = AppConstants.pageSize,
+    String? search,
+    String? daysLeft,
+    bool exactMatch = false,
+    int? assigneeUserType,
+  }) async {
+    try {
+      final response = await _apiClientService.getEmployeeAvailability(
+        EmployeeAvailabilityRequest(
+          page: page,
+          limit: limit,
+          search: search,
+          daysLeft: daysLeft,
+          exactMatch: exactMatch,
+          assigneeUserType: assigneeUserType,
+        ),
+      );
+      return response;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<List<SiteWithoutGuard>> getSitesWithoutAssignedGuard({
+    int page = 1,
+    int limit = AppConstants.pageSize,
+    String? search,
+  }) async {
+    try {
+      return await _apiClientService.getSitesWithoutAssignedGuard(page: page, limit: limit, search: search);
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<List<SiteWithoutGuard>> getUnassignedSiteManagements() async {
+    try {
+      return await _apiClientService.getUnassignedSiteManagements();
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }
@@ -302,9 +476,16 @@ final class CompanyRepository extends BaseRepository {
     }
   }
 
-  Future<List<HolidayResponseData>> getHolidayList({int page = 1, int limit = AppConstants.pageSize}) async {
+  Future<List<HolidayResponseData>> getHolidayList({
+    int page = 1,
+    int limit = AppConstants.pageSize,
+    bool isPermission = false,
+  }) async {
     try {
-      final response = await _apiClientService.getHoliday(PaginationRequest(page: page, limit: limit));
+      final response = await _apiClientService.getHoliday(
+        PaginationRequest(page: page, limit: limit),
+        isPermission: isPermission,
+      );
       return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
@@ -347,21 +528,78 @@ final class CompanyRepository extends BaseRepository {
     }
   }
 
-  Future<LeavePolicyResponseData> getLeavePolicy({required int leaveType, required String language}) async {
+  Future<List<LeavePolicyData>> getLeavePolicies({
+    int page = 1,
+    int limit = AppConstants.pageSize,
+    String? policyId,
+    String? search,
+    String? leaveYearType,
+  }) async {
     try {
-      final response = await _apiClientService.getLeavePolicy(LeavePolicyRequest(leaveType: leaveType, lang: language));
+      final response = await _apiClientService.getLeavePolicies(
+        GetLeavePoliciesRequest(
+          page: page,
+          limit: limit,
+          policyId: policyId,
+          search: search,
+          leaveYearType: leaveYearType,
+        ),
+      );
       return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }
   }
 
-  Future<bool> addLeavePolicy({required int leaveType, required String leavePolicy, String? language}) async {
+  Future<bool> addLeavePolicy(AddLeavePolicyRequest request) async {
     try {
-      await _apiClientService.addLeavePolicy(
-        LeavePolicyRequest(leaveType: leaveType, description: leavePolicy, lang: language),
-      );
+      await _apiClientService.addLeavePolicy(request);
       return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> addLeaveType(String policyId, LeaveTypeRequest request) async {
+    try {
+      await _apiClientService.addLeaveType(policyId, request);
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<List<LeaveTypeData>> getLeaveTypes(String policyId) async {
+    try {
+      final response = await _apiClientService.getLeaveTypes(policyId);
+      return response;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> updateLeaveTypeStatus(String leaveTypeId) async {
+    try {
+      await _apiClientService.updateLeaveTypeStatus(leaveTypeId);
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> updateLeaveType(String leaveTypeId, LeaveTypeRequest request) async {
+    try {
+      await _apiClientService.updateLeaveType(leaveTypeId, request);
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> checkLeaveYearType(int leaveYearType, {required int applicableFor}) async {
+    try {
+      final response = await _apiClientService.checkLeaveYearType(leaveYearType, applicableFor: applicableFor);
+      return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }
@@ -423,15 +661,6 @@ final class CompanyRepository extends BaseRepository {
           logo: logo,
         ),
       );
-      return true;
-    } catch (error, stackTrace) {
-      throw transformError(error, stackTrace);
-    }
-  }
-
-  Future<bool> removeFile({String path = ''}) async {
-    try {
-      await _apiClientService.removeFile(path);
       return true;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);

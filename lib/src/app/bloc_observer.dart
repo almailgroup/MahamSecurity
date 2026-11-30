@@ -86,18 +86,39 @@ class AppBlocObserver extends BlocObserver {
       case SessionExpiredException():
         break;
       case InvalidSessionException():
+        context?.read<MainNavigationBloc>().add(const UserInactiveSocket());
+        break;
+      case AccountInactiveError():
+        showErrorMessage(
+          context: overlayContext,
+          content: localizations.yourAccountIsCurrentlyInactivePleaseContactSupportToReactivate,
+        );
         context?.read<UserProfileBloc>().add(const UserLoggedOut());
         break;
       case ResponseDecryptionException():
         break;
       case InvalidResponseException(errors: Map<String, dynamic>? errors, message: String? message):
         if (errors != null && errors.isNotEmpty) {
-          String error = errors.entries.fold('', (previousValue, element) => '$previousValue• ${element.value}\n');
-          showErrorMessage(context: overlayContext, content: error.trim());
+          final errorValues = errors.values
+              .where((v) => v != null)
+              .map((v) => v.toString().trim())
+              .where((s) => s.isNotEmpty)
+              .toList();
+
+          if (errorValues.length == 1) {
+            showErrorMessage(context: overlayContext, content: errorValues.first);
+          } else if (errorValues.length > 1) {
+            final formattedError = errorValues.map((e) => '• $e').join('\n');
+            showErrorMessage(context: overlayContext, content: formattedError);
+          } else if (message != null && message.isNotEmpty) {
+            showErrorMessage(context: overlayContext, content: message);
+          } else {
+            showErrorMessage(context: overlayContext, content: localizations.unknownErrorTitle);
+          }
         } else if (message != null && message.isNotEmpty) {
           showErrorMessage(context: overlayContext, content: message);
         } else {
-          showErrorMessage(context: overlayContext, content: 'Something went wrong!');
+          showErrorMessage(context: overlayContext, content: localizations.unknownErrorTitle);
         }
         break;
       case RequestFailedException():

@@ -22,10 +22,11 @@ final class ShiftingRepository extends BaseRepository {
     int page = 1,
     int limit = AppConstants.pageSize,
     required String siteId,
+    int? isActive,
   }) async {
     try {
       final response = await _apiClientService.getShiftingList(
-        CommonQueryParams(siteId: siteId, page: page, limit: limit),
+        CommonQueryParams(siteId: siteId, page: page, limit: limit, isActive: isActive),
       );
       return response;
     } catch (error, stackTrace) {

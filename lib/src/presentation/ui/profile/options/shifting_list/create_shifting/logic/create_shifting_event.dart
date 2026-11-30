@@ -24,8 +24,9 @@ final class ChangeDropdownValue extends CreateShiftingEvent {
 final class ChangeTime extends CreateShiftingEvent {
   final String? value;
   final TimeType type;
+  final bool clearToTime;
 
-  ChangeTime({required this.value, required this.type});
+  ChangeTime({required this.value, required this.type, this.clearToTime = false});
 }
 
 final class CreateShift extends CreateShiftingEvent {

@@ -219,7 +219,7 @@ class SummaryView extends StatelessWidget {
                       controller: TextEditingController(
                         text: '${state.monthlyPayrollSummaryData?.summary?.overtimeMinutes ?? ''}',
                       ),
-                      hintText: 'Please enter overTime hours',
+                      hintText: l10n.pleaseEnterOverTimeHours,
                     ),
                   ),
                 ),

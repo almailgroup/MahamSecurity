@@ -7,7 +7,7 @@ class DocumentResponseModel {
   DocumentResponseModel({
     this.id,
     this.name,
-    this.type,
+    // this.type,
     this.fileUrl,
     this.fileType,
     this.fileSize,
@@ -22,7 +22,7 @@ class DocumentResponseModel {
   @JsonKey(name: '_id')
   final String? id;
   final String? name;
-  final int? type;
+  // final int? type;
   final String? fileUrl;
   final String? fileType;
   final int? fileSize;

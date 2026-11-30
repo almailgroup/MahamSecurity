@@ -19,16 +19,20 @@ class SupervisorListItemView extends StatelessWidget {
     required this.onDeleteTap,
     required this.onEditTap,
     required this.onTapActiveInactive,
+    required this.onTapChangePassword,
     this.showDeleteButton = true,
     this.showEditButton = true,
+    this.showChangePasswordButton = true,
   });
 
   final SupervisorResponseData data;
   final VoidCallback onDeleteTap;
   final VoidCallback onEditTap;
   final VoidCallback onTapActiveInactive;
+  final VoidCallback onTapChangePassword;
   final bool showDeleteButton;
   final bool showEditButton;
+  final bool showChangePasswordButton;
 
   @override
   Widget build(BuildContext context) {
@@ -110,7 +114,7 @@ class SupervisorListItemView extends StatelessWidget {
                             iconTextRow(
                               icon: Icons.phone,
                               text: data.mobile!,
-                              color: colorScheme.primary,
+                              color: colorScheme.onPrimaryContainer,
                               textColor: colorScheme.onSurface,
                               context: context,
                             ),
@@ -118,7 +122,7 @@ class SupervisorListItemView extends StatelessWidget {
                             iconTextRow(
                               icon: Icons.email,
                               text: data.email!,
-                              color: colorScheme.primary,
+                              color: colorScheme.onPrimaryContainer,
                               textColor: colorScheme.onSurface,
                               context: context,
                             ),
@@ -126,7 +130,7 @@ class SupervisorListItemView extends StatelessWidget {
                             iconTextRow(
                               icon: Icons.badge,
                               text: data.roleId!.roleName!,
-                              color: colorScheme.primary,
+                              color: colorScheme.onPrimaryContainer,
                               textColor: colorScheme.onSurface,
                               context: context,
                             ),
@@ -154,7 +158,7 @@ class SupervisorListItemView extends StatelessWidget {
                   ),
                 ),
               ),
-              if (showDeleteButton || showEditButton) ...[
+              if (showDeleteButton || showEditButton || showChangePasswordButton) ...[
                 const CommonDivider(paddingSize: Spacing.none),
                 Row(
                   children: [
@@ -165,15 +169,24 @@ class SupervisorListItemView extends StatelessWidget {
                           onPressed: onEditTap,
                           child: Text(
                             localizations.edit,
-                            style: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                            style: textTheme.bodyMedium?.copyWith(color: colorScheme.onPrimaryContainer),
                           ),
                         ),
                       ),
-                    if (showEditButton && showDeleteButton)
-                      SizedBox(
-                        height: 48,
-                        child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1)),
+                    if (showChangePasswordButton && showEditButton) const CommonVerticalDivider(),
+                    if (showChangePasswordButton)
+                      Expanded(
+                        child: TextButton(
+                          style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                          onPressed: onTapChangePassword,
+                          child: Text(
+                            localizations.changePassword,
+                            textAlign: TextAlign.center,
+                            style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface),
+                          ),
+                        ),
                       ),
+                    if (showDeleteButton && (showChangePasswordButton || showEditButton)) const CommonVerticalDivider(),
                     if (showDeleteButton)
                       Expanded(
                         child: TextButton(
@@ -204,12 +217,12 @@ class SupervisorListItemShimmer extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: CommonCard(
-          padding: const EdgeInsetsDirectional.only(start: Spacing.normal, end: Spacing.normal, top: Spacing.normal),
+        child: const CommonCard(
+          padding: EdgeInsetsDirectional.only(start: Spacing.normal, end: Spacing.normal, top: Spacing.normal),
           child: Column(
             children: [
               // Top section with avatar and content
-              const Row(
+              Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Avatar shimmer
@@ -244,18 +257,18 @@ class SupervisorListItemShimmer extends StatelessWidget {
                   ),
                 ],
               ),
-              const Gap(Spacing.medium),
-              const CommonDivider(paddingSize: Spacing.none),
+              Gap(Spacing.medium),
+              CommonDivider(paddingSize: Spacing.none),
 
               // Activate/Deactivate Button shimmer
-              const SizedBox(height: 50, child: Center(child: TextShimmer(width: 100))),
-              const CommonDivider(paddingSize: Spacing.none),
+              SizedBox(height: 50, child: Center(child: TextShimmer(width: 100))),
+              CommonDivider(paddingSize: Spacing.none),
               // Edit/Delete Buttons shimmer
               Row(
                 children: [
-                  const Expanded(child: Center(child: TextShimmer(width: 48))),
-                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
-                  const Expanded(child: Center(child: TextShimmer(width: 48))),
+                  Expanded(child: Center(child: TextShimmer(width: 48))),
+                  CommonVerticalDivider(),
+                  Expanded(child: Center(child: TextShimmer(width: 48))),
                 ],
               ),
             ],
@@ -286,7 +299,7 @@ Widget iconTextRow({
           Expanded(
             child: ReadMoreText(
               text,
-              trimMode: TrimMode.Line,
+              trimMode: TrimMode.line,
               trimLines: 2,
               trimCollapsedText: l10n.readMore,
               trimExpandedText: l10n.readLess,
@@ -372,7 +385,7 @@ Future<void> onActiveInActiveSupervisor(
     builder: (context) {
       return CustomAlertDialog(
         title: isActive ? localizations.inactiveSupervisor : localizations.activeSupervisor,
-        description: localizations.activeInactiveGuardDesc(
+        description: localizations.activeInactiveEmployeeDesc(
           isActive ? localizations.inActiveThisSupervisor : localizations.activeThisSupervisor,
         ),
         action: Row(

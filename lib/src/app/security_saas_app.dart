@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:security_saas/src/app/app.dart';
+import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/theme/theme_bloc.dart';
@@ -48,6 +49,14 @@ class SecuritySaasAppState extends State<SecuritySaasApp> {
     _appRouteGenerator.userAuthorized = state.isUserAuthorized;
   }
 
+  void _onForceLogout(BuildContext context, MainNavigationState state) {
+    if (state.logoutStatus case ProgressStatusSuccess<bool>()) {
+      _appRouteGenerator.go('/login');
+      context.read<MainNavigationBloc>().add(const MainSocketDisConnect());
+      context.read<UserProfileBloc>().add(const UserLoggedOut());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final language = context.select<LocalizationBloc, Language>((value) => value.state.selectedLanguage);
@@ -59,6 +68,10 @@ class SecuritySaasAppState extends State<SecuritySaasApp> {
         BlocListener<UserProfileBloc, UserProfileState>(
           listenWhen: (previous, current) => previous.isUserAuthorized != current.isUserAuthorized,
           listener: _onUserAuthorizedStatusChanged,
+        ),
+        BlocListener<MainNavigationBloc, MainNavigationState>(
+          listenWhen: (previous, current) => previous.logoutStatus != current.logoutStatus,
+          listener: _onForceLogout,
         ),
       ],
       child: MaterialApp.router(

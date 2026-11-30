@@ -109,6 +109,9 @@ class _RoleFormState extends State<RoleForm> {
                             Text(module, style: textTheme.titleLarge),
                             Checkbox(
                               value: items.every((item) => state.selectPermissionList.contains(item['_id'])),
+                              side: BorderSide(color: context.colorScheme.onPrimaryContainer, width: 1.5),
+                              activeColor: context.colorScheme.primary,
+                              checkColor: context.colorScheme.onPrimary,
                               onChanged: (value) {
                                 context.read<AddRoleBloc>().add(
                                   OnToggleModuleSelection(module: module, isSelected: value ?? false),
@@ -119,7 +122,7 @@ class _RoleFormState extends State<RoleForm> {
                         )
                       else
                         Padding(
-                          padding: const EdgeInsetsGeometry.only(bottom: Spacing.medium),
+                          padding: const EdgeInsetsGeometry.only(bottom: Spacing.medium, top: Spacing.medium),
                           child: Text(module, style: textTheme.titleLarge),
                         ),
                       Wrap(
@@ -185,7 +188,7 @@ class CustomCheckBox extends StatelessWidget {
             decoration: BoxDecoration(
               color: value ? context.colorScheme.primary : Colors.transparent,
               borderRadius: BorderRadius.circular(Spacing.xSmall),
-              border: Border.all(color: value ? Colors.transparent : context.colorScheme.outline, width: 1),
+              border: Border.all(color: value ? Colors.transparent : context.colorScheme.onPrimaryContainer, width: 1),
             ),
             alignment: Alignment.center,
             child: value ? SvgImageFromAsset(SvgIcons.icnTick, color: context.colorScheme.onPrimary) : null,

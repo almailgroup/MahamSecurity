@@ -18,10 +18,10 @@ class RoleItemShimmer extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: CommonCard(
+        child: const CommonCard(
           child: Column(
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.all(Spacing.normal),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -31,14 +31,14 @@ class RoleItemShimmer extends StatelessWidget {
                   ],
                 ),
               ),
-              const CommonDivider(paddingSize: Spacing.none),
+              CommonDivider(paddingSize: Spacing.none),
               Row(
                 children: [
-                  const Expanded(child: Center(child: TextShimmer(width: 50))),
-                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
-                  const Expanded(child: Center(child: TextShimmer(width: 50))),
-                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
-                  const Expanded(child: Center(child: TextShimmer(width: 50))),
+                  Expanded(child: Center(child: TextShimmer(width: 50))),
+                  CommonVerticalDivider(),
+                  Expanded(child: Center(child: TextShimmer(width: 50))),
+                  CommonVerticalDivider(),
+                  Expanded(child: Center(child: TextShimmer(width: 50))),
                 ],
               ),
             ],
@@ -80,6 +80,7 @@ class RoleItemView extends StatelessWidget {
     required this.isActiveBool,
     this.showDeleteButton = true,
     this.showEditButton = true,
+    this.showActiveInactiveButton = true,
   });
 
   final RoleListResponse data;
@@ -89,12 +90,14 @@ class RoleItemView extends StatelessWidget {
   final bool isActiveBool;
   final bool showDeleteButton;
   final bool showEditButton;
+  final bool showActiveInactiveButton;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.localizations;
     final textTheme = context.textTheme;
     final colorScheme = context.colorScheme;
+    final hasAnyAction = showActiveInactiveButton || showEditButton || showDeleteButton;
 
     return ConstrainedBox(
       constraints: LayoutConstraints.medium,
@@ -160,45 +163,53 @@ class RoleItemView extends StatelessWidget {
                 ],
               ),
             ),
-            const CommonDivider(paddingSize: Spacing.none),
-            Row(
-              children: [
-                Expanded(
-                  child: TextButton(
-                    style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                    onPressed: onTapActiveInactive,
-                    child: Text(
-                      data.status == ActiveStatus.active.value
-                          ? (ActiveStatus.inactive.getLocalizedValue())
-                          : (ActiveStatus.active.getLocalizedValue()),
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: data.status == 1 ? colorScheme.error : StatusColor.of(context).success,
+            if (hasAnyAction) ...[
+              const CommonDivider(paddingSize: Spacing.none),
+              Row(
+                children: [
+                  if (showActiveInactiveButton)
+                    Expanded(
+                      child: TextButton(
+                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                        onPressed: onTapActiveInactive,
+                        child: Text(
+                          data.status == ActiveStatus.active.value
+                              ? (ActiveStatus.inactive.getLocalizedValue())
+                              : (ActiveStatus.active.getLocalizedValue()),
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: data.status == 1 ? colorScheme.error : StatusColor.of(context).success,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-                if (showEditButton) ...[
-                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
-                  Expanded(
-                    child: TextButton(
-                      style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                      onPressed: onTapEdit,
-                      child: Text(l10n.edit, style: textTheme.bodyMedium?.copyWith(color: colorScheme.primary)),
+                  if (showEditButton) ...[
+                    if (showActiveInactiveButton)
+                      CommonVerticalDivider(color: context.colorScheme.onPrimaryContainer.applyOpacity(0.5)),
+                    Expanded(
+                      child: TextButton(
+                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                        onPressed: onTapEdit,
+                        child: Text(
+                          l10n.edit,
+                          style: textTheme.bodyMedium?.copyWith(color: colorScheme.onPrimaryContainer),
+                        ),
+                      ),
                     ),
-                  ),
-                ],
-                if (showDeleteButton) ...[
-                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
-                  Expanded(
-                    child: TextButton(
-                      style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                      onPressed: () => onDeleteRole(l10n: l10n, context: context, onTap: onTapDelete),
-                      child: Text(l10n.delete, style: textTheme.bodyMedium?.copyWith(color: colorScheme.error)),
+                  ],
+                  if (showDeleteButton) ...[
+                    if (showActiveInactiveButton || showEditButton)
+                      CommonVerticalDivider(color: context.colorScheme.onPrimaryContainer.applyOpacity(0.5)),
+                    Expanded(
+                      child: TextButton(
+                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                        onPressed: () => onDeleteRole(l10n: l10n, context: context, onTap: onTapDelete),
+                        child: Text(l10n.delete, style: textTheme.bodyMedium?.copyWith(color: colorScheme.error)),
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
-            ),
+              ),
+            ],
           ],
         ),
       ),

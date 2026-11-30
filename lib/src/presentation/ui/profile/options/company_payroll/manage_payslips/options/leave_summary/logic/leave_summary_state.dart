@@ -11,14 +11,16 @@ final class LeaveSummaryState extends PaginationListState<LeaveResponseData> {
     super.loading,
     super.reachAtEnd,
     this.status = const ProgressStatus.initial(),
+    this.decisionStamp = 0,
   });
 
   final String? startDate;
   final String? endDate;
   final ProgressStatus<bool> status;
+  final int decisionStamp;
 
   @override
-  List<Object?> get props => super.props..add([startDate, endDate]);
+  List<Object?> get props => super.props..add([startDate, endDate, decisionStamp]);
 
   @override
   LeaveSummaryState copyWith({
@@ -29,16 +31,17 @@ final class LeaveSummaryState extends PaginationListState<LeaveResponseData> {
     bool? reachAtEnd,
     Object? error,
     ProgressStatus<bool>? status,
+    int? decisionStamp,
   }) {
     return LeaveSummaryState(
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
-
       loading: loading ?? this.loading,
       data: data ?? this.data,
       reachAtEnd: reachAtEnd ?? this.reachAtEnd,
       error: error ?? this.error,
       status: status ?? this.status,
+      decisionStamp: decisionStamp ?? this.decisionStamp,
     );
   }
 }

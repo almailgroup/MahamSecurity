@@ -23,10 +23,19 @@ class LoginScreen extends StatelessWidget {
 
   void _onStatusChanged(BuildContext context, LoginState state) {
     if (state.status case ProgressStatusSuccess<UserData>(result: UserData userData)) {
-      context.read<UserProfileBloc>().add(UserLoggedIn(userData));
-      context.go('/home');
-    } else if (state.status case ProgressStatusFailed()) {
-      showErrorMessage(context: context, content: (state.status as ProgressStatusFailed).error.toString());
+      if (userData.google2faStatus == 1) {
+        context.push(
+          '/login/google-auth-verify',
+          extra: {'emailMobile': state.emailMobileInput, 'password': state.passwordInput.value},
+        );
+      } else {
+        context.read<UserProfileBloc>().add(UserLoggedIn(userData));
+        context.go('/home');
+      }
+    } else if (state.status case ProgressStatusFailed<Object>(:final error)) {
+      if (error is String) {
+        showErrorMessage(context: context, content: error);
+      }
     }
   }
 
@@ -36,6 +45,7 @@ class LoginScreen extends StatelessWidget {
       create: (context) {
         return LoginCubit(
           authRepository: RepositoryProvider.of(context),
+          userRepository: RepositoryProvider.of(context),
           loadingHandler: LoadingDialogHandler(context: context),
         );
       },
@@ -60,6 +70,7 @@ class _LoginView extends StatelessWidget {
       canPop: false,
       onPopInvokedWithResult: (didPop, result) => SystemNavigator.pop(),
       child: Scaffold(
+        backgroundColor: context.colorScheme.surface,
         appBar: CustomAppBar(showLeading: false, color: context.colorScheme.surface),
         body: CustomScrollView(
           slivers: [

@@ -108,9 +108,9 @@ class _LoginFormState extends State<LoginForm> {
                       child: Text(
                         localizations.forgotPassword,
                         style: TextStyle(
-                          color: context.colorScheme.primary,
+                          color: context.colorScheme.onSurface,
                           decoration: TextDecoration.underline,
-                          decorationColor: context.colorScheme.primary,
+                          decorationColor: context.colorScheme.onSurface,
                         ),
                       ),
                     ),
@@ -123,9 +123,9 @@ class _LoginFormState extends State<LoginForm> {
             selector: (state) => state.isValid,
             builder: (context, isValid) {
               return ElevatedButton(
-                style: ElevatedButtonPrimaryStyle(context),
+                style: ElevatedButtonPrimaryStyle(context,buttonColor: context.colorScheme.primary),
                 onPressed: !isValid ? null : _onContinue,
-                child: Text(localizations.continueButtonLabel, style: TextStyle(color: context.colorScheme.onPrimary)),
+                child: Text(localizations.continueButtonLabel),
               );
             },
           ),

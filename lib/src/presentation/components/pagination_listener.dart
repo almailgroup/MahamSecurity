@@ -14,7 +14,7 @@ class PaginationListener extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget child = this.child;
-    child = NotificationListener<UserScrollNotification>(
+    child = NotificationListener<ScrollNotification>(
       onNotification: (notification) {
         if (notification.metrics.pixels >= notification.metrics.maxScrollExtent) {
           onScrollToEnd(context);

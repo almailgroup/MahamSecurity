@@ -19,3 +19,17 @@ class LeaveApproveRequest {
   Map<String, dynamic> toJson() => _$LeaveApproveRequestToJson(this);
 
 }
+
+class BulkLeaveStatusItem {
+  const BulkLeaveStatusItem({required this.leaveId, required this.status, this.rejectionReason});
+
+  final String leaveId;
+  final int status;
+  final String? rejectionReason;
+
+  Map<String, dynamic> toJson() => {
+    'leaveId': leaveId,
+    'status': status,
+    if (rejectionReason != null && rejectionReason!.trim().isNotEmpty) 'rejectionReason': rejectionReason!.trim(),
+  };
+}

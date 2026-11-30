@@ -17,7 +17,6 @@ base class ProfileBloc extends BaseBloc<ProfileEvent, ProfileState> {
     required SocketClientService socketClientService,
   }) : _authRepository = authRepository,
        _loadingHandler = loadingHandler,
-       userData = userRepository.getCurrentUser(),
        super(const ProfileState()) {
     on<UserLogoutRequested>(_onUserLogoutRequested, transformer: droppable());
     on<DeActiveAccount>(_onDeActiveAccount, transformer: droppable());
@@ -25,12 +24,15 @@ base class ProfileBloc extends BaseBloc<ProfileEvent, ProfileState> {
 
   final AuthRepository _authRepository;
   final LoadingHandler _loadingHandler;
-  final UserData? userData;
 
   Future<void> _onUserLogoutRequested(UserLogoutRequested event, Emitter<ProfileState> emit) async {
     try {
       emit(state.copyWith(logoutStatus: const ProgressStatus.processing()));
-      await processRequest(_authRepository.userLogout, loadingHandler: _loadingHandler.handleLoading);
+      await processRequest(
+        _authRepository.userLogout,
+        loadingHandler: _loadingHandler.handleLoading,
+        throwOnError: true,
+      );
 
       emit(state.copyWith(logoutStatus: const ProgressStatus.success(true)));
     } catch (error, stackTrace) {
@@ -39,10 +41,14 @@ base class ProfileBloc extends BaseBloc<ProfileEvent, ProfileState> {
     }
   }
 
-  Future<void> _onDeActiveAccount(DeActiveAccount event, Emitter<ProfileState> emit) async {
+  Future<void> _onDeActiveAccount(DeActiveAccount _, Emitter<ProfileState> emit) async {
     try {
       emit(state.copyWith(deActiveAccountStatus: const ProgressStatus.processing()));
-      await processRequest(_authRepository.deActiveAccount, loadingHandler: _loadingHandler.handleLoading);
+      await processRequest(
+        _authRepository.requestAccountDelete,
+        loadingHandler: _loadingHandler.handleLoading,
+        throwOnError: true,
+      );
       emit(state.copyWith(deActiveAccountStatus: const ProgressStatus.success(true)));
     } catch (error, stackTrace) {
       emit(state.copyWith(deActiveAccountStatus: ProgressStatus.failed(error)));

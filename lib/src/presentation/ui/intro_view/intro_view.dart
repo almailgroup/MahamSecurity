@@ -19,11 +19,16 @@ class IntroView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+    final currentLangCode = commonRepo.getLanguageCode();
+    final initialLang = Language.values.firstWhere(
+      (lang) => lang.languageCode == currentLangCode,
+      orElse: () => Language.english,
+    );
     return BlocProvider(
       create: (context) {
         return IntroBloc(const IntroState())
           ..add(SetIntroList(context))
-          ..add(LanguageChanged(commonRepo.getLanguageCode() == 'ar' ? 'arabic' : 'english'));
+          ..add(LanguageChanged(initialLang.name.toLowerCase()));
       },
       child: const _IntroView(),
     );
@@ -99,117 +104,111 @@ class _IntroViewState extends State<_IntroView> {
                             );
                           }),
                         ),
-                        if (state.pageChange != 2)
-                          Align(
-                            alignment: Alignment.topRight,
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          child: Directionality(
+                            textDirection: TextDirection.ltr,
                             child: Padding(
-                              padding: const EdgeInsets.only(right: Spacing.medium),
-                              child: TextButton(
-                                onPressed: () {
-                                  context.read<IntroBloc>().add(const SkippedPressed());
-                                  RepositoryProvider.of<CommonRepository>(context).introCompleted();
-                                  context.go('/login');
-                                },
-                                style: TextButton.styleFrom(
-                                  side: BorderSide(color: context.colorScheme.onPrimary, width: 1.5),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(160.0)),
-                                  minimumSize: const Size(60, 34),
-                                ),
-                                child: Text(
-                                  l10n.skip,
-                                  style: context.theme.textTheme.labelSmall?.copyWith(
-                                    color: context.colorScheme.onPrimary,
-                                  ),
-                                ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: Spacing.medium,
+                                vertical: Spacing.small,
                               ),
-                            ),
-                          ),
-                        Align(
-                          alignment: Alignment.topLeft,
-                          child: PopupMenuButton(
-                            style: const ButtonStyle(
-                              visualDensity: VisualDensity.compact,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            tooltip: l10n.close,
-                            offset: const Offset(1, 10),
-                            menuPadding: EdgeInsets.zero,
-                            position: PopupMenuPosition.under,
-                            padding: const EdgeInsetsGeometry.only(left: Spacing.medium, top: Spacing.normal),
-                            itemBuilder: (context) {
-                              return <PopupMenuItem<String>>[
-                                PopupMenuItem<String>(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: Spacing.medium,
-                                    vertical: Spacing.none,
-                                  ),
-                                  height: 30,
-                                  value: 'english',
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        'English',
-                                        textAlign: TextAlign.start,
-                                        style: context.textTheme.bodyMedium?.copyWith(
-                                          color: state.languageName == 'english'
-                                              ? context.colorScheme.primary
-                                              : context.colorScheme.outline,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                PopupMenuItem<String>(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: Spacing.medium,
-                                    vertical: Spacing.none,
-                                  ),
-                                  height: 30,
-                                  value: 'arabic',
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        'Arabic',
-                                        textAlign: TextAlign.start,
-                                        style: context.textTheme.bodyMedium?.copyWith(
-                                          color: state.languageName == 'arabic'
-                                              ? context.colorScheme.primary
-                                              : context.colorScheme.outline,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ];
-                            },
-                            onSelected: (value) {
-                              if (value == 'english') {
-                                context.read<LocalizationBloc>().add(
-                                  const LocalizationUpdated(language: Language.english),
-                                );
-                              } else {
-                                context.read<LocalizationBloc>().add(
-                                  const LocalizationUpdated(language: Language.arabic),
-                                );
-                              }
-                              context.read<IntroBloc>().add(SetIntroList(context));
-                              context.read<IntroBloc>().add(LanguageChanged(value));
-                            },
-                            icon: Padding(
-                              padding: const EdgeInsetsGeometry.only(top: Spacing.small, left: Spacing.none),
                               child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                spacing: Spacing.xSmall,
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
-                                  Icon(Icons.language, color: colorScheme.onPrimary, size: 18),
-                                  Text(
-                                    state.languageName?.capitalize ?? '',
-                                    style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.onPrimary),
+                                  PopupMenuButton<Language>(
+                                    style: const ButtonStyle(
+                                      visualDensity: VisualDensity.compact,
+                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    tooltip: l10n.close,
+                                    offset: const Offset(0, 6),
+                                    menuPadding: const EdgeInsets.symmetric(vertical: Spacing.xSmall),
+                                    position: PopupMenuPosition.under,
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(minWidth: 110, maxWidth: 130),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    color: context.colorScheme.surface,
+                                    itemBuilder: (context) {
+                                      return Language.values.map((lang) {
+                                        final isSelected = state.languageName?.toLowerCase() == lang.name.toLowerCase();
+                                        return PopupMenuItem<Language>(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 24,
+                                            vertical: 0,
+                                          ),
+                                          height: 36,
+                                          value: lang,
+                                          child: Align(
+                                            alignment: Alignment.center, child: Text(
+                                            lang.nativeName,
+                                            textAlign: TextAlign.center,
+                                            style: context.textTheme.bodyMedium?.copyWith(
+                                              color: isSelected
+                                                  ? context.colorScheme.primary
+                                                  : context.colorScheme.onSurface,
+                                              fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                                            ),
+                                          ),
+                                        ));
+                                      }).toList();
+                                    },
+                                    onSelected: (selectedLang) {
+                                      context.read<LocalizationBloc>().add(
+                                        LocalizationUpdated(language: selectedLang),
+                                      );
+                                      context.read<IntroBloc>().add(SetIntroList(context));
+                                      context.read<IntroBloc>().add(LanguageChanged(selectedLang.name.toLowerCase()));
+                                    },
+                                    icon: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.language, color: colorScheme.onPrimary, size: 18),
+                                        const Gap(Spacing.xSmall),
+                                        Text(
+                                          Language.values
+                                              .firstWhere(
+                                                (l) => l.name.toLowerCase() == state.languageName?.toLowerCase(),
+                                                orElse: () => Language.english,
+                                              )
+                                              .nativeName,
+                                          style: context.textTheme.bodyMedium?.copyWith(
+                                            color: colorScheme.onPrimary,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
+                                  if (state.pageChange != 2)
+                                    OutlinedButton(
+                                      onPressed: () {
+                                        context.read<IntroBloc>().add(const SkippedPressed());
+                                        RepositoryProvider.of<CommonRepository>(context).introCompleted();
+                                        context.go('/login');
+                                      },
+                                      style: OutlinedButton.styleFrom(
+                                        side: BorderSide(color: context.colorScheme.onPrimary, width: 1.5),
+                                        shape: const StadiumBorder(),
+                                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                        minimumSize: const Size(60, 32),
+                                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                      ),
+                                      child: Text(
+                                        l10n.skip,
+                                        style: context.theme.textTheme.labelSmall?.copyWith(
+                                          color: context.colorScheme.onPrimary,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    const SizedBox.shrink(),
                                 ],
                               ),
                             ),

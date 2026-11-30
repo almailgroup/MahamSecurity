@@ -3,7 +3,6 @@ import 'package:formz/formz.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/complaint_response_data.dart';
-import 'package:security_saas/src/data/services/network/response/document_response_model.dart';
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
 
 final class UpdateComplaintState extends Equatable with FormzMixin {
@@ -21,7 +20,6 @@ final class UpdateComplaintState extends Equatable with FormzMixin {
     this.reply = const ExtraInput.pure(),
     this.args,
     this.status = const ProgressStatus.initial(),
-
     this.taskDocuments = const [],
     this.selectImageList = const [],
     this.removeSelectImageList = const [],

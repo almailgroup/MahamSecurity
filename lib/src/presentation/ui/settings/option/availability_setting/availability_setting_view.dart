@@ -62,9 +62,16 @@ class _AvailabilitySettingViewState extends State<_AvailabilitySettingView> {
     final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
 
-    bool isPermission = {UserType.supervisor}.contains(userType)
+    bool isPermission = {UserType.companyRole}.contains(userType)
         ? (rolePermissionList.contains(RolePermissionEnum.availabilitySettingUpdate.key))
         : true;
+
+    if (!isPermission) {
+      return Scaffold(
+        appBar: CustomAppBar(title: l10n.availabilitySetting),
+        body: const AccessDeniedView(),
+      );
+    }
 
     /// available fetch from api
     final daysAvailable = context.select<AvailabilitySettingBloc, List<int>>((value) => value.state.data);

@@ -10,7 +10,6 @@ import 'package:security_saas/src/data/model/visitor_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/widget/widget.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/security/visitor_entry/widgets/visitor_entry_form.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/security/widgets/widgets.dart';
 import 'package:security_saas/src/utils/form_inputs/circle_avatar.dart';
@@ -79,6 +78,8 @@ class CompanyVisitorItemView extends StatelessWidget {
                           if (!data.passportNumber.isNullOrEmpty)
                             VisitorRow(title: localizations.passportNumber, subTitle: data.passportNumber ?? ''),
                           VisitorRow(title: localizations.purpose, subTitle: purpose),
+                          if (!data.reason.isNullOrEmpty)
+                            VisitorRow(title: localizations.reason, subTitle: data.reason ?? ''),
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -87,7 +88,7 @@ class CompanyVisitorItemView extends StatelessWidget {
                                 child: Text(
                                   localizations.notes,
                                   style: context.textTheme.bodyMedium?.copyWith(
-                                    color: context.colorScheme.outline.applyOpacity(0.5),
+                                    color: context.colorScheme.onPrimaryContainer,
                                   ),
                                 ),
                               ),
@@ -96,7 +97,7 @@ class CompanyVisitorItemView extends StatelessWidget {
                                 flex: 2,
                                 child: ReadMoreText(
                                   data.notes ?? '',
-                                  trimMode: TrimMode.Line,
+                                  trimMode: TrimMode.line,
                                   trimLines: 2,
                                   trimCollapsedText: localizations.readMore,
                                   trimExpandedText: localizations.readLess,
@@ -121,23 +122,23 @@ class CompanyVisitorItemView extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(localizations.guardDetails, style: context.textTheme.titleMedium?.copyWith(fontSize: 14)),
+                    Text(localizations.employeeDetails, style: context.textTheme.titleMedium?.copyWith(fontSize: 14)),
                     iconTextRow(
                       icon: Icons.person,
                       text: data.guard?.name ?? '',
-                      color: colorScheme.primary,
+                      color: colorScheme.onPrimaryContainer,
                       textColor: colorScheme.onSurface,
                     ),
                     iconTextRow(
                       icon: Icons.phone,
                       text: data.guard?.mobile ?? '',
-                      color: colorScheme.primary,
+                      color: colorScheme.onPrimaryContainer,
                       textColor: colorScheme.onSurface,
                     ),
                     iconTextRow(
                       icon: Icons.email,
                       text: data.guard?.email ?? '',
-                      color: colorScheme.primary,
+                      color: colorScheme.onPrimaryContainer,
                       textColor: colorScheme.onSurface,
                     ),
                   ],
@@ -155,19 +156,19 @@ class CompanyVisitorItemView extends StatelessWidget {
                     iconTextRow(
                       icon: Icons.place,
                       text: data.site?.name ?? '',
-                      color: colorScheme.primary,
+                      color: colorScheme.onPrimaryContainer,
                       textColor: colorScheme.onSurface,
                     ),
                     iconTextRow(
                       icon: Icons.phone,
                       text: data.site?.mobile ?? '',
-                      color: colorScheme.primary,
+                      color: colorScheme.onPrimaryContainer,
                       textColor: colorScheme.onSurface,
                     ),
                     iconTextRow(
                       icon: Icons.email,
                       text: data.site?.email ?? '',
-                      color: colorScheme.primary,
+                      color: colorScheme.onPrimaryContainer,
                       textColor: colorScheme.onSurface,
                     ),
                   ],
@@ -362,162 +363,253 @@ class _IconTextRowShimmer extends StatelessWidget {
   }
 }
 
-/// filter visitor dialog
-Future<Map<String, String?>?> filterVisitorDialog({
-  required BuildContext context,
-  required List<String> siteList,
-  required List<String> guardList,
-  required String? selectSite,
-  required String? selectGuard,
-  required TextEditingController fromDateController,
-  required TextEditingController toDateController,
-  required bool isGuard,
-}) async {
-  final l10n = context.localizations;
-  final commonRepo = RepositoryProvider.of<CommonRepository>(context);
-  final timezone = commonRepo.getCompanyTimeZone();
-  DateTime now = getTimezoneCurrentDate(timezone);
+// ---------------------------------------------------------------------------
+// Filter Visitor result model
+// ---------------------------------------------------------------------------
 
-  return await showDialog<Map<String, String?>>(
+class FilterVisitorResult {
+  const FilterVisitorResult({this.selectSite, this.selectGuard, this.fromDate, this.toDate, this.reset = false});
+
+  final SiteData? selectSite;
+  final GuardResponseData? selectGuard;
+  final String? fromDate;
+  final String? toDate;
+  final bool reset;
+}
+
+// ---------------------------------------------------------------------------
+// Public helper to open the Visitor filter dialog
+// ---------------------------------------------------------------------------
+
+Future<FilterVisitorResult?> showFilterVisitorDialog({
+  required BuildContext context,
+  required List<SiteData> siteList,
+  required List<GuardResponseData> guardList,
+  required SiteData? selectSite,
+  required GuardResponseData? selectGuard,
+  required String? fromDate,
+  required String? toDate,
+  required bool isGuard,
+  bool showSiteFilter = true,
+  bool hasAppliedFilters = false,
+}) {
+  return showModalBottomSheet<FilterVisitorResult>(
     context: context,
-    builder: (_) {
-      return CustomAlertDialog(
-        title: l10n.filter,
-        descriptionWidget: Padding(
-          padding: const EdgeInsetsGeometry.only(top: Spacing.small + 2),
-          child: Column(
-            spacing: Spacing.small,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (!isGuard) ...[
-                InputFieldDecoration(
-                  labelText: l10n.selectSite,
-                  child: CustomDropDown(
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    builder: (dialogContext) => FilterVisitorDialog(
+      siteList: siteList,
+      guardList: guardList,
+      selectSite: selectSite,
+      selectGuard: selectGuard,
+      fromDate: fromDate,
+      toDate: toDate,
+      isGuard: isGuard,
+      showSiteFilter: showSiteFilter,
+      hasAppliedFilters: hasAppliedFilters,
+    ),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// FilterVisitorDialog – StatefulWidget with ValueNotifier-based state
+// ---------------------------------------------------------------------------
+
+class FilterVisitorDialog extends StatefulWidget {
+  const FilterVisitorDialog({
+    super.key,
+    required this.siteList,
+    required this.guardList,
+    required this.selectSite,
+    required this.selectGuard,
+    required this.fromDate,
+    required this.toDate,
+    required this.isGuard,
+    this.showSiteFilter = true,
+    this.hasAppliedFilters = false,
+  });
+
+  final List<SiteData> siteList;
+  final List<GuardResponseData> guardList;
+  final SiteData? selectSite;
+  final GuardResponseData? selectGuard;
+  final String? fromDate;
+  final String? toDate;
+  final bool isGuard;
+  final bool showSiteFilter;
+  final bool hasAppliedFilters;
+
+  @override
+  State<FilterVisitorDialog> createState() => _FilterVisitorDialogState();
+}
+
+class _FilterVisitorDialogState extends State<FilterVisitorDialog> {
+  late final ValueNotifier<SiteData?> _siteNotifier;
+  late final ValueNotifier<GuardResponseData?> _guardNotifier;
+  late final ValueNotifier<List<GuardResponseData>> _filteredGuardsNotifier;
+
+  late final TextEditingController _fromDateController;
+  late final TextEditingController _toDateController;
+
+  late final CommonRepository _commonRepo;
+  late final String _timezone;
+  late DateTime _now;
+
+  @override
+  void initState() {
+    super.initState();
+    _commonRepo = RepositoryProvider.of<CommonRepository>(context);
+    _timezone = _commonRepo.getCompanyTimeZone();
+    _now = getTimezoneCurrentDate(_timezone);
+
+    _siteNotifier = ValueNotifier(widget.selectSite);
+    _guardNotifier = ValueNotifier(widget.selectGuard);
+    _filteredGuardsNotifier = ValueNotifier(_guardsForSite(widget.selectSite));
+
+    _fromDateController = TextEditingController(text: _formatToDisplayDate(widget.fromDate));
+    _toDateController = TextEditingController(text: _formatToDisplayDate(widget.toDate));
+  }
+
+  static String _formatToDisplayDate(String? dateStr) {
+    if (dateStr == null || dateStr.trim().isEmpty) return '';
+    final trimmed = dateStr.trim();
+    if (RegExp(r'^\d{2}-\d{2}-\d{4}$').hasMatch(trimmed)) return trimmed;
+    try {
+      final parsed = DateFormat('yyyy-MM-dd').parse(trimmed);
+      return DateFormat('dd-MM-yyyy').format(parsed);
+    } catch (_) {
+      return trimmed;
+    }
+  }
+
+  static String _formatToApiDate(String? dateStr) {
+    if (dateStr == null || dateStr.trim().isEmpty) return '';
+    final trimmed = dateStr.trim();
+    if (RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(trimmed)) return trimmed;
+    try {
+      final parsed = DateFormat('dd-MM-yyyy').parse(trimmed);
+      return DateFormat('yyyy-MM-dd').format(parsed);
+    } catch (_) {
+      return trimmed;
+    }
+  }
+
+  @override
+  void dispose() {
+    _siteNotifier.dispose();
+    _guardNotifier.dispose();
+    _filteredGuardsNotifier.dispose();
+    _fromDateController.dispose();
+    _toDateController.dispose();
+    super.dispose();
+  }
+
+  List<GuardResponseData> _guardsForSite(SiteData? site) {
+    if (site == null) return widget.guardList;
+    return widget.guardList.where((g) => g.effectiveSiteId == site.id).toList();
+  }
+
+  void _onSiteSelected(SiteData? site) {
+    _siteNotifier.value = site;
+    final filtered = _guardsForSite(site);
+    _filteredGuardsNotifier.value = filtered;
+    if (site != null) {
+      final currentGuard = _guardNotifier.value;
+      if (currentGuard != null && currentGuard.effectiveSiteId != site.id) {
+        _guardNotifier.value = null;
+      }
+    }
+  }
+
+  void _onGuardSelected(GuardResponseData? guard) {
+    _guardNotifier.value = guard;
+    if (guard != null && widget.showSiteFilter) {
+      final guardSiteId = guard.effectiveSiteId;
+      final matchingSite = widget.siteList.firstWhereOrNull((s) => s.id == guardSiteId);
+      if (matchingSite != null && matchingSite != _siteNotifier.value) {
+        _siteNotifier.value = matchingSite;
+        _filteredGuardsNotifier.value = _guardsForSite(matchingSite);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.localizations;
+
+    return CommonFilterBottomSheet(
+      title: l10n.filter,
+      subtitle: l10n.visitorList,
+      onClear: widget.hasAppliedFilters
+          ? () {
+              if (context.mounted) {
+                context.pop(const FilterVisitorResult(reset: true));
+              }
+            }
+          : null,
+      onApply: () {
+        if (context.mounted) {
+          context.pop(
+            FilterVisitorResult(
+              selectSite: _siteNotifier.value,
+              selectGuard: _guardNotifier.value,
+              fromDate: _formatToApiDate(_fromDateController.text),
+              toDate: _formatToApiDate(_toDateController.text),
+            ),
+          );
+        }
+      },
+      child: Column(
+        spacing: Spacing.medium,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!widget.isGuard) ...[
+            if (widget.showSiteFilter)
+              InputFieldDecoration(
+                labelText: l10n.selectSite,
+                child: ValueListenableBuilder<SiteData?>(
+                  valueListenable: _siteNotifier,
+                  builder: (_, site, _) => CustomDropDown<SiteData>(
                     dropDownPadding: false,
-                    items: siteList,
-                    value: selectSite,
+                    enableSearch: true,
+                    items: widget.siteList,
+                    value: site,
                     noDataText: l10n.noSiteAvailable,
-                    onChanged: (value) => selectSite = value,
+                    itemModel: (s) => s?.nameWithEmail ?? '',
+                    onChanged: _onSiteSelected,
                     hintText: l10n.selectSite,
                   ),
                 ),
-                InputFieldDecoration(
-                  labelText: l10n.selectGuard,
-                  child: CustomDropDown(
+              ),
+            InputFieldDecoration(
+              labelText: l10n.selectEmployee,
+              child: ValueListenableBuilder<List<GuardResponseData>>(
+                valueListenable: _filteredGuardsNotifier,
+                builder: (_, guards, _) => ValueListenableBuilder<GuardResponseData?>(
+                  valueListenable: _guardNotifier,
+                  builder: (_, guard, _) => CustomDropDown<GuardResponseData>(
                     dropDownPadding: false,
-                    items: guardList,
-                    value: selectGuard,
-                    noDataText: l10n.noGuardAvailable,
-                    onChanged: (value) => selectGuard = value,
-                    hintText: l10n.selectGuard,
+                    enableSearch: true,
+                    items: guards,
+                    value: guard,
+                    noDataText: l10n.noEmployeeAvailable,
+                    itemModel: (g) => g?.nameWithEmail ?? '',
+                    onChanged: _onGuardSelected,
+                    hintText: l10n.selectEmployee,
                   ),
                 ),
-              ],
-              Row(
-                spacing: Spacing.small,
-                children: [
-                  Expanded(
-                    child: ValueListenableBuilder(
-                      valueListenable: fromDateController,
-                      builder: (context, value, child) => InputFieldDecoration(
-                        labelText: l10n.fromDate,
-                        child: CommonTextField(
-                          controller: fromDateController,
-                          hintText: l10n.select,
-                          readOnly: true,
-                          suffixIcon: fromDateController.text.isNullOrEmpty
-                              ? const Icon(Icons.calendar_month)
-                              : IconButton(
-                                  icon: const Icon(Icons.close),
-                                  onPressed: () => fromDateController.clear(),
-                                  onLongPress: () {},
-                                ),
-                          onTap: () async {
-                            await pickDate(
-                              context: context,
-                              initialDate: fromDateController.text.isNullOrEmpty
-                                  ? now
-                                  : DateTime.parse(fromDateController.text),
-                              controller: fromDateController,
-                              firstDate: now.copyWith(year: now.year - 5),
-                              lastDate: now,
-                              onChanged: (date) {
-                                fromDateController.text = date;
-                                if (!toDateController.text.isNullOrEmpty) {
-                                  if (DateTime.parse(
-                                    toDateController.text,
-                                  ).isBefore(DateTime.parse(fromDateController.text))) {
-                                    toDateController.clear();
-                                  }
-                                }
-                              },
-                            );
-                          },
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: ValueListenableBuilder(
-                      valueListenable: toDateController,
-                      builder: (context, value, child) => InputFieldDecoration(
-                        labelText: l10n.toDate,
-                        child: CommonTextField(
-                          controller: toDateController,
-                          hintText: l10n.select,
-                          readOnly: true,
-                          suffixIcon: toDateController.text.isNullOrEmpty
-                              ? const Icon(Icons.calendar_month)
-                              : IconButton(
-                                  icon: const Icon(Icons.close),
-                                  onPressed: () => toDateController.clear(),
-                                  onLongPress: () {},
-                                ),
-                          onTap: () async {
-                            final fromDateText = fromDateController.text;
-                            DateTime? fromDate;
-                            if (fromDateText.isNotEmpty) {
-                              try {
-                                fromDate = DateFormat('yyyy-MM-dd').parse(fromDateText);
-                              } catch (_) {}
-                            }
-                            await pickDate(
-                              context: context,
-                              controller: toDateController,
-                              initialDate: toDateController.text.isNullOrEmpty
-                                  ? now
-                                  : DateTime.parse(toDateController.text),
-                              firstDate: fromDate ?? now.copyWith(year: now.year - 5),
-                              lastDate: now,
-                              onChanged: (date) => toDateController.text = date,
-                            );
-                          },
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
               ),
-            ],
+            ),
+          ],
+          CommonDateRangeRow(
+            fromDateController: _fromDateController,
+            toDateController: _toDateController,
+            firstDate: _now.copyWith(year: _now.year - 5),
+            lastDate: _now,
           ),
-        ),
-        action: ElevatedButton(
-          onPressed: () async {
-            if (context.mounted) {
-              context.pop({
-                'selectSite': selectSite,
-                'selectGuard': selectGuard,
-                'fromDate': fromDateController.text,
-                'toDate': toDateController.text,
-              });
-            }
-          },
-          style: ElevatedButtonPrimaryStyle(context),
-          child: Text(l10n.apply),
-        ),
-        // description: '------------------------------------',
-        descriptionTextAlign: AlignmentDirectional.center,
-      );
-    },
-  );
+        ],
+      ),
+    );
+  }
 }

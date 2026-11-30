@@ -9,6 +9,11 @@ extension NumberExtensions on num? {
   }
 
   num get toRound => ((this ?? 0) % 1 == 0 ? this?.round() : this) ?? 0;
+
+
+  String? toAmountString() {
+    return (this ?? 0) % 1 == 0 ? this?.round().toString() : this?.toStringAsFixed(2);
+  }
 }
 
 String formatHourMin([int? minute]) {

@@ -11,6 +11,7 @@ import 'package:security_saas/src/presentation/ui/profile/options/role_permissio
 import 'package:security_saas/src/presentation/ui/profile/options/role_permission/role_list/add_role/logic/add_role_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/role_permission/role_list/add_role/widget/widget.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/role_permission/role_list/role_list_view.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
 class AddRoleView extends StatelessWidget {
@@ -53,36 +54,42 @@ class _AddRoleView extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.read<AddRoleBloc>().state;
     final localizations = context.localizations;
-    return Scaffold(
-      bottomNavigationBar: BlocSelector<AddRoleBloc, AddRoleState, ({bool isValid, List<String> selectPermissionList})>(
-        selector: (state) => (isValid: state.isValid, selectPermissionList: state.selectPermissionList),
-        builder: (context, data) {
-          return BottomButtonView(
-            child: ElevatedButton(
-              style: ElevatedButtonPrimaryStyle(context),
-              onPressed: !data.isValid || data.selectPermissionList.isNullOrEmpty
-                  ? null
-                  : () {
-                      if (state.args?.moduleType == RoleActionType.add.value) {
-                        context.read<AddRoleBloc>().add(OnAddRole());
-                      } else {
-                        context.read<AddRoleBloc>().add(OnUpdateRole());
-                      }
-                    },
-              child: Text(
-                state.args?.moduleType == RoleActionType.add.value ? localizations.create : localizations.update,
-                style: TextStyle(color: context.colorScheme.onPrimary),
+    final isAddMode = state.args?.moduleType == RoleActionType.add.value;
+
+    return PermissionGuard(
+      permissionKey: isAddMode ? RolePermissionEnum.supervisorRoleAdd.key : RolePermissionEnum.supervisorRoleUpdate.key,
+      title: isAddMode ? localizations.addRole : localizations.editRole,
+      child: Scaffold(
+        bottomNavigationBar: BlocSelector<AddRoleBloc, AddRoleState, ({bool isValid, List<String> selectPermissionList})>(
+          selector: (state) => (isValid: state.isValid, selectPermissionList: state.selectPermissionList),
+          builder: (context, data) {
+            return BottomButtonView(
+              child: ElevatedButton(
+                style: ElevatedButtonPrimaryStyle(context),
+                onPressed: !data.isValid || data.selectPermissionList.isNullOrEmpty
+                    ? null
+                    : () {
+                        if (state.args?.moduleType == RoleActionType.add.value) {
+                          context.read<AddRoleBloc>().add(OnAddRole());
+                        } else {
+                          context.read<AddRoleBloc>().add(OnUpdateRole());
+                        }
+                      },
+                child: Text(
+                  state.args?.moduleType == RoleActionType.add.value ? localizations.create : localizations.update,
+                  style: TextStyle(color: context.colorScheme.onPrimary),
+                ),
               ),
-            ),
-          );
-        },
-      ),
-      appBar: CustomAppBar(
-        title: state.args?.moduleType == RoleActionType.add.value ? localizations.addRole : localizations.editRole,
-      ),
-      body: SingleChildScrollView(
-        padding: PaddingValue.large,
-        child: BlocBuilder<AddRoleBloc, AddRoleState>(builder: (context, state) => const RoleForm()),
+            );
+          },
+        ),
+        appBar: CustomAppBar(
+          title: state.args?.moduleType == RoleActionType.add.value ? localizations.addRole : localizations.editRole,
+        ),
+        body: SingleChildScrollView(
+          padding: PaddingValue.large,
+          child: BlocBuilder<AddRoleBloc, AddRoleState>(builder: (context, state) => const RoleForm()),
+        ),
       ),
     );
   }

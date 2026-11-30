@@ -1,4 +1,6 @@
 import 'dart:async';
+
+import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_quill/flutter_quill.dart' as quill;
@@ -8,6 +10,7 @@ import 'package:security_saas/src/data/model/site_list_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/common_quill_editor.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/logic/user_profile/user_profile_bloc.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/instruction/company/add_instruction/logic/add_instruction_cubit.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/instruction/company/add_instruction/logic/add_instruction_state.dart';
@@ -115,34 +118,42 @@ class _AddInstructionFormState extends State<AddInstructionForm> {
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations;
+    final userType = context.select<UserProfileBloc, UserType?>((value) {
+      final userData = value.state.data;
+      return UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    });
+    final showSitePicker = userType?.showsSiteFilterInLists ?? false;
+
     return AutofillGroup(
       child: Column(
         children: [
-          BlocSelector<AddInstructionCubit, AddInstructionState, ({SiteData? selectSite, List<SiteData> sitesList})>(
-            selector: (state) => (selectSite: state.selectSite, sitesList: state.sitesList),
-            builder: (context, state) {
-              return CustomDropDown(
-                key: ValueKey(state.sitesList.length),
-                labelText: localizations.site,
-                dropDownPadding: false,
-                isReadOnly:
-                    context.read<AddInstructionCubit>().state.args?.moduleType == InstructionActionType.edit.value,
-                items: state.sitesList
-                    .where((e) => e.isActive == ActiveStatus.active.value)
-                    .map((e) => (e.name ?? ''))
-                    .toList(),
-                value: state.selectSite?.name,
-                onChanged: (value) {
-                  SiteData data = state.sitesList.firstWhere(
-                    (e) => (e.name == value && e.isActive == ActiveStatus.active.value),
-                  );
-                  context.read<AddInstructionCubit>().onSiteChanged(data);
-                },
-                hintText: localizations.selectSite,
-              );
-            },
-          ),
-          const Gap(Spacing.medium),
+          if (showSitePicker) ...[
+            BlocSelector<AddInstructionCubit, AddInstructionState, ({SiteData? selectSite, List<SiteData> sitesList})>(
+              selector: (state) => (selectSite: state.selectSite, sitesList: state.sitesList),
+              builder: (context, state) {
+                return CustomDropDown(
+                  key: ValueKey(state.sitesList.length),
+                  labelText: localizations.site,
+                  dropDownPadding: false,
+                  isReadOnly:
+                      context.read<AddInstructionCubit>().state.args?.moduleType == InstructionActionType.edit.value,
+                  items: state.sitesList
+                      .where((e) => e.isActive == ActiveStatus.active.value)
+                      .map((e) => e.nameWithEmail)
+                      .toList(),
+                  value: state.selectSite?.nameWithEmail,
+                  onChanged: (value) {
+                    SiteData data = state.sitesList.firstWhere(
+                      (e) => ((e.nameWithEmail == value || e.name == value) && e.isActive == ActiveStatus.active.value),
+                    );
+                    context.read<AddInstructionCubit>().onSiteChanged(data);
+                  },
+                  hintText: localizations.selectSite,
+                );
+              },
+            ),
+            const Gap(Spacing.medium),
+          ],
           InputFieldDecoration(
             labelText: localizations.title,
             child: BlocSelector<AddInstructionCubit, AddInstructionState, ExtraInput>(

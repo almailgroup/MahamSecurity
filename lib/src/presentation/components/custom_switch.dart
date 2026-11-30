@@ -101,7 +101,7 @@ class _CustomSwitchState extends State<CustomSwitch> with SingleTickerProviderSt
 
     final thumbColor = widget.thumbColor ?? colorScheme.onPrimary;
     final activeTrackColor = widget.activeTrackColor ?? colorScheme.primary;
-    final inactiveTrackColor = widget.inactiveTrackColor ?? colorScheme.surfaceContainerLow;
+    final inactiveTrackColor = widget.inactiveTrackColor ?? colorScheme.onSurface.applyOpacity(0.2);
 
     return Center(
       widthFactor: 1.0,

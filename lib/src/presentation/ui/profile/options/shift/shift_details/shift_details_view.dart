@@ -45,7 +45,7 @@ class _ShiftDetailsViewState extends State<ShiftDetailsView> {
                     Row(
                       spacing: Spacing.small,
                       children: [
-                        Icon(Icons.apartment_outlined, color: context.colorScheme.primary, size: 20),
+                        Icon(Icons.apartment_outlined, color: context.colorScheme.onPrimaryContainer, size: 20),
                         Text(l10n.shiftDetails, style: context.textTheme.labelLarge),
                       ],
                     ),
@@ -89,8 +89,8 @@ class _ShiftDetailsViewState extends State<ShiftDetailsView> {
                     Row(
                       spacing: Spacing.small,
                       children: [
-                        Icon(Icons.engineering, color: context.colorScheme.primary, size: 20),
-                        Text(l10n.guardDetails, style: context.textTheme.labelLarge),
+                        Icon(Icons.engineering, color: context.colorScheme.onPrimaryContainer, size: 20),
+                        Text(l10n.employeeDetails, style: context.textTheme.labelLarge),
                       ],
                     ),
                     const CommonDivider(paddingSize: Spacing.small),
@@ -125,7 +125,7 @@ class _ShiftDetailsViewState extends State<ShiftDetailsView> {
                     Row(
                       spacing: Spacing.small,
                       children: [
-                        Icon(Icons.apartment_outlined, color: context.colorScheme.primary, size: 20),
+                        Icon(Icons.apartment_outlined, color: context.colorScheme.onPrimaryContainer, size: 20),
                         Text(l10n.siteDetails, style: context.textTheme.labelLarge),
                       ],
                     ),
@@ -185,7 +185,7 @@ class _ShiftDetailsViewState extends State<ShiftDetailsView> {
                                       child: Text(
                                         '${l10n.title}: ',
                                         style: context.textTheme.bodySmall?.copyWith(
-                                          color: context.colorScheme.outline.applyOpacity(0.5),
+                                          color: context.colorScheme.onPrimaryContainer,
                                         ),
                                       ),
                                     ),
@@ -207,7 +207,7 @@ class _ShiftDetailsViewState extends State<ShiftDetailsView> {
                                       child: Text(
                                         '${l10n.description}: ',
                                         style: context.textTheme.bodySmall?.copyWith(
-                                          color: context.colorScheme.outline.applyOpacity(0.5),
+                                          color: context.colorScheme.onPrimaryContainer,
                                         ),
                                       ),
                                     ),

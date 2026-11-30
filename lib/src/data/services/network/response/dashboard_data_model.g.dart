@@ -14,10 +14,15 @@ DashboardDataModel _$DashboardDataModelFromJson(Map<String, dynamic> json) =>
       guard: json['guard'] == null
           ? null
           : GuardDetails.fromJson(json['guard'] as Map<String, dynamic>),
+      isCeoAssigned: json['isCeoAssigned'] as bool?,
     );
 
 Map<String, dynamic> _$DashboardDataModelToJson(DashboardDataModel instance) =>
-    <String, dynamic>{'sites': instance.sites, 'guard': instance.guard};
+    <String, dynamic>{
+      'sites': instance.sites,
+      'guard': instance.guard,
+      'isCeoAssigned': instance.isCeoAssigned,
+    };
 
 GuardDetails _$GuardDetailsFromJson(Map<String, dynamic> json) => GuardDetails(
   totalGuards: (json['totalGuards'] as num?)?.toInt(),

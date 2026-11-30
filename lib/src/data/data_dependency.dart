@@ -65,8 +65,13 @@ abstract class DataDependency {
     return FirebaseService(options: DefaultFirebaseOptions.currentPlatform)..initialize();
   }
 
-  @injectable
+  @lazySingleton
   SocketClientService providesSocketClientService(AppEnvironment environment) {
     return SocketClientService(url: environment.socketUrl);
+  }
+
+  @lazySingleton
+  ExportService providesExportService(AppEnvironment environment, LocalStorageService localStorageService) {
+    return ExportService(environment, localStorageService);
   }
 }

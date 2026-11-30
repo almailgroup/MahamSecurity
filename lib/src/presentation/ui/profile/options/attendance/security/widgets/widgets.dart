@@ -4,8 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:intl/intl.dart';
 import 'package:lottie/lottie.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/guard_attendance_model.dart';
-import 'package:security_saas/src/data/repository/common_repository.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
@@ -23,6 +23,7 @@ void showAttendanceTimeLogDialog({
   required String endTime,
   List<DateTime?>? checkIn,
   List<DateTime?>? checkOut,
+  List<bool?>? autoCheckedOut,
   required String timezone,
 }) {
   showDialog<void>(
@@ -30,77 +31,212 @@ void showAttendanceTimeLogDialog({
     builder: (context) {
       final l10n = context.localizations;
       final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+      final colorScheme = context.colorScheme;
+      final textTheme = context.textTheme;
+      final dateFormatted = DateFormat('MMM d', commonRepo.getLanguageCode() ?? 'en').format(date.toCompanyTimeZone(timezone));
+
       return AlertDialog(
-        contentPadding: const EdgeInsetsGeometry.only(
-          bottom: Spacing.large,
-          top: Spacing.small,
-          left: Spacing.large,
-          right: Spacing.large,
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        contentPadding: const EdgeInsets.fromLTRB(Spacing.medium, Spacing.small, Spacing.medium, Spacing.large),
+        titlePadding: const EdgeInsets.fromLTRB(Spacing.medium, Spacing.large, Spacing.medium, Spacing.none),
         title: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Text(l10n.timeLogs, textAlign: TextAlign.center),
-            const Gap(Spacing.xSmall),
             Text(
-              '$shiftName ${l10n.shift} (${DateFormat('MMM d', commonRepo.getLanguageCode() ?? 'en').format(date.toCompanyTimeZone(timezone))})\n $startTime - $endTime',
+              l10n.timeLogs,
               textAlign: TextAlign.center,
-              style: context.textTheme.bodyMedium,
+              style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
-            if (!checkIn.isNullOrEmpty) ...[
-              const Gap(Spacing.small),
-              const CommonDivider(paddingSize: Spacing.none),
-              const Gap(Spacing.small),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  context.localizations.checkin,
-                  style: context.textTheme.bodyMedium,
-                  textAlign: TextAlign.start,
-                ),
+            const Gap(Spacing.small),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: Spacing.medium, vertical: Spacing.small),
+              decoration: BoxDecoration(
+                color: colorScheme.surfaceContainerHighest.applyOpacity(0.5),
+                borderRadius: BorderRadius.circular(10),
               ),
-            ],
+              child: Column(
+                children: [
+                  Text(
+                    '$shiftName ${l10n.shift} ($dateFormatted)',
+                    textAlign: TextAlign.center,
+                    style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const Gap(2),
+                  Text(
+                    '$startTime - $endTime',
+                    textAlign: TextAlign.center,
+                    style: textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
         content: SizedBox(
           width: double.maxFinite,
-          child: ListView(
-            padding: EdgeInsetsDirectional.zero,
-            shrinkWrap: true,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              ...List.generate(checkIn?.length ?? 0, (index) {
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: Spacing.small),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              if (!checkIn.isNullOrEmpty)
+                Container(
+                  decoration: BoxDecoration(
+                    color: colorScheme.surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: colorScheme.outlineVariant.applyOpacity(0.4)),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Row(
-                        children: [
-                          SvgImageFromAsset(
-                            SvgIcons.icnArrowDownLeft,
-                            color: StatusColor.of(context).success,
-                            height: 18,
-                          ),
-                          const Gap(Spacing.xSmall),
-                          Text(checkIn?[index]?.convertUtcToZone(timezone, 'hh:mm:ss a') ?? ''),
-                        ],
-                      ),
-                      Row(
-                        children: [
-                          SvgImageFromAsset(SvgIcons.icnArrowUpRight, color: context.colorScheme.error, height: 18),
-                          const Gap(Spacing.xSmall),
-                          if (checkOut?[index] != null)
-                            Text(checkOut?[index]?.convertUtcToZone(timezone, 'hh:mm:ss a') ?? '')
-                          else
-                            Text(
-                              l10n.missing,
-                              style: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.error),
+                      // Header Row
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: Spacing.medium, vertical: Spacing.small + 2),
+                        decoration: BoxDecoration(
+                          color: colorScheme.surfaceContainerHighest.applyOpacity(0.4),
+                          borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                SvgImageFromAsset(
+                                  SvgIcons.icnArrowDownLeft,
+                                  color: StatusColor.of(context).success,
+                                  height: 14,
+                                ),
+                                const Gap(Spacing.xSmall),
+                                Text(
+                                  l10n.checkin,
+                                  style: textTheme.labelMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
                             ),
-                        ],
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                SvgImageFromAsset(
+                                  SvgIcons.icnArrowUpRight,
+                                  color: colorScheme.error,
+                                  height: 14,
+                                ),
+                                const Gap(Spacing.xSmall),
+                                Text(
+                                  l10n.checkout,
+                                  style: textTheme.labelMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      Divider(height: 1, thickness: 1, color: colorScheme.outlineVariant.applyOpacity(0.3)),
+                      // Log Rows List
+                      ListView.separated(
+                        padding: EdgeInsetsDirectional.zero,
+                        shrinkWrap: true,
+                        itemCount: checkIn?.length ?? 0,
+                        separatorBuilder: (context, index) => Divider(
+                          height: 1,
+                          thickness: 1,
+                          color: colorScheme.outlineVariant.applyOpacity(0.2),
+                        ),
+                        itemBuilder: (context, index) {
+                          final checkInTime = checkIn?[index]?.convertUtcToZone(timezone, 'hh:mm:ss a') ?? '';
+                          final checkoutAtIndex = checkOut?[index];
+                          final isAutoCheckedOut = autoCheckedOut?[index] == true;
+
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: Spacing.medium, vertical: Spacing.small + 2),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    SvgImageFromAsset(
+                                      SvgIcons.icnArrowDownLeft,
+                                      color: StatusColor.of(context).success,
+                                      height: 16,
+                                    ),
+                                    const Gap(Spacing.xSmall),
+                                    Text(
+                                      checkInTime,
+                                      style: textTheme.bodySmall?.copyWith(
+                                        fontWeight: FontWeight.w500,
+                                        fontFeatures: const [FontFeature.tabularFigures()],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    SvgImageFromAsset(
+                                      SvgIcons.icnArrowUpRight,
+                                      color: colorScheme.error,
+                                      height: 16,
+                                    ),
+                                    const Gap(Spacing.xSmall),
+                                    Builder(
+                                      builder: (context) {
+                                        if (checkoutAtIndex == null) {
+                                          return Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                            decoration: BoxDecoration(
+                                              color: colorScheme.error.applyOpacity(0.1),
+                                              borderRadius: BorderRadius.circular(4),
+                                            ),
+                                            child: Text(
+                                              l10n.missing,
+                                              style: textTheme.labelSmall?.copyWith(
+                                                color: colorScheme.error,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          );
+                                        }
+                                        return Column(
+                                          crossAxisAlignment: CrossAxisAlignment.end,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              checkoutAtIndex.convertUtcToZone(timezone, 'hh:mm:ss a'),
+                                              style: textTheme.bodySmall?.copyWith(
+                                                fontWeight: FontWeight.w500,
+                                                fontFeatures: const [FontFeature.tabularFigures()],
+                                              ),
+                                            ),
+                                            if (isAutoCheckedOut)
+                                              Text(
+                                                l10n.autoCheckOutUpper,
+                                                style: textTheme.labelSmall?.copyWith(
+                                                  color: colorScheme.onSurfaceVariant,
+                                                  fontSize: 8,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                          ],
+                                        );
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ),
-                );
-              }),
+                ),
             ],
           ),
         ),
@@ -194,7 +330,7 @@ class SecurityAttendanceContainView extends StatelessWidget {
                   width: 100,
                   decoration: BoxDecoration(
                     color: isSelected ? colorScheme.primary : Colors.transparent,
-                    border: Border.all(color: colorScheme.onSecondaryContainer),
+                    border: Border.all(color: colorScheme.onPrimaryContainer.applyOpacity(0.4)),
                     borderRadius: BorderRadius.only(
                       topLeft: isFirst ? radius : Radius.zero,
                       topRight: isLast ? radius : Radius.zero,
@@ -206,7 +342,7 @@ class SecurityAttendanceContainView extends StatelessWidget {
                   child: Text(
                     month,
                     style: textTheme.labelLarge?.copyWith(
-                      color: isSelected ? colorScheme.onPrimary : colorScheme.primary,
+                      color: isSelected ? colorScheme.onPrimary : colorScheme.onPrimaryContainer,
                     ),
                   ),
                 ),
@@ -248,9 +384,9 @@ class SecurityAttendanceContainView extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Expanded(child: Text(l10n.date)),
-                    const Flexible(child: Text('\t')),
-                    Expanded(child: Text(l10n.grossHours.toUpperCase())),
+                    Expanded(flex: 3, child: Text(l10n.date)),
+                    const Expanded(flex: 2, child: SizedBox()),
+                    Expanded(flex: 2, child: Text(l10n.grossHours.toUpperCase())),
                     Flexible(child: Text(l10n.log)),
                   ],
                 ),
@@ -260,8 +396,11 @@ class SecurityAttendanceContainView extends StatelessWidget {
               itemCount: attendanceList.length,
               itemBuilder: (context, index) {
                 final attendanceModel = attendanceList[index];
+                final typeToUse = (attendanceModel.status == 3 || attendanceModel.status == 4 || attendanceModel.status == 5)
+                    ? attendanceModel.status
+                    : attendanceModel.autoAttendanceStatus;
                 final attendanceStatus = AutoAttendanceStatus.values.firstWhereOrNull(
-                  (element) => element.type == attendanceModel.autoAttendanceStatus,
+                  (element) => element.type == typeToUse,
                 );
                 return Container(
                   color:
@@ -275,31 +414,34 @@ class SecurityAttendanceContainView extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Expanded(
+                          flex: 3,
                           child: Text(
                             DateFormat('MMM d, E', commonRepo.getLanguageCode() ?? 'en').format(
                               attendanceModel.date?.toCompanyTimeZone(timezone) ?? getTimezoneCurrentDate(timezone),
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         if ((attendanceModel.autoAttendanceStatus == AutoAttendanceStatus.leave.type &&
                                 !attendanceModel.attendances.isNullOrEmpty) ||
                             attendanceModel.autoAttendanceStatus == AutoAttendanceStatus.cmpNotAvailable.type) ...[
-                          Expanded(child: Text(attendanceStatus?.value ?? '')),
+                          Expanded(flex: 2, child: Text(attendanceStatus?.value ?? '')),
                         ] else ...[
-                          const Expanded(child: SizedBox()),
+                          const Expanded(flex: 2, child: SizedBox()),
                         ],
                         if (attendanceModel.autoAttendanceStatus == AutoAttendanceStatus.holiday.type ||
                             attendanceModel.autoAttendanceStatus == AutoAttendanceStatus.absent.type ||
                             (attendanceModel.autoAttendanceStatus == AutoAttendanceStatus.leave.type &&
                                 attendanceModel.attendances.isNullOrEmpty)) ...[
                           Expanded(
+                            flex: 4,
                             child: Container(
                               alignment: Alignment.center,
                               height: 45,
                               child: Text(attendanceStatus?.value ?? '', style: context.textTheme.bodyMedium),
                             ),
                           ),
-                          const Expanded(child: SizedBox()),
                         ] else ...[
                           if (!attendanceModel.attendances.isNullOrEmpty)
                             Flexible(
@@ -311,19 +453,39 @@ class SecurityAttendanceContainView extends StatelessWidget {
                                     guardName: context.read<UserProfileBloc>().state.data?.name,
                                   );
                                 },
-                                child: SvgImageFromAsset.square(SvgIcons.icnLocation, color: colorScheme.primary),
+                                child: SvgImageFromAsset.square(
+                                  SvgIcons.icnLocation,
+                                  color: colorScheme.onPrimaryContainer,
+                                ),
                               ),
                             ),
                           if (attendanceModel.attendances.isNullOrEmpty) const SizedBox(height: 24, width: 24),
-                          Expanded(child: Text(formatMinutesToHourMinute(attendanceList[index].effectiveMinutes ?? 0))),
+                          Expanded(
+                            flex: 2,
+                            child: Text(formatMinutesToHourMinute(attendanceList[index].effectiveMinutes ?? 0)),
+                          ),
                           Flexible(
                             child: IconButton(
                               onPressed: () {
+                                final attendances = attendanceList[index].attendances;
+                                List<Attendance>? sortedAttendances;
+                                if (attendances != null) {
+                                  sortedAttendances = List<Attendance>.from(attendances)
+                                    ..sort((a, b) {
+                                      if (a.checkIn == null && b.checkIn == null) return 0;
+                                      if (a.checkIn == null) return 1;
+                                      if (b.checkIn == null) return -1;
+                                      return a.checkIn!.compareTo(b.checkIn!);
+                                    });
+                                }
                                 showAttendanceTimeLogDialog(
                                   context: context,
                                   date: attendanceModel.date ?? getTimezoneCurrentDate(timezone),
-                                  checkIn: attendanceList[index].attendances?.map((e) => e.checkIn).toList(),
-                                  checkOut: attendanceList[index].attendances?.map((e) => e.checkOut).toList(),
+                                  checkIn: sortedAttendances?.map((e) => e.checkIn).toList(),
+                                  checkOut: sortedAttendances?.map((e) => e.checkOut).toList(),
+                                  autoCheckedOut: sortedAttendances
+                                      ?.map((e) => e.autoCheckedOut)
+                                      .toList(),
                                   startTime: convertTo12HourFormat(attendanceList[index].shifting?.startTime ?? ''),
                                   endTime: convertTo12HourFormat(attendanceList[index].shifting?.endTime ?? ''),
                                   shiftName:
@@ -338,7 +500,7 @@ class SecurityAttendanceContainView extends StatelessWidget {
                                   timezone: timezone,
                                 );
                               },
-                              icon: SvgImageFromAsset(SvgIcons.icnInfo, color: colorScheme.primary),
+                              icon: SvgImageFromAsset(SvgIcons.icnInfo, color: colorScheme.onPrimaryContainer),
                               visualDensity: VisualDensity.comfortable,
                             ),
                           ),
@@ -348,7 +510,7 @@ class SecurityAttendanceContainView extends StatelessWidget {
                   ),
                 );
               },
-              separatorBuilder: (context, index) => Divider(color: colorScheme.surfaceContainerHigh.applyOpacity(0.5)),
+              separatorBuilder: (context, index) => Divider(color: colorScheme.onPrimaryContainer.applyOpacity(0.2)),
             ),
           ],
         ),

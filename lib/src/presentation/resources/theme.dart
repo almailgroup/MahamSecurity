@@ -1,3 +1,4 @@
+import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
@@ -8,7 +9,9 @@ class SecuritySaasAppTheme {
 
   SecuritySaasAppTheme(this.context);
 
-  static const String defaultFontFamily = 'SF Pro';
+  /// Apple system font proxy for SF Pro Text. Resolved by iOS at runtime, so the
+  /// font file is not bundled in the app.
+  static const String defaultFontFamily = 'CupertinoSystemText';
 
   String get themeColor => BlocProvider.of<ThemeBloc>(context, listen: true).state.selectedThemeColor;
 
@@ -22,49 +25,65 @@ class SecuritySaasAppTheme {
         return AppColors.themeRed;
       case 'themeBlue':
       default:
-        return const Color(0xFF008EFB);
+        return AppColors.themeBlue;
     }
   }
 
+  /// Readable label/icon color on primary-sized accent surfaces (e.g. light gray vs vivid blue swatches).
+  static Color _onAccentForeground(Color accent) =>
+      accent.computeLuminance() > 0.55 ? const Color(0xFF101828) : const Color(0xFFFFFFFF);
+
+  /// Light accent colors (e.g. neutral #D3D3D3) read as "primary" in light mode but need a darker
+  /// chrome tone in dark mode for contrast.
+  static bool _isLightNeutralAccent(Color c) => c.computeLuminance() >= 0.45;
+
   static ColorScheme _lightColorScheme(Color primaryColor) {
+    final bool neutral = _isLightNeutralAccent(primaryColor);
+    final primary = neutral ? const Color(0xFF3D3D3D) : primaryColor;
     return ColorScheme(
       brightness: Brightness.light,
-      primary: primaryColor,
-      onPrimary: const Color(0xFFFFFFFF),
-      secondary: const Color(0xFFF2F4F7),
-      onSecondary: const Color(0xFF667085),
+      primary: primary,
+      onPrimary: _onAccentForeground(primary),
+      secondary: const Color(0xFFFFFFFF),
+      onSecondary: const Color(0xFF161616),
       error: const Color(0xFFF1023B),
       onError: const Color(0xFFFFFFFF),
-      surface: const Color(0xFFF5F8FF),
-      onSurface: const Color(0xFF101828),
+      surface: const Color(0xFFDEDEDE),
+      onSurface: const Color(0xFF161616),
       onSecondaryContainer: const Color(0xffE1E6EF),
       surfaceContainerHighest: const Color(0xFFFFFFFF),
-      surfaceContainer: const Color(0xffF1F3F9),
-      onSurfaceVariant: const Color(0xFF101828),
-      surfaceContainerHigh: const Color(0xff98A1B2),
-      onPrimaryContainer: const Color(0xff475467),
+      surfaceContainer: const Color(0xFFFFFFFF),
+      onSurfaceVariant: const Color(0xFF5C5C5C),
+      surfaceContainerHigh: const Color(0xFFE6E7EA),
+      onPrimaryContainer: const Color(0xFF3D3D3D),
+      outline: const Color(0xFFE6E7EA),
+      outlineVariant: const Color(0xFFE6E7EA),
       surfaceTint: Colors.transparent,
       onTertiary: const Color(0xFF000000),
     );
   }
 
   static ColorScheme _darkColorScheme(Color primaryColor) {
+    final bool neutral = _isLightNeutralAccent(primaryColor);
+    final primary = neutral ? const Color(0xFF3D3D3D) : primaryColor;
     return ColorScheme(
-      brightness: Brightness.light,
-      primary: primaryColor,
-      onPrimary: const Color(0xFFFFFFFF),
-      secondary: const Color(0xFFF2F4F7),
-      onSecondary: const Color(0xFF667085),
+      brightness: Brightness.dark,
+      primary: primary,
+      onPrimary: _onAccentForeground(primary),
+      secondary: const Color(0xFFFFFFFF),
+      onSecondary: const Color(0xFF101828),
       error: const Color(0xFFF1023B),
       onError: const Color(0xFFFFFFFF),
-      surface: const Color(0xFF0D0D0D),
-      onSurface: const Color(0xFFD7DFEF),
-      onSecondaryContainer: const Color(0xffE1E6EF),
-      surfaceContainerHighest: const Color(0xFF2D333E),
-      surfaceContainer: const Color(0xffF1F3F9),
-      onSurfaceVariant: const Color(0xFF101828),
-      surfaceContainerHigh: const Color(0xff98A1B2),
-      onPrimaryContainer: const Color(0xffD7DFEF),
+      surface: const Color(0xFF131313),
+      onSurface: const Color(0xFFFFFFFF),
+      onSecondaryContainer: const Color(0xFFB8B8B8),
+      surfaceContainerHighest: const Color(0xFF000000),
+      surfaceContainer: const Color(0xFF000000),
+      onSurfaceVariant: const Color(0xFF9E9E9E),
+      surfaceContainerHigh: const Color(0xFF1E1E1E),
+      onPrimaryContainer: const Color(0xFFE8E8E8).applyOpacity(0.8),
+      outline: const Color(0xFF7C7C7C),
+      outlineVariant: const Color(0xFF2C2C2C),
       surfaceTint: Colors.transparent,
       onTertiary: const Color(0xFF000000),
     );
@@ -95,6 +114,8 @@ class SecuritySaasAppTheme {
       hintColor: colorScheme.onSurfaceVariant,
       disabledColor: colorScheme.onSurface.withAlpha(100),
       highlightColor: Colors.transparent,
+      hoverColor: Colors.transparent,
+      focusColor: Colors.transparent,
       splashColor: Colors.transparent,
       canvasColor: colorScheme.surface,
       textTheme: _textTheme(colorScheme),
@@ -113,28 +134,130 @@ class SecuritySaasAppTheme {
       expansionTileTheme: _expansionTileThemeData(colorScheme),
       datePickerTheme: _datePickerThemeData(colorScheme),
       timePickerTheme: _timePickerThemeData(colorScheme),
+      tabBarTheme: _tabBarThemeData(colorScheme),
       bottomSheetTheme: _bottomSheetThemeData(colorScheme),
       tooltipTheme: _tooltipTheme(colorScheme),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: colorScheme.surfaceContainerHighest,
+        indicatorColor: colorScheme.primary.withValues(alpha: 0.24),
+        surfaceTintColor: Colors.transparent,
+        labelTextStyle: WidgetStatePropertyAll(
+          TextStyle(color: colorScheme.onSurfaceVariant, fontFamily: defaultFontFamily, fontSize: 12),
+        ),
+        iconTheme: WidgetStatePropertyAll(IconThemeData(color: colorScheme.onSurfaceVariant)),
+      ),
     );
   }
 
   TextTheme _textTheme(ColorScheme colorScheme) {
-    return const TextTheme(
-      displayLarge: TextStyle(fontSize: 40, fontWeight: FontWeight.w700, letterSpacing: -0.25, height: 1.2),
-      displayMedium: TextStyle(fontSize: 36, fontWeight: FontWeight.w700, letterSpacing: 0.0, height: 1.2),
-      displaySmall: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, letterSpacing: 0.0, height: 1.2),
-      headlineLarge: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: 0.0, height: 1.2),
-      headlineMedium: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: 0.0, height: 1.2),
-      headlineSmall: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, letterSpacing: 0.0, height: 1.2),
-      titleLarge: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, letterSpacing: 0.0, height: 1.2),
-      titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, letterSpacing: 0.15, height: 1.2),
-      titleSmall: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, letterSpacing: 0.1, height: 1.2),
-      labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: 0.1, height: 1.2),
-      labelMedium: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, letterSpacing: 0.5, height: 1.2),
-      labelSmall: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, letterSpacing: 0.5, height: 1.2),
-      bodyLarge: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, letterSpacing: 0.5, height: 1.5),
-      bodyMedium: TextStyle(fontSize: 14, fontWeight: FontWeight.w400, letterSpacing: 0.25, height: 1.5),
-      bodySmall: TextStyle(fontSize: 12, fontWeight: FontWeight.w400, letterSpacing: 0.4, height: 1.5),
+    final primaryTextColor = colorScheme.onSurface;
+    final secondaryTextColor = colorScheme.onSurfaceVariant;
+    return TextTheme(
+      displayLarge: TextStyle(
+        fontSize: 40,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.25,
+        height: 1.2,
+        color: primaryTextColor,
+      ),
+      displayMedium: TextStyle(
+        fontSize: 36,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.0,
+        height: 1.2,
+        color: primaryTextColor,
+      ),
+      displaySmall: TextStyle(
+        fontSize: 32,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.0,
+        height: 1.2,
+        color: primaryTextColor,
+      ),
+      headlineLarge: TextStyle(
+        fontSize: 28,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.0,
+        height: 1.2,
+        color: primaryTextColor,
+      ),
+      headlineMedium: TextStyle(
+        fontSize: 24,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.0,
+        height: 1.2,
+        color: primaryTextColor,
+      ),
+      headlineSmall: TextStyle(
+        fontSize: 20,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.0,
+        height: 1.2,
+        color: primaryTextColor,
+      ),
+      titleLarge: TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.0,
+        height: 1.2,
+        color: primaryTextColor,
+      ),
+      titleMedium: TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.15,
+        height: 1.2,
+        color: primaryTextColor,
+      ),
+      titleSmall: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        letterSpacing: 0.1,
+        height: 1.2,
+        color: primaryTextColor,
+      ),
+      labelLarge: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.1,
+        height: 1.2,
+        color: secondaryTextColor,
+      ),
+      labelMedium: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+        letterSpacing: 0.5,
+        height: 1.2,
+        color: secondaryTextColor,
+      ),
+      labelSmall: TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w500,
+        letterSpacing: 0.5,
+        height: 1.2,
+        color: secondaryTextColor,
+      ),
+      bodyLarge: TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.w500,
+        letterSpacing: 0.5,
+        height: 1.5,
+        color: secondaryTextColor,
+      ),
+      bodyMedium: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w400,
+        letterSpacing: 0.25,
+        height: 1.5,
+        color: secondaryTextColor,
+      ),
+      bodySmall: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w400,
+        letterSpacing: 0.4,
+        height: 1.5,
+        color: secondaryTextColor,
+      ),
     );
   }
 
@@ -195,7 +318,17 @@ class SecuritySaasAppTheme {
   CheckboxThemeData _checkboxThemeData(ColorScheme colorScheme) {
     return CheckboxThemeData(
       shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.xSmall),
-      side: BorderSide(color: colorScheme.outline, width: 1),
+      side: BorderSide(color: colorScheme.onPrimaryContainer, width: 1.5),
+      fillColor: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.disabled)) {
+          return colorScheme.onSurface.withValues(alpha: 0.12);
+        }
+        if (states.contains(WidgetState.selected)) {
+          return colorScheme.primary;
+        }
+        return Colors.transparent;
+      }),
+      checkColor: WidgetStatePropertyAll(colorScheme.onPrimary),
       splashRadius: 24,
     );
   }
@@ -234,19 +367,93 @@ class SecuritySaasAppTheme {
     );
   }
 
+  ButtonStyle _dialogButtonStyle(ColorScheme colorScheme) {
+    return ButtonStyle(
+      foregroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
+        if (states.contains(WidgetState.disabled)) {
+          return colorScheme.onPrimaryContainer;
+        }
+        return colorScheme.brightness == Brightness.dark ? Colors.white : colorScheme.onPrimaryContainer;
+      }),
+    );
+  }
+
   DatePickerThemeData _datePickerThemeData(ColorScheme colorScheme) {
+    final btnStyle = _dialogButtonStyle(colorScheme);
     return DatePickerThemeData(
       shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.medium),
       headerBackgroundColor: colorScheme.primary,
       headerForegroundColor: colorScheme.onPrimary,
-      backgroundColor: colorScheme.surfaceContainerHighest,
+      backgroundColor: colorScheme.outlineVariant,
+      cancelButtonStyle: btnStyle,
+      confirmButtonStyle: btnStyle,
+      todayBorder: BorderSide(color: colorScheme.primary),
+      todayForegroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
+        if (states.contains(WidgetState.selected)) {
+          return colorScheme.onPrimary;
+        }
+        return colorScheme.primary;
+      }),
+    );
+  }
+
+  TabBarThemeData _tabBarThemeData(ColorScheme colorScheme) {
+    final isDark = colorScheme.brightness == Brightness.dark;
+    return TabBarThemeData(
+      labelColor: isDark ? Colors.white : colorScheme.onSurface,
+      unselectedLabelColor: isDark ? Colors.white.withValues(alpha: 0.6) : colorScheme.onSurface.withValues(alpha: 0.6),
+      indicatorColor: isDark && _isLightNeutralAccent(getPrimaryColor(themeColor))
+          ? getPrimaryColor(themeColor)
+          : colorScheme.primary,
+      indicatorSize: TabBarIndicatorSize.tab,
+      dividerColor: Colors.transparent,
+      labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, fontFamily: defaultFontFamily),
+      unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14, fontFamily: defaultFontFamily),
     );
   }
 
   TimePickerThemeData _timePickerThemeData(ColorScheme colorScheme) {
+    final isDark = colorScheme.brightness == Brightness.dark;
+    final btnStyle = _dialogButtonStyle(colorScheme);
     return TimePickerThemeData(
       shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.medium),
-      backgroundColor: colorScheme.surfaceContainerHighest,
+      backgroundColor: isDark ? const Color(0xFF1E1E1E) : colorScheme.surfaceContainerHighest,
+      cancelButtonStyle: btnStyle,
+      confirmButtonStyle: btnStyle,
+      hourMinuteColor: WidgetStateColor.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) {
+          return colorScheme.primary.withValues(alpha: 0.12);
+        }
+        return isDark ? const Color(0xFF2C2C2C) : const Color(0xFFF3F3F3);
+      }),
+      hourMinuteTextColor: WidgetStateColor.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) {
+          return isDark ? Colors.white : colorScheme.onSurface;
+        }
+        return isDark ? Colors.white.withValues(alpha: 0.6) : colorScheme.onSurfaceVariant;
+      }),
+      dayPeriodColor: WidgetStateColor.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) {
+          return colorScheme.primary.withValues(alpha: 0.12);
+        }
+        return Colors.transparent;
+      }),
+      dayPeriodTextColor: WidgetStateColor.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) {
+          return isDark ? Colors.white : colorScheme.primary;
+        }
+        return isDark ? Colors.white.withValues(alpha: 0.6) : colorScheme.onSurfaceVariant;
+      }),
+      dayPeriodBorderSide: BorderSide(color: isDark ? const Color(0xFF444444) : const Color(0xFFCCCCCC)),
+      dialBackgroundColor: isDark ? const Color(0xFF2C2C2C) : const Color(0xFFF3F3F3),
+      dialHandColor: colorScheme.primary,
+      dialTextColor: WidgetStateColor.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) {
+          return Colors.white;
+        }
+        return isDark ? Colors.white : colorScheme.onSurface;
+      }),
+      entryModeIconColor: isDark ? Colors.white : colorScheme.onSurface,
     );
   }
 

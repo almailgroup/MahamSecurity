@@ -22,3 +22,11 @@ final class AddManualAttendance extends ViewAttendanceInfoEvent {
 
   AddManualAttendance({required this.attendance});
 }
+
+final class RefreshAttendanceInfo extends ViewAttendanceInfoEvent {
+  RefreshAttendanceInfo();
+}
+
+final class BackgroundRefreshAttendanceInfo extends ViewAttendanceInfoEvent {
+  BackgroundRefreshAttendanceInfo();
+}

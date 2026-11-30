@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:formz/formz.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
-import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/data/model/aws_media_model.dart';
 import 'package:security_saas/src/data/model/city_list_model.dart';
 import 'package:security_saas/src/data/model/country_list_model.dart';
 import 'package:security_saas/src/data/model/state_list_model.dart';
@@ -46,7 +46,7 @@ class CompanySettingsState extends Equatable with FormzMixin {
   final bool isLoading;
   final dynamic selectImage;
   final String? removeSelectImage;
-  final List<UploadFileResponse>? companyLogo;
+  final List<Files>? companyLogo;
 
   @override
   List<FormzInput<Object, Object?>> get inputs => [name, address, country, state, city, zipCode, timezone];
@@ -91,7 +91,7 @@ class CompanySettingsState extends Equatable with FormzMixin {
     bool? isLoading,
     dynamic selectImage,
     String? removeSelectImage,
-    List<UploadFileResponse>? companyLogo,
+    List<Files>? companyLogo,
   }) {
     return CompanySettingsState(
       status: status ?? this.status,

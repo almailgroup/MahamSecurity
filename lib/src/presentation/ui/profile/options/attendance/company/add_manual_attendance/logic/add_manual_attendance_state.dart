@@ -6,6 +6,8 @@ import 'package:security_saas/src/data/services/network/response/schedule_respon
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/view_info/view_attendance_info_screen.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
 
+import '../../../../../../../../data/services/network/response/manual_shift_context_response.dart';
+
 final class AddManualAttendanceState extends Equatable with FormzMixin {
   final ExtraInput guard;
   final ExtraInput scheduling;
@@ -20,6 +22,13 @@ final class AddManualAttendanceState extends Equatable with FormzMixin {
   final String? attendanceId;
   final DateTime? checkIn;
   final DateTime? checkOut;
+
+  // New fields
+  final ShiftContextData? shiftContext;
+  final ProgressStatus<bool> shiftContextStatus;
+  final int? actionType;
+  final ExtraInput penaltyAmount;
+  final ExtraInput reason;
 
   @override
   List<Object?> get props => [
@@ -36,6 +45,11 @@ final class AddManualAttendanceState extends Equatable with FormzMixin {
     attendanceId,
     checkIn,
     checkOut,
+    shiftContext,
+    shiftContextStatus,
+    actionType,
+    penaltyAmount,
+    reason,
   ];
 
   const AddManualAttendanceState({
@@ -52,10 +66,31 @@ final class AddManualAttendanceState extends Equatable with FormzMixin {
     this.attendanceId,
     this.checkIn,
     this.checkOut,
+    this.shiftContext,
+    this.shiftContextStatus = const ProgressStatus.initial(),
+    this.actionType,
+    this.penaltyAmount = const ExtraInput.pure('', 1),
+    this.reason = const ExtraInput.pure(),
   });
 
   @override
-  List<FormzInput<Object, Object?>> get inputs => [guard, scheduling, selectDate, checkInTime, checkOutTime];
+  List<FormzInput<Object, Object?>> get inputs {
+    List<FormzInput<Object, Object?>> result = [guard, scheduling, selectDate];
+    // Absent doesn't require check-in/out
+    if (actionType != 3) {
+      result.add(checkInTime);
+      result.add(checkOutTime);
+    }
+    // Penalty requires amount
+    if (actionType == 1) {
+      result.add(penaltyAmount);
+    }
+    // Action requires reason
+    if (actionType != null) {
+      result.add(reason);
+    }
+    return result;
+  }
 
   AddManualAttendanceState copyWith({
     ExtraInput? guard,
@@ -71,6 +106,13 @@ final class AddManualAttendanceState extends Equatable with FormzMixin {
     String? attendanceId,
     DateTime? checkIn,
     DateTime? checkOut,
+    ShiftContextData? shiftContext,
+    ProgressStatus<bool>? shiftContextStatus,
+    int? actionType,
+    ExtraInput? penaltyAmount,
+    ExtraInput? reason,
+    bool clearActionType = false,
+    bool clearShiftContext = false,
   }) {
     return AddManualAttendanceState(
       guard: guard ?? this.guard,
@@ -86,6 +128,11 @@ final class AddManualAttendanceState extends Equatable with FormzMixin {
       attendanceId: attendanceId ?? this.attendanceId,
       checkIn: checkIn ?? this.checkIn,
       checkOut: checkOut ?? this.checkOut,
+      shiftContext: clearShiftContext ? null : (shiftContext ?? this.shiftContext),
+      shiftContextStatus: shiftContextStatus ?? this.shiftContextStatus,
+      actionType: clearActionType ? null : (actionType ?? this.actionType),
+      penaltyAmount: penaltyAmount ?? this.penaltyAmount,
+      reason: reason ?? this.reason,
     );
   }
 }

@@ -97,7 +97,7 @@ class _ReviewAllEmployeesViewState extends State<_ReviewAllEmployeesView> {
                               child: ElevatedButton(
                                 onPressed: () => context.read<ReviewAllEmployeesBloc>().add(GetSalaryUpdate()),
                                 style: ElevatedButtonPrimaryStyle(context),
-                                child: const Text('Process Payroll'),
+                                child:  Text(localizations.processPayroll),
                               ),
                             ),
                             const Gap(Spacing.large),
@@ -107,7 +107,7 @@ class _ReviewAllEmployeesViewState extends State<_ReviewAllEmployeesView> {
                         Padding(
                           padding: const EdgeInsetsGeometry.only(right: Spacing.large),
                           child: Text(
-                            "Last Processed: ${list.first.company?.companyDetails?.salaryUpdateAt?.convertUtcToZone(timezone, 'MMMM d, y, h:mm a') ?? ''}",
+                            "${localizations.lastProcessed}: ${list.first.company?.companyDetails?.salaryUpdateAt?.convertUtcToZone(timezone, 'MMMM d, y, h:mm a') ?? ''}",
                             style: context.textTheme.labelLarge?.copyWith(color: context.colorScheme.primary),
                           ),
                         ),

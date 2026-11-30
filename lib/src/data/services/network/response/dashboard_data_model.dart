@@ -7,15 +7,16 @@ part 'dashboard_data_model.g.dart';
 class DashboardDataModel extends Equatable {
   final SitesDetails? sites;
   final GuardDetails? guard;
+  final bool? isCeoAssigned;
 
-  const DashboardDataModel({this.sites, this.guard});
+  const DashboardDataModel({this.sites, this.guard, this.isCeoAssigned});
 
   factory DashboardDataModel.fromJson(Map<String, dynamic> json) => _$DashboardDataModelFromJson(json);
 
   Map<String, dynamic> toJson() => _$DashboardDataModelToJson(this);
 
   @override
-  List<Object?> get props => [sites, guard];
+  List<Object?> get props => [sites, guard, isCeoAssigned];
 }
 
 @JsonSerializable()

@@ -1,4 +1,3 @@
-import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
@@ -123,7 +122,7 @@ class _ResetPasswordFormState extends State<ResetPasswordForm> {
               return ElevatedButton(
                 style: ElevatedButtonPrimaryStyle(context),
                 onPressed: !isValid ? null : _onContinue,
-                child: Text(localizations.continueButtonLabel, style: TextStyle(color: context.colorScheme.onPrimary)),
+                child: Text(localizations.continueButtonLabel),
               );
             },
           ),

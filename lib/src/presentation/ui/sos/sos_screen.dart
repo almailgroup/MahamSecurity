@@ -1,17 +1,16 @@
-import 'dart:async';
-
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/sos/logic/sos_event.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
-import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 import 'logic/sos_bloc.dart';
 import 'logic/sos_state.dart';
 
@@ -19,29 +18,19 @@ class SosScreen extends StatelessWidget {
   const SosScreen({super.key});
 
   void _onStatusChanged(BuildContext context, SosState state) {
-    if (state.fetchCurrentLocationStatus case ProgressStatusSuccess<bool>()) {
-      context.read<SosBloc>().add(SendSos());
-    } else if (state.fetchCurrentLocationStatus case ProgressStatusFailed()) {
-      showErrorMessage(
-        context: context,
-        content: (state.fetchCurrentLocationStatus as ProgressStatusFailed).error.toString(),
-      );
-      context.read<SosBloc>().add(StopSos());
+    if (state.fetchCurrentLocationStatus case ProgressStatusFailed<Object>(:final error)) {
+      if (error is String) {
+        showErrorMessage(context: context, content: error);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (context) => SosBloc(
-        guardRepository: RepositoryProvider.of(context),
-        loadingHandler: LoadingDialogHandler(context: context),
-      ),
-      child: BlocListener<SosBloc, SosState>(
-        listenWhen: (previous, current) => previous.fetchCurrentLocationStatus != current.fetchCurrentLocationStatus,
-        listener: _onStatusChanged,
-        child: const _SosScreen(),
-      ),
+    return BlocListener<SosBloc, SosState>(
+      listenWhen: (previous, current) => previous.fetchCurrentLocationStatus != current.fetchCurrentLocationStatus,
+      listener: _onStatusChanged,
+      child: const _SosScreen(),
     );
   }
 }
@@ -55,7 +44,6 @@ class _SosScreen extends StatefulWidget {
 
 class _SosScreenState extends State<_SosScreen> {
   late final TextEditingController _emergencyController;
-  Timer? _timer;
 
   @override
   void initState() {
@@ -65,22 +53,21 @@ class _SosScreenState extends State<_SosScreen> {
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _emergencyController.dispose();
     super.dispose();
   }
 
   void _onStatusChanged(BuildContext context, SosState state) {
     final l10n = context.localizations;
-    _timer?.cancel();
     if (state.status case ProgressStatusSuccess<bool>()) {
       showSuccessMessage(context: context, content: l10n.sosAlertDesc);
-    } else if (state.status case ProgressStatusProcessing()) {
-      _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-        if (timer.tick == 5) {
-          _timer?.cancel();
-          context.read<SosBloc>().add(FetchCurrentLocation());
-        }
-      });
+    } else if (state.status case ProgressStatusFailed()) {
+      final error = (state.status as ProgressStatusFailed).error.toString();
+      if (error == 'validation_note_required') {
+        showErrorMessage(context: context, content: l10n.pleaseEnterEmergencyNote);
+      } else if (error != 'Cancel SOS') {
+        showErrorMessage(context: context, content: error);
+      }
     }
   }
 
@@ -95,19 +82,34 @@ class _SosScreenState extends State<_SosScreen> {
           title: l10n.emergency,
           action: [
             FloatingTooltip(
+              message: l10n.sosAlertHistoryTitle,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(start: Spacing.small, end: Spacing.xSmall),
+                child: IconButton(
+                  padding: EdgeInsets.zero,
+                  visualDensity: VisualDensity.compact,
+                  tooltip: l10n.sosAlertHistoryTitle,
+                  onPressed: () => context.push('${context.currentPath}/alert-history'),
+                  icon: Icon(Icons.history_rounded, size: 24, color: context.colorScheme.onPrimaryContainer),
+                ),
+              ),
+            ),
+            FloatingTooltip(
               message: l10n.sosInfoDesc,
               child: Padding(
                 padding: const EdgeInsets.only(right: Spacing.large, left: Spacing.large),
-                child: SvgIcon(SvgIcons.icnInfo, color: context.colorScheme.primary),
+                child: SvgIcon(SvgIcons.icnInfo, color: context.colorScheme.onPrimaryContainer),
               ),
             ),
           ],
         ),
         body: SingleChildScrollView(
           padding: PaddingValue.large,
-          child: BlocSelector<SosBloc, SosState, bool>(
-            selector: (state) => state.isSos,
-            builder: (context, isSos) {
+          child: BlocSelector<SosBloc, SosState, ({bool isSos, bool isNotesMandatory})>(
+            selector: (state) => (isSos: state.isSos, isNotesMandatory: state.sosCountInWindow > 1),
+            builder: (context, data) {
+              final isSos = data.isSos;
+              final isNotesMandatory = data.isNotesMandatory;
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -130,10 +132,10 @@ class _SosScreenState extends State<_SosScreen> {
                     const Gap(Spacing.xxxLarge + Spacing.medium),
                     InkWell(
                       onTap: () {
-                        if (_emergencyController.text.isNotEmpty) {
-                          context.read<SosBloc>().add(StartSos());
-                        } else {
+                        if (isNotesMandatory && _emergencyController.text.trim().isEmpty) {
                           showErrorMessage(context: context, content: l10n.pleaseEnterEmergencyNote);
+                        } else {
+                          context.read<SosBloc>().add(StartSos());
                         }
                       },
                       child: Container(

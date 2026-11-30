@@ -22,15 +22,21 @@ class RolePermissionView extends StatelessWidget {
     final l10n = context.localizations;
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
     final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
-    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    final userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
 
-    return Scaffold(
-      appBar: CustomAppBar(title: l10n.rolePermission),
+    return PermissionGuard(
+      permissionKeys: [
+        RolePermissionEnum.supervisorList.key,
+        RolePermissionEnum.supervisorRoleList.key,
+      ],
+      title: l10n.rolePermission,
+      child: Scaffold(
+        appBar: CustomAppBar(title: l10n.rolePermission),
       body: Padding(
         padding: PaddingValue.large,
         child: Column(
           children: [
-            if ({UserType.supervisor}.contains(userType)
+            if ({UserType.companyRole}.contains(userType)
                 ? (rolePermissionList.contains(RolePermissionEnum.supervisorList.key))
                 : true) ...[
               CommonCard(
@@ -49,7 +55,7 @@ class RolePermissionView extends StatelessWidget {
               ),
               const Gap(Spacing.medium),
             ],
-            if ({UserType.supervisor}.contains(userType)
+            if ({UserType.companyRole}.contains(userType)
                 ? (rolePermissionList.contains(RolePermissionEnum.supervisorRoleList.key))
                 : true) ...[
               CommonCard(
@@ -68,6 +74,7 @@ class RolePermissionView extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }

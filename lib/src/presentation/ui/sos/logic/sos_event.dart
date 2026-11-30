@@ -27,3 +27,13 @@ final class OnMessageChange extends SosEvent {
 final class FetchCurrentLocation extends SosEvent {
   FetchCurrentLocation();
 }
+
+final class WindowExpired extends SosEvent {
+  WindowExpired();
+}
+
+final class SosValidationError extends SosEvent {
+  final String error;
+
+  SosValidationError(this.error);
+}

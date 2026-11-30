@@ -8,7 +8,7 @@ class LoadMoreListener extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NotificationListener<UserScrollNotification>(
+    return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
         if (notification.metrics.pixels >= 0 &&
             notification.depth == 0 &&

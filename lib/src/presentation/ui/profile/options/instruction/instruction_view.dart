@@ -6,7 +6,9 @@ import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/utils/enum.dart';
 
 class InstructionView extends StatelessWidget {
-  const InstructionView({super.key});
+  const InstructionView({super.key, this.showLeading = true});
+
+  final bool showLeading;
 
   @override
   Widget build(BuildContext context) {
@@ -17,12 +19,11 @@ class InstructionView extends StatelessWidget {
       null => const SizedBox(),
       UserType.admin => throw UnimplementedError(),
       UserType.subAdmin => throw UnimplementedError(),
-      UserType.company => const CompanyInstructionView(),
-      UserType.supervisor => const CompanyInstructionView(),
+      UserType.company => CompanyInstructionView(showLeading: showLeading),
+      UserType.companyRole => CompanyInstructionView(showLeading: showLeading),
       UserType.guard => throw UnimplementedError(),
-      UserType.patrolling => throw UnimplementedError(),
-      UserType.maintenance => throw UnimplementedError(),
-      UserType.sites => throw UnimplementedError(),
+      UserType.siteManagement => throw UnimplementedError(),
+      UserType.siteSupervisor => CompanyInstructionView(showLeading: showLeading),
     };
   }
 }

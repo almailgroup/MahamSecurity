@@ -17,28 +17,43 @@ import 'package:security_saas/src/presentation/ui/profile/options/instruction/co
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
+import '../../../../../logic/main_navigation.dart';
 import '../../../../../logic/user_profile/user_profile_bloc.dart';
 import 'logic/company_instruction_bloc.dart';
 
 class CompanyInstructionView extends StatelessWidget {
-  const CompanyInstructionView({super.key});
+  const CompanyInstructionView({super.key, this.showLeading = true});
+
+  final bool showLeading;
 
   @override
   Widget build(BuildContext context) {
+    final userData = RepositoryProvider.of<UserRepository>(context).getCurrentUser();
+    final shouldFetchSiteList = UserType.fromValue(userData?.userType)?.showsSiteFilterInLists ?? false;
+
     return BlocProvider(
-      create: (context) => CompanyInstructionBloc(
-        const CompanyInstructionState(),
-        instructionRepository: RepositoryProvider.of(context),
-        companyRepository: RepositoryProvider.of(context),
-        loadingHandler: LoadingDialogHandler(context: context),
-      )..add(const GetSiteList()),
-      child: const _CompanyInstructionView(),
+      create: (context) {
+        final bloc = CompanyInstructionBloc(
+          const CompanyInstructionState(),
+          instructionRepository: RepositoryProvider.of(context),
+          companyRepository: RepositoryProvider.of(context),
+          userRepository: RepositoryProvider.of(context),
+          loadingHandler: LoadingDialogHandler(context: context),
+        );
+        if (shouldFetchSiteList) {
+          bloc.add(const GetSiteList());
+        }
+        return bloc;
+      },
+      child: _CompanyInstructionView(showLeading: showLeading),
     );
   }
 }
 
 class _CompanyInstructionView extends StatefulWidget {
-  const _CompanyInstructionView();
+  const _CompanyInstructionView({required this.showLeading});
+
+  final bool showLeading;
 
   @override
   State<_CompanyInstructionView> createState() => _CompanyAttendanceViewState();
@@ -68,12 +83,21 @@ class _CompanyAttendanceViewState extends State<_CompanyInstructionView> {
     final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
     final bloc = context.read<CompanyInstructionBloc>();
-    final isSupervisor = {UserType.supervisor}.contains(userType);
+    final isSupervisor = {UserType.companyRole}.contains(userType);
+    final isSiteUser = userType == UserType.siteSupervisor;
+    final canManageInstructions = !isSiteUser;
     final canView = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.instructionList.key);
     final loading = context.select<CompanyInstructionBloc, bool>((value) => value.state.loading);
+    final showSiteFilter = userType?.showsSiteFilterInLists ?? false;
     Widget buildBody() {
       if (!canView) {
-        return const SizedBox.shrink();
+        if (widget.showLeading) return const AccessDeniedView();
+        return AccessDeniedView(
+          action: EmptyViewAction(
+            label: localizations.goBack,
+            onPressed: () => context.read<MainNavigationBloc>().add(const MainNavigationBackPressed()),
+          ),
+        );
       }
       return RefreshIndicator(
         displacement: mediaQueryPadding.top + Spacing.small,
@@ -87,17 +111,27 @@ class _CompanyAttendanceViewState extends State<_CompanyInstructionView> {
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.xMedium),
-                child: SearchTextField(
-                  controller: _searchController,
-                  onChanged: (value) => bloc.add(SearchInstructionList(value)),
-                  onTapFilter: () async {
-                    Map<String, String?>? result = await filterInstructionDialog(
-                      context: context,
-                      selectSite: bloc.selectSite?.name,
-                      siteList: bloc.siteList?.map((element) => element.name!).toList() ?? [],
+                child: BlocSelector<CompanyInstructionBloc, PaginationListState<InstructionResponse>, bool>(
+                  selector: (_) => bloc.isFilterApplied,
+                  builder: (context, isFilterApplied) {
+                    return SearchTextField(
+                      controller: _searchController,
+                      hasActiveFilter: isFilterApplied,
+                      onChanged: (value) => bloc.add(SearchInstructionList(value)),
+                      onTapFilter: showSiteFilter
+                          ? () async {
+                              final result = await filterInstructionDialog(
+                                context: context,
+                                selectSite: bloc.selectSite?.nameWithEmail,
+                                siteList: bloc.siteList?.map((element) => element.nameWithEmail).toList() ?? [],
+                                showSiteFilter: showSiteFilter,
+                                onClearFilter: isFilterApplied ? () => bloc.add(const ClearInstructionFilters()) : null,
+                              );
+                              if (result == null) return;
+                              bloc.add(OnApplyFilterEvent(selectSite: result['selectSite']));
+                            }
+                          : null,
                     );
-                    if (result == null) return;
-                    bloc.add(OnApplyFilterEvent(selectSite: result['selectSite']));
                   },
                 ),
               ),
@@ -107,7 +141,7 @@ class _CompanyAttendanceViewState extends State<_CompanyInstructionView> {
                     if (loading && list.isEmpty) {
                       return _buildLoadingShimmerList();
                     } else if (list.isEmpty) {
-                      return _buildEmptyPlaceholder(localizations);
+                      return _buildEmptyPlaceholder(localizations, canManageInstructions);
                     } else {
                       return Scrollbar(
                         child: CustomScrollView(
@@ -116,12 +150,16 @@ class _CompanyAttendanceViewState extends State<_CompanyInstructionView> {
                               itemCount: list.length,
                               itemBuilder: (context, index) => InstructionItemView(
                                 data: list[index],
-                                showDeleteButton: isSupervisor
-                                    ? (rolePermissionList.contains(RolePermissionEnum.instructionDelete.key))
-                                    : true,
-                                showEditButton: isSupervisor
-                                    ? (rolePermissionList.contains(RolePermissionEnum.instructionUpdate.key))
-                                    : true,
+                                showDeleteButton:
+                                    canManageInstructions &&
+                                    (isSupervisor
+                                        ? (rolePermissionList.contains(RolePermissionEnum.instructionDelete.key))
+                                        : true),
+                                showEditButton:
+                                    canManageInstructions &&
+                                    (isSupervisor
+                                        ? (rolePermissionList.contains(RolePermissionEnum.instructionUpdate.key))
+                                        : true),
                                 onTapDelete: () {
                                   onDeleteInstruction(
                                     context,
@@ -174,24 +212,25 @@ class _CompanyAttendanceViewState extends State<_CompanyInstructionView> {
     }
 
     return Scaffold(
-      appBar: CustomAppBar(title: localizations.instruction, showLeading: false),
+      appBar: CustomAppBar(title: localizations.instruction, showLeading: widget.showLeading),
       body: SafeArea(top: false, child: buildBody()),
-      floatingActionButton: isSupervisor && !(rolePermissionList.contains(RolePermissionEnum.instructionAdd.key))
+      floatingActionButton:
+          !canManageInstructions ||
+              (isSupervisor &&
+                  (!(rolePermissionList.contains(RolePermissionEnum.instructionAdd.key)) ||
+                      !(rolePermissionList.contains(RolePermissionEnum.instructionList.key))))
           ? null
-          : Padding(
-              padding: EdgeInsets.only(bottom: context.bottomPadding),
-              child: CommonFloatingButton(
-                onPressed: () => context
-                    .push(
-                      '${context.currentPath}/instruction-entry',
-                      extra: AddInstructionArgs(moduleType: InstructionActionType.add.value),
-                    )
-                    .then((value) {
-                      if (value == true && context.mounted) {
-                        context.read<CompanyInstructionBloc>().add(const RefreshPaginationList());
-                      }
-                    }),
-              ),
+          : CommonFloatingButton(
+              onPressed: () => context
+                  .push(
+                    '${context.currentPath}/instruction-entry',
+                    extra: AddInstructionArgs(moduleType: InstructionActionType.add.value),
+                  )
+                  .then((value) {
+                    if (value == true && context.mounted) {
+                      context.read<CompanyInstructionBloc>().add(const RefreshPaginationList());
+                    }
+                  }),
             ),
     );
   }
@@ -207,7 +246,7 @@ class _CompanyAttendanceViewState extends State<_CompanyInstructionView> {
     );
   }
 
-  Widget _buildEmptyPlaceholder(AppLocalizations l10n) {
+  Widget _buildEmptyPlaceholder(AppLocalizations l10n, bool canManage) {
     return Center(
       child: SingleChildScrollView(
         physics: const NeverScrollableScrollPhysics(),
@@ -215,7 +254,7 @@ class _CompanyAttendanceViewState extends State<_CompanyInstructionView> {
         child: EmptyDataView(
           icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
           title: l10n.noInstructionText,
-          description: l10n.addInstructionText,
+          description: canManage ? l10n.addInstructionText : null,
         ),
       ),
     );

@@ -57,9 +57,19 @@ class _LeaveSettingViewState extends State<_LeaveSettingView> {
     final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
 
+    final isSupervisor = {UserType.companyRole}.contains(userType);
+    final canView = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.leaveSettingUpdate.key);
+
+    if (!canView) {
+      return Scaffold(
+        appBar: CustomAppBar(title: l10n.leaveSetting),
+        body: const AccessDeniedView(),
+      );
+    }
+
     return Scaffold(
       bottomNavigationBar:
-          {UserType.supervisor}.contains(userType) &&
+          {UserType.companyRole}.contains(userType) &&
               !(rolePermissionList.contains(RolePermissionEnum.leaveSettingUpdate.key))
           ? const SizedBox.shrink()
           : BlocSelector<LeaveSettingBloc, LeaveSettingState, bool>(
@@ -80,7 +90,7 @@ class _LeaveSettingViewState extends State<_LeaveSettingView> {
         child: BlocBuilder<LeaveSettingBloc, LeaveSettingState>(
           builder: (context, state) => IgnorePointer(
             ignoring:
-                {UserType.supervisor}.contains(userType) &&
+                {UserType.companyRole}.contains(userType) &&
                 !(rolePermissionList.contains(RolePermissionEnum.leaveSettingUpdate.key)),
             child: LeaveSettingForm(data: state.data),
           ),

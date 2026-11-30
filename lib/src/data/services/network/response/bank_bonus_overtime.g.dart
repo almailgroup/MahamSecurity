@@ -27,6 +27,7 @@ BankBonusOvertimeResponse _$BankBonusOvertimeResponseFromJson(
   salaryData: json['salaryData'] == null
       ? null
       : SalaryData.fromJson(json['salaryData'] as Map<String, dynamic>),
+  userType: (json['userType'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$BankBonusOvertimeResponseToJson(
@@ -35,6 +36,7 @@ Map<String, dynamic> _$BankBonusOvertimeResponseToJson(
   '_id': instance.id,
   'name': instance.name,
   'email': instance.email,
+  'userType': instance.userType,
   'guardDetails': instance.guardDetails,
   'paysettingExist': instance.paysettingExist,
   'bankDetails': instance.bankDetails,
@@ -68,20 +70,34 @@ Map<String, dynamic> _$GuardDetailsToJson(GuardDetails instance) =>
 SalaryData _$SalaryDataFromJson(Map<String, dynamic> json) => SalaryData(
   id: json['_id'] as String?,
   overtimeMinutes: (json['overtimeMinutes'] as num?)?.toInt(),
+  penaltyDeductions: (json['penaltyDeductions'] as num?)?.toDouble(),
   bankDetails: json['bankDetails'] == null
       ? null
       : BankDetails.fromJson(json['bankDetails'] as Map<String, dynamic>),
-  bonus: (json['bonus'] as num?)?.toInt(),
+  bonus: (json['bonus'] as num?)?.toDouble(),
   isSalaryGiven: json['isSalaryGiven'] as bool?,
   isEmailSent: json['isEmailSent'] as bool?,
+  bonusNote: json['bonusNote'] as String?,
+  presentDaysWage: (json['presentDaysWage'] as num?)?.toDouble(),
+  overtimeAmount: (json['overtimeAmount'] as num?)?.toDouble(),
+  leaveDeductions: (json['leaveDeductions'] as num?)?.toDouble(),
+  absentDeductions: (json['absentDeductions'] as num?)?.toDouble(),
+  taxAmount: (json['taxAmount'] as num?)?.toDouble(),
 );
 
 Map<String, dynamic> _$SalaryDataToJson(SalaryData instance) =>
     <String, dynamic>{
       '_id': instance.id,
       'overtimeMinutes': instance.overtimeMinutes,
+      'penaltyDeductions': instance.penaltyDeductions,
       'bankDetails': instance.bankDetails,
       'bonus': instance.bonus,
+      'bonusNote': instance.bonusNote,
+      'presentDaysWage': instance.presentDaysWage,
+      'overtimeAmount': instance.overtimeAmount,
+      'leaveDeductions': instance.leaveDeductions,
+      'absentDeductions': instance.absentDeductions,
+      'taxAmount': instance.taxAmount,
       'isSalaryGiven': instance.isSalaryGiven,
       'isEmailSent': instance.isEmailSent,
     };

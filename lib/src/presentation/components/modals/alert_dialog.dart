@@ -32,32 +32,42 @@ class CustomAlertDialog extends StatelessWidget {
           padding: const EdgeInsets.all(Spacing.large),
           child: DefaultTextStyle.merge(
             textAlign: TextAlign.center,
-            child: SingleChildScrollView(
-              physics: const NeverScrollableScrollPhysics(),
-              child: Column(
-                spacing: Spacing.xLarge,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (icon != null) ConstrainedBox(constraints: const BoxConstraints(maxHeight: 160), child: icon!),
-                  Column(
-                    spacing: Spacing.small,
-                    children: [
-                      DefaultTextStyle.merge(
-                        style: textTheme.headlineSmall,
-                        textAlign: TextAlign.center,
-                        child: Text(title),
-                      ),
-                      if (description != null)
-                        Align(
-                          alignment: descriptionTextAlign ?? Alignment.center,
-                          child: DefaultTextStyle.merge(textAlign: TextAlign.center, child: Text(description!)),
-                        ),
-                      descriptionWidget ?? Container(),
-                    ],
-                  ),
-                  action ?? const SizedBox.shrink(),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  ConstrainedBox(constraints: const BoxConstraints(maxHeight: 160), child: icon!),
+                  const SizedBox(height: Spacing.xLarge),
                 ],
-              ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: Spacing.small,
+                  children: [
+                    DefaultTextStyle.merge(
+                      style: textTheme.headlineSmall,
+                      textAlign: TextAlign.center,
+                      child: Text(title),
+                    ),
+                    if (description != null)
+                      Align(
+                        alignment: descriptionTextAlign ?? Alignment.center,
+                        child: DefaultTextStyle.merge(textAlign: TextAlign.center, child: Text(description!)),
+                      ),
+                  ],
+                ),
+                if (descriptionWidget != null) ...[
+                  const SizedBox(height: Spacing.small),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: descriptionWidget!,
+                    ),
+                  ),
+                ],
+                if (action != null) ...[
+                  const SizedBox(height: Spacing.xLarge),
+                  action!,
+                ],
+              ],
             ),
           ),
         ),

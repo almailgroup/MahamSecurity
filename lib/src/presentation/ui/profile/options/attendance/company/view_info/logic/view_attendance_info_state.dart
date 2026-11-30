@@ -11,6 +11,7 @@ final class ViewAttendanceInfoState extends Equatable with FormzMixin {
   final AttendanceResponse? attendanceResponse;
   final ProgressStatus<bool> status;
   final ProgressStatus<bool> deleteRecordStatus;
+  final bool isBackgroundRefreshing;
 
   const ViewAttendanceInfoState({
     this.checkInOutTime = const ExtraInput.pure(),
@@ -18,13 +19,14 @@ final class ViewAttendanceInfoState extends Equatable with FormzMixin {
     this.deleteRecordStatus = const ProgressStatus.initial(),
     this.args,
     this.attendanceResponse,
+    this.isBackgroundRefreshing = false,
   });
 
   @override
   List<FormzInput<Object, Object?>> get inputs => [checkInOutTime];
 
   @override
-  List<Object?> get props => [checkInOutTime, status, deleteRecordStatus, args, attendanceResponse];
+  List<Object?> get props => [checkInOutTime, status, deleteRecordStatus, args, attendanceResponse, isBackgroundRefreshing];
 
   ViewAttendanceInfoState copyWith({
     ExtraInput? checkInOutTime,
@@ -32,6 +34,7 @@ final class ViewAttendanceInfoState extends Equatable with FormzMixin {
     AttendanceResponse? attendanceResponse,
     ProgressStatus<bool>? status,
     ProgressStatus<bool>? deleteRecordStatus,
+    bool? isBackgroundRefreshing,
   }) {
     return ViewAttendanceInfoState(
       checkInOutTime: checkInOutTime ?? this.checkInOutTime,
@@ -39,6 +42,7 @@ final class ViewAttendanceInfoState extends Equatable with FormzMixin {
       attendanceResponse: attendanceResponse ?? this.attendanceResponse,
       status: status ?? this.status,
       deleteRecordStatus: deleteRecordStatus ?? this.deleteRecordStatus,
+      isBackgroundRefreshing: isBackgroundRefreshing ?? this.isBackgroundRefreshing,
     );
   }
 }

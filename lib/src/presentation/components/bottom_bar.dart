@@ -13,16 +13,24 @@ import 'components.dart';
 class AppBottomBar extends StatelessWidget {
   const AppBottomBar({super.key});
 
+  static const double barHeight = 70;
+
+  /// Height covered by the bar, including the system inset.
+  /// Home content uses this because the shell scaffold extends behind the bar.
+  static double occupiedHeight(BuildContext context) => barHeight + context.bottomPadding;
+
   @override
   Widget build(BuildContext context) {
     final mainCubit = context.read<MainNavigationBloc>();
     UserData? userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
 
+    final colorScheme = context.colorScheme;
+
     return Container(
       padding: EdgeInsets.only(bottom: context.bottomPadding),
-      height: 70 + context.bottomPadding,
+      height: barHeight + context.bottomPadding,
       decoration: BoxDecoration(
-        color: context.colorScheme.primary,
+        color: colorScheme.primary,
         borderRadius: ShapeBorderRadius.medium.copyWith(bottomRight: RadiusValues.none, bottomLeft: RadiusValues.none),
         boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 50)],
       ),
@@ -41,7 +49,7 @@ class AppBottomBar extends StatelessWidget {
                 currentDrawerOption: state.destination,
                 onPressed: (mainDrawerOption) => mainCubit.add(MainNavigationDestinationChanged(mainDrawerOption)),
               ),
-              if (userType == UserType.guard) ...[
+              if (userType == UserType.guard || userType == UserType.siteSupervisor) ...[
                 BottomBarMenuGroup(
                   icon: SvgIcons.icnTask,
                   selectIcon: SvgIcons.icnTaskFill,
@@ -49,8 +57,6 @@ class AppBottomBar extends StatelessWidget {
                   currentDrawerOption: state.destination,
                   onPressed: (mainDrawerOption) => mainCubit.add(MainNavigationDestinationChanged(mainDrawerOption)),
                 ),
-              ],
-              if (userType == UserType.guard) ...[
                 BottomBarMenuGroup(
                   icon: SvgIcons.icnShift,
                   selectIcon: SvgIcons.icnShiftFill,
@@ -59,7 +65,7 @@ class AppBottomBar extends StatelessWidget {
                   onPressed: (mainDrawerOption) => mainCubit.add(MainNavigationDestinationChanged(mainDrawerOption)),
                 ),
               ],
-              if (userType == UserType.company || {UserType.supervisor}.contains(userType)) ...[
+              if ({UserType.company, UserType.companyRole}.contains(userType)) ...[
                 BottomBarMenuGroup(
                   icon: SvgIcons.icnShift,
                   selectIcon: SvgIcons.icnShiftFill,
@@ -68,7 +74,7 @@ class AppBottomBar extends StatelessWidget {
                   onPressed: (mainDrawerOption) => mainCubit.add(MainNavigationDestinationChanged(mainDrawerOption)),
                 ),
               ],
-              if (userType == UserType.company || {UserType.supervisor}.contains(userType)) ...[
+              if ({UserType.company, UserType.companyRole}.contains(userType)) ...[
                 BottomBarMenuGroup(
                   icon: SvgIcons.icnInstruction,
                   selectIcon: SvgIcons.icnInstructionFill,
@@ -139,7 +145,7 @@ class BottomBarMenuGroup extends StatelessWidget {
             mainAxisAlignment: selected ? MainAxisAlignment.end : MainAxisAlignment.center,
             children: [
               SvgImageFromAsset.square(
-                color: context.colorScheme.onPrimary,
+                color: context.colorScheme.secondary,
                 selected ? selectIcon : icon,
                 size: 24,
                 fit: BoxFit.cover,
@@ -149,7 +155,7 @@ class BottomBarMenuGroup extends StatelessWidget {
                 Flexible(
                   child: Text(
                     currentDrawerOption.getLocalizedValue().capitalize,
-                    style: context.theme.textTheme.bodySmall?.copyWith(color: context.colorScheme.onPrimary),
+                    style: context.theme.textTheme.bodySmall?.copyWith(color: context.colorScheme.secondary),
                   ),
                 ),
                 const Gap(Spacing.xSmall + 1),
@@ -158,7 +164,7 @@ class BottomBarMenuGroup extends StatelessWidget {
                   width: 14,
                   height: 7,
                   decoration: BoxDecoration(
-                    color: context.colorScheme.onPrimary,
+                    color: context.colorScheme.secondary,
                     borderRadius: const BorderRadius.vertical(top: Radius.circular(Spacing.large)),
                   ),
                 ),

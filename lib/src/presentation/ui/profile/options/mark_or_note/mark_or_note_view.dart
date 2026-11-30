@@ -24,11 +24,17 @@ class MarkOrNoteView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => MarkOrNoteBloc(
-        const MarkOrNoteState(),
-        guardRepository: RepositoryProvider.of(context),
-        loadingHandler: LoadingDialogHandler(context: context),
-      ),
+      create: (context) {
+        final bloc = MarkOrNoteBloc(
+          const MarkOrNoteState(),
+          guardRepository: RepositoryProvider.of(context),
+          loadingHandler: LoadingDialogHandler(context: context),
+        );
+        if (bloc.state.data.isEmpty) {
+          bloc.add(const FetchPaginationList());
+        }
+        return bloc;
+      },
       child: const _MarkOrNoteView(),
     );
   }

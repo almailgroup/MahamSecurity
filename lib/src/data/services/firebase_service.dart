@@ -15,21 +15,12 @@ class FirebaseService {
   Future<void> initialize() async {
     try {
       await Firebase.initializeApp(options: options);
-      getToken().then((value) => 'PushToken===>$value'.debug()).debug();
-      /*await FirebaseRemoteConfig.instance.ensureInitialized();
-      await FirebaseRemoteConfig.instance.setConfigSettings(
-        RemoteConfigSettings(
-          fetchTimeout: const Duration(seconds: 60),
-          minimumFetchInterval: const Duration(minutes: 5),
-        ),
-      );
-      await FirebaseRemoteConfig.instance.fetchAndActivate().catchError((Object? error, StackTrace? stackTrace) {
-        Log.error(error);
-        Log.error(stackTrace);
-        return false;
-      });*/
-
       _initializeCompleter.complete(true);
+
+      final token = await getToken();
+      if (token != null) {
+        'PushToken===>$token'.debug();
+      }
     } catch (error, stackTrace) {
       _initializeCompleter.completeError(error, stackTrace);
     }
@@ -39,7 +30,12 @@ class FirebaseService {
 
   Future<String?> getToken() async {
     await _initializeCompleter.future;
-    return FirebaseMessaging.instance.getToken();
+    try {
+      return await FirebaseMessaging.instance.getToken();
+    } catch (error) {
+      Log.error('Failed to get push token: $error');
+      return null;
+    }
   }
 
   Future<void> deleteToken() async {

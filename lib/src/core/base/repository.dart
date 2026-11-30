@@ -34,6 +34,8 @@ base class BaseRepository {
               switch (statusCode) {
                 case 401:
                   return const SessionExpiredException();
+                case 403:
+                  return const AccountInactiveError();
 
                 case >= 400 && <= 499:
                   final responseData = error.response?.data;
@@ -67,6 +69,8 @@ base class BaseRepository {
               return const NetworkConnectionException();
             }
             break;
+          // case DioExceptionType.transformTimeout:
+          //   break;
         }
       case HttpException():
       case SocketException():

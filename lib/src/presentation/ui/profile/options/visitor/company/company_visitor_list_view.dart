@@ -4,9 +4,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/visitor_model.dart';
+import 'package:security_saas/src/data/services/network/request/guard.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
@@ -15,26 +17,38 @@ import 'package:security_saas/src/presentation/ui/profile/options/visitor/logic/
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/logic/visitor_list_event.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/logic/visitor_list_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/security/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/visitor/visitor_log_view.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
 import '../../../../../logic/user_profile/user_profile_bloc.dart';
 
 class CompanyVisitorListView extends StatelessWidget {
-  const CompanyVisitorListView({super.key});
+  const CompanyVisitorListView({super.key, this.initialSite});
+
+  final SiteData? initialSite;
 
   @override
   Widget build(BuildContext context) {
+    final userData = RepositoryProvider.of<UserRepository>(context).getCurrentUser();
+    final shouldFetchSiteList = UserType.fromValue(userData?.userType)?.showsSiteFilterInLists ?? false;
+
     return BlocProvider(
-      create: (context) =>
-          VisitorListBloc(
-              const VisitorListState(),
-              companyRepository: RepositoryProvider.of(context),
-              guardRepository: RepositoryProvider.of(context),
-              loadingHandler: LoadingDialogHandler(context: context),
-            )
-            ..add(const GetSiteList())
-            ..add(const GetGuardList()),
+      create: (context) {
+        final bloc = VisitorListBloc(
+          const VisitorListState(),
+          companyRepository: RepositoryProvider.of(context),
+          guardRepository: RepositoryProvider.of(context),
+          userRepository: RepositoryProvider.of(context),
+          loadingHandler: LoadingDialogHandler(context: context),
+          initialSite: initialSite,
+        );
+        if (shouldFetchSiteList) {
+          bloc.add(const GetSiteList());
+        }
+        bloc.add(const GetGuardList());
+        return bloc;
+      },
       child: const _SecurityVisitorListView(),
     );
   }
@@ -49,15 +63,18 @@ class _SecurityVisitorListView extends StatefulWidget {
 
 class _SecurityVisitorListViewState extends State<_SecurityVisitorListView> {
   late final TextEditingController _searchController;
+  late final ValueNotifier<bool> isExportingNotifier;
 
   @override
   void initState() {
+    isExportingNotifier = ValueNotifier(false);
     _searchController = TextEditingController();
     super.initState();
   }
 
   @override
   void dispose() {
+    isExportingNotifier.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -70,13 +87,14 @@ class _SecurityVisitorListViewState extends State<_SecurityVisitorListView> {
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
     final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
-    final isSupervisor = {UserType.supervisor}.contains(userType);
+    final isSite = {UserType.siteSupervisor}.contains(userType);
+    final isSupervisor = {UserType.companyRole}.contains(userType);
     final canView = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.visitorList.key);
     final bloc = context.read<VisitorListBloc>();
     final loading = context.select<VisitorListBloc, bool>((value) => value.state.loading);
     Widget buildBody() {
       if (!canView) {
-        return const SizedBox.shrink();
+        return const AccessDeniedView();
       }
       return RefreshIndicator(
         displacement: mediaQueryPadding.top + Spacing.small,
@@ -90,28 +108,40 @@ class _SecurityVisitorListViewState extends State<_SecurityVisitorListView> {
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.xMedium),
-                child: SearchTextField(
-                  controller: _searchController,
-                  onChanged: (value) => bloc.add(SearchVisitorList(value)),
-                  onTapFilter: () async {
-                    Map<String, String?>? result = await filterVisitorDialog(
-                      context: context,
-                      selectSite: bloc.selectSite?.name,
-                      selectGuard: bloc.selectGuard?.name,
-                      siteList: bloc.siteList?.map((element) => element.name!).toList() ?? [],
-                      guardList: bloc.guardList?.map((element) => element.name!).toList() ?? [],
-                      fromDateController: TextEditingController(text: bloc.fromDate),
-                      toDateController: TextEditingController(text: bloc.toDate),
-                      isGuard: false,
-                    );
-                    if (result == null) return;
-                    bloc.add(
-                      OnApplyFilterEvent(
-                        selectSite: result['selectSite'],
-                        selectGuard: result['selectGuard'],
-                        fromDate: result['fromDate'],
-                        toDate: result['toDate'],
-                      ),
+                child: BlocSelector<VisitorListBloc, PaginationListState<VisitorData>, bool>(
+                  selector: (_) => bloc.isFilterApplied,
+                  builder: (context, isFilterApplied) {
+                    return SearchTextField(
+                      controller: _searchController,
+                      hasActiveFilter: isFilterApplied,
+                      onChanged: (value) => bloc.add(SearchVisitorList(value)),
+                      onTapFilter: () async {
+                        final result = await showFilterVisitorDialog(
+                          context: context,
+                          selectSite: bloc.selectSite,
+                          selectGuard: bloc.selectGuard,
+                          siteList: bloc.siteList ?? [],
+                          guardList: bloc.guardList ?? [],
+                          fromDate: bloc.fromDate,
+                          toDate: bloc.toDate,
+                          isGuard: false,
+                          showSiteFilter: bloc.initialSite == null && (userType?.showsSiteFilterInLists ?? false),
+                          hasAppliedFilters: isFilterApplied,
+                        );
+                        if (result == null) return;
+                        if (result.reset) {
+                          bloc.add(const ClearVisitorFilters());
+                          return;
+                        }
+                        bloc.add(
+                          OnApplyFilterEvent(
+                            selectSite: result.selectSite,
+                            selectGuard: result.selectGuard,
+                            fromDate: result.fromDate,
+                            toDate: result.toDate,
+                          ),
+                        );
+                      },
                     );
                   },
                 ),
@@ -119,7 +149,7 @@ class _SecurityVisitorListViewState extends State<_SecurityVisitorListView> {
               Expanded(
                 child: Builder(
                   builder: (_) {
-                    if (loading) {
+                    if (loading && list.isEmpty) {
                       return _buildLoadingShimmerList();
                     } else if (list.isEmpty) {
                       return _buildEmptyPlaceholder(l10n);
@@ -130,21 +160,91 @@ class _SecurityVisitorListViewState extends State<_SecurityVisitorListView> {
                             VisitorSiteList(
                               itemCount: list.length,
                               itemBuilder: (context, index) {
-                                return CompanyVisitorItemView(
-                                  data: list[index],
+                                final item = list[index];
+                                return VisitorItemView(
+                                  data: item,
                                   showDeleteButton: isSupervisor
                                       ? (rolePermissionList.contains(RolePermissionEnum.visitorDelete.key))
+                                      : isSite
+                                      ? false
                                       : true,
+                                  showEditButton: false,
+                                  onTapDetail: () {
+                                    context.push('${context.currentPath}/visitor-detail', extra: item).then((result) {
+                                      if (!context.mounted) return;
+                                      if (result == true) {
+                                        context.read<VisitorListBloc>().add(const RefreshPaginationList());
+                                      } else if (result is String && result.startsWith('deleted:')) {
+                                        final deletedId = result.split(':').last;
+                                        context.read<VisitorListBloc>().add(
+                                          DeleteVisitor(deletedId, () {
+                                            showSuccessMessage(
+                                              context: context,
+                                              content: l10n.visitorDeletedSuccessfully,
+                                            );
+                                          }),
+                                        );
+                                      }
+                                    });
+                                  },
+                                  onTapEdit: () {
+                                    context
+                                        .push(
+                                          '${context.currentPath}/visitor-entry',
+                                          extra: AddVisitorArgs(
+                                            moduleType: VisitorType.edit.value,
+                                            purpose: item.purpose,
+                                            reason: item.reason,
+                                            notes: item.notes,
+                                            mobile: item.mobile,
+                                            name: item.name,
+                                            checkOut: item.checkOut,
+                                            checkIn: item.checkIn,
+                                            vehicleNo: item.vehicleNo,
+                                            civilId: item.civilId,
+                                            passportNumber: item.passportNumber,
+                                            visitorId: item.id,
+                                            email: item.email,
+                                            documentImage:
+                                                item.documentImageUrl != null && item.documentImageUrl!.isNotEmpty
+                                                ? VisitorFileData(
+                                                    fileUrl: item.documentImageUrl!,
+                                                    fileType: 'image/jpeg',
+                                                    fileSize: 0,
+                                                  )
+                                                : null,
+                                            hasVehicle: item.vehicles?.isNotEmpty ?? false,
+                                            existingVehicles:
+                                                item.vehicles
+                                                    ?.map(
+                                                      (v) => ExistingVehicleArg(
+                                                        id: v.id ?? '',
+                                                        vehicleNo: v.vehicleNo ?? '',
+                                                        vehicleImageUrl: v.vehicleImageUrl,
+                                                      ),
+                                                    )
+                                                    .toList() ??
+                                                const [],
+                                            civilIdImages: item.civilIdImages,
+                                            passportImages: item.passportImages,
+                                          ),
+                                        )
+                                        .then((value) {
+                                          if (value == true && context.mounted) {
+                                            return context.read<VisitorListBloc>().add(const RefreshPaginationList());
+                                          }
+                                        });
+                                  },
                                   onTapDelete: () {
                                     onDeleteSite(
                                       context,
                                       onTap: () {
                                         context.pop();
                                         context.read<VisitorListBloc>().add(
-                                          DeleteVisitor(list[index].id, () {
+                                          DeleteVisitor(item.id, () {
                                             showSuccessMessage(
                                               context: context,
-                                              content: context.localizations.visitorDeletedSuccessfully,
+                                              content: l10n.visitorDeletedSuccessfully,
                                             );
                                           }),
                                         );
@@ -173,23 +273,29 @@ class _SecurityVisitorListViewState extends State<_SecurityVisitorListView> {
       appBar: CustomAppBar(
         title: l10n.visitorScreenTitle,
         action: [
-          BlocBuilder<VisitorListBloc, PaginationListState<VisitorData>>(
-            builder: (context, state) {
-              final bloc = context.read<VisitorListBloc>();
-              if (!bloc.isFilterApplied) {
-                return const SizedBox.shrink();
-              }
-              return TextButton(
-                onPressed: () {
-                  context.read<VisitorListBloc>().add(const ClearVisitorFilters());
-                },
-                child: Text(
-                  context.localizations.clearFilters,
-                  style: context.textTheme.labelLarge?.copyWith(color: context.colorScheme.primary),
-                ),
-              );
-            },
-          ),
+          if (canView)
+            BlocBuilder<VisitorListBloc, PaginationListState<VisitorData>>(
+              builder: (context, state) {
+                if (state.data.isEmpty) return const SizedBox.shrink();
+                return ExportPopupMenuButton(
+                  isExportingNotifier: isExportingNotifier,
+                  onSelected: (value) {
+                    bloc.add(
+                      ExportVisitorListEvent(
+                        exportType: value,
+                        onStart: () {
+                          if (mounted) isExportingNotifier.value = true;
+                        },
+                        onStop: () {
+                          if (mounted) isExportingNotifier.value = false;
+                        },
+                        onSuccess: (filePath) => context.showExportSuccess(filePath),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
         ],
       ),
       body: SafeArea(top: false, child: buildBody()),
@@ -202,7 +308,7 @@ class _SecurityVisitorListViewState extends State<_SecurityVisitorListView> {
       itemCount: 10,
       physics: const NeverScrollableScrollPhysics(),
       shrinkWrap: true,
-      itemBuilder: (c, _) => const CompanyVisitorItemShimmer(),
+      itemBuilder: (c, _) => const VisitorItemShimmer(),
       separatorBuilder: (c, _) => const Gap(Spacing.large),
     );
   }

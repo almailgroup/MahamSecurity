@@ -6,11 +6,14 @@ class PaginationListEvent {
 }
 
 class FetchPaginationList extends PaginationListEvent {
-  const FetchPaginationList();
+  const FetchPaginationList({this.isLoadMore = false});
+  final bool isLoadMore;
 }
 
 class RefreshPaginationList extends PaginationListEvent {
-  const RefreshPaginationList();
+  const RefreshPaginationList({this.showLoader = true});
+
+  final bool showLoader;
 }
 
 class LoadMorePaginationList extends PaginationListEvent {

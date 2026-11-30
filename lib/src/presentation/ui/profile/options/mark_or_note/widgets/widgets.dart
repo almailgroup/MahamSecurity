@@ -18,10 +18,10 @@ class MarkOrNoteShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CommonCard(
+    return const CommonCard(
       child: Column(
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsetsDirectional.only(start: Spacing.medium, end: Spacing.medium, top: Spacing.medium),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -49,18 +49,18 @@ class MarkOrNoteShimmer extends StatelessWidget {
               ],
             ),
           ),
-          const Gap(Spacing.small),
-          const CommonDivider(paddingSize: Spacing.none),
+          Gap(Spacing.small),
+          CommonDivider(paddingSize: Spacing.none),
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Padding(
                   padding: EdgeInsets.symmetric(vertical: 16),
                   child: Center(child: TextShimmer(width: 40)),
                 ),
               ),
-              SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
-              const Expanded(
+              CommonVerticalDivider(),
+              Expanded(
                 child: Padding(
                   padding: EdgeInsets.symmetric(vertical: 16),
                   child: Center(child: TextShimmer(width: 50)),
@@ -141,7 +141,7 @@ class MarkOrNoteContainer extends StatelessWidget {
                                     const TextStyle(fontWeight: FontWeight.bold),
                                 child: ReadMoreText(
                                   data.title ?? '',
-                                  trimMode: TrimMode.Line,
+                                  trimMode: TrimMode.line,
                                   trimLines: 2,
                                   trimCollapsedText: l10n.readMore,
                                   trimExpandedText: l10n.readLess,
@@ -166,7 +166,7 @@ class MarkOrNoteContainer extends StatelessWidget {
                         const Gap(Spacing.xSmall),
                         ReadMoreText(
                           data.description ?? '',
-                          trimMode: TrimMode.Line,
+                          trimMode: TrimMode.line,
                           trimLines: 3,
                           trimCollapsedText: l10n.readMore,
                           trimExpandedText: l10n.readLess,
@@ -193,10 +193,13 @@ class MarkOrNoteContainer extends StatelessWidget {
                   child: TextButton(
                     style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
                     onPressed: onTapEdit,
-                    child: Text(l10n.edit, style: textTheme.bodyMedium?.copyWith(color: colorScheme.primary)),
+                    child: Text(
+                      l10n.edit,
+                      style: textTheme.bodyMedium?.copyWith(color: colorScheme.onPrimaryContainer),
+                    ),
                   ),
                 ),
-                SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
+                const CommonVerticalDivider(),
                 Expanded(
                   child: TextButton(
                     style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),

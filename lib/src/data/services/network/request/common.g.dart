@@ -41,6 +41,14 @@ CommonQueryParams _$CommonQueryParamsFromJson(Map<String, dynamic> json) =>
       type: (json['type'] as num?)?.toInt(),
       guardTypeId: json['guardTypeId'] as String?,
       complainType: (json['complainType'] as num?)?.toInt(),
+      creatorUserType: (json['creatorUserType'] as num?)?.toInt(),
+      listScope: json['listScope'] as String?,
+      userType: (json['userType'] as num?)?.toInt(),
+      checkInTiming: json['checkInTiming'] as String?,
+      isExpire: (json['isExpire'] as num?)?.toInt(),
+      targetType: json['targetType'] as String?,
+      pendingApproval: (json['pendingApproval'] as num?)?.toInt(),
+      assigneeUserType: (json['assigneeUserType'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$CommonQueryParamsToJson(CommonQueryParams instance) =>
@@ -62,4 +70,12 @@ Map<String, dynamic> _$CommonQueryParamsToJson(CommonQueryParams instance) =>
       'guardId': ?instance.guardId,
       'guardTypeId': ?instance.guardTypeId,
       'complainType': ?instance.complainType,
+      'creatorUserType': ?instance.creatorUserType,
+      'listScope': ?instance.listScope,
+      'userType': ?instance.userType,
+      'checkInTiming': ?instance.checkInTiming,
+      'isExpire': ?instance.isExpire,
+      'targetType': ?instance.targetType,
+      'pendingApproval': ?instance.pendingApproval,
+      'assigneeUserType': ?instance.assigneeUserType,
     };

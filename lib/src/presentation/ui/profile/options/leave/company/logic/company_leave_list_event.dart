@@ -17,6 +17,12 @@ class RejectLeave extends PaginationListEvent {
   final String reason;
 }
 
+class CancelCompanyLeave extends PaginationListEvent {
+  const CancelCompanyLeave(this.id);
+
+  final String id;
+}
+
 class SearchLeaveList extends PaginationListEvent {
   final String query;
 
@@ -42,5 +48,25 @@ class OnApplyFilterEvent extends PaginationListEvent {
     required this.selectLeaveType,
     required this.endDate,
     required this.startDate,
+  });
+}
+
+class ChangeLeaveWorkforceTab extends PaginationListEvent {
+  const ChangeLeaveWorkforceTab(this.assigneeUserType);
+
+  final int assigneeUserType;
+}
+
+class ExportLeaveListEvent extends PaginationListEvent {
+  final int exportType;
+  final void Function() onStart;
+  final void Function() onStop;
+  final void Function(String) onSuccess;
+
+  const ExportLeaveListEvent({
+    required this.exportType,
+    required this.onStart,
+    required this.onStop,
+    required this.onSuccess,
   });
 }

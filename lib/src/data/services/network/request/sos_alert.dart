@@ -46,7 +46,13 @@ class SosAlertRequest extends Equatable {
     message,
   ];
 
-  Map<String, dynamic> toJson() => _$SosAlertRequestToJson(this);
+  Map<String, dynamic> toJson() {
+    final json = _$SosAlertRequestToJson(this);
+    if (message != null && message!.isEmpty) {
+      json.remove('message');
+    }
+    return json;
+  }
 
   factory SosAlertRequest.fromJson(Map<String, dynamic> json) => _$SosAlertRequestFromJson(json);
 }

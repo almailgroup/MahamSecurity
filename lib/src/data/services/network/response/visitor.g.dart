@@ -27,8 +27,19 @@ VisitorRunningScheduleData _$VisitorRunningScheduleDataFromJson(
       ? null
       : SiteData.fromJson(json['site'] as Map<String, dynamic>),
   id: json['_id'] as String?,
+  fromDate: json['fromDate'] == null
+      ? null
+      : DateTime.parse(json['fromDate'] as String),
+  toDate: json['toDate'] == null
+      ? null
+      : DateTime.parse(json['toDate'] as String),
 );
 
 Map<String, dynamic> _$VisitorRunningScheduleDataToJson(
   VisitorRunningScheduleData instance,
-) => <String, dynamic>{'_id': instance.id, 'site': instance.site};
+) => <String, dynamic>{
+  '_id': instance.id,
+  'site': instance.site,
+  'fromDate': instance.fromDate?.toIso8601String(),
+  'toDate': instance.toDate?.toIso8601String(),
+};

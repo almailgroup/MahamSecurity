@@ -11,6 +11,10 @@ final class FetchGuardList extends AddManualAttendanceEvent {
   FetchGuardList();
 }
 
+final class InitializeFromAttendanceInfo extends AddManualAttendanceEvent {
+  InitializeFromAttendanceInfo();
+}
+
 final class ChangeGuard extends AddManualAttendanceEvent {
   final String value;
 
@@ -33,4 +37,26 @@ final class ChangeDate extends AddManualAttendanceEvent {
   final String value;
 
   ChangeDate({required this.value});
+}
+
+final class FetchShiftContext extends AddManualAttendanceEvent {
+  FetchShiftContext();
+}
+
+final class ChangeActionType extends AddManualAttendanceEvent {
+  final int? value;
+
+  ChangeActionType({required this.value});
+}
+
+final class ChangePenaltyAmount extends AddManualAttendanceEvent {
+  final String value;
+
+  ChangePenaltyAmount({required this.value});
+}
+
+final class ChangeReason extends AddManualAttendanceEvent {
+  final String value;
+
+  ChangeReason({required this.value});
 }

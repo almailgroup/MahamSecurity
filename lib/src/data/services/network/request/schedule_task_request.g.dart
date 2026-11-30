@@ -14,6 +14,9 @@ ScheduleTaskRequest _$ScheduleTaskRequestFromJson(Map<String, dynamic> json) =>
       startDate: json['startDate'] as String?,
       endDate: json['endDate'] as String?,
       taskId: json['taskId'] as String?,
+      search: json['search'] as String?,
+      type: (json['type'] as num?)?.toInt(),
+      isApproved: (json['isApproved'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$ScheduleTaskRequestToJson(
@@ -25,4 +28,7 @@ Map<String, dynamic> _$ScheduleTaskRequestToJson(
   'startDate': ?instance.startDate,
   'endDate': ?instance.endDate,
   'taskId': ?instance.taskId,
+  'search': ?instance.search,
+  'type': ?instance.type,
+  'isApproved': ?instance.isApproved,
 };

@@ -15,6 +15,7 @@ import 'package:security_saas/src/presentation/ui/profile/options/shift/logic/sh
 import 'package:security_saas/src/presentation/ui/profile/options/shift/logic/shift_event.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/shift/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/security/widgets/widgets.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
 import 'logic/shift_state.dart';
@@ -40,12 +41,16 @@ class ShiftScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => ShiftBloc(
-        const ShiftState(),
-        guardRepository: RepositoryProvider.of(context),
-        companyRepository: RepositoryProvider.of(context),
-        loadingHandler: LoadingDialogHandler(context: context),
-      ),
+      create: (context) {
+        final userType = RepositoryProvider.of<UserRepository>(context).getCurrentUser()?.userType;
+        return ShiftBloc(
+          const ShiftState(),
+          guardRepository: RepositoryProvider.of(context),
+          companyRepository: RepositoryProvider.of(context),
+          loadingHandler: LoadingDialogHandler(context: context),
+          assigneeUserType: userType == UserType.siteSupervisor.value ? UserType.siteSupervisor.value : null,
+        );
+      },
       child: _ShiftScreen(isShowLeading: args.isShowLeading),
     );
   }
@@ -70,7 +75,8 @@ class _ShiftScreenState extends State<_ShiftScreen> {
     _searchController = TextEditingController();
     final commonRepo = RepositoryProvider.of<CommonRepository>(context);
     final timezone = commonRepo.getCompanyTimeZone();
-    joinDate = DateTime.parse(userData?.createdAt?.convertUtcToZone(timezone, 'yyyy-MM-dd') ?? '');
+    final rawDate = userData?.createdAt?.convertUtcToZone(timezone, 'yyyy-MM-dd');
+    joinDate = DateTime.tryParse(rawDate ?? '') ?? getTimezoneCurrentDate(timezone);
     super.initState();
   }
 
@@ -100,20 +106,29 @@ class _ShiftScreenState extends State<_ShiftScreen> {
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.xMedium),
-                child: SearchTextField(
-                  controller: _searchController,
-                  onChanged: (value) => bloc.add(SearchShiftList(value)),
-                  onTapFilter: () async {
-                    Map<String, String?>? result = await filterShiftDialog(
-                      context: context,
-                      selectSite: bloc.selectSite?.name,
-                      siteList: bloc.siteList?.map((element) => element.name!).toList() ?? [],
-                      fromDateController: TextEditingController(text: bloc.fromDate),
-                      toDateController: TextEditingController(text: bloc.toDate),
-                      joinDate: joinDate,
+                child: BlocSelector<ShiftBloc, PaginationListState<GuardShiftData>, bool>(
+                  selector: (_) => bloc.isFilterApplied,
+                  builder: (context, isFilterApplied) {
+                    return SearchTextField(
+                      controller: _searchController,
+                      hasActiveFilter: isFilterApplied,
+                      onChanged: (value) => bloc.add(SearchShiftList(value)),
+                      onTapFilter: () async {
+                        final result = await filterShiftDialog(
+                          context: context,
+                          selectSite: bloc.selectSite?.name,
+                          siteList: bloc.siteList?.map((element) => element.name!).toList() ?? [],
+                          fromDateController: TextEditingController(text: CommonDateFilterField.toDisplayDate(bloc.fromDate)),
+                          toDateController: TextEditingController(text: CommonDateFilterField.toDisplayDate(bloc.toDate)),
+                          joinDate: joinDate,
+                          onClearFilter: isFilterApplied
+                              ? () => bloc.add(const ClearShiftFilters())
+                              : null,
+                        );
+                        if (result == null) return;
+                        bloc.add(OnApplyFilterEvent(fromDate: result['fromDate'], toDate: result['toDate']));
+                      },
                     );
-                    if (result == null) return;
-                    bloc.add(OnApplyFilterEvent(fromDate: result['fromDate'], toDate: result['toDate']));
                   },
                 ),
               ),

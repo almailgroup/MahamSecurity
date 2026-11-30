@@ -8,8 +8,10 @@ class LeaveRequest {
   LeaveRequest({
     this.id,
     this.guardId,
+    this.assigneeId,
     this.leaveDate,
     this.leaveType,
+    this.companyLeaveTypeId,
     this.reason,
     this.attachments,
     this.removeAttachments,
@@ -18,8 +20,11 @@ class LeaveRequest {
   @JsonKey(name: '_id')
   final String? id;
   final String? guardId;
+  /// Leave subject user id (employee or site supervisor).
+  final String? assigneeId;
   final List<LeaveDate>? leaveDate;
   final int? leaveType;
+  final String? companyLeaveTypeId;
   final String? reason;
   final List<UploadFileResponse>? attachments;
   final List<dynamic>? removeAttachments;

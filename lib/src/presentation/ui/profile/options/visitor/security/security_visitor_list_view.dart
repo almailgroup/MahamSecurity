@@ -8,14 +8,17 @@ import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/visitor_model.dart';
+import 'package:security_saas/src/data/services/network/request/guard.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/company/widget/widget.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/logic/visitor_list_state.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/visitor/security/widgets/visitor_scan_location_sheet.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/security/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/visitor_log_view.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+
 import '../logic/visitor_list_bloc.dart';
 import '../logic/visitor_list_event.dart';
 
@@ -29,6 +32,7 @@ class SecurityVisitorListView extends StatelessWidget {
         const VisitorListState(),
         companyRepository: RepositoryProvider.of(context),
         guardRepository: RepositoryProvider.of(context),
+        userRepository: RepositoryProvider.of(context),
         loadingHandler: LoadingDialogHandler(context: context),
       ),
       child: const _SecurityVisitorListView(),
@@ -48,14 +52,27 @@ class _SecurityVisitorListViewState extends State<_SecurityVisitorListView> {
 
   @override
   void initState() {
-    _searchController = TextEditingController();
     super.initState();
+    _searchController = TextEditingController();
   }
 
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _onScanVisitor(BuildContext context) async {
+    final visitorId = await context.push<String>('${context.currentPath}/visitor-qr-scan');
+    if (visitorId == null || visitorId.isEmpty || !context.mounted) return;
+
+    final visitorData = await showVisitorScanLocationSheet(context, visitorId: visitorId);
+    if (visitorData == null || !context.mounted) return;
+
+    showSuccessMessage(context: context, content: context.localizations.visitorScanSuccess);
+
+    // Navigate to detail screen with scanned visitor data
+    await context.push('${context.currentPath}/visitor-detail', extra: visitorData);
   }
 
   @override
@@ -79,28 +96,39 @@ class _SecurityVisitorListViewState extends State<_SecurityVisitorListView> {
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.xMedium),
-                child: SearchTextField(
-                  controller: _searchController,
-                  onChanged: (value) => bloc.add(SearchVisitorList(value)),
-                  onTapFilter: () async {
-                    Map<String, String?>? result = await filterVisitorDialog(
-                      context: context,
-                      selectSite: bloc.selectSite?.name,
-                      selectGuard: bloc.selectGuard?.name,
-                      siteList: bloc.siteList?.map((element) => element.name!).toList() ?? [],
-                      guardList: bloc.guardList?.map((element) => element.name!).toList() ?? [],
-                      fromDateController: TextEditingController(text: bloc.fromDate),
-                      toDateController: TextEditingController(text: bloc.toDate),
-                      isGuard: true,
-                    );
-                    if (result == null) return;
-                    bloc.add(
-                      OnApplyFilterEvent(
-                        selectSite: result['selectSite'],
-                        selectGuard: result['selectGuard'],
-                        fromDate: result['fromDate'],
-                        toDate: result['toDate'],
-                      ),
+                child: BlocSelector<VisitorListBloc, PaginationListState<VisitorData>, bool>(
+                  selector: (_) => bloc.isFilterApplied,
+                  builder: (context, isFilterApplied) {
+                    return SearchTextField(
+                      controller: _searchController,
+                      hasActiveFilter: isFilterApplied,
+                      onChanged: (value) => bloc.add(SearchVisitorList(value)),
+                      onTapFilter: () async {
+                        FilterVisitorResult? result = await showFilterVisitorDialog(
+                          context: context,
+                          selectSite: bloc.selectSite,
+                          selectGuard: bloc.selectGuard,
+                          siteList: bloc.siteList ?? [],
+                          guardList: bloc.guardList ?? [],
+                          fromDate: bloc.fromDate,
+                          toDate: bloc.toDate,
+                          isGuard: true,
+                          hasAppliedFilters: isFilterApplied,
+                        );
+                        if (result == null) return;
+                        if (result.reset) {
+                          bloc.add(const ClearVisitorFilters());
+                          return;
+                        }
+                        bloc.add(
+                          OnApplyFilterEvent(
+                            selectSite: result.selectSite,
+                            selectGuard: result.selectGuard,
+                            fromDate: result.fromDate,
+                            toDate: result.toDate,
+                          ),
+                        );
+                      },
                     );
                   },
                 ),
@@ -120,24 +148,67 @@ class _SecurityVisitorListViewState extends State<_SecurityVisitorListView> {
                             VisitorSiteList(
                               itemCount: list.length,
                               itemBuilder: (context, index) {
+                                final item = list[index];
                                 return VisitorItemView(
-                                  data: list[index],
+                                  data: item,
+                                  onTapDetail: () {
+                                    context.push('${context.currentPath}/visitor-detail', extra: item).then((result) {
+                                      if (!context.mounted) return;
+                                      if (result == true) {
+                                        context.read<VisitorListBloc>().add(const RefreshPaginationList());
+                                      } else if (result is String && result.startsWith('deleted:')) {
+                                        final deletedId = result.split(':').last;
+                                        context.read<VisitorListBloc>().add(
+                                          DeleteVisitor(deletedId, () {
+                                            showSuccessMessage(
+                                              context: context,
+                                              content: localizations.visitorDeletedSuccessfully,
+                                            );
+                                          }),
+                                        );
+                                      }
+                                    });
+                                  },
                                   onTapEdit: () {
                                     context
                                         .push(
                                           '${context.currentPath}/visitor-entry',
                                           extra: AddVisitorArgs(
                                             moduleType: VisitorType.edit.value,
-                                            purpose: list[index].purpose,
-                                            notes: list[index].notes,
-                                            mobile: list[index].mobile,
-                                            name: list[index].name,
-                                            checkOut: list[index].checkOut,
-                                            checkIn: list[index].checkIn,
-                                            vehicleNo: list[index].vehicleNo,
-                                            civilId: list[index].civilId,
-                                            passportNumber: list[index].passportNumber,
-                                            visitorId: list[index].id,
+                                            purpose: item.purpose,
+                                            reason: item.reason,
+                                            notes: item.notes,
+                                            mobile: item.mobile,
+                                            name: item.name,
+                                            checkOut: item.checkOut,
+                                            checkIn: item.checkIn,
+                                            vehicleNo: item.vehicleNo,
+                                            civilId: item.civilId,
+                                            passportNumber: item.passportNumber,
+                                            visitorId: item.id,
+                                            email: item.email,
+                                            documentImage:
+                                                item.documentImageUrl != null && item.documentImageUrl!.isNotEmpty
+                                                ? VisitorFileData(
+                                                    fileUrl: item.documentImageUrl!,
+                                                    fileType: 'image/jpeg',
+                                                    fileSize: 0,
+                                                  )
+                                                : null,
+                                            hasVehicle: item.vehicles?.isNotEmpty ?? false,
+                                            existingVehicles:
+                                                item.vehicles
+                                                    ?.map(
+                                                      (v) => ExistingVehicleArg(
+                                                        id: v.id ?? '',
+                                                        vehicleNo: v.vehicleNo ?? '',
+                                                        vehicleImageUrl: v.vehicleImageUrl,
+                                                      ),
+                                                    )
+                                                    .toList() ??
+                                                const [],
+                                            civilIdImages: item.civilIdImages,
+                                            passportImages: item.passportImages,
                                           ),
                                         )
                                         .then((value) {
@@ -152,7 +223,7 @@ class _SecurityVisitorListViewState extends State<_SecurityVisitorListView> {
                                       onTap: () {
                                         context.pop();
                                         context.read<VisitorListBloc>().add(
-                                          DeleteVisitor(list[index].id, () {
+                                          DeleteVisitor(item.id, () {
                                             showSuccessMessage(
                                               context: context,
                                               content: localizations.visitorDeletedSuccessfully,
@@ -181,12 +252,17 @@ class _SecurityVisitorListViewState extends State<_SecurityVisitorListView> {
     }
 
     return Scaffold(
-      appBar: CustomAppBar(title: localizations.visitorScreenTitle),
+      appBar: CustomAppBar(
+        title: localizations.visitorScreenTitle,
+        action: [IconButton(icon: const Icon(Icons.qr_code_scanner), onPressed: () => _onScanVisitor(context))],
+      ),
       body: SafeArea(top: false, child: buildBody()),
       floatingActionButton: CommonFloatingButton(
         onPressed: () async {
           final value = await context.read<VisitorListBloc>().getRunningSchedule();
-          if (value?.site?.id != null && context.mounted) {
+          LocalStorageService pref = DependencyHelper.instance<LocalStorageService>();
+
+          if ((pref.isGuardCheckIn ?? false) && value?.site?.id != null && context.mounted) {
             context
                 .push(
                   '${context.currentPath}/visitor-entry',
@@ -203,10 +279,18 @@ class _SecurityVisitorListViewState extends State<_SecurityVisitorListView> {
                   }
                 });
           } else if (context.mounted) {
-            showErrorMessage(
-              context: context,
-              content: AppLocalizations.of(context).pleaseScheduleYourAssignmentBeforeAddingAVisitor,
-            );
+            if(pref.isGuardCheckIn==false){
+              showErrorMessage(
+                context: context,
+                content: localizations.youMustCheckInFirstBeforeYouCanAddA,
+              );
+            }else{
+              showErrorMessage(
+                context: context,
+                content: localizations.pleaseScheduleYourAssignmentBeforeAddingAVisitor,
+              );
+            }
+
           }
         },
       ),

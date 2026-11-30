@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/monthly_payroll_summary_model.dart';
+import 'package:security_saas/src/data/repository/site_supervisor_repository.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/alert_message.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
@@ -28,6 +29,7 @@ class ReleaseSalaryView extends StatelessWidget {
           ReleaseSalaryBloc(
               userRepository: RepositoryProvider.of(context),
               guardRepository: RepositoryProvider.of(context),
+              siteSupervisorRepository: RepositoryProvider.of<SiteSupervisorRepository>(context),
               args: args,
               localStorageService: DependencyHelper.instance.get(),
               appEnvironment: DependencyHelper.instance.get(),

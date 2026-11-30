@@ -31,12 +31,28 @@ base class PayslipsDetailsBloc extends BaseBloc<PayslipsDetailsEvent, PayslipsDe
   Future<void> getOneSalary(GetOneSalaryEvent event, Emitter<PayslipsDetailsState> emit) async {
     emit(state.copyWith(isLoading: true));
     try {
-      final result = await processRequest(
+      final salaryData = await processRequest(
         () => _userRepository.getOneSalary(guardId: args?.guardId, year: args?.year, month: args?.month),
       );
-      if (result != null) {
-        emit(state.copyWith(slipsDetailsData: result, isLoading: false));
-      }
+
+      /*MonthlyPayrollSummaryData? payrollSummary;
+      try {
+        payrollSummary = await _userRepository.monthlyPayrollSummary(
+          guardId: args?.guardId,
+          year: args?.year,
+          month: args?.month,
+        );
+      } catch (error, stackTrace) {
+        handleError(error, stackTrace);
+      }*/
+
+      emit(
+        state.copyWith(
+          slipsDetailsData: salaryData,
+          // payrollSummary: payrollSummary,
+          isLoading: false,
+        ),
+      );
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
       emit(state.copyWith(isLoading: false));

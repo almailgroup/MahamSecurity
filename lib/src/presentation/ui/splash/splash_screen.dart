@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/core/helper/notification_helper.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 
@@ -19,7 +21,6 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late Animation<double> _circleAnimation;
-  late ImageProvider logoProvider;
   Timer? _timer;
 
   @override
@@ -39,15 +40,16 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
       end: 0,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
 
-    logoProvider = const AssetImage(AppImages.splashAnimation);
-    precacheImage(logoProvider, context);
+    precacheImage(const AssetImage(LogoIcons.appLogo), context);
+    precacheImage(const AssetImage(LogoIcons.appLogoLight), context);
 
-    _timer ??= Timer(const Duration(seconds: 3), () {
-      if (!mounted) return;
-
-      if (!NotificationHelper.isNavigateFromNotification) _shouldNavigate();
-      NotificationHelper.isNavigateFromNotification = false;
-    });
+    if (_timer == null || _timer?.isActive == false) {
+      _timer = Timer(const Duration(seconds: 3), () {
+        NotificationHelper.isNavigateFromNotification = false;
+        if (!mounted) return;
+        _shouldNavigate();
+      });
+    }
   }
 
   @override
@@ -58,19 +60,29 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   }
 
   void _shouldNavigate() {
-    context.go('/intro');
+    final repository = RepositoryProvider.of<CommonRepository>(context);
+    if (repository.shouldShowIntro()) {
+      context.go('/intro');
+      return;
+    }
+    if (repository.shouldShowAuth()) {
+      context.go('/login');
+      return;
+    }
+    context.go('/home');
   }
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
+      value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarBrightness: Brightness.dark,
-        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+        statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
         systemNavigationBarColor: Colors.transparent,
         systemNavigationBarDividerColor: Colors.transparent,
-        systemNavigationBarIconBrightness: Brightness.light,
+        systemNavigationBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
         systemNavigationBarContrastEnforced: false,
         systemStatusBarContrastEnforced: false,
       ),
@@ -87,7 +99,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Image(image: logoProvider, width: 150),
+                    Image.asset(isDark ? LogoIcons.appLogoLight : LogoIcons.appLogo, width: 150),
                     const Gap(Spacing.xxxLarge),
                     AnimatedOpacity(
                       opacity: textOpacity,
@@ -122,6 +134,30 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     } else {
       return 0;
     }
+  }
+}
+
+class MissingRouteScreen extends StatelessWidget {
+  const MissingRouteScreen({super.key, this.error});
+
+  final Exception? error;
+
+  @override
+  Widget build(BuildContext context) {
+    final repository = RepositoryProvider.of<CommonRepository>(context);
+    final destination = repository.shouldShowAuth() ? '/login' : '/home';
+    return Scaffold(
+      appBar: AppBar(title: const Text('Page Not Found')),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SelectableText(error?.toString() ?? 'Page not found'),
+            TextButton(onPressed: () => context.go(destination), child: const Text('Home')),
+          ],
+        ),
+      ),
+    );
   }
 }
 

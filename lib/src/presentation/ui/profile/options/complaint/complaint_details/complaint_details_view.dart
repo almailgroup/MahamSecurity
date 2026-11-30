@@ -3,10 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/data.dart';
-import 'package:security_saas/src/data/services/network/response/complaint_details_response.dart';
 import 'package:security_saas/src/data/services/network/response/complaint_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -36,107 +34,122 @@ class _ComplaintDetailsBody extends StatelessWidget {
 
   final ComplaintResponseData args;
 
-  Future<void> _showHistoryDialog(BuildContext context) async {
-    final cubit = context.read<ComplaintDetailsCubit>();
-    final l10n = context.localizations;
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        return BlocProvider.value(
-          value: cubit,
-          child: BlocBuilder<ComplaintDetailsCubit, ComplaintDetailsState>(
-            buildWhen: (previous, current) =>
-                previous.loading != current.loading || previous.history != current.history,
-            builder: (context, state) {
-              return Dialog(
-                insetPadding: const EdgeInsets.symmetric(horizontal: Spacing.large),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 560),
-                  child: Padding(
-                    padding: PaddingValue.medium,
-                    child: state.loading
-                        ? const Center(child: LoadingIndicator())
-                        : state.history.isEmpty
-                        ? EmptyDataView(
-                            icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-                            title: l10n.noHistoryFound,
-                          )
-                        : SingleChildScrollView(child: _HistoryTimelineCard(history: state.history)),
-                  ),
-                ),
-              );
-            },
-          ),
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
-    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
     final userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
     final isGuard = userType == UserType.guard;
-    final complaintData = context.select<ComplaintDetailsCubit, ComplaintResponseData>(
-      (value) => value.state.complaint,
-    );
-    return Scaffold(
-      appBar: CustomAppBar(
-        title: AppLocalizations.of(context).complaintDetails,
-        action: [
-          TextButton.icon(
-            onPressed: () => _showHistoryDialog(context),
-            icon: const Icon(Icons.history),
-            label: Text(context.localizations.leaveHistory),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: PaddingValue.normal,
-          children: [
-            ComplaintListItemView(
-              isGuard: isGuard,
-              isDetailView: true,
-              data: complaintData,
-              showEditButton: isGuard
-                  ? true
-                  : ({UserType.supervisor}.contains(userType)
-                        ? rolePermissionList.contains(RolePermissionEnum.complaintReply.key)
-                        : false),
-              showDeleteButton: false,
-              onUpdateTap: () {
-                final editPath = isGuard ? 'add-complaint' : 'update-complaint';
-                context
-                    .push(
-                      '${context.currentPath}/$editPath',
-                      extra: isGuard
-                          ? ComplaintResponseData(
-                              id: complaintData.id,
-                              subject: complaintData.subject,
-                              description: complaintData.description,
-                              documents: complaintData.documents,
-                            )
-                          : ComplaintResponseData(
-                              id: complaintData.id,
-                              reply: complaintData.reply,
-                              status: complaintData.status,
-                              replyDocuments: complaintData.replyDocuments,
-                            ),
-                    )
-                    .then((value) {
+
+    return PermissionGuard(
+      permissionKey: RolePermissionEnum.complaintViewDetails.key,
+      title: AppLocalizations.of(context).complaintDetails,
+      child: Scaffold(
+        appBar: CustomAppBar(
+          title: AppLocalizations.of(context).complaintDetails,
+        ),
+        body: SafeArea(
+          child: BlocBuilder<ComplaintDetailsCubit, ComplaintDetailsState>(
+          builder: (context, state) {
+            if (state.loading && state.history.isEmpty) {
+              return const _ComplaintDetailsShimmer();
+            }
+
+            final complaintData = state.complaint;
+            final isPendingReview = complaintData.reviewStatus == ComplainReviewStatus.pendingReview;
+
+            return ListView(
+              padding: PaddingValue.normal,
+              children: [
+                ComplaintListItemView(
+                  isGuard: isGuard,
+                  isDetailView: true,
+                  data: complaintData,
+                  showEditButton: isGuard && isPendingReview,
+                  showDeleteButton: false,
+                  onUpdateTap: () {
+                    context.push('${context.currentPath}/add-complaint', extra: complaintData).then((value) {
                       if (value == true && context.mounted) {
                         context.read<ComplaintDetailsCubit>().fetchComplaintDetails();
                       }
                     });
-              },
-            ),
-          ],
+                  },
+                  onApprovePressed: () {
+                    showApproveComplaintDialog(
+                      context: context,
+                      complaint: complaintData,
+                      isReassignFlow:
+                          userType == UserType.companyRole ||
+                          (userType == UserType.company && complaintData.reviewStatus == ComplainReviewStatus.escalated),
+                    ).then((value) {
+                      if (value == true && context.mounted) {
+                        context.read<ComplaintDetailsCubit>().fetchComplaintDetails();
+                      }
+                    });
+                  },
+                  onReplyPressed: () {
+                    context.push('${context.currentPath}/update-complaint', extra: complaintData).then((value) {
+                      if (value == true && context.mounted) {
+                        context.read<ComplaintDetailsCubit>().fetchComplaintDetails();
+                      }
+                    });
+                  },
+                ),
+                const Gap(Spacing.medium),
+                if (state.loading && state.history.isEmpty)
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(Spacing.large),
+                      child: LoadingIndicator(),
+                    ),
+                  )
+                else if (state.history.isEmpty)
+                  CommonCard(
+                    padding: PaddingValue.medium,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.localizations.complaintHistory,
+                          style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                        ),
+                        const CommonDivider(paddingSize: Spacing.medium),
+                        Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: Spacing.large),
+                            child: Text(
+                              context.localizations.noHistoryFound,
+                              style: context.textTheme.bodyMedium?.copyWith(
+                                color: context.colorScheme.onSurface.withValues(alpha: 0.6),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  CommonCard(
+                    child: _HistoryTimelineCard(history: state.history),
+                  ),
+                if (complaintData.status == ComplaintStatus.closed) ...[
+                  const Gap(Spacing.large),
+                  Center(
+                    child: Text(
+                      context.localizations.complaintClosedMessage,
+                      style: context.textTheme.bodyMedium?.copyWith(
+                        color: context.colorScheme.onSurface.withValues(alpha: 0.6),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            );
+          },
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }
 
 class _HistoryTimelineCard extends StatelessWidget {
@@ -161,7 +174,7 @@ class _HistoryTimelineCard extends StatelessWidget {
   String _getStatusLabel(int? status) {
     if (status == null) return '-';
     final match = ComplaintStatus.values.firstWhereOrNull((e) => e.value == status);
-    return match?.name ?? '-';
+    return match?.getLocalizedValue() ?? '-';
   }
 
   String _getHistorySentence(History item, BuildContext context) {
@@ -194,6 +207,14 @@ class _HistoryTimelineCard extends StatelessWidget {
         return l10n.aReplyWasAddedAndStatusChangedFromFromStatusToToStatus(fromStatus, toStatus);
       case 'AUTO_ESCALATED_TO_COMPANY':
         return l10n.complaintWasAutomaticallyEscalatedToTheCompany;
+      case 'APPROVED':
+        return l10n.complaintWasApprovedAndAssignedToActionAssignName(actionAssignName ?? '-');
+      case 'ASSIGNED':
+        return l10n.complaintWasAssignedToActionAssignName(actionAssignName ?? '-');
+      case 'ESCALATED':
+        return l10n.complaintWasAutomaticallyEscalatedToTheCeo;
+      case 'CLOSED':
+        return l10n.complaintWasClosed;
       default:
         return '-';
     }
@@ -233,7 +254,7 @@ class _HistoryTimelineCard extends StatelessWidget {
                         ),
                       ),
                       if (!isLast)
-                        Expanded(child: Container(width: 1.5, color: context.colorScheme.surfaceContainerHigh)),
+                        Expanded(child: Container(width: 1.5, color: context.colorScheme.onPrimaryContainer.applyOpacity(0.3))),
                     ],
                   ),
                   const Gap(Spacing.small),
@@ -263,6 +284,109 @@ class _HistoryTimelineCard extends StatelessWidget {
           }),
         ],
       ),
+    );
+  }
+}
+
+class _ComplaintDetailsShimmer extends StatelessWidget {
+  const _ComplaintDetailsShimmer();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: PaddingValue.normal,
+      physics: const NeverScrollableScrollPhysics(),
+      children: [
+        // Main Complaint Card Shimmer
+        CommonCard(
+          padding: PaddingValue.medium,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  BoxShimmer(width: 150, height: 20, radius: 4),
+                  BoxShimmer(width: 80, height: 24, radius: 6),
+                ],
+              ),
+              const Gap(Spacing.medium),
+              // Field rows
+              for (int i = 0; i < 4; i++) ...[
+                const Row(
+                  children: [
+                    BoxShimmer(width: 100, height: 14, radius: 4),
+                    Gap(Spacing.small),
+                    Expanded(child: BoxShimmer(width: double.infinity, height: 14, radius: 4)),
+                  ],
+                ),
+                const Gap(Spacing.small),
+              ],
+              const Gap(Spacing.medium),
+              // Description / Paragraph shimmer
+              const BoxShimmer(width: double.infinity, height: 60, radius: 8),
+            ],
+          ),
+        ),
+        const Gap(Spacing.medium),
+        // History Timeline Card Shimmer
+        CommonCard(
+          padding: PaddingValue.medium,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const BoxShimmer(width: 130, height: 18, radius: 4),
+              const CommonDivider(paddingSize: Spacing.medium),
+              for (int i = 0; i < 3; i++) ...[
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Column(
+                        children: [
+                          Container(
+                            margin: const EdgeInsets.symmetric(vertical: Spacing.xSmall),
+                            height: 15,
+                            width: 15,
+                            decoration: BoxDecoration(
+                              color: context.colorScheme.onPrimaryContainer.applyOpacity(0.1),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: context.colorScheme.onPrimaryContainer.applyOpacity(0.3), width: 2),
+                            ),
+                          ),
+                          if (i < 2)
+                            Expanded(
+                              child: Container(
+                                width: 1.5,
+                                color: context.colorScheme.onPrimaryContainer.applyOpacity(0.3),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const Gap(Spacing.small),
+                      const Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.only(bottom: Spacing.medium),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              BoxShimmer(width: 120, height: 14, radius: 4),
+                              Gap(Spacing.xSmall),
+                              BoxShimmer(width: double.infinity, height: 14, radius: 4),
+                              Gap(Spacing.xSmall),
+                              BoxShimmer(width: 180, height: 10, radius: 4),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

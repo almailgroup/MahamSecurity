@@ -5,6 +5,8 @@ import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/utils/enum.dart';
+import 'package:security_saas/src/utils/event/event_dispatcher.dart';
+import 'package:security_saas/src/utils/event/events.dart';
 import 'package:security_saas/src/utils/subscription_mixin.dart' show StreamSubscriptionMixin;
 
 import 'user_profile_event.dart';
@@ -12,9 +14,8 @@ import 'user_profile_state.dart';
 
 final class UserProfileBloc extends BaseBloc<UserProfileEvent, UserProfileState>
     with HydratedMixin, StreamSubscriptionMixin {
-  UserProfileBloc({required UserRepository userRepository, required LocalStorageService localStorageService})
+  UserProfileBloc({required UserRepository userRepository})
     : _userRepository = userRepository,
-      _localStorageService = localStorageService,
       super(
         UserProfileState(isUserAuthorized: userRepository.isUserAuthorized(), data: userRepository.getCurrentUser()),
       ) {
@@ -26,15 +27,18 @@ final class UserProfileBloc extends BaseBloc<UserProfileEvent, UserProfileState>
     on<GetCurrentUser>(_getCurrentUser, transformer: droppable());
     on<GetRolePermission>(_getRolePermission, transformer: droppable());
 
-    addSubscription(
+    addAllSubscriptions([
       _userRepository.userStream.listen((event) {
         add(UserProfileUpdated(event));
       }),
-    );
+      // Re-fetch profile whenever a profile-update-approved notification arrives
+      EventDispatcher.instance.on<RefreshUserProfileEvent>().listen((_) {
+        add(const FetchUserProfile());
+      }),
+    ]);
   }
 
   final UserRepository _userRepository;
-  final LocalStorageService _localStorageService;
 
   @override
   Future<void> close() async {
@@ -50,24 +54,31 @@ final class UserProfileBloc extends BaseBloc<UserProfileEvent, UserProfileState>
     final result = await processRequest(
       _userRepository.getProfile,
       loadingHandler: (value) => emit(state.copyWith(loading: value)),
-      errorHandler: (error, [stackTrace]) => emit(state.copyWith(error: error)),
+      errorHandler: (error, [stackTrace]) => emit(state.copyWith(loading: false, error: error)),
     );
     if (result != null) {
-      emit(state.copyWith(data: result));
+      emit(state.copyWith(data: result, loading: false));
     }
   }
 
   FutureOr<void> _onUserProfileUpdated(UserProfileUpdated event, Emitter<UserProfileState> emit) async {
-    emit(state.copyWith(data: event.userData));
-    if (state.data?.userType == UserType.supervisor.value) {
+    emit(state.copyWith(data: event.userData, loading: false));
+    if (state.data?.userType == UserType.companyRole.value) {
       add(const GetRolePermission());
     }
   }
 
   FutureOr<void> _onUserLoggedIn(UserLoggedIn event, Emitter<UserProfileState> emit) async {
-    emit(state.copyWith(isUserAuthorized: true, data: event.userData));
-
-    add(const FetchUserProfile());
+    emit(
+      state.copyWith(
+        isUserAuthorized: true,
+        data: event.userData,
+        loading: false,
+      ),
+    );
+    if (event.userData.userType == UserType.companyRole.value) {
+      add(const GetRolePermission());
+    }
   }
 
   FutureOr<void> _onUserLoggedOut(UserLoggedOut event, Emitter<UserProfileState> emit) async {
@@ -100,8 +111,8 @@ final class UserProfileBloc extends BaseBloc<UserProfileEvent, UserProfileState>
 
   Future<void> _getRolePermission(GetRolePermission event, Emitter<UserProfileState> emit) async {
     final result = await processRequest(_userRepository.getRolePermission);
-    if (result != null) {
-      emit(state.copyWith(rolePermissionList: _localStorageService.rolePermissionList));
-    }
+    if (result == null) return;
+    final permissions = result.map((item) => item.toString().trim()).where((item) => item.isNotEmpty).toList();
+    emit(state.copyWith(rolePermissionList: permissions));
   }
 }

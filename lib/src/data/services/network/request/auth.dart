@@ -23,6 +23,7 @@ final class LoginRequest extends BaseLoginRequest {
     required super.pushToken,
     required super.deviceId,
     required this.deviceType,
+    this.otp,
   });
 
   factory LoginRequest.fromJson(Map<String, dynamic> json) => _$LoginRequestFromJson(json);
@@ -32,9 +33,10 @@ final class LoginRequest extends BaseLoginRequest {
   final String? mobile;
   final String password;
   final String deviceType;
+  final String? otp;
 
   @override
-  List<Object?> get props => [type, email, password, pushToken, deviceId, deviceType];
+  List<Object?> get props => [type, email, password, pushToken, deviceId, deviceType, otp];
 
   Map<String, dynamic> toJson() => _$LoginRequestToJson(this);
 }

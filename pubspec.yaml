@@ -1,10 +1,10 @@
 name: security_saas
 description: "A new Flutter project."
 publish_to: 'none'
-version: 1.0.0+9
+version: 1.0.1+18
 
 environment:
-  sdk: ^3.8.0
+  sdk: ^3.10.0
 
 workspace:
   - packages/common_extensions
@@ -38,7 +38,7 @@ dependencies:
   equatable: ^2.0.7
   provider: ^6.1.4
   flutter_bloc: ^9.1.0
-  hydrated_bloc: ^10.0.0
+  hydrated_bloc: ^11.0.0
   bloc_concurrency: ^0.3.0
   stream_transform: ^2.1.1
   formz: ^0.8.0
@@ -84,7 +84,7 @@ dependencies:
   pointer_interceptor: ^0.10.1+2
   cached_network_image: ^3.4.1
   table_calendar: ^3.2.0
-  flutter_quill: ^11.4.1
+  flutter_quill: ^11.5.1
   flutter_slidable: ^4.0.0
   sensors_plus: ^7.0.0
   flutter_cached_pdfview: ^0.4.3
@@ -97,58 +97,23 @@ dependencies:
   flutter_timezone: ^5.0.2
   mobile_scanner: ^7.2.0
   camera: ^0.12.0+1
+  pretty_qr_code: ^3.5.0
+  flutter_image_compress: ^2.4.0
+  google_mlkit_text_recognition: ^0.16.0
+  flutter_keyboard_visibility: ^6.0.0
 
 dev_dependencies:
   flutter_lints: ^6.0.0
   injectable_generator: ^2.9.0
   json_serializable: ^6.11.1
   build_runner: ^2.8.0
+  intl_utils: ^2.8.14
 
 dependency_overrides:
   flutter_pdfview:
     git:
       url: https://github.com/hensi-elaunch/flutter_pdfview.git
       ref: master
-  quill_native_bridge:
-    git:
-      url: https://github.com/T-Pro/quill-native-bridge.git
-      ref: feature/removeXclip
-      path: quill_native_bridge
-  quill_native_bridge_platform_interface:
-    git:
-      url: https://github.com/T-Pro/quill-native-bridge.git
-      ref: feature/removeXclip
-      path: quill_native_bridge_platform_interface
-  quill_native_bridge_android:
-    git:
-      url: https://github.com/T-Pro/quill-native-bridge.git
-      ref: feature/removeXclip
-      path: quill_native_bridge_android
-  quill_native_bridge_ios:
-    git:
-      url: https://github.com/T-Pro/quill-native-bridge.git
-      ref: feature/removeXclip
-      path: quill_native_bridge_ios
-  quill_native_bridge_linux:
-    git:
-      url: https://github.com/T-Pro/quill-native-bridge.git
-      ref: feature/removeXclip
-      path: quill_native_bridge_linux
-  quill_native_bridge_macos:
-    git:
-      url: https://github.com/T-Pro/quill-native-bridge.git
-      ref: feature/removeXclip
-      path: quill_native_bridge_macos
-  quill_native_bridge_web:
-    git:
-      url: https://github.com/T-Pro/quill-native-bridge.git
-      ref: feature/removeXclip
-      path: quill_native_bridge_web
-  quill_native_bridge_windows:
-    git:
-      url: https://github.com/T-Pro/quill-native-bridge.git
-      ref: feature/removeXclip
-      path: quill_native_bridge_windows
 
 flutter:
   uses-material-design: true
@@ -159,17 +124,10 @@ flutter:
     - assets/lottie/
     - assets/audio/
     - assets/vectors/
+    - assets/logo/
     - assets/icons/language/
     - assets/icons/svg_icon/
     - ios/Runner/emergency_alert.caf
-
-  fonts:
-    - family: SF Pro
-      fonts:
-        - asset: fonts/SF-Pro-Text-Bold.otf
-          weight: 700
-        - asset: fonts/SF-Pro-Text-Regular.otf
-          weight: 400
 
 flutter_intl:
   enabled: true

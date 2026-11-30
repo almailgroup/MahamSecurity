@@ -17,7 +17,6 @@ import 'package:security_saas/src/presentation/ui/profile/options/leave/security
 import 'package:security_saas/src/presentation/ui/profile/options/leave/security/leave_balances/leave_history_logic/leave_history_bloc.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/security/leave_balances/leave_history_logic/leave_history_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/security/leave_balances/widgets/widgets.dart';
-import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
 import 'leave_history_logic/leave_history_event.dart';
@@ -96,61 +95,66 @@ class _LeaveBalanceViewState extends State<_LeaveBalanceView> with TickerProvide
 class _LeaveBalanceTabView extends StatelessWidget {
   const _LeaveBalanceTabView();
 
+  static String _formatNumber(dynamic value) {
+    if (value == '∞') return '∞';
+    return double.parse((value ?? 0).toString()).toStringAsFixed(1);
+  }
+
+  static List<({String title, dynamic consumed, dynamic available, dynamic annualQuota})> _leaveItemsFrom(
+    LeaveData? leaveData,
+  ) {
+    final rawBalances = leaveData?.leaveBalancesRaw;
+    if (rawBalances == null || rawBalances.isEmpty) return [];
+
+    return rawBalances.whereType<Map<String, dynamic>>().map((item) {
+      return (
+        title: item['leaveName']?.toString() ?? '',
+        consumed: (item['takenDays'] as num?)?.toDouble() ?? 0.0,
+        available: (item['remainingDays'] as num?)?.toDouble(),
+        annualQuota: (item['allocatedDays'] as num?)?.toDouble(),
+      );
+    }).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final localizations = context.localizations;
+
     return BlocSelector<LeaveBalanceBloc, LeaveBalanceState, LeaveData?>(
       selector: (state) => state.leaveData,
       builder: (context, leaveData) {
-        final leaves = [
-          {
-            'title': LeaveRequestType.paid.getLocalizedValue(),
-            'consumed': (leaveData?.useingLeave?.annualPaidLeave ?? 0),
-            'available': leaveData?.remaining?.annualPaidLeave,
-            'annualQuota': leaveData?.allowed?.annualPaidLeave,
-          },
-          {
-            'title': LeaveRequestType.unpaid.getLocalizedValue(),
-            'consumed': (leaveData?.useingLeave?.annualUnpaidLeave ?? 0),
-            'available': '∞',
-            'annualQuota': '∞',
-          },
-          {
-            'title': LeaveRequestType.compOff.getLocalizedValue(),
-            'consumed': (leaveData?.useingLeave?.annualCompOffsLeave ?? 0),
-            'available': leaveData?.remaining?.annualCompOffsLeave,
-            'annualQuota': leaveData?.allowed?.annualCompOffsLeave,
-          },
-          {
-            'title': LeaveRequestType.floater.getLocalizedValue(),
-            'consumed': (leaveData?.useingLeave?.annualFloaterLeave ?? 0),
-            'available': leaveData?.remaining?.annualFloaterLeave,
-            'annualQuota': leaveData?.allowed?.annualFloaterLeave,
-          },
-        ];
+        final leaves = _leaveItemsFrom(leaveData);
+
+        if (leaves.isEmpty) {
+          return Center(
+            child: EmptyDataView(
+              icon: LottieBuilder.asset(LottieFiles.emptyList, height: 200, fit: BoxFit.cover),
+              title: localizations.noLeaveTypesFound,
+            ),
+          );
+        }
+
         return ListView.separated(
           padding: PaddingValue.large,
           itemCount: leaves.length,
-          separatorBuilder: (c, _) => Divider(height: 1, color: context.colorScheme.outline.applyOpacity(0.1)),
+          separatorBuilder: (c, _) => const SizedBox(),
           itemBuilder: (context, index) {
             final leave = leaves[index];
-            String formatNumber(dynamic value) {
-              if (value == '∞') return '∞';
-              return double.parse((value ?? 0).toString()).toStringAsFixed(1);
-            }
 
             return LeaveBalanceTile(
-              title: leave['title'] as String,
-              consumed: formatNumber(leave['consumed']),
-              available: formatNumber(leave['available']),
+              title: leave.title,
+              consumed: _formatNumber(leave.consumed),
+              available: _formatNumber(leave.available),
+              annualQuota: _formatNumber(leave.annualQuota),
               onTap: () {
                 showModalBottomSheet<void>(
                   context: context,
                   backgroundColor: Colors.transparent,
                   builder: (_) => LeaveBalanceDetailBottomSheet(
-                    leaveType: leave['title'] as String,
-                    available: formatNumber(leave['available']),
-                    consumed: formatNumber(leave['consumed']),
-                    annualQuota: formatNumber(leave['annualQuota']),
+                    leaveType: leave.title,
+                    available: _formatNumber(leave.available),
+                    consumed: _formatNumber(leave.consumed),
+                    annualQuota: _formatNumber(leave.annualQuota),
                     ctx: context,
                   ),
                 );
@@ -212,7 +216,11 @@ class _LeaveHistoryTabView extends StatelessWidget {
                       itemBuilder: (context, index) => LeaveBalanceItemView(
                         data: list[index],
                         onTapViewInfo: () {
-                          context.push('${context.currentPath}/leave-details', extra: list[index].id ?? '');
+                          context.push('${context.currentPath}/leave-details', extra: list[index].id ?? '').then((value) {
+                            if (value == true && context.mounted) {
+                              context.read<LeaveHistoryBloc>().add(const RefreshPaginationList());
+                            }
+                          });
                         },
                         onTapCancelLeave: () {
                           onCancelLeave(

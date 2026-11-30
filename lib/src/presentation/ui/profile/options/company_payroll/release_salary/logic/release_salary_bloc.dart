@@ -7,6 +7,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/repository/guard_repository.dart';
+import 'package:security_saas/src/data/repository/site_supervisor_repository.dart';
+import 'package:security_saas/src/data/services/network/response/site_supervisor_response.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/release_salary/logic/release_salary_event.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/release_salary/logic/release_salary_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/release_salary/widgets/widgets.dart';
@@ -16,6 +18,7 @@ base class ReleaseSalaryBloc extends BaseBloc<ReleaseSalaryEvent, ReleaseSalaryS
   ReleaseSalaryBloc({
     required UserRepository userRepository,
     required GuardRepository guardRepository,
+    required SiteSupervisorRepository siteSupervisorRepository,
     required LocalStorageService localStorageService,
     required AppEnvironment appEnvironment,
     this.args,
@@ -23,6 +26,7 @@ base class ReleaseSalaryBloc extends BaseBloc<ReleaseSalaryEvent, ReleaseSalaryS
        _localStorageService = localStorageService,
        _appEnvironment = appEnvironment,
        _guardRepository = guardRepository,
+       _siteSupervisorRepository = siteSupervisorRepository,
        super(ReleaseSalaryState(args: args)) {
     on<GetMonthlyPayrollEvent>(getMonthlyPayroll);
     on<MonthEvent>(monthOnChanges);
@@ -34,6 +38,7 @@ base class ReleaseSalaryBloc extends BaseBloc<ReleaseSalaryEvent, ReleaseSalaryS
 
   final UserRepository _userRepository;
   final GuardRepository _guardRepository;
+  final SiteSupervisorRepository _siteSupervisorRepository;
   final ReleaseSalaryArgs? args;
   late final Dio _dio = Dio();
   final LocalStorageService _localStorageService;
@@ -57,9 +62,23 @@ base class ReleaseSalaryBloc extends BaseBloc<ReleaseSalaryEvent, ReleaseSalaryS
   Future<void> getGuardOne(GetOneGuardEvent event, Emitter<ReleaseSalaryState> emit) async {
     emit(state.copyWith(isLoading: true));
     try {
-      final result = await processRequest(() => _guardRepository.getGuardOne(guardId: args?.guardId ?? ''));
+      if (args?.assigneeUserType == UserType.siteSupervisor.value) {
+        final details = await processRequest(
+          () => _siteSupervisorRepository.fetchDetails(args?.guardId ?? ''),
+        );
+        emit(
+          state.copyWith(
+            guardResponseData: details == null ? state.guardResponseData : _profileFromSiteSupervisor(details),
+            isLoading: false,
+          ),
+        );
+        return;
+      }
+      final result = await processRequest(
+        () => _guardRepository.getGuardOne(guardId: args?.guardId ?? '', isPermission: true),
+      );
       if (result != null) {
-        emit(state.copyWith(guardResponseData: result,isLoading: false));
+        emit(state.copyWith(guardResponseData: result, isLoading: false));
       }
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
@@ -124,4 +143,39 @@ base class ReleaseSalaryBloc extends BaseBloc<ReleaseSalaryEvent, ReleaseSalaryS
       rethrow;
     }
   }
+}
+
+GuardResponseData _profileFromSiteSupervisor(SiteSupervisorDetails details) {
+  return GuardResponseData(
+    id: details.id,
+    name: details.name,
+    email: details.email,
+    mobile: details.mobile,
+    profileImage: details.profileImage,
+    isActive: details.isActive,
+    createdAt: DateTime.tryParse(details.createdAt ?? ''),
+    leavePolicyId: details.leavePolicyId,
+    nationalityDisplay: details.nationalityDisplay,
+    guard: Guard(
+      gender: details.gender,
+      dateOfBirth: DateTime.tryParse(details.dateOfBirth ?? ''),
+      height: details.height,
+      weight: details.weight,
+      joinDate: DateTime.tryParse(details.joinDate ?? ''),
+      notes: details.notes,
+      guardNumber: details.supervisorNumber,
+      passportNumber: details.passportNumber,
+      passportExpiryDate: details.passportExpiryDate,
+      drivingLicence: details.drivingLicence,
+      drivingLicenceExpiryDate: details.drivingLicenceExpiryDate,
+      qualification: details.qualification,
+      experience: num.tryParse(details.experience ?? '')?.toInt(),
+      nationality: details.nationality,
+      nationalityDisplay: details.nationalityDisplay,
+      civilId: details.civilId,
+      civilIdExpiryDate: details.civilIdExpiryDate,
+      weekOffDays: details.weekOffDays,
+      leavePolicyId: details.leavePolicyId,
+    ),
+  );
 }

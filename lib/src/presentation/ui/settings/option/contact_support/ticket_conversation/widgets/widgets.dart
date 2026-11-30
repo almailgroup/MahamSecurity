@@ -49,6 +49,9 @@ class MessageView extends StatelessWidget {
       showDateHeader = true;
     }
 
+    final senderName = supportMessage.userData?.name;
+    final senderProfileImage = supportMessage.userData?.profileImage;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
@@ -64,70 +67,145 @@ class MessageView extends StatelessWidget {
             ],
           ),
         ],
-        if (message.isNotEmpty) TextMessageView(message: message, isUser: isUser, formattedDate: formattedDate),
-        if (message.isNotEmpty && mediaMessage.isNotEmpty) const Gap(Spacing.medium),
-        if (mediaMessage.isNotEmpty)
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: supportMessage.mediaMessage?.length ?? 0,
-            separatorBuilder: (context, index) {
-              return const Gap(Spacing.medium);
-            },
-            itemBuilder: (context, index) {
-              final mediaMessage = supportMessage.mediaMessage?[index] ?? '';
+        Row(
+          mainAxisAlignment: isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            if (!isUser) ...[
+              SenderAvatarView(profileImage: senderProfileImage, name: senderName),
+              const Gap(Spacing.small),
+            ],
+            Flexible(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                children: [
+                  if (message.isNotEmpty)
+                    TextMessageView(message: message, isUser: isUser, formattedDate: formattedDate),
+                  if (message.isNotEmpty && mediaMessage.isNotEmpty) const Gap(Spacing.medium),
+                  if (mediaMessage.isNotEmpty)
+                    ListView.separated(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: supportMessage.mediaMessage?.length ?? 0,
+                      separatorBuilder: (context, index) {
+                        return const Gap(Spacing.medium);
+                      },
+                      itemBuilder: (context, index) {
+                        final mediaMessage = supportMessage.mediaMessage?[index] ?? '';
 
-              return MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: GestureDetector(
-                  onTap: () {
-                    onTapFile(mediaMessage: mediaMessage, context: context, videoBaseUrl: videoBaseUrl);
-                  },
-                  child: mediaMessage.isImage
-                      ? ImageMessageView(image: mediaMessage, isUser: isUser, formattedDate: formattedDate)
-                      : mediaMessage.isVideo
-                      ? Container(
-                          margin: isUser
-                              ? const EdgeInsetsDirectional.only(start: 100)
-                              : const EdgeInsetsDirectional.only(end: 100),
-                          padding: const EdgeInsetsDirectional.all(Spacing.small),
-                          decoration: BoxDecoration(
-                            color: context.colorScheme.primary,
-                            borderRadius: ShapeBorderRadius.small,
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Row(
-                                children: [
-                                  const SvgImageFromAsset(SvgIcons.icnPlayFill),
-                                  const Gap(Spacing.small),
-                                  Expanded(
-                                    child: Text(
-                                      mediaMessage.split('/').last,
-                                      style: TextStyle(color: context.colorScheme.onPrimary),
+                        return MouseRegion(
+                          cursor: SystemMouseCursors.click,
+                          child: GestureDetector(
+                            onTap: () {
+                              onTapFile(mediaMessage: mediaMessage, context: context, videoBaseUrl: videoBaseUrl);
+                            },
+                            child: mediaMessage.isImage
+                                ? ImageMessageView(image: mediaMessage, isUser: isUser, formattedDate: formattedDate)
+                                : mediaMessage.isVideo
+                                ? Container(
+                                    margin: isUser
+                                        ? const EdgeInsetsDirectional.only(start: 100)
+                                        : const EdgeInsetsDirectional.only(end: 100),
+                                    padding: const EdgeInsetsDirectional.all(Spacing.small),
+                                    decoration: BoxDecoration(
+                                      color: isUser
+                                          ? context.colorScheme.primary
+                                          : context.colorScheme.primary.withValues(alpha: .9),
+                                      borderRadius: ShapeBorderRadius.small,
                                     ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment: CrossAxisAlignment.end,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            const SvgImageFromAsset(SvgIcons.icnPlayFill),
+                                            const Gap(Spacing.small),
+                                            Expanded(
+                                              child: Text(
+                                                mediaMessage.split('/').last,
+                                                style: TextStyle(color: context.colorScheme.onPrimary),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        Padding(
+                                          padding: const EdgeInsets.only(top: Spacing.xSmall, right: Spacing.small),
+                                          child: Text(
+                                            formattedDate,
+                                            style: context.textTheme.labelSmall?.copyWith(
+                                              color: context.colorScheme.onPrimary,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                : PdfMessageView(
+                                    isUser: isUser,
+                                    mediaMessage: mediaMessage,
+                                    formattedDate: formattedDate,
                                   ),
-                                ],
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.only(top: Spacing.xSmall, right: Spacing.small),
-                                child: Text(
-                                  formattedDate,
-                                  style: context.textTheme.labelSmall?.copyWith(color: context.colorScheme.onPrimary),
-                                ),
-                              ),
-                            ],
                           ),
-                        )
-                      : PdfMessageView(isUser: isUser, mediaMessage: mediaMessage, formattedDate: formattedDate),
-                ),
-              );
-            },
-          ),
+                        );
+                      },
+                    ),
+                ],
+              ),
+            ),
+            if (isUser) ...[
+              const Gap(Spacing.small),
+              SenderAvatarView(profileImage: senderProfileImage, name: senderName),
+            ],
+          ],
+        ),
         const Gap(Spacing.xSmall),
       ],
+    );
+  }
+}
+
+class SenderAvatarView extends StatelessWidget {
+  final String? profileImage;
+  final String? name;
+  final double size;
+
+  const SenderAvatarView({super.key, this.profileImage, this.name, this.size = 32});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final baseUrl = context.read<TicketConversationCubit>().environment.imageBaseUrl;
+    final initial = name?.trim().isNotEmpty ?? false ? name!.trim()[0].toUpperCase() : '';
+
+    Widget placeholder(BuildContext context) => Container(
+      alignment: Alignment.center,
+      color: colorScheme.primary.applyOpacity(0.15),
+      child: Text(
+        initial,
+        style: context.textTheme.labelMedium?.copyWith(color: colorScheme.primary, fontWeight: FontWeight.w700),
+      ),
+    );
+
+    return Container(
+      height: size,
+      width: size,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: colorScheme.outline.applyOpacity(0.2)),
+      ),
+      child: profileImage.isNullOrEmpty
+          ? placeholder(context)
+          : NetworkImageBuilder(
+              imageUrl: '$baseUrl$profileImage',
+              height: size,
+              width: size,
+              fit: BoxFit.cover,
+              shape: BoxShape.circle,
+              placeholderBuilder: placeholder,
+            ),
     );
   }
 }
@@ -148,7 +226,7 @@ class TextMessageView extends StatelessWidget {
       constraints: BoxConstraints(maxWidth: context.width * 0.8),
       padding: const EdgeInsetsDirectional.symmetric(vertical: Spacing.small, horizontal: Spacing.medium),
       decoration: BoxDecoration(
-        color: colorScheme.primary,
+        color: isUser ? colorScheme.primary : colorScheme.primary.withValues(alpha: .9),
         borderRadius: isUser
             ? const BorderRadiusDirectional.only(
                 topStart: RadiusValues.large,
@@ -214,6 +292,7 @@ class ImageMessageView extends StatelessWidget {
                 clipBehavior: Clip.hardEdge,
                 child: NetworkImageBuilder(
                   imageUrl: '$url$image',
+                  preferThumbnail: true,
                   width: context.width,
                   height: 190,
                   fit: BoxFit.cover,

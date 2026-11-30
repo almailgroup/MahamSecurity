@@ -1,5 +1,4 @@
 import 'package:equatable/equatable.dart';
-import 'package:security_saas/src/data/services/network/response/complaint_details_response.dart';
 import 'package:security_saas/src/data/services/network/response/complaint_response_data.dart';
 
 class ComplaintDetailsState extends Equatable {

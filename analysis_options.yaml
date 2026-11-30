@@ -9,6 +9,10 @@ analyzer:
     - "**/generated/**.dart"
     - "**/**.config.dart"
     - "**/**.g.dart"
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
 
 formatter:
   page_width: 120

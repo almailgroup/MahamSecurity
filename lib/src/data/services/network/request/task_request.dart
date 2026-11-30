@@ -10,10 +10,15 @@ class TaskRequest extends Equatable {
     this.taskId,
     this.title,
     this.guardId,
+    this.siteId,
+    this.scheduleId,
     this.description,
     this.startDate,
     this.endDate,
     this.type,
+    this.userType,
+    this.priority,
+    this.daysOfWeek,
     this.taskDocument,
     this.removeTaskDocument,
   });
@@ -21,10 +26,16 @@ class TaskRequest extends Equatable {
   final String? taskId;
   final String? title;
   final String? guardId;
+  @JsonKey(name: 'siteSupervisorId')
+  final String? siteId;
+  final String? scheduleId;
   final String? description;
   final String? startDate;
   final String? endDate;
   final int? type;
+  final int? userType;
+  final int? priority;
+  final List<int>? daysOfWeek;
   final List<UploadFileResponse>? taskDocument;
   final List<dynamic>? removeTaskDocument;
 
@@ -34,5 +45,19 @@ class TaskRequest extends Equatable {
 
   @override
   List<Object?> get props => [
-    taskId, title, guardId, description, startDate, endDate, type, taskDocument, removeTaskDocument, ];
+    taskId,
+    title,
+    guardId,
+    siteId,
+    scheduleId,
+    description,
+    startDate,
+    endDate,
+    type,
+    userType,
+    priority,
+    daysOfWeek,
+    taskDocument,
+    removeTaskDocument,
+  ];
 }

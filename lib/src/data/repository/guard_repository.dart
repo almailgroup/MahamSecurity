@@ -5,6 +5,7 @@ import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/guard_attendance_model.dart';
 import 'package:security_saas/src/data/model/guard_shift_model.dart';
 import 'package:security_saas/src/data/model/visitor_model.dart';
+import 'package:security_saas/src/data/model/visitor_scan_history_model.dart';
 import 'package:security_saas/src/data/services/network/request/request.dart';
 import 'package:security_saas/src/data/services/network/response/response.dart';
 import 'package:security_saas/src/utils/constants.dart';
@@ -13,6 +14,8 @@ final class GuardRepository extends BaseRepository {
   GuardRepository({required ApiClientService apiClientService}) : _apiClientService = apiClientService;
   final ApiClientService _apiClientService;
 
+  /// Pass [page] `0` to load every matching employee. [search], [isActive], [siteId],
+  /// [guardTypeId], and [isExpire] still apply.
   Future<List<GuardResponseData>> getGuardList({
     int page = 1,
     int limit = AppConstants.pageSize,
@@ -20,6 +23,7 @@ final class GuardRepository extends BaseRepository {
     int? isActive,
     String? siteId,
     String? guardTypeId,
+    int? isExpire,
   }) async {
     try {
       final response = await _apiClientService.getGuardsList(
@@ -30,6 +34,7 @@ final class GuardRepository extends BaseRepository {
           isActive: isActive,
           siteId: siteId,
           guardTypeId: guardTypeId,
+          isExpire: isExpire,
         ),
       );
       return response;
@@ -72,19 +77,10 @@ final class GuardRepository extends BaseRepository {
     }
   }
 
-  Future<GuardResponseData> getGuardOne({required String guardId}) async {
+  Future<GuardResponseData> getGuardOne({required String guardId, bool isPermission = false}) async {
     try {
-      final result = await _apiClientService.getGuardsOne(guardId);
+      final result = await _apiClientService.getGuardsOne(guardId, isPermission: isPermission);
       return result;
-    } catch (error, stackTrace) {
-      throw transformError(error, stackTrace);
-    }
-  }
-
-  Future<bool> removeFile({String path = ''}) async {
-    try {
-      await _apiClientService.removeFile(path);
-      return true;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }
@@ -114,7 +110,25 @@ final class GuardRepository extends BaseRepository {
     required List<double> coordinates,
     required String notes,
     required List<UploadFileResponse> guardDocument,
-    List<WeekOffDate>? weekOffDates,
+    List<int>? weekOffDays,
+    required String passportNumber,
+    required String passportExpiryDate,
+    String? drivingLicence,
+    String? drivingLicenceExpiryDate,
+    String? qualification,
+    int? experience,
+    String? siteId,
+    String? nationalityId,
+    String? civilId,
+    String? civilIdExpiryDate,
+    int? selfieReminderInterval,
+    PresentAddress? presentAddress,
+    String? presentAddressCountryId,
+    String? presentAddressStateId,
+    String? presentAddressCityId,
+    String? leavePolicyId,
+    bool? assetReturnEnabled,
+    String? profileImage,
   }) async {
     try {
       await _apiClientService.addGuard(
@@ -129,7 +143,7 @@ final class GuardRepository extends BaseRepository {
           weight: weight,
           guardType: guardType,
           joinDate: joinDate,
-          employeeId: employeeId,
+          guardNumber: employeeId,
           street: street,
           city: city,
           state: state,
@@ -142,8 +156,25 @@ final class GuardRepository extends BaseRepository {
           coordinates: coordinates,
           address: address,
           guardDocument: guardDocument,
-          language: 'en',
-          weekoffDates: weekOffDates,
+          weekOffDays: weekOffDays,
+          passportNumber: passportNumber,
+          passportExpiryDate: passportExpiryDate,
+          drivingLicence: drivingLicence,
+          drivingLicenceExpiryDate: drivingLicenceExpiryDate,
+          qualification: qualification,
+          experience: experience,
+          siteId: siteId,
+          nationality: nationalityId,
+          civilId: civilId,
+          civilIdExpiryDate: civilIdExpiryDate,
+          selfieReminderInterval: selfieReminderInterval,
+          presentAddress: presentAddress,
+          presentAddressCountryId: presentAddressCountryId,
+          presentAddressStateId: presentAddressStateId,
+          presentAddressCityId: presentAddressCityId,
+          leavePolicyId: leavePolicyId,
+          assetReturnEnabled: assetReturnEnabled,
+          profileImage: profileImage,
         ),
       );
       return true;
@@ -161,7 +192,6 @@ final class GuardRepository extends BaseRepository {
     required String dateOfBirth,
     required String height,
     required String weight,
-    required String language,
     required String guardType,
     required String joinDate,
     String? employeeId,
@@ -178,7 +208,25 @@ final class GuardRepository extends BaseRepository {
     required String notes,
     required List<UploadFileResponse> guardDocument,
     required List<dynamic> removeSelectedIds,
-    List<WeekOffDate>? weekOffDates,
+    List<int>? weekOffDays,
+    required String passportNumber,
+    required String passportExpiryDate,
+    String? drivingLicenceNumber,
+    String? drivingLicenceExpiryDate,
+    String? qualification,
+    int? experience,
+    String? siteId,
+    String? nationalityId,
+    String? civilId,
+    String? civilIdExpiryDate,
+    int? selfieReminderInterval,
+    PresentAddress? presentAddress,
+    String? presentAddressCountryId,
+    String? presentAddressStateId,
+    String? presentAddressCityId,
+    String? leavePolicyId,
+    bool? assetReturnEnabled,
+    String? profileImage,
   }) async {
     try {
       await _apiClientService.updateGuard(
@@ -191,10 +239,9 @@ final class GuardRepository extends BaseRepository {
           dateOfBirth: dateOfBirth,
           height: height,
           weight: weight,
-          language: language,
           guardType: guardType,
           joinDate: joinDate,
-          employeeId: employeeId,
+          guardNumber: employeeId,
           street: street,
           city: city,
           state: state,
@@ -208,7 +255,25 @@ final class GuardRepository extends BaseRepository {
           address: address,
           guardDocument: guardDocument,
           removeDocument: removeSelectedIds,
-          weekoffDates: weekOffDates,
+          weekOffDays: weekOffDays,
+          passportNumber: passportNumber,
+          passportExpiryDate: passportExpiryDate,
+          drivingLicence: drivingLicenceNumber,
+          drivingLicenceExpiryDate: drivingLicenceExpiryDate,
+          qualification: qualification,
+          experience: experience,
+          siteId: siteId,
+          nationality: nationalityId,
+          civilId: civilId,
+          civilIdExpiryDate: civilIdExpiryDate,
+          selfieReminderInterval: selfieReminderInterval,
+          presentAddress: presentAddress,
+          presentAddressCountryId: presentAddressCountryId,
+          presentAddressStateId: presentAddressStateId,
+          presentAddressCityId: presentAddressCityId,
+          leavePolicyId: leavePolicyId,
+          assetReturnEnabled: assetReturnEnabled,
+          profileImage: profileImage,
         ),
       );
       return true;
@@ -220,24 +285,38 @@ final class GuardRepository extends BaseRepository {
   Future<bool> createVisitor({
     required String name,
     required String mobile,
+    String? email,
     required String vehicleNo,
     required int purpose,
+    String? reason,
     String? notes,
     required String site,
     required String civilId,
     required String passportNumber,
+    bool hasVehicle = false,
+    List<VehicleEntry>? vehicles,
+    List<VisitorFileData>? documentImage,
+    List<VisitorFileData>? passportImages,
+    List<VisitorFileData>? civilIdImages,
   }) async {
     try {
       await _apiClientService.addVisitor(
         VisitorRequest(
           name: name,
-          mobile: mobile,
-          vehicleNo: vehicleNo,
+          mobile: mobile.isNotEmpty ? mobile : null,
+          email: email?.isNotEmpty == true ? email : null,
+          vehicleNo: vehicleNo.isNotEmpty ? vehicleNo : null,
           purpose: purpose,
+          reason: reason?.isNotEmpty == true ? reason : null,
           notes: notes,
           site: site,
-          civilId: civilId,
-          passportNumber: passportNumber,
+          civilId: civilId.isNotEmpty ? civilId : null,
+          passportNumber: passportNumber.isNotEmpty ? passportNumber : null,
+          hasVehicle: hasVehicle,
+          vehicles: vehicles?.isNotEmpty == true ? vehicles : null,
+          documentImage: documentImage,
+          passportImages: passportImages,
+          civilIdImages: civilIdImages,
         ),
       );
       return true;
@@ -245,6 +324,7 @@ final class GuardRepository extends BaseRepository {
       throw transformError(error, stackTrace);
     }
   }
+
 
   Future<List<VisitorData>> getVisitorList({
     int page = 1,
@@ -280,24 +360,40 @@ final class GuardRepository extends BaseRepository {
     required String mobile,
     required String checkIn,
     String? checkOut,
-    required String notes,
+    String? notes,
     required int purpose,
+    String? reason,
     String? civilId,
     String? passportNumber,
+    String? email,
+    bool? hasVehicle,
+    List<VehicleEntry>? vehicles,
+    List<String>? removeVehicles,
+    List<VisitorFileData>? documentImage,
+    List<VisitorFileData>? passportImages,
+    List<VisitorFileData>? civilIdImages,
   }) async {
     try {
       await _apiClientService.updateVisitor(
         VisitorRequest(
           visitorId: visitorId,
           name: name,
-          vehicleNo: vehicleNo,
-          mobile: mobile,
+          vehicleNo: vehicleNo.isNotEmpty ? vehicleNo : null,
+          mobile: mobile.isNotEmpty ? mobile : null,
+          email: email?.isNotEmpty == true ? email : null,
           checkIn: checkIn,
           checkOut: checkOut,
-          notes: notes,
+          notes: notes ?? '',
           purpose: purpose,
+          reason: reason?.isNotEmpty == true ? reason : null,
           civilId: civilId,
           passportNumber: passportNumber,
+          hasVehicle: hasVehicle,
+          vehicles: vehicles?.isNotEmpty == true ? vehicles : null,
+          removeVehicles: removeVehicles?.isNotEmpty == true ? removeVehicles : null,
+          documentImage: documentImage,
+          passportImages: passportImages,
+          civilIdImages: civilIdImages,
         ),
       );
       return true;
@@ -305,6 +401,7 @@ final class GuardRepository extends BaseRepository {
       throw transformError(error, stackTrace);
     }
   }
+
 
   Future<VisitorRunningScheduleData?> getRunningSchedule() async {
     try {
@@ -323,6 +420,30 @@ final class GuardRepository extends BaseRepository {
     }
   }
 
+  Future<VisitorData?> scanVisitor({required String visitorId, required String location}) async {
+    try {
+      return await _apiClientService.scanVisitor(VisitorScanRequest(visitorId: visitorId, location: location));
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<List<VisitorScanHistoryData>> getVisitorScanHistory({required String visitorId}) async {
+    try {
+      return await _apiClientService.getVisitorScanHistory(visitorId);
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<VisitorData?> getVisitorFromScanHistory({required String visitorId}) async {
+    try {
+      return await _apiClientService.getVisitorFromScanHistory(visitorId);
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
   Future<GuardCheckInResponse> guardCheckIn({
     required String schedulingId,
     required String deviceInfo,
@@ -333,7 +454,10 @@ final class GuardRepository extends BaseRepository {
     required String zipcode,
     String? city,
     String? state,
-    required String qrKey,
+    String? qrKey,
+    String? checkInImage,
+    double? latitude,
+    double? longitude,
   }) async {
     try {
       final result = await _apiClientService.guardCheckIn(
@@ -348,6 +472,9 @@ final class GuardRepository extends BaseRepository {
           city: city,
           state: state,
           qrKey: qrKey,
+          checkInImage: checkInImage,
+          latitude: latitude,
+          longitude: longitude,
         ),
       );
       return result;
@@ -366,7 +493,10 @@ final class GuardRepository extends BaseRepository {
     required String zipcode,
     String? city,
     String? state,
-    required String qrKey,
+    String? qrKey,
+    String? checkOutImage,
+    double? latitude,
+    double? longitude,
   }) async {
     try {
       await _apiClientService.guardCheckOut(
@@ -381,6 +511,9 @@ final class GuardRepository extends BaseRepository {
           city: city,
           state: state,
           qrKey: qrKey,
+          checkOutImage: checkOutImage,
+          latitude: latitude,
+          longitude: longitude,
         ),
       );
       return true;
@@ -403,6 +536,178 @@ final class GuardRepository extends BaseRepository {
         latitude: latitude,
       );
       return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> sendSelfieReminder({required String guardId}) async {
+    try {
+      await _apiClientService.sendSelfieReminder(guardId: guardId);
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> sendSelfieReminderToTarget({
+    required int targetType,
+    String? targetId,
+    List<String>? siteIds,
+    List<String>? guardIds,
+  }) async {
+    try {
+      await _apiClientService.sendSelfieReminder(
+        targetType: targetType,
+        targetId: targetId,
+        siteIds: siteIds,
+        guardIds: guardIds,
+      );
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<List<CheckedInGuardOption>> getCheckedInGuardsForSelfieReminder() async {
+    try {
+      return await _apiClientService.getCheckedInGuardsForSelfieReminder();
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> sendManualNotification({required String guardId}) async {
+    try {
+      await _apiClientService.sendManualNotification(guardId: guardId);
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> uploadSelfieReminder({
+    required String selfieReminderId,
+    String? selfieImage,
+    required double longitude,
+    required double latitude,
+    String? reason,
+  }) async {
+    try {
+      await _apiClientService.uploadSelfieReminder(
+        selfieReminderId: selfieReminderId,
+        selfieImage: selfieImage,
+        longitude: longitude,
+        latitude: latitude,
+        reason: reason,
+      );
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<SelfieReminderDetailPayload> getSelfieReminderActionHistory(String id) async {
+    try {
+      return await _apiClientService.getSelfieReminderActionHistory(id);
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> reviewSelfieReminder({
+    required String id,
+    required int decision,
+    int? reviewAction,
+    String? reviewNotes,
+    String? penaltyOptionId,
+    double? penaltyAmount,
+  }) async {
+    try {
+      await _apiClientService.reviewSelfieReminder(
+        id: id,
+        decision: decision,
+        reviewAction: reviewAction,
+        reviewNotes: reviewNotes,
+        penaltyOptionId: penaltyOptionId,
+        penaltyAmount: penaltyAmount,
+      );
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> revokeSelfieReminder({
+    required String id,
+    required String revokeReason,
+    String? attendanceAction,
+  }) async {
+    try {
+      await _apiClientService.revokeSelfieReminder(
+        id: id,
+        revokeReason: revokeReason,
+        attendanceAction: attendanceAction,
+      );
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<({int total, List<MissedSelfieActionModel> rows})> getMissedSelfieReminderPage({
+    int page = 1,
+    int limit = 1,
+    String? fromDate,
+    String? toDate,
+    String? listType,
+    int? assigneeUserType,
+  }) async {
+    try {
+      return await _apiClientService.getMissedSelfieReminderPage(
+        CommonQueryParams(
+          page: page,
+          limit: limit,
+          startDate: fromDate,
+          endDate: toDate,
+          fromDate: fromDate,
+          toDate: toDate,
+          assigneeUserType: assigneeUserType,
+        ),
+        listType: listType,
+      );
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<List<MissedSelfieActionModel>> getMissedSelfieReminders({
+    int page = 1,
+    int limit = 10,
+    String? search,
+    String? siteId,
+    String? guardId,
+    String? startDate,
+    String? endDate,
+    String? fromDate,
+    String? toDate,
+    String? listType,
+  }) async {
+    try {
+      return await _apiClientService.getMissedSelfieReminders(
+        CommonQueryParams(
+          page: page,
+          limit: limit,
+          search: search,
+          siteId: siteId,
+          guardId: guardId,
+          startDate: startDate ?? fromDate,
+          endDate: endDate ?? toDate,
+          fromDate: fromDate ?? startDate,
+          toDate: toDate ?? endDate,
+        ),
+        listType: listType,
+      );
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }
@@ -463,10 +768,20 @@ final class GuardRepository extends BaseRepository {
     String? toDate,
     String? fromDate,
     String? search,
+    String? siteId,
+    int? assigneeUserType,
   }) async {
     try {
       final response = await _apiClientService.getGuardShift(
-        CommonQueryParams(page: page, limit: limit, toDate: toDate, fromDate: fromDate, search: search),
+        CommonQueryParams(
+          page: page,
+          limit: limit,
+          toDate: toDate,
+          fromDate: fromDate,
+          search: search,
+          siteId: siteId,
+          assigneeUserType: assigneeUserType,
+        ),
       );
       return response;
     } catch (error, stackTrace) {
@@ -477,6 +792,77 @@ final class GuardRepository extends BaseRepository {
   Future<bool> sendSOSAlert({required SosAlertRequest request}) async {
     try {
       await _apiClientService.sendSOSAlert(request);
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<List<SosHistoryResponse>> getSosHistory({
+    required int page,
+    int limit = AppConstants.pageSize,
+    String? startDate,
+    String? endDate,
+  }) async {
+    try {
+      final response = await _apiClientService.getSosHistory(
+        CommonQueryParams(page: page, limit: limit, startDate: startDate, endDate: endDate),
+      );
+      return response;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<SosHistoryResponse> getSosDetails({required String sosId}) async {
+    try {
+      final trimmed = sosId.trim();
+      return await _apiClientService.getSosDetails(sosId: trimmed);
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<AlertResponse?> submitSosResponse({required String sosId, required String message}) async {
+    try {
+      final trimmed = message.trim();
+      return await _apiClientService.postSosResponse(sosId: sosId, message: trimmed);
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<CanChangeLeavePolicyResponse> canChangeLeavePolicy({required String guardId}) async {
+    try {
+      return await _apiClientService.canChangeLeavePolicy(guardId: guardId);
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<ChangeLeavePolicyPreviewResponse> changeLeavePolicyPreview({
+    required String guardId,
+    required String newPolicyId,
+  }) async {
+    try {
+      return await _apiClientService.changeLeavePolicyPreview(
+        guardId: guardId,
+        newPolicyId: newPolicyId,
+      );
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> confirmLeavePolicyChange({
+    required String guardId,
+    required ConfirmLeavePolicyRequest request,
+  }) async {
+    try {
+      await _apiClientService.confirmLeavePolicyChange(
+        guardId: guardId,
+        request: request,
+      );
       return true;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);

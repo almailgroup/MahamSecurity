@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 
@@ -12,6 +11,24 @@ void showSuccessMessage({required BuildContext context, required String content}
     content: content,
     leading: const Icon(Icons.check_circle_outline_rounded),
     style: AlertMessageStyle.success,
+    position: AlertMessagePosition.top,
+  );
+  showAlertMessage(context, alertMessage);
+}
+
+void showSuccessMessageWithAction({
+  required BuildContext context,
+  required String content,
+  required String actionText,
+  required VoidCallback onAction,
+}) {
+  final alertMessage = AlertMessage(
+    content: content,
+    leading: const Icon(Icons.check_circle_outline_rounded),
+    style: AlertMessageStyle.success,
+    position: AlertMessagePosition.bottom,
+    actionText: actionText,
+    onAction: onAction,
   );
   showAlertMessage(context, alertMessage);
 }
@@ -21,15 +38,25 @@ void showErrorMessage({required BuildContext context, required String content}) 
     content: content,
     leading: const Icon(Icons.error_outline_rounded),
     style: AlertMessageStyle.error,
+    position: AlertMessagePosition.top,
   );
   showAlertMessage(context, alertMessage);
 }
 
+OverlayEntry? _activeAlertOverlayEntry;
+
+void dismissAlertMessages() {
+  _activeAlertOverlayEntry?.remove();
+  _activeAlertOverlayEntry = null;
+}
+
 void showAlertMessage(BuildContext context, AlertMessage alertMessage) {
+  dismissAlertMessages();
   OverlayState? overlayState = Navigator.of(context, rootNavigator: true).overlay;
   if (overlayState == null) return;
 
   OverlayEntry? overlayEntry;
+  final isBottom = alertMessage.position == AlertMessagePosition.bottom;
 
   final Widget overlay = Directionality(
     textDirection: Directionality.of(context),
@@ -42,14 +69,22 @@ void showAlertMessage(BuildContext context, AlertMessage alertMessage) {
           right: math.max(mediaQuery.padding.right, Spacing.normal),
           bottom: math.max(mediaQuery.padding.bottom, mediaQuery.viewInsets.bottom) + Spacing.normal,
           child: Align(
-            alignment: AlignmentDirectional.topCenter,
+            alignment: isBottom ? AlignmentDirectional.bottomCenter : AlignmentDirectional.topCenter,
             heightFactor: 1.0,
             child: _AlertMessageView(
               content: alertMessage.content,
               leading: alertMessage.leading,
               style: alertMessage.style,
+              position: alertMessage.position,
+              actionText: alertMessage.actionText,
+              onAction: alertMessage.onAction,
               duration: const Duration(seconds: 5),
-              onRemoved: () => overlayEntry?.remove(),
+              onRemoved: () {
+                if (_activeAlertOverlayEntry == overlayEntry) {
+                  _activeAlertOverlayEntry = null;
+                }
+                overlayEntry?.remove();
+              },
             ),
           ),
         );
@@ -58,17 +93,30 @@ void showAlertMessage(BuildContext context, AlertMessage alertMessage) {
   );
 
   overlayEntry = OverlayEntry(builder: (context) => overlay);
+  _activeAlertOverlayEntry = overlayEntry;
   overlayState.insert(overlayEntry);
 }
 
 enum AlertMessageStyle { general, success, error }
 
+enum AlertMessagePosition { top, bottom }
+
 class AlertMessage {
-  const AlertMessage({required this.content, this.leading, this.style = AlertMessageStyle.general});
+  const AlertMessage({
+    required this.content,
+    this.leading,
+    this.style = AlertMessageStyle.general,
+    this.position = AlertMessagePosition.top,
+    this.actionText,
+    this.onAction,
+  });
 
   final String content;
   final Widget? leading;
   final AlertMessageStyle style;
+  final AlertMessagePosition position;
+  final String? actionText;
+  final VoidCallback? onAction;
 
   @override
   bool operator ==(Object other) =>
@@ -77,10 +125,19 @@ class AlertMessage {
           runtimeType == other.runtimeType &&
           content == other.content &&
           leading == other.leading &&
-          style == other.style;
+          style == other.style &&
+          position == other.position &&
+          actionText == other.actionText &&
+          onAction == other.onAction;
 
   @override
-  int get hashCode => content.hashCode ^ leading.hashCode ^ style.hashCode ^ style.hashCode;
+  int get hashCode =>
+      content.hashCode ^
+      leading.hashCode ^
+      style.hashCode ^
+      position.hashCode ^
+      actionText.hashCode ^
+      onAction.hashCode;
 }
 
 class _AlertMessageView extends StatefulWidget {
@@ -88,6 +145,9 @@ class _AlertMessageView extends StatefulWidget {
     required this.content,
     required this.leading,
     this.style = AlertMessageStyle.general,
+    this.position = AlertMessagePosition.top,
+    this.actionText,
+    this.onAction,
     required this.duration,
     required this.onRemoved,
   });
@@ -95,6 +155,9 @@ class _AlertMessageView extends StatefulWidget {
   final String content;
   final Widget? leading;
   final AlertMessageStyle style;
+  final AlertMessagePosition position;
+  final String? actionText;
+  final VoidCallback? onAction;
   final Duration duration;
   final VoidCallback onRemoved;
 
@@ -107,6 +170,7 @@ class _AlertMessageView extends StatefulWidget {
     properties.add(StringProperty('content', content));
     properties.add(DiagnosticsProperty<Widget?>('leading', leading));
     properties.add(EnumProperty<AlertMessageStyle>('style', style));
+    properties.add(EnumProperty<AlertMessagePosition>('position', position));
     properties.add(DiagnosticsProperty<Duration>('duration', duration));
     properties.add(ObjectFlagProperty<VoidCallback>.has('onRemoved', onRemoved));
   }
@@ -126,8 +190,12 @@ class _AlertMessageViewState extends State<_AlertMessageView> with SingleTickerP
       reverseDuration: const Duration(milliseconds: 300),
       vsync: this,
     );
+    final isBottom = widget.position == AlertMessagePosition.bottom;
     _slideAnimation = _controller.drive(
-      Tween(begin: const Offset(0, -0.5), end: Offset.zero).chain(CurveTween(curve: Curves.fastOutSlowIn)),
+      Tween(
+        begin: isBottom ? const Offset(0, 0.5) : const Offset(0, -0.5),
+        end: Offset.zero,
+      ).chain(CurveTween(curve: Curves.fastOutSlowIn)),
     );
 
     _timer = Timer(widget.duration, _dismiss);
@@ -175,9 +243,24 @@ class _AlertMessageViewState extends State<_AlertMessageView> with SingleTickerP
             data: IconThemeData(color: effectiveForegroundColor),
             child: widget.leading!,
           ),
-        Flexible(
+        Expanded(
           child: Text(widget.content, textAlign: TextAlign.start, maxLines: 6, overflow: TextOverflow.ellipsis),
         ),
+        if (widget.actionText != null && widget.onAction != null)
+          TextButton(
+            onPressed: () {
+              widget.onAction!();
+              _dismiss();
+            },
+            style: TextButton.styleFrom(
+              foregroundColor: effectiveForegroundColor,
+              padding: const EdgeInsets.symmetric(horizontal: Spacing.small),
+            ),
+            child: Text(
+              widget.actionText!,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
       ],
     );
 

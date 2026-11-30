@@ -4,11 +4,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_quill/flutter_quill.dart' as quill;
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:go_router/go_router.dart';
-import 'package:security_saas/src/data/repository/common_repository.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/request/legal_data_request.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/common_quill_editor.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/logic/localization/localization_state.dart';
+import 'package:security_saas/src/presentation/logic/user_profile/user_profile_bloc.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/legal/add_legal_data/logic/add_legal_data_cubit.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/legal/add_legal_data/logic/add_legal_data_state.dart';
@@ -52,28 +54,71 @@ class _LegalDataDetailsView extends StatefulWidget {
   State<_LegalDataDetailsView> createState() => _LegalDataViewDetailstate();
 }
 
-class _LegalDataViewDetailstate extends State<_LegalDataDetailsView> {
+class _LegalDataViewDetailstate extends State<_LegalDataDetailsView> with TickerProviderStateMixin {
+  static const _languages = [Language.english, Language.arabic, Language.hindi, Language.urdu];
+
+  late final TabController _tabController;
+
   @override
   void initState() {
+    super.initState();
     final cubit = context.read<AddLegalDataCubit>();
     final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+    final currentIndex = _languages.indexWhere((language) => language.languageCode == commonRepo.getLanguageCode());
+    _tabController = TabController(
+      length: _languages.length,
+      vsync: this,
+      initialIndex: currentIndex < 0 ? 0 : currentIndex,
+    );
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       cubit.getLegalDataDetails(
         cubit.state.args?.type ?? LegalData.privacyPolicy.value,
-        language: commonRepo.getLanguageCode(),
+        language: _languages[_tabController.index].languageCode,
       );
     });
-    super.initState();
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
+    final userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    final isSupervisor = userType == UserType.companyRole;
+    final canView = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.companyCmsPageView.key);
+
+    if (!canView) {
+      return Scaffold(
+        appBar: CustomAppBar(title: widget.title),
+        body: const AccessDeniedView(),
+      );
+    }
     return Scaffold(
       appBar: CustomAppBar(title: widget.title),
       body: SafeArea(
-        child:
-            BlocSelector<
+        child: Column(
+          children: [
+            FillTabBar(
+              isScrollable: true,
+              labelPadding: const EdgeInsets.symmetric(horizontal: Spacing.large),
+              controller: _tabController,
+              tabs: [for (final language in _languages) Tab(text: language.name)],
+              onTap: (value) {
+                setState(() => _tabController.animateTo(value));
+                context.read<AddLegalDataCubit>().getLegalDataDetails(
+                  widget.args?.type ?? LegalData.privacyPolicy.value,
+                  language: _languages[value].languageCode,
+                );
+              },
+            ),
+            Expanded(
+              child: BlocSelector<
               AddLegalDataCubit,
               AddLegalDataState,
               ({ExtraInput legalData, quill.QuillController quillController, bool isLoading})
@@ -124,6 +169,9 @@ class _LegalDataViewDetailstate extends State<_LegalDataDetailsView> {
                       );
               },
             ),
+            ),
+          ],
+        ),
       ),
     );
   }

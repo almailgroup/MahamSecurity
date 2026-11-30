@@ -13,6 +13,15 @@ extension StringExtensions on String {
     return time;
   }
 
+  String dateFormat([String format = 'dd/MM/yyyy']) {
+    try {
+      final time = DateTime.tryParse(this) ?? parseUtcDateTime();
+      return time.dateFormat(format);
+    } catch (_) {
+      return this;
+    }
+  }
+
   String obscureEmail([int? length = 3]) {
     if (isEmpty) return this;
     var parts = split('@');
@@ -61,7 +70,7 @@ extension StringExtensions on String {
     return '${this[0].toUpperCase()}${substring(1)}';
   }
 
-  String creationLabel(String timezone) {
+  String creationLabel(String timezone, localizations) {
     final year = int.parse(substring(0, 4));
     final month = int.parse(substring(5, 7));
     final day = int.parse(substring(8, 10));
@@ -73,15 +82,15 @@ extension StringExtensions on String {
     final difference = today.difference(date).inDays;
 
     if (difference == 0) {
-      return "Today";
+      return localizations.today;
     } else if (difference == 1) {
-      return "Yesterday";
+      return localizations.yesterday;
     } else if (difference <= 7) {
-      return "Last 7 Days";
+      return localizations.lastSevenDays;
     } else if (difference <= 30) {
-      return "Last 30 Days";
+      return localizations.lastThirtyDays;
     } else {
-      return "Older";
+      return localizations.older;
     }
   }
 
@@ -111,7 +120,10 @@ extension StringExtensions on String {
     }
   }
 
-  String toDefaultProfile() => (isNotEmpty) ? trim().split(' ').map((l) => l[0]).take(2).join().toUpperCase() : '';
+  String toDefaultProfile() {
+    final words = trim().split(RegExp(r'\s+')).where((word) => word.isNotEmpty);
+    return words.map((word) => word[0]).take(2).join().toUpperCase();
+  }
 
   bool get isImage {
     final trimmed = trim(); // Trim spaces
@@ -152,12 +164,14 @@ extension StringExtensions on String {
   String convertToHHmmFormat({required DateFormat inputFormat, required DateFormat outputFormat}) {
     /*  final inputFormat = DateFormat('h:mm a');
     final outputFormat = DateFormat('HH:mm');*/
-    final dateTime = inputFormat.parse(this);
+    final sanitizedString = replaceAll('\u202F', ' ').replaceAll('\u00A0', ' ');
+    final dateTime = inputFormat.parse(sanitizedString);
     return outputFormat.format(dateTime);
   }
 
   TimeOfDay get parseTimeOfDay {
-    final dateTime = DateFormat.jm('en_US').parse(this);
+    final sanitizedString = replaceAll('\u202F', ' ').replaceAll('\u00A0', ' ');
+    final dateTime = DateFormat('h:mm a', 'en_US').parse(sanitizedString);
     return TimeOfDay.fromDateTime(dateTime);
   }
 }

@@ -88,10 +88,7 @@ class _AddMobileEmailViewState extends State<_AddMobileEmailView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              l10n.pleaseEnterYourMobileNumberYouWillReceiveA6digit,
-              style: context.textTheme.bodyMedium?.copyWith(color: AppColors.greyColor),
-            ),
+            Text(l10n.pleaseEnterYourMobileNumberYouWillReceiveA6digit, style: context.textTheme.bodyMedium),
             const Gap(Spacing.xxxLarge),
             BlocSelector<AddMobileEmailBloc, AddMobileEmailState, EmailMobileInput>(
               selector: (state) => state.emailMobileInput,

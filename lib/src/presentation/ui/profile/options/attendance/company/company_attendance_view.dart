@@ -21,21 +21,43 @@ import 'logic/company_attendance_bloc.dart';
 import 'logic/company_attendance_event.dart';
 
 class CompanyAttendanceView extends StatelessWidget {
-  const CompanyAttendanceView({super.key});
+  const CompanyAttendanceView({super.key, this.initialSite, this.employeesOnly = false});
+
+  final SiteData? initialSite;
+
+  /// When true, the list stays on employees and hides the site-supervisor tab.
+  final bool employeesOnly;
 
   @override
   Widget build(BuildContext context) {
+    final userData = RepositoryProvider.of<UserRepository>(context).getCurrentUser();
+    final loggedInType = UserType.fromValue(userData?.userType);
+    final shouldFetchSiteList = loggedInType?.showsSiteFilterInLists ?? false;
+    final showWorkforceTabs =
+        loggedInType == UserType.company ||
+        loggedInType == UserType.companyRole ||
+        loggedInType == UserType.siteManagement;
+    final lockToEmployees = employeesOnly || loggedInType == UserType.siteSupervisor;
+
     return BlocProvider(
-      create: (context) =>
-          CompanyAttendanceBloc(
-              const CompanyAttendanceState(),
-              guardRepository: RepositoryProvider.of(context),
-              attendanceRepository: RepositoryProvider.of(context),
-              companyRepository: RepositoryProvider.of(context),
-              loadingHandler: LoadingDialogHandler(context: context),
-            )
-            ..add(const GetSiteList())
-            ..add(const GetGuardList()),
+      create: (context) {
+        final bloc = CompanyAttendanceBloc(
+          const CompanyAttendanceState(),
+          guardRepository: RepositoryProvider.of(context),
+          attendanceRepository: RepositoryProvider.of(context),
+          companyRepository: RepositoryProvider.of(context),
+          userRepository: RepositoryProvider.of(context),
+          loadingHandler: LoadingDialogHandler(context: context),
+          initialSite: initialSite,
+          filterByAssigneeType: showWorkforceTabs || lockToEmployees,
+          employeesOnly: lockToEmployees,
+        );
+        if (shouldFetchSiteList) {
+          bloc.add(const GetSiteList());
+        }
+        bloc.add(const GetGuardList());
+        return bloc;
+      },
       child: const _CompanyAttendanceView(),
     );
   }
@@ -51,10 +73,12 @@ class _CompanyAttendanceView extends StatefulWidget {
 class _CompanyAttendanceViewState extends State<_CompanyAttendanceView> {
   late final TextEditingController _fromDateController;
   late final TextEditingController _toDateController;
+  late final ValueNotifier<bool> isExportingNotifier;
   late DateTime joinDate;
 
   @override
   void initState() {
+    isExportingNotifier = ValueNotifier(false);
     _fromDateController = TextEditingController();
     _toDateController = TextEditingController();
     final userData = DependencyHelper.instance<LocalStorageService>().userData;
@@ -66,6 +90,7 @@ class _CompanyAttendanceViewState extends State<_CompanyAttendanceView> {
 
   @override
   void dispose() {
+    isExportingNotifier.dispose();
     _fromDateController.dispose();
     _toDateController.dispose();
     super.dispose();
@@ -80,15 +105,15 @@ class _CompanyAttendanceViewState extends State<_CompanyAttendanceView> {
     final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
     final bloc = context.read<CompanyAttendanceBloc>();
-    final isSupervisor = {UserType.supervisor}.contains(userType);
+    final isSupervisor = {UserType.companyRole}.contains(userType);
     final canView = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.attendanceList.key);
     final loading = context.select<CompanyAttendanceBloc, bool>((value) => value.state.loading);
 
     Widget buildBody() {
       if (!canView) {
-        return const SizedBox.shrink();
+        return const AccessDeniedView();
       }
-      return RefreshIndicator(
+      final listBody = RefreshIndicator(
         displacement: mediaQueryPadding.top + Spacing.small,
         onRefresh: () {
           bloc.add(const RefreshPaginationList());
@@ -108,7 +133,7 @@ class _CompanyAttendanceViewState extends State<_CompanyAttendanceView> {
                     slivers: [
                       SliverAttendanceList(
                         itemCount: list.length,
-                        itemBuilder: (context, index) => AttendanceItemView(
+                        itemBuilder: (context, index) => AttendanceOverviewCard(
                           data: list[index],
                           viewInfoOnTap: () => context
                               .push(
@@ -132,69 +157,105 @@ class _CompanyAttendanceViewState extends State<_CompanyAttendanceView> {
           ),
         ),
       );
+      if (!bloc.filterByAssigneeType || bloc.employeesOnly) return listBody;
+      return Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Spacing.large, Spacing.small, Spacing.large, 0),
+            child: FillTabBar(
+              onTap: (index) {
+                final assigneeUserType = index == 1 ? UserType.siteSupervisor.value : UserType.guard.value;
+                bloc.add(ChangeAttendanceWorkforce(assigneeUserType));
+              },
+              tabs: [
+                Tab(text: l10n.employees),
+                Tab(text: l10n.siteSupervisors),
+              ],
+            ),
+          ),
+          Expanded(child: listBody),
+        ],
+      );
     }
 
-    return Scaffold(
+    final page = Scaffold(
       appBar: CustomAppBar(
-        title: l10n.attendance,
-        action: [
-          BlocBuilder<CompanyAttendanceBloc, PaginationListState<AttendanceResponse>>(
-            builder: (context, state) {
-              final bloc = context.read<CompanyAttendanceBloc>();
-              if (!bloc.isFilterApplied) {
-                return const SizedBox.shrink();
-              }
-              return TextButton(
-                onPressed: () {
-                  context.read<CompanyAttendanceBloc>().add(const ClearAttendanceFilters());
-                },
-                child: Text(
-                  context.localizations.clearFilters,
-                  style: context.textTheme.labelLarge?.copyWith(color: context.colorScheme.primary),
+        title: bloc.employeesOnly ? '${l10n.employee} ${l10n.attendance}' : l10n.attendance,
+        action: canView
+            ? [
+                ExportPopupMenuButton(
+                  isExportingNotifier: isExportingNotifier,
+                  onSelected: (value) {
+                    bloc.add(
+                      ExportAttendanceListEvent(
+                        exportType: value,
+                        onStart: () {
+                          if (mounted) isExportingNotifier.value = true;
+                        },
+                        onStop: () {
+                          if (mounted) isExportingNotifier.value = false;
+                        },
+                        onSuccess: (filePath) => context.showExportSuccess(filePath),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-          ),
-
-          GestureDetector(
-            onTap: () async {
-              Map<String, String?>? result = await filterAttendanceDialog(
-                context: context,
-                selectSite: bloc.selectSite?.name,
-                selectGuard: bloc.selectGuard?.name,
-                siteList: bloc.siteList?.map((element) => element.name!).toList() ?? [],
-                guardList: bloc.guardList?.map((element) => element.name!).toList() ?? [],
-                fromDateController: TextEditingController(text: bloc.fromDate),
-                toDateController: TextEditingController(text: bloc.toDate),
-                joinDate: joinDate,
-              );
-              if (result == null) return;
-              bloc.add(
-                OnApplyFilterEvent(
-                  fromDate: result['fromDate'],
-                  toDate: result['toDate'],
-                  selectSite: result['selectSite'],
-                  selectGuard: result['selectGuard'],
+                BlocSelector<CompanyAttendanceBloc, PaginationListState<AttendanceResponse>, bool>(
+                  selector: (_) => bloc.isFilterApplied,
+                  builder: (context, isFilterApplied) {
+                    return GestureDetector(
+                      onTap: () async {
+                        final result = await showFilterAttendanceDialog(
+                          context: context,
+                          selectSite: bloc.selectSite,
+                          selectGuard: bloc.selectGuard,
+                          selectStatus: bloc.selectStatusFilter,
+                          siteList: bloc.siteList ?? [],
+                          guardList: bloc.guardList ?? [],
+                          fromDate: bloc.fromDate,
+                          toDate: _toDateController.text,
+                          joinDate: joinDate,
+                          showSiteFilter: bloc.initialSite == null && (userType?.showsSiteFilterInLists ?? false),
+                          hasAppliedFilters: isFilterApplied,
+                        );
+                        if (result == null) return;
+                        if (result.reset) {
+                          bloc.add(const ClearAttendanceFilters());
+                          return;
+                        }
+                        bloc.add(
+                          OnApplyFilterEvent(
+                            fromDate: result.fromDate,
+                            toDate: result.toDate,
+                            selectSite: result.selectSite,
+                            selectGuard: result.selectGuard,
+                            selectStatus: result.selectStatus,
+                          ),
+                        );
+                      },
+                      child: Badge(
+                        isLabelVisible: isFilterApplied,
+                        smallSize: 7,
+                        backgroundColor: context.colorScheme.error,
+                        alignment: const Alignment(1.1, -1.1),
+                        child: SvgImageFromAsset.square(
+                          SvgIcons.icnFilter,
+                          color: isFilterApplied
+                              ? context.colorScheme.primary
+                              : context.colorScheme.onPrimaryContainer,
+                        ),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-            child: const SvgImageFromAsset.square(SvgIcons.icnFilter),
-          ),
-          const Gap(Spacing.small),
-        ],
+                const Gap(Spacing.small),
+              ]
+            : [],
       ),
       body: SafeArea(top: false, child: buildBody()),
-      floatingActionButton:
-          isSupervisor && !(rolePermissionList.contains(RolePermissionEnum.attendanceUpsertManual.key))
-          ? null
-          : CommonFloatingButton(
-              onPressed: () => context.push('${context.currentPath}/create-manual-attendance').then((value) {
-                if (value == true && context.mounted) {
-                  context.read<CompanyAttendanceBloc>().add(const RefreshPaginationList());
-                }
-              }),
-            ),
     );
+    if (!bloc.filterByAssigneeType || bloc.employeesOnly) return page;
+    return DefaultTabController(length: 2, child: page);
   }
 
   Widget _buildLoadingShimmerList() {
@@ -212,7 +273,6 @@ class _CompanyAttendanceViewState extends State<_CompanyAttendanceView> {
     return EmptyDataView(
       icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
       title: l10n.noAttendanceListFound,
-      description: l10n.addManualAttendanceUsingTheBottomRightButton,
     );
   }
 

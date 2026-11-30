@@ -6,16 +6,17 @@ part 'auth.g.dart';
 
 @JsonSerializable()
 class AuthSuccessResponse extends Equatable {
-  const AuthSuccessResponse({required this.accessToken, required this.refreshToken, required this.user});
+  const AuthSuccessResponse({this.message, this.accessToken, this.refreshToken, this.user});
 
   factory AuthSuccessResponse.fromJson(Map<String, dynamic> json) => _$AuthSuccessResponseFromJson(json);
 
-  final String accessToken;
-  final String refreshToken;
-  final UserData user;
+  final String? message;
+  final String? accessToken;
+  final String? refreshToken;
+  final UserData? user;
 
   @override
-  List<Object?> get props => [accessToken, refreshToken, user];
+  List<Object?> get props => [message, accessToken, refreshToken, user];
 
   Map<String, dynamic> toJson() => _$AuthSuccessResponseToJson(this);
 }
@@ -53,7 +54,7 @@ class ForgotPasswordVerifyResponse extends Equatable {
 
 @JsonSerializable(includeIfNull: false)
 class VerifyOtpRequest extends Equatable {
-  const VerifyOtpRequest({this.otp, this.token, this.verifyType, this.type, this.preToken});
+  const VerifyOtpRequest({this.otp, this.token, this.verifyType, this.type, this.preToken, this.loginUserType});
 
   factory VerifyOtpRequest.fromJson(Map<String, dynamic> json) => _$VerifyOtpRequestFromJson(json);
 
@@ -62,9 +63,10 @@ class VerifyOtpRequest extends Equatable {
   final String? preToken;
   final int? verifyType;
   final int? type;
+  final int? loginUserType;
 
   @override
-  List<Object?> get props => [otp, token, verifyType, type];
+  List<Object?> get props => [otp, token, verifyType, type, preToken, loginUserType];
 
   Map<String, dynamic> toJson() => _$VerifyOtpRequestToJson(this);
 }
@@ -91,20 +93,45 @@ class ResetPasswordRequest extends Equatable {
   Map<String, dynamic> toJson() => _$ResetPasswordRequestToJson(this);
 }
 
-@JsonSerializable()
 class UploadFileResponse extends Equatable {
-  const UploadFileResponse({required this.path, required this.name, this.size, this.type, this.thumbnail});
+  const UploadFileResponse({this.path, required this.name, this.size, this.type, this.thumbnail, this.fileUrl});
 
-  factory UploadFileResponse.fromJson(Map<String, dynamic> json) => _$UploadFileResponseFromJson(json);
+  static int? _parseSize(dynamic value) {
+    if (value == null) return null;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value);
+    return null;
+  }
 
-  final String path;
+  factory UploadFileResponse.fromJson(Map<String, dynamic> json) {
+    final path = json['path'] as String? ?? json['fileUrl'] as String? ?? '';
+    final fileUrl = json['fileUrl'] as String? ?? json['path'] as String?;
+    return UploadFileResponse(
+      path: path,
+      name: json['name'] as String? ?? '',
+      size: _parseSize(json['size']) ?? _parseSize(json['fileSize']),
+      type: json['type']?.toString() ?? json['fileType']?.toString(),
+      thumbnail: json['thumbnail']?.toString(),
+      fileUrl: fileUrl,
+    );
+  }
+
+  final String? path;
+  final String? fileUrl;
   final String name;
   final int? size;
   final String? type;
   final String? thumbnail;
 
   @override
-  List<Object?> get props => [path, name, size, type, thumbnail];
+  List<Object?> get props => [path, fileUrl, name, size, type, thumbnail];
 
-  Map<String, dynamic> toJson() => _$UploadFileResponseToJson(this);
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'path': path,
+    'fileUrl': fileUrl ?? path,
+    'name': name,
+    'size': size ?? 0,
+    if (type != null) 'type': type,
+    if (thumbnail != null) 'thumbnail': thumbnail,
+  };
 }

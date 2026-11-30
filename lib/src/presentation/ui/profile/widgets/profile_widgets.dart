@@ -1,8 +1,8 @@
 import 'dart:io';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:common_extensions/common_extensions.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:gap/gap.dart';
 import 'package:lottie/lottie.dart';
@@ -52,11 +52,11 @@ class BuildFileGrid extends StatelessWidget {
         if (index == selectImageList.length && selectImageList.length < 6 && showUploadFileButton) {
           return AddMoreFileButton(onSubmitPressed: onAddMoreDocuments);
         }
-        final filePath = selectImageList[index].runtimeType == String
-            ? selectImageList[index]
-            : selectImageList[index].path;
-        bool isSvg = (filePath as String).toLowerCase().endsWith('.svg');
+        final dynamic item = selectImageList[index];
+        final String filePath = item is String ? item : (item.path as String? ?? '');
+        bool isSvg = filePath.toLowerCase().endsWith('.svg');
         bool hasImage = filePath.isImage || isSvg;
+        final isLocalFile = filePath.isNotEmpty && File(filePath).existsSync();
         return Material(
           borderRadius: ShapeBorderRadius.normal,
           child: GestureDetector(
@@ -71,7 +71,7 @@ class BuildFileGrid extends StatelessWidget {
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadiusGeometry.circular(11),
-                      child: selectImageList[index].runtimeType == String
+                      child: !isLocalFile
                           ? (isSvg
                               ? SvgImageFromNetwork(
                                   '${AppEnvironment.fromDartEnvironment().imageBaseUrl}$filePath',
@@ -81,12 +81,13 @@ class BuildFileGrid extends StatelessWidget {
                                   placeholderBuilder: (context) =>
                                       const ImageFromAsset(AppImages.placeholder, fit: BoxFit.contain),
                                 )
-                              : CachedNetworkImage(
+                              : NetworkImageBuilder(
                                   imageUrl: '${AppEnvironment.fromDartEnvironment().imageBaseUrl}$filePath',
+                                  preferThumbnail: true,
                                   fit: BoxFit.cover,
                                   height: context.height,
                                   width: context.width,
-                                  placeholder: (context, url) =>
+                                  placeholderBuilder: (context) =>
                                       const ImageFromAsset(AppImages.placeholder, fit: BoxFit.contain),
                                 ))
                           : (isSvg
@@ -102,7 +103,10 @@ class BuildFileGrid extends StatelessWidget {
                     ),
                   )
                 else
-                  PickedPdfView(filePath: filePath),
+                  InkWell(
+                    onTap: () => onDocumentTap(filePath),
+                    child: PickedPdfView(filePath: filePath),
+                  ),
                 if (showRemoveImageButton) ...[
                   Positioned(
                     right: 4,
@@ -218,22 +222,110 @@ Future<void> logout(BuildContext context, {required VoidCallback onTap}) async {
   );
 }
 
-Future<void> deActiveAccount(BuildContext context, {required VoidCallback onTap}) async {
+const _accountDeleteConfirmWord = 'DELETE';
+
+class _UpperCaseTextFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    return newValue.copyWith(text: newValue.text.toUpperCase());
+  }
+}
+
+Future<void> confirmDeleteAccount(BuildContext context, {required VoidCallback onConfirm}) async {
   await showDialog<void>(
     context: context,
-    builder: (context) {
-      return CustomAlertDialog(
-        icon: LottieBuilder.asset(LottieFiles.cancel, fit: BoxFit.cover),
-        title: context.localizations.deactiveAccount,
-        description: context.localizations.areYouSureYouWantToDeactiveAccount,
-        action: ElevatedButton(
-          onPressed: onTap,
-          style: ElevatedButtonPrimaryStyle(context),
-          child: Text(context.localizations.deactiveAccount),
-        ),
-      );
-    },
+    builder: (context) => _DeleteAccountConfirmDialog(onConfirm: onConfirm),
   );
+}
+
+class _DeleteAccountConfirmDialog extends StatefulWidget {
+  const _DeleteAccountConfirmDialog({required this.onConfirm});
+
+  final VoidCallback onConfirm;
+
+  @override
+  State<_DeleteAccountConfirmDialog> createState() => _DeleteAccountConfirmDialogState();
+}
+
+class _DeleteAccountConfirmDialogState extends State<_DeleteAccountConfirmDialog> {
+  late final TextEditingController _confirmController;
+
+  @override
+  void initState() {
+    super.initState();
+    _confirmController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_confirmController.text != _accountDeleteConfirmWord) return;
+    Navigator.of(context).pop();
+    widget.onConfirm();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.localizations;
+    final canConfirm = _confirmController.text == _accountDeleteConfirmWord;
+
+    return CustomAlertDialog(
+      title: l10n.deactiveAccount,
+      descriptionWidget: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.areYouSureYouWantToDeactiveAccount, textAlign: TextAlign.start),
+          const Gap(Spacing.medium),
+          Text(l10n.accountDeleteTypeDeleteLabel, style: context.textTheme.labelMedium, textAlign: TextAlign.start),
+          const Gap(Spacing.xSmall),
+          CommonTextField(
+            controller: _confirmController,
+            hintText: _accountDeleteConfirmWord,
+            textCapitalization: TextCapitalization.characters,
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp('[A-Za-z]')),
+              _UpperCaseTextFormatter(),
+            ],
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
+      ),
+      action: SizedBox(
+        width: double.infinity,
+        child: Row(
+          spacing: Spacing.small,
+          children: [
+            Expanded(
+              flex: 2,
+              child: ElevatedButton(
+                onPressed: () => Navigator.of(context).pop(),
+                style: ElevatedButtonSecondaryStyle(context, expanded: false),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(l10n.cancel, maxLines: 1, softWrap: false, textAlign: TextAlign.center),
+                ),
+              ),
+            ),
+            Expanded(
+              flex: 3,
+              child: ElevatedButton(
+                onPressed: canConfirm ? _submit : null,
+                style: ElevatedButtonErrorStyle(context, expanded: false),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(l10n.deactiveAccount, maxLines: 1, softWrap: false, textAlign: TextAlign.center),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class ShieldClipper extends CustomClipper<Path> {
@@ -293,7 +385,7 @@ Future<List<PlatformFile>> pickFiles({
       unsupportedFiles.add(file);
     } else if ((file.size / (1024 * 1024)) > maxFileSizeMb) {
       overSizedFiles.add(file);
-    } else if (file.bytes != null) {
+    } else if (file.bytes != null || file.path != null) {
       validFiles.add(file);
     }
   }

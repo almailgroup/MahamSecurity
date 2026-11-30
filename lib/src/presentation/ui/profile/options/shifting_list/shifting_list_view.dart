@@ -10,9 +10,9 @@ import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/shifting_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/logic/main_navigation.dart';
 import 'package:security_saas/src/presentation/logic/user_profile/user_profile_bloc.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/create_guard_type/widget/widget.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/shifting_list/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
@@ -22,9 +22,10 @@ import 'logic/shifting_list_event.dart';
 import 'logic/shifting_list_state.dart';
 
 class ShiftingListView extends StatelessWidget {
-  const ShiftingListView({super.key, this.fromHomeView = false});
+  const ShiftingListView({super.key, this.fromHomeView = false, this.initialSite});
 
   final bool fromHomeView;
+  final SiteData? initialSite;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +33,9 @@ class ShiftingListView extends StatelessWidget {
       create: (context) => ShiftingListBloc(
         const ShiftingListState(),
         companyRepository: RepositoryProvider.of(context),
+        userRepository: RepositoryProvider.of(context),
         loadingHandler: LoadingDialogHandler(context: context),
+        initialSite: initialSite,
       ),
       child: _ShiftingListView(fromHomeView: fromHomeView),
     );
@@ -54,6 +57,7 @@ class _ShiftingListViewState extends State<_ShiftingListView> {
   @override
   void initState() {
     _searchController = TextEditingController();
+    context.read<ShiftingListBloc>().add(const GetShiftingFilterData());
     super.initState();
   }
 
@@ -72,12 +76,20 @@ class _ShiftingListViewState extends State<_ShiftingListView> {
     final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
     final bloc = context.read<ShiftingListBloc>();
-    final isSupervisor = {UserType.supervisor}.contains(userType);
+    final isSupervisor = {UserType.companyRole}.contains(userType);
+    final isSiteUser = userType == UserType.siteSupervisor;
+    final canManageShifts = !isSiteUser;
     final canView = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.shiftingList.key);
     final loading = context.select<ShiftingListBloc, bool>((value) => value.state.loading);
     Widget buildBody() {
       if (!canView) {
-        return const SizedBox.shrink();
+        if (!widget.fromHomeView) return const AccessDeniedView();
+        return AccessDeniedView(
+          action: EmptyViewAction(
+            label: localizations.goBack,
+            onPressed: () => context.read<MainNavigationBloc>().add(const MainNavigationBackPressed()),
+          ),
+        );
       }
       return RefreshIndicator(
         displacement: mediaQueryPadding.top + Spacing.small,
@@ -91,16 +103,33 @@ class _ShiftingListViewState extends State<_ShiftingListView> {
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.xMedium),
-                child: SearchTextField(
-                  controller: _searchController,
-                  onChanged: (value) => bloc.add(SearchShiftingList(value)),
-                  onTapFilter: () async {
-                    final result = await commonFilterStatusDialog(
-                      context: context,
-                      selectStatus: bloc.selectStatus?.getLocalizedValue(),
+                child: BlocSelector<ShiftingListBloc, PaginationListState<ShiftingModel>, bool>(
+                  selector: (_) => bloc.isFilterApplied,
+                  builder: (context, isFilterApplied) {
+                    return SearchTextField(
+                      controller: _searchController,
+                      hasActiveFilter: isFilterApplied,
+                      onChanged: (value) => bloc.add(SearchShiftingList(value)),
+                      onTapFilter: () async {
+                        final result = await shiftingFilterStatusDialog(
+                          context: context,
+                          selectStatus: bloc.selectStatus?.getLocalizedValue(),
+                          hasAppliedFilters: isFilterApplied,
+                          showSiteFilter: bloc.initialSite == null && (userType?.showsSiteFilterInLists ?? false),
+                          siteList: bloc.siteList.map((e) => e.name!).toList(),
+                          selectSite: bloc.siteList.firstWhereOrNull((e) => e.id == bloc.siteId)?.name,
+                        );
+                        if (result == null) return;
+                        if (result['reset'] == true) {
+                          bloc.add(const ClearShiftingFilters());
+                          return;
+                        }
+                        bloc.add(ChangeStatusEvent(
+                          selectStatus: result['status'] as String?,
+                          selectSite: result['selectSite'] as String?,
+                        ));
+                      },
                     );
-                    if (result == null) return;
-                    bloc.add(ChangeStatusEvent(selectStatus: result));
                   },
                 ),
               ),
@@ -110,7 +139,7 @@ class _ShiftingListViewState extends State<_ShiftingListView> {
                     if (loading && list.isEmpty) {
                       return _buildLoadingShimmerList();
                     } else if (list.isEmpty) {
-                      return _buildEmptyPlaceholder(localizations);
+                      return _buildEmptyPlaceholder(localizations, canManageShifts);
                     } else {
                       return Scrollbar(
                         child: CustomScrollView(
@@ -120,12 +149,15 @@ class _ShiftingListViewState extends State<_ShiftingListView> {
                               itemBuilder: (context, index) {
                                 ShiftingModel shiftingModel = list[index];
                                 return ShiftingItemView(
-                                  showDeleteButton: isSupervisor
-                                      ? (rolePermissionList.contains(RolePermissionEnum.shiftingDelete.key))
-                                      : true,
-                                  showEditButton: isSupervisor
-                                      ? (rolePermissionList.contains(RolePermissionEnum.shiftingUpdate.key))
-                                      : true,
+                                  showDeleteButton: canManageShifts &&
+                                      (isSupervisor
+                                          ? (rolePermissionList.contains(RolePermissionEnum.shiftingDelete.key))
+                                          : true),
+                                  showEditButton: canManageShifts &&
+                                      (isSupervisor
+                                          ? (rolePermissionList.contains(RolePermissionEnum.shiftingUpdate.key))
+                                          : true),
+                                  showActiveInactiveButton: canManageShifts,
                                   data: shiftingModel,
                                   onTapEdit: () => context
                                       .push(
@@ -189,7 +221,11 @@ class _ShiftingListViewState extends State<_ShiftingListView> {
     return Scaffold(
       appBar: CustomAppBar(title: localizations.shiftingList, showLeading: !widget.fromHomeView),
       body: SafeArea(top: false, child: buildBody()),
-      floatingActionButton: isSupervisor && !(rolePermissionList.contains(RolePermissionEnum.shiftingAdd.key))
+      floatingActionButton:
+          !canManageShifts ||
+              (isSupervisor &&
+                  (!(rolePermissionList.contains(RolePermissionEnum.shiftingAdd.key)) ||
+                      !(rolePermissionList.contains(RolePermissionEnum.shiftingList.key))))
           ? null
           : Padding(
               padding: EdgeInsets.only(bottom: widget.fromHomeView ? context.bottomPadding : Spacing.none),
@@ -220,14 +256,14 @@ class _ShiftingListViewState extends State<_ShiftingListView> {
     );
   }
 
-  Widget _buildEmptyPlaceholder(AppLocalizations l10n) {
+  Widget _buildEmptyPlaceholder(AppLocalizations l10n, bool canManage) {
     return Center(
       child: SingleChildScrollView(
         physics: const NeverScrollableScrollPhysics(),
         child: EmptyDataView(
           icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
           title: l10n.noShiftingListFound,
-          description: l10n.addShiftingUsingTheBottomRightButton,
+          description: canManage ? l10n.addShiftingUsingTheBottomRightButton : null,
         ),
       ),
     );

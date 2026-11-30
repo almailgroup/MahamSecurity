@@ -16,6 +16,8 @@ class ComplaintRequest extends Equatable {
     this.reply,
     this.replyDocument,
     this.removereplyDocument,
+    this.assignToRoleId,
+    this.priority,
   });
 
   final String? subject;
@@ -27,6 +29,8 @@ class ComplaintRequest extends Equatable {
   final String? reply;
   final List<UploadFileResponse>? replyDocument;
   final List<dynamic>? removereplyDocument;
+  final String? assignToRoleId;
+  final int? priority;
 
   factory ComplaintRequest.fromJson(Map<String, dynamic> json) => _$ComplaintRequestFromJson(json);
 
@@ -43,5 +47,39 @@ class ComplaintRequest extends Equatable {
     complainId,
     replyDocument,
     removereplyDocument,
+    assignToRoleId,
+    priority,
   ];
+}
+
+class ApproveComplaintRequest extends Equatable {
+  const ApproveComplaintRequest({
+    required this.complainId,
+    required this.assignType,
+    required this.assignTo,
+    required this.assignmentNotes,
+    this.assignToUserIds,
+  });
+
+  final String complainId;
+  final int assignType;
+  final String assignTo;
+  final String assignmentNotes;
+  final List<String>? assignToUserIds;
+
+  Map<String, dynamic> toJson() {
+    final json = <String, dynamic>{
+      'complainId': complainId,
+      'assignType': assignType,
+      if (assignTo.isNotEmpty) 'assignTo': assignTo,
+      if (assignmentNotes.isNotEmpty) 'assignmentNotes': assignmentNotes,
+    };
+    if (assignToUserIds != null && assignToUserIds!.isNotEmpty) {
+      json['assignToUserIds'] = assignToUserIds;
+    }
+    return json;
+  }
+
+  @override
+  List<Object?> get props => [complainId, assignType, assignTo, assignmentNotes, assignToUserIds];
 }

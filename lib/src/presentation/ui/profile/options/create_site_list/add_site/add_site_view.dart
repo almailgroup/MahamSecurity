@@ -4,13 +4,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/localization/localization.dart';
-import 'package:security_saas/src/presentation/components/alert_message.dart';
-import 'package:security_saas/src/presentation/components/appbar.dart';
-import 'package:security_saas/src/presentation/components/bottom_button_view.dart';
+import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/create_site_list/add_site/logic/add_site_cubit.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/create_site_list/add_site/widgets/widgets.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+
 import 'logic/add_site_state.dart';
 
 class AddSiteView extends StatelessWidget {
@@ -65,7 +65,12 @@ class _AddSiteViewState extends State<_AddSiteView> {
   Widget build(BuildContext context) {
     final state = context.read<AddSiteCubit>().state;
     final l10n = context.localizations;
-    return Scaffold(
+    final isAddMode = state.args?.moduleType == AddSiteType.add.value;
+
+    return PermissionGuard(
+      permissionKey: isAddMode ? RolePermissionEnum.siteAdd.key : RolePermissionEnum.siteUpdate.key,
+      title: isAddMode ? l10n.addSite : l10n.editSite,
+      child: Scaffold(
       bottomNavigationBar: BlocSelector<AddSiteCubit, AddSiteState, bool>(
         selector: (state) => state.isValid,
         builder: (context, isValid) {
@@ -105,7 +110,7 @@ class _AddSiteViewState extends State<_AddSiteView> {
                   state: (state.state.value.isEmpty) ? '' : state.state.value,
                   city: (state.city.value.isEmpty) ? '' : state.city.value,
                   radius: state.radius.value,
-                  fullAddress: state.fullAddress.value,
+                  displayAddress: state.fullAddress.value,
                   latLng: state.latLng,
                 ),
               ],
@@ -113,6 +118,6 @@ class _AddSiteViewState extends State<_AddSiteView> {
           },
         ),
       ),
-    );
+    ));
   }
 }

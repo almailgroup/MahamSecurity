@@ -62,13 +62,24 @@ class ApiInterceptor extends QueuedInterceptorsWrapper {
   Object? _decryptResponseData(Object? responseData) {
     if (responseData is String) responseData = jsonDecode(responseData);
 
-    if (responseData is Map<String, dynamic>) {
-      String decrypted = _decryption.decrypt(CipherData.fromJson(responseData));
-      dynamic decryptedData = decrypted.isEmpty ? decrypted : jsonDecode(decrypted);
-      responseData = decryptedData;
-      if (logEnabled) _printResponse(responseData, 'Decrypted Data');
+    if (responseData is Map<String, dynamic> && responseData.containsKey('mac')) {
+      try {
+        String decrypted = _decryption.decrypt(CipherData.fromJson(responseData));
+        responseData = decrypted.isEmpty ? decrypted : jsonDecode(decrypted);
+        if (logEnabled) _printResponse(responseData, 'Decrypted Data');
+      } catch (_) {}
     }
     return responseData;
+  }
+
+  void _invalidateSession() {
+    localStorageService.sessionToken = null;
+    localStorageService.refreshSessionToken = null;
+  }
+
+  DioException _invalidSessionError(DioException err) {
+    _invalidateSession();
+    return err.copyWith(error: const InvalidSessionException());
   }
 
   @override
@@ -131,14 +142,20 @@ class ApiInterceptor extends QueuedInterceptorsWrapper {
       final sessionToken = localStorageService.sessionToken;
       final requestToken = err.requestOptions.headers[io.HttpHeaders.authorizationHeader]?.toString().split(' ').last;
       if (sessionToken == requestToken) {
+        final refreshToken = localStorageService.refreshSessionToken;
+        if (refreshToken == null || refreshToken.isEmpty) {
+          return super.onError(_invalidSessionError(err), handler);
+        }
         try {
           final data = await _refreshToken();
           localStorageService.sessionToken = data['accessToken'] as String;
           localStorageService.refreshSessionToken = data['refreshToken'] as String;
         } on DioException catch (error) {
           if (error.response?.statusCode case 401 || 409 || 404) {
-            return super.onError(err.copyWith(error: const InvalidSessionException()), handler);
+            return super.onError(_invalidSessionError(err), handler);
           }
+        } catch (_) {
+          return super.onError(_invalidSessionError(err), handler);
         }
       }
     }

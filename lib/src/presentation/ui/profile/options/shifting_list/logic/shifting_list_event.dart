@@ -25,6 +25,18 @@ class DebouncedSearchShiftingList extends PaginationListEvent {
 
 class ChangeStatusEvent extends PaginationListEvent {
   final String? selectStatus;
+  final String? selectSite;
 
-  const ChangeStatusEvent({required this.selectStatus});
+  const ChangeStatusEvent({
+    required this.selectStatus,
+    this.selectSite,
+  });
+}
+
+class GetShiftingFilterData extends PaginationListEvent {
+  const GetShiftingFilterData();
+}
+
+class ClearShiftingFilters extends PaginationListEvent {
+  const ClearShiftingFilters();
 }

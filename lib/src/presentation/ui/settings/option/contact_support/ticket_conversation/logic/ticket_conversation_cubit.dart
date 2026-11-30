@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:lottie/lottie.dart';
+import 'package:path/path.dart' as path;
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
@@ -11,6 +13,8 @@ import 'package:security_saas/src/presentation/components/modals/alert_dialog.da
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/contact_support/ticket_conversation/logic/ticket_conversation_state.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/contact_support/ticket_conversation/ticket_conversation_view.dart';
+import 'package:security_saas/src/presentation/ui/settings/option/contact_support/ticket_list/support_ticket_flow.dart';
+import 'package:security_saas/src/utils/aws_upload_file_helper.dart';
 import 'package:security_saas/src/utils/constants.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/event/event_dispatcher.dart';
@@ -21,34 +25,51 @@ base class TicketConversationCubit extends BaseCubit<TicketConversationState> {
   TicketConversationCubit({
     required SupportRepository supportRepository,
     required LoadingHandler loadingHandler,
-    required UserRepository userRepository,
+    required AmazonRepository amazonRepository,
     required SocketClientService socketClientService,
     required LocalStorageService localStorageService,
     required this.environment,
     this.args,
+    this.requiresAssignRole = false,
   }) : _supportRepository = supportRepository,
        _loadingHandler = loadingHandler,
-       _userRepository = userRepository,
+       _amazonRepository = amazonRepository,
        _socketClientService = socketClientService,
        _localStorageService = localStorageService,
-       super(TicketConversationState(args: args));
+       super(
+         TicketConversationState(
+           args: args,
+           requiresAssignRole: requiresAssignRole,
+           ticketAccessReady: (args?.isChat ?? false) || args?.ticketId == null || args!.ticketId!.isEmpty,
+           assignRole: requiresAssignRole && args == null
+               ? const ExtraInput.dirty('', minLength: 1)
+               : const ExtraInput.pure('', 1, 10000, false, false),
+         ),
+       );
 
   final SupportRepository _supportRepository;
   final LoadingHandler _loadingHandler;
-  final UserRepository _userRepository;
+  final AmazonRepository _amazonRepository;
   final AppEnvironment environment;
   final SocketClientService _socketClientService;
   final LocalStorageService _localStorageService;
   final TicketConversationArgument? args;
+  final bool requiresAssignRole;
   final ScrollController scrollController = ScrollController();
 
   final TextEditingController messageController = TextEditingController();
+  late final SocketListener _socketListener = SocketListener(
+    onConnected: _onAllEvents,
+    onReconnect: _onAllEvents,
+    onDisconnect: _offAllEvents,
+  );
+  bool _socketEventsBound = false;
 
   @override
   Future<void> close() {
-    _socketClientService.off(SupportTicketEvent.leaveSupportChat);
-    _socketClientService.off(SupportTicketEvent.supportSendMsg);
-    _socketClientService.dispose();
+    _socketClientService.removeListener(_socketListener);
+    _socketClientService.send(SupportTicketEvent.leaveSupportChat, {'ticketId': args?.ticketId});
+    _unbindSupportSocketEvents();
 
     if (state.status != null &&
         state.args?.status != SupportTicketType.values.firstWhere((element) => element.value == state.status).value) {
@@ -67,20 +88,80 @@ base class TicketConversationCubit extends BaseCubit<TicketConversationState> {
           limit: 50,
         ),
       );
+      final access = state.ticketAccessReady ? null : await _resolveTicketAccess();
       if (result != null) {
+        final incoming = result.where((item) => !_alreadyShowing(item)).toList();
         emit(
           state.copyWith(
-            list: forceRefresh ? result : List.from(state.list)
-              ..addAll(result),
+            list: forceRefresh ? incoming : List.from(state.list)
+              ..addAll(incoming),
             reachAtEnd: result.length < 50,
-            status: state.args?.status,
+            status: access?.status ?? state.args?.status,
+            args: access?.args,
             isLoading: false,
+            ticketAccessReady: true,
+          ),
+        );
+      } else {
+        emit(
+          state.copyWith(
+            status: access?.status,
+            args: access?.args,
+            isLoading: false,
+            ticketAccessReady: true,
           ),
         );
       }
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
-      emit(state.copyWith(isLoading: false));
+      emit(state.copyWith(isLoading: false, ticketAccessReady: true));
+    }
+  }
+
+  /// Notification opens do not know who the ticket is assigned to. Load the ticket and
+  /// allow the assignee to reply.
+  Future<({TicketConversationArgument? args, int? status})?> _resolveTicketAccess() async {
+    final current = state.args;
+    final ticketId = current?.ticketId;
+    if (ticketId == null || ticketId.isEmpty) return null;
+    try {
+      final ticket = await processRequest(() => _supportRepository.getTicketDetails(ticketId));
+      if (ticket == null) return null;
+      final user = _localStorageService.userData;
+      UserType? viewer;
+      for (final type in UserType.values) {
+        if (type.value == user?.userType) {
+          viewer = type;
+          break;
+        }
+      }
+      final permissions = _localStorageService.rolePermissionList ?? const <String>[];
+      final canSend = canSendSupportTicketMessage(
+        ticket: ticket,
+        viewer: viewer,
+        viewerId: user?.id,
+        viewerRoleId: user?.roleId,
+        canSupervisorSend: permissions.contains(RolePermissionEnum.supervisorSupportTicketSendMessage.key),
+      );
+      final canClose = canCloseSupportTicket(
+        ticket: ticket,
+        viewer: viewer,
+        viewerId: user?.id,
+        canSupervisorClose: permissions.contains(RolePermissionEnum.supervisorSupportTicketClose.key),
+      );
+      return (
+        status: ticket.status ?? current?.status,
+        args: current?.copyWith(
+          status: ticket.status,
+          subject: ticket.subject,
+          userType: ticket.userType,
+          isChat: canSend,
+          canClose: canClose,
+        ),
+      );
+    } catch (error, stackTrace) {
+      handleError(error, stackTrace);
+      return null;
     }
   }
 
@@ -89,7 +170,22 @@ base class TicketConversationCubit extends BaseCubit<TicketConversationState> {
   }
 
   void subTitleOnChange(String value) {
-    emit(state.copyWith(subTitle: ExtraInput.dirty(value, minLength: 10, atleastOneLetter: true)));
+    emit(state.copyWith(subTitle: ExtraInput.dirty(value, minLength: 10, maxLength: 2000, atleastOneLetter: true)));
+  }
+
+  void assignRoleOnChange(String value) {
+    emit(state.copyWith(assignRole: ExtraInput.dirty(value, minLength: 1)));
+  }
+
+  Future<void> getSupportRolesList() async {
+    emit(state.copyWith(isRolesLoading: true, rolesLoadFailed: false));
+    try {
+      final result = await processRequest(_supportRepository.getSupportRolesList);
+      emit(state.copyWith(supportRoleList: result ?? const [], isRolesLoading: false, rolesLoadFailed: result == null));
+    } catch (error, stackTrace) {
+      handleError(error, stackTrace);
+      emit(state.copyWith(isRolesLoading: false, rolesLoadFailed: true));
+    }
   }
 
   Future<void> closeTicket(String ticketId, BuildContext ctx) async {
@@ -120,6 +216,7 @@ base class TicketConversationCubit extends BaseCubit<TicketConversationState> {
                         loadingHandler: _loadingHandler.handleLoading,
                       );
                       if (result ?? false) {
+                        EventDispatcher.instance.dispatch(const RefreshDashboardSummaryEvent());
                         List<TicketListModel> tempList = List.from(state.list);
                         final index = tempList.indexWhere((ticketList) => ticketList.ticketId == ticketId);
 
@@ -153,17 +250,26 @@ base class TicketConversationCubit extends BaseCubit<TicketConversationState> {
       await uploadLeaveDocuments(uploadList);
     }
 
+    final assignTo = state.requiresAssignRole
+        ? state.supportRoleList
+              .where((role) => role.roleName == state.assignRole.value)
+              .map((role) => role.id)
+              .firstOrNull
+        : null;
+
     try {
       final result = await processRequest(
         () => _supportRepository.createTicket(
           subject: subject.trim(),
           msgType: 2,
-          mediaMessage: state.leaveDocument?.map((e) => e.path).toList() ?? [],
+          mediaMessage: state.leaveDocument?.map((e) => e.path ?? e.fileUrl ?? '').toList() ?? [],
           message: messageController.text.trim(),
+          assignTo: assignTo ?? '',
         ),
         loadingHandler: _loadingHandler.handleLoading,
       );
       if (result ?? false) {
+        EventDispatcher.instance.dispatch(const RefreshDashboardSummaryEvent());
         emit(state.copyWith(progressStatus: const ProgressStatus.success(true)));
       }
     } catch (error, stackTrace) {
@@ -183,14 +289,26 @@ base class TicketConversationCubit extends BaseCubit<TicketConversationState> {
 
   Future<void> uploadLeaveDocuments(List<dynamic> paths, {bool isEdit = false}) async {
     try {
+      final xFiles = paths.map<XFile>((e) => XFile(e.path as String)).toList();
       final result = await processRequest(
-        () => _userRepository.uploadMultipleFiles(files: paths, type: 'support'),
+        () => _amazonRepository.uploadUserImagesToS3(images: xFiles, folderType: 'support'),
         loadingHandler: _loadingHandler.handleLoading,
       );
-
-      if (result != null) {
-        emit(state.copyWith(leaveDocument: result));
+      final responses = <UploadFileResponse>[];
+      for (final file in result!) {
+        final bytes = await file.xFile?.readAsBytes();
+        final fileName = path.basename(file.xFile!.name);
+        responses.add(
+          UploadFileResponse(
+            path: file.filename!,
+            name: fileName,
+            size: bytes?.length,
+            type: 'document',
+            thumbnail: file.thumbnail,
+          ),
+        );
       }
+      emit(state.copyWith(leaveDocument: responses));
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
     }
@@ -218,18 +336,13 @@ base class TicketConversationCubit extends BaseCubit<TicketConversationState> {
       emit(state.copyWith(filePathList: []));
 
       if (filePathList.isNotEmpty) {
-        _uploadFilesAndSendMessage(filePathList, message);
+        _uploadFilesAndSendMessage(filePathList);
       } else {
         if (message.isNotEmpty) {
           _sendMessageApi(message: message, msgType: 1);
         }
       }
     } else {
-      _socketClientService.dispose();
-      _socketClientService.off(SupportTicketEvent.joinSupportChat);
-      _scrollToEnd();
-      resetData();
-      getChatList();
       joinSupportChat();
       onTap.call();
     }
@@ -264,34 +377,49 @@ base class TicketConversationCubit extends BaseCubit<TicketConversationState> {
     return path.endsWith('.mov') || path.endsWith('.mp4') || path.endsWith('.mkv');
   }
 
-  Future<void> _uploadFilesAndSendMessage(List<dynamic> paths, String message) async {
+  Future<void> _uploadFilesAndSendMessage(List<dynamic> paths, {String? message}) async {
     try {
+      final xFiles = paths.map<XFile>((e) => XFile(e.path as String)).toList();
       final result = await processRequest(
-        () => _userRepository.uploadMultipleFiles(files: paths, type: 'support'),
+        () => _amazonRepository.uploadUserImagesToS3(images: xFiles, folderType: 'support'),
         loadingHandler: _loadingHandler.handleLoading,
       );
-
-      if (result != null) {
-        emit(state.copyWith(leaveDocument: result));
-        final msgType = _determineMsgType(paths);
-        _sendMessageApi(message: message, msgType: msgType.value, mediaMessage: state.selectImageList);
+      final responses = <UploadFileResponse>[];
+      for (final file in result!) {
+        final bytes = await file.xFile?.readAsBytes();
+        final fileName = path.basename(file.xFile!.name);
+        responses.add(
+          UploadFileResponse(
+            path: file.filename!,
+            name: fileName,
+            size: bytes?.length,
+            type: 'document',
+            thumbnail: file.thumbnail,
+          ),
+        );
       }
+      emit(state.copyWith(leaveDocument: responses));
+      final msgType = _determineMsgType(paths);
+      _sendMessageApi(message: message, msgType: msgType.value, mediaMessage: state.selectImageList);
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
     }
   }
 
-  Future<void> _sendMessageApi({required String message, required int msgType, List<String>? mediaMessage}) async {
+  Future<void> _sendMessageApi({String? message, required int msgType, List<String>? mediaMessage}) async {
     try {
       final result = await processRequest(
         () => _supportRepository.sendMessage(
           ticketId: args?.ticketId ?? '',
           msgType: msgType,
-          mediaMessage: (mediaMessage != null) ? state.leaveDocument?.map((e) => e.path).toList() ?? [] : [],
+          mediaMessage: (mediaMessage != null)
+              ? state.leaveDocument?.map((e) => e.path ?? e.fileUrl ?? '').toList() ?? []
+              : [],
           message: message,
         ),
       );
       if (result ?? false) {
+        _appendOutgoingMessage(message: message, msgType: msgType, mediaMessage: mediaMessage);
         _scrollToEnd();
       }
     } catch (error, stackTrace) {
@@ -300,22 +428,41 @@ base class TicketConversationCubit extends BaseCubit<TicketConversationState> {
     messageController.clear();
   }
 
+  void _appendOutgoingMessage({String? message, required int msgType, List<String>? mediaMessage}) {
+    final user = _localStorageService.userData;
+    final outgoing = TicketListModel(
+      message: message,
+      msgType: msgType,
+      mediaMessage: mediaMessage,
+      ticketId: args?.ticketId,
+      createdAt: DateTime.now(),
+      userData: SendMessageUserData(name: user?.name, profileImage: user?.profileImage, userType: user?.userType),
+    );
+    if (_alreadyShowing(outgoing)) return;
+    emit(state.copyWith(list: [outgoing, ...state.list]));
+  }
+
   void removeImage(int index) {
     emit(state.copyWith(filePathList: List.from(state.filePathList)..removeAt(index)));
   }
 
   void joinSupportChat() {
-    if (!_socketClientService.connected) {
-      _socketClientService.connect(authorization: _localStorageService.sessionToken);
-    } else {
-      //Socket Already Connected
-      emit(state.copyWith(socketConnected: true));
+    if (!_socketEventsBound) {
+      _socketClientService.addListener(_socketListener);
+      _socketEventsBound = true;
     }
-    _socketClientService.addListener(SocketListener(onConnected: _onAllEvents, onDisconnect: _offAllEvents));
+    if (_socketClientService.connected) {
+      // Shared socket may already be up, so onConnect will not fire again.
+      _onAllEvents();
+    } else {
+      _socketClientService.connect(authorization: _localStorageService.sessionToken);
+    }
   }
 
   void _onAllEvents() {
+    if (isClosed) return;
     emit(state.copyWith(socketConnected: true));
+    _unbindSupportSocketEvents();
     _socketClientService.send(SupportTicketEvent.joinSupportChat, {'ticketId': state.args?.ticketId});
     _socketClientService.listen(SupportTicketEvent.supportSendMsg, _handleSendMessage);
     _socketClientService.listen(SupportTicketEvent.closeTicket, _handleCloseTicket);
@@ -323,24 +470,38 @@ base class TicketConversationCubit extends BaseCubit<TicketConversationState> {
   }
 
   void _offAllEvents() {
+    if (isClosed) return;
     emit(state.copyWith(socketConnected: false));
-    _socketClientService.off(SupportTicketEvent.joinSupportChat);
+    _unbindSupportSocketEvents();
+  }
+
+  void _unbindSupportSocketEvents() {
     _socketClientService.off(SupportTicketEvent.supportSendMsg);
     _socketClientService.off(SupportTicketEvent.closeTicket);
     _socketClientService.off(SupportTicketEvent.leaveSupportChat);
   }
 
   void _handleSendMessage(dynamic data) {
-    final ticketObj = data['ticketObj'] as Map<String, dynamic>;
-    final newMessage = TicketListModel.fromJson(ticketObj);
+    final payload = _stringKeyMap(data);
+    final ticketObj = _stringKeyMap(payload?['ticketObj']);
+    if (ticketObj == null) return;
+    late final TicketListModel newMessage;
+    try {
+      _prepareTicketJson(ticketObj);
+      newMessage = TicketListModel.fromJson(ticketObj);
+    } catch (error, stackTrace) {
+      handleError(error, stackTrace);
+      return;
+    }
+    if (_alreadyShowing(newMessage)) return;
 
     emit(state.copyWith(list: [newMessage, ...state.list]));
     final isFromCompany = newMessage.userData?.userType == UserType.company.value;
-    final isFromSite = newMessage.userData?.userType == UserType.sites.value;
+    final isFromSite = newMessage.userData?.userType == UserType.siteSupervisor.value;
     final isAdmin = newMessage.userData?.userType == UserType.admin.value;
 
     if (isFromCompany && args?.userType == UserType.guard.value ||
-        isFromCompany && args?.userType == UserType.sites.value ||
+        isFromCompany && args?.userType == UserType.siteSupervisor.value ||
         (isFromSite && args?.userType == UserType.company.value) ||
         isAdmin) {
       if (state.status != SupportTicketType.responded.value) {
@@ -380,5 +541,49 @@ base class TicketConversationCubit extends BaseCubit<TicketConversationState> {
 
   void handleLeaveSupport(dynamic data) {
     _socketClientService.send(SupportTicketEvent.leaveSupportChat, {'ticketId': state.args?.ticketId});
+  }
+
+  bool _alreadyShowing(TicketListModel message) {
+    final createdAt = message.createdAt;
+    final text = message.message ?? '';
+    final senderType = message.userData?.userType;
+    final media = message.mediaMessage?.join() ?? '';
+    return state.list.take(3).any((existing) {
+      if ((existing.message ?? '') != text || existing.userData?.userType != senderType) return false;
+      if ((existing.mediaMessage?.join() ?? '') != media) return false;
+      final existingAt = existing.createdAt;
+      if (createdAt == null || existingAt == null) return existing == state.list.first;
+      return createdAt.difference(existingAt).inSeconds.abs() < 5;
+    });
+  }
+}
+
+Map<String, dynamic>? _stringKeyMap(dynamic value) {
+  if (value is! Map) return null;
+  return value.map((key, item) => MapEntry(key.toString(), _deepSocketValue(item)));
+}
+
+dynamic _deepSocketValue(dynamic value) {
+  if (value is Map) {
+    return value.map((key, item) => MapEntry(key.toString(), _deepSocketValue(item)));
+  }
+  if (value is List) return value.map(_deepSocketValue).toList();
+  return value;
+}
+
+void _prepareTicketJson(Map<String, dynamic> json) {
+  for (final key in ['ticketId', '_id', 'senderId', 'userId']) {
+    final value = json[key];
+    if (value != null && value is! String) json[key] = value.toString();
+  }
+  final createdAt = json['createdAt'];
+  if (createdAt is DateTime) {
+    json['createdAt'] = createdAt.toIso8601String();
+  } else if (createdAt is int) {
+    json['createdAt'] = DateTime.fromMillisecondsSinceEpoch(createdAt).toIso8601String();
+  }
+  final media = json['mediaMessage'];
+  if (media is List) {
+    json['mediaMessage'] = media.map((item) => item.toString()).toList();
   }
 }

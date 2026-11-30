@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 
 @immutable
 sealed class VisitorListEvent {
@@ -42,8 +43,8 @@ class DebouncedSearchVisitorList extends PaginationListEvent {
 }
 
 class OnApplyFilterEvent extends PaginationListEvent {
-  final String? selectGuard;
-  final String? selectSite;
+  final GuardResponseData? selectGuard;
+  final SiteData? selectSite;
   final String? toDate;
   final String? fromDate;
 
@@ -65,4 +66,18 @@ class GetGuardList extends PaginationListEvent {
 
 final class ClearVisitorFilters extends PaginationListEvent {
   const ClearVisitorFilters();
+}
+
+class ExportVisitorListEvent extends PaginationListEvent {
+  final int exportType;
+  final void Function() onStart;
+  final void Function() onStop;
+  final void Function(String filePath) onSuccess;
+
+  const ExportVisitorListEvent({
+    required this.exportType,
+    required this.onStart,
+    required this.onStop,
+    required this.onSuccess,
+  });
 }

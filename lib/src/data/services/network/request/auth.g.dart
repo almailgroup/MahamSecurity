@@ -14,6 +14,7 @@ LoginRequest _$LoginRequestFromJson(Map<String, dynamic> json) => LoginRequest(
   pushToken: json['pushToken'] as String?,
   deviceId: json['deviceId'] as String?,
   deviceType: json['deviceType'] as String,
+  otp: json['otp'] as String?,
 );
 
 Map<String, dynamic> _$LoginRequestToJson(LoginRequest instance) =>
@@ -25,6 +26,7 @@ Map<String, dynamic> _$LoginRequestToJson(LoginRequest instance) =>
       'mobile': ?instance.mobile,
       'password': instance.password,
       'deviceType': instance.deviceType,
+      'otp': ?instance.otp,
     };
 
 ForgotPasswordRequest _$ForgotPasswordRequestFromJson(

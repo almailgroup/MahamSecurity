@@ -32,8 +32,6 @@ class _AddLegalDataFormState extends State<AddLegalDataForm> {
 
   @override
   void initState() {
-    final cubit = context.read<AddLegalDataCubit>();
-    cubit.setQuillControllerListener();
     _legalDataFocusNode = FocusNode();
     super.initState();
   }

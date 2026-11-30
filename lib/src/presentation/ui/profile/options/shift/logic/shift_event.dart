@@ -21,3 +21,8 @@ class OnApplyFilterEvent extends PaginationListEvent {
   });
 }
 
+class ClearShiftFilters extends PaginationListEvent {
+  const ClearShiftFilters();
+}
+
+

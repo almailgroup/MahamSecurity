@@ -11,7 +11,6 @@ DocumentResponseModel _$DocumentResponseModelFromJson(
 ) => DocumentResponseModel(
   id: json['_id'] as String?,
   name: json['name'] as String?,
-  type: (json['type'] as num?)?.toInt(),
   fileUrl: json['fileUrl'] as String?,
   fileType: json['fileType'] as String?,
   fileSize: (json['fileSize'] as num?)?.toInt(),
@@ -32,7 +31,6 @@ Map<String, dynamic> _$DocumentResponseModelToJson(
 ) => <String, dynamic>{
   '_id': instance.id,
   'name': instance.name,
-  'type': instance.type,
   'fileUrl': instance.fileUrl,
   'fileType': instance.fileType,
   'fileSize': instance.fileSize,

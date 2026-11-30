@@ -20,6 +20,11 @@ class DocumentView extends StatelessWidget {
   bool get isSvg => filePath.toLowerCase().endsWith('.svg');
 
   Future<String> getResolvedPath() async {
+
+    if (filePath.startsWith('http://') || filePath.startsWith('https://')) {
+      return filePath;
+    }
+
     final file = File(filePath);
     final exists = await file.exists();
 
@@ -83,7 +88,11 @@ class DocumentView extends StatelessWidget {
                           height: context.height,
                           imageUrl: resolvedPath,
                           fit: BoxFit.contain,
-                          placeholder: (context, url) => const ImageFromAsset(AppImages.placeholder, fit: BoxFit.cover),
+                          placeholder: (context, url) => SizedBox(
+                            width: context.width,
+                            height: context.height,
+                            child: const ImageFromAsset(AppImages.placeholder, fit: BoxFit.cover),
+                          ),
                           errorWidget: (context, url, error) => const Icon(Icons.error),
                         ),
                 ),

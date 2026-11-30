@@ -17,13 +17,10 @@ class ReviewAllEmployeeContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.localizations;
     final colorScheme = context.colorScheme;
-    final workingDays = data.summary?.totalWorkingDays ?? 0;
-    final presentDays = data.summary?.totalPresentDays ?? 0;
-    final percentage = workingDays > 0 ? '${((presentDays / workingDays) * 100).toRound.toStringAsFixed(2)}%' : '0%';
     final basicWage =
-        ((data.payrollSetting?.basicWage ?? 0) +
-        (data.payrollSetting?.netWage ?? 0) +
-        (data.payrollSetting?.netWage ?? 0));
+        (data.payrollSetting?.basicWage ?? 0) +
+        (data.payrollSetting?.grossWage ?? 0) +
+        (data.payrollSetting?.netWage ?? 0);
     return CommonCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -104,7 +101,7 @@ class ReviewAllEmployeeContent extends StatelessWidget {
                       ),
                       Text(
                         data.guard?.guardDetails?.guardNumber ?? '',
-                        style: context.textTheme.bodySmall?.copyWith(color: colorScheme.surfaceContainerHigh),
+                        style: context.textTheme.bodySmall,
                       ),
                       CommonDivider(paddingSize: Spacing.small, color: colorScheme.outline.applyOpacity(0.1)),
                       iconTextRow(
@@ -182,107 +179,36 @@ class ReviewAllEmployeeContent extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(l10n.attendance, style: context.textTheme.titleMedium?.copyWith(fontSize: 14)),
-                const Gap(Spacing.xSmall),
-                Row(
-                  children: [
-                    SvgImageFromAsset(SvgIcons.icnCalendar, color: colorScheme.primary, height: 20),
-                    const Gap(Spacing.xSmall),
-                    Text('$presentDays/$workingDays'),
-                    Text(
-                      ' ($percentage)',
-                      style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.surfaceContainerHigh),
-                    ),
-                  ],
-                ),
-                // Text(percentage),
-              ],
-            ),
-          ),
-          const CommonDivider(paddingSize: Spacing.none),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xMedium),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(l10n.leaves, style: context.textTheme.titleMedium?.copyWith(fontSize: 14)),
-                    const Gap(Spacing.xSmall),
-                    Text(
-                      l10n.total(data.summary?.totalLeaves ?? '0'),
-                      style: context.textTheme.titleMedium?.copyWith(fontSize: 14),
-                    ),
-                  ],
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(l10n.paid(data.summary?.leaves?.paid ?? '0')),
-                    Text(l10n.floaterLeaves(data.summary?.leaves?.floater ?? '0')),
-                  ],
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(l10n.unpaid(data.summary?.leaves?.unpaid ?? '0')),
-                    Text(l10n.compOffsData(data.summary?.leaves?.compOffs ?? '0')),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const CommonDivider(paddingSize: Spacing.none),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xMedium),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
                 Text(l10n.salarySummary, style: context.textTheme.titleMedium?.copyWith(fontSize: 14)),
                 const Gap(Spacing.xSmall),
                 Row(
                   children: [
-                    Text(l10n.basicWageData('\$$basicWage')),
+                    Text(l10n.basicWageData('KWD $basicWage')),
                     const Gap(Spacing.xSmall),
                     Flexible(
                       child: Text(
-                        l10n.perDay('\$${data.payrollSummary?.perDayWage ?? '0'}'),
-                        style: context.textTheme.bodySmall?.copyWith(color: colorScheme.surfaceContainerHigh),
+                        l10n.perDay('KWD ${data.payrollSummary?.perDayWage.toRound ?? '0'}'),
+                        style: context.textTheme.bodySmall,
                       ),
                     ),
                   ],
                 ),
                 Row(
                   children: [
-                    Text(l10n.presentDayWage('\$${data.payrollSummary?.presentDaysWage.toRound ?? '0'}')),
+                    Text(l10n.presentDayWage('KWD ${data.payrollSummary?.presentDaysWage.toRound ?? '0'}')),
                     const Gap(Spacing.xSmall),
                     Flexible(
                       child: Text(
                         l10n.presentDays(data.summary?.totalPresentDays ?? '0'),
-                        style: context.textTheme.bodySmall?.copyWith(color: colorScheme.surfaceContainerHigh),
+                        style: context.textTheme.bodySmall,
                       ),
                     ),
                   ],
                 ),
-                Row(
-                  children: [
-                    Text(
-                      AppLocalizations.of(
-                        context,
-                      ).overtimeMin('\$${data.payrollSummary?.overTimeAmount.toRound ?? '0'}'),
-                    ),
-                    const Gap(Spacing.xSmall),
-                    Flexible(
-                      child: Text(
-                        l10n.overtimeWages(formatDuration(data.summary?.overtimeMinutes ?? 0)),
-                        style: context.textTheme.bodySmall?.copyWith(color: colorScheme.surfaceContainerHigh),
-                      ),
-                    ),
-                  ],
-                ),
-                Text(l10n.bonusData('\$${data.bonus ?? '0'}')),
-                Text(l10n.deduction('\$${data.payrollSummary?.unpaidLeaveCut.toRound ?? '0'}')),
+                Text(l10n.bonusData('KWD ${data.bonus ?? '0'}')),
+                Text(l10n.leaveDeductions('KWD ${data.payrollSummary?.leaveDeductions.toRound ?? '0'}')),
+                Text(l10n.absentDeductions('KWD ${data.payrollSummary?.absentDeductions.toRound ?? '0'}')),
+                Text(l10n.penaltyDeductions('KWD ${data.payrollSummary?.penaltyDeductions.toRound ?? '0'}')),
               ],
             ),
           ),
@@ -290,7 +216,7 @@ class ReviewAllEmployeeContent extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xMedium),
             child: Text(
-              l10n.netSalaryData('\$${data.payrollSummary?.netSalary.toRound ?? '0'}'),
+              l10n.netSalaryData('KWD ${data.payrollSummary?.netSalary.toRound ?? '0'}'),
               style: context.textTheme.titleMedium?.copyWith(fontSize: 14),
             ),
           ),
@@ -311,7 +237,7 @@ Widget iconTextRow({
   return Row(
     crossAxisAlignment: CrossAxisAlignment.center,
     children: [
-      if (icon != null) Icon(icon, size: 16, color: color) else if (iconWidget != null) iconWidget,
+      if (icon != null) Icon(icon, size: 16, color: color) else ?iconWidget,
       const Gap(Spacing.small),
       Expanded(
         child: Text(text, style: TextStyle(color: textColor)),
@@ -459,14 +385,19 @@ class _IconTextRowShimmer extends StatelessWidget {
 class MonthlySalaryArgs {
   final int? month;
   final int? year;
+  final int? assigneeUserType;
 
-  const MonthlySalaryArgs({this.month, this.year});
+  const MonthlySalaryArgs({this.month, this.year, this.assigneeUserType});
 
   Map<String, dynamic> toMap() {
-    return {'month': month, 'year': year};
+    return {'month': month, 'year': year, 'assigneeUserType': assigneeUserType};
   }
 
   factory MonthlySalaryArgs.fromMap(Map<String, dynamic> map) {
-    return MonthlySalaryArgs(month: map['month'] as int, year: map['year'] as int);
+    return MonthlySalaryArgs(
+      month: map['month'] as int,
+      year: map['year'] as int,
+      assigneeUserType: map['assigneeUserType'] as int?,
+    );
   }
 }

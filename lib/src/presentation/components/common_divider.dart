@@ -16,9 +16,44 @@ class CommonDivider extends StatelessWidget {
     return Column(
       children: [
         Gap(paddingSize ?? Spacing.large),
-        Divider(color: color ?? context.colorScheme.outline.applyOpacity(0.1), indent: indent, endIndent: endIndent),
+        Divider(color:  context.colorScheme.onPrimaryContainer.applyOpacity(0.3), indent: indent, endIndent: endIndent),
         Gap(paddingSize ?? Spacing.large),
       ],
     );
+  }
+}
+
+class CommonVerticalDivider extends StatelessWidget {
+  final Color? color;
+  final double? height;
+  final double? width;
+  final double? thickness;
+  final double? indent;
+  final double? endIndent;
+
+  const CommonVerticalDivider({
+    super.key,
+    this.color,
+    this.height = 48,
+    this.width,
+    this.thickness,
+    this.indent,
+    this.endIndent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final divider = VerticalDivider(
+      color: context.colorScheme.onPrimaryContainer.applyOpacity(0.3),
+      width: width,
+      thickness: thickness,
+      indent: indent,
+      endIndent: endIndent,
+    );
+
+    if (height != null) {
+      return SizedBox(height: height, child: divider);
+    }
+    return divider;
   }
 }

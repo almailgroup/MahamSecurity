@@ -18,3 +18,17 @@ class LanguageEvent extends Equatable {
   @override
   List<Object?> get props => [isEnglish];
 }
+
+class RefreshDashboardSummaryEvent extends Equatable {
+  const RefreshDashboardSummaryEvent();
+
+  @override
+  List<Object?> get props => [];
+}
+
+class RefreshUserProfileEvent extends Equatable {
+  const RefreshUserProfileEvent();
+
+  @override
+  List<Object?> get props => [];
+}

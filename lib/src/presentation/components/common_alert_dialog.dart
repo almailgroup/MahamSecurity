@@ -36,6 +36,27 @@ class CommonAlertDialog extends StatelessWidget {
   final TextStyle? positiveButtonTextStyle;
   final Color? backgroundColor;
 
+  Widget? _actionButton(
+    BuildContext context, {
+    required ModalButton? button,
+    required ButtonStyle style,
+    required TextStyle? textStyle,
+  }) {
+    if (button == null) return null;
+    return ElevatedButton(
+      style: style.copyWith(
+        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: Spacing.small, horizontal: Spacing.small)),
+        minimumSize: const WidgetStatePropertyAll(Size(0, 40)),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      onPressed: button.onPressed ?? () => context.navigator.pop(),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(button.label, maxLines: 1, softWrap: false, textAlign: TextAlign.center, style: textStyle),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return BackdropFilter(
@@ -47,58 +68,57 @@ class CommonAlertDialog extends StatelessWidget {
         child: Container(
           constraints: LayoutConstraints.modalDialog,
           padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DialogHeader(
-                  title: Text(title),
-                  onClose: onClose,
-                  hasCloseButton: hasCloseButton,
-                  backgroundColor: backgroundColor,
-                ),
-                const Divider(),
-                if (icon != null) ...[Center(child: SizedBox(height: 100, width: 100, child: icon!))],
-                if (customContent != null)
-                  Flexible(child: customContent!)
-                else if (content?.isNotEmpty ?? false) ...[
-                  Flexible(
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 30),
-                      padding: const EdgeInsets.all(Spacing.normal),
-                      child: Center(heightFactor: 1.0, child: Text(content!, textAlign: TextAlign.center)),
-                    ),
-                  ),
-                ],
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(Spacing.normal, Spacing.small, Spacing.normal, Spacing.normal),
-                  child: Row(
-                    children: [
-                      if (negativeButton != null)
-                        Expanded(
-                          child: MaterialButton(
-                            color: negativeButtonColor,
-                            onPressed: negativeButton!.onPressed ?? () => context.navigator.pop(),
-                            // label: negativeButton!.label,
-                            child: Text(negativeButton!.label, style: negativeButtonTextStyle),
-                          ),
-                        ),
-                      if (positiveButton != null && negativeButton != null) const Gap(Spacing.normal),
-                      if (positiveButton != null)
-                        Expanded(
-                          child: MaterialButton(
-                            color: positiveButtonColor,
-                            onPressed: positiveButton!.onPressed ?? () => context.navigator.pop(),
-                            child: Text(positiveButton!.label, style: positiveButtonTextStyle),
-                            // label: positiveButton!.label,
-                            // backgroundColor: positiveButton?.backgroundColor,
-                          ),
-                        ),
-                    ],
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DialogHeader(
+                title: Text(title),
+                onClose: onClose,
+                hasCloseButton: hasCloseButton,
+                backgroundColor: backgroundColor,
+              ),
+              Divider(color: context.colorScheme.onPrimaryContainer.applyOpacity(0.3)),
+              if (icon != null) ...[Center(child: SizedBox(height: 100, width: 100, child: icon!))],
+              if (customContent != null)
+                Expanded(child: customContent!)
+              else if (content?.isNotEmpty ?? false) ...[
+                Flexible(
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 30),
+                    padding: const EdgeInsets.all(Spacing.normal),
+                    child: Center(heightFactor: 1.0, child: Text(content!, textAlign: TextAlign.center)),
                   ),
                 ),
               ],
-            ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(Spacing.normal, Spacing.small, Spacing.normal, Spacing.normal),
+                child: Row(
+                  children: [
+                    if (negativeButton != null)
+                      Expanded(
+                        flex: positiveButton == null ? 1 : 2,
+                        child: _actionButton(
+                          context,
+                          button: negativeButton,
+                          style: ElevatedButtonSecondaryStyle(context, expanded: false, buttonColor: negativeButtonColor),
+                          textStyle: negativeButtonTextStyle,
+                        )!,
+                      ),
+                    if (positiveButton != null && negativeButton != null) const Gap(Spacing.small),
+                    if (positiveButton != null)
+                      Expanded(
+                        flex: negativeButton == null ? 1 : 3,
+                        child: _actionButton(
+                          context,
+                          button: positiveButton,
+                          style: ElevatedButtonPrimaryStyle(context, expanded: false, buttonColor: positiveButtonColor),
+                          textStyle: positiveButtonTextStyle,
+                        )!,
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -107,12 +127,13 @@ class CommonAlertDialog extends StatelessWidget {
 }
 
 class DialogHeader extends StatelessWidget implements PreferredSizeWidget {
-  const DialogHeader({super.key, required this.title, this.hasCloseButton = true, this.onClose, this.backgroundColor});
+  const DialogHeader({super.key, required this.title, this.hasCloseButton = true, this.onClose, this.backgroundColor, this.closeButtonColor});
 
   final Widget? title;
   final bool hasCloseButton;
   final VoidCallback? onClose;
   final Color? backgroundColor;
+  final Color? closeButtonColor;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -123,7 +144,7 @@ class DialogHeader extends StatelessWidget implements PreferredSizeWidget {
 
     Widget? middle, trailing;
     if (hasCloseButton) {
-      trailing = CloseButton(color: theme.colorScheme.onTertiary, onPressed: onClose ?? () => context.navigator.pop());
+      trailing = CloseButton(color: closeButtonColor ?? theme.colorScheme.onSurface, onPressed: onClose ?? () => context.navigator.pop());
     }
     if (title != null) {
       middle = DefaultTextStyle.merge(style: theme.textTheme.titleLarge, textAlign: TextAlign.center, child: title!);

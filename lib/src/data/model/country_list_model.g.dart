@@ -14,6 +14,7 @@ CountryModel _$CountryModelFromJson(Map<String, dynamic> json) => CountryModel(
   isActive: (json['isActive'] as num?)?.toInt(),
   shippingCharge: (json['shippingCharge'] as num?)?.toDouble(),
   deliveryDays: (json['deliveryDays'] as num?)?.toInt(),
+  nationality: json['nationality'] as String?,
 );
 
 Map<String, dynamic> _$CountryModelToJson(CountryModel instance) =>
@@ -25,4 +26,5 @@ Map<String, dynamic> _$CountryModelToJson(CountryModel instance) =>
       'isActive': instance.isActive,
       'shippingCharge': instance.shippingCharge,
       'deliveryDays': instance.deliveryDays,
+      'nationality': instance.nationality,
     };

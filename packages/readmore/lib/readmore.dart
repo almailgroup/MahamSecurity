@@ -1,7 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
-enum TrimMode { Length, Line }
+enum TrimMode { length, line }
 
 /// Defines a customizable pattern within text, such as hashtags, URLs, or mentions.
 ///
@@ -33,7 +33,7 @@ class ReadMoreText extends StatefulWidget {
     this.colorClickableText,
     this.trimLength = 240,
     this.trimLines = 2,
-    this.trimMode = TrimMode.Length,
+    this.trimMode = TrimMode.length,
     this.style,
     this.textAlign,
     this.textDirection,
@@ -51,14 +51,14 @@ class ReadMoreText extends StatefulWidget {
 
   final ValueNotifier<bool>? isCollapsed;
 
-  /// Used on TrimMode.Length
+  /// Used on TrimMode.length
   final int trimLength;
 
-  /// Used on TrimMode.Lines
+  /// Used on TrimMode.line
   final int trimLines;
 
-  /// Determines the type of trim. TrimMode.Length takes into account
-  /// the number of letters, while TrimMode.Lines takes into account
+  /// Determines the type of trim. TrimMode.length takes into account
+  /// the number of letters, while TrimMode.line takes into account
   /// the number of lines
   final TrimMode trimMode;
 
@@ -295,7 +295,7 @@ class ReadMoreTextState extends State<ReadMoreText> {
 
         late final TextSpan textSpan;
         switch (widget.trimMode) {
-          case TrimMode.Length:
+          case TrimMode.length:
             if (widget.trimLength < widget.data.length) {
               final effectiveAnnotatedText = isCollapsed
                   ? _trimTextSpan(
@@ -313,7 +313,7 @@ class ReadMoreTextState extends State<ReadMoreText> {
               textSpan = annotatedText;
             }
             break;
-          case TrimMode.Line:
+          case TrimMode.line:
             if (textPainter.didExceedMaxLines) {
               final effectiveAnnotatedText = isCollapsed
                   ? _trimTextSpan(

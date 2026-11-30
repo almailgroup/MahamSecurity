@@ -1,40 +1,93 @@
 import 'package:equatable/equatable.dart';
-import 'package:flutter_quill/flutter_quill.dart' as quill;
-import 'package:formz/formz.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
-import 'package:security_saas/src/data/services/network/request/leave_policy_request.dart';
-import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
+import 'package:security_saas/src/data/model/leave_policy_model.dart';
 
-final class AddLeavePolicyState extends Equatable with FormzMixin {
-  final ExtraInput leavePolicy;
-  final LeavePolicyRequest? args;
-  final quill.QuillController leavePolicyQuillController;
+class AddLeavePolicyState extends Equatable {
+  final String policyName;
+  final int? applicableFor;
+  final String? leaveYearType;
+  final String? startDate;
+  final String? endDate;
+  final List<LeaveTypeConfig> leaveTypes;
+  final bool isViewOnly;
   final ProgressStatus<bool> status;
+  final CustomLeavePolicy? existingPolicy;
+  final bool isLoading;
 
   const AddLeavePolicyState({
-    this.leavePolicy = const ExtraInput.pure(),
-    this.args,
+    this.policyName = '',
+    this.applicableFor,
+    this.leaveYearType,
+    this.startDate,
+    this.endDate,
+    this.leaveTypes = const [],
+    this.isViewOnly = false,
     this.status = const ProgressStatus.initial(),
-    required this.leavePolicyQuillController,
+    this.existingPolicy,
+    this.isLoading = false,
   });
 
-  @override
-  List<Object?> get props => [leavePolicy, status, args, leavePolicyQuillController];
+  bool get isValid {
+    if (policyName.trim().isEmpty || applicableFor == null || leaveYearType == null) return false;
+    if (leaveYearType == 'Financial year' && (startDate == null || startDate!.isEmpty)) {
+      return false;
+    }
+    if (leaveTypes.isEmpty) return false;
+    return true;
+  }
 
   @override
-  List<FormzInput<Object, Object?>> get inputs => [leavePolicy];
+  List<Object?> get props => [
+    policyName,
+    applicableFor,
+    leaveYearType,
+    startDate,
+    endDate,
+    leaveTypes,
+    isViewOnly,
+    status,
+    existingPolicy,
+    isLoading,
+  ];
+
+  AddLeavePolicyState clearDates({String? leaveYearType}) {
+    return AddLeavePolicyState(
+      policyName: policyName,
+      applicableFor: applicableFor,
+      leaveYearType: leaveYearType ?? this.leaveYearType,
+      startDate: null,
+      endDate: null,
+      leaveTypes: leaveTypes,
+      isViewOnly: isViewOnly,
+      status: status,
+      existingPolicy: existingPolicy,
+      isLoading: isLoading,
+    );
+  }
 
   AddLeavePolicyState copyWith({
-    ExtraInput? leavePolicy,
-    LeavePolicyRequest? args,
-    quill.QuillController? leavePolicyQuillController,
+    String? policyName,
+    int? applicableFor,
+    String? leaveYearType,
+    String? startDate,
+    String? endDate,
+    List<LeaveTypeConfig>? leaveTypes,
+    bool? isViewOnly,
     ProgressStatus<bool>? status,
+    CustomLeavePolicy? existingPolicy,
+    bool? isLoading,
   }) {
     return AddLeavePolicyState(
-      leavePolicy: leavePolicy ?? this.leavePolicy,
-      args: args ?? this.args,
-      leavePolicyQuillController: leavePolicyQuillController ?? this.leavePolicyQuillController,
+      policyName: policyName ?? this.policyName,
+      applicableFor: applicableFor ?? this.applicableFor,
+      leaveYearType: leaveYearType ?? this.leaveYearType,
+      startDate: startDate ?? this.startDate,
+      endDate: endDate ?? this.endDate,
+      leaveTypes: leaveTypes ?? this.leaveTypes,
+      isViewOnly: isViewOnly ?? this.isViewOnly,
       status: status ?? this.status,
+      existingPolicy: existingPolicy ?? this.existingPolicy,
+      isLoading: isLoading ?? this.isLoading,
     );
   }
 }

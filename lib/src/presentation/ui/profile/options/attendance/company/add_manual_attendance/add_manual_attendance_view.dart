@@ -24,8 +24,12 @@ class AddManualAttendanceView extends StatelessWidget {
     if (state.status case ProgressStatusSuccess<bool>()) {
       showSuccessMessage(context: context, content: AppLocalizations.of(context).manualAttendanceCreatedSuccessfully);
       if (context.mounted) {
+        final moduleType = state.args?.moduleType;
+        final returnToDay =
+            moduleType == AttendanceActionType.fromViewInfo.value ||
+            moduleType == AttendanceActionType.addFromDay.value;
         context.pop(
-          state.args?.moduleType == AttendanceActionType.fromViewInfo.value
+          returnToDay
               ? {'checkIn': state.checkIn, 'checkOut': state.checkOut, 'attendanceId': state.attendanceId}
               : null,
         );
@@ -41,8 +45,15 @@ class AddManualAttendanceView extends StatelessWidget {
         attendanceRepository: RepositoryProvider.of(context),
         guardRepository: RepositoryProvider.of(context),
         companyRepository: RepositoryProvider.of(context),
+        commonRepository: RepositoryProvider.of(context),
         args: args,
-      )..add(FetchGuardList()),
+      )
+        ..add(
+          args?.moduleType == AttendanceActionType.fromViewInfo.value ||
+                  args?.moduleType == AttendanceActionType.addFromDay.value
+              ? InitializeFromAttendanceInfo()
+              : FetchGuardList(),
+        ),
       child: BlocListener<AddManualAttendanceBloc, AddManualAttendanceState>(
         listenWhen: (previous, current) => previous.status != current.status,
         listener: _onAddAttendance,
@@ -63,8 +74,12 @@ class _CreateManualAttendanceViewState extends State<_CreateManualAttendanceView
   @override
   Widget build(BuildContext context) {
     final l10n = context.localizations;
+    final isFromViewInfo = context.select<AddManualAttendanceBloc, bool>(
+      (bloc) => bloc.state.args?.moduleType == AttendanceActionType.fromViewInfo.value,
+    );
+
     return Scaffold(
-      appBar: CustomAppBar(title: l10n.addAttendance),
+      appBar: CustomAppBar(title: isFromViewInfo ? l10n.editAttendance : l10n.addAttendance),
       bottomNavigationBar: BlocSelector<AddManualAttendanceBloc, AddManualAttendanceState, bool>(
         selector: (state) => state.isValid,
         builder: (context, isValid) {
@@ -72,7 +87,10 @@ class _CreateManualAttendanceViewState extends State<_CreateManualAttendanceView
             child: ElevatedButton(
               style: ElevatedButtonPrimaryStyle(context),
               onPressed: !isValid ? null : () => context.read<AddManualAttendanceBloc>().add(AddManualAttendance()),
-              child: Text(l10n.create, style: TextStyle(color: context.colorScheme.onPrimary)),
+              child: Text(
+                isFromViewInfo ? l10n.update : l10n.create,
+                style: TextStyle(color: context.colorScheme.onPrimary),
+              ),
             ),
           );
         },

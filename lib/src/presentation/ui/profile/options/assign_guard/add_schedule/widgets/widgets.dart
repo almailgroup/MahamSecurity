@@ -6,8 +6,8 @@ import 'package:intl/intl.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/shifting_model.dart';
-import 'package:security_saas/src/data/model/site_list_model.dart';
 import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
+import 'package:security_saas/src/data/services/network/response/site_supervisor_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
@@ -16,6 +16,7 @@ import 'package:security_saas/src/presentation/ui/profile/options/assign_guard/a
 import 'package:security_saas/src/presentation/ui/profile/options/assign_guard/add_schedule/logic/assign_guard_state.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
+import 'package:security_saas/src/utils/guard_selection.dart';
 
 class AssignGuardForm extends StatefulWidget {
   final ScheduleResponseData args;
@@ -64,6 +65,11 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
 
     if (isEdit) {
       _setEditData(cubit, args);
+    } else {
+      cubit.initializeAssigneeType();
+      final timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
+      final today = getTimezoneCurrentDate(timezone);
+      cubit.onFromDateChanged(DateFormat('yyyy-MM-dd').format(DateTime(today.year, today.month, today.day)));
     }
     String instructionString = (args.instructions ?? []).map((e) => e.title).toList().join(', ');
 
@@ -72,7 +78,7 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
           ? args.fromDate != null
                 ? DateFormat('yyyy-MM-dd').format(args.fromDate!)
                 : ''
-          : state.fromDate.value,
+          : cubit.state.fromDate.value,
     );
     _toDateController = TextEditingController(
       text: isEdit
@@ -95,11 +101,33 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
     super.initState();
   }
 
+  bool _isAssigneeLocked(bool isEdit, String timezone) {
+    if (!isEdit) return false;
+    final from = widget.args.fromDate;
+    if (from == null) return false;
+    final today = getTimezoneCurrentDate(timezone);
+    final fromDay = DateTime(from.year, from.month, from.day);
+    final todayDay = DateTime(today.year, today.month, today.day);
+    return !fromDay.isAfter(todayDay);
+  }
+
+  String _supervisorLabel(SiteSupervisorListItem item) {
+    final name = item.name?.trim() ?? '';
+    final email = item.email?.trim() ?? '';
+    if (name.isNotEmpty && email.isNotEmpty) return '$name ($email)';
+    if (name.isNotEmpty) return name;
+    return email;
+  }
+
   void _setEditData(AssignGuardCubit cubit, ScheduleResponseData args) {
+    final assigneeType = args.assigneeUserType == UserType.siteSupervisor.value
+        ? TaskAssigneeType.site
+        : TaskAssigneeType.employee;
     cubit.setData(
       site: args.site?.name ?? '',
-      shift: args.shift?.shiftName ?? '',
+      shift: args.shift?.id ?? args.shiftId ?? '',
       guard: args.guard?.name ?? '',
+      assigneeType: assigneeType.label,
       instructionList: args.instructions ?? [],
       toDate: args.toDate != null ? DateFormat('yyyy-MM-dd').format(args.toDate!) : '',
       fromDate: args.fromDate != null ? DateFormat('yyyy-MM-dd').format(args.fromDate!) : '',
@@ -112,55 +140,104 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
     final isEdit = widget.args.moduleType == FormActionType.edit.value;
     final commonRepository = RepositoryProvider.of<CommonRepository>(context);
     final timezone = commonRepository.getCompanyTimeZone();
+    final assigneeLocked = _isAssigneeLocked(isEdit, timezone);
     return AutofillGroup(
       child: Column(
         spacing: Spacing.medium,
         children: [
           InputFieldDecoration(
-            labelText: localizations.guard,
-            child:
-                BlocSelector<
-                  AssignGuardCubit,
-                  AssignGuardState,
-                  ({ExtraInput guard, List<GuardResponseData> guardList})
-                >(
-                  selector: (state) => (guard: state.guard, guardList: state.guardList),
-                  builder: (context, value) {
-                    final guard = value.guard;
-                    final guardList = value.guardList
-                        .where((e) => e.isActive == ActiveStatus.active.value)
-                        .map((e) => e.name ?? '')
-                        .toList();
-                    return CommonTextField(
-                      controller: _guardController,
-                      focusNode: _guardFocusNode,
-                      readOnly: true,
-                      hintText: localizations.selectGuard,
-                      onTap: () async {
-                        context
-                            .push(
-                              '${context.currentPath}/common-list',
-                              extra: CommonListArgs(
-                                data: guardList,
-                                title: localizations.guardListTitle,
-                                selectedItem: guard.value,
-                              ),
-                            )
-                            .then((value) {
-                              if (value != null) {
-                                if (context.mounted) {
-                                  context.read<AssignGuardCubit>().onGuardChanged(value.toString());
-                                  _guardController.text = value.toString();
-                                }
-                                _siteFocusNode.requestFocus();
-                              }
-                            });
-                      },
-                      textInputAction: TextInputAction.next,
-                      onChanged: (value) => context.read<AssignGuardCubit>().onGuardChanged(value),
+            labelText: localizations.assigneeType,
+            child: BlocSelector<AssignGuardCubit, AssignGuardState, ExtraInput>(
+              selector: (state) => state.assigneeType,
+              builder: (context, assigneeType) {
+                return CustomDropDown(
+                  items: TaskAssigneeType.values.map((type) => type.label).toList(),
+                  dropDownPadding: false,
+                  value: assigneeType.value,
+                  isReadOnly: assigneeLocked,
+                  hintText: localizations.selectAssigneeType,
+                  onChanged: assigneeLocked
+                      ? null
+                      : (value) async {
+                          if (value == null || value == assigneeType.value) return;
+                          _guardController.clear();
+                          _instructionController.clear();
+                          await context.read<AssignGuardCubit>().onAssigneeTypeChanged(value.toString());
+                          _guardFocusNode.requestFocus();
+                        },
+                );
+              },
+            ),
+          ),
+          BlocSelector<
+            AssignGuardCubit,
+            AssignGuardState,
+            ({
+              ExtraInput guard,
+              List<GuardResponseData> guardList,
+              bool isSiteSupervisor,
+              List<String> supervisorLabels,
+            })
+          >(
+            selector: (state) => (
+              guard: state.guard,
+              guardList: state.guardList,
+              isSiteSupervisor: state.isSiteSupervisorAssignee,
+              supervisorLabels: state.siteSupervisorList
+                  .map(_supervisorLabel)
+                  .where((label) => label.isNotEmpty)
+                  .toList(),
+            ),
+            builder: (context, value) {
+              final guard = value.guard;
+              if (_guardController.text != guard.value) {
+                _guardController.text = guard.value;
+              }
+              final isSiteSupervisor = value.isSiteSupervisor;
+              final items = isSiteSupervisor
+                  ? value.supervisorLabels
+                  : guardPickerItems(
+                      value.guardList,
+                      includeId:
+                          context.read<AssignGuardCubit>().state.args?.assigneeId ??
+                          context.read<AssignGuardCubit>().state.args?.guard?.id,
                     );
-                  },
+              return InputFieldDecoration(
+                labelText: isSiteSupervisor ? localizations.siteSupervisor : localizations.employee,
+                child: CommonTextField(
+                  controller: _guardController,
+                  focusNode: _guardFocusNode,
+                  readOnly: true,
+                  hintText: isSiteSupervisor ? localizations.selectSiteSupervisor : localizations.selectEmployee,
+                  onTap: assigneeLocked
+                      ? null
+                      : () async {
+                          context
+                              .push(
+                                '${context.currentPath}/common-list',
+                                extra: CommonListArgs(
+                                  data: items,
+                                  title: isSiteSupervisor
+                                      ? localizations.siteSupervisor
+                                      : localizations.employeeListTitle,
+                                  selectedItem: guard.value,
+                                ),
+                              )
+                              .then((value) {
+                                if (value != null) {
+                                  if (context.mounted) {
+                                    context.read<AssignGuardCubit>().onGuardChanged(value.toString());
+                                    _guardController.text = value.toString();
+                                  }
+                                  _siteFocusNode.requestFocus();
+                                }
+                              });
+                        },
+                  textInputAction: TextInputAction.next,
+                  onChanged: assigneeLocked ? null : (value) => context.read<AssignGuardCubit>().onGuardChanged(value),
                 ),
+              );
+            },
           ),
 
           InputFieldDecoration(
@@ -172,7 +249,7 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
                 List<SiteData> siteList = value.siteList;
                 final siteListItems = siteList
                     .where((e) => e.isActive == ActiveStatus.active.value)
-                    .map((e) => e.name ?? '')
+                    .map((e) => e.nameWithEmail)
                     .toList();
 
                 return CustomDropDown(
@@ -185,7 +262,7 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
                   onChanged: (value) {
                     _shiftFocusNode.requestFocus();
                     final selectedSite = siteList.firstWhere(
-                      (siteData) => (siteData.name == value && siteData.isActive == ActiveStatus.active.value),
+                      (siteData) => (siteData.nameWithEmail == value && siteData.isActive == ActiveStatus.active.value),
                     );
                     final siteId = selectedSite.id;
                     context.read<AssignGuardCubit>().onSiteChanged(value ?? '', siteId);
@@ -207,13 +284,13 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
                   builder: (context, value) {
                     final shift = value.shift;
                     final site = value.site;
-                    final shiftList = value.shiftList
-                        .where((e) => e.isActive == ActiveStatus.active.value)
-                        .map((e) => e.shiftName.toString())
+                    final activeShifts = value.shiftList
+                        .where((e) => e.isActive == ActiveStatus.active.value && e.id.isNotEmpty)
                         .toList();
+                    final shiftIds = activeShifts.map((e) => e.id).toList();
                     return CustomDropDown(
-                      key: ValueKey(shiftList),
-                      items: shiftList,
+                      key: ValueKey(shiftIds),
+                      items: shiftIds,
                       dropDownPadding: false,
                       noDataText: site.value.isEmpty
                           ? localizations.pleaseSelectSite
@@ -226,112 +303,13 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
                       },
                       hintText: localizations.selectShift,
                       itemModel: (e) {
-                        ShiftingModel? shift = value.shiftList.firstWhereOrNull((element) => element.shiftName == e);
-                        if (shift != null) {
-                          final startLocal = convertCompanyTimeToLocalTime(shift.startTime ?? '', timezone, timezone);
-                          final endLocal = convertCompanyTimeToLocalTime(shift.endTime ?? '', timezone, timezone);
-                          return '${shift.shiftName ?? ''} ($startLocal-$endLocal)';
-                        }
-                        return '';
+                        final shift = activeShifts.firstWhereOrNull((element) => element.id == e);
+                        if (shift == null) return '';
+                        return _scheduleShiftLabel(shift);
                       },
                     );
                   },
                 ),
-          ),
-
-          /// from date to date
-          Row(
-            spacing: Spacing.small,
-            children: [
-              Expanded(
-                child: InputFieldDecoration(
-                  labelText: localizations.from,
-                  child: BlocSelector<AssignGuardCubit, AssignGuardState, ExtraInput>(
-                    selector: (state) => state.fromDate,
-                    builder: (context, dateOfBirth) {
-                      return CommonTextField(
-                        controller: _fromDateController,
-                        focusNode: _fromDateFocusNode,
-                        hintText: localizations.selectFromDate,
-                        readOnly: true,
-                        suffixIcon: const Icon(Icons.calendar_month),
-                        onTap: () async {
-                          final fromDateText = _fromDateController.text;
-                          if (!fromDateText.isNullOrEmpty && isEdit) {
-                            final startDate = DateTime.parse(fromDateText);
-                            if (startDate.isBefore(getTimezoneCurrentDate(timezone))) {
-                              return showErrorMessage(
-                                context: context,
-                                content: localizations.dateNotChangeText(localizations.schedule.toLowerCase()),
-                              );
-                            }
-                          }
-                          await pickDate(
-                            context: context,
-                            controller: _fromDateController,
-                            minSelectableDate: getTimezoneCurrentDate(timezone),
-                            onChanged: (date) {
-                              final cubit = context.read<AssignGuardCubit>();
-                              final toDateText = _toDateController.text;
-                              if (toDateText.isNotEmpty) {
-                                try {
-                                  final from = DateFormat('yyyy-MM-dd').parse(date);
-                                  final to = DateFormat('yyyy-MM-dd').parse(toDateText);
-                                  if (from.isAfter(to)) {
-                                    _toDateController.clear(); // Clear controller
-                                  }
-                                } catch (_) {}
-                              }
-                              cubit.onFromDateChanged(date);
-                              _toDateFocusNode.requestFocus();
-                            },
-                          );
-                        },
-                      );
-                    },
-                  ),
-                ),
-              ),
-              Expanded(
-                child: InputFieldDecoration(
-                  labelText: localizations.toDate,
-                  child: BlocSelector<AssignGuardCubit, AssignGuardState, ExtraInput>(
-                    selector: (state) => state.toDate,
-                    builder: (context, toDate) {
-                      return CommonTextField(
-                        controller: _toDateController,
-                        focusNode: _toDateFocusNode,
-                        hintText: localizations.selectToDate,
-                        readOnly: true,
-                        suffixIcon: const Icon(Icons.calendar_month),
-                        onTap: () async {
-                          final fromDateText = _fromDateController.text;
-                          DateTime? fromDate;
-                          if (fromDateText.isNotEmpty) {
-                            try {
-                              fromDate = DateTime.parse(fromDateText);
-                            } catch (_) {}
-                          }
-                          if (_fromDateController.text.isEmpty) {
-                            showErrorMessage(context: context, content: localizations.pleaseSelectFromDateFirst);
-                            return;
-                          }
-                          await pickDate(
-                            context: context,
-                            controller: _toDateController,
-                            minSelectableDate: fromDate ?? getTimezoneCurrentDate(timezone),
-                            onChanged: (date) {
-                              context.read<AssignGuardCubit>().onToDateChanged(date);
-                              _instructionFocusNode.requestFocus();
-                            },
-                          );
-                        },
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ],
           ),
 
           InputFieldDecoration(
@@ -340,12 +318,16 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
                 BlocSelector<
                   AssignGuardCubit,
                   AssignGuardState,
-                  ({List<InstructionResponse> instructionList, ExtraInput site})
+                  ({List<InstructionResponse> instructionList, ExtraInput site, ExtraInput instruction})
                 >(
-                  selector: (state) => (instructionList: state.instructionList, site: state.site),
+                  selector: (state) =>
+                      (instructionList: state.instructionList, site: state.site, instruction: state.instruction),
                   builder: (context, value) {
                     final site = value.site;
                     final instructionList = value.instructionList;
+                    if (value.instruction.value.isEmpty && _instructionController.text.isNotEmpty) {
+                      _instructionController.text = '';
+                    }
                     final items = instructionList.map((e) => e.title ?? '').toList();
                     return CommonTextField(
                       controller: _instructionController,
@@ -382,6 +364,90 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
                     );
                   },
                 ),
+          ),
+
+          InputFieldDecoration(
+            labelText: localizations.from,
+            child: BlocSelector<AssignGuardCubit, AssignGuardState, ExtraInput>(
+              selector: (state) => state.fromDate,
+              builder: (context, dateOfBirth) {
+                return CommonTextField(
+                  controller: _fromDateController,
+                  focusNode: _fromDateFocusNode,
+                  hintText: localizations.selectFromDate,
+                  readOnly: true,
+                  suffixIcon: const Icon(Icons.calendar_month),
+                  onTap: () async {
+                    final fromDateText = _fromDateController.text;
+                    if (!fromDateText.isNullOrEmpty && isEdit) {
+                      final startDate = DateTime.parse(fromDateText);
+                      if (startDate.isBefore(getTimezoneCurrentDate(timezone))) {
+                        return showErrorMessage(
+                          context: context,
+                          content: localizations.dateNotChangeText(localizations.schedule.toLowerCase()),
+                        );
+                      }
+                    }
+                    await pickDate(
+                      context: context,
+                      controller: _fromDateController,
+                      minSelectableDate: getTimezoneCurrentDate(timezone),
+                      onChanged: (date) {
+                        final cubit = context.read<AssignGuardCubit>();
+                        final toDateText = _toDateController.text;
+                        if (toDateText.isNotEmpty) {
+                          try {
+                            final from = DateFormat('yyyy-MM-dd').parse(date);
+                            final to = DateFormat('yyyy-MM-dd').parse(toDateText);
+                            if (from.isAfter(to)) {
+                              _toDateController.clear();
+                            }
+                          } catch (_) {}
+                        }
+                        cubit.onFromDateChanged(date);
+                        _toDateFocusNode.requestFocus();
+                      },
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+          InputFieldDecoration(
+            labelText: localizations.toDate,
+            child: BlocSelector<AssignGuardCubit, AssignGuardState, ExtraInput>(
+              selector: (state) => state.toDate,
+              builder: (context, toDate) {
+                return CommonTextField(
+                  controller: _toDateController,
+                  focusNode: _toDateFocusNode,
+                  hintText: localizations.selectToDate,
+                  readOnly: true,
+                  suffixIcon: const Icon(Icons.calendar_month),
+                  onTap: () async {
+                    final fromDateText = _fromDateController.text;
+                    DateTime? fromDate;
+                    if (fromDateText.isNotEmpty) {
+                      try {
+                        fromDate = DateTime.parse(fromDateText);
+                      } catch (_) {}
+                    }
+                    if (_fromDateController.text.isEmpty) {
+                      showErrorMessage(context: context, content: localizations.pleaseSelectFromDateFirst);
+                      return;
+                    }
+                    await pickDate(
+                      context: context,
+                      controller: _toDateController,
+                      minSelectableDate: fromDate ?? getTimezoneCurrentDate(timezone),
+                      onChanged: (date) {
+                        context.read<AssignGuardCubit>().onToDateChanged(date);
+                      },
+                    );
+                  },
+                );
+              },
+            ),
           ),
         ],
       ),
@@ -437,4 +503,22 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
       }
     }
   }
+}
+
+String _formatShiftClock(String? time) {
+  final raw = time?.trim() ?? '';
+  if (raw.isEmpty) return '';
+  try {
+    return DateFormat('hh:mm a').format(DateFormat('HH:mm').parse(raw));
+  } catch (_) {
+    return raw;
+  }
+}
+
+String _scheduleShiftLabel(ShiftingModel shift) {
+  final start = _formatShiftClock(shift.startTime);
+  final end = _formatShiftClock(shift.endTime);
+  final name = shift.shiftName ?? '';
+  if (start.isEmpty && end.isEmpty) return name;
+  return '$name ($start - $end)';
 }

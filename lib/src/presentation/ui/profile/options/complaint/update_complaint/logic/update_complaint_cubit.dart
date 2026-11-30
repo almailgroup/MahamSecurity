@@ -1,27 +1,31 @@
+import 'package:image_picker/image_picker.dart';
+import 'package:path/path.dart' as path;
 import 'package:security_saas/src/core/base/base_cubit.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/repository/task_repository.dart';
 import 'package:security_saas/src/data/services/network/response/complaint_response_data.dart';
-import 'package:security_saas/src/data/services/network/response/document_response_model.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/complaint/update_complaint/logic/update_complaint_state.dart';
+import 'package:security_saas/src/utils/aws_upload_file_helper.dart';
 import 'package:security_saas/src/utils/enum.dart';
+import 'package:security_saas/src/utils/event/event_dispatcher.dart';
+import 'package:security_saas/src/utils/event/events.dart';
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
 
 base class UpdateComplaintCubit extends BaseCubit<UpdateComplaintState> {
   UpdateComplaintCubit({
     this.args,
-    required UserRepository userRepository,
+    required AmazonRepository amazonRepository,
     required TaskRepository taskRepository,
     required LoadingHandler loadingHandler,
   }) : _loadingHandler = loadingHandler,
-       _userRepository = userRepository,
+       _amazonRepository = amazonRepository,
        _taskRepository = taskRepository,
        super(UpdateComplaintState(args: args));
 
   final ComplaintResponseData? args;
-  final UserRepository _userRepository;
+  final AmazonRepository _amazonRepository;
   final TaskRepository _taskRepository;
   final LoadingHandler _loadingHandler;
 
@@ -72,7 +76,7 @@ base class UpdateComplaintCubit extends BaseCubit<UpdateComplaintState> {
   bool isComplaintDataChanged() {
     final original = state.args;
 
-    final statusChanged = original?.status?.name.toLowerCase() != state.complaintStatus.value.toLowerCase();
+    final statusChanged = original?.status?.getLocalizedValue().toLowerCase() != state.complaintStatus.value.toLowerCase();
     final replyChanged = original?.reply?.toLowerCase() != state.reply.value.toLowerCase();
 
     final documentsChanged =
@@ -86,14 +90,18 @@ base class UpdateComplaintCubit extends BaseCubit<UpdateComplaintState> {
 
   Future<void> uploadLeaveDocuments(List<dynamic> paths, {bool isEdit = false}) async {
     try {
+      final xFiles = paths.map<XFile>((e) => XFile(e.path as String)).toList();
       final result = await processRequest(
-        () => _userRepository.uploadMultipleFiles(files: paths, type: 'document'),
+        () => _amazonRepository.uploadUserImagesToS3(images: xFiles, folderType: 'document'),
         loadingHandler: _loadingHandler.handleLoading,
       );
-
-      if (result != null) {
-        emit(state.copyWith(taskDocument: result));
+      final responses = <UploadFileResponse>[];
+      for (final file in result!) {
+        final bytes = await file.xFile?.readAsBytes();
+        final fileName = path.basename(file.xFile!.name);
+        responses.add(UploadFileResponse(path: file.filename!, name: fileName, size: bytes?.length, type: 'document'));
       }
+      emit(state.copyWith(taskDocument: responses));
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
     }
@@ -114,7 +122,7 @@ base class UpdateComplaintCubit extends BaseCubit<UpdateComplaintState> {
     emit(state.copyWith(status: const ProgressStatus.processing()));
 
     final matchComplaintStatus = ComplaintStatus.values.firstWhere(
-      (e) => e.name.toLowerCase() == state.complaintStatus.value.toLowerCase(),
+      (e) => e.getLocalizedValue().toLowerCase() == state.complaintStatus.value.toLowerCase(),
     );
 
     if (isComplaintDataChanged()) {
@@ -140,7 +148,9 @@ base class UpdateComplaintCubit extends BaseCubit<UpdateComplaintState> {
           ),
           loadingHandler: _loadingHandler.handleLoading,
         );
+
         if (result ?? false) {
+          EventDispatcher.instance.dispatch(const RefreshDashboardSummaryEvent());
           onTap.call();
         }
       } catch (error, stackTrace) {

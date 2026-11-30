@@ -6,8 +6,6 @@ import 'package:security_saas/src/core/base/base_bloc.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
-import 'package:security_saas/src/data/model/site_list_model.dart';
-import 'package:security_saas/src/data/repository/company_repository.dart';
 import 'package:security_saas/src/data/repository/shifting_repository.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/utils/enum.dart';
@@ -19,9 +17,11 @@ base class CreateShiftingBloc extends BaseBloc<CreateShiftingEvent, CreateShifti
     required this.args,
     required ShiftingRepository shiftingRepository,
     required CompanyRepository companyRepository,
+    required UserRepository userRepository,
     required LoadingHandler loadingHandler,
   }) : _shiftingRepository = shiftingRepository,
        _companyRepository = companyRepository,
+       _userRepository = userRepository,
        _loadingHandler = loadingHandler,
        super(
          CreateShiftingState(
@@ -59,16 +59,36 @@ base class CreateShiftingBloc extends BaseBloc<CreateShiftingEvent, CreateShifti
   final CreateShiftingArgs? args;
   final ShiftingRepository _shiftingRepository;
   final CompanyRepository _companyRepository;
+  final UserRepository _userRepository;
   final LoadingHandler _loadingHandler;
 
   Future<void> _getSitesList(GetSitesList event, Emitter<CreateShiftingState> emit) async {
+    final userType = UserType.fromValue(_userRepository.getCurrentUser()?.userType);
+    if (userType == UserType.siteSupervisor) {
+      final user = _userRepository.getCurrentUser();
+      if (user?.id != null) {
+        final site = SiteData(
+          id: user!.id!,
+          name: user.name,
+          email: user.email,
+          isActive: user.isActive ?? ActiveStatus.active.value,
+        );
+        emit(state.copyWith(sitesList: [site], selectSite: site, sitesLoaded: true));
+      } else {
+        emit(state.copyWith(sitesLoaded: true));
+      }
+      return;
+    }
+
     final result = await processRequest(
       () => _companyRepository.getSiteList(limit: 0, page: 0),
       loadingHandler: _loadingHandler.handleLoading,
     );
     if (result != null) {
       final selectSite = result.firstWhereOrNull((e) => e.id == event.siteId);
-      emit(state.copyWith(sitesList: result, selectSite: selectSite));
+      emit(state.copyWith(sitesList: result, selectSite: selectSite, sitesLoaded: true));
+    } else {
+      emit(state.copyWith(sitesLoaded: true));
     }
   }
 
@@ -90,7 +110,7 @@ base class CreateShiftingBloc extends BaseBloc<CreateShiftingEvent, CreateShifti
     if (event.type == TimeType.to) {
       emit(state.copyWith(toTime: event.value));
     } else {
-      emit(state.copyWith(fromTime: event.value));
+      emit(state.copyWith(fromTime: event.value, clearToTime: event.clearToTime));
     }
   }
 

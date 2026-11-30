@@ -5,9 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/services/network/response/supervisor_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
-import 'package:security_saas/src/presentation/components/alert_message.dart';
-import 'package:security_saas/src/presentation/components/appbar.dart';
-import 'package:security_saas/src/presentation/components/bottom_button_view.dart';
+import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/role_permission/supervisor_list/add_supervisor/logic/add_supervisor_cubit.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/role_permission/supervisor_list/add_supervisor/logic/add_supervisor_state.dart';
@@ -72,9 +70,13 @@ class _AddSupervisorViewState extends State<_AddSupervisorView> {
   Widget build(BuildContext context) {
     final state = context.read<AddSupervisorCubit>().state;
     final localizations = context.localizations;
+    final isAddMode = state.args?.moduleType == FormActionType.add.value;
 
-    return Scaffold(
-      bottomNavigationBar: BottomButtonView(
+    return PermissionGuard(
+      permissionKey: isAddMode ? RolePermissionEnum.supervisorAdd.key : RolePermissionEnum.supervisorUpdate.key,
+      title: isAddMode ? localizations.addSupervisor : localizations.editSupervisor,
+      child: Scaffold(
+        bottomNavigationBar: BottomButtonView(
         child: BlocSelector<AddSupervisorCubit, AddSupervisorState, bool>(
           selector: (state) => state.isValid,
           builder: (context, isValid) {
@@ -122,6 +124,7 @@ class _AddSupervisorViewState extends State<_AddSupervisorView> {
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 }

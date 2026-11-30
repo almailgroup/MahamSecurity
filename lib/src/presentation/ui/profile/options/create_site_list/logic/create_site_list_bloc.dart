@@ -15,6 +15,7 @@ base class CreateSiteListBloc extends PaginationListBloc<SiteData> {
     on<SearchSite>(_onSearchSiteData);
     on<DebouncedSearchSite>(_performSearch);
     on<ChangeStatusEvent>(_changeStatusEvent);
+    on<ClearSiteFilters>(_onClearFilters);
   }
 
   final CompanyRepository companyRepository;
@@ -22,6 +23,8 @@ base class CreateSiteListBloc extends PaginationListBloc<SiteData> {
   Timer? _debounce;
   String? search;
   ActiveStatus? selectStatus = ActiveStatus.all;
+
+  bool get isFilterApplied => selectStatus != ActiveStatus.all;
 
   @override
   Future<List<SiteData>> fetchListData(int page) => _getList(page);
@@ -83,7 +86,7 @@ base class CreateSiteListBloc extends PaginationListBloc<SiteData> {
 
   Future<void> _performSearch(DebouncedSearchSite event, Emitter<PaginationListState<SiteData>> emit) async {
     try {
-      emit(state.copyWith(loading: true, error: null));
+      emit(const PaginationListState.loading(loading: true));
       final result = await _getList(1);
       emit(PaginationListState(data: result, reachAtEnd: result.length < pageSize, loading: false));
     } catch (e, st) {
@@ -93,12 +96,18 @@ base class CreateSiteListBloc extends PaginationListBloc<SiteData> {
   }
 
   FutureOr<void> _changeStatusEvent(ChangeStatusEvent event, Emitter<PaginationListState<SiteData>> emit) {
-    if (!event.selectStatus.isNullOrEmpty) {
+    if (event.selectStatus.isNullOrEmpty || event.selectStatus == ActiveStatus.all.getLocalizedValue()) {
+      selectStatus = ActiveStatus.all;
+    } else {
       selectStatus =
-          ActiveStatus.values.firstWhereOrNull((element) => element.title == ActiveStatus.values
-              .firstWhere((element) => element.getLocalizedValue() == event.selectStatus)
-              .title) ?? ActiveStatus.all;
-      add(const DebouncedSearchSite());
+          ActiveStatus.values.firstWhereOrNull((element) => element.getLocalizedValue() == event.selectStatus) ??
+          ActiveStatus.all;
     }
+    add(const DebouncedSearchSite());
+  }
+
+  FutureOr<void> _onClearFilters(ClearSiteFilters event, Emitter<PaginationListState<SiteData>> emit) {
+    selectStatus = ActiveStatus.all;
+    add(const DebouncedSearchSite());
   }
 }

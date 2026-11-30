@@ -6,9 +6,7 @@ import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/request/legal_data_request.dart';
 import 'package:security_saas/src/localization/localization.dart';
-import 'package:security_saas/src/presentation/components/alert_message.dart';
-import 'package:security_saas/src/presentation/components/appbar.dart';
-import 'package:security_saas/src/presentation/components/bottom_button_view.dart';
+import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/legal/add_legal_data/logic/add_legal_data_cubit.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/legal/add_legal_data/logic/add_legal_data_state.dart';
@@ -16,7 +14,6 @@ import 'package:security_saas/src/presentation/ui/settings/option/legal/add_lega
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
-import '../../../../../components/tab_bar.dart';
 import '../../../../../logic/localization.dart';
 import '../../../../../logic/user_profile.dart';
 
@@ -70,19 +67,26 @@ class _AddLegalDataView extends StatefulWidget {
 }
 
 class _AddLegalDataViewState extends State<_AddLegalDataView> with TickerProviderStateMixin {
+  static const _languages = [Language.english, Language.arabic, Language.hindi, Language.urdu];
+
   late final TabController _tabController;
+
+  String get _selectedLanguage => _languages[_tabController.index].languageCode;
 
   @override
   void initState() {
+    super.initState();
+    _tabController = TabController(length: _languages.length, vsync: this);
     final cubit = context.read<AddLegalDataCubit>();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      cubit.getLegalData(
-        cubit.state.args?.type ?? LegalData.privacyPolicy.value,
-        _tabController.index == 0 ? Language.english.languageCode : Language.arabic.languageCode,
-      );
+      cubit.getLegalData(cubit.state.args?.type ?? LegalData.privacyPolicy.value, _selectedLanguage);
     });
-    _tabController = TabController(length: 2, vsync: this);
-    super.initState();
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
   }
 
   @override
@@ -91,8 +95,17 @@ class _AddLegalDataViewState extends State<_AddLegalDataView> with TickerProvide
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
     final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    final isSupervisor = userType == UserType.companyRole;
+    final canView = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.companyCmsPageView.key);
 
-    bool changePolicyPermission = {UserType.supervisor}.contains(userType)
+    if (!canView) {
+      return Scaffold(
+        appBar: CustomAppBar(title: localizations.legalData),
+        body: const AccessDeniedView(),
+      );
+    }
+
+    bool changePolicyPermission = isSupervisor
         ? rolePermissionList.contains(RolePermissionEnum.companyCmsUpdate.key)
         : true;
     return Scaffold(
@@ -108,7 +121,7 @@ class _AddLegalDataViewState extends State<_AddLegalDataView> with TickerProvide
                         ? null
                         : () async => await context.read<AddLegalDataCubit>().addLegalData(
                             value.args?.type ?? LegalData.privacyPolicy.value,
-                            _tabController.index == 0 ? Language.english.languageCode : Language.arabic.languageCode,
+                            _selectedLanguage,
                           ),
                     child: Text(localizations.continueLabel, style: TextStyle(color: context.colorScheme.onPrimary)),
                   );
@@ -120,38 +133,27 @@ class _AddLegalDataViewState extends State<_AddLegalDataView> with TickerProvide
         slivers: [
           SliverToBoxAdapter(
             child: FillTabBar(
-              tabs: [
-                const Tab(text: 'English'),
-                const Tab(text: 'Arabic'),
-              ],
+              isScrollable: true,
+              labelPadding: const EdgeInsets.symmetric(horizontal: Spacing.large),
+              tabs: [for (final language in _languages) Tab(text: language.name)],
               controller: _tabController,
               onTap: (value) {
-                _tabController.animateTo(value);
-                if (value == 0) {
-                  context.read<AddLegalDataCubit>().getLegalData(
-                    widget.args?.type ?? LegalData.privacyPolicy.value,
-                    'en',
-                  );
-                }
-                if (value == 1) {
-                  context.read<AddLegalDataCubit>().getLegalData(
-                    widget.args?.type ?? LegalData.privacyPolicy.value,
-                    'ar',
-                  );
-                }
+                context.read<AddLegalDataCubit>().getLegalData(
+                  widget.args?.type ?? LegalData.privacyPolicy.value,
+                  _languages[value].languageCode,
+                );
+                setState(() => _tabController.animateTo(value));
               },
             ),
           ),
           SliverToBoxAdapter(
             child: SizedBox(
               height: MediaQuery.of(context).size.height * 0.8,
-              child: TabBarView(
-                controller: _tabController,
-                physics: const NeverScrollableScrollPhysics(),
-                children: [
-                  PrivacyPolicyEnglish(changePolicyPermission: changePolicyPermission, args: widget.args),
-                  PrivacyPolicyArabic(changePolicyPermission: changePolicyPermission, args: widget.args),
-                ],
+              child: _LegalDataLanguageForm(
+                key: ValueKey(_tabController.index),
+                changePolicyPermission: changePolicyPermission,
+                args: widget.args,
+                lang: _selectedLanguage,
               ),
             ),
           ),
@@ -161,11 +163,12 @@ class _AddLegalDataViewState extends State<_AddLegalDataView> with TickerProvide
   }
 }
 
-class PrivacyPolicyEnglish extends StatelessWidget {
+class _LegalDataLanguageForm extends StatelessWidget {
   final bool changePolicyPermission;
   final LegalDataRequest? args;
+  final String lang;
 
-  const PrivacyPolicyEnglish({super.key, required this.changePolicyPermission, this.args});
+  const _LegalDataLanguageForm({super.key, required this.changePolicyPermission, required this.lang, this.args});
 
   @override
   Widget build(BuildContext context) {
@@ -181,39 +184,7 @@ class PrivacyPolicyEnglish extends StatelessWidget {
                 child: IgnorePointer(
                   ignoring: !changePolicyPermission,
                   child: AddLegalDataForm(
-                    args: args ?? LegalDataRequest(type: args?.type ?? LegalData.privacyPolicy.value, lang: 'en'),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class PrivacyPolicyArabic extends StatelessWidget {
-  final bool changePolicyPermission;
-  final LegalDataRequest? args;
-
-  const PrivacyPolicyArabic({super.key, required this.changePolicyPermission, this.args});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: PaddingValue.large,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(
-            child: ConstrainedBox(
-              constraints: LayoutConstraints.forms,
-              child: Form(
-                child: IgnorePointer(
-                  ignoring: !changePolicyPermission,
-                  child: AddLegalDataForm(
-                    args: args ?? LegalDataRequest(type: args?.type ?? LegalData.privacyPolicy.value, lang: 'ar'),
+                    args: args ?? LegalDataRequest(type: args?.type ?? LegalData.privacyPolicy.value, lang: lang),
                   ),
                 ),
               ),

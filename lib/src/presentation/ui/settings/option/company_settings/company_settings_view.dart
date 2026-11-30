@@ -31,6 +31,7 @@ class CompanySettingsView extends StatelessWidget {
         companyRepository: RepositoryProvider.of(context),
         commonRepository: RepositoryProvider.of(context),
         userRepository: RepositoryProvider.of(context),
+        amazonRepository: RepositoryProvider.of(context),
         loadingHandler: LoadingDialogHandler(context: context),
       ),
       child: BlocListener<CompanySettingsCubit, CompanySettingsState>(
@@ -58,7 +59,17 @@ class _CompanySettingViewState extends State<_CompanySettingView> {
     final state = context.read<CompanySettingsCubit>().state;
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
     final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
-    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    final userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    final isSupervisor = userType == UserType.companyRole;
+    final canView = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.companySettingView.key);
+    final canUpdate = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.companySettingUpdate.key);
+
+    if (!canView) {
+      return Scaffold(
+        appBar: CustomAppBar(title: l10n.companySettings),
+        body: const AccessDeniedView(),
+      );
+    }
 
     return PopScope(
       canPop: true,
@@ -66,9 +77,7 @@ class _CompanySettingViewState extends State<_CompanySettingView> {
         // context.read<CompanySettingsCubit>().removeMultipleFile();
       },
       child: Scaffold(
-        bottomNavigationBar:
-            {UserType.supervisor}.contains(userType) &&
-                !(rolePermissionList.contains(RolePermissionEnum.companySettingUpdate.key))
+        bottomNavigationBar: !canUpdate
             ? null
             : BlocSelector<CompanySettingsCubit, CompanySettingsState, bool>(
                 selector: (state) => state.isValid,
@@ -87,9 +96,7 @@ class _CompanySettingViewState extends State<_CompanySettingView> {
           padding: PaddingValue.large,
           child: Form(
             child: IgnorePointer(
-              ignoring:
-                  {UserType.supervisor}.contains(userType) &&
-                  !(rolePermissionList.contains(RolePermissionEnum.companySettingUpdate.key)),
+              ignoring: !canUpdate,
               child: CompanySettingsForm(
                 state: state.state.value,
                 address: state.address.value,

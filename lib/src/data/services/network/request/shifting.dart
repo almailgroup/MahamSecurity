@@ -29,6 +29,7 @@ class ShiftingRequest extends Equatable {
   });
 
   final String? shiftingId;
+  @JsonKey(name: 'siteManagementId')
   final String? siteId;
   final String? shiftName;
   final String? startTime;

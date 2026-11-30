@@ -68,15 +68,18 @@ class _CreateGuardTypeListViewState extends State<_CreateGuardTypeListView> {
     final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
     final bloc = context.read<CreateGuardTypeBloc>();
-    final isSupervisor = {UserType.supervisor}.contains(userType);
-    final canView = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.guardTypeList.key);
-    final canAdd = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.guardTypeAdd.key);
-    final canEdit = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.guardTypeUpdate.key);
-    final canDelete = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.guardTypeDelete.key);
+    final isSupervisor = {UserType.companyRole}.contains(userType);
+    final canView = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.employeeTypeList.key);
+    final canAdd =
+        !isSupervisor ||
+        (rolePermissionList.contains(RolePermissionEnum.employeeTypeAdd.key) &&
+            rolePermissionList.contains(RolePermissionEnum.employeeTypeList.key));
+    final canEdit = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.employeeTypeUpdate.key);
+    final canDelete = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.employeeTypeDelete.key);
 
     Widget buildBody() {
       if (!canView) {
-        return const SizedBox.shrink();
+        return const AccessDeniedView();
       }
       return RefreshIndicator(
         displacement: mediaQueryPadding.top + Spacing.small,
@@ -90,16 +93,25 @@ class _CreateGuardTypeListViewState extends State<_CreateGuardTypeListView> {
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.xMedium),
-                child: SearchTextField(
-                  controller: _searchController,
-                  onChanged: (value) => bloc.add(SearchGuardType(value)),
-                  onTapFilter: () async {
-                    final result = await commonFilterStatusDialog(
-                      context: context,
-                      selectStatus: bloc.selectStatus?.getLocalizedValue(),
+                child: BlocSelector<CreateGuardTypeBloc, PaginationListState<GuardType>, bool>(
+                  selector: (_) => bloc.isFilterApplied,
+                  builder: (context, isFilterApplied) {
+                    return SearchTextField(
+                      controller: _searchController,
+                      hasActiveFilter: isFilterApplied,
+                      onChanged: (value) => bloc.add(SearchGuardType(value)),
+                      onTapFilter: () async {
+                        final result = await commonFilterStatusDialog(
+                          context: context,
+                          selectStatus: bloc.selectStatus?.getLocalizedValue(),
+                          onClearFilter: isFilterApplied
+                              ? () => bloc.add(const ClearGuardTypeFilters())
+                              : null,
+                        );
+                        if (result == null) return;
+                        bloc.add(ChangeStatusEvent(selectStatus: result));
+                      },
                     );
-                    if (result == null) return;
-                    bloc.add(ChangeStatusEvent(selectStatus: result));
                   },
                 ),
               ),
@@ -135,7 +147,7 @@ class _CreateGuardTypeListViewState extends State<_CreateGuardTypeListView> {
                                       DeleteGuardTypeList(item.id ?? '', () {
                                         showSuccessMessage(
                                           context: context,
-                                          content: context.localizations.guardTypeDeletedSuccessfully,
+                                          content: context.localizations.employeeTypeDeletedSuccessfully,
                                         );
                                       }),
                                     );
@@ -170,7 +182,7 @@ class _CreateGuardTypeListViewState extends State<_CreateGuardTypeListView> {
     }
 
     return Scaffold(
-      appBar: CustomAppBar(title: l10n.guardTypeTitle),
+      appBar: CustomAppBar(title: l10n.employeeTypeTitle),
       body: SafeArea(top: false, child: buildBody()),
       floatingActionButton: canAdd
           ? CommonFloatingButton(
@@ -199,8 +211,8 @@ class _CreateGuardTypeListViewState extends State<_CreateGuardTypeListView> {
   Widget _buildEmptyPlaceholder(AppLocalizations l10n) {
     return EmptyDataView(
       icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-      title: l10n.noGuardTypeYet,
-      description: l10n.addGuardTypeUsingTheBottomRightButton,
+      title: l10n.noEmployeeTypeYet,
+      description: l10n.addEmployeeTypeUsingTheBottomRightButton,
     );
   }
 

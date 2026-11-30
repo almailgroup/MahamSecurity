@@ -16,6 +16,17 @@ import 'package:security_saas/src/presentation/ui/profile/widgets/profile_widget
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
 
+const int _maxReplyDocuments = 6;
+
+Future<void> _pickReplyDocuments(BuildContext context, {required int currentFileCount}) {
+  return onPickDocuments(
+    context,
+    currentFileCount: currentFileCount,
+    maxFilesCount: _maxReplyDocuments,
+    onFilesPicked: (files) => context.read<UpdateComplaintCubit>().addToFiles(files),
+  );
+}
+
 class UpdateComplaintForm extends StatefulWidget {
   final ComplaintResponseData args;
 
@@ -62,7 +73,7 @@ class _UpdateComplaintFormState extends State<UpdateComplaintForm> {
 
   void _setEditData(UpdateComplaintCubit cubit, ComplaintResponseData args) {
     cubit.setData(
-      complaintStatus: args.status?.name ?? '',
+      complaintStatus: (args.status ?? ComplaintStatus.pending).getLocalizedValue(),
       reply: args.reply ?? '',
       selectImageList: args.replyDocuments?.map((e) => e.fileUrl).toList() ?? [],
       taskDocuments: args.replyDocuments ?? [],
@@ -82,7 +93,10 @@ class _UpdateComplaintFormState extends State<UpdateComplaintForm> {
             child: BlocSelector<UpdateComplaintCubit, UpdateComplaintState, ExtraInput>(
               selector: (state) => state.complaintStatus,
               builder: (context, gender) {
-                final items = ComplaintStatus.values.map((value) => value.name).toList();
+                final items = ComplaintStatus.values
+                    .where((status) => status != ComplaintStatus.closed)
+                    .map((value) => value.getLocalizedValue())
+                    .toList();
                 return CustomDropDown(
                   items: items,
                   focus: _complaintStatusFocusNode,
@@ -127,7 +141,7 @@ class _UpdateComplaintFormState extends State<UpdateComplaintForm> {
             builder: (context, stateData) {
               final filePathList = stateData.filePathList;
               return InputFieldDecoration(
-                labelText: localizations.taskDocuments,
+                labelText: localizations.documents,
                 child: filePathList.isNotEmpty
                     ? BuildFileGrid(
                         onDocumentTap: (filePath) {
@@ -138,23 +152,10 @@ class _UpdateComplaintFormState extends State<UpdateComplaintForm> {
                         },
                         selectImageList: filePathList,
                         onAddMoreDocuments: () {
-                          if (filePathList.length < 6) {
-                            storagePermission(context, () async {
-                              List<dynamic>? files = await pickFiles(
-                                context: context,
-                                allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp', 'pdf'],
-                                allowMultiple: true,
-                                maxFileSizeMb: 30,
-                                maxFilesCount: 6,
-                                currentFileCount: filePathList.length,
-                              );
-                              if (context.mounted) {
-                                context.read<UpdateComplaintCubit>().addToFiles(files);
-                                FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
-                              }
-                            });
+                          if (filePathList.length < _maxReplyDocuments) {
+                            _pickReplyDocuments(context, currentFileCount: filePathList.length);
                           } else {
-                            showErrorMessage(context: context, content: context.localizations.fileCountLimit(6));
+                            showErrorMessage(context: context, content: context.localizations.fileCountLimit(_maxReplyDocuments));
                           }
                         },
                       )
@@ -169,22 +170,7 @@ class _UpdateComplaintFormState extends State<UpdateComplaintForm> {
                           height: 20,
                           width: 20,
                         ),
-                        onTap: () async {
-                          storagePermission(context, () async {
-                            List<dynamic>? files = await pickFiles(
-                              context: context,
-                              allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp'],
-                              allowMultiple: true,
-                              maxFileSizeMb: 30,
-                              maxFilesCount: 6,
-                              currentFileCount: filePathList.length,
-                            );
-                            if (context.mounted && (files).isNotEmpty) {
-                              context.read<UpdateComplaintCubit>().addToFiles(files);
-                              FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
-                            }
-                          });
-                        },
+                        onTap: () => _pickReplyDocuments(context, currentFileCount: filePathList.length),
                         textInputAction: TextInputAction.done,
                       ),
               );

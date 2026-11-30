@@ -8,9 +8,12 @@ import 'package:security_saas/src/presentation/ui/profile/options/company_payrol
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/manage_payslips/logic/manage_payslips_state.dart';
 
 base class ManagePayslipsBloc extends BaseBloc<ManagePayslipsEvent, ManagePayslipsState> {
-  ManagePayslipsBloc({required UserRepository userRepository, required LoadingHandler loadingHandler})
-    : _userRepository = userRepository,
-      super(ManagePayslipsState(selectedMonth: DateTime.now().month, selectedYear: DateTime.now().year)) {
+  ManagePayslipsBloc({
+    required UserRepository userRepository,
+    required LoadingHandler loadingHandler,
+    this.assigneeUserType,
+  }) : _userRepository = userRepository,
+       super(ManagePayslipsState(selectedMonth: DateTime.now().month, selectedYear: DateTime.now().year)) {
     on<GetMonthlyStatusData>(_onGetMonthlyStatusData);
     on<GetDashboardSummary>(_onGetDashboardSummary);
     on<SelectMonth>(_onSelectMonth);
@@ -18,6 +21,7 @@ base class ManagePayslipsBloc extends BaseBloc<ManagePayslipsEvent, ManagePaysli
     on<RefreshPage>(_refreshPage);
   }
   final UserRepository _userRepository;
+  final int? assigneeUserType;
   FutureOr<void> _refreshPage(RefreshPage event, Emitter<ManagePayslipsState> emit) {
     add(GetMonthlyStatusData());
     add(GetDashboardSummary());
@@ -26,7 +30,10 @@ base class ManagePayslipsBloc extends BaseBloc<ManagePayslipsEvent, ManagePaysli
   FutureOr<void> _onGetMonthlyStatusData(GetMonthlyStatusData event, Emitter<ManagePayslipsState> emit) async {
     emit(state.copyWith(isMonthlyStatusLoading: true));
     final result = await processRequest(
-      () => _userRepository.getMonthlyStatus(year: event.year ?? DateTime.now().year),
+      () => _userRepository.getMonthlyStatus(
+        year: event.year ?? DateTime.now().year,
+        assigneeUserType: assigneeUserType,
+      ),
       loadingHandler: (value) => emit(state.copyWith(loading: value)),
       errorHandler: (error, stackTrace) => emit(state.copyWith(isMonthlyStatusLoading: false, error: error)),
     );
@@ -41,6 +48,7 @@ base class ManagePayslipsBloc extends BaseBloc<ManagePayslipsEvent, ManagePaysli
       () => _userRepository.getDashboardSummary(
         month: event.month ?? DateTime.now().month,
         year: event.year ?? DateTime.now().year,
+        assigneeUserType: assigneeUserType,
       ),
       loadingHandler: (value) => emit(state.copyWith(loading: value)),
       errorHandler: (error, stackTrace) => emit(state.copyWith(isDashboardSummaryLoading: false, error: error)),

@@ -11,6 +11,11 @@ NotesRequest _$NotesRequestFromJson(Map<String, dynamic> json) => NotesRequest(
   title: json['title'] as String?,
   description: json['description'] as String?,
   date: json['date'] as String?,
+  document:
+      (json['document'] as List<dynamic>?)
+          ?.map((e) => UploadFileResponse.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const [],
 );
 
 Map<String, dynamic> _$NotesRequestToJson(NotesRequest instance) =>
@@ -19,4 +24,5 @@ Map<String, dynamic> _$NotesRequestToJson(NotesRequest instance) =>
       'title': ?instance.title,
       'description': ?instance.description,
       'date': ?instance.date,
+      'document': ?instance.document,
     };

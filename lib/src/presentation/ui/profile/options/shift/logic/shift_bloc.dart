@@ -14,15 +14,21 @@ base class ShiftBloc extends PaginationListBloc<GuardShiftData> {
     required this.guardRepository,
     required this.loadingHandler,
     required this.companyRepository,
+    this.assigneeUserType,
   }) {
     on<SearchShiftList>(_onSearchShiftList);
     on<DebouncedShiftList>(_performSearch);
     on<OnApplyFilterEvent>(_onApplyFilterEvent);
+    on<ClearShiftFilters>(_onClearShiftFilters);
   }
+
+  bool get isFilterApplied => (fromDate != null && fromDate!.isNotEmpty) || (toDate != null && toDate!.isNotEmpty);
+
 
   final GuardRepository guardRepository;
   final LoadingHandler loadingHandler;
   final CompanyRepository companyRepository;
+  final int? assigneeUserType;
 
   Timer? _debounce;
   String? search;
@@ -41,6 +47,7 @@ base class ShiftBloc extends PaginationListBloc<GuardShiftData> {
       search: search,
       fromDate: fromDate,
       toDate: toDate,
+      assigneeUserType: assigneeUserType,
     );
   }
 
@@ -53,15 +60,9 @@ base class ShiftBloc extends PaginationListBloc<GuardShiftData> {
     });
   }
 
-  Future<void> _performSearch(DebouncedShiftList event, Emitter<PaginationListState<GuardShiftData>> emit) async {
-    try {
-      emit(state.copyWith(loading: true, error: null));
-      final result = await _getList(1);
-      emit(PaginationListState(data: result, reachAtEnd: result.length < pageSize, loading: false));
-    } catch (e, st) {
-      handleError(e, st);
-      emit(state.copyWith(loading: false, error: e));
-    }
+  void _performSearch(DebouncedShiftList event, Emitter<PaginationListState<GuardShiftData>> emit) {
+    emit(state.copyWith(loading: true, data: const [], reachAtEnd: false));
+    add(const FetchPaginationList());
   }
 
   FutureOr<void> _onApplyFilterEvent(OnApplyFilterEvent event, Emitter<PaginationListState<GuardShiftData>> emit) {
@@ -79,6 +80,12 @@ base class ShiftBloc extends PaginationListBloc<GuardShiftData> {
         toDate = event.toDate;
       }
     }
+    add(const DebouncedShiftList());
+  }
+
+  FutureOr<void> _onClearShiftFilters(ClearShiftFilters event, Emitter<PaginationListState<GuardShiftData>> emit) {
+    fromDate = null;
+    toDate = null;
     add(const DebouncedShiftList());
   }
 }

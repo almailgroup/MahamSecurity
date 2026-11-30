@@ -11,12 +11,10 @@ PayrollResponseData _$PayrollResponseDataFromJson(Map<String, dynamic> json) =>
       id: json['_id'] as String?,
       guard: json['guard'] as String?,
       moduleType: json['moduleType'] as String?,
-      basicWage: (json['basicWage'] as num?)?.toInt(),
-      grossWage: (json['grossWage'] as num?)?.toInt(),
-      netWage: (json['netWage'] as num?)?.toInt(),
-      hourlyWage: (json['hourlyWage'] as num?)?.toInt(),
-      overTimeWage: (json['overTimeWage'] as num?)?.toDouble(),
-      pfContributionType: (json['pfContributionType'] as num?)?.toInt(),
+      basicWage: (json['basicWage'] as num?)?.toDouble(),
+      grossWage: (json['grossWage'] as num?)?.toDouble(),
+      netWage: (json['netWage'] as num?)?.toDouble(),
+      effectedDate: json['effectedDate'] as String?,
       bankDetails: json['bankDetails'] == null
           ? null
           : BankDetails.fromJson(json['bankDetails'] as Map<String, dynamic>),
@@ -31,6 +29,7 @@ PayrollResponseData _$PayrollResponseDataFromJson(Map<String, dynamic> json) =>
           : GuardData.fromJson(json['guardDetails'] as Map<String, dynamic>),
       isReleasedAllMonthSalary: json['isReleasedAllMonthSalary'] as bool?,
       hasValidWorkPeriod: json['hasValidWorkPeriod'] as bool?,
+      employeeUserType: (json['employeeUserType'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$PayrollResponseDataToJson(
@@ -42,15 +41,14 @@ Map<String, dynamic> _$PayrollResponseDataToJson(
   'basicWage': instance.basicWage,
   'grossWage': instance.grossWage,
   'netWage': instance.netWage,
-  'hourlyWage': instance.hourlyWage,
-  'overTimeWage': instance.overTimeWage,
-  'pfContributionType': instance.pfContributionType,
+  'effectedDate': instance.effectedDate,
   'bankDetails': instance.bankDetails,
   'createdAt': instance.createdAt?.toIso8601String(),
   'updatedAt': instance.updatedAt?.toIso8601String(),
   'guardDetails': instance.guardDetails,
   'isReleasedAllMonthSalary': instance.isReleasedAllMonthSalary,
   'hasValidWorkPeriod': instance.hasValidWorkPeriod,
+  'employeeUserType': instance.employeeUserType,
 };
 
 BankDetails _$BankDetailsFromJson(Map<String, dynamic> json) => BankDetails(

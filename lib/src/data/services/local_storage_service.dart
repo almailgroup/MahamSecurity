@@ -157,4 +157,13 @@ class LocalStorageService {
   String get primaryColorKey => _preferences.getString('primary_color_key') ?? 'themeBlue';
 
   set primaryColorKey(String value) => _preferences.setString('primary_color_key', value);
+
+  void saveSiteQrData(String siteId, String qrKey, String generatedAt) {
+    _preferences.setString('site_qr_key_$siteId', qrKey);
+    _preferences.setString('site_qr_date_$siteId', generatedAt);
+  }
+
+  String? getSiteQrKey(String siteId) => _preferences.getString('site_qr_key_$siteId');
+
+  String? getSiteQrDate(String siteId) => _preferences.getString('site_qr_date_$siteId');
 }

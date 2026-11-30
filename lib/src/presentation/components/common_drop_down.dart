@@ -1,6 +1,6 @@
-import 'dart:async';
 import 'dart:math' as math;
 import 'package:common_extensions/common_extensions.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:security_saas/src/localization/generated/l10n.dart';
@@ -21,11 +21,14 @@ class CustomDropDown<T> extends StatefulWidget {
   final bool? isReadOnly;
   final bool dropDownPadding;
   final bool canPick;
+  final bool enableSearch;
   final EdgeInsetsGeometry? contentPadding;
   final Color? dropDownBorderColor;
   final Color? dropDownFillColor;
   final Color? dropDownListBackgroundColor;
+  final Color? fieldBorderColor;
   final String Function(T? value)? itemModel;
+  final double optionsMaxHeight;
 
   const CustomDropDown({
     required this.items,
@@ -39,6 +42,7 @@ class CustomDropDown<T> extends StatefulWidget {
     this.focus,
     this.isReadOnly,
     this.dropDownPadding = true,
+    this.enableSearch = false,
     super.key,
     this.canPick = true,
     this.onCannotPick,
@@ -46,7 +50,9 @@ class CustomDropDown<T> extends StatefulWidget {
     this.dropDownBorderColor,
     this.dropDownFillColor,
     this.dropDownListBackgroundColor,
+    this.fieldBorderColor,
     this.itemModel,
+    this.optionsMaxHeight = 240,
   });
 
   @override
@@ -55,45 +61,106 @@ class CustomDropDown<T> extends StatefulWidget {
 
 class _CustomDropDownState<T> extends State<CustomDropDown<T>> {
   late final FocusNode _focus;
-  final ValueNotifier<Iterable<T>> _itemList = ValueNotifier([]);
+  final ValueNotifier<List<T>> _itemList = ValueNotifier([]);
   final ValueNotifier<bool> _isOptionVisible = ValueNotifier(false);
   final GlobalKey<FormState> _key = GlobalKey<FormState>();
   final _controller = TextEditingController();
+  final _searchController = TextEditingController();
+  final _scrollController = ScrollController();
   T? _selectedItem;
 
-  void _updateSelectedItem(T? value) {
+  void _updateSelectedItem(T? value, {bool schedule = false}) {
     _selectedItem = value;
-    Timer.run(() => _controller.text = widget.itemModel?.call(value) ?? (value == null ? '' : value.toString()));
+    final text = widget.itemModel?.call(value) ?? (value == null ? '' : value.toString());
+    if (_controller.text == text) return;
+
+    void apply() {
+      if (!mounted || _controller.text == text) return;
+      _controller.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+    }
+
+    if (schedule) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => apply());
+    } else {
+      apply();
+    }
+  }
+
+  void _onSearchChanged(String query) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) {
+      _itemList.value = List.of(widget.items);
+    } else {
+      _itemList.value = widget.items.where((item) {
+        final label = widget.itemModel?.call(item) ?? item.toString();
+        return label.toLowerCase().contains(q);
+      }).toList();
+    }
+  }
+
+  void _toggleDropdown() {
+    final next = !_isOptionVisible.value;
+    if (!next) {
+      _searchController.clear();
+      _itemList.value = List.of(widget.items);
+    } else {
+      if (_scrollController.hasClients) {
+        _scrollController.jumpTo(0);
+      }
+    }
+    _isOptionVisible.value = next;
   }
 
   @override
   void initState() {
     _focus = widget.focus ?? FocusNode();
     if (widget.value != null) {
-      _updateSelectedItem(widget.items.firstWhereOrNull((element) => element == widget.value));
+      _updateSelectedItem(widget.items.firstWhereOrNull((element) => element == widget.value) ?? widget.value);
     }
-    _itemList.value = widget.items;
-
+    _itemList.value = List.of(widget.items);
     super.initState();
   }
 
   @override
   void didUpdateWidget(covariant CustomDropDown<T> oldWidget) {
-    _updateSelectedItem(
-      widget.value == null ? null : widget.items.firstWhereOrNull((element) => element == widget.value),
-    );
     super.didUpdateWidget(oldWidget);
+    final itemsChanged = !listEquals(oldWidget.items, widget.items);
+    if (oldWidget.value != widget.value || itemsChanged) {
+      final matchedItem = widget.value == null
+          ? null
+          : (widget.items.firstWhereOrNull((element) => element == widget.value) ?? widget.value);
+      _updateSelectedItem(matchedItem, schedule: true);
+    }
+    if (itemsChanged) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _searchController.clear();
+        _itemList.value = List.of(widget.items);
+      });
+    }
   }
 
   @override
   void dispose() {
+    if (widget.focus == null) {
+      _focus.dispose();
+    }
+    _itemList.dispose();
+    _isOptionVisible.dispose();
     _controller.dispose();
+    _searchController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
   void _onOptionSelected(T item) {
-    _isOptionVisible.value = !_isOptionVisible.value;
-    setState(() => _updateSelectedItem(item));
+    _isOptionVisible.value = false;
+    _searchController.clear();
+    _itemList.value = List.of(widget.items);
+    _updateSelectedItem(item);
     _key.currentState?.validate();
     widget.onChanged?.call(item);
   }
@@ -111,11 +178,14 @@ class _CustomDropDownState<T> extends State<CustomDropDown<T>> {
         CommonTextField(
           controller: _controller,
           readOnly: true,
+          keyboardType: TextInputType.none,
           validator: (_) => widget.validator?.call(widget.value),
           focusNode: _focus,
+          textInputAction: TextInputAction.done,
+          onEditingComplete: () => FocusManager.instance.primaryFocus?.unfocus(),
           onTap: () {
             if (widget.canPick) {
-              _isOptionVisible.value = !_isOptionVisible.value;
+              _toggleDropdown();
             } else {
               widget.onCannotPick?.call();
             }
@@ -124,14 +194,24 @@ class _CustomDropDownState<T> extends State<CustomDropDown<T>> {
           contentPadding: widget.contentPadding,
           fillColor: widget.dropDownFillColor,
           hintText: widget.hintText,
+          border: widget.fieldBorderColor != null
+              ? OutlineInputBorder(
+                  borderSide: BorderSide(color: widget.fieldBorderColor!),
+                  borderRadius: ShapeBorderRadius.medium,
+                )
+              : null,
+          enabledBorder: widget.fieldBorderColor != null
+              ? OutlineInputBorder(
+                  borderSide: BorderSide(color: widget.fieldBorderColor!),
+                  borderRadius: ShapeBorderRadius.medium,
+                )
+              : null,
           suffixIcon: (widget.isReadOnly ?? false)
               ? null
               : Padding(
                   padding: const EdgeInsets.only(right: 2.0),
                   child: ActionIcon(
-                    onPressed: () {
-                      _isOptionVisible.value = !_isOptionVisible.value;
-                    },
+                    onPressed: (widget.isReadOnly ?? false) || !widget.canPick ? null : _toggleDropdown,
                     icon: ValueListenableBuilder<bool>(
                       valueListenable: _isOptionVisible,
                       builder: (context, isVisible, child) {
@@ -157,82 +237,100 @@ class _CustomDropDownState<T> extends State<CustomDropDown<T>> {
                   top: Spacing.small,
                 ),
                 child: Material(
-                  elevation: 0,
+                  elevation: 2,
                   color: context.colorScheme.surfaceContainerHighest,
+                  clipBehavior: Clip.antiAlias,
                   shape: RoundedRectangleBorder(
                     side: BorderSide(color: widget.dropDownBorderColor ?? Colors.transparent),
                     borderRadius: ShapeBorderRadius.medium,
                   ),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxHeight: _itemList.value.length >= 3
-                          ? 130
-                          : _itemList.value.length == 2
-                          ? 90
-                          : 48,
-                    ),
-                    child: ValueListenableBuilder<Iterable<T>>(
-                      valueListenable: _itemList,
-                      builder: (context, list, _) {
-                        return list.isEmpty
-                            ? Center(child: Text(widget.noDataText ?? AppLocalizations.of(context).noDataFound))
-                            : Scrollbar(
-                                child: TransparentCard(
-                                  shape: ShapeBorderRadius.small,
-                                  color:
-                                      widget.dropDownListBackgroundColor ?? context.colorScheme.surfaceContainerHighest,
-                                  child: CustomScrollView(
-                                    clipBehavior: Clip.hardEdge,
-                                    scrollBehavior: ScrollConfiguration.of(context).copyWith(
-                                      scrollbars: true,
-                                      overscroll: false,
-                                      physics: list.isEmpty
-                                          ? const NeverScrollableScrollPhysics()
-                                          : const ClampingScrollPhysics(),
-                                      platform: context.theme.platform,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (widget.enableSearch) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            Spacing.normal,
+                            Spacing.small,
+                            Spacing.normal,
+                            Spacing.xSmall,
+                          ),
+                          child: SearchTextField(
+                            controller: _searchController,
+                            onChanged: _onSearchChanged,
+                          ),
+                        ),
+                        Divider(
+                          height: 1,
+                          color: context.colorScheme.onSurface.applyOpacity(0.08),
+                        ),
+                      ],
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: widget.optionsMaxHeight),
+                        child: ValueListenableBuilder<List<T>>(
+                          valueListenable: _itemList,
+                          builder: (context, list, _) {
+                            return list.isEmpty
+                                ? Padding(
+                                    padding: const EdgeInsets.symmetric(vertical: Spacing.normal),
+                                    child: Center(
+                                      child: Text(widget.noDataText ?? AppLocalizations.of(context).noDataFound),
                                     ),
-                                    slivers: [
-                                      SliverPadding(
-                                        padding: const EdgeInsets.fromLTRB(
-                                          Spacing.normal,
-                                          Spacing.xSmall,
-                                          Spacing.normal,
-                                          0,
+                                  )
+                                : Scrollbar(
+                                    controller: _scrollController,
+                                    thumbVisibility: list.length > 4,
+                                    child: TransparentCard(
+                                      shape: ShapeBorderRadius.small,
+                                      color: widget.dropDownListBackgroundColor ??
+                                          context.colorScheme.surfaceContainerHighest,
+                                      child: ListView.separated(
+                                        controller: _scrollController,
+                                        shrinkWrap: true,
+                                        physics: const ClampingScrollPhysics(),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: Spacing.small,
+                                          vertical: Spacing.xSmall,
                                         ),
-                                        sliver: SliverList.separated(
-                                          separatorBuilder: (context, index) =>
-                                              Divider(color: context.colorScheme.onSurface.applyOpacity(0.08)),
-                                          itemBuilder: (context, index) {
-                                            final item = list.elementAt(index);
-                                            return ListTile(
-                                              dense: true,
-                                              shape: const RoundedRectangleBorder(
-                                                borderRadius: ShapeBorderRadius.small,
-                                              ),
-                                              contentPadding: EdgeInsets.zero,
-                                              tileColor: Colors.transparent,
-                                              visualDensity: VisualDensity.compact,
-                                              title: Text(
-                                                widget.itemModel?.call(item) ?? (item == null ? '' : item.toString()),
-                                                style: context.textTheme.bodyMedium?.copyWith(
-                                                  color: item == _selectedItem
-                                                      ? context.colorScheme.primary
-                                                      : context.colorScheme.onSurface,
-                                                  fontWeight: item == _selectedItem ? FontWeight.w600 : FontWeight.w500,
+                                        itemCount: list.length,
+                                        separatorBuilder: (context, index) => Divider(
+                                          height: 1,
+                                          thickness: 1,
+                                          color: context.colorScheme.onSurface.applyOpacity(0.08),
+                                        ),
+                                        itemBuilder: (context, index) {
+                                          final item = list[index];
+                                          final isSelected = item == _selectedItem;
+                                          return Material(
+                                            color: Colors.transparent,
+                                            child: InkWell(
+                                              onTap: () => _onOptionSelected(item),
+                                              borderRadius: ShapeBorderRadius.small,
+                                              child: Padding(
+                                                padding: const EdgeInsets.symmetric(
+                                                  horizontal: Spacing.small,
+                                                  vertical: Spacing.small,
+                                                ),
+                                                child: Text(
+                                                  widget.itemModel?.call(item) ?? (item == null ? '' : item.toString()),
+                                                  style: context.textTheme.bodyMedium?.copyWith(
+                                                    color: isSelected
+                                                        ? context.colorScheme.primary
+                                                        : context.colorScheme.onSurface,
+                                                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                                                  ),
                                                 ),
                                               ),
-                                              onTap: () => _onOptionSelected(list.elementAt(index)),
-                                            );
-                                          },
-                                          itemCount: list.length,
-                                        ),
+                                            ),
+                                          );
+                                        },
                                       ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                      },
-                    ),
+                                    ),
+                                  );
+                          },
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

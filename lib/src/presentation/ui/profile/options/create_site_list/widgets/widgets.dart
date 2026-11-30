@@ -5,7 +5,6 @@ import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/data/data.dart';
-import 'package:security_saas/src/data/model/site_list_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
@@ -21,10 +20,10 @@ class SiteItemShimmer extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: CommonCard(
+        child: const CommonCard(
           child: Column(
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.all(Spacing.normal),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,17 +56,17 @@ class SiteItemShimmer extends StatelessWidget {
                   ],
                 ),
               ),
-              const CommonDivider(paddingSize: Spacing.none),
-              const Padding(
+              CommonDivider(paddingSize: Spacing.none),
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: Spacing.medium),
                 child: TextShimmer(width: 100),
               ),
-              const CommonDivider(paddingSize: Spacing.none),
+              CommonDivider(paddingSize: Spacing.none),
               Row(
                 children: [
-                  const Expanded(child: Center(child: TextShimmer(width: 100))),
-                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
-                  const Expanded(child: Center(child: TextShimmer(width: 100))),
+                  Expanded(child: Center(child: TextShimmer(width: 100))),
+                  CommonVerticalDivider(),
+                  Expanded(child: Center(child: TextShimmer(width: 100))),
                 ],
               ),
             ],
@@ -104,17 +103,23 @@ class SiteItemView extends StatelessWidget {
     required this.data,
     required this.onTapEdit,
     required this.onTapDelete,
+    required this.onTapChangePassword,
     required this.onTapActiveInactive,
+    this.onTapDetail,
     this.showEditButton = true,
     this.showDeleteButton = true,
+    this.showChangePasswordButton = true,
   });
 
   final bool showEditButton;
   final bool showDeleteButton;
+  final bool showChangePasswordButton;
   final SiteData data;
   final VoidCallback onTapEdit;
   final VoidCallback onTapActiveInactive;
   final VoidCallback onTapDelete;
+  final VoidCallback onTapChangePassword;
+  final VoidCallback? onTapDetail;
 
   @override
   Widget build(BuildContext context) {
@@ -130,83 +135,86 @@ class SiteItemView extends StatelessWidget {
           child: CommonCard(
             child: Column(
               children: [
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    start: Spacing.normal,
-                    end: Spacing.normal,
-                    top: Spacing.normal,
-                    bottom: Spacing.normal,
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const CommonCircleAvatarIcon(iconAsset: SvgIcons.icnSite),
-                      const Gap(Spacing.normal),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(child: Text(data.name ?? '', style: context.textTheme.titleMedium)),
-                                const Gap(Spacing.xSmall),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.start,
-                                  children: [
-                                    Container(
-                                      height: 8,
-                                      width: 8,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: data.isActive == ActiveStatus.active.value
-                                            ? StatusColor.of(context).success
-                                            : context.colorScheme.error,
+                GestureDetector(
+                  onTap: onTapDetail,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: Spacing.normal,
+                      end: Spacing.normal,
+                      top: Spacing.normal,
+                      bottom: Spacing.normal,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const CommonCircleAvatarIcon(iconAsset: SvgIcons.icnSite),
+                        const Gap(Spacing.normal),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(child: Text(data.name ?? '', style: context.textTheme.titleMedium)),
+                                  const Gap(Spacing.xSmall),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.start,
+                                    children: [
+                                      Container(
+                                        height: 8,
+                                        width: 8,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: data.isActive == ActiveStatus.active.value
+                                              ? StatusColor.of(context).success
+                                              : context.colorScheme.error,
+                                        ),
                                       ),
-                                    ),
-                                    const Gap(Spacing.xSmall),
-                                    Text(
-                                      data.isActive == ActiveStatus.active.value
-                                          ? (ActiveStatus.active.getLocalizedValue())
-                                          : (ActiveStatus.inactive.getLocalizedValue()),
-                                      style: context.textTheme.bodyMedium?.copyWith(
-                                        color: data.isActive == ActiveStatus.active.value
-                                            ? StatusColor.of(context).success.applyOpacity(0.6)
-                                            : context.colorScheme.error.applyOpacity(0.6),
+                                      const Gap(Spacing.xSmall),
+                                      Text(
+                                        data.isActive == ActiveStatus.active.value
+                                            ? (ActiveStatus.active.getLocalizedValue())
+                                            : (ActiveStatus.inactive.getLocalizedValue()),
+                                        style: context.textTheme.bodyMedium?.copyWith(
+                                          color: data.isActive == ActiveStatus.active.value
+                                              ? StatusColor.of(context).success.applyOpacity(0.6)
+                                              : context.colorScheme.error.applyOpacity(0.6),
+                                        ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
-                            iconTextRow(
-                              icon: Icons.phone,
-                              text: data.mobile ?? '',
-                              color: colorScheme.primary,
-                              textColor: colorScheme.onSurface,
-                            ),
-                            iconTextRow(
-                              icon: Icons.email,
-                              text: data.email ?? '',
-                              color: colorScheme.primary,
-                              textColor: colorScheme.onSurface,
-                            ),
-                            iconTextRow(
-                              icon: Icons.access_time,
-                              text: (data.createdAt ?? DateTime.now()).convertUtcToZone(timezone),
-                              color: colorScheme.primary,
-                              textColor: colorScheme.onSurface,
-                            ),
-                            iconTextRow(
-                              icon: Icons.location_pin,
-                              text: data.address?.fullAddress ?? '',
-                              color: colorScheme.primary,
-                              textColor: colorScheme.onSurface,
-                            ),
-                          ],
+                                    ],
+                                  ),
+                                ],
+                              ),
+                              CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.onPrimaryContainer.applyOpacity(0.3)),
+                              iconTextRow(
+                                icon: Icons.phone,
+                                text: data.mobile ?? '',
+                                color: colorScheme.onPrimaryContainer,
+                                textColor: colorScheme.onSurface,
+                              ),
+                              iconTextRow(
+                                icon: Icons.email,
+                                text: data.email ?? '',
+                                color: colorScheme.onPrimaryContainer,
+                                textColor: colorScheme.onSurface,
+                              ),
+                              iconTextRow(
+                                icon: Icons.access_time,
+                                text: (data.createdAt ?? DateTime.now()).convertUtcToZone(timezone),
+                                color: colorScheme.onPrimaryContainer,
+                                textColor: colorScheme.onSurface,
+                              ),
+                              iconTextRow(
+                                icon: Icons.location_pin,
+                                text: data.address?.fullAddress ?? '',
+                                color: colorScheme.onPrimaryContainer,
+                                textColor: colorScheme.onSurface,
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 const CommonDivider(paddingSize: Spacing.none),
@@ -225,7 +233,8 @@ class SiteItemView extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (showEditButton || showDeleteButton) const CommonDivider(paddingSize: Spacing.none),
+                if (showEditButton || showDeleteButton || showChangePasswordButton)
+                  const CommonDivider(paddingSize: Spacing.none),
                 Row(
                   children: [
                     if (showEditButton)
@@ -235,15 +244,24 @@ class SiteItemView extends StatelessWidget {
                           onPressed: onTapEdit,
                           child: Text(
                             l10n.edit,
-                            style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                            style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.onPrimaryContainer),
                           ),
                         ),
                       ),
-                    if (showDeleteButton && showEditButton)
-                      SizedBox(
-                        height: 48,
-                        child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1)),
+                    if (showChangePasswordButton && showEditButton) const CommonVerticalDivider(),
+                    if (showChangePasswordButton)
+                      Expanded(
+                        child: TextButton(
+                          style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                          onPressed: onTapChangePassword,
+                          child: Text(
+                            l10n.changePassword,
+                            textAlign: TextAlign.center,
+                            style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface),
+                          ),
+                        ),
                       ),
+                    if (showDeleteButton && (showChangePasswordButton || showEditButton)) const CommonVerticalDivider(),
                     if (showDeleteButton)
                       Expanded(
                         child: TextButton(
@@ -309,7 +327,7 @@ Future<void> onActiveInActiveSite(BuildContext context, {required VoidCallback o
       return CustomAlertDialog(
         // icon: LottieBuilder.asset(LottieFiles., fit: BoxFit.cover),
         title: isActive ? localizations.inactiveSite : localizations.activeSite,
-        description: localizations.activeInactiveGuardDesc(
+        description: localizations.activeInactiveEmployeeDesc(
           isActive ? localizations.inActiveThisSite : localizations.activeThisSite,
         ),
         action: Row(
@@ -331,6 +349,55 @@ Future<void> onActiveInActiveSite(BuildContext context, {required VoidCallback o
             ),
           ],
         ),
+      );
+    },
+  );
+}
+
+Future<Map<String, dynamic>?> siteFilterStatusDialog({
+  required BuildContext context,
+  required String? selectStatus,
+  required bool hasAppliedFilters,
+}) async {
+  final l10n = context.localizations;
+  final statusList = [
+    ActiveStatus.all.getLocalizedValue(),
+    ActiveStatus.active.getLocalizedValue(),
+    ActiveStatus.inactive.getLocalizedValue(),
+  ];
+  String? tempStatus = selectStatus;
+
+  return showModalBottomSheet<Map<String, dynamic>?>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    builder: (dialogContext) {
+      return StatefulBuilder(
+        builder: (ctx, setState) {
+          return CommonFilterBottomSheet(
+            title: l10n.filter,
+            subtitle: l10n.siteList,
+            onClear: hasAppliedFilters ? () => ctx.pop({'reset': true}) : null,
+            onApply: () => ctx.pop({'status': tempStatus}),
+            child: Column(
+              spacing: Spacing.medium,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                InputFieldDecoration(
+                  labelText: l10n.selectStatus,
+                  child: CustomDropDown(
+                    items: statusList,
+                    value: tempStatus,
+                    dropDownPadding: false,
+                    onChanged: (value) => setState(() => tempStatus = value),
+                    hintText: '',
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       );
     },
   );

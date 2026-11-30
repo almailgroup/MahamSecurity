@@ -23,13 +23,22 @@ base class ReviewAllEmployeesBloc extends PaginationListBloc<MonthlyPayrollSumma
 
   @override
   Future<List<MonthlyPayrollSummaryData>> fetchListData(int page) async {
-    return await _userRepository.getBulkMonthlyPayroll(year: args?.year ?? 0, month: args?.month ?? 0, page: page);
+    return await _userRepository.getBulkMonthlyPayroll(
+      year: args?.year ?? 0,
+      month: args?.month ?? 0,
+      page: page,
+      assigneeUserType: args?.assigneeUserType,
+    );
   }
 
   Future<void> updateSalary(GetSalaryUpdate event, Emitter<PaginationListState<MonthlyPayrollSummaryData>> emit) async {
     try {
       final result = await processRequest(
-        () => _userRepository.updateSalary(month: args?.month ?? 0, year: args?.year ?? 0),
+        () => _userRepository.updateSalary(
+          month: args?.month ?? 0,
+          year: args?.year ?? 0,
+          assigneeUserType: args?.assigneeUserType,
+        ),
         loadingHandler: _loadingHandler.handleLoading,
       );
       if (result != null) {

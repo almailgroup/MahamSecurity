@@ -1,11 +1,10 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:country_picker/country_picker.dart';
-import 'package:google_maps_flutter_platform_interface/src/types/location.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:security_saas/src/core/base/base_cubit.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
-import 'package:security_saas/src/data/repository/company_repository.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/create_site_list/add_site/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
@@ -35,6 +34,8 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
            state: ExtraInput.pure(args?.state),
            city: ExtraInput.pure(args?.city),
            radius: RadiusInput.pure(args?.radius?.toString()),
+           latLng: args?.latLng,
+           fullAddress: ExtraInput.pure(args?.displayAddress),
          ),
        );
 
@@ -91,6 +92,7 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
           radius: double.tryParse(state.radius.value),
           latitude: state.latLng?.latitude,
           longitude: state.latLng?.longitude,
+          displayAddress: state.fullAddress.value,
         ),
         loadingHandler: _loadingHandler.handleLoading,
       );
@@ -135,6 +137,7 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
           radius: double.tryParse(state.radius.value),
           latitude: state.latLng?.latitude,
           longitude: state.latLng?.longitude,
+          displayAddress: state.fullAddress.value,
         );
       }, loadingHandler: _loadingHandler.handleLoading);
       if (result ?? false) {

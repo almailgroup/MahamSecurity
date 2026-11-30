@@ -6,14 +6,13 @@ import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/leave_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
-import 'package:security_saas/src/presentation/components/alert_message.dart';
-import 'package:security_saas/src/presentation/components/appbar.dart';
-import 'package:security_saas/src/presentation/components/bottom_button_view.dart';
+import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/logic/user_profile.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/apply_leave/logic/apply_leave_cubit.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/apply_leave/logic/apply_leave_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/apply_leave/widgets/apply_leave_form.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/leave/apply_leave/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
@@ -38,9 +37,11 @@ class ApplyLeaveScreen extends StatelessWidget {
     return BlocProvider(
       create: (context) => LeaveCubit(
         args: args,
-        userRepository: RepositoryProvider.of(context),
+        amazonRepository: RepositoryProvider.of(context),
         leaveRepository: RepositoryProvider.of(context),
         guardRepository: RepositoryProvider.of(context),
+        siteSupervisorRepository: RepositoryProvider.of(context),
+        companyRepository: RepositoryProvider.of(context),
         commonRepository: RepositoryProvider.of(context),
         loadingHandler: LoadingDialogHandler(context: context),
       ),
@@ -66,7 +67,12 @@ class _LeaveView extends StatelessWidget {
 
     Future<void> onApplyLeave() async {
       FocusScope.of(context).unfocus();
-      if (userType == UserType.company || {UserType.supervisor}.contains(userType)) {
+      final personalLeave = isPersonalSiteSupervisorLeave(
+        userType: userType?.value,
+        currentUserId: userData?.id,
+        leave: args,
+      );
+      if ((userType?.appliesLeaveOnBehalfOfEmployee ?? false) && !personalLeave) {
         if ((args?.moduleType ?? FormActionType.add.value) == FormActionType.add.value) {
           await context.read<LeaveCubit>().applyCompanyLeave();
         } else {
@@ -77,23 +83,90 @@ class _LeaveView extends StatelessWidget {
       }
     }
 
-    return Scaffold(
+    return PermissionGuard(
+      permissionKey: RolePermissionEnum.leaveAdd.key,
+      title: (args?.moduleType ?? FormActionType.add.value) == FormActionType.add.value
+          ? localizations.applyLeave
+          : localizations.editLeave,
+      child: Scaffold(
       resizeToAvoidBottomInset: true,
-      bottomNavigationBar: BlocSelector<LeaveCubit, LeaveState, bool>(
-        selector: (state) => state.isValid,
-        builder: (context, isValid) {
-          return BottomButtonView(
-            child: ElevatedButton(
-              style: ElevatedButtonPrimaryStyle(context),
-              onPressed: isValid ? onApplyLeave : null,
-              child: Text(
-                args?.moduleType == FormActionType.edit.value ? localizations.update : localizations.apply,
-                style: TextStyle(color: context.colorScheme.onPrimary),
-              ),
-            ),
-          );
-        },
-      ),
+      bottomNavigationBar:
+          BlocSelector<
+            LeaveCubit,
+            LeaveState,
+            ({
+              bool isValid,
+              bool hasNoPolicy,
+              double leaveDayCount,
+              bool documentMissing,
+              bool advanceNoticeNotMet,
+              bool scheduleBlocksApply,
+              bool zeroLeaveBalance,
+            })
+          >(
+            selector: (state) {
+              final isGuardSelected = state.guard.value.isNotEmpty;
+              final hasNoPolicy = isGuardSelected && state.leaveTypesList.isEmpty;
+              final enforceAdvanceNotice = userType == UserType.guard || userType == UserType.siteSupervisor;
+              final timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
+              final now = getTimezoneCurrentDate(timezone);
+              final advanceNoticeNotMet =
+                  enforceAdvanceNotice &&
+                  state.advanceNoticeViolation(DateTime(now.year, now.month, now.day)) != null;
+              final isEdit = (args?.moduleType ?? FormActionType.add.value) == FormActionType.edit.value;
+              final cubit = context.read<LeaveCubit>();
+              final personalLeave = isPersonalSiteSupervisorLeave(
+                userType: userType?.value,
+                currentUserId: userData?.id,
+                leave: args,
+              );
+              final hasSelectedPerson =
+                  userType == UserType.guard || personalLeave || state.guard.value.trim().isNotEmpty;
+              return (
+                isValid: state.isValid,
+                hasNoPolicy: hasNoPolicy,
+                leaveDayCount: state.leaveDaysCount,
+                documentMissing: state.isDocumentMissing,
+                advanceNoticeNotMet: advanceNoticeNotMet,
+                scheduleBlocksApply: leaveScheduleBlocksApply(
+                  showWarnings: cubit.showsGuardSiteScheduleWarning,
+                  isEdit: isEdit,
+                  schedulesLoaded: state.subjectSchedulesLoaded,
+                  schedules: state.subjectSchedules,
+                  startValue: state.startDate.value,
+                  endValue: state.endDate.value,
+                  weekOffDays: state.selectedWeekOffDays,
+                  timezone: timezone,
+                ),
+                zeroLeaveBalance: hasZeroLeaveBalance(
+                  isEdit: isEdit,
+                  isLoading: state.isLoading,
+                  hasSelectedPerson: hasSelectedPerson,
+                  leaveTypeData: state.leaveTypeData,
+                ),
+              );
+            },
+            builder: (context, data) {
+              final isEnabled =
+                  data.isValid &&
+                  !data.hasNoPolicy &&
+                  data.leaveDayCount > 0 &&
+                  !data.documentMissing &&
+                  !data.advanceNoticeNotMet &&
+                  !data.scheduleBlocksApply &&
+                  !data.zeroLeaveBalance;
+              return BottomButtonView(
+                child: ElevatedButton(
+                  style: ElevatedButtonPrimaryStyle(context),
+                  onPressed: isEnabled ? onApplyLeave : null,
+                  child: Text(
+                    args?.moduleType == FormActionType.edit.value ? localizations.update : localizations.apply,
+                    style: TextStyle(color: context.colorScheme.onPrimary),
+                  ),
+                ),
+              );
+            },
+          ),
       appBar: CustomAppBar(
         title: args?.moduleType == FormActionType.edit.value ? localizations.editLeave : localizations.applyLeave,
       ),
@@ -115,6 +188,7 @@ class _LeaveView extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }

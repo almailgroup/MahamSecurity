@@ -13,6 +13,10 @@ AttendanceRequest _$AttendanceRequestFromJson(Map<String, dynamic> json) =>
       date: json['date'] as String?,
       checkInTime: json['checkInTime'] as String?,
       checkOutTime: json['checkOutTime'] as String?,
+      actionType: (json['actionType'] as num?)?.toInt(),
+      penaltyAmount: json['penaltyAmount'] as num?,
+      reason: json['reason'] as String?,
+      attendanceId: json['attendanceId'] as String?,
     );
 
 Map<String, dynamic> _$AttendanceRequestToJson(AttendanceRequest instance) =>
@@ -22,6 +26,10 @@ Map<String, dynamic> _$AttendanceRequestToJson(AttendanceRequest instance) =>
       'date': ?instance.date,
       'checkInTime': ?instance.checkInTime,
       'checkOutTime': ?instance.checkOutTime,
+      'actionType': ?instance.actionType,
+      'penaltyAmount': ?instance.penaltyAmount,
+      'reason': ?instance.reason,
+      'attendanceId': ?instance.attendanceId,
     };
 
 UpdateAttendanceRequest _$UpdateAttendanceRequestFromJson(

@@ -4,10 +4,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/company/company_leave_screen.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/leave/site_supervisor_leave_screen.dart';
 import 'package:security_saas/src/utils/enum.dart';
 
 class LeaveView extends StatelessWidget {
-  const LeaveView({super.key});
+  const LeaveView({super.key, this.initialSite});
+
+  final SiteData? initialSite;
 
   @override
   Widget build(BuildContext context) {
@@ -18,12 +21,11 @@ class LeaveView extends StatelessWidget {
       null => const SizedBox(),
       UserType.admin => throw UnimplementedError(),
       UserType.subAdmin => throw UnimplementedError(),
-      UserType.company => const CompanyLeaveScreen(),
-      UserType.supervisor => const CompanyLeaveScreen(),
+      UserType.company => CompanyLeaveScreen(initialSite: initialSite),
+      UserType.companyRole => CompanyLeaveScreen(initialSite: initialSite),
       UserType.guard => const SecurityLeaveScreen(),
-      UserType.patrolling => throw UnimplementedError(),
-      UserType.maintenance => throw UnimplementedError(),
-      UserType.sites => throw UnimplementedError(),
+      UserType.siteManagement => throw UnimplementedError(),
+      UserType.siteSupervisor => SiteSupervisorLeaveScreen(initialSite: initialSite),
     };
   }
 }

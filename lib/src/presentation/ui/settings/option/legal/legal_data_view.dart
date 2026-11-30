@@ -7,8 +7,8 @@ import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/request/legal_data_request.dart';
 import 'package:security_saas/src/localization/localization.dart';
-import 'package:security_saas/src/presentation/components/appbar.dart';
-import 'package:security_saas/src/presentation/components/menu_list.dart';
+import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/logic/user_profile/user_profile_bloc.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/settings/widgets/settings_widgets.dart';
@@ -30,7 +30,17 @@ class _LegalDataView extends StatelessWidget {
   Widget build(BuildContext context) {
     final localizations = context.localizations;
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
-    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
+    final userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    final isSupervisor = userType == UserType.companyRole;
+    final canView = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.companyCmsPageView.key);
+
+    if (!canView) {
+      return Scaffold(
+        appBar: CustomAppBar(title: localizations.legalData),
+        body: const AccessDeniedView(),
+      );
+    }
     List<Widget> buildLegalDataWidgets(BuildContext context, UserType? userType, AppLocalizations localizations) {
       final Map<String, LegalData> legalItems = {
         localizations.privacyPolicy: LegalData.privacyPolicy,

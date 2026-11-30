@@ -13,6 +13,9 @@ class ScheduleTaskRequest extends Equatable {
     this.startDate,
     this.endDate,
     this.taskId,
+    this.search,
+    this.type,
+    this.isApproved,
   });
 
   factory ScheduleTaskRequest.fromJson(Map<String, dynamic> json) => _$ScheduleTaskRequestFromJson(json);
@@ -23,9 +26,12 @@ class ScheduleTaskRequest extends Equatable {
   final String? startDate;
   final String? endDate;
   final String? taskId;
+  final String? search;
+  final int? type;
+  final int? isApproved;
 
   @override
-  List<Object?> get props => [page, limit, taskId];
+  List<Object?> get props => [page, limit, taskId, status, startDate, endDate, search, type, isApproved];
 
   Map<String, dynamic> toJson() => _$ScheduleTaskRequestToJson(this);
 }

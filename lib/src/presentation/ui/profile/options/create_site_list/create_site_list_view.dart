@@ -3,16 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
-import 'package:security_saas/src/data/model/site_list_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/logic/user_profile/user_profile_bloc.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/create_guard_type/widget/widget.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/add_guard/guard_change_password_flow.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/create_site_list/add_site/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/create_site_list/logic/create_site_list_event.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/create_site_list/logic/create_site_list_state.dart';
@@ -69,13 +69,14 @@ class __CreateSiteListViewState extends State<_CreateSiteListView> {
     final bloc = context.read<CreateSiteListBloc>();
     final loading = context.select<CreateSiteListBloc, bool>((value) => value.state.loading);
     final l10n = context.localizations;
-    final isSupervisor = {UserType.supervisor}.contains(userType);
+    final isSupervisor = {UserType.companyRole}.contains(userType);
     final canView = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.siteList.key);
+    final canViewDetails = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.siteView.key);
 
     final localizations = context.localizations;
     Widget buildBody() {
       if (!canView) {
-        return const SizedBox.shrink();
+        return const AccessDeniedView();
       }
       return RefreshIndicator(
         displacement: mediaQueryPadding.top + Spacing.small,
@@ -89,16 +90,27 @@ class __CreateSiteListViewState extends State<_CreateSiteListView> {
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.xMedium),
-                child: SearchTextField(
-                  controller: _searchController,
-                  onChanged: (value) => bloc.add(SearchSite(value)),
-                  onTapFilter: () async {
-                    final result = await commonFilterStatusDialog(
-                      context: context,
-                      selectStatus: bloc.selectStatus?.getLocalizedValue(),
+                child: BlocSelector<CreateSiteListBloc, PaginationListState<SiteData>, bool>(
+                  selector: (_) => bloc.isFilterApplied,
+                  builder: (context, isFilterApplied) {
+                    return SearchTextField(
+                      controller: _searchController,
+                      hasActiveFilter: isFilterApplied,
+                      onChanged: (value) => bloc.add(SearchSite(value)),
+                      onTapFilter: () async {
+                        final result = await siteFilterStatusDialog(
+                          context: context,
+                          selectStatus: bloc.selectStatus?.getLocalizedValue(),
+                          hasAppliedFilters: isFilterApplied,
+                        );
+                        if (result == null) return;
+                        if (result['reset'] == true) {
+                          bloc.add(const ClearSiteFilters());
+                          return;
+                        }
+                        bloc.add(ChangeStatusEvent(selectStatus: result['status'] as String?));
+                      },
                     );
-                    if (result == null) return;
-                    bloc.add(ChangeStatusEvent(selectStatus: result));
                   },
                 ),
               ),
@@ -124,7 +136,14 @@ class __CreateSiteListViewState extends State<_CreateSiteListView> {
                                   showEditButton: isSupervisor
                                       ? (rolePermissionList.contains(RolePermissionEnum.siteUpdate.key))
                                       : true,
-
+                                  showChangePasswordButton: isSupervisor
+                                      ? (rolePermissionList.contains(
+                                          RolePermissionEnum.supervisorSiteChangesPassword.key,
+                                        ))
+                                      : true,
+                                  onTapDetail: canViewDetails
+                                      ? () => context.push('${context.currentPath}/site-detail', extra: list[index])
+                                      : null,
                                   onTapEdit: () => context
                                       .push(
                                         '${context.currentPath}/add-site',
@@ -141,6 +160,12 @@ class __CreateSiteListViewState extends State<_CreateSiteListView> {
                                           state: list[index].address?.state,
                                           street: list[index].address?.street,
                                           country: list[index].address?.country,
+                                          radius: list[index].allowedRadius,
+                                          latLng: LatLng(
+                                            list[index].location?.coordinates.last ?? 0,
+                                            list[index].location?.coordinates.first ?? 0,
+                                          ),
+                                          displayAddress: list[index].address?.displayAddress ?? '',
                                         ),
                                       )
                                       .then((value) {
@@ -163,6 +188,17 @@ class __CreateSiteListViewState extends State<_CreateSiteListView> {
                                         );
                                       },
                                     );
+                                  },
+                                  onTapChangePassword: () {
+                                    presentGuardPasswordChangeFlow(
+                                      context,
+                                      userId: list[index].id,
+                                      userName: list[index].name ?? '',
+                                    ).then((didChange) {
+                                      if (didChange && context.mounted) {
+                                        context.read<CreateSiteListBloc>().add(const RefreshPaginationList());
+                                      }
+                                    });
                                   },
                                   onTapActiveInactive: () {
                                     onActiveInActiveSite(
@@ -197,7 +233,10 @@ class __CreateSiteListViewState extends State<_CreateSiteListView> {
     return Scaffold(
       appBar: CustomAppBar(title: localizations.siteList),
       body: SafeArea(top: false, child: buildBody()),
-      floatingActionButton: isSupervisor && !(rolePermissionList.contains(RolePermissionEnum.siteAdd.key))
+      floatingActionButton:
+          isSupervisor &&
+              (!(rolePermissionList.contains(RolePermissionEnum.siteAdd.key)) ||
+                  !(rolePermissionList.contains(RolePermissionEnum.siteList.key)))
           ? const SizedBox.shrink()
           : CommonFloatingButton(
               onPressed: () => context

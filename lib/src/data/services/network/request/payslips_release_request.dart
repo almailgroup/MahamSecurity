@@ -9,6 +9,7 @@ class PayslipsReleaseRequest extends Equatable {
     required this.guardIds,
     required this.month,
     required this.year,
+    this.assigneeUserType,
   });
 
   factory PayslipsReleaseRequest.fromJson(Map<String, dynamic> json) =>
@@ -19,7 +20,8 @@ class PayslipsReleaseRequest extends Equatable {
   final List<String> guardIds;
   final int month;
   final int year;
+  final int? assigneeUserType;
 
   @override
-  List<Object?> get props => [guardIds, month, year];
+  List<Object?> get props => [guardIds, month, year, assigneeUserType];
 }

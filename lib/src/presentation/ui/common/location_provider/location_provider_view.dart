@@ -45,7 +45,7 @@ class _LocationProviderViewState extends State<_LocationProviderView> {
                 return BottomButtonView(
                   child: ElevatedButton(
                     onPressed: state.markers?.isNotEmpty ?? false ? () => context.pop(state.args?.position) : null,
-                    child: const Text('Select Location'),
+                    child: Text(context.localizations.selectLocation),
                   ),
                 );
               },

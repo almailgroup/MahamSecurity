@@ -27,7 +27,8 @@ class MonthlyPayrollSummaryData {
   final String? salaryReleasedAt;
   final String? salaryReleasedBy;
   final int? salaryStatus;
-  final int? bonus;
+  final double? bonus;
+  final String? bonusNote;
   final String? notes;
   final int? isDeleted;
   final DateTime? deletedAt;
@@ -47,6 +48,7 @@ class MonthlyPayrollSummaryData {
     this.salaryReleasedBy,
     this.salaryStatus,
     this.bonus,
+    this.bonusNote,
     this.notes,
     this.isDeleted,
     this.deletedAt,
@@ -70,7 +72,8 @@ class MonthlyPayrollSummaryData {
     String? salaryReleasedAt,
     String? salaryReleasedBy,
     int? salaryStatus,
-    int? bonus,
+    double? bonus,
+    String? bonusNote,
     String? notes,
     int? isDeleted,
     DateTime? deletedAt,
@@ -90,6 +93,7 @@ class MonthlyPayrollSummaryData {
       salaryReleasedBy: salaryReleasedBy ?? this.salaryReleasedBy,
       salaryStatus: salaryStatus ?? this.salaryStatus,
       bonus: bonus ?? this.bonus,
+      bonusNote: bonusNote ?? this.bonusNote,
       notes: notes ?? this.notes,
       isDeleted: isDeleted ?? this.isDeleted,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -202,11 +206,11 @@ class GuardDetails {
 class PayrollSetting {
   @JsonKey(name: '_id')
   final String? id;
-  final int? basicWage;
-  final int? grossWage;
-  final int? netWage;
-  final int? hourlyWage;
-  final int? overTimeWage;
+  final double? basicWage;
+  final double? grossWage;
+  final double? netWage;
+  final double? hourlyWage;
+  final double? overTimeWage;
   final BankDetails? bankDetails;
 
   PayrollSetting({
@@ -242,12 +246,15 @@ class BankDetails {
 
 @JsonSerializable()
 class PayrollSummary {
-  final int? totalWage;
+  final double? totalWage;
   final double? perDayWage;
   final double? presentDaysWage;
   final double? overTimeAmount;
   final double? unpaidLeaveCut;
-  final int? taxAmount;
+  final double? leaveDeductions;
+  final double? absentDeductions;
+  final double? penaltyDeductions;
+  final double? taxAmount;
   final double? finalPay;
   final double? netSalary;
 
@@ -257,6 +264,9 @@ class PayrollSummary {
     this.presentDaysWage,
     this.overTimeAmount,
     this.unpaidLeaveCut,
+    this.leaveDeductions,
+    this.absentDeductions,
+    this.penaltyDeductions,
     this.finalPay,
     this.netSalary,
     this.taxAmount,

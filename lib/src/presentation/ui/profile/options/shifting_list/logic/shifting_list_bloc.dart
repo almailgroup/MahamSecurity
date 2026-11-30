@@ -4,25 +4,44 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/model/shifting_model.dart';
+import 'package:security_saas/src/data/model/site_list_model.dart';
 import 'package:security_saas/src/data/repository/company_repository.dart';
+import 'package:security_saas/src/data/repository/user_repository.dart';
 import 'package:security_saas/src/utils/enum.dart';
 
 import 'shifting_list_event.dart';
 
 base class ShiftingListBloc extends PaginationListBloc<ShiftingModel> {
-  ShiftingListBloc(super.initialState, {required this.companyRepository, required this.loadingHandler}) {
+  ShiftingListBloc(
+    super.initialState, {
+    required this.companyRepository,
+    required this.loadingHandler,
+    required this.userRepository,
+    SiteData? initialSite,
+  }) {
     on<DeleteShifting>(_deleteShiftingList);
     on<UpdateShifting>(_updateShiftingList);
     on<SearchShiftingList>(_onSearchShiftingList);
     on<DebouncedSearchShiftingList>(_performSearch);
     on<ChangeStatusEvent>(_changeStatusEvent);
+    on<ClearShiftingFilters>(_onClearFilters);
+    on<GetShiftingFilterData>(_onGetFilterData);
+    final userType = UserType.fromValue(userRepository.getCurrentUser()?.userType);
+    this.initialSite = initialSite;
+    siteId = userType == UserType.siteSupervisor ? userRepository.getCurrentUser()?.id : initialSite?.id;
   }
 
   final CompanyRepository companyRepository;
   final LoadingHandler loadingHandler;
+  final UserRepository userRepository;
   Timer? _debounce;
   String? search;
+  String? siteId;
   ActiveStatus? selectStatus = ActiveStatus.all;
+  List<SiteData> siteList = [];
+  SiteData? initialSite;
+
+  bool get isFilterApplied => selectStatus != ActiveStatus.all || siteId != initialSite?.id;
 
   @override
   Future<List<ShiftingModel>> fetchListData(int page) => _getList(page);
@@ -33,6 +52,7 @@ base class ShiftingListBloc extends PaginationListBloc<ShiftingModel> {
       page: page,
       search: search,
       isActive: selectStatus?.value,
+      siteId: siteId,
     );
   }
 
@@ -91,29 +111,58 @@ base class ShiftingListBloc extends PaginationListBloc<ShiftingModel> {
     });
   }
 
-  Future<void> _performSearch(
-    DebouncedSearchShiftingList event,
-    Emitter<PaginationListState<ShiftingModel>> emit,
-  ) async {
-    try {
-      emit(state.copyWith(loading: true, error: null));
-      final result = await _getList(1);
-      emit(PaginationListState(data: result, reachAtEnd: result.length < pageSize, loading: false));
-    } catch (e, st) {
-      handleError(e, st);
-      emit(state.copyWith(loading: false, error: e));
-    }
+  void _performSearch(DebouncedSearchShiftingList event, Emitter<PaginationListState<ShiftingModel>> emit) {
+    emit(state.copyWith(loading: true, data: const [], reachAtEnd: false));
+    add(const FetchPaginationList());
   }
 
   FutureOr<void> _changeStatusEvent(ChangeStatusEvent event, Emitter<PaginationListState<ShiftingModel>> emit) {
-    if (!event.selectStatus.isNullOrEmpty) {
+    if (event.selectStatus.isNullOrEmpty || event.selectStatus == ActiveStatus.all.getLocalizedValue()) {
+      selectStatus = ActiveStatus.all;
+    } else {
       selectStatus =
-          ActiveStatus.values.firstWhereOrNull((element) {
-            return element.title ==
-                ActiveStatus.values.firstWhere((element) => element.getLocalizedValue() == event.selectStatus).title;
-          }) ??
+          ActiveStatus.values.firstWhereOrNull((element) => element.getLocalizedValue() == event.selectStatus) ??
           ActiveStatus.all;
-      add(const DebouncedSearchShiftingList());
     }
+    
+    if (event.selectSite != null) {
+      if (event.selectSite!.isEmpty) {
+        siteId = null;
+      } else {
+        siteId = siteList.firstWhereOrNull((element) => element.name == event.selectSite)?.id;
+      }
+    }
+
+    add(const DebouncedSearchShiftingList());
+  }
+
+  FutureOr<void> _onClearFilters(ClearShiftingFilters event, Emitter<PaginationListState<ShiftingModel>> emit) {
+    selectStatus = ActiveStatus.all;
+    siteId = initialSite?.id;
+    add(const DebouncedSearchShiftingList());
+  }
+  
+  UserType? get _loggedInUserType => UserType.fromValue(userRepository.getCurrentUser()?.userType);
+  bool get _shouldFetchSiteList => _loggedInUserType?.showsSiteFilterInLists ?? false;
+
+  Future<void> getFilterData() async {
+    final shouldFetchSites = _shouldFetchSiteList;
+    final sitesLoaded = !shouldFetchSites || siteList.isNotEmpty;
+    if (sitesLoaded) return;
+
+    try {
+      await processRequest(() async {
+        if (shouldFetchSites && siteList.isEmpty) {
+          siteList = await companyRepository.getSiteList(page: 0, limit: 0);
+        }
+      });
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  FutureOr<void> _onGetFilterData(GetShiftingFilterData event, Emitter<PaginationListState<ShiftingModel>> emit) async {
+    await getFilterData();
+    emit(state.copyWith(data: List.from(state.data)));
   }
 }

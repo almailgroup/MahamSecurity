@@ -6,8 +6,19 @@ class FillTabBar extends StatelessWidget implements PreferredSizeWidget {
   final TabController? controller;
   final List<Tab> tabs;
   final ValueChanged<int>? onTap;
+  final bool isScrollable;
+  final EdgeInsetsGeometry labelPadding;
+  final EdgeInsetsGeometry? padding;
 
-  const FillTabBar({super.key, this.controller, required this.tabs, this.onTap});
+  const FillTabBar({
+    super.key,
+    this.controller,
+    required this.tabs,
+    this.onTap,
+    this.isScrollable = false,
+    this.labelPadding = const EdgeInsets.symmetric(horizontal: 8),
+    this.padding,
+  });
 
   @override
   Size get preferredSize => const Size.fromHeight(40);
@@ -18,11 +29,13 @@ class FillTabBar extends StatelessWidget implements PreferredSizeWidget {
       color: context.colorScheme.surface,
       borderRadius: ShapeBorderRadius.medium,
       child: TabBar(
-        unselectedLabelColor: context.colorScheme.onSurface,
-        indicatorSize: TabBarIndicatorSize.tab,
-        dividerColor: context.colorScheme.surface,
         controller: controller,
-        isScrollable: false,
+        isScrollable: isScrollable,
+        tabAlignment: isScrollable ? TabAlignment.start : TabAlignment.fill,
+        padding: padding,
+        labelPadding: labelPadding,
+        indicatorSize: TabBarIndicatorSize.tab,
+        dividerColor: Colors.transparent,
         onTap: onTap,
         tabs: tabs,
         overlayColor: WidgetStateProperty.resolveWith<Color?>((states) {

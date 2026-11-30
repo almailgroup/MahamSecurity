@@ -7,16 +7,25 @@ import 'package:security_saas/src/presentation/ui/profile/options/leave/security
 import 'package:security_saas/src/utils/enum.dart';
 
 base class LeaveHistoryBloc extends PaginationListBloc<LeaveResponseData> {
-  LeaveHistoryBloc(super.initialState, {required this.leaveRepository, required this.loadingHandler}) {
+  LeaveHistoryBloc(
+    super.initialState, {
+    required this.leaveRepository,
+    required this.loadingHandler,
+    this.statusFilter,
+  }) {
     on<CancelLeave>(_cancelLeave);
   }
 
   final LeaveRepository leaveRepository;
   final LoadingHandler loadingHandler;
+  final LeaveRequestStatus? statusFilter;
 
   @override
   Future<List<LeaveResponseData>> fetchListData(int page) async {
-    return await leaveRepository.getLeaveList(page: page);
+    return leaveRepository.getLeaveList(
+      page: page,
+      status: statusFilter?.value,
+    );
   }
 
   Future<void> _cancelLeave(CancelLeave event, Emitter<PaginationListState<LeaveResponseData>> emit) async {
@@ -37,8 +46,11 @@ base class LeaveHistoryBloc extends PaginationListBloc<LeaveResponseData> {
 
     final index = list.indexWhere((element) => element.id == id);
     if (index != -1) {
-      final updatedItem = list[index].copyWith(status: status);
-      list[index] = updatedItem;
+      if (statusFilter != null && status != statusFilter) {
+        list.removeAt(index);
+      } else {
+        list[index] = list[index].copyWith(status: status);
+      }
       emit(state.copyWith(data: list));
     }
   }

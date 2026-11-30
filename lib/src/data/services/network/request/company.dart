@@ -35,6 +35,7 @@ class AddSiteRequest extends Equatable {
     this.allowedRadius,
     this.latitude,
     this.longitude,
+    this.displayAddress,
   });
 
   factory AddSiteRequest.fromJson(Map<String, dynamic> json) => _$AddSiteRequestFromJson(json);
@@ -54,6 +55,7 @@ class AddSiteRequest extends Equatable {
   final double? allowedRadius;
   final double? latitude;
   final double? longitude;
+  final String? displayAddress;
 
   @override
   List<Object?> get props => [
@@ -72,6 +74,7 @@ class AddSiteRequest extends Equatable {
     allowedRadius,
     latitude,
     longitude,
+    displayAddress,
   ];
 
   Map<String, dynamic> toJson() => _$AddSiteRequestToJson(this);

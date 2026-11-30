@@ -54,8 +54,8 @@ class _AttendanceMapDialogState extends State<AttendanceMapDialog> {
     final location = _isCheckIn ? attendance?.checkInLocation : attendance?.checkOutLocation;
 
     if (location != null && location.location.coordinates.length >= 2) {
-      final lat = location.location.coordinates.first;
-      final lng = location.location.coordinates.last;
+      final lat = location.location.coordinates.last;
+      final lng = location.location.coordinates.first;
       _markers.add(
         Marker(
           markerId: MarkerId('attendance_${_selectedIndex}_${_isCheckIn ? 'in' : 'out'}'),
@@ -75,8 +75,8 @@ class _AttendanceMapDialogState extends State<AttendanceMapDialog> {
     final attendance = widget.attendances?[index];
     final location = isCheckIn ? attendance?.checkInLocation : attendance?.checkOutLocation;
     if (location != null && location.location.coordinates.length >= 2 && _mapController != null) {
-      final lat = location.location.coordinates.first;
-      final lng = location.location.coordinates.last;
+      final lat = location.location.coordinates.last;
+      final lng = location.location.coordinates.first;
       _mapController!.animateCamera(CameraUpdate.newLatLng(LatLng(lat, lng)));
     }
   }
@@ -89,7 +89,13 @@ class _AttendanceMapDialogState extends State<AttendanceMapDialog> {
   Widget _buildMobileLayout(BuildContext context) {
     final textTheme = context.textTheme;
     final colorScheme = context.colorScheme;
-    final attendances = widget.attendances ?? [];
+    final attendances = List<Attendance>.from(widget.attendances ?? [])
+      ..sort((a, b) {
+        if (a.checkIn == null && b.checkIn == null) return 0;
+        if (a.checkIn == null) return 1;
+        if (b.checkIn == null) return -1;
+        return a.checkIn!.compareTo(b.checkIn!);
+      });
 
     String? displayName = widget.guardName;
     return Scaffold(
@@ -201,11 +207,11 @@ class _AttendanceMapDialogState extends State<AttendanceMapDialog> {
           initialCameraPosition: CameraPosition(
             target: LatLng(
               _isCheckIn
-                  ? (attendances[_selectedIndex].checkInLocation?.location.coordinates.first ?? 0)
-                  : (attendances[_selectedIndex].checkOutLocation?.location.coordinates.first ?? 0),
-              _isCheckIn
                   ? (attendances[_selectedIndex].checkInLocation?.location.coordinates.last ?? 0)
                   : (attendances[_selectedIndex].checkOutLocation?.location.coordinates.last ?? 0),
+              _isCheckIn
+                  ? (attendances[_selectedIndex].checkInLocation?.location.coordinates.first ?? 0)
+                  : (attendances[_selectedIndex].checkOutLocation?.location.coordinates.first ?? 0),
             ),
             zoom: 15,
           ),
@@ -283,7 +289,7 @@ class _AttendanceMapDialogState extends State<AttendanceMapDialog> {
           ),
           const Gap(Spacing.xSmall),
           Text(
-            '${context.localizations.coordinates}: ${location.location.coordinates.first}, ${location.location.coordinates.last}',
+            '${context.localizations.coordinates}: ${location.location.coordinates.last}, ${location.location.coordinates.first}',
             style: textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
           ),
         ],

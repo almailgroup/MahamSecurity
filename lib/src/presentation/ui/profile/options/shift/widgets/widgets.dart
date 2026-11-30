@@ -3,14 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/guard_shift_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/widget/widget.dart';
 import 'package:security_saas/src/utils/form_inputs/circle_avatar.dart';
 
 class GuardShiftItemView extends StatelessWidget {
@@ -98,7 +96,7 @@ class GuardShiftItemView extends StatelessWidget {
                       onPressed: onTapViewInfo,
                       child: Text(
                         l10n.viewInfo,
-                        style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                        style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.onPrimaryContainer),
                       ),
                     ),
                   ),
@@ -200,11 +198,11 @@ class ShiftRow extends StatelessWidget {
             spacing: Spacing.small,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              if (icon != null) Icon(icon, color: context.colorScheme.primary, size: 16),
+              if (icon != null) Icon(icon, color: context.colorScheme.onPrimaryContainer, size: 16),
               Flexible(
                 child: Text(
                   title,
-                  style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.outline.applyOpacity(0.5)),
+                  style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.onPrimaryContainer),
                 ),
               ),
             ],
@@ -225,130 +223,53 @@ Future<Map<String, String?>?> filterShiftDialog({
   required TextEditingController fromDateController,
   required TextEditingController toDateController,
   required DateTime joinDate,
+  VoidCallback? onClearFilter,
 }) async {
   final l10n = context.localizations;
   final commonRepo = RepositoryProvider.of<CommonRepository>(context);
   final timezone = commonRepo.getCompanyTimeZone();
   DateTime now = getTimezoneCurrentDate(timezone);
 
-  return await showDialog<Map<String, String?>>(
+  return await showModalBottomSheet<Map<String, String?>>(
     context: context,
-    builder: (_) {
-      return CustomAlertDialog(
-        title: l10n.filter,
-        descriptionWidget: Padding(
-          padding: const EdgeInsetsGeometry.only(top: Spacing.small + 2),
-          child: Column(
-            spacing: Spacing.small,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                spacing: Spacing.small,
-                children: [
-                  Expanded(
-                    child: ValueListenableBuilder(
-                      valueListenable: fromDateController,
-                      builder: (context, value, child) => InputFieldDecoration(
-                        labelText: l10n.fromDate,
-                        child: CommonTextField(
-                          controller: fromDateController,
-                          hintText: l10n.select,
-                          readOnly: true,
-                          suffixIcon: fromDateController.text.isNullOrEmpty
-                              ? const Icon(Icons.calendar_month)
-                              : IconButton(
-                                  icon: const Icon(Icons.close),
-                                  onPressed: () => fromDateController.clear(),
-                                  onLongPress: () {},
-                                ),
-                          onTap: () async {
-                            await pickDate(
-                              context: context,
-                              initialDate: fromDateController.text.isNullOrEmpty
-                                  ? now
-                                  : DateTime.parse(fromDateController.text),
-                              controller: fromDateController,
-                              firstDate: joinDate,
-                              lastDate: now.copyWith(year: now.year + 5),
-                              onChanged: (date) {
-                                fromDateController.text = date;
-                                if (!toDateController.text.isNullOrEmpty) {
-                                  if (DateTime.parse(
-                                    toDateController.text,
-                                  ).isBefore(DateTime.parse(fromDateController.text))) {
-                                    toDateController.clear();
-                                  }
-                                }
-                              },
-                            );
-                          },
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: ValueListenableBuilder(
-                      valueListenable: toDateController,
-                      builder: (context, value, child) => InputFieldDecoration(
-                        labelText: l10n.toDate,
-                        child: CommonTextField(
-                          controller: toDateController,
-                          hintText: l10n.select,
-                          readOnly: true,
-                          suffixIcon: toDateController.text.isNullOrEmpty
-                              ? const Icon(Icons.calendar_month)
-                              : IconButton(
-                                  icon: const Icon(Icons.close),
-                                  onPressed: () => toDateController.clear(),
-                                  onLongPress: () {},
-                                ),
-                          onTap: () async {
-                            final fromDateText = fromDateController.text;
-                            DateTime? fromDate;
-                            if (fromDateText.isNotEmpty) {
-                              try {
-                                fromDate = DateFormat('yyyy-MM-dd').parse(fromDateText);
-                              } catch (_) {}
-                            }
-                            await pickDate(
-                              context: context,
-                              controller: toDateController,
-                              initialDate: () {
-                                if (toDateController.text.isNullOrEmpty) {
-                                  return (fromDate != null && fromDate.isAfter(now)) ? fromDate : now;
-                                } else {
-                                  return DateTime.parse(toDateController.text);
-                                }
-                              }(),
-                              firstDate: fromDate ?? joinDate,
-                              lastDate: now.copyWith(year: now.year + 5),
-                              onChanged: (date) => toDateController.text = date,
-                            );
-                          },
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        action: ElevatedButton(
-          onPressed: () async {
-            if (context.mounted) {
-              context.pop({
-                'selectSite': selectSite,
-                'fromDate': fromDateController.text,
-                'toDate': toDateController.text,
-              });
-            }
-          },
-          style: ElevatedButtonPrimaryStyle(context),
-          child: Text(l10n.apply),
-        ),
-        // description: '------------------------------------',
-        descriptionTextAlign: AlignmentDirectional.center,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    builder: (dialogContext) {
+      return StatefulBuilder(
+        builder: (ctx, setState) {
+          return CommonFilterBottomSheet(
+            title: l10n.filter,
+            subtitle: '${l10n.shift} ${l10n.filter}',
+            onClear: onClearFilter != null
+                ? () {
+                    onClearFilter();
+                    ctx.pop();
+                  }
+                : null,
+            onApply: () {
+              if (ctx.mounted) {
+                ctx.pop({
+                  'selectSite': selectSite,
+                  'fromDate': CommonDateFilterField.toApiDate(fromDateController.text),
+                  'toDate': CommonDateFilterField.toApiDate(toDateController.text),
+                });
+              }
+            },
+            child: Column(
+              spacing: Spacing.medium,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CommonDateRangeRow(
+                  fromDateController: fromDateController,
+                  toDateController: toDateController,
+                  firstDate: joinDate,
+                  lastDate: now.copyWith(year: now.year + 5),
+                ),
+              ],
+            ),
+          );
+        },
       );
     },
   );

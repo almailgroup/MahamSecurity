@@ -41,12 +41,32 @@ GuardData _$GuardDataFromJson(Map<String, dynamic> json) => GuardData(
       .toList(),
   removeDocument: json['removeDocument'] as List<dynamic>?,
   guardId: json['guardId'] as String?,
+  guardNumber: json['guardNumber'] as String?,
   id: json['_id'] as String?,
   isDeleted: (json['isDeleted'] as num?)?.toInt(),
-  weekoffDates: (json['weekoffDates'] as List<dynamic>?)
-      ?.map((e) => WeekOffDate.fromJson(e as Map<String, dynamic>))
+  weekOffDays: (json['weekOffDays'] as List<dynamic>?)
+      ?.map((e) => (e as num).toInt())
       .toList(),
-  employeeId: json['employeeId'] as String?,
+  passportNumber: json['passportNumber'] as String?,
+  passportExpiryDate: json['passportExpiryDate'] as String?,
+  drivingLicence: json['drivingLicence'] as String?,
+  drivingLicenceExpiryDate: json['drivingLicenceExpiryDate'] as String?,
+  qualification: json['qualification'] as String?,
+  experience: (json['experience'] as num?)?.toInt(),
+  siteId: json['siteManagementId'] as String?,
+  nationality: json['nationality'] as String?,
+  nationalityId: json['nationalityId'] as String?,
+  civilId: json['civilId'] as String?,
+  civilIdExpiryDate: json['civilIdExpiryDate'] as String?,
+  selfieReminderInterval: (json['selfieReminderInterval'] as num?)?.toInt(),
+  presentAddress: json['presentAddress'] == null
+      ? null
+      : PresentAddress.fromJson(json['presentAddress'] as Map<String, dynamic>),
+  presentAddressCountryId: json['presentAddressCountryId'] as String?,
+  presentAddressStateId: json['presentAddressStateId'] as String?,
+  presentAddressCityId: json['presentAddressCityId'] as String?,
+  leavePolicyId: json['leavePolicyId'] as String?,
+  assetReturnEnabled: _boolFromJson(json['assetReturnEnabled']),
 );
 
 Map<String, dynamic> _$GuardDataToJson(GuardData instance) => <String, dynamic>{
@@ -74,14 +94,32 @@ Map<String, dynamic> _$GuardDataToJson(GuardData instance) => <String, dynamic>{
   'stateId': ?instance.stateId,
   'cityId': ?instance.cityId,
   'guardId': ?instance.guardId,
-  'employeeId': ?instance.employeeId,
+  'guardNumber': ?instance.guardNumber,
   'coordinates': ?instance.coordinates,
   'notes': ?instance.notes,
   'guardDocuments': ?instance.guardDocuments,
   'guardDocument': ?instance.guardDocument,
   'removeDocument': ?instance.removeDocument,
   'isDeleted': ?instance.isDeleted,
-  'weekoffDates': ?instance.weekoffDates,
+  'weekOffDays': ?instance.weekOffDays,
+  'passportNumber': ?instance.passportNumber,
+  'passportExpiryDate': ?instance.passportExpiryDate,
+  'drivingLicence': ?instance.drivingLicence,
+  'drivingLicenceExpiryDate': ?instance.drivingLicenceExpiryDate,
+  'qualification': ?instance.qualification,
+  'experience': ?instance.experience,
+  'siteManagementId': ?instance.siteId,
+  'nationality': ?instance.nationality,
+  'nationalityId': ?instance.nationalityId,
+  'civilId': ?instance.civilId,
+  'civilIdExpiryDate': ?instance.civilIdExpiryDate,
+  'selfieReminderInterval': ?instance.selfieReminderInterval,
+  'presentAddress': ?instance.presentAddress,
+  'presentAddressCountryId': ?instance.presentAddressCountryId,
+  'presentAddressStateId': ?instance.presentAddressStateId,
+  'presentAddressCityId': ?instance.presentAddressCityId,
+  'leavePolicyId': ?instance.leavePolicyId,
+  'assetReturnEnabled': ?instance.assetReturnEnabled,
 };
 
 WeekOffDate _$WeekOffDateFromJson(Map<String, dynamic> json) => WeekOffDate(
@@ -95,4 +133,20 @@ Map<String, dynamic> _$WeekOffDateToJson(WeekOffDate instance) =>
     <String, dynamic>{
       'year': instance.year,
       'weekoffDates': instance.weekOffDates,
+    };
+
+PresentAddress _$PresentAddressFromJson(Map<String, dynamic> json) =>
+    PresentAddress(
+      fullAddress: json['fullAddress'] as String?,
+      country: json['country'] as String?,
+      state: json['state'] as String?,
+      city: json['city'] as String?,
+    );
+
+Map<String, dynamic> _$PresentAddressToJson(PresentAddress instance) =>
+    <String, dynamic>{
+      'fullAddress': ?instance.fullAddress,
+      'country': ?instance.country,
+      'state': ?instance.state,
+      'city': ?instance.city,
     };

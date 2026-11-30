@@ -68,31 +68,37 @@ class AttendanceInfoContain extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(l10n.clockIn, style: textTheme.labelMedium),
-                  Text(l10n.clockOut, style: textTheme.labelMedium),
-                ],
-              ),
-              const Gap(Spacing.small),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    guardAttendanceInfoData.attendances?.first.checkIn != null
-                        ? DateFormat('hh:mm a', commonRepo.getLanguageCode() ?? 'en').format(
-                            guardAttendanceInfoData.attendances?.first.checkIn?.toCompanyTimeZone(timezone) ??
-                                getTimezoneCurrentDate(timezone),
-                          )
-                        : '',
-                    style: textTheme.bodyMedium?.copyWith(color: context.colorScheme.error),
+                  Column(
+                    crossAxisAlignment: .start,
+                    children: [
+                      Text(l10n.clockIn, style: textTheme.labelMedium),
+                      const Gap(Spacing.small),
+                      Text(
+                        guardAttendanceInfoData.attendances?.first.checkIn != null
+                            ? DateFormat('hh:mm a', commonRepo.getLanguageCode() ?? 'en').format(
+                                guardAttendanceInfoData.attendances?.first.checkIn?.toCompanyTimeZone(timezone) ??
+                                    getTimezoneCurrentDate(timezone),
+                              )
+                            : '',
+                        style: textTheme.bodySmall?.copyWith(color: context.colorScheme.error),
+                      ),
+                    ],
                   ),
-                  Text(
-                    guardAttendanceInfoData.attendances?.last.checkOut != null
-                        ? DateFormat('hh:mm a', commonRepo.getLanguageCode() ?? 'en').format(
-                            guardAttendanceInfoData.attendances?.last.checkOut?.toCompanyTimeZone(timezone) ??
-                                getTimezoneCurrentDate(timezone),
-                          )
-                        : l10n.missing,
-                    style: textTheme.bodyMedium?.copyWith(color: context.colorScheme.error),
+                  Column(
+                    crossAxisAlignment: .end,
+                    children: [
+                      Text(l10n.clockOut, style: textTheme.labelMedium),
+                      const Gap(Spacing.small),
+                      Text(
+                        guardAttendanceInfoData.attendances?.last.checkOut != null
+                            ? DateFormat('hh:mm a', commonRepo.getLanguageCode() ?? 'en').format(
+                                guardAttendanceInfoData.attendances?.last.checkOut?.toCompanyTimeZone(timezone) ??
+                                    getTimezoneCurrentDate(timezone),
+                              )
+                            : l10n.missing,
+                        style: textTheme.bodySmall?.copyWith(color: context.colorScheme.error),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -121,10 +127,7 @@ class AttendanceInfoContain extends StatelessWidget {
                     return Column(
                       children: [
                         Container(
-                          decoration: BoxDecoration(
-                            color: AppColors.greyColor.applyOpacity(0.2),
-                            borderRadius: ShapeBorderRadius.xSmall,
-                          ),
+                          decoration: BoxDecoration(color: colorScheme.primary, borderRadius: ShapeBorderRadius.xSmall),
                           padding: PaddingValue.small,
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -148,11 +151,14 @@ class AttendanceInfoContain extends StatelessWidget {
                                                     commonRepo.getLanguageCode() ?? 'en',
                                                   ).format(list![index].checkIn!.toCompanyTimeZone(timezone))
                                                 : '',
-                                            style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w500),
+                                            style: textTheme.labelLarge?.copyWith(
+                                              fontWeight: FontWeight.w500,
+                                              color: colorScheme.secondary,
+                                            ),
                                           ),
                                           Text(
                                             list?[index].checkInLocation?.address?.fullAddress ?? '',
-                                            style: textTheme.bodySmall?.copyWith(color: colorScheme.onSecondary),
+                                            style: textTheme.bodySmall?.copyWith(color: colorScheme.secondary),
                                           ),
                                         ],
                                       ),
@@ -167,14 +173,15 @@ class AttendanceInfoContain extends StatelessWidget {
                                       context.push(
                                         '${context.currentPath}/location-provider',
                                         extra: LocationArgs(
-                                          position: list?[index].checkInLocation?.location?.coordinates,
+                                          position: list?[index].checkInLocation?.location.coordinates.reversed
+                                              .toList(),
                                         ),
                                       );
                                     },
                                     child: SvgImageFromAsset(
                                       SvgIcons.icnLocation,
                                       height: 22,
-                                      color: colorScheme.outline.applyOpacity(0.5),
+                                      color: colorScheme.secondary,
                                     ),
                                   ),
                                 ],
@@ -228,7 +235,8 @@ class AttendanceInfoContain extends StatelessWidget {
                                         context.push(
                                           '${context.currentPath}/location-provider',
                                           extra: LocationArgs(
-                                            position: list?[index].checkOutLocation?.location?.coordinates,
+                                            position: list?[index].checkOutLocation?.location.coordinates.reversed
+                                                .toList(),
                                           ),
                                         );
                                       },

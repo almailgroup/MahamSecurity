@@ -32,6 +32,10 @@ LeaveData _$LeaveDataFromJson(Map<String, dynamic> json) => LeaveData(
   annualPaidLeave: (json['annualPaidLeave'] as num?)?.toDouble(),
   annualCompOffsLeave: (json['annualCompOffsLeave'] as num?)?.toDouble(),
   annualFloaterLeave: (json['annualFloaterLeave'] as num?)?.toDouble(),
+  leaveTypes: (json['leaveTypes'] as List<dynamic>?)
+      ?.map((e) => LeaveTypeData.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  hasAssignment: json['hasAssignment'] as bool? ?? true,
 );
 
 Map<String, dynamic> _$LeaveDataToJson(LeaveData instance) => <String, dynamic>{
@@ -41,6 +45,8 @@ Map<String, dynamic> _$LeaveDataToJson(LeaveData instance) => <String, dynamic>{
   'annualPaidLeave': instance.annualPaidLeave,
   'annualCompOffsLeave': instance.annualCompOffsLeave,
   'annualFloaterLeave': instance.annualFloaterLeave,
+  'leaveTypes': instance.leaveTypes,
+  'hasAssignment': instance.hasAssignment,
 };
 
 LeaveDataMetaData _$LeaveDataMetaDataFromJson(Map<String, dynamic> json) =>

@@ -16,6 +16,10 @@ final class InternalServerException extends BaseException {
   const InternalServerException();
 }
 
+final class AccountInactiveError extends BaseException {
+  const AccountInactiveError();
+}
+
 final class RequestTimeoutException extends BaseException {
   const RequestTimeoutException();
 }

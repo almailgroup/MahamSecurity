@@ -8,6 +8,8 @@ class AppEnvironment {
     required this.googleServerClientId,
     required this.apiEncryptionIvKey,
     required this.apiDecryptionIvKey,
+    required this.bucketName,
+    required this.region,
   });
 
   factory AppEnvironment.fromDartEnvironment() {
@@ -20,6 +22,8 @@ class AppEnvironment {
       googleServerClientId: String.fromEnvironment('env.googleServerClientId'),
       apiEncryptionIvKey: String.fromEnvironment('env.apiEncryptionIvKey'),
       apiDecryptionIvKey: String.fromEnvironment('env.apiDecryptionIvKey'),
+      bucketName: String.fromEnvironment('env.bucketName'),
+      region: String.fromEnvironment('env.region'),
     );
   }
 
@@ -31,6 +35,10 @@ class AppEnvironment {
   final String apiEncryptionIvKey;
   final String apiDecryptionIvKey;
   final String googleServerClientId;
+  final String bucketName;
+  final String region;
 
-  String get imageBaseUrl => '$apiBaseUrl/uploads/';
+  String get imageBaseUrl => awsImageUrl;
+
+  String get awsImageUrl => 'https://$bucketName.s3.$region.amazonaws.com/';
 }

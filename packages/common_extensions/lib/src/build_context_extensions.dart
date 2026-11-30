@@ -52,11 +52,7 @@ extension BuildContextExtensions on BuildContext {
   }
 
   void hideKeyboard() {
-    final FocusScopeNode focusScope = FocusScope.of(this);
-    FocusScope.of(this).requestFocus(FocusNode());
-    if (focusScope.hasFocus) {
-      focusScope.unfocus();
-    }
+    FocusManager.instance.primaryFocus?.unfocus();
   }
 
   TextDirection get textDirection {

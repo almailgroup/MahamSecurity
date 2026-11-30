@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:security_saas/src/core/base/base_entity.dart';
 import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'guard_response_data.dart' hide Guard;
 
 part 'attendance_response.g.dart';
@@ -20,6 +21,21 @@ base class AttendanceResponse extends BaseEntity {
   final Schedule? schedule;
   final Site? site;
   final Shift? shifting;
+  final List<PendingManualEntryRequest>? pendingManualEntryRequests;
+  final List<SelfieReminder>? selfieReminders;
+  final int? manualEntrySource;
+  final String? manualEntryRequestedByName;
+  final String? manualEntryAppliedByName;
+  final bool? hasManualEntryAction;
+  final int? manualEntryActionType;
+  final bool? hasApprovalRejection;
+  final int? approvalRejectionActionType;
+  final int? latestPendingManualEntryActionType;
+  final num? manualEntryPenaltyAmount;
+  final int? dayFinalActionSource;
+  final int? dayFinalActionType;
+  final num? dayFinalActionPenaltyAmount;
+  final int? dayFinalActionApprovalType;
 
   AttendanceResponse({
     required super.id,
@@ -35,6 +51,21 @@ base class AttendanceResponse extends BaseEntity {
     this.schedule,
     this.site,
     this.shifting,
+    this.pendingManualEntryRequests,
+    this.selfieReminders,
+    this.manualEntrySource,
+    this.manualEntryRequestedByName,
+    this.manualEntryAppliedByName,
+    this.hasManualEntryAction,
+    this.manualEntryActionType,
+    this.hasApprovalRejection,
+    this.approvalRejectionActionType,
+    this.latestPendingManualEntryActionType,
+    this.manualEntryPenaltyAmount,
+    this.dayFinalActionSource,
+    this.dayFinalActionType,
+    this.dayFinalActionPenaltyAmount,
+    this.dayFinalActionApprovalType,
   });
 
   @override
@@ -52,6 +83,21 @@ base class AttendanceResponse extends BaseEntity {
     schedule,
     site,
     shifting,
+    pendingManualEntryRequests,
+    selfieReminders,
+    manualEntrySource,
+    manualEntryRequestedByName,
+    manualEntryAppliedByName,
+    hasManualEntryAction,
+    manualEntryActionType,
+    hasApprovalRejection,
+    approvalRejectionActionType,
+    latestPendingManualEntryActionType,
+    manualEntryPenaltyAmount,
+    dayFinalActionSource,
+    dayFinalActionType,
+    dayFinalActionPenaltyAmount,
+    dayFinalActionApprovalType,
   ];
 
   factory AttendanceResponse.fromJson(Map<String, dynamic> json) => _$AttendanceResponseFromJson(json);
@@ -71,6 +117,21 @@ base class AttendanceResponse extends BaseEntity {
     Schedule? schedule,
     Site? site,
     Shift? shifting,
+    List<PendingManualEntryRequest>? pendingManualEntryRequests,
+    List<SelfieReminder>? selfieReminders,
+    int? manualEntrySource,
+    String? manualEntryRequestedByName,
+    String? manualEntryAppliedByName,
+    bool? hasManualEntryAction,
+    int? manualEntryActionType,
+    bool? hasApprovalRejection,
+    int? approvalRejectionActionType,
+    int? latestPendingManualEntryActionType,
+    num? manualEntryPenaltyAmount,
+    int? dayFinalActionSource,
+    int? dayFinalActionType,
+    num? dayFinalActionPenaltyAmount,
+    int? dayFinalActionApprovalType,
   }) {
     return AttendanceResponse(
       id: id,
@@ -86,8 +147,59 @@ base class AttendanceResponse extends BaseEntity {
       schedule: schedule ?? this.schedule,
       site: site ?? this.site,
       shifting: shifting ?? this.shifting,
+      pendingManualEntryRequests: pendingManualEntryRequests ?? this.pendingManualEntryRequests,
+      selfieReminders: selfieReminders ?? this.selfieReminders,
+      manualEntrySource: manualEntrySource ?? this.manualEntrySource,
+      manualEntryRequestedByName: manualEntryRequestedByName ?? this.manualEntryRequestedByName,
+      manualEntryAppliedByName: manualEntryAppliedByName ?? this.manualEntryAppliedByName,
+      hasManualEntryAction: hasManualEntryAction ?? this.hasManualEntryAction,
+      manualEntryActionType: manualEntryActionType ?? this.manualEntryActionType,
+      hasApprovalRejection: hasApprovalRejection ?? this.hasApprovalRejection,
+      approvalRejectionActionType: approvalRejectionActionType ?? this.approvalRejectionActionType,
+      latestPendingManualEntryActionType: latestPendingManualEntryActionType ?? this.latestPendingManualEntryActionType,
+      manualEntryPenaltyAmount: manualEntryPenaltyAmount ?? this.manualEntryPenaltyAmount,
+      dayFinalActionSource: dayFinalActionSource ?? this.dayFinalActionSource,
+      dayFinalActionType: dayFinalActionType ?? this.dayFinalActionType,
+      dayFinalActionPenaltyAmount: dayFinalActionPenaltyAmount ?? this.dayFinalActionPenaltyAmount,
+      dayFinalActionApprovalType: dayFinalActionApprovalType ?? this.dayFinalActionApprovalType,
     );
   }
+}
+
+@JsonSerializable(includeIfNull: false)
+base class AttendanceApprovalRequest extends BaseEntity {
+  final int? type;
+  final AttendanceApprovalStatus? siteStatus;
+  final AttendanceApprovalStatus? companyStatus;
+  final String? rejectionReason;
+  final int? rejectionActionType;
+  final num? penaltyAmount;
+
+  AttendanceApprovalRequest({
+    required super.id,
+    this.type,
+    this.siteStatus,
+    this.companyStatus,
+    this.rejectionReason,
+    this.rejectionActionType,
+    this.penaltyAmount,
+  });
+
+  @override
+  List<Object?> get props => [
+    id,
+    type,
+    siteStatus,
+    companyStatus,
+    rejectionReason,
+    rejectionActionType,
+    penaltyAmount,
+  ];
+
+  factory AttendanceApprovalRequest.fromJson(Map<String, dynamic> json) =>
+      _$AttendanceApprovalRequestFromJson(json);
+
+  Map<String, dynamic> toJson() => _$AttendanceApprovalRequestToJson(this);
 }
 
 @JsonSerializable(includeIfNull: false)
@@ -99,6 +211,17 @@ base class Attendance extends BaseEntity {
   final bool? manualCheckOut;
   final CheckLocation? checkInLocation;
   final CheckLocation? checkOutLocation;
+  final AttendanceApprovalStatus? checkInApprovalStatus;
+  final AttendanceApprovalStatus? checkOutApprovalStatus;
+  final AttendanceApprovalRequest? checkInApprovalRequest;
+  final AttendanceApprovalRequest? checkOutApprovalRequest;
+  final SelfieVerification? selfieVerifications;
+  final SelfieVerification? checkOutSelfieVerifications;
+  final String? manualEntryRequestedByName;
+  final String? manualCheckInByName;
+  final String? manualCheckOutByName;
+  final num? checkInPenaltyAmount;
+  final num? checkOutPenaltyAmount;
 
   Attendance({
     required super.id,
@@ -109,6 +232,17 @@ base class Attendance extends BaseEntity {
     this.manualCheckOut,
     this.checkInLocation,
     this.checkOutLocation,
+    this.checkInApprovalStatus,
+    this.checkOutApprovalStatus,
+    this.checkInApprovalRequest,
+    this.checkOutApprovalRequest,
+    this.selfieVerifications,
+    this.checkOutSelfieVerifications,
+    this.manualEntryRequestedByName,
+    this.manualCheckInByName,
+    this.manualCheckOutByName,
+    this.checkInPenaltyAmount,
+    this.checkOutPenaltyAmount,
   });
 
   @override
@@ -121,6 +255,17 @@ base class Attendance extends BaseEntity {
     manualCheckOut,
     checkInLocation,
     checkOutLocation,
+    checkInApprovalStatus,
+    checkOutApprovalStatus,
+    checkInApprovalRequest,
+    checkOutApprovalRequest,
+    selfieVerifications,
+    checkOutSelfieVerifications,
+    manualEntryRequestedByName,
+    manualCheckInByName,
+    manualCheckOutByName,
+    checkInPenaltyAmount,
+    checkOutPenaltyAmount,
   ];
 
   factory Attendance.fromJson(Map<String, dynamic> json) => _$AttendanceFromJson(json);
@@ -135,6 +280,15 @@ base class Attendance extends BaseEntity {
     bool? manualCheckOut,
     CheckLocation? checkInLocation,
     CheckLocation? checkOutLocation,
+    AttendanceApprovalStatus? checkInApprovalStatus,
+    AttendanceApprovalStatus? checkOutApprovalStatus,
+    AttendanceApprovalRequest? checkInApprovalRequest,
+    AttendanceApprovalRequest? checkOutApprovalRequest,
+    SelfieVerification? selfieVerifications,
+    SelfieVerification? checkOutSelfieVerifications,
+    String? manualEntryRequestedByName,
+    String? manualCheckInByName,
+    String? manualCheckOutByName,
   }) {
     return Attendance(
       id: id,
@@ -145,6 +299,15 @@ base class Attendance extends BaseEntity {
       manualCheckOut: manualCheckOut ?? this.manualCheckOut,
       checkInLocation: checkInLocation ?? this.checkInLocation,
       checkOutLocation: checkOutLocation ?? this.checkOutLocation,
+      checkInApprovalStatus: checkInApprovalStatus ?? this.checkInApprovalStatus,
+      checkOutApprovalStatus: checkOutApprovalStatus ?? this.checkOutApprovalStatus,
+      checkInApprovalRequest: checkInApprovalRequest ?? this.checkInApprovalRequest,
+      checkOutApprovalRequest: checkOutApprovalRequest ?? this.checkOutApprovalRequest,
+      selfieVerifications: selfieVerifications ?? this.selfieVerifications,
+      checkOutSelfieVerifications: checkOutSelfieVerifications ?? this.checkOutSelfieVerifications,
+      manualEntryRequestedByName: manualEntryRequestedByName ?? this.manualEntryRequestedByName,
+      manualCheckInByName: manualCheckInByName ?? this.manualCheckInByName,
+      manualCheckOutByName: manualCheckOutByName ?? this.manualCheckOutByName,
     );
   }
 }
@@ -214,6 +377,52 @@ base class Schedule extends BaseEntity {
 }
 
 @JsonSerializable(includeIfNull: false)
+class SelfieVerification extends Equatable {
+  final String? imageUrl;
+  
+  const SelfieVerification({this.imageUrl});
+  
+  @override
+  List<Object?> get props => [imageUrl];
+  
+  factory SelfieVerification.fromJson(Map<String, dynamic> json) => _$SelfieVerificationFromJson(json);
+  Map<String, dynamic> toJson() => _$SelfieVerificationToJson(this);
+}
+
+@JsonSerializable(includeIfNull: false)
+class PendingManualEntryRequest extends Equatable {
+  @JsonKey(name: '_id')
+  final String? id;
+  final int? actionType;
+  final String? checkInTime;
+  final String? checkOutTime;
+  final num? penaltyAmount;
+  final String? requestedByName;
+  
+  const PendingManualEntryRequest({
+    this.id,
+    this.actionType,
+    this.checkInTime,
+    this.checkOutTime,
+    this.penaltyAmount,
+    this.requestedByName,
+  });
+
+  @override
+  List<Object?> get props => [
+    id,
+    actionType,
+    checkInTime,
+    checkOutTime,
+    penaltyAmount,
+    requestedByName,
+  ];
+
+  factory PendingManualEntryRequest.fromJson(Map<String, dynamic> json) => _$PendingManualEntryRequestFromJson(json);
+  Map<String, dynamic> toJson() => _$PendingManualEntryRequestToJson(this);
+}
+
+@JsonSerializable(includeIfNull: false)
 base class Site extends BaseEntity {
   final String? name;
   final Address? address;
@@ -226,4 +435,37 @@ base class Site extends BaseEntity {
   factory Site.fromJson(Map<String, dynamic> json) => _$SiteFromJson(json);
 
   Map<String, dynamic> toJson() => _$SiteToJson(this);
+}
+
+@JsonSerializable(includeIfNull: false)
+class SelfieReminder extends Equatable {
+  @JsonKey(name: '_id')
+  final String? id;
+  final DateTime? sentAt;
+  final int? source;
+  final int? status;
+  final String? selfieImageUrl;
+  final DateTime? selfieUploadedAt;
+
+  const SelfieReminder({
+    this.id,
+    this.sentAt,
+    this.source,
+    this.status,
+    this.selfieImageUrl,
+    this.selfieUploadedAt,
+  });
+
+  @override
+  List<Object?> get props => [
+    id,
+    sentAt,
+    source,
+    status,
+    selfieImageUrl,
+    selfieUploadedAt,
+  ];
+
+  factory SelfieReminder.fromJson(Map<String, dynamic> json) => _$SelfieReminderFromJson(json);
+  Map<String, dynamic> toJson() => _$SelfieReminderToJson(this);
 }

@@ -122,13 +122,13 @@ class HolidayItemView extends StatelessWidget {
                             iconTextRow(
                               icon: Icons.date_range_outlined,
                               text: data.date?.convertUtcToZone(timeZone) ?? '',
-                              color: colorScheme.primary,
+                              color: colorScheme.onPrimaryContainer,
                               textColor: colorScheme.onSurface,
                             ),
                             iconTextRow(
                               icon: Icons.date_range_outlined,
                               text: day,
-                              color: colorScheme.primary,
+                              color: colorScheme.onPrimaryContainer,
                               textColor: colorScheme.onSurface,
                             ),
                           ],

@@ -16,15 +16,19 @@ import 'package:security_saas/src/utils/enum.dart';
 
 class ReleaseSalaryArgs {
   final String? guardId;
+  final int? assigneeUserType;
 
-  const ReleaseSalaryArgs({this.guardId});
+  const ReleaseSalaryArgs({this.guardId, this.assigneeUserType});
 
   Map<String, dynamic> toMap() {
-    return {'guardId': guardId};
+    return {'guardId': guardId, 'assigneeUserType': assigneeUserType};
   }
 
   factory ReleaseSalaryArgs.fromMap(Map<String, dynamic> map) {
-    return ReleaseSalaryArgs(guardId: map['guardId'] as String);
+    return ReleaseSalaryArgs(
+      guardId: map['guardId'] as String?,
+      assigneeUserType: map['assigneeUserType'] as int?,
+    );
   }
 }
 
@@ -241,7 +245,7 @@ class ReleaseSalaryContain extends StatelessWidget {
                       Gap(context.height / 5.5),
                       NoSalaryDataWidgets(
                         title: l10n.noSalaryData,
-                        subTitle: l10n.guardJoiningDateIsAfterTodayDateDesc(
+                        subTitle: l10n.employeeJoiningDateIsAfterTodayDateDesc(
                           '${state.guardResponseData?.deletedAt?.convertUtcToZone(timezone, 'MMM dd, yyyy')}',
                           '${state.guardResponseData?.guard?.joinDate?.convertUtcToZone(timezone, 'MMM dd, yyyy')}',
                         ),
@@ -260,7 +264,7 @@ class ReleaseSalaryContain extends StatelessWidget {
                       Gap(context.height / 5.5),
                       NoSalaryDataWidgets(
                         title: l10n.noSalaryData,
-                        subTitle: l10n.thisGuardHasNotJoinedYetSoNoSalaryData(
+                        subTitle: l10n.thisEmployeeHasNotJoinedYetSoNoSalaryData(
                           '${state.guardResponseData?.guard?.joinDate?.convertUtcToZone(timezone, 'MMM dd, yyyy')}',
                         ),
                         guardName: state.guardResponseData?.name ?? '',
@@ -278,7 +282,7 @@ class ReleaseSalaryContain extends StatelessWidget {
                       Gap(context.height / 5.5),
                       NoDataWidget(
                         title: l10n.salarySlipNotFound,
-                        subTitle: l10n.thisGuardJoinedRecentlySoNoSalaryDataIsAvailable,
+                        subTitle: l10n.thisEmployeeJoinedRecentlySoNoSalaryDataIsAvailable,
                       ),
                     ],
                   ),
@@ -292,7 +296,7 @@ class ReleaseSalaryContain extends StatelessWidget {
                       Gap(context.height / 5.5),
                       NoSalaryDataWidgets(
                         title: l10n.noPaySlipFound,
-                        subTitle: l10n.theGuardWasDeletedAfterCompletingJustStatedDataDeletedDayOfMonthOf(
+                        subTitle: l10n.theEmployeeWasDeletedAfterCompletingJustStatedDataDeletedDayOfMonthOf(
                           state.data?.deletedDayOfMonth ?? 0,
                           state.data?.salarySetting?.days ?? 0,
                         ),
@@ -450,37 +454,51 @@ class ReleaseSalaryContain extends StatelessWidget {
                       EarningRow(
                         title: l10n.basicWage,
                         style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                        subTitle: '${state.data?.payrollSetting?.basicWage ?? '0'}',
+                        subTitle: _payslipCurrency(state.data?.payrollSetting?.basicWage ?? 0, showDecimal: true),
                       ),
                       EarningRow(
                         title: l10n.grossWage,
                         style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                        subTitle: '${state.data?.payrollSetting?.grossWage ?? '0'}',
+                        subTitle: _payslipCurrency(state.data?.payrollSetting?.grossWage ?? 0, showDecimal: true),
                       ),
                       EarningRow(
                         title: l10n.netWage,
                         style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                        subTitle: '${state.data?.payrollSetting?.netWage ?? '0'}',
+                        subTitle: _payslipCurrency(state.data?.payrollSetting?.netWage ?? 0, showDecimal: true),
                       ),
                       EarningRow(
                         title: l10n.presentdaysWage,
                         style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                        subTitle: '${state.data?.payrollSummary?.presentDaysWage ?? '0'}',
+                        subTitle: _payslipCurrency(state.data?.payrollSummary?.presentDaysWage ?? 0, showDecimal: true),
                       ),
                       EarningRow(
                         title: l10n.overtimeAmount,
                         style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                        subTitle: '${state.data?.payrollSummary?.overTimeAmount ?? '0'}',
+                        subTitle: _payslipCurrency(state.data?.payrollSummary?.overTimeAmount ?? 0, showDecimal: true),
                       ),
                       EarningRow(
                         title: l10n.bonus,
                         style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                        subTitle: '${state.data?.bonus ?? '0'}',
+                        subTitle: _payslipCurrency(state.data?.bonus ?? 0, showDecimal: true),
+                      ),
+                      if ((state.data?.bonusNote ?? '').trim().isNotEmpty)
+                        EarningRow(
+                          title: l10n.bonusNote,
+                          style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                          subTitle: state.data?.bonusNote ?? '',
+                        ),
+                      EarningRow(
+                        title: l10n.penaltyDeduction,
+                        style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                        subTitle: _payslipCurrency(
+                          state.data?.payrollSummary?.penaltyDeductions ?? 0,
+                          showDecimal: true,
+                        ),
                       ),
                       EarningRow(
                         title: l10n.unpaidLeaveCut,
                         style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                        subTitle: '${state.data?.payrollSummary?.unpaidLeaveCut ?? '0'}',
+                        subTitle: _payslipCurrency(state.data?.payrollSummary?.unpaidLeaveCut ?? 0, showDecimal: true),
                       ),
                       const Gap(Spacing.medium),
                       Row(
@@ -491,7 +509,7 @@ class ReleaseSalaryContain extends StatelessWidget {
                             style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                           ),
                           Text(
-                            '\$${state.data?.payrollSummary?.netSalary ?? '0'}',
+                            _payslipCurrency(state.data?.payrollSummary?.netSalary ?? 0, showDecimal: true),
                             style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                           ),
                         ],
@@ -511,7 +529,7 @@ class ReleaseSalaryContain extends StatelessWidget {
                       style: context.textTheme.bodyMedium,
                     ),
                     TextSpan(
-                      text: l10n.usd,
+                      text: 'KWD',
                       style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                     ),
                   ],
@@ -522,6 +540,12 @@ class ReleaseSalaryContain extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  String _payslipCurrency(num? value, {bool showDecimal = false}) {
+    if (value == null) return showDecimal ? 'KWD 0.0' : 'KWD 0';
+    if (showDecimal) return 'KWD ${value.toStringAsFixed(2)}';
+    return 'KWD $value';
   }
 }
 
@@ -669,7 +693,7 @@ class EarningRow extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Flexible(child: Text('$title:', style: style ?? context.textTheme.bodyMedium)),
-        Flexible(child: Text('\$$subTitle')),
+        Flexible(child: Text(subTitle)),
       ],
     );
   }
@@ -771,7 +795,7 @@ class NoSalaryDataWidgets extends StatelessWidget {
                 textAlign: TextAlign.center,
                 spans: [
                   TextSpan(
-                    text: l10n.guardJoiningDate,
+                    text: l10n.employeeJoiningDate,
                     style: TextStyle(color: context.colorScheme.onSurface, fontWeight: FontWeight.w500, fontSize: 11),
                   ),
                   TextSpan(

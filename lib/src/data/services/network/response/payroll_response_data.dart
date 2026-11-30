@@ -13,33 +13,33 @@ class PayrollResponseData extends Equatable {
     this.basicWage,
     this.grossWage,
     this.netWage,
-    this.hourlyWage,
-    this.overTimeWage,
-    this.pfContributionType,
+    this.effectedDate,
     this.bankDetails,
     this.createdAt,
     this.updatedAt,
     this.guardDetails,
     this.isReleasedAllMonthSalary,
     this.hasValidWorkPeriod,
+    this.employeeUserType,
   });
 
   @JsonKey(name: '_id')
   final String? id;
   final String? guard;
   final String? moduleType;
-  final int? basicWage;
-  final int? grossWage;
-  final int? netWage;
-  final int? hourlyWage;
-  final double? overTimeWage;
-  final int? pfContributionType;
+  final double? basicWage;
+  final double? grossWage;
+  final double? netWage;
+  final String? effectedDate;
   final BankDetails? bankDetails;
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final GuardData? guardDetails;
   final bool? isReleasedAllMonthSalary;
   final bool? hasValidWorkPeriod;
+
+  /// Guard (5) or site supervisor (8) for the payroll subject.
+  final int? employeeUserType;
 
   factory PayrollResponseData.fromJson(Map<String, dynamic> json) => _$PayrollResponseDataFromJson(json);
 
@@ -53,33 +53,31 @@ class PayrollResponseData extends Equatable {
     basicWage,
     grossWage,
     netWage,
-    hourlyWage,
-    overTimeWage,
-    pfContributionType,
+    effectedDate,
     bankDetails,
     createdAt,
     updatedAt,
     guardDetails,
     isReleasedAllMonthSalary,
     hasValidWorkPeriod,
+    employeeUserType,
   ];
 
   PayrollResponseData copyWith({
     String? id,
     String? guard,
     String? moduleType,
-    int? basicWage,
-    int? grossWage,
-    int? netWage,
-    int? hourlyWage,
-    double? overTimeWage,
-    int? pfContributionType,
+    double? basicWage,
+    double? grossWage,
+    double? netWage,
+    String? effectedDate,
     BankDetails? bankDetails,
     DateTime? createdAt,
     DateTime? updatedAt,
     GuardData? guardDetails,
     bool? isReleasedAllMonthSalary,
     bool? hasValidWorkPeriod,
+    int? employeeUserType,
   }) {
     return PayrollResponseData(
       id: id ?? this.id,
@@ -88,15 +86,14 @@ class PayrollResponseData extends Equatable {
       basicWage: basicWage ?? this.basicWage,
       grossWage: grossWage ?? this.grossWage,
       netWage: netWage ?? this.netWage,
-      hourlyWage: hourlyWage ?? this.hourlyWage,
-      overTimeWage: overTimeWage ?? this.overTimeWage,
-      pfContributionType: pfContributionType ?? this.pfContributionType,
+      effectedDate: effectedDate ?? this.effectedDate,
       bankDetails: bankDetails ?? this.bankDetails,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       guardDetails: guardDetails ?? this.guardDetails,
       isReleasedAllMonthSalary: isReleasedAllMonthSalary ?? this.isReleasedAllMonthSalary,
       hasValidWorkPeriod: hasValidWorkPeriod ?? this.hasValidWorkPeriod,
+      employeeUserType: employeeUserType ?? this.employeeUserType,
     );
   }
 }

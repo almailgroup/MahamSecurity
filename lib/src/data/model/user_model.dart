@@ -5,6 +5,17 @@ import 'package:security_saas/src/data/services/network/response/guard_response_
 
 part 'user_model.g.dart';
 
+bool? _boolFromJson(dynamic value) {
+  if (value is bool) return value;
+  if (value is num) return value != 0;
+  if (value is String) {
+    final normalized = value.trim().toLowerCase();
+    if (normalized == 'true' || normalized == '1') return true;
+    if (normalized == 'false' || normalized == '0') return false;
+  }
+  return null;
+}
+
 @JsonSerializable()
 final class UserData extends Equatable {
   const UserData({
@@ -23,6 +34,7 @@ final class UserData extends Equatable {
     this.guardType,
     this.joinDate,
     this.guardDetails,
+    this.guardLeavePolicyVisible,
     this.isActive,
     this.google2faStatus,
     this.google2faSecret,
@@ -39,6 +51,9 @@ final class UserData extends Equatable {
     this.createdAt,
     this.companyDetails,
     this.attendanceTimezone,
+    this.qrKey,
+    this.qrGeneratedAt,
+    this.qrGeneratedBy,
   });
 
   @JsonKey(name: '_id')
@@ -57,9 +72,11 @@ final class UserData extends Equatable {
   final String? guardType;
   final DateTime? joinDate;
   final GuardData? guardDetails;
+  @JsonKey(fromJson: _boolFromJson)
+  final bool? guardLeavePolicyVisible;
   final int? isActive;
   final int? google2faStatus;
-  final dynamic google2faSecret;
+  final String? google2faSecret;
   final String? companyId;
   final String? packageId;
   final String? roleId;
@@ -73,6 +90,11 @@ final class UserData extends Equatable {
   final DateTime? createdAt;
   final CompanyDetails? companyDetails;
   final String? attendanceTimezone;
+  final String? qrKey;
+  final String? qrGeneratedAt;
+  final String? qrGeneratedBy;
+
+  bool get canReturnAssignedAssets => guardDetails?.assetReturnEnabled == true;
 
   @override
   List<Object?> get props => [
@@ -90,6 +112,7 @@ final class UserData extends Equatable {
     language,
     guardType,
     guardDetails,
+    guardLeavePolicyVisible,
     joinDate,
     isActive,
     google2faStatus,
@@ -107,6 +130,9 @@ final class UserData extends Equatable {
     createdAt,
     companyDetails,
     attendanceTimezone,
+    qrKey,
+    qrGeneratedAt,
+    qrGeneratedBy,
   ];
 
   factory UserData.fromJson(Map<String, dynamic> json) => _$UserDataFromJson(json);
@@ -129,9 +155,10 @@ final class UserData extends Equatable {
     String? guardType,
     DateTime? joinDate,
     GuardData? guardDetails,
+    bool? guardLeavePolicyVisible,
     int? isActive,
     int? google2faStatus,
-    dynamic google2faSecret,
+    String? google2faSecret,
     String? companyId,
     String? packageId,
     String? roleId,
@@ -145,6 +172,9 @@ final class UserData extends Equatable {
     DateTime? createdAt,
     CompanyDetails? companyDetails,
     String? attendanceTimezone,
+    String? qrKey,
+    String? qrGeneratedAt,
+    String? qrGeneratedBy,
   }) {
     return UserData(
       id: id ?? this.id,
@@ -162,6 +192,7 @@ final class UserData extends Equatable {
       guardType: guardType ?? this.guardType,
       joinDate: joinDate ?? this.joinDate,
       guardDetails: guardDetails ?? this.guardDetails,
+      guardLeavePolicyVisible: guardLeavePolicyVisible ?? this.guardLeavePolicyVisible,
       isActive: isActive ?? this.isActive,
       google2faStatus: google2faStatus ?? this.google2faStatus,
       google2faSecret: google2faSecret ?? this.google2faSecret,
@@ -178,6 +209,9 @@ final class UserData extends Equatable {
       createdAt: createdAt ?? this.createdAt,
       companyDetails: companyDetails ?? this.companyDetails,
       attendanceTimezone: attendanceTimezone ?? this.attendanceTimezone,
+      qrKey: qrKey ?? this.qrKey,
+      qrGeneratedAt: qrGeneratedAt ?? this.qrGeneratedAt,
+      qrGeneratedBy: qrGeneratedBy ?? this.qrGeneratedBy,
     );
   }
 }
@@ -242,4 +276,17 @@ final class CompanyDetails {
       attendanceTimezone: attendanceTimezone ?? this.attendanceTimezone,
     );
   }
+}
+
+@JsonSerializable()
+final class GenerateAuthModel {
+  @JsonKey(name: 'data_url')
+  final String? dataUrl;
+  final String? secret;
+
+  GenerateAuthModel({this.dataUrl, this.secret});
+
+  factory GenerateAuthModel.fromJson(Map<String, dynamic> json) => _$GenerateAuthModelFromJson(json);
+
+  Map<String, dynamic> toJson() => _$GenerateAuthModelToJson(this);
 }

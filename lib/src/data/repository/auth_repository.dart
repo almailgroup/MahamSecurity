@@ -52,7 +52,12 @@ final class AuthRepository extends BaseRepository {
     _localStorageService.userData = response.user;
   }
 
-  Future<UserData?> login({required int type, String? emailAddress, String? mobile, required String password}) async {
+  Future<AuthSuccessResponse?> login({
+    required int type,
+    String? emailAddress,
+    String? mobile,
+    required String password,
+  }) async {
     try {
       if (type != LoginType.mobile.value && type != LoginType.email.value) return null;
       final [pushToken, deviceId] = await Future.wait([_getFirebaseToken(), _getDeviceId()]);
@@ -66,12 +71,40 @@ final class AuthRepository extends BaseRepository {
         deviceType: kIsWeb ? 'W' : 'M',
       );
       final responseData = await _apiClientService.userLogin(request);
-      if (responseData.user.userType == UserType.company.value ||
-          responseData.user.userType == UserType.supervisor.value ||
-          responseData.user.userType == UserType.guard.value) {
+      if (responseData.accessToken?.isNotEmpty ?? false) {
         _onUserAuthenticated(responseData);
       }
-      return responseData.user;
+      return responseData;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<AuthSuccessResponse?> google2faLogin({
+    required int type,
+    String? emailAddress,
+    String? mobile,
+    required String password,
+    String? otp,
+  }) async {
+    try {
+      if (type != LoginType.mobile.value && type != LoginType.email.value) return null;
+      final [pushToken, deviceId] = await Future.wait([_getFirebaseToken(), _getDeviceId()]);
+      final request = LoginRequest(
+        type: type,
+        email: type == LoginType.email.value ? emailAddress : null,
+        mobile: type == LoginType.mobile.value ? mobile : null,
+        password: password,
+        pushToken: pushToken,
+        deviceId: deviceId,
+        deviceType: kIsWeb ? 'W' : 'M',
+        otp: otp,
+      );
+      final responseData = await _apiClientService.google2faLogin(request);
+      if (responseData.accessToken?.isNotEmpty ?? false) {
+        _onUserAuthenticated(responseData);
+      }
+      return responseData;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }
@@ -86,9 +119,9 @@ final class AuthRepository extends BaseRepository {
     }
   }
 
-  Future<bool> deActiveAccount() async {
+  Future<bool> requestAccountDelete() async {
     try {
-      await _apiClientService.deActiveAccount();
+      await _apiClientService.requestAccountDelete();
       return true;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
@@ -119,10 +152,11 @@ final class AuthRepository extends BaseRepository {
     required String token,
     required int verifyType,
     required int type,
+    int? loginUserType,
   }) async {
     try {
       final responseData = await _apiClientService.verifyForgotPasswordOtp(
-        VerifyOtpRequest(otp: otpCode, token: token, verifyType: verifyType, type: type),
+        VerifyOtpRequest(otp: otpCode, token: token, verifyType: verifyType, type: type, loginUserType: loginUserType),
       );
       return responseData.token;
     } catch (error, stackTrace) {
@@ -150,6 +184,28 @@ final class AuthRepository extends BaseRepository {
         ResetPasswordRequest(password: password, confirmPassword: confirmPassword, token: token, type: type),
       );
       return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  /// Step 1: Send OTP to user's current email or mobile before changing it.
+  /// [type]: 1 = Mobile, 2 = Email
+  Future<String> sendOtpToOldCredential({required int type}) async {
+    try {
+      final response = await _apiClientService.sendOtpToOldCredential(type);
+      return response.token;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  /// Step 3: Submit the new email or mobile. Returns a token for step 4 (new cred OTP).
+  /// [type]: 1 = Mobile, 2 = Email
+  Future<String> changeCredential({required int type, required String token, String? mobile, String? email}) async {
+    try {
+      final response = await _apiClientService.changeCredential(type: type, token: token, mobile: mobile, email: email);
+      return response.token;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }

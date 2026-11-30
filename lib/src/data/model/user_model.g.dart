@@ -28,9 +28,10 @@ UserData _$UserDataFromJson(Map<String, dynamic> json) => UserData(
   guardDetails: json['guardDetails'] == null
       ? null
       : GuardData.fromJson(json['guardDetails'] as Map<String, dynamic>),
+  guardLeavePolicyVisible: _boolFromJson(json['guardLeavePolicyVisible']),
   isActive: (json['isActive'] as num?)?.toInt(),
   google2faStatus: (json['google2faStatus'] as num?)?.toInt(),
-  google2faSecret: json['google2faSecret'],
+  google2faSecret: json['google2faSecret'] as String?,
   companyId: json['companyId'] as String?,
   packageId: json['packageId'] as String?,
   roleId: json['roleId'] as String?,
@@ -52,6 +53,9 @@ UserData _$UserDataFromJson(Map<String, dynamic> json) => UserData(
       ? null
       : CompanyDetails.fromJson(json['companyDetails'] as Map<String, dynamic>),
   attendanceTimezone: json['attendanceTimezone'] as String?,
+  qrKey: json['qrKey'] as String?,
+  qrGeneratedAt: json['qrGeneratedAt'] as String?,
+  qrGeneratedBy: json['qrGeneratedBy'] as String?,
 );
 
 Map<String, dynamic> _$UserDataToJson(UserData instance) => <String, dynamic>{
@@ -70,6 +74,7 @@ Map<String, dynamic> _$UserDataToJson(UserData instance) => <String, dynamic>{
   'guardType': instance.guardType,
   'joinDate': instance.joinDate?.toIso8601String(),
   'guardDetails': instance.guardDetails,
+  'guardLeavePolicyVisible': instance.guardLeavePolicyVisible,
   'isActive': instance.isActive,
   'google2faStatus': instance.google2faStatus,
   'google2faSecret': instance.google2faSecret,
@@ -86,6 +91,9 @@ Map<String, dynamic> _$UserDataToJson(UserData instance) => <String, dynamic>{
   'createdAt': instance.createdAt?.toIso8601String(),
   'companyDetails': instance.companyDetails,
   'attendanceTimezone': instance.attendanceTimezone,
+  'qrKey': instance.qrKey,
+  'qrGeneratedAt': instance.qrGeneratedAt,
+  'qrGeneratedBy': instance.qrGeneratedBy,
 };
 
 CompanyDetails _$CompanyDetailsFromJson(Map<String, dynamic> json) =>
@@ -123,3 +131,12 @@ Map<String, dynamic> _$CompanyDetailsToJson(CompanyDetails instance) =>
       'salaryUpdateAt': instance.salaryUpdateAt?.toIso8601String(),
       'attendanceTimezone': instance.attendanceTimezone,
     };
+
+GenerateAuthModel _$GenerateAuthModelFromJson(Map<String, dynamic> json) =>
+    GenerateAuthModel(
+      dataUrl: json['data_url'] as String?,
+      secret: json['secret'] as String?,
+    );
+
+Map<String, dynamic> _$GenerateAuthModelToJson(GenerateAuthModel instance) =>
+    <String, dynamic>{'data_url': instance.dataUrl, 'secret': instance.secret};

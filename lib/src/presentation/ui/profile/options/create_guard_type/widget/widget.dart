@@ -21,10 +21,10 @@ class GuardTypeItemShimmer extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: CommonCard(
+        child: const CommonCard(
           child: Column(
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.all(Spacing.normal),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -36,14 +36,14 @@ class GuardTypeItemShimmer extends StatelessWidget {
                   ],
                 ),
               ),
-              const CommonDivider(paddingSize: Spacing.none),
+              CommonDivider(paddingSize: Spacing.none),
               Row(
                 children: [
-                  const Expanded(child: Center(child: TextShimmer(width: 50))),
-                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
-                  const Expanded(child: Center(child: TextShimmer(width: 50))),
-                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
-                  const Expanded(child: Center(child: TextShimmer(width: 50))),
+                  Expanded(child: Center(child: TextShimmer(width: 50))),
+                  CommonVerticalDivider(),
+                  Expanded(child: Center(child: TextShimmer(width: 50))),
+                  CommonVerticalDivider(),
+                  Expanded(child: Center(child: TextShimmer(width: 50))),
                 ],
               ),
             ],
@@ -186,20 +186,20 @@ class GuardTypeView extends StatelessWidget {
                   ),
                 ),
                 if (showEditButton) ...[
-                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
+                  CommonVerticalDivider(color: context.colorScheme.onPrimaryContainer.applyOpacity(0.5)),
                   Expanded(
                     child: TextButton(
                       style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
                       onPressed: onTapEdit,
                       child: Text(
                         localizations.edit,
-                        style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                        style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.onPrimaryContainer),
                       ),
                     ),
                   ),
                 ],
                 if (showDeleteButton) ...[
-                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
+                  CommonVerticalDivider(color: context.colorScheme.onPrimaryContainer.applyOpacity(0.5)),
                   Expanded(
                     child: TextButton(
                       style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
@@ -268,8 +268,8 @@ Future<void> onActiveInActiveGuardType({
     context: context,
     builder: (context) {
       return CustomAlertDialog(
-        title: isActive ? l10n.inactiveGuardTypeTitle : l10n.activeGuardTypeTitle,
-        description: isActive ? l10n.areYouSureWantToInactiveGuardTypeDesc : l10n.areYouSureWantToActiveGuardTypeDesc,
+        title: isActive ? l10n.inactiveEmployeeTypeTitle : l10n.activeEmployeeTypeTitle,
+        description: isActive ? l10n.areYouSureWantToInactiveEmployeeTypeDesc : l10n.areYouSureWantToActiveEmployeeTypeDesc,
         action: Row(
           spacing: Spacing.small,
           children: [
@@ -294,79 +294,115 @@ Future<void> onActiveInActiveGuardType({
   );
 }
 
+const _employeeTypeMinLength = 5;
+const _employeeTypeMaxLength = 50;
+
+bool _isEmployeeTypeNameValid(String value) {
+  final length = value.trim().length;
+  return length >= _employeeTypeMinLength && length <= _employeeTypeMaxLength;
+}
+
+String? _employeeTypeNameError(AppLocalizations l10n, String value) {
+  final length = value.trim().length;
+  if (length == 0 || _isEmployeeTypeNameValid(value)) return null;
+  if (length < _employeeTypeMinLength) {
+    return l10n.minimumMinlengthCharactersRequired(_employeeTypeMinLength);
+  }
+  return l10n.maximumMaxlengthCharactersOnlyAllowed(_employeeTypeMaxLength);
+}
+
 /// create or update guard type dialog
 Future<bool> createOrUpdateGuardTypeDialog({required BuildContext context, GuardType? existingType, int? index}) async {
   final l10n = context.localizations;
   final createGuardTypeBloc = context.read<CreateGuardTypeBloc>();
   final typeTextController = TextEditingController(text: existingType?.title ?? '');
-  final canSubmitNotifier = ValueNotifier<bool>(typeTextController.text.trim().isNotEmpty);
+  final nameNotifier = ValueNotifier<String>(typeTextController.text);
 
   final result = await showDialog<bool>(
     context: context,
     builder: (_) {
       final isEdit = existingType != null;
       return CustomAlertDialog(
-        title: isEdit ? l10n.updateGuardType : l10n.createGuardType,
-        descriptionWidget: Padding(
-          padding: const EdgeInsetsGeometry.only(top: Spacing.small + 2),
-          child: Column(
-            spacing: Spacing.small,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CommonTextField(
-                controller: typeTextController,
-                hintText: l10n.enterGuardType,
-                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]'))],
-                onChanged: (value) => canSubmitNotifier.value = value.trim().isNotEmpty,
+        title: isEdit ? l10n.updateEmployeeType : l10n.createEmployeeType,
+        descriptionWidget: ValueListenableBuilder<String>(
+          valueListenable: nameNotifier,
+          builder: (context, name, _) {
+            return Padding(
+              padding: const EdgeInsetsGeometry.only(top: Spacing.small + 2),
+              child: Column(
+                spacing: Spacing.small,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CommonTextField(
+                    controller: typeTextController,
+                    hintText: l10n.enterEmployeeType,
+                    errorText: _employeeTypeNameError(l10n, name),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]')),
+                      LengthLimitingTextInputFormatter(_employeeTypeMaxLength),
+                    ],
+                    onChanged: (value) => nameNotifier.value = value,
+                  ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         ),
-        action: ValueListenableBuilder<bool>(
-          valueListenable: canSubmitNotifier,
-          builder: (ctx, canSubmit, _) => Row(
-            spacing: Spacing.small,
-            children: [
-              Flexible(
-                child: ElevatedButton(
-                  onPressed: () => ctx.pop(),
-                  style: ElevatedButtonSecondaryStyle(ctx),
-                  child: Text(ctx.localizations.cancel),
+        action: ValueListenableBuilder<String>(
+          valueListenable: nameNotifier,
+          builder: (ctx, name, _) {
+            final canSubmit = _isEmployeeTypeNameValid(name);
+            return Row(
+              spacing: Spacing.small,
+              children: [
+                Flexible(
+                  child: ElevatedButton(
+                    onPressed: () => ctx.pop(),
+                    style: ElevatedButtonSecondaryStyle(ctx),
+                    child: Text(ctx.localizations.cancel),
+                  ),
                 ),
-              ),
-              Flexible(
-                child: ElevatedButton(
-                  onPressed: canSubmit
-                      ? () async {
-                          final name = typeTextController.text.trim();
-                          bool isSuccess = false;
+                Flexible(
+                  child: ElevatedButton(
+                    onPressed: canSubmit
+                        ? () async {
+                            final name = typeTextController.text.trim();
+                            if (!_isEmployeeTypeNameValid(name)) return;
+                            bool isSuccess = false;
 
-                          if (isEdit) {
-                            isSuccess = await createGuardTypeBloc.onUpdateGuardType(
-                              updatedType: existingType.copyWith(title: name),
-                              index: index!,
-                            );
-                            if (isSuccess && ctx.mounted) {
-                              showSuccessMessage(context: ctx, content: ctx.localizations.guardTypeUpdatedSuccessfully);
+                            if (isEdit) {
+                              isSuccess = await createGuardTypeBloc.onUpdateGuardType(
+                                updatedType: existingType.copyWith(title: name),
+                                index: index!,
+                              );
+                              if (isSuccess && ctx.mounted) {
+                                showSuccessMessage(
+                                  context: ctx,
+                                  content: ctx.localizations.employeeTypeUpdatedSuccessfully,
+                                );
+                              }
+                            } else {
+                              isSuccess = await createGuardTypeBloc.onCreateGuardType(guardType: name);
+                              if (isSuccess && ctx.mounted) {
+                                showSuccessMessage(
+                                  context: ctx,
+                                  content: ctx.localizations.employeeTypeCreatedSuccessfully,
+                                );
+                              }
                             }
-                          } else {
-                            isSuccess = await createGuardTypeBloc.onCreateGuardType(guardType: name);
-                            if (isSuccess && ctx.mounted) {
-                              showSuccessMessage(context: ctx, content: ctx.localizations.guardTypeCreatedSuccessfully);
+
+                            if (ctx.mounted) {
+                              ctx.pop(isSuccess);
                             }
                           }
-
-                          if (ctx.mounted) {
-                            ctx.pop(isSuccess);
-                          }
-                        }
-                      : null,
-                  style: ElevatedButtonPrimaryStyle(ctx),
-                  child: Text(isEdit ? l10n.update : l10n.create),
+                        : null,
+                    style: ElevatedButtonPrimaryStyle(ctx),
+                    child: Text(isEdit ? l10n.update : l10n.create),
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            );
+          },
         ),
         // description: '------------------------------------',
         descriptionTextAlign: AlignmentDirectional.center,
@@ -374,52 +410,65 @@ Future<bool> createOrUpdateGuardTypeDialog({required BuildContext context, Guard
     },
   );
 
+  nameNotifier.dispose();
   return result ?? false;
 }
 
 /// filter guard type dialog
-Future<String?> commonFilterStatusDialog({required BuildContext context, required String? selectStatus}) async {
+Future<String?> commonFilterStatusDialog({
+  required BuildContext context,
+  required String? selectStatus,
+  VoidCallback? onClearFilter,
+  String? subtitle,
+}) async {
   final l10n = context.localizations;
-  List<String> statusList = [
+  final statusList = [
     ActiveStatus.all.getLocalizedValue(),
     ActiveStatus.active.getLocalizedValue(),
     ActiveStatus.inactive.getLocalizedValue(),
   ];
-  return await showDialog<String?>(
-    context: context,
+  String? tempStatus = selectStatus;
 
-    builder: (_) {
-      return CustomAlertDialog(
-        title: l10n.filter,
-        descriptionWidget: Padding(
-          padding: const EdgeInsetsGeometry.only(top: Spacing.small + 2),
-          child: Column(
-            spacing: Spacing.small,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              InputFieldDecoration(
-                labelText: l10n.selectStatus,
-                child: CustomDropDown(
-                  items: statusList,
-                  value: selectStatus,
-                  dropDownPadding: false,
-                  onChanged: (value) => selectStatus = value,
-                  hintText: '',
+  return await showModalBottomSheet<String?>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    builder: (dialogContext) {
+      return StatefulBuilder(
+        builder: (ctx, setState) {
+          return CommonFilterBottomSheet(
+            title: l10n.filter,
+            subtitle: subtitle ?? l10n.employeeTypeTitle,
+            onClear: onClearFilter != null
+                ? () {
+                    onClearFilter();
+                    ctx.pop();
+                  }
+                : null,
+            onApply: () {
+              if (ctx.mounted) {
+                ctx.pop(tempStatus);
+              }
+            },
+            child: Column(
+              spacing: Spacing.medium,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                InputFieldDecoration(
+                  labelText: l10n.selectStatus,
+                  child: CustomDropDown(
+                    items: statusList,
+                    value: tempStatus,
+                    dropDownPadding: false,
+                    onChanged: (value) => setState(() => tempStatus = value),
+                    hintText: '',
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ),
-        action: ElevatedButton(
-          onPressed: () async {
-            if (context.mounted) {
-              context.pop(selectStatus);
-            }
-          },
-          style: ElevatedButtonPrimaryStyle(context),
-          child: Text(l10n.apply),
-        ),
-        descriptionTextAlign: AlignmentDirectional.center,
+              ],
+            ),
+          );
+        },
       );
     },
   );

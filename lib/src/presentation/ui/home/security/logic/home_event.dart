@@ -15,14 +15,16 @@ class CurrentLocation extends HomeEvent {
 
 final class GuardCheckIn extends HomeEvent {
   final String qrKey;
+  final XFile? selfieFile;
 
-  const GuardCheckIn(this.qrKey);
+  const GuardCheckIn(this.qrKey, {this.selfieFile});
 }
 
 final class GuardCheckOut extends HomeEvent {
   final String qrKey;
+  final XFile? selfieFile;
 
-  const GuardCheckOut(this.qrKey);
+  const GuardCheckOut(this.qrKey, {this.selfieFile});
 }
 
 final class RunningSchedule extends HomeEvent {
@@ -57,9 +59,10 @@ final class ScanQr extends HomeEvent {
 }
 
 final class SubmitSelfieVerification extends HomeEvent {
-  const SubmitSelfieVerification({required this.selfieFile});
+  const SubmitSelfieVerification({this.selfieFile, this.reason});
 
-  final XFile selfieFile;
+  final XFile? selfieFile;
+  final String? reason;
 }
 
 final class SelfieVerificationExpired extends HomeEvent {
@@ -68,4 +71,24 @@ final class SelfieVerificationExpired extends HomeEvent {
 
 final class ResetSelfieVerification extends HomeEvent {
   const ResetSelfieVerification();
+}
+
+/// Seeds selfie verification state when the user opens the flow from a push /
+/// in-app notification that carries an attendance id (no active QR check-in bloc).
+final class PrepareSelfieVerificationFromNotification extends HomeEvent {
+  const PrepareSelfieVerificationFromNotification({this.attendanceId, this.selfieReminderId});
+
+  final String? attendanceId;
+  final String? selfieReminderId;
+}
+
+final class ClearAttendanceScanError extends HomeEvent {
+  const ClearAttendanceScanError();
+}
+
+final class FastDebugAttendance extends HomeEvent {
+  final String selfiePath;
+  final String qrKey;
+
+  const FastDebugAttendance({required this.selfiePath, required this.qrKey});
 }

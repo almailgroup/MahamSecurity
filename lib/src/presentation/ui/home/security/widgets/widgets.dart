@@ -1,5 +1,4 @@
 import 'dart:async';
-
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -13,6 +12,7 @@ import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/attendance/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/home/security/logic/home_bloc.dart';
 import 'package:security_saas/src/presentation/ui/home/security/logic/home_event.dart';
 import 'package:security_saas/src/presentation/ui/home/security/logic/home_state.dart';
@@ -97,6 +97,147 @@ Future<void> locationPermission(BuildContext context, VoidCallback onTap) async 
   if (hasPermission) onTap.call();
 }
 
+class HomeAttendanceCard extends StatelessWidget {
+  const HomeAttendanceCard({
+    super.key,
+    required this.state,
+    required this.userData,
+    required this.showCheckInAction,
+  });
+
+  final HomeState state;
+  final UserData userData;
+  final bool showCheckInAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final commonRepository = RepositoryProvider.of<CommonRepository>(context);
+    final colorScheme = context.colorScheme;
+    final textTheme = context.theme.textTheme;
+    final l10n = context.localizations;
+
+    return CommonCard(
+      padding: PaddingValue.large,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.calendar_month, color: colorScheme.onSurface),
+              const Gap(Spacing.xSmall),
+              Expanded(
+                child: Text(
+                  DateFormat(
+                    'EEEE d, MMM y',
+                    commonRepository.getLanguageCode() ?? '',
+                  ).format(getTimezoneCurrentDate(commonRepository.getCompanyTimeZone())),
+                  style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w500),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (state.attendanceId.isNotEmpty)
+                Material(
+                  borderRadius: ShapeBorderRadius.xxxLarge,
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    borderRadius: ShapeBorderRadius.xxxLarge,
+                    splashColor: colorScheme.primary.applyOpacity(0.5),
+                    splashFactory: InkSplash.splashFactory,
+                    highlightColor: colorScheme.primary.applyOpacity(0.5),
+                    onTap: () => context.push(
+                      '${context.currentPath}/attendance-info',
+                      extra: AttendanceArgs(attendanceId: state.guardAttendanceList?.first.id),
+                    ),
+                    child: SizedBox(
+                      height: 25,
+                      width: 25,
+                      child: SvgImageFromAsset(
+                        SvgIcons.icnArrowRight,
+                        color: colorScheme.onPrimaryContainer,
+                        height: 18,
+                        fit: BoxFit.scaleDown,
+                        matchTextDirection: true,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const Gap(Spacing.medium),
+          Container(
+            padding: PaddingValue.large,
+            decoration: BoxDecoration(
+              border: Border.all(color: context.colorScheme.onPrimaryContainer.applyOpacity(0.5)),
+              borderRadius: ShapeBorderRadius.medium,
+            ),
+            child: const Center(child: LiveClock()),
+          ),
+          const Gap(Spacing.medium),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: Spacing.small,
+            children: [
+              Text(l10n.totalHours, style: textTheme.bodyMedium),
+              const CheckInTimeDurationView(),
+            ],
+          ),
+          const Gap(Spacing.medium),
+          if (showCheckInAction)
+            ElevatedButton(
+              onPressed: () {
+                if (!state.isCheckIn && userData.userType != UserType.siteSupervisor.value) {
+                  final profileImage = userData.profileImage ?? userData.guardDetails?.profileImage;
+                  if (profileImage.isNullOrEmpty) {
+                    return showErrorMessage(
+                      context: context,
+                      content: l10n.pleaseUploadProfileImageFirstToCheckIn,
+                    );
+                  }
+                }
+                if (state.runningScheduleData?.id.isNullOrEmpty ?? false) {
+                  return showErrorMessage(
+                    context: context,
+                    content: l10n.youDoNotHaveAnActiveScheduleAtTheMoment,
+                  );
+                }
+                if (!(state.isLocationService ?? false)) {
+                  return showErrorMessage(
+                    context: context,
+                    content: l10n.pleaseEnableLocationServicesInSettings,
+                  );
+                }
+                locationPermission(
+                  context,
+                  () => showCheckInDialog(
+                    outerContext: context,
+                    isCheckIn: state.isCheckIn,
+                    onTap: () {
+                      context.pop();
+                      context.push('${context.currentPath}/qr-scan', extra: context.read<HomeBloc>());
+                    },
+                  ),
+                );
+              },
+              style: ElevatedButtonPrimaryStyle(
+                context,
+                buttonColor: state.isCheckIn ? colorScheme.error : null,
+              ),
+              child: Row(
+                spacing: Spacing.medium,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.access_time_outlined),
+                  Text(state.isCheckIn ? l10n.checkout : l10n.checkin),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class LiveClock extends StatefulWidget {
   const LiveClock({super.key});
 
@@ -147,74 +288,101 @@ class CheckInTimeDurationView extends StatefulWidget {
 }
 
 class _CheckInTimeDurationViewState extends State<CheckInTimeDurationView> {
-  Timer? timer;
-  final ValueNotifier<int> _totalDuration = ValueNotifier<int>(-1);
-  Duration totalDuration = Duration.zero;
+  Timer? _timer;
+  final ValueNotifier<int> _totalDuration = ValueNotifier<int>(0);
+  String _timezone = '';
+
+  @override
+  void initState() {
+    super.initState();
+    // Read initial bloc state after the first frame — cannot access
+    // InheritedWidgets (RepositoryProvider, BlocProvider) inside initState.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
+      final homeState = context.read<HomeBloc>().state;
+      _updateTimer(homeState.guardAttendanceList ?? [], homeState.isCheckIn);
+    });
+  }
 
   @override
   void dispose() {
-    timer?.cancel();
+    _timer?.cancel();
     _totalDuration.dispose();
     super.dispose();
   }
 
-  void calculateAndStartTimer({List<Attendance>? attendances, bool isCheckIn = false, required String timezone}) {
-    timer?.cancel();
+
+  DateTime _safeParseUtc(dynamic raw) {
+    final str = raw.toString();
+    if (str.endsWith('Z') || str.contains('+')) {
+      return DateTime.parse(str).toUtc();
+    }
+    // No timezone info → assume UTC
+    return DateTime.parse('${str}Z').toUtc();
+  }
+
+
+  List<Attendance> _findOngoingAttendances(List<GuardAttendanceData> list) {
+    for (final data in list) {
+      final attendances = data.attendances ?? [];
+      final hasOpen = attendances.any((a) => a.checkIn != null && a.checkOut == null);
+      if (hasOpen) return attendances;
+    }
+    // Fallback: first record's attendances if no open check-in found
+    return list.isNotEmpty ? (list.first.attendances ?? []) : [];
+  }
+
+  Duration _calculateTotalWorkingDuration(List<Attendance>? attendances, String timezone) {
+    Duration total = Duration.zero;
+    for (final Attendance item in attendances ?? []) {
+      if (item.checkIn == null) continue;
+      final checkIn = _safeParseUtc(item.checkIn!).toCompanyTimeZone(timezone);
+      final checkOut = item.checkOut != null
+          ? _safeParseUtc(item.checkOut!).toCompanyTimeZone(timezone)
+          : getTimezoneCurrentDate(timezone);
+      final segment = checkOut.difference(checkIn);
+      // Skip negative segments — caused by bad/mismatched timestamps from backend
+      if (segment.isNegative) continue;
+      total += segment;
+    }
+    return total;
+  }
+
+
+  void _updateTimer(List<GuardAttendanceData> list, bool isCheckIn) {
+    _timer?.cancel();
     if (isCheckIn) {
-      _totalDuration.value = calculateTotalWorkingDuration(attendances, timezone).inSeconds;
-      timer = Timer.periodic(const Duration(seconds: 1), (_) {
-        _totalDuration.value = calculateTotalWorkingDuration(attendances, timezone).inSeconds;
+      final attendances = _findOngoingAttendances(list);
+      _totalDuration.value = _calculateTotalWorkingDuration(attendances, _timezone).inSeconds;
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+        _totalDuration.value = _calculateTotalWorkingDuration(attendances, _timezone).inSeconds;
       });
     } else {
       _totalDuration.value = 0;
     }
   }
 
-  Duration calculateTotalWorkingDuration(List<Attendance>? attendances, String timezone) {
-    Duration total = Duration.zero;
-
-    for (final Attendance item in attendances ?? []) {
-      final checkInStr = item.checkIn;
-      final checkOutStr = item.checkOut;
-
-      if (checkInStr == null) continue;
-
-      final checkIn = DateTime.parse(checkInStr.toString()).toCompanyTimeZone(timezone);
-      final checkOut = checkOutStr != null ? DateTime.parse(checkOutStr.toString()).toCompanyTimeZone(timezone) : getTimezoneCurrentDate(timezone);
-
-      total += checkOut.difference(checkIn);
-    }
-    return total;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
-    return BlocSelector<
-      HomeBloc,
-      HomeState,
-      ({bool isCheckIn, DateTime? lastCheckInTime, List<GuardAttendanceData> list})
-    >(
-      selector: (state) =>
-          (isCheckIn: state.isCheckIn, lastCheckInTime: state.lastCheckInTime, list: state.guardAttendanceList ?? []),
-      builder: (context, state) {
-        calculateAndStartTimer(
-          attendances: !state.list.isNullOrEmpty ? state.list.first.attendances : [],
-          isCheckIn: state.isCheckIn,
-          timezone: timezone,
-        );
-
-        return ValueListenableBuilder<int>(
-          valueListenable: _totalDuration,
-          builder: (context, liveDurationInSeconds, _) {
-            int totalDuration = calculateTotalWorkingDuration(
-              !state.list.isNullOrEmpty ? state.list.first.attendances : [],
-              timezone,
-            ).inSeconds;
-            return Text(formatDuration(totalDuration), style: context.theme.textTheme.titleSmall);
-          },
-        );
+    _timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
+    return BlocListener<HomeBloc, HomeState>(
+      // Only react when check-in state or attendance list actually changes
+      listenWhen: (previous, current) =>
+          previous.isCheckIn != current.isCheckIn ||
+          previous.guardAttendanceList != current.guardAttendanceList,
+      listener: (context, state) {
+        _updateTimer(state.guardAttendanceList ?? [], state.isCheckIn);
       },
+      child: ValueListenableBuilder<int>(
+        valueListenable: _totalDuration,
+        builder: (context, liveDurationInSeconds, _) {
+          return Text(
+            formatDuration(liveDurationInSeconds.clamp(0, double.maxFinite.toInt())),
+            style: context.theme.textTheme.titleSmall,
+          );
+        },
+      ),
     );
   }
 }
@@ -268,6 +436,217 @@ class HomeShiftingItemShimmer extends StatelessWidget {
   }
 }
 
+class DashboardCardShimmer extends StatelessWidget {
+  const DashboardCardShimmer({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    return Container(
+      padding: PaddingValue.medium,
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colorScheme.outline.applyOpacity(0.12)),
+      ),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            spacing: Spacing.small,
+            children: [
+              IconShimmer(size: 49, radius: 8),
+              Column(
+                spacing: Spacing.xSmall,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextShimmer(width: 60),
+                  TextShimmer(width: 100),
+                ],
+              ),
+            ],
+          ),
+          Gap(Spacing.large),
+          TextShimmer(width: 140),
+        ],
+      ),
+    );
+  }
+}
+
+class WrapContainersShimmer extends StatelessWidget {
+  const WrapContainersShimmer({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final totalHorizontalPadding = Spacing.large * 2;
+    final totalSpacing = Spacing.medium * 2;
+    final itemWidth = (screenWidth - totalHorizontalPadding - totalSpacing) / 3;
+
+    return Wrap(
+      spacing: Spacing.medium,
+      runSpacing: Spacing.medium,
+      children: List.generate(
+        6,
+        (index) => Container(
+          width: itemWidth,
+          constraints: const BoxConstraints(minHeight: 95, maxHeight: 95),
+          padding: const EdgeInsets.all(Spacing.medium),
+          decoration: BoxDecoration(
+            color: context.colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: context.colorScheme.outline.applyOpacity(0.12)),
+          ),
+          child: const Center(
+            child: Column(
+              spacing: Spacing.xMedium,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconShimmer(size: 26, radius: 4),
+                TextShimmer(width: 60),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class DashboardHomeShimmer extends StatelessWidget {
+  const DashboardHomeShimmer({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: PaddingValue.large,
+      physics: const NeverScrollableScrollPhysics(),
+      shrinkWrap: true,
+      children: [
+        const DashboardCardShimmer(),
+        const Gap(Spacing.large),
+        const DashboardCardShimmer(),
+        const Gap(Spacing.normal),
+        const TextShimmer(width: 120),
+        const Gap(Spacing.normal),
+        const WrapContainersShimmer(),
+        const Gap(Spacing.xxLarge),
+        BoxShimmer(width: MediaQuery.sizeOf(context).width, height: 180, radius: 12),
+      ],
+    );
+  }
+}
+
+class GuardHomeShimmer extends StatelessWidget {
+  const GuardHomeShimmer({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: PaddingValue.large,
+      physics: const NeverScrollableScrollPhysics(),
+      shrinkWrap: true,
+      children: [
+        const CommonCard(
+          padding: PaddingValue.large,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  TextShimmer(width: 180),
+                ],
+              ),
+              Gap(Spacing.medium),
+              BoxShimmer(width: double.infinity, height: 50, radius: 8),
+              Gap(Spacing.medium),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  TextShimmer(width: 120),
+                ],
+              ),
+              Gap(Spacing.medium),
+              BoxShimmer(width: double.infinity, height: 48, radius: 24),
+            ],
+          ),
+        ),
+        const Gap(Spacing.large),
+        Row(
+          spacing: Spacing.small,
+          children: List.generate(
+            3,
+            (_) => Expanded(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: context.colorScheme.surfaceContainerHighest,
+                  borderRadius: ShapeBorderRadius.medium,
+                  border: Border.all(color: context.colorScheme.outline.applyOpacity(0.12)),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                child: const Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  spacing: Spacing.small,
+                  children: [
+                    IconShimmer(size: 26, radius: 4),
+                    TextShimmer(width: 60),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        const Gap(Spacing.large),
+        const CommonCard(
+          padding: PaddingValue.large,
+          child: HomeShiftingItemShimmer(),
+        ),
+      ],
+    );
+  }
+}
+
+class CeoRoleAssignmentAlertBanner extends StatelessWidget {
+  const CeoRoleAssignmentAlertBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.localizations;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: Spacing.medium, vertical: Spacing.small),
+      decoration: BoxDecoration(
+        color: AppColors.backgroundColor,
+        borderRadius: ShapeBorderRadius.medium,
+        border: Border.all(color: AppColors.borderColor),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: Spacing.small,
+        children: [
+          const Icon(Icons.warning_amber_rounded, color: AppColors.contentColor, size: 20),
+          Expanded(
+            child: RichText(
+              text: TextSpan(
+                style: context.textTheme.bodySmall?.copyWith(color: AppColors.contentColor, height: 1.4),
+                children: [
+                  TextSpan(
+                    text: '${l10n.actionRequired} ',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  TextSpan(text: l10n.ceoRoleAssignmentRequiredMessage),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class DashboardCardView extends StatelessWidget {
   const DashboardCardView({
     super.key,
@@ -290,7 +669,11 @@ class DashboardCardView extends StatelessWidget {
     final textTheme = context.theme.textTheme;
     return Container(
       padding: PaddingValue.medium,
-      decoration: BoxDecoration(color: colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colorScheme.outline.applyOpacity(0.12)),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -299,16 +682,19 @@ class DashboardCardView extends StatelessWidget {
             children: [
               Container(
                 padding: PaddingValue.small,
-                height: 59,
-                width: 59,
+                height: 49,
+                width: 49,
                 decoration: BoxDecoration(borderRadius: ShapeBorderRadius.small, color: colorScheme.surface),
-                child: SvgImageFromAsset.square(image, size: 30, color: colorScheme.primary),
+                child: SvgImageFromAsset.square(image, size: 30, color: colorScheme.onPrimaryContainer),
               ),
               Column(
                 spacing: Spacing.xSmall,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('$totalCount', style: textTheme.headlineLarge?.copyWith(color: context.colorScheme.primary)),
+                  Text(
+                    '$totalCount',
+                    style: textTheme.headlineLarge?.copyWith(color: context.colorScheme.onPrimaryContainer),
+                  ),
                   Text(title, style: textTheme.titleMedium),
                 ],
               ),
@@ -319,7 +705,7 @@ class DashboardCardView extends StatelessWidget {
             spans: [
               TextSpan(
                 text: '$todayCount',
-                style: context.textTheme.titleLarge?.copyWith(color: colorScheme.error),
+                style: context.textTheme.titleMedium?.copyWith(color: colorScheme.error),
               ),
               TextSpan(
                 text: ' / $todayTitle',
@@ -334,14 +720,8 @@ class DashboardCardView extends StatelessWidget {
 }
 
 class WrapContainersView extends StatelessWidget {
-  const WrapContainersView({
-    super.key,
-    required this.rolePermissionList,
-    required this.userType,
-    required this.cardItems,
-  });
+  const WrapContainersView({super.key, required this.userType, required this.cardItems});
 
-  final List<String> rolePermissionList;
   final UserType? userType;
   final List<CardData> cardItems;
 
@@ -374,14 +754,18 @@ class WrapContainersView extends StatelessWidget {
         width: itemWidth,
         constraints: const BoxConstraints(minHeight: 95, maxHeight: 95),
         padding: const EdgeInsets.all(Spacing.medium),
-        decoration: BoxDecoration(color: colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: colorScheme.outline.applyOpacity(0.12)),
+        ),
         child: Center(
           child: Column(
             spacing: Spacing.xMedium,
             mainAxisSize: MainAxisSize.min,
             children: [
               // SVG Asset
-              SvgImageFromAsset(cardData.svgAsset, height: 26, width: 40, color: colorScheme.primary),
+              SvgImageFromAsset(cardData.svgAsset, height: 26, width: 40, color: colorScheme.onPrimaryContainer),
               // Title
               Text(
                 cardData.title,
@@ -405,6 +789,9 @@ class WrapContainersView extends StatelessWidget {
       case 'Site':
         context.push('${context.currentPath}/create-site-list');
         break;
+      case 'Site Supervisor':
+        context.push('${context.currentPath}/site-supervisor-list');
+        break;
       case 'Shifting':
         context.push('${context.currentPath}/shifting-list');
         break;
@@ -414,10 +801,28 @@ class WrapContainersView extends StatelessWidget {
       case 'Task':
         context.push('${context.currentPath}/task-list');
         break;
+      case 'Task Penalties':
+        context.push('${context.currentPath}/task-penalties');
+        break;
+      case 'Penalties':
+        context.push('${context.currentPath}/attendance-hub');
+        break;
       case 'Leave':
         context.push('${context.currentPath}/leave');
         break;
-    }
+      case 'Visitor':
+        context.push('${context.currentPath}/visitor-log');
+        break;
+      case 'Delivery':
+        context.push('${context.currentPath}/delivery');
+        break;
+      case 'Delivery Types':
+        context.push('${context.currentPath}/delivery/types');
+        break;
+      case 'Instruction':
+        context.push('${context.currentPath}/instruction');
+        break;
+      }
   }
 }
 

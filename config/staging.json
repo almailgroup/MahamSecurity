@@ -4,5 +4,7 @@
   "env.socketUrl": "",
   "env.apiEncryptionKey": "",
   "env.apiDecryptionKey": "",
-  "env.googleServerClientId": ""
+  "env.googleServerClientId": "",
+  "env.bucketName": "maham-app",
+  "env.region": "eu-west-2"
 }

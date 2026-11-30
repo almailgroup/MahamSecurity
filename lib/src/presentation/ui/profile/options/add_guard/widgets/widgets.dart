@@ -5,7 +5,6 @@ import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:readmore/readmore.dart';
-import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/localization.dart';
@@ -22,6 +21,7 @@ Widget iconTextRow({
   required BuildContext context,
   bool isReadMore = false,
 }) {
+  if (text.trim().isEmpty) return const SizedBox.shrink();
   final l10n = context.localizations;
   return Padding(
     padding: const EdgeInsets.only(top: 4),
@@ -34,7 +34,7 @@ Widget iconTextRow({
           Expanded(
             child: ReadMoreText(
               text,
-              trimMode: TrimMode.Line,
+              trimMode: TrimMode.line,
               trimLines: 2,
               trimCollapsedText: l10n.readMore,
               trimExpandedText: l10n.readLess,
@@ -79,20 +79,38 @@ class GuardItemView extends StatelessWidget {
     super.key,
     required this.data,
     required this.onTapEdit,
+    required this.onTapChangePassword,
     required this.onTapDelete,
     required this.onTapActiveInactive,
+    this.showActiveButton = true,
     this.showDeleteButton = true,
     this.showEditButton = true,
-    this.showInfoButton = true,
+    this.showChangePasswordButton = true,
+    this.showSendSelfieReminderButton = false,
+    this.showSendManualNotificationButton = false,
+    this.showPeerVerificationButton = false,
+    this.onTapSendSelfieReminder,
+    this.onTapSendManualNotification,
+    this.onTapPeerVerification,
+    required this.onTap,
   });
 
   final GuardResponseData data;
   final VoidCallback onTapEdit;
+  final VoidCallback onTapChangePassword;
   final VoidCallback onTapDelete;
   final VoidCallback onTapActiveInactive;
+  final VoidCallback onTap;
+  final VoidCallback? onTapSendSelfieReminder;
+  final VoidCallback? onTapSendManualNotification;
+  final VoidCallback? onTapPeerVerification;
+  final bool showActiveButton;
   final bool showDeleteButton;
   final bool showEditButton;
-  final bool showInfoButton;
+  final bool showChangePasswordButton;
+  final bool showSendSelfieReminderButton;
+  final bool showSendManualNotificationButton;
+  final bool showPeerVerificationButton;
 
   @override
   Widget build(BuildContext context) {
@@ -100,194 +118,320 @@ class GuardItemView extends StatelessWidget {
     final timezone = commonRepository.getCompanyTimeZone();
     final ThemeData(:colorScheme) = context.theme;
     final l10n = context.localizations;
-    return Center(
-      child: ConstrainedBox(
-        constraints: LayoutConstraints.medium,
-        child: CommonCard(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsetsDirectional.only(
-                  start: Spacing.normal,
-                  end: Spacing.normal,
-                  top: Spacing.normal,
-                  bottom: Spacing.normal,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: Spacing.normal,
-                  children: [
-                    data.profileImage.isNullOrEmpty
-                        ? const CommonCircleAvatarIcon(iconAsset: SvgIcons.icnProfile)
-                        /*CircleAvatar(
-                      radius: 30,
-                      backgroundColor: Colors.blueAccent,
-                      child: SvgImageFromAsset.square(SvgIcons.icnProfile, size: 30, color: colorScheme.surfaceContainerHighest),
-                    )*/
-                        : Container(
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(color: colorScheme.onSecondaryContainer),
-                            ),
-                            child: ClipOval(
-                              child: NetworkImageBuilder(
-                                imageUrl: '${AppEnvironment.fromDartEnvironment().imageBaseUrl}${data.profileImage}',
-                                fit: BoxFit.cover,
-                                height: 48,
-                                width: 48,
-                                placeholderBuilder: (context) => const UserAvatar(),
-                              ),
-                            ),
-                          ),
-                    Expanded(
-                      child: Column(
+
+    final bool isActive = data.isActive == ActiveStatus.active.value;
+    final upperActions = <({String label, Color color, VoidCallback onPressed})>[
+      if (showPeerVerificationButton)
+        (
+          label: l10n.peerVerification,
+          color: colorScheme.primary,
+          onPressed: onTapPeerVerification ?? () {},
+        ),
+      if (showSendSelfieReminderButton)
+        (
+          label: l10n.sendSelfieReminderTooltip,
+          color: colorScheme.primary,
+          onPressed: onTapSendSelfieReminder ?? () {},
+        ),
+      if (showSendManualNotificationButton)
+        (
+          label: l10n.sendNotification,
+          color: const Color(0xFFD97706),
+          onPressed: onTapSendManualNotification ?? () {},
+        ),
+      if (showActiveButton)
+        (
+          label: isActive ? ActiveStatus.inactive.getLocalizedValue() : ActiveStatus.active.getLocalizedValue(),
+          color: isActive ? colorScheme.error : StatusColor.of(context).success,
+          onPressed: onTapActiveInactive,
+        ),
+    ];
+    final bool hasActions =
+        showPeerVerificationButton ||
+        showSendSelfieReminderButton ||
+        showSendManualNotificationButton ||
+        showActiveButton ||
+        showEditButton ||
+        showChangePasswordButton ||
+        showDeleteButton;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: const BorderRadius.all(Radius.circular(12.0)),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: LayoutConstraints.medium,
+          child: CommonCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(Spacing.normal),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(data.name ?? '', style: context.textTheme.titleMedium),
-                                  if (!data.guard!.guardNumber.isNullOrEmpty)
-                                    Text(
-                                      'ID: ${data.guard?.guardNumber}',
-                                      style: context.textTheme.bodySmall?.copyWith(color: colorScheme.outline),
-                                    ),
-                                ],
-                              ),
-                            ),
-                              const Gap(Spacing.xSmall),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.start,
-                                children: [
-                                  Container(
-                                    height: 8,
-                                    width: 8,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: data.isActive == ActiveStatus.active.value
-                                          ? StatusColor.of(context).success
-                                          : context.colorScheme.error,
+                          data.profileImage.isNullOrEmpty
+                              ? const CommonCircleAvatarIcon(iconAsset: SvgIcons.icnProfile)
+                              : Container(
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: colorScheme.onSecondaryContainer),
+                                  ),
+                                  child: ClipOval(
+                                    child: NetworkImageBuilder(
+                                      imageUrl:
+                                          '${AppEnvironment.fromDartEnvironment().imageBaseUrl}${data.profileImage}',
+                                      fit: BoxFit.cover,
+                                      height: 48,
+                                      width: 48,
+                                      placeholderBuilder: (context) => const UserAvatar(),
                                     ),
                                   ),
-                                  const Gap(Spacing.xSmall),
+                                ),
+                          const Gap(Spacing.normal),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  data.name ?? '',
+                                  style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                if (!data.guard!.guardNumber.isNullOrEmpty)
                                   Text(
-                                    data.isActive == ActiveStatus.active.value
-                                        ? ActiveStatus.active.getLocalizedValue()
-                                        : ActiveStatus.inactive.getLocalizedValue(),
-                                    style: context.textTheme.bodyMedium?.copyWith(
-                                      color: data.isActive == ActiveStatus.active.value
-                                          ? StatusColor.of(context).success.applyOpacity(0.6)
-                                          : context.colorScheme.error.applyOpacity(0.6),
-                                    ),
+                                    'ID: ${data.guard?.guardNumber}',
+                                    style: context.textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                  if (showInfoButton) ...[
-                                    const Gap(Spacing.xSmall),
-                                    GestureDetector(
-                                      onTap: () {
-                                        context.push('${context.currentPath}/guard-details', extra: data);
-                                      },
-                                      child: SvgImageFromAsset.square(
-                                        SvgIcons.icnInfo,
-                                        size: 20,
-                                        color: colorScheme.primary,
+                                const Gap(Spacing.xSmall),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: isActive
+                                        ? StatusColor.of(context).success.applyOpacity(0.1)
+                                        : colorScheme.error.applyOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        height: 6,
+                                        width: 6,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: isActive ? StatusColor.of(context).success : colorScheme.error,
+                                        ),
                                       ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ],
-                          ),
-                          CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
-                          iconTextRow(
-                            icon: Icons.phone,
-                            text: data.mobile ?? '',
-                            color: colorScheme.primary,
-                            textColor: colorScheme.onSurface,
-                            context: context,
-                          ),
-                          iconTextRow(
-                            icon: Icons.email,
-                            text: data.email ?? '',
-                            color: colorScheme.primary,
-                            textColor: colorScheme.onSurface,
-                            context: context,
-                          ),
-                          iconTextRow(
-                            isReadMore: true,
-                            icon: Icons.info,
-                            text: (data.guard?.notes ?? '').toString(),
-                            color: colorScheme.primary,
-                            textColor: colorScheme.onSurface,
-                            context: context,
-                          ),
-                          iconTextRow(
-                            icon: Icons.access_time_filled,
-                            text: (data.guard?.joinDate ?? DateTime.now()).convertUtcToZone(timezone),
-                            color: colorScheme.primary,
-                            textColor: colorScheme.onSurface,
-                            context: context,
+                                      const Gap(Spacing.xSmall),
+                                      Text(
+                                        isActive
+                                            ? ActiveStatus.active.getLocalizedValue()
+                                            : ActiveStatus.inactive.getLocalizedValue(),
+                                        style: context.textTheme.bodySmall?.copyWith(
+                                          fontWeight: FontWeight.w500,
+                                          color: isActive ? StatusColor.of(context).success : colorScheme.error,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              const CommonDivider(paddingSize: Spacing.none),
-              TextButton(
-                style: ButtonStyle(
-                  overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-                  fixedSize: WidgetStatePropertyAll(Size(context.width, 40)),
-                ),
-                onPressed: onTapActiveInactive,
-                child: Text(
-                  data.isActive == ActiveStatus.active.value
-                      ? ActiveStatus.inactive.getLocalizedValue()
-                      : ActiveStatus.active.getLocalizedValue(),
-                  style: context.textTheme.bodyMedium?.copyWith(
-                    color: data.isActive == 1 ? context.colorScheme.error : StatusColor.of(context).success,
+
+                      const Gap(Spacing.normal),
+
+                      if (!(data.email).isNullOrEmpty)
+                        iconTextRow(
+                          icon: Icons.email_outlined,
+                          text: data.email!,
+                          color: colorScheme.onSurfaceVariant,
+                          textColor: colorScheme.onSurface,
+                          context: context,
+                        )
+                      else if (!(data.mobile).isNullOrEmpty)
+                        iconTextRow(
+                          icon: Icons.phone_outlined,
+                          text: data.mobile!,
+                          color: colorScheme.onSurfaceVariant,
+                          textColor: colorScheme.onSurface,
+                          context: context,
+                        ),
+                      if (!(data.guard?.notes).isNullOrEmpty)
+                        iconTextRow(
+                          isReadMore: true,
+                          icon: Icons.info_outline,
+                          text: (data.guard?.notes ?? '').toString(),
+                          color: colorScheme.onSurfaceVariant,
+                          textColor: colorScheme.onSurface,
+                          context: context,
+                        ),
+                      if (data.guard?.dateOfBirth != null || data.guard?.joinDate != null)
+                        iconTextRow(
+                          icon: Icons.calendar_today_outlined,
+                          text: ((data.guard?.dateOfBirth ?? data.guard?.joinDate) ?? DateTime.now())
+                              .convertUtcToZone(timezone),
+                          color: colorScheme.onSurfaceVariant,
+                          textColor: colorScheme.onSurface,
+                          context: context,
+                        ),
+                      if (!(data.nationalityDisplay ?? data.guard?.nationalityDisplay).isNullOrEmpty)
+                        iconTextRow(
+                          icon: Icons.flag_outlined,
+                          text: (data.nationalityDisplay ?? data.guard?.nationalityDisplay)!,
+                          color: colorScheme.onSurfaceVariant,
+                          textColor: colorScheme.onSurface,
+                          context: context,
+                        )
+                      else if (!(data.guardType?.title).isNullOrEmpty)
+                        iconTextRow(
+                          icon: Icons.badge_outlined,
+                          text: data.guardType!.title!,
+                          color: colorScheme.onSurfaceVariant,
+                          textColor: colorScheme.onSurface,
+                          context: context,
+                        )
+                      else if (!(data.siteDetails?.name).isNullOrEmpty)
+                        iconTextRow(
+                          icon: Icons.business_outlined,
+                          text: data.siteDetails!.name!,
+                          color: colorScheme.onSurfaceVariant,
+                          textColor: colorScheme.onSurface,
+                          context: context,
+                        ),
+                    ],
                   ),
                 ),
-              ),
-              if (showDeleteButton || showEditButton) ...[
-                const CommonDivider(paddingSize: Spacing.none),
-                Row(
-                  children: [
-                    if (showEditButton)
-                      Expanded(
-                        child: TextButton(
-                          style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                          onPressed: onTapEdit,
-                          child: Text(
-                            l10n.edit,
-                            style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+
+                if (hasActions)
+                Container(
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHighest.applyOpacity(0.3),
+                    borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12.0)),
+                    border: Border(top: BorderSide(color: colorScheme.outlineVariant)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ..._pairedTextActionRows(actions: upperActions, dividerColor: colorScheme.outlineVariant),
+                      if (showEditButton || showChangePasswordButton || showDeleteButton) ...[
+                        if (showPeerVerificationButton ||
+                            showSendSelfieReminderButton ||
+                            showSendManualNotificationButton ||
+                            showActiveButton)
+                          Divider(height: 1, color: colorScheme.outlineVariant),
+                        IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (showEditButton)
+                                _GuardTextAction(
+                                  label: l10n.edit,
+                                  color: colorScheme.onSurface,
+                                  onPressed: onTapEdit,
+                                ),
+                              if (showChangePasswordButton) ...[
+                                if (showEditButton) VerticalDivider(width: 1, color: colorScheme.outlineVariant),
+                                _GuardTextAction(
+                                  label: l10n.changePassword,
+                                  color: colorScheme.onSurface,
+                                  onPressed: onTapChangePassword,
+                                ),
+                              ],
+                              if (showDeleteButton) ...[
+                                if (showEditButton || showChangePasswordButton)
+                                  VerticalDivider(width: 1, color: colorScheme.outlineVariant),
+                                _GuardTextAction(
+                                  label: l10n.delete,
+                                  color: colorScheme.error,
+                                  onPressed: onTapDelete,
+                                ),
+                              ],
+                            ],
                           ),
                         ),
-                      ),
-                    if (showDeleteButton && showEditButton)
-                      SizedBox(
-                        height: 48,
-                        child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1)),
-                      ),
-                    if (showDeleteButton)
-                      Expanded(
-                        child: TextButton(
-                          style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                          onPressed: onTapDelete,
-                          child: Text(
-                            l10n.delete,
-                            style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
-                          ),
-                        ),
-                      ),
-                  ],
+                      ],
+                    ],
+                  ),
                 ),
               ],
-            ],
+            ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+List<Widget> _pairedTextActionRows({
+  required List<({String label, Color color, VoidCallback onPressed})> actions,
+  required Color dividerColor,
+}) {
+  final rows = <Widget>[];
+  for (var index = 0; index < actions.length; index += 2) {
+    if (rows.isNotEmpty) rows.add(Divider(height: 1, color: dividerColor));
+    final hasSecond = index + 1 < actions.length;
+    rows.add(
+      IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _GuardTextAction(
+              label: actions[index].label,
+              color: actions[index].color,
+              onPressed: actions[index].onPressed,
+            ),
+            if (hasSecond) ...[
+              VerticalDivider(width: 1, color: dividerColor),
+              _GuardTextAction(
+                label: actions[index + 1].label,
+                color: actions[index + 1].color,
+                onPressed: actions[index + 1].onPressed,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+  return rows;
+}
+
+class _GuardTextAction extends StatelessWidget {
+  const _GuardTextAction({required this.label, required this.color, required this.onPressed});
+
+  final String label;
+  final Color color;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: TextButton(
+        style: TextButton.styleFrom(
+          minimumSize: const Size.fromHeight(48),
+          padding: const EdgeInsets.symmetric(vertical: Spacing.small, horizontal: Spacing.xSmall),
+          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+          foregroundColor: color,
+        ),
+        onPressed: onPressed,
+        child: Text(
+          label,
+          style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
         ),
       ),
     );
@@ -302,10 +446,10 @@ class GuardItemShimmer extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: CommonCard(
+        child: const CommonCard(
           child: Column(
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.all(Spacing.normal),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -338,14 +482,14 @@ class GuardItemShimmer extends StatelessWidget {
                   ],
                 ),
               ),
-              const CommonDivider(paddingSize: Spacing.none),
-              const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: TextShimmer(width: 100)),
-              const CommonDivider(paddingSize: Spacing.none),
+              CommonDivider(paddingSize: Spacing.none),
+              Padding(padding: EdgeInsets.symmetric(vertical: 16), child: TextShimmer(width: 100)),
+              CommonDivider(paddingSize: Spacing.none),
               Row(
                 children: [
-                  const Expanded(child: Center(child: TextShimmer(width: 100))),
-                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
-                  const Expanded(child: Center(child: TextShimmer(width: 100))),
+                  Expanded(child: Center(child: TextShimmer(width: 100))),
+                  CommonVerticalDivider(),
+                  Expanded(child: Center(child: TextShimmer(width: 100))),
                 ],
               ),
             ],
@@ -354,6 +498,50 @@ class GuardItemShimmer extends StatelessWidget {
       ),
     );
   }
+}
+
+Future<void> onSendSelfieReminderConfirmation(
+  BuildContext context, {
+  required String guardName,
+  required VoidCallback onTap,
+}) async {
+  final localizations = context.localizations;
+  await showDialog<void>(
+    context: context,
+    builder: (context) {
+      return CustomAlertDialog(
+        icon: Container(
+          padding: const EdgeInsets.all(Spacing.small),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: context.colorScheme.primary.applyOpacity(0.5), width: 3),
+          ),
+          child: Icon(Icons.help_outline, size: 60, color: context.colorScheme.primary.applyOpacity(0.7)),
+        ),
+        title: localizations.sendSelfieReminderTitle,
+        description: localizations.sendSelfieReminderDescription(guardName),
+        action: Row(
+          spacing: Spacing.small,
+          children: [
+            Flexible(
+              child: ElevatedButton(
+                onPressed: () => context.pop(),
+                style: ElevatedButtonSecondaryStyle(context),
+                child: Text(localizations.cancel),
+              ),
+            ),
+            Flexible(
+              child: ElevatedButton(
+                onPressed: onTap,
+                style: ElevatedButtonPrimaryStyle(context),
+                child: Text(localizations.okay),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
 }
 
 Future<void> onDeleteGuard(BuildContext context, {required VoidCallback onTap}) async {
@@ -396,9 +584,9 @@ Future<void> onActiveInActiveGuard(BuildContext context, {required VoidCallback 
     builder: (context) {
       return CustomAlertDialog(
         // icon: LottieBuilder.asset(LottieFiles., fit: BoxFit.cover),
-        title: isActive ? localizations.inactiveGuard : localizations.activeGuard,
-        description: localizations.activeInactiveGuardDesc(
-          isActive ? localizations.inActiveThisGuard : localizations.activeThisGuard,
+        title: isActive ? localizations.inactiveEmployee : localizations.activeEmployee,
+        description: localizations.activeInactiveEmployeeDesc(
+          isActive ? localizations.inActiveThisEmployee : localizations.activeThisEmployee,
         ),
         action: Row(
           spacing: Spacing.small,
@@ -417,6 +605,50 @@ Future<void> onActiveInActiveGuard(BuildContext context, {required VoidCallback 
                 onPressed: onTap,
                 style: ElevatedButtonPrimaryStyle(context),
                 child: Text(isActive ? localizations.inActive : localizations.active),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+Future<void> onSendManualNotificationConfirmation(
+  BuildContext context, {
+  required String guardName,
+  required VoidCallback onTap,
+}) async {
+  final localizations = context.localizations;
+  await showDialog<void>(
+    context: context,
+    builder: (context) {
+      return CustomAlertDialog(
+        icon: Container(
+          padding: const EdgeInsets.all(Spacing.small),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: context.colorScheme.primary.applyOpacity(0.5), width: 3),
+          ),
+          child: Icon(Icons.help_outline, size: 60, color: context.colorScheme.primary.applyOpacity(0.7)),
+        ),
+        title: 'Send Expired Document Notification',
+        description: 'Are you sure you want to send an expired document notification to $guardName?',
+        action: Row(
+          spacing: Spacing.small,
+          children: [
+            Flexible(
+              child: ElevatedButton(
+                onPressed: () => context.pop(),
+                style: ElevatedButtonSecondaryStyle(context),
+                child: Text(localizations.cancel),
+              ),
+            ),
+            Flexible(
+              child: ElevatedButton(
+                onPressed: onTap,
+                style: ElevatedButtonPrimaryStyle(context),
+                child: const Text('Yes'),
               ),
             ),
           ],

@@ -33,6 +33,10 @@ final class HomeState extends ListState<GuardShiftData> {
   final bool isSelfieVerificationCompleted;
   final DateTime? selfieVerificationDeadline;
   final String pendingSelfieAttendanceId;
+  final String pendingSelfieReminderId;
+
+  final String pendingQrKey;
+  final String attendanceScanError;
 
   const HomeState({
     required this.destination,
@@ -60,6 +64,9 @@ final class HomeState extends ListState<GuardShiftData> {
     this.isSelfieVerificationCompleted = false,
     this.selfieVerificationDeadline,
     this.pendingSelfieAttendanceId = '',
+    this.pendingSelfieReminderId = '',
+    this.pendingQrKey = '',
+    this.attendanceScanError = '',
     super.data,
     super.error,
     super.loading,
@@ -93,6 +100,9 @@ final class HomeState extends ListState<GuardShiftData> {
     isSelfieVerificationCompleted,
     selfieVerificationDeadline,
     pendingSelfieAttendanceId,
+    pendingSelfieReminderId,
+    pendingQrKey,
+    attendanceScanError,
   ];
 
   HomeState checkOut() {
@@ -122,6 +132,8 @@ final class HomeState extends ListState<GuardShiftData> {
       isSelfieVerificationCompleted: false,
       selfieVerificationDeadline: null,
       pendingSelfieAttendanceId: '',
+      pendingQrKey: '',
+      attendanceScanError: '',
     );
   }
 
@@ -154,6 +166,9 @@ final class HomeState extends ListState<GuardShiftData> {
     bool? isSelfieVerificationCompleted,
     DateTime? Function()? selfieVerificationDeadline,
     String? pendingSelfieAttendanceId,
+    String? pendingSelfieReminderId,
+    String? pendingQrKey,
+    String? attendanceScanError,
   }) {
     return HomeState(
       destination: destination ?? this.destination,
@@ -186,6 +201,9 @@ final class HomeState extends ListState<GuardShiftData> {
           ? selfieVerificationDeadline()
           : this.selfieVerificationDeadline,
       pendingSelfieAttendanceId: pendingSelfieAttendanceId ?? this.pendingSelfieAttendanceId,
+      pendingSelfieReminderId: pendingSelfieReminderId ?? this.pendingSelfieReminderId,
+      pendingQrKey: pendingQrKey ?? this.pendingQrKey,
+      attendanceScanError: attendanceScanError ?? this.attendanceScanError,
     );
   }
 }

@@ -5,7 +5,7 @@ import 'package:security_saas/src/core/base/base_cubit.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
-import 'package:security_saas/src/data/repository/company_repository.dart';
+import 'package:security_saas/src/utils/aws_upload_file_helper.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
 
 import 'company_settings_state.dart';
@@ -15,16 +15,19 @@ base class CompanySettingsCubit extends BaseCubit<CompanySettingsState> {
     required CompanyRepository companyRepository,
     required CommonRepository commonRepository,
     required UserRepository userRepository,
+    required AmazonRepository amazonRepository,
     required LoadingHandler loadingHandler,
   }) : _companyRepository = companyRepository,
        _commonRepository = commonRepository,
        _userRepository = userRepository,
+       _amazonRepository = amazonRepository,
        _loadingHandler = loadingHandler,
        super(CompanySettingsState());
 
   final CompanyRepository _companyRepository;
   final CommonRepository _commonRepository;
   final UserRepository _userRepository;
+  final AmazonRepository _amazonRepository;
   final LoadingHandler _loadingHandler;
 
   void onNameChanged(String value) {
@@ -154,7 +157,7 @@ base class CompanySettingsCubit extends BaseCubit<CompanySettingsState> {
           cityId: cityId,
           stateId: stateId,
           attendanceTimezone: state.timezone.value,
-          logo: state.companyLogo.isNullOrEmpty ? '' : state.companyLogo?.first.path,
+          logo: state.companyLogo.isNullOrEmpty ? '' : state.companyLogo?.first.filename,
         ),
         loadingHandler: _loadingHandler.handleLoading,
       );
@@ -256,10 +259,10 @@ base class CompanySettingsCubit extends BaseCubit<CompanySettingsState> {
     try {
       if (path == null) return;
       final result = await processRequest(
-        () => _userRepository.uploadFiles(type: 'logo', upload: XFile(path)),
+        () => _amazonRepository.uploadUserImagesToS3(folderType: 'logo', images: [XFile(path)]),
         loadingHandler: _loadingHandler.handleLoading,
       );
-      if (result != null) {
+      if (result != null && result.isNotEmpty) {
         emit(state.copyWith(companyLogo: result));
       }
     } catch (error, stackTrace) {
@@ -269,7 +272,7 @@ base class CompanySettingsCubit extends BaseCubit<CompanySettingsState> {
 
   Future<void> removeMultipleFile() async {
     if (state.removeSelectImage.isNullOrEmpty) return;
-    await _companyRepository.removeFile(path: state.removeSelectImage!);
+    await _userRepository.removeFile([state.removeSelectImage!]);
     if (!isClosed) emit(state.copyWith(removeSelectImage: ''));
   }
 }

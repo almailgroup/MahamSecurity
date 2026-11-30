@@ -27,14 +27,12 @@ class OtpVerificationScreen extends StatelessWidget {
     )) {
       onOtpVerified(
         context,
-        onTap:
-            () =>
-                (data?.isFromEditProfile ?? false)
-                    ? context.go('${context.currentPath}/edit-profile')
-                    : context.go(
-                      '/login/forgot-password/reset-password',
-                      extra: AuthNavigationDataModel(type: statusData.type, token: statusData.token),
-                    ),
+        onTap: () => (data?.isFromEditProfile ?? false)
+            ? context.go('${context.currentPath}/edit-profile')
+            : context.go(
+                '/login/forgot-password/reset-password',
+                extra: AuthNavigationDataModel(type: statusData.type, token: statusData.token),
+              ),
       );
     }
   }
@@ -125,10 +123,9 @@ class _OtpVerificationViewState extends State<_OtpVerificationView> {
                             return AuthTitle(
                               title: localizations.otpVerificationScreenTitle,
                               description: TextSpan(
-                                text:
-                                    context.read<OtpVerificationCubit>().state.resetByMobile
-                                        ? localizations.otpVerificationScreenDescriptionMobile
-                                        : localizations.otpVerificationScreenDescriptionEmail,
+                                text: context.read<OtpVerificationCubit>().state.resetByMobile
+                                    ? localizations.otpVerificationScreenDescriptionMobile
+                                    : localizations.otpVerificationScreenDescriptionEmail,
                                 children: [
                                   const TextSpan(text: ' '),
                                   TextSpan(
@@ -157,10 +154,7 @@ class _OtpVerificationViewState extends State<_OtpVerificationView> {
                             return ElevatedButton(
                               style: ElevatedButtonPrimaryStyle(context),
                               onPressed: !isValid ? null : _onContinue,
-                              child: Text(
-                                localizations.continueButtonLabel,
-                                style: TextStyle(color: context.colorScheme.onPrimary),
-                              ),
+                              child: Text(localizations.continueButtonLabel),
                             );
                           },
                         ),

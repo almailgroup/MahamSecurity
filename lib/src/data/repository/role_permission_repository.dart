@@ -30,9 +30,9 @@ final class RolePermissionRepository extends BaseRepository {
     }
   }
 
-  Future<List<RoleListResponse>> getRoleList({int page = 1, int limit = AppConstants.pageSize,String? search,int? isActive}) async {
+  Future<List<RoleListResponse>> getRoleList({int page = 1, int limit = AppConstants.pageSize, String? search, int? isActive}) async {
     try {
-      final response = await _apiClientService.getRoleList(CommonQueryParams(page: page, limit: limit,search:search,isActive: isActive ));
+      final response = await _apiClientService.getRoleList(CommonQueryParams(page: page, limit: limit, search: search, status: isActive));
       return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);

@@ -26,3 +26,8 @@ class ChangeStatusEvent extends PaginationListEvent {
 
   const ChangeStatusEvent({required this.selectStatus});
 }
+
+class ClearRoleFilters extends PaginationListEvent {
+  const ClearRoleFilters();
+}
+

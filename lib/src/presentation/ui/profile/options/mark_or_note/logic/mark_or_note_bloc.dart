@@ -6,8 +6,9 @@ import 'package:security_saas/src/data/repository/guard_repository.dart';
 import 'package:security_saas/src/data/services/network/response/response.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/mark_or_note/logic/mark_or_note_event.dart';
 
-base class MarkOrNoteBloc extends PaginationListBloc<NoteResponse> {
+base class MarkOrNoteBloc extends PaginationListBloc<NoteResponse> with HydratedMixin {
   MarkOrNoteBloc(super.initialState, {required this.guardRepository, required this.loadingHandler}) {
+    hydrate();
     on<DeleteNoteData>(_onDeleteNoteData);
   }
 
@@ -39,5 +40,23 @@ base class MarkOrNoteBloc extends PaginationListBloc<NoteResponse> {
     final List<NoteResponse> list = List.from(state.data);
     list.removeWhere((element) => element.id == id);
     emit(state.copyWith(data: list));
+  }
+
+  @override
+  PaginationListState<NoteResponse>? fromJson(Map<String, dynamic> json) {
+    try {
+      if (json['data'] != null) {
+        final data = (json['data'] as List).map((e) => NoteResponse.fromJson(e as Map<String, dynamic>)).toList();
+        return state.copyWith(data: data);
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  @override
+  Map<String, dynamic>? toJson(PaginationListState<NoteResponse> state) {
+    return {
+      'data': state.data.map((e) => e.toJson()).toList(),
+    };
   }
 }

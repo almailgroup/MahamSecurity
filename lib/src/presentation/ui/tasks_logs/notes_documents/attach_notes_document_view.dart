@@ -2,7 +2,9 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:security_saas/src/core/base/exceptions.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
+import 'package:security_saas/src/data/services/network/response/schedule_task_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/alert_message.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
@@ -19,13 +21,35 @@ class AttachNotesDocumentsView extends StatelessWidget {
   const AttachNotesDocumentsView({super.key, this.args});
 
   void _onStatusChanged(BuildContext context, AttachNotesDocumentsState state) {
-    if (state.status case ProgressStatusSuccess<bool>()) {
-      showSuccessMessage(context: context, content: AppLocalizations.of(context).attachedSuccessfully);
+    if (state.status case ProgressStatusSuccess<ScheduleTaskResponse?>(result: final updatedTask)) {
+      showSuccessMessage(context: context, content: AppLocalizations.of(context).taskUpdatedSuccessfully);
 
       if (context.mounted) {
-        context.pop(true);
+        context.pop(updatedTask ?? true);
+      }
+    } else if (state.status case ProgressStatusFailed(error: final err)) {
+      showErrorMessage(context: context, content: _errorMessage(err ??Object(), AppLocalizations.of(context)));
+    }
+  }
+
+  String _errorMessage(Object error, AppLocalizations l10n) {
+    if (error is InvalidResponseException) {
+      final validationErrors = error.errors;
+      if (validationErrors != null && validationErrors.isNotEmpty) {
+        return validationErrors.values.map((value) => value.toString()).join('\n');
+      }
+
+      final message = error.message?.trim();
+      if (message != null && message.isNotEmpty) {
+        return message;
       }
     }
+
+    if (error is RequestProcessingException) {
+      return error.message;
+    }
+
+    return l10n.unknownErrorDescription;
   }
 
   @override
@@ -33,7 +57,7 @@ class AttachNotesDocumentsView extends StatelessWidget {
     return BlocProvider(
       create: (context) => AttachNotesDocumentsCubit(
         attachDocumentArgs: args,
-        userRepository: RepositoryProvider.of(context),
+        amazonRepository: RepositoryProvider.of(context),
         taskRepository: RepositoryProvider.of(context),
         loadingHandler: LoadingDialogHandler(context: context),
       ),
@@ -63,21 +87,30 @@ class _AttachNotesDocumentsViewState extends State<_AttachNotesDocumentsView> {
     return Scaffold(
       bottomNavigationBar: BottomButtonView(
         child: BlocSelector<AttachNotesDocumentsCubit, AttachNotesDocumentsState, bool>(
-          selector: (state) => state.isValid,
-          builder: (context, isValid) {
+          selector: (state) => state.status is ProgressStatusProcessing,
+          builder: (context, isSubmitting) {
             return ElevatedButton(
               style: ElevatedButtonPrimaryStyle(context),
-              onPressed: !isValid
+              onPressed: isSubmitting
                   ? null
                   : () async {
-                      await context.read<AttachNotesDocumentsCubit>().attachNotesDocuments(taskId: widget.taskId);
+                      final cubit = context.read<AttachNotesDocumentsCubit>();
+                      await cubit.attachNotesDocuments(taskId: widget.taskId);
+                      if (!context.mounted) return;
+                      final current = cubit.state;
+                      if (current.requiresCompletionDetails && !current.hasDocuments) {
+                        showErrorMessage(
+                          context: context,
+                          content: context.localizations.pleaseSelectDocument,
+                        );
+                      }
                     },
-              child: Text(localizations.attach, style: TextStyle(color: context.colorScheme.onPrimary)),
+              child: Text(localizations.submit, style: TextStyle(color: context.colorScheme.onPrimary)),
             );
           },
         ),
       ),
-      appBar: CustomAppBar(title: localizations.attachNotesAndDocuments),
+      appBar: CustomAppBar(title: localizations.updateTask),
 
       body: CustomScrollView(
         slivers: [

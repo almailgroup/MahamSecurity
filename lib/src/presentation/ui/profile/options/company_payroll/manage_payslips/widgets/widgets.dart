@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:intl/intl.dart';
 import 'package:security_saas/src/data/services/network/response/manage_payslips_response.dart';
+import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 
@@ -56,72 +57,75 @@ class ManagePayslipShimmer extends StatelessWidget {
     final totalWidth = context.width;
     final spacing = Spacing.small.toDouble();
 
-    return Padding(
-      padding: PaddingValue.large,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const BoxShimmer(width: 100, height: 60),
-          const Gap(Spacing.medium),
-          SizedBox(
-            height: 120,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.zero,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: 6,
-              itemBuilder: (c, _) => const MonthStatusCardShimmer(),
-            ),
-          ),
-          const Gap(Spacing.medium),
-
-          const IntrinsicHeight(
-            child: Row(
-              children: [
-                Expanded(child: BoxShimmer(height: 40, width: double.infinity)),
-                SizedBox(width: Spacing.small),
-                Expanded(child: BoxShimmer(height: 40, width: double.infinity)),
-              ],
-            ),
-          ),
-
-          const Gap(Spacing.medium),
-
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: List.generate(
-              3,
-              (_) => SizedBox(
-                width: (totalWidth - (2 * spacing + PaddingValue.large.horizontal)) / 3,
-                child: const BoxShimmer(height: 100, width: double.infinity),
+    return SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      child: Padding(
+        padding: PaddingValue.large,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const BoxShimmer(width: 100, height: 60),
+            const Gap(Spacing.medium),
+            SizedBox(
+              height: 120,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                padding: EdgeInsets.zero,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: 6,
+                itemBuilder: (c, _) => const MonthStatusCardShimmer(),
               ),
             ),
-          ),
+            const Gap(Spacing.medium),
 
-          const Gap(Spacing.medium),
-
-          // Card section
-          const CommonCard(
-            padding: PaddingValue.large,
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 30),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            const IntrinsicHeight(
+              child: Row(
                 children: [
-                  TextShimmer(width: 80),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(children: [TextShimmer(width: 50), TextShimmer(width: 10)]),
-                      Column(children: [TextShimmer(width: 50), TextShimmer(width: 10)]),
-                      Column(children: [TextShimmer(width: 50), TextShimmer(width: 10)]),
-                    ],
-                  ),
+                  Expanded(child: BoxShimmer(height: 40, width: double.infinity)),
+                  SizedBox(width: Spacing.small),
+                  Expanded(child: BoxShimmer(height: 40, width: double.infinity)),
                 ],
               ),
             ),
-          ),
-        ],
+
+            const Gap(Spacing.medium),
+
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: List.generate(
+                3,
+                (_) => SizedBox(
+                  width: (totalWidth - (2 * spacing + PaddingValue.large.horizontal)) / 3,
+                  child: const BoxShimmer(height: 100, width: double.infinity),
+                ),
+              ),
+            ),
+
+            const Gap(Spacing.medium),
+
+            // Card section
+            const CommonCard(
+              padding: PaddingValue.large,
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 30),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextShimmer(width: 80),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Column(children: [TextShimmer(width: 50), TextShimmer(width: 10)]),
+                        Column(children: [TextShimmer(width: 50), TextShimmer(width: 10)]),
+                        Column(children: [TextShimmer(width: 50), TextShimmer(width: 10)]),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -182,7 +186,7 @@ class MonthStatusCard extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  status,
+                  _getLocalizedStatus(context, status),
                   textAlign: TextAlign.center,
                   style: textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600, color: textColor),
                 ),
@@ -234,6 +238,25 @@ class MonthStatusCard extends StatelessWidget {
         return AppColors.greyColor;
       default:
         return AppColors.greyColor;
+    }
+  }
+
+  String _getLocalizedStatus(BuildContext context, String status) {
+    switch (status) {
+      case 'COMPLETED':
+        return context.localizations.statusCompleted;
+      case 'PARTIAL':
+        return context.localizations.statusPartial;
+      case 'NO_EMPLOYEES':
+        return context.localizations.statusNoEmployees;
+      case 'PENDING':
+        return context.localizations.statusPending;
+      case 'CURRENT':
+        return context.localizations.statusCurrent;
+      case 'UPCOMING':
+        return context.localizations.statusUpcoming;
+      default:
+        return status;
     }
   }
 

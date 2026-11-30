@@ -10,23 +10,43 @@ import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/complaint_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/logic/dashboard_summary/dashboard_summary.dart';
 import 'package:security_saas/src/presentation/logic/user_profile/user_profile_bloc.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/complaint/complaint_flow.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/complaint/logic/complaint_list_bloc.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/complaint/logic/complaint_list_event.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/complaint/logic/complaint_list_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/complaint/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/settings/widgets/settings_widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
+import '../../../../../data/model/dashboard_summary_model.dart';
+
 class ComplaintListScreen extends StatelessWidget {
-  const ComplaintListScreen({super.key});
+  const ComplaintListScreen({super.key, this.initialSite, this.argument});
+
+  final SiteData? initialSite;
+  final ComplaintListArgument? argument;
 
   @override
   Widget build(BuildContext context) {
     final userData = RepositoryProvider.of<UserRepository>(context).getCurrentUser();
-    final userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
-    final isGuard = userType == UserType.guard;
+    final userType = UserType.fromValue(userData?.userType);
+    if (argument == null && initialSite == null && (userType == UserType.company || userType == UserType.companyRole)) {
+      return const _CompanyComplaintCategoriesView();
+    }
+    if (argument == null && initialSite == null && userType == UserType.siteSupervisor) {
+      return const _SiteSupervisorComplaintCategoriesView();
+    }
+    final listArgument = argument ??
+        (initialSite != null && (userType == UserType.company || userType == UserType.companyRole)
+            ? ComplaintListArgument(
+                complainType: ComplainType.siteManagement.type,
+                creatorUserType: UserType.siteManagement.value,
+              )
+            : null);
     return BlocProvider<ComplaintListBloc>(
       create: (context) {
         final bloc = ComplaintListBloc(
@@ -35,8 +55,10 @@ class ComplaintListScreen extends StatelessWidget {
           companyRepository: RepositoryProvider.of(context),
           userRepository: RepositoryProvider.of(context),
           loadingHandler: LoadingDialogHandler(context: context),
+          initialSite: initialSite,
+          listArgument: listArgument,
         );
-        if (!isGuard) {
+        if (userType?.showsSiteFilterInLists ?? false) {
           bloc.add(const GetSiteList());
         }
         return bloc;
@@ -55,16 +77,24 @@ class _ComplaintListView extends StatefulWidget {
 
 class _ComplaintListViewState extends State<_ComplaintListView> {
   late final TextEditingController _searchController;
+  late final ValueNotifier<bool> isExportingNotifier;
 
   @override
   void initState() {
     _searchController = TextEditingController();
+    isExportingNotifier = ValueNotifier<bool>(false);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<DashboardSummaryBloc>().add(const FetchDashboardSummary());
+      }
+    });
     super.initState();
   }
 
   @override
   void dispose() {
     _searchController.dispose();
+    isExportingNotifier.dispose();
     super.dispose();
   }
 
@@ -75,20 +105,32 @@ class _ComplaintListViewState extends State<_ComplaintListView> {
     final list = context.select<ComplaintListBloc, List<ComplaintResponseData>>((value) => value.state.data);
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
     final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
+    final dashboardSummary = context.select<DashboardSummaryBloc, DashboardSummaryModel?>((bloc) => bloc.state.summary);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
     final bloc = context.read<ComplaintListBloc>();
     final loading = context.select<ComplaintListBloc, bool>((value) => value.state.loading);
-    final isSupervisor = {UserType.supervisor}.contains(userType);
     final isGuard = userType == UserType.guard;
-    final isCompany = userType == UserType.company;
-    final selectedComplainType = bloc.complainType ?? ComplainType.site.type;
-    final showSiteFilter = !isGuard && (!isCompany || selectedComplainType == ComplainType.site.type);
+    final isSiteUser = userType == UserType.siteSupervisor;
+    final isSupervisor = userType == UserType.companyRole;
+    final showsTypeTabs = (userType?.showsComplaintTypeTabs ?? false) && bloc.listArgument == null;
+    final selectedComplainType = bloc.effectiveComplainType;
+    final isOwnSiteSupervisorList = isSiteUser && (bloc.listArgument?.isOwnList ?? selectedComplainType == ComplainType.siteSupervisor.type);
+    final isSiteSupervisorComplaintTab = isOwnSiteSupervisorList;
+    final showSiteFilter =
+        (userType?.showsSiteFilterInLists ?? false) &&
+        !isGuard &&
+        selectedComplainType == ComplainType.siteManagement.type &&
+        bloc.initialSite == null;
     final canView = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.complaintList.key);
 
+    if (!canView) {
+      return Scaffold(
+        appBar: CustomAppBar(title: localizations.complaintList),
+        body: const AccessDeniedView(),
+      );
+    }
+
     Widget buildBody() {
-      if (!canView) {
-        return const SizedBox.shrink();
-      }
       return RefreshIndicator(
         displacement: mediaQueryPadding.top + Spacing.small,
         onRefresh: () {
@@ -99,34 +141,76 @@ class _ComplaintListViewState extends State<_ComplaintListView> {
           onScrollToEnd: () => bloc.add(const LoadMorePaginationList()),
           child: Column(
             children: [
-              if (isCompany)
+              if (showsTypeTabs)
                 FillTabBar(
+                  isScrollable: true,
+                  labelPadding: const EdgeInsets.symmetric(horizontal: Spacing.large),
                   onTap: (index) {
-                    final complainType = index == 0 ? ComplainType.site.type : ComplainType.guard.type;
-                    context.read<ComplaintListBloc>().add(ChangeComplaintType(complainType));
+                    final complainType = switch (index) {
+                      0 => ComplainType.siteManagement.type,
+                      1 => ComplainType.siteSupervisor.type,
+                      _ => ComplainType.guard.type,
+                    };
+                    final bloc = context.read<ComplaintListBloc>();
+                    bloc.add(ChangeComplaintType(complainType));
+                    _searchController.text = bloc.search;
                   },
                   tabs: [
-                    Tab(text: localizations.siteComplaint),
-                    Tab(text: localizations.guardComplaint),
+                    Tab(
+                      child: TabBadgeText(
+                        text: localizations.siteComplaint,
+                        count: dashboardSummary?.pendingSiteManagementComplaintsCount,
+                      ),
+                    ),
+                    Tab(
+                      child: TabBadgeText(
+                        text: localizations.siteSupervisorComplaint,
+                        count: dashboardSummary?.pendingSiteSupervisorComplaintsCount,
+                      ),
+                    ),
+                    Tab(
+                      child: TabBadgeText(
+                        text: localizations.employeeComplaint,
+                        count: dashboardSummary?.pendingEmployeeComplaints,
+                      ),
+                    ),
                   ],
                 ),
-              if (_searchController.text.isNotEmpty || list.isNotEmpty)
+              if (_searchController.text.isNotEmpty || list.isNotEmpty || bloc.isFilterApplied)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.xMedium),
-                  child: SearchTextField(
-                    controller: _searchController,
-                    onChanged: (value) => bloc.add(SearchComplainList(value)),
-                    onTapFilter: () async {
-                      Map<String, String?>? result = await filterComplainDialog(
-                        context: context,
-                        selectStatus: bloc.selectStatus?.getLocalizedValue(),
-                        selectSite: bloc.selectSite?.name,
-                        siteList: bloc.siteList?.map((element) => element.name!).toList() ?? [],
-                        showSiteFilter: showSiteFilter,
-                      );
-                      if (result == null) return;
-                      bloc.add(
-                        OnApplyFilterEvent(selectStatus: result['selectStatus'], selectSite: result['selectSite']),
+                  child: BlocSelector<ComplaintListBloc, PaginationListState<ComplaintResponseData>, bool>(
+                    selector: (_) => bloc.isFilterApplied,
+                    builder: (context, isFilterApplied) {
+                      return SearchTextField(
+                        controller: _searchController,
+                        hasActiveFilter: isFilterApplied,
+                        onChanged: (value) => bloc.add(SearchComplainList(value)),
+                        onTapFilter: () async {
+                          final result = await filterComplainDialog(
+                            context: context,
+                            selectStatus: bloc.selectStatus?.getLocalizedValue(),
+                            selectSite: bloc.selectSite?.nameWithEmail,
+                            siteList: bloc.siteList?.map((element) => element.nameWithEmail).toList() ?? [],
+                            showSiteFilter: showSiteFilter,
+                            fromDate: bloc.fromDate,
+                            toDate: bloc.toDate,
+                          );
+                          if (result == null) return;
+                          if (result['reset'] == true) {
+                            _searchController.clear();
+                            bloc.add(const ClearComplaintFilters());
+                            return;
+                          }
+                          bloc.add(
+                            OnApplyFilterEvent(
+                              selectStatus: result['selectStatus'] as String?,
+                              selectSite: result['selectSite'] as String?,
+                              fromDate: result['fromDate'] as String?,
+                              toDate: result['toDate'] as String?,
+                            ),
+                          );
+                        },
                       );
                     },
                   ),
@@ -144,56 +228,77 @@ class _ComplaintListViewState extends State<_ComplaintListView> {
                           slivers: [
                             SliverComplaintList(
                               itemCount: list.length,
-                              itemBuilder: (context, index) => ComplaintListItemView(
-                                data: list[index],
-                                isGuard: isGuard,
-                                showInfoButton: isSupervisor
-                                    ? (rolePermissionList.contains(RolePermissionEnum.complaintViewDetails.key))
-                                    : true,
-                                showDeleteButton: isSupervisor
-                                    ? (rolePermissionList.contains(RolePermissionEnum.complaintDelete.key))
-                                    : true,
-                                showEditButton: isSupervisor
-                                    ? (rolePermissionList.contains(RolePermissionEnum.complaintReply.key))
-                                    : true,
-                                onInfoIconTap: () =>
-                                    context.push('${context.currentPath}/complaint-details', extra: list[index]),
-                                onTapDelete: () => onDeleteComplain(
-                                  context,
-                                  onTap: () {
-                                    context.pop();
-                                    context.read<ComplaintListBloc>().add(
-                                      DeleteComplaintList(list[index].id.toString(), () {
-                                        showSuccessMessage(
-                                          context: context,
-                                          content: localizations.complainDeletedSuccessfully,
-                                        );
-                                      }),
-                                    );
+                              itemBuilder: (context, index) {
+                                final complaint = list[index];
+                                final isPendingReview = complaint.reviewStatus == ComplainReviewStatus.pendingReview;
+                                final canManageOwnPending =
+                                    isPendingReview && (isGuard || (isSiteUser && isSiteSupervisorComplaintTab));
+                                final canViewDetails =
+                                    !isSupervisor ||
+                                    rolePermissionList.contains(RolePermissionEnum.complaintViewDetails.key);
+                                final canDelete = canManageOwnPending;
+                                return ComplaintListItemView(
+                                  data: complaint,
+                                  isGuard: isGuard,
+                                  showInfoButton: canViewDetails,
+                                  showDeleteButton: canDelete,
+                                  showEditButton: canManageOwnPending,
+                                  onInfoIconTap: !canViewDetails
+                                      ? null
+                                      : () =>
+                                            context.push(
+                                              complaintActionPath(context.currentPath, 'complaint-details'),
+                                              extra: complaint,
+                                            ),
+                                  onTapDelete: () => onDeleteComplain(
+                                    context,
+                                    onTap: () {
+                                      context.pop();
+                                      context.read<ComplaintListBloc>().add(
+                                        DeleteComplaintList(complaint.id.toString(), () {
+                                          context.read<DashboardSummaryBloc>().add(const FetchDashboardSummary());
+                                          showSuccessMessage(
+                                            context: context,
+                                            content: localizations.complainDeletedSuccessfully,
+                                          );
+                                        }),
+                                      );
+                                    },
+                                  ),
+                                  onUpdateTap: () {
+                                    final editArgs = complaint;
+                                    context.push(complaintActionPath(context.currentPath, 'add-complaint'), extra: editArgs).then((value) {
+                                      if (value != null && context.mounted) {
+                                        context.read<DashboardSummaryBloc>().add(const FetchDashboardSummary());
+                                        context.read<ComplaintListBloc>().add(const RefreshPaginationList());
+                                      }
+                                    });
                                   },
-                                ),
-                                onUpdateTap: () {
-                                  final editPath = isGuard ? 'add-complaint' : 'update-complaint';
-                                  final editArgs = isGuard
-                                      ? ComplaintResponseData(
-                                          id: list[index].id,
-                                          subject: list[index].subject,
-                                          description: list[index].description,
-                                          documents: list[index].documents,
-                                        )
-                                      : ComplaintResponseData(
-                                          id: list[index].id,
-                                          reply: list[index].reply,
-                                          status: list[index].status,
-                                          replyDocuments: list[index].replyDocuments,
-                                        );
-                                  context.push('${context.currentPath}/$editPath', extra: editArgs).then((value) {
-                                    if (value != null && context.mounted) {
-                                      context.read<ComplaintListBloc>().add(const RefreshPaginationList());
-                                    }
-                                  });
-                                },
-                              ),
+                                  onApprovePressed: () {
+                                    showApproveComplaintDialog(
+                                      context: context,
+                                      complaint: complaint,
+                                      isReassignFlow: complaint.reviewStatus == ComplainReviewStatus.escalated,
+                                    ).then((value) {
+                                      if (value == true && context.mounted) {
+                                        context.read<DashboardSummaryBloc>().add(const FetchDashboardSummary());
+                                        context.read<ComplaintListBloc>().add(const RefreshPaginationList());
+                                      }
+                                    });
+                                  },
+                                  onReplyPressed: () {
+                                    final editArgs = complaint;
+                                    context.push(complaintActionPath(context.currentPath, 'update-complaint'), extra: editArgs).then((
+                                      value,
+                                    ) {
+                                      if (value != null && context.mounted) {
+                                        context.read<DashboardSummaryBloc>().add(const FetchDashboardSummary());
+                                        context.read<ComplaintListBloc>().add(const RefreshPaginationList());
+                                      }
+                                    });
+                                  },
+                                );
+                              },
                             ),
                             _buildBottomLoader(list),
                             SliverGap(mediaQueryPadding.bottom + Spacing.normal),
@@ -216,27 +321,34 @@ class _ComplaintListViewState extends State<_ComplaintListView> {
         action: [
           BlocBuilder<ComplaintListBloc, PaginationListState<ComplaintResponseData>>(
             builder: (context, state) {
-              final bloc = context.read<ComplaintListBloc>();
-              if (!bloc.isFilterApplied) {
-                return const SizedBox.shrink();
-              }
-              return TextButton(
-                onPressed: () {
-                  context.read<ComplaintListBloc>().add(const ClearComplaintFilters());
+              if (state.data.isEmpty) return const SizedBox.shrink();
+              return ExportPopupMenuButton(
+                isExportingNotifier: isExportingNotifier,
+                onSelected: (value) {
+                  bloc.add(
+                    ExportComplaintListEvent(
+                      exportType: value,
+                      onStart: () {
+                        if (mounted) isExportingNotifier.value = true;
+                      },
+                      onStop: () {
+                        if (mounted) isExportingNotifier.value = false;
+                      },
+                      onSuccess: (filePath) => context.showExportSuccess(filePath),
+                    ),
+                  );
                 },
-                child: Text(
-                  context.localizations.clearFilters,
-                  style: context.textTheme.labelLarge?.copyWith(color: context.colorScheme.primary),
-                ),
               );
             },
           ),
+          const Gap(Spacing.large),
         ],
       ),
-      floatingActionButton: isGuard
+      floatingActionButton: (isGuard || (isSiteUser && isSiteSupervisorComplaintTab))
           ? CommonFloatingButton(
-              onPressed: () => context.push('${context.currentPath}/add-complaint').then((value) {
+              onPressed: () => context.push(complaintActionPath(context.currentPath, 'add-complaint')).then((value) {
                 if (value == true && context.mounted) {
+                  context.read<DashboardSummaryBloc>().add(const FetchDashboardSummary());
                   context.read<ComplaintListBloc>().add(const RefreshPaginationList());
                 }
               }),
@@ -245,7 +357,9 @@ class _ComplaintListViewState extends State<_ComplaintListView> {
       body: SafeArea(top: false, child: buildBody()),
     );
 
-    return isCompany ? DefaultTabController(length: 2, child: complaintContent) : complaintContent;
+    return showsTypeTabs
+        ? DefaultTabController(length: 3, initialIndex: isSiteUser ? 1 : 0, child: complaintContent)
+        : complaintContent;
   }
 
   Widget _buildLoadingShimmerList() {
@@ -284,6 +398,140 @@ class _ComplaintListViewState extends State<_ComplaintListView> {
           ),
         );
       },
+    );
+  }
+}
+
+class _CompanyComplaintCategoriesView extends StatefulWidget {
+  const _CompanyComplaintCategoriesView();
+
+  @override
+  State<_CompanyComplaintCategoriesView> createState() => _CompanyComplaintCategoriesViewState();
+}
+
+class _CompanyComplaintCategoriesViewState extends State<_CompanyComplaintCategoriesView> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<DashboardSummaryBloc>().add(const FetchDashboardSummary());
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = context.localizations;
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    final userType = UserType.fromValue(userData?.userType);
+    final dashboardSummary = context.select<DashboardSummaryBloc, DashboardSummaryModel?>((bloc) => bloc.state.summary);
+    if (userType == UserType.companyRole && !rolePermissionList.contains(RolePermissionEnum.complaintList.key)) {
+      return Scaffold(
+        appBar: CustomAppBar(title: localizations.complaintList),
+        body: const AccessDeniedView(),
+      );
+    }
+
+    final categories = <Widget>[
+      MenuListWidget(
+        showIcon: false,
+        title: localizations.employee,
+        badgeCount: dashboardSummary?.pendingEmployeeComplaints,
+        onTap: () => context.push(
+          '${context.currentPath}/list',
+          extra: ComplaintListArgument(complainType: ComplainType.guard.type),
+        ),
+      ),
+      MenuListWidget(
+        showIcon: false,
+        title: localizations.sitesManagement,
+        badgeCount: dashboardSummary?.pendingSiteManagementComplaintsCount,
+        onTap: () => context.push(
+          '${context.currentPath}/list',
+          extra: ComplaintListArgument(
+            complainType: ComplainType.siteManagement.type,
+            creatorUserType: UserType.siteManagement.value,
+          ),
+        ),
+      ),
+      MenuListWidget(
+        showIcon: false,
+        title: localizations.siteSupervisor,
+        badgeCount: dashboardSummary?.pendingSiteSupervisorComplaintsCount,
+        onTap: () => context.push(
+          '${context.currentPath}/list',
+          extra: ComplaintListArgument(
+            complainType: ComplainType.siteSupervisor.type,
+            creatorUserType: UserType.siteSupervisor.value,
+          ),
+        ),
+      ),
+    ];
+
+    return Scaffold(
+      appBar: CustomAppBar(title: localizations.complaintList),
+      body: Scrollbar(
+        child: CustomScrollView(
+          slivers: [
+            const SliverGap(Spacing.normal),
+            buildSectionWidget(context: context, title: localizations.complaintList, items: categories),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SiteSupervisorComplaintCategoriesView extends StatefulWidget {
+  const _SiteSupervisorComplaintCategoriesView();
+
+  @override
+  State<_SiteSupervisorComplaintCategoriesView> createState() => _SiteSupervisorComplaintCategoriesViewState();
+}
+
+class _SiteSupervisorComplaintCategoriesViewState extends State<_SiteSupervisorComplaintCategoriesView> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<DashboardSummaryBloc>().add(const FetchDashboardSummary());
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = context.localizations;
+    final dashboardSummary = context.select<DashboardSummaryBloc, DashboardSummaryModel?>((bloc) => bloc.state.summary);
+    final categories = <Widget>[
+      MenuListWidget(
+        showIcon: false,
+        title: localizations.siteSupervisor,
+        onTap: () => context.push(
+          '${context.currentPath}/list',
+          extra: ComplaintListArgument(complainType: ComplainType.siteSupervisor.type, listScope: 'own'),
+        ),
+      ),
+      MenuListWidget(
+        showIcon: false,
+        title: localizations.employee,
+        badgeCount: dashboardSummary?.pendingEmployeeComplaints,
+        onTap: () => context.push(
+          '${context.currentPath}/list',
+          extra: ComplaintListArgument(complainType: ComplainType.guard.type, listScope: 'assigned'),
+        ),
+      ),
+    ];
+
+    return Scaffold(
+      appBar: CustomAppBar(title: localizations.complaintList),
+      body: Scrollbar(
+        child: CustomScrollView(
+          slivers: [
+            const SliverGap(Spacing.normal),
+            buildSectionWidget(context: context, title: localizations.complaintList, items: categories),
+          ],
+        ),
+      ),
     );
   }
 }

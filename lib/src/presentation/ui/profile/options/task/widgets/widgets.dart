@@ -3,9 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:lottie/lottie.dart';
-import 'package:readmore/readmore.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
@@ -13,12 +11,14 @@ import 'package:security_saas/src/data/services/network/response/task_response_d
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/widget/widget.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/task/task_details/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/contact_support/ticket_conversation/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
-import 'package:security_saas/src/utils/form_inputs/circle_avatar.dart';
+
+import '../../../../../logic/user_profile.dart';
+
+export 'filter_task_dialog.dart';
 
 class TaskListItemView extends StatelessWidget {
   const TaskListItemView({
@@ -42,17 +42,37 @@ class TaskListItemView extends StatelessWidget {
     final timezone = commonRepository.getCompanyTimeZone();
     final ThemeData(:colorScheme, :textTheme) = context.theme;
     final l10n = context.localizations;
-    final dateRange = (data.startDate != null && data.endDate != null)
-        ? '${data.startDate!.convertUtcToZone(timezone, 'MMM d, yyyy')} - ${data.endDate!.convertUtcToZone(timezone, 'MMM d, yyyy')}'
-        : '';
-    bool startDateIsFutureDate = data.startDate!.toCompanyTimeZone(timezone).isAfter(getTimezoneCurrentDate(timezone));
-    bool endDateIsFutureDate = data.endDate!.toCompanyTimeZone(timezone).isAfter(getTimezoneCurrentDate(timezone));
+
+    final currentDate = getTimezoneCurrentDate(timezone);
+    final currentDay = DateTime(currentDate.year, currentDate.month, currentDate.day);
+
+    final endTaskDate = data.endDate!.toCompanyTimeZone(timezone);
+    final endDay = DateTime(endTaskDate.year, endTaskDate.month, endTaskDate.day);
+    bool endDateIsFutureDate = !endDay.isBefore(currentDay);
     final taskType = TaskType.values
         .firstWhereOrNull((element) => element.value == data.type?.value)
-        ?.name
-        .toLowerCase()
-        .capitalize;
+        ?.getLocalizedValue();
     bool isGuardActive = data.guard?.isActive == ActiveStatus.active.value;
+    // TODO: Temporarily assuming task is active if data.isActive is null because the backend currently does not return this field.
+    bool isTaskActive = data.isActive == null || data.isActive == ActiveStatus.active.value;
+
+    final isDeleteVisible = showDeleteButton;
+    final isEditVisible = showEditButton && endDateIsFutureDate && isGuardActive && isTaskActive;
+    final scheduleLabel = _scheduleLabelInCompanyTimezone(
+      label: data.scheduleLabel,
+      schedule: data.scheduleObj,
+      timezone: timezone,
+    );
+    final isScheduleDeleted = data.scheduleObj?.isDeleted == 1;
+    final showScheduleLabel = scheduleLabel != null && scheduleLabel.isNotEmpty;
+    final showGuardInactive = data.guard != null && !isGuardActive;
+    final showScheduleDetails = showScheduleLabel || isScheduleDeleted || showGuardInactive;
+
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    final isSupervisor = {UserType.companyRole}.contains(userType);
+    final canView = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.taskScheduledList.key);
 
     return Center(
       child: ConstrainedBox(
@@ -62,16 +82,15 @@ class TaskListItemView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsetsGeometry.only(
-                  left: Spacing.normal,
-                  right: Spacing.normal,
-                  top: Spacing.normal,
-                  bottom: Spacing.medium,
-                ),
+                padding: PaddingValue.normal,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const CommonCircleAvatarIcon(iconAsset: SvgIcons.icnTask),
+                    CircleAvatar(
+                      radius: 24,
+                      backgroundColor: colorScheme.primary.applyOpacity(0.1),
+                      child: SvgImageFromAsset.square(SvgIcons.icnCalendar, size: 24, color: colorScheme.primary),
+                    ),
                     const Gap(Spacing.normal),
                     Expanded(
                       child: Column(
@@ -79,39 +98,43 @@ class TaskListItemView extends StatelessWidget {
                         children: [
                           if (data.title != null)
                             Text(data.title!, style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-                          if (data.description?.isNotEmpty ?? false) ...[
-                            const Gap(Spacing.xSmall),
-                            ReadMoreText(
-                              '${data.description}',
-                              trimMode: TrimMode.Line,
-                              trimLines: 2,
-                              trimCollapsedText: l10n.readMore,
-                              trimExpandedText: l10n.readLess,
-                              style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                              lessStyle: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
-                              moreStyle: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
-                            ),
-                          ],
-                          if (dateRange.isNotEmpty) ...[
-                            const Gap(Spacing.xSmall),
-                            Text(dateRange, style: textTheme.bodySmall?.copyWith(color: colorScheme.onSurface)),
-                          ],
-                          if (data.guard?.name?.isNotEmpty ?? false) ...[
-                            const Gap(Spacing.xSmall),
-                            Text(
-                              context.localizations.assignedTo('${data.guard!.name}'),
-                              style: textTheme.bodySmall?.copyWith(color: colorScheme.onSurface),
-                            ),
-                          ],
-                          if (data.type != null) ...[
+                          if (data.resolvedAssigneeName.isNotEmpty) ...[
                             const Gap(Spacing.xSmall),
                             Row(
                               children: [
-                                Text(
-                                  '${l10n.taskType}:',
-                                  style: textTheme.bodySmall?.copyWith(color: colorScheme.onSurface),
+                                SvgImageFromAsset(
+                                  data.isSiteAssignee ? SvgIcons.icnSite : SvgIcons.icnProfile,
+                                  height: 14,
+                                  color: colorScheme.onSurface.applyOpacity(0.55),
                                 ),
-                                Text('$taskType', style: textTheme.bodySmall?.copyWith(color: colorScheme.onSurface)),
+                                const Gap(Spacing.xSmall),
+                                Expanded(
+                                  child: Text(
+                                    data.resolvedAssigneeName.capitalize,
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: colorScheme.onSurface.applyOpacity(0.55),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          if (data.type != null || data.priority != null || data.status != null) ...[
+                            const Gap(Spacing.xSmall),
+                            Wrap(
+                              spacing: Spacing.small,
+                              runSpacing: Spacing.small,
+                              children: [
+                                if (data.type != null) TaskBadgeTile(label: taskType ?? '', color: colorScheme.primary),
+                                if (data.priority != null)
+                                  TaskBadgeTile(label: data.priority!.getLocalizedValue(), color: data.priority!.color),
+                                if (data.status != null)
+                                  TaskBadgeTile(
+                                    label: data.status!.getLocalizedValue(),
+                                    color: data.status == ActiveStatus.active
+                                        ? AppColors.greenColor
+                                        : AppColors.redColor,
+                                  ),
                               ],
                             ),
                           ],
@@ -119,14 +142,131 @@ class TaskListItemView extends StatelessWidget {
                       ),
                     ),
                     const Gap(Spacing.small),
-                    GestureDetector(
-                      onTap: () =>
-                          context.push('${context.currentPath}/task-details', extra: TaskDetailsArgs(id: data.id)),
-                      child: SvgImageFromAsset(SvgIcons.icnInfo, color: context.colorScheme.primary),
+                    if (canView)
+                      GestureDetector(
+                        onTap: () =>
+                            context.push('${context.currentPath}/task-details', extra: TaskDetailsArgs(id: data.id)),
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            SvgImageFromAsset(SvgIcons.icnInfo, color: context.colorScheme.onPrimaryContainer),
+                            if (data.isCreatedByUser(userData?.id) && (data.pendingApprovalCount ?? 0) > 0)
+                              PositionedDirectional(
+                                top: -6,
+                                end: -8,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                  constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: colorScheme.error,
+                                    borderRadius: ShapeBorderRadius.large,
+                                  ),
+                                  child: Text(
+                                    (data.pendingApprovalCount ?? 0) > 99 ? '99+' : '${data.pendingApprovalCount}',
+                                    style: textTheme.labelSmall?.copyWith(
+                                      color: colorScheme.onError,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 9,
+                                      height: 1.1,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const CommonDivider(paddingSize: Spacing.none),
+              Padding(
+                padding: PaddingValue.normal,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: ScheduleTimeColumn(
+                        label: l10n.startDateTitle.replaceAll(':', ''),
+                        date: data.startDate?.convertUtcToZone(timezone, 'yyyy-MM-dd') ?? '-',
+                        alignEnd: false,
+                      ),
+                    ),
+                    Container(
+                      width: 1,
+                      height: 30,
+                      color: colorScheme.outlineVariant,
+                      margin: const EdgeInsets.symmetric(horizontal: Spacing.medium),
+                    ),
+                    Expanded(
+                      child: ScheduleTimeColumn(
+                        label: l10n.endDateTitle.replaceAll(':', ''),
+                        date: data.endDate?.convertUtcToZone(timezone, 'yyyy-MM-dd') ?? '-',
+                        alignEnd: true,
+                      ),
                     ),
                   ],
                 ),
               ),
+              if (showScheduleDetails) ...[
+                const CommonDivider(paddingSize: Spacing.none),
+                Padding(
+                  padding: PaddingValue.normal,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (showScheduleLabel) ...[
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SvgImageFromAsset(
+                              SvgIcons.icnShift,
+                              height: 14,
+                              color: colorScheme.onSurface.applyOpacity(0.55),
+                            ),
+                            const Gap(Spacing.xSmall),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    l10n.schedule,
+                                    style: textTheme.labelSmall?.copyWith(
+                                      color: colorScheme.onSurface.applyOpacity(0.45),
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 10,
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                  const Gap(2),
+                                  Text(
+                                    scheduleLabel,
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: colorScheme.onSurface.applyOpacity(0.75),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                      if (isScheduleDeleted || showGuardInactive) ...[
+                        if (showScheduleLabel) const Gap(Spacing.small),
+                        Wrap(
+                          spacing: Spacing.small,
+                          runSpacing: Spacing.xSmall,
+                          children: [
+                            if (isScheduleDeleted)
+                              TaskBadgeTile(label: '${l10n.delete} ${l10n.schedule}', color: colorScheme.error),
+                            if (showGuardInactive)
+                              TaskBadgeTile(label: l10n.inactiveEmployee, color: colorScheme.error),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
               if (data.taskDocument?.isNotEmpty ?? false) ...[
                 Padding(
                   padding: const EdgeInsetsGeometry.symmetric(horizontal: Spacing.normal),
@@ -180,10 +320,11 @@ class TaskListItemView extends StatelessWidget {
                 ),
                 const Gap(Spacing.normal),
               ],
-              if (showEditButton || showDeleteButton) const CommonDivider(paddingSize: Spacing.none),
+
+              if (isDeleteVisible || isEditVisible) const CommonDivider(paddingSize: Spacing.none),
               Row(
                 children: [
-                  if (showDeleteButton && startDateIsFutureDate)
+                  if (isDeleteVisible)
                     Expanded(
                       child: CommonTileButton(
                         onTap: onDeleteTap,
@@ -191,14 +332,9 @@ class TaskListItemView extends StatelessWidget {
                         color: colorScheme.error,
                       ),
                     ),
-                  if (showEditButton &&
-                      showDeleteButton &&
-                      startDateIsFutureDate &&
-                      endDateIsFutureDate &&
-                      isGuardActive)
-                    SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
+                  if (isEditVisible && isDeleteVisible) const CommonVerticalDivider(),
 
-                  if (showEditButton && endDateIsFutureDate && isGuardActive)
+                  if (isEditVisible)
                     Expanded(
                       child: CommonTileButton(
                         onTap: onEditTap,
@@ -216,6 +352,32 @@ class TaskListItemView extends StatelessWidget {
   }
 }
 
+/// Rebuilds the schedule line from stored UTC day boundaries in the company timezone.
+String? _scheduleLabelInCompanyTimezone({
+  required String? label,
+  required TaskScheduleObj? schedule,
+  required String timezone,
+}) {
+  final raw = label?.trim();
+  final from = schedule?.fromDate;
+  final to = schedule?.toDate;
+  if (from == null || to == null) {
+    return raw == null || raw.isEmpty ? null : raw;
+  }
+
+  final fromText = from.convertUtcToZone(timezone, 'dd-MM-yyyy');
+  final toText = to.convertUtcToZone(timezone, 'dd-MM-yyyy');
+  final siteName = schedule?.siteName?.trim();
+  final resolvedSite = (siteName != null && siteName.isNotEmpty)
+      ? siteName
+      : (raw != null && raw.contains('|') ? raw.split('|').first.trim() : '');
+
+  if (resolvedSite.isEmpty) {
+    return '$fromText to $toText';
+  }
+  return '$resolvedSite | $fromText to $toText';
+}
+
 class TaskListItemShimmer extends StatelessWidget {
   const TaskListItemShimmer({super.key});
 
@@ -224,11 +386,11 @@ class TaskListItemShimmer extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: CommonCard(
+        child: const CommonCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsetsGeometry.all(Spacing.normal),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -253,12 +415,12 @@ class TaskListItemShimmer extends StatelessWidget {
                   ],
                 ),
               ),
-              const CommonDivider(paddingSize: Spacing.none),
+              CommonDivider(paddingSize: Spacing.none),
               Row(
                 children: [
-                  const Expanded(child: Center(child: TextShimmer(width: 48))),
-                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
-                  const Expanded(child: Center(child: TextShimmer(width: 48))),
+                  Expanded(child: Center(child: TextShimmer(width: 48))),
+                  CommonVerticalDivider(),
+                  Expanded(child: Center(child: TextShimmer(width: 48))),
                 ],
               ),
             ],
@@ -320,168 +482,6 @@ Future<void> onDeleteTask(BuildContext context, {required VoidCallback onTap}) a
             ),
           ],
         ),
-      );
-    },
-  );
-}
-
-Future<Map<String, String?>?> filterTaskDialog({
-  required BuildContext context,
-  required List<String> guardList,
-  required String? selectType,
-  required String? selectGuard,
-  required TextEditingController fromDateController,
-  required TextEditingController toDateController,
-  required DateTime joinDate,
-  required bool isGuard,
-}) async {
-  final l10n = context.localizations;
-  List<String> typeList = TaskType.values.map((e) => e.getLocalizedValue().toLowerCase().capitalize).toList();
-  final commonRepo = RepositoryProvider.of<CommonRepository>(context);
-  final timezone = commonRepo.getCompanyTimeZone();
-  DateTime now = getTimezoneCurrentDate(timezone);
-
-  return await showDialog<Map<String, String?>>(
-    context: context,
-    builder: (_) {
-      return CustomAlertDialog(
-        title: l10n.filter,
-        descriptionWidget: Padding(
-          padding: const EdgeInsetsGeometry.only(top: Spacing.small + 2),
-          child: Column(
-            spacing: Spacing.small,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              InputFieldDecoration(
-                labelText: l10n.selectLeaveType,
-                child: CustomDropDown(
-                  dropDownPadding: false,
-                  items: typeList,
-                  value: selectType,
-                  noDataText: l10n.noSiteAvailable,
-                  onChanged: (value) => selectType = value,
-                  hintText: l10n.selectLeaveType,
-                ),
-              ),
-              InputFieldDecoration(
-                labelText: l10n.selectGuard,
-                child: CustomDropDown(
-                  dropDownPadding: false,
-                  items: guardList,
-                  value: selectGuard,
-                  noDataText: l10n.noGuardAvailable,
-                  onChanged: (value) => selectGuard = value,
-                  hintText: l10n.selectGuard,
-                ),
-              ),
-              Row(
-                spacing: Spacing.small,
-                children: [
-                  Expanded(
-                    child: ValueListenableBuilder(
-                      valueListenable: fromDateController,
-                      builder: (context, value, child) => InputFieldDecoration(
-                        labelText: l10n.fromDate,
-                        child: CommonTextField(
-                          controller: fromDateController,
-                          hintText: l10n.select,
-                          readOnly: true,
-                          suffixIcon: fromDateController.text.isNullOrEmpty
-                              ? const Icon(Icons.calendar_month)
-                              : IconButton(
-                                  icon: const Icon(Icons.close),
-                                  onPressed: () => fromDateController.clear(),
-                                  onLongPress: () {},
-                                ),
-                          onTap: () async {
-                            await pickDate(
-                              context: context,
-                              initialDate: fromDateController.text.isNullOrEmpty
-                                  ? now
-                                  : DateTime.parse(fromDateController.text),
-                              controller: fromDateController,
-                              firstDate: joinDate,
-                              lastDate: now.copyWith(year: now.year + 5),
-                              onChanged: (date) {
-                                fromDateController.text = date;
-                                if (!toDateController.text.isNullOrEmpty) {
-                                  if (DateTime.parse(
-                                    toDateController.text,
-                                  ).isBefore(DateTime.parse(fromDateController.text))) {
-                                    toDateController.clear();
-                                  }
-                                }
-                              },
-                            );
-                          },
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: ValueListenableBuilder(
-                      valueListenable: toDateController,
-                      builder: (context, value, child) => InputFieldDecoration(
-                        labelText: l10n.toDate,
-                        child: CommonTextField(
-                          controller: toDateController,
-                          hintText: l10n.select,
-                          readOnly: true,
-                          suffixIcon: toDateController.text.isNullOrEmpty
-                              ? const Icon(Icons.calendar_month)
-                              : IconButton(
-                                  icon: const Icon(Icons.close),
-                                  onPressed: () => toDateController.clear(),
-                                  onLongPress: () {},
-                                ),
-                          onTap: () async {
-                            final fromDateText = fromDateController.text;
-                            DateTime? fromDate;
-                            if (fromDateText.isNotEmpty) {
-                              try {
-                                fromDate = DateFormat('yyyy-MM-dd').parse(fromDateText);
-                              } catch (_) {}
-                            }
-                            await pickDate(
-                              context: context,
-                              controller: toDateController,
-                              initialDate: () {
-                                if (toDateController.text.isNullOrEmpty) {
-                                  return (fromDate != null && fromDate.isAfter(now)) ? fromDate : now;
-                                } else {
-                                  return DateTime.parse(toDateController.text);
-                                }
-                              }(),
-                              firstDate: fromDate ?? joinDate,
-                              lastDate: now.copyWith(year: now.year + 5),
-                              onChanged: (date) => toDateController.text = date,
-                            );
-                          },
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        action: ElevatedButton(
-          onPressed: () async {
-            if (context.mounted) {
-              context.pop({
-                'selectType': selectType,
-                'selectGuard': selectGuard,
-                'fromDate': fromDateController.text,
-                'toDate': toDateController.text,
-              });
-            }
-          },
-          style: ElevatedButtonPrimaryStyle(context),
-          child: Text(l10n.apply),
-        ),
-        // description: '------------------------------------',
-        descriptionTextAlign: AlignmentDirectional.center,
       );
     },
   );

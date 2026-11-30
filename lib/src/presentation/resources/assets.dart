@@ -40,6 +40,7 @@ abstract interface class SvgIcons {
   static const String icnSecurity = '${_path}security.svg';
   static const String icnEmail = '${_path}email.svg';
   static const String icnEmptyFile = '${_path}empty_file.svg';
+  static const String incidentReport = '${_path}incident_report.svg';
   static const String icnDownload = '${_path}download.svg';
   static const String icnDelete = '${_path}delete.svg';
   static const String icnBank = '${_path}bank.svg';
@@ -47,6 +48,7 @@ abstract interface class SvgIcons {
   static const String icnEyeSlash = '${_path}eye-slash.svg';
   static const String icnCloseCircle = '${_path}close-circle.svg';
   static const String icnPdf = '${_path}pdf.svg';
+  static const String icnExcel = '${_path}excel.svg';
   static const String icnUploadImage = '${_path}upload-image.svg';
   static const String icnCamera = '${_path}camera.svg';
   static const String icnGallery = '${_path}gallery.svg';
@@ -57,13 +59,13 @@ abstract interface class SvgIcons {
   static const String icnArrowUpRight = '${_path}arrow_up_right.svg';
   static const String icnArrowDownLeft = '${_path}arrow_down_left.svg';
   static const String icnSearch = '${_path}search.svg';
+  static const String icnChat = '${_path}chat.svg';
   static const String icnFilter = '${_path}filter.svg';
   static const String icnTick = '${_path}icn_tick.svg';
 }
 
 abstract interface class AppImages {
   static const _path = 'assets/images/';
-  static const String splashAnimation = '${_path}splash-animation.png';
   static const String intro1 = '${_path}intro_1.png';
   static const String intro2 = '${_path}intro_2.png';
   static const String intro3 = '${_path}intro_3.png';
@@ -83,6 +85,10 @@ abstract interface class VectorImages {
   static const String userPlaceholder = '${_path}user-placeholder.svg';
   static const String appUpdate = '${_path}app-update.svg';
   static const String maintenance = '${_path}maintenance.svg';
+  static const String googleAuthentication = '${_path}google-authentication.svg';
+  static const String playStore = '${_path}play-store.svg';
+  static const String appStore = '${_path}app-store.svg';
+  static const String backUpKey = '${_path}backup-key.svg';
 }
 
 abstract interface class LottieFiles {
@@ -98,9 +104,18 @@ abstract interface class LottieFiles {
   static const String cancel = '${_path}cancel.json';
   static const String attendance = '${_path}attendance.json';
   static const String noInternet = '${_path}no-internet.json';
-  static const String serverError = '${_path}server-error.json';
+  static const String serverError = '${_path}something-went-wrong.json';
   static const String somethingWentWrong = '${_path}something-went-wrong.json';
   static const String emptyView = '${_path}empty_view.json';
   static const String emptyList = '${_path}empty_list.json';
   static const String permission = '${_path}permission.json';
+}
+
+abstract interface class LogoIcons {
+  static const _path = 'assets/logo/';
+
+  static const appLogo = '${_path}app_logo.png';
+
+  /// Light mark for dark backgrounds. The default logo is near-black and disappears on a dark splash.
+  static const appLogoLight = '${_path}app_logo_light.png';
 }

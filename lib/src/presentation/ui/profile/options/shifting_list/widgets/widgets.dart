@@ -20,10 +20,10 @@ class ShiftingItemShimmer extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: CommonCard(
+        child: const CommonCard(
           child: Column(
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.all(Spacing.normal),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -50,14 +50,14 @@ class ShiftingItemShimmer extends StatelessWidget {
                   ],
                 ),
               ),
-              const CommonDivider(paddingSize: Spacing.none),
-              const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: TextShimmer(width: 100)),
-              const CommonDivider(paddingSize: Spacing.none),
+              CommonDivider(paddingSize: Spacing.none),
+              Padding(padding: EdgeInsets.symmetric(vertical: 12), child: TextShimmer(width: 100)),
+              CommonDivider(paddingSize: Spacing.none),
               Row(
                 children: [
-                  const Expanded(child: Center(child: TextShimmer(width: 100))),
-                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
-                  const Expanded(child: Center(child: TextShimmer(width: 100))),
+                  Expanded(child: Center(child: TextShimmer(width: 100))),
+                  CommonVerticalDivider(),
+                  Expanded(child: Center(child: TextShimmer(width: 100))),
                 ],
               ),
             ],
@@ -98,6 +98,7 @@ class ShiftingItemView extends StatelessWidget {
     required this.onTapActiveInactive,
     this.showDeleteButton = true,
     this.showEditButton = true,
+    this.showActiveInactiveButton = true,
   });
 
   final ShiftingModel data;
@@ -106,6 +107,7 @@ class ShiftingItemView extends StatelessWidget {
   final VoidCallback onTapDelete;
   final bool showDeleteButton;
   final bool showEditButton;
+  final bool showActiveInactiveButton;
 
   @override
   Widget build(BuildContext context) {
@@ -160,16 +162,24 @@ class ShiftingItemView extends StatelessWidget {
                           ),
                         ],
                       ),
-                      CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
+                      const CommonDivider(paddingSize: Spacing.xSmall),
                       iconTextRow(
-                        iconWidget: SvgImageFromAsset.square(SvgIcons.icnShift, size: 16, color: colorScheme.primary),
+                        iconWidget: SvgImageFromAsset.square(
+                          SvgIcons.icnShift,
+                          size: 16,
+                          color: colorScheme.onPrimaryContainer,
+                        ),
                         text:
                             '${convertTo12HourFormat(data.startTime ?? '')} - ${convertTo12HourFormat(data.endTime ?? '')}',
                         color: colorScheme.primary,
                         textColor: colorScheme.onSurface,
                       ),
                       iconTextRow(
-                        iconWidget: SvgImageFromAsset.square(SvgIcons.icnSite, size: 16, color: colorScheme.primary),
+                        iconWidget: SvgImageFromAsset.square(
+                          SvgIcons.icnSite,
+                          size: 16,
+                          color: colorScheme.onPrimaryContainer,
+                        ),
                         text: data.site?.name ?? '',
                         color: colorScheme.primary,
                         textColor: colorScheme.onSurface,
@@ -180,7 +190,7 @@ class ShiftingItemView extends StatelessWidget {
               ],
             ),
           ),
-          if (isEditOrCancelSchedule) ...[
+          if (showActiveInactiveButton && isEditOrCancelSchedule) ...[
             const CommonDivider(paddingSize: Spacing.none),
             TextButton(
               style: ButtonStyle(
@@ -217,12 +227,15 @@ class ShiftingItemView extends StatelessWidget {
                         onPressed: onTapEdit,
                         child: Text(
                           AppLocalizations.of(context).edit,
-                          style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                          style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.onPrimaryContainer),
                         ),
                       ),
                     ),
                   if (showDeleteButton && showEditButton && isEditOrCancelSchedule && isSiteActive)
-                    VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1)),
+                    CommonVerticalDivider(
+                      height: null,
+                      color: context.colorScheme.onPrimaryContainer.applyOpacity(0.5),
+                    ),
                   if (showDeleteButton)
                     Expanded(
                       child: TextButton(
@@ -235,7 +248,7 @@ class ShiftingItemView extends StatelessWidget {
                               ?*/
                             onTapDelete,
                         /*: () {
-                                showErrorMessage(context: context, content: 'Please active Shifting to delete.');
+                                showErrorMessage(context: context, content: context.localizations.pleaseActiveShiftingToDelete);
                               }*/
                         child: Text(
                           AppLocalizations.of(context).delete,
@@ -294,7 +307,7 @@ Future<void> onActiveInActiveShift(BuildContext context, {required VoidCallback 
       return CustomAlertDialog(
         // icon: LottieBuilder.asset(LottieFiles., fit: BoxFit.cover),
         title: isActive ? localizations.inactiveShift : localizations.activeShift,
-        description: localizations.activeInactiveGuardDesc(
+        description: localizations.activeInactiveEmployeeDesc(
           isActive ? localizations.inActiveThisShift : localizations.activeThisShift,
         ),
         action: Row(
@@ -316,6 +329,72 @@ Future<void> onActiveInActiveShift(BuildContext context, {required VoidCallback 
             ),
           ],
         ),
+      );
+    },
+  );
+}
+
+Future<Map<String, dynamic>?> shiftingFilterStatusDialog({
+  required BuildContext context,
+  required String? selectStatus,
+  required bool hasAppliedFilters,
+  bool showSiteFilter = false,
+  List<String> siteList = const [],
+  String? selectSite,
+}) async {
+  final l10n = context.localizations;
+  final statusList = [
+    ActiveStatus.all.getLocalizedValue(),
+    ActiveStatus.active.getLocalizedValue(),
+    ActiveStatus.inactive.getLocalizedValue(),
+  ];
+
+  String? tempStatus = selectStatus;
+  String? tempSite = selectSite;
+
+  return showModalBottomSheet<Map<String, dynamic>?>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    builder: (dialogContext) {
+      return StatefulBuilder(
+        builder: (ctx, setState) {
+          return CommonFilterBottomSheet(
+            title: l10n.filter,
+            subtitle: l10n.shiftingList,
+            onClear: hasAppliedFilters ? () => ctx.pop({'reset': true}) : null,
+            onApply: () => ctx.pop({'status': tempStatus, 'selectSite': tempSite}),
+            child: Column(
+              spacing: Spacing.medium,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (showSiteFilter)
+                  InputFieldDecoration(
+                    labelText: l10n.selectSite,
+                    child: CustomDropDown(
+                      dropDownPadding: false,
+                      items: siteList,
+                      value: tempSite,
+                      noDataText: l10n.noSiteAvailable,
+                      onChanged: (value) => setState(() => tempSite = value),
+                      hintText: l10n.selectSite,
+                    ),
+                  ),
+                InputFieldDecoration(
+                  labelText: l10n.selectStatus,
+                  child: CustomDropDown(
+                    items: statusList,
+                    value: tempStatus,
+                    dropDownPadding: false,
+                    onChanged: (value) => setState(() => tempStatus = value),
+                    hintText: '',
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       );
     },
   );

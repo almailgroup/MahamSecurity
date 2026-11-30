@@ -1,7 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:security_saas/src/data/data.dart';
-import 'package:security_saas/src/data/services/network/response/document_response_model.dart';
 
 part 'complaint_details_response.g.dart';
 

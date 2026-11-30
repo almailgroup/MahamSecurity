@@ -70,7 +70,7 @@ class _MainViewState extends State<MainView> {
                       MainNavDestination.home => const HomeView(),
                       MainNavDestination.tasks => const TasksView(args: TasksLogsArgument(isShowLeading: false)),
                       MainNavDestination.shift => const ShiftScreen(args: ShiftArgument(isShowLeading: false)),
-                      MainNavDestination.instruction => const InstructionView(),
+                      MainNavDestination.instruction => const InstructionView(showLeading: false),
                       MainNavDestination.setting => const SettingsScreen(),
                       MainNavDestination.shifting => const ShiftingListView(fromHomeView: true),
                     };

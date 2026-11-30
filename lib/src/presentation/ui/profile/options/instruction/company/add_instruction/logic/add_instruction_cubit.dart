@@ -4,10 +4,9 @@ import 'package:security_saas/src/core/base/base_cubit.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
-import 'package:security_saas/src/data/model/site_list_model.dart';
-import 'package:security_saas/src/data/repository/company_repository.dart';
 import 'package:security_saas/src/data/repository/instruction_repository.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/instruction/company/add_instruction/widgets/widgets.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
 import 'package:vsc_quill_delta_to_html/vsc_quill_delta_to_html.dart';
 
@@ -18,9 +17,11 @@ base class AddInstructionCubit extends BaseCubit<AddInstructionState> {
     this.args,
     required CompanyRepository companyRepository,
     required InstructionRepository instructionRepository,
+    required UserRepository userRepository,
     required LoadingHandler loadingHandler,
   }) : _instructionRepository = instructionRepository,
        _companyRepository = companyRepository,
+       _userRepository = userRepository,
        _loadingHandler = loadingHandler,
        super(
          AddInstructionState(
@@ -34,6 +35,7 @@ base class AddInstructionCubit extends BaseCubit<AddInstructionState> {
   final AddInstructionArgs? args;
   final InstructionRepository _instructionRepository;
   final CompanyRepository _companyRepository;
+  final UserRepository _userRepository;
   final LoadingHandler _loadingHandler;
   late final quill.QuillController quillController;
 
@@ -105,6 +107,23 @@ base class AddInstructionCubit extends BaseCubit<AddInstructionState> {
   }
 
   Future<void> getSitesList() async {
+    final userType = UserType.fromValue(_userRepository.getCurrentUser()?.userType);
+    if (userType == UserType.siteSupervisor) {
+      final user = _userRepository.getCurrentUser();
+      if (user?.id != null) {
+        final site = SiteData(
+          id: user!.id!,
+          name: user.name,
+          email: user.email,
+          isActive: user.isActive ?? ActiveStatus.active.value,
+        );
+        emit(state.copyWith(sitesList: [site], selectSite: site, sitesLoaded: true));
+      } else {
+        emit(state.copyWith(sitesLoaded: true));
+      }
+      return;
+    }
+
     final result = await processRequest(
       () => _companyRepository.getSiteList(limit: 0, page: 0),
       loadingHandler: _loadingHandler.handleLoading,
@@ -114,7 +133,9 @@ base class AddInstructionCubit extends BaseCubit<AddInstructionState> {
       if (state.args?.moduleType == InstructionActionType.edit.value) {
         selectSite = result.firstWhereOrNull((e) => e.id == state.args?.site);
       }
-      emit(state.copyWith(sitesList: result, selectSite: selectSite));
+      emit(state.copyWith(sitesList: result, selectSite: selectSite, sitesLoaded: true));
+    } else {
+      emit(state.copyWith(sitesLoaded: true));
     }
   }
 }

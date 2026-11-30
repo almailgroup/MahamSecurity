@@ -14,4 +14,5 @@ abstract interface class LayoutConstraints {
   static const BoxConstraints formField = BoxConstraints(maxWidth: AdaptiveLayoutBreakpoints.compat);
   static const BoxConstraints forms = BoxConstraints(maxWidth: AdaptiveLayoutBreakpoints.compat);
   static const BoxConstraints emptyView = BoxConstraints(maxWidth: AdaptiveLayoutBreakpoints.compat);
+  static const BoxConstraints stepper = BoxConstraints(maxWidth: 1200);
 }

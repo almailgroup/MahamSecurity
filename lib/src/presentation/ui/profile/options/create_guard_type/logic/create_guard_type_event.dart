@@ -52,3 +52,7 @@ class ChangeStatusEvent extends PaginationListEvent {
 
   const ChangeStatusEvent({required this.selectStatus});
 }
+
+class ClearGuardTypeFilters extends PaginationListEvent {
+  const ClearGuardTypeFilters();
+}

@@ -23,15 +23,26 @@ class CommonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    return Container(
-      padding: padding,
-      width: width,
-      decoration: BoxDecoration(
-        borderRadius: borderRadius ?? ShapeBorderRadius.medium,
-        color: color ?? colorScheme.surfaceContainerHighest.applyOpacity(0.7),
-        border: border ?? Border.all(color: colorScheme.outline.applyOpacity(0.1)),
+    final effectiveBorderRadius = borderRadius ?? ShapeBorderRadius.medium;
+    final effectiveBorder = border ?? Border.all(color: colorScheme.onPrimaryContainer.applyOpacity(0.3));
+    final borderSide = effectiveBorder is Border ? effectiveBorder.top : BorderSide.none;
+
+    Widget content = child;
+    if (padding != null) {
+      content = Padding(padding: padding!, child: content);
+    }
+    if (width != null) {
+      content = SizedBox(width: width, child: content);
+    }
+
+    return Material(
+      color: color ?? colorScheme.surfaceContainerHighest.applyOpacity(0.7),
+      shape: RoundedRectangleBorder(
+        borderRadius: effectiveBorderRadius,
+        side: borderSide,
       ),
-      child: child,
+      clipBehavior: Clip.antiAlias,
+      child: content,
     );
   }
 }

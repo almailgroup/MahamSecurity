@@ -53,119 +53,131 @@ class _HolidayListViewState extends State<_HolidayListView> {
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
     final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
+    final isSupervisor = {UserType.companyRole}.contains(userType);
+    final canUpdateHoliday =
+        !isSupervisor ||
+        (rolePermissionList.contains(RolePermissionEnum.holidaySettingUpdate.key) &&
+            rolePermissionList.contains(RolePermissionEnum.holidaySettingView.key));
+    final canView = !isSupervisor || (rolePermissionList.contains(RolePermissionEnum.holidaySettingView.key));
 
     return Scaffold(
       appBar: CustomAppBar(title: localizations.holidayList),
-      body: (list.isEmpty || state.loading)
-          ? SafeArea(
-              child: EmptyStateView<HolidayListBloc>(
-                loadingWidget: ListView.separated(
-                  separatorBuilder: (context, index) {
-                    return const Gap(Spacing.large);
-                  },
-                  padding: PaddingValue.large,
-                  itemCount: 20,
-                  physics: const NeverScrollableScrollPhysics(),
-                  shrinkWrap: true,
-                  itemBuilder: (c, _) => const HolidayItemShimmer(),
-                ),
-                onRetry: () => context.read<HolidayListBloc>().add(const FetchPaginationList()),
-                placeholder: EmptyDataView(
-                  icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-                  title: localizations.noHolidayListFound,
-                  description: localizations.addHolidayUsingTheBottomRightButton,
-                ),
-              ),
-            )
-          : SafeArea(
-              top: false,
-              child: Scrollbar(
-                child: RefreshIndicator(
-                  displacement: mediaQueryPadding.top + Spacing.small,
-                  onRefresh: () {
-                    context.read<HolidayListBloc>().add(const RefreshPaginationList());
-                    return Future.value();
-                  },
-                  child: LoadMoreListener(
-                    onScrollToEnd: () => context.read<HolidayListBloc>().add(const LoadMorePaginationList()),
-                    child: Builder(
-                      builder: (context) {
-                        return CustomScrollView(
-                          slivers: [
-                            const SliverGap(Spacing.large),
-                            SliverHolidayList(
-                              itemCount: list.length,
-                              itemBuilder: (context, index) => HolidayItemView(
-                                showDeleteButton: {UserType.supervisor}.contains(userType)
-                                    ? (rolePermissionList.contains(RolePermissionEnum.holidaySettingUpdate.key))
-                                    : true,
-                                data: list[index],
-                                onTapDelete: () => onDeleteHoliday(
-                                  context,
-                                  onTap: () {
-                                    context.pop();
-                                    context.read<HolidayListBloc>().add(
-                                      DeleteHoliday(list[index].id.toString(), () {
-                                        showSuccessMessage(
-                                          context: context,
-                                          content: localizations.holidayDeletedSuccessfully,
-                                        );
-                                      }),
-                                    );
-                                  },
-                                ),
-                              ),
-                            ),
-                            Builder(
-                              builder: (context) {
-                                final loading = context.select<HolidayListBloc, bool>((value) => value.state.loading);
-                                final reachAtEnd = context.select<HolidayListBloc, bool>(
-                                  (value) => value.state.reachAtEnd,
-                                );
-
-                                final showLoaderMore = loading && !reachAtEnd && list.isNotEmpty;
-
-                                return SliverVisibility(
-                                  visible: showLoaderMore,
-                                  sliver: const SliverMainAxisGroup(
-                                    slivers: [
-                                      SliverPadding(
-                                        padding: EdgeInsetsDirectional.symmetric(vertical: Spacing.xSmall),
-                                        sliver: SliverToBoxAdapter(child: LoadingIndicator(size: 30)),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              },
-                            ),
-                            SliverGap(mediaQueryPadding.bottom + Spacing.normal),
-                          ],
-                        );
-                      },
+      body: canView
+          ? (list.isEmpty || state.loading)
+                ? SafeArea(
+                    child: EmptyStateView<HolidayListBloc>(
+                      loadingWidget: ListView.separated(
+                        separatorBuilder: (context, index) {
+                          return const Gap(Spacing.large);
+                        },
+                        padding: PaddingValue.large,
+                        itemCount: 20,
+                        physics: const NeverScrollableScrollPhysics(),
+                        shrinkWrap: true,
+                        itemBuilder: (c, _) => const HolidayItemShimmer(),
+                      ),
+                      onRetry: () => context.read<HolidayListBloc>().add(const FetchPaginationList()),
+                      placeholder: EmptyDataView(
+                        icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+                        title: localizations.noHolidayListFound,
+                        description: localizations.addHolidayUsingTheBottomRightButton,
+                      ),
                     ),
-                  ),
-                ),
-              ),
-            ),
-      floatingActionButton: CommonFloatingButton(
-        onPressed: () {
-          final timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
-          context
-              .push(
-                '${context.currentPath}/add-holiday',
-                extra: HolidayResponseData(
-                  unavailableDates: list
-                      .map((e) => (DateTime.parse(e.date?.convertUtcToZone(timezone) ?? '')))
-                      .toList(),
-                ),
-              )
-              .then((value) {
-                if (value == true && context.mounted) {
-                  context.read<HolidayListBloc>().add(const RefreshPaginationList());
-                }
-              });
-        },
-      ),
+                  )
+                : SafeArea(
+                    top: false,
+                    child: Scrollbar(
+                      child: RefreshIndicator(
+                        displacement: mediaQueryPadding.top + Spacing.small,
+                        onRefresh: () {
+                          context.read<HolidayListBloc>().add(const RefreshPaginationList());
+                          return Future.value();
+                        },
+                        child: LoadMoreListener(
+                          onScrollToEnd: () => context.read<HolidayListBloc>().add(const LoadMorePaginationList()),
+                          child: Builder(
+                            builder: (context) {
+                              return CustomScrollView(
+                                slivers: [
+                                  const SliverGap(Spacing.large),
+                                  SliverHolidayList(
+                                    itemCount: list.length,
+                                    itemBuilder: (context, index) => HolidayItemView(
+                                      showDeleteButton: {UserType.companyRole}.contains(userType)
+                                          ? (rolePermissionList.contains(RolePermissionEnum.holidaySettingUpdate.key))
+                                          : true,
+                                      data: list[index],
+                                      onTapDelete: () => onDeleteHoliday(
+                                        context,
+                                        onTap: () {
+                                          context.pop();
+                                          context.read<HolidayListBloc>().add(
+                                            DeleteHoliday(list[index].id.toString(), () {
+                                              showSuccessMessage(
+                                                context: context,
+                                                content: localizations.holidayDeletedSuccessfully,
+                                              );
+                                            }),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  ),
+                                  Builder(
+                                    builder: (context) {
+                                      final loading = context.select<HolidayListBloc, bool>(
+                                        (value) => value.state.loading,
+                                      );
+                                      final reachAtEnd = context.select<HolidayListBloc, bool>(
+                                        (value) => value.state.reachAtEnd,
+                                      );
+
+                                      final showLoaderMore = loading && !reachAtEnd && list.isNotEmpty;
+
+                                      return SliverVisibility(
+                                        visible: showLoaderMore,
+                                        sliver: const SliverMainAxisGroup(
+                                          slivers: [
+                                            SliverPadding(
+                                              padding: EdgeInsetsDirectional.symmetric(vertical: Spacing.xSmall),
+                                              sliver: SliverToBoxAdapter(child: LoadingIndicator(size: 30)),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                  SliverGap(mediaQueryPadding.bottom + Spacing.normal),
+                                ],
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+          : const AccessDeniedView(),
+      floatingActionButton: canUpdateHoliday
+          ? CommonFloatingButton(
+              onPressed: () {
+                final timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
+                context
+                    .push(
+                      '${context.currentPath}/add-holiday',
+                      extra: HolidayResponseData(
+                        unavailableDates: list
+                            .map((e) => (DateTime.parse(e.date?.convertUtcToZone(timezone) ?? '')))
+                            .toList(),
+                      ),
+                    )
+                    .then((value) {
+                      if (value == true && context.mounted) {
+                        context.read<HolidayListBloc>().add(const RefreshPaginationList());
+                      }
+                    });
+              },
+            )
+          : null,
     );
   }
 }

@@ -27,3 +27,7 @@ class OnApplyFilterEvent extends PaginationListEvent {
   final String? selectSite;
   const OnApplyFilterEvent({required this.selectSite});
 }
+
+class ClearInstructionFilters extends PaginationListEvent {
+  const ClearInstructionFilters();
+}

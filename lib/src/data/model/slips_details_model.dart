@@ -21,29 +21,33 @@ class SlipsDetailsModel {
 class SlipsDetailsData extends Equatable {
   @JsonKey(name: '_id')
   final String? id;
-  final GuardsData? guard;
+  final AssignUserData? assigneeId;
   final String? company;
   final int? month;
   final int? year;
-  final int? basicWage;
-  final int? grossWage;
-  final int? netWage;
+  final double? basicWage;
+  final double? grossWage;
+  final double? netWage;
   final int? totalWorkingDays;
+  final int? totalAttendanceDays;
   final int? totalPresentDays;
   final int? totalHolidays;
   final int? totalGrossMinutes;
   final int? totalEffectiveMinutes;
-  final int? perDayWage;
-  final int? presentDaysWage;
+  final double? perDayWage;
+  final double? presentDaysWage;
   final int? hourlyWage;
-  final int? overTimeWage;
+  final double? overTimeWage;
   final int? overtimeMinutes;
   final double? overtimeAmount;
-  final int? leaveDeductions;
+  final double? leaveDeductions;
+  final double? absentDeductions;
+  final double? penaltyDeductions;
   final Leaves? leaves;
   final int? taxAmount;
   final BankDetails? bankDetails;
-  final int? bonus;
+  final double? bonus;
+  final String? bonusNote;
   final double? finalSalary;
   final int? status;
   final DateTime? releasedAt;
@@ -56,7 +60,7 @@ class SlipsDetailsData extends Equatable {
 
   const SlipsDetailsData({
     this.id,
-    this.guard,
+    this.assigneeId,
     this.company,
     this.month,
     this.year,
@@ -64,6 +68,7 @@ class SlipsDetailsData extends Equatable {
     this.grossWage,
     this.netWage,
     this.totalWorkingDays,
+    this.totalAttendanceDays,
     this.totalPresentDays,
     this.totalHolidays,
     this.totalGrossMinutes,
@@ -75,10 +80,13 @@ class SlipsDetailsData extends Equatable {
     this.overtimeMinutes,
     this.overtimeAmount,
     this.leaveDeductions,
+    this.absentDeductions,
+    this.penaltyDeductions,
     this.leaves,
     this.taxAmount,
     this.bankDetails,
     this.bonus,
+    this.bonusNote,
     this.finalSalary,
     this.status,
     this.releasedAt,
@@ -92,7 +100,7 @@ class SlipsDetailsData extends Equatable {
   @override
   List<Object?> get props => [
     id,
-    guard,
+    assigneeId,
     company,
     month,
     year,
@@ -100,6 +108,7 @@ class SlipsDetailsData extends Equatable {
     grossWage,
     netWage,
     totalWorkingDays,
+    totalAttendanceDays,
     totalPresentDays,
     totalHolidays,
     totalGrossMinutes,
@@ -111,10 +120,13 @@ class SlipsDetailsData extends Equatable {
     overtimeMinutes,
     overtimeAmount,
     leaveDeductions,
+    absentDeductions,
+    penaltyDeductions,
     leaves,
     taxAmount,
     bankDetails,
     bonus,
+    bonusNote,
     finalSalary,
     status,
     releasedAt,
@@ -150,19 +162,19 @@ class BankDetails extends Equatable {
 }
 
 @JsonSerializable()
-class GuardsData extends Equatable {
+class AssignUserData extends Equatable {
   @JsonKey(name: '_id')
   final String? id;
   final String? name;
   final String? email;
   final String? mobile;
 
-  const GuardsData({this.id, this.name, this.email, this.mobile});
+  const AssignUserData({this.id, this.name, this.email, this.mobile});
 
   @override
   List<Object?> get props => [id, name, email, mobile];
 
-  factory GuardsData.fromJson(Map<String, dynamic> json) => _$GuardsDataFromJson(json);
+  factory AssignUserData.fromJson(Map<String, dynamic> json) => _$AssignUserDataFromJson(json);
 
-  Map<String, dynamic> toJson() => _$GuardsDataToJson(this);
+  Map<String, dynamic> toJson() => _$AssignUserDataToJson(this);
 }

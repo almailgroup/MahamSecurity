@@ -14,6 +14,7 @@ PayslipsReleaseRequest _$PayslipsReleaseRequestFromJson(
       .toList(),
   month: (json['month'] as num).toInt(),
   year: (json['year'] as num).toInt(),
+  assigneeUserType: (json['assigneeUserType'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$PayslipsReleaseRequestToJson(
@@ -22,4 +23,5 @@ Map<String, dynamic> _$PayslipsReleaseRequestToJson(
   'guardIds': instance.guardIds,
   'month': instance.month,
   'year': instance.year,
+  'assigneeUserType': instance.assigneeUserType,
 };

@@ -17,7 +17,7 @@ Map<String, dynamic> _$DeleteShiftingRequestToJson(
 ShiftingRequest _$ShiftingRequestFromJson(Map<String, dynamic> json) =>
     ShiftingRequest(
       shiftingId: json['shiftingId'] as String?,
-      siteId: json['siteId'] as String?,
+      siteId: json['siteManagementId'] as String?,
       shiftName: json['shiftName'] as String?,
       startTime: json['startTime'] as String?,
       endTime: json['endTime'] as String?,
@@ -26,7 +26,7 @@ ShiftingRequest _$ShiftingRequestFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$ShiftingRequestToJson(ShiftingRequest instance) =>
     <String, dynamic>{
       'shiftingId': instance.shiftingId,
-      'siteId': instance.siteId,
+      'siteManagementId': instance.siteId,
       'shiftName': instance.shiftName,
       'startTime': instance.startTime,
       'endTime': instance.endTime,

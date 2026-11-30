@@ -5,7 +5,6 @@ import 'package:gap/gap.dart';
 import 'package:security_saas/src/data/model/availability_day_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
-import 'package:security_saas/src/presentation/components/custom_switch.dart' show CustomSwitch;
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/availability_setting/logic/availability_setting_bloc.dart';
 

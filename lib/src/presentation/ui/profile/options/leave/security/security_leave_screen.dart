@@ -19,7 +19,13 @@ import 'leave_balances/leave_history_logic/leave_history_bloc.dart';
 import 'leave_balances/leave_history_logic/leave_history_event.dart';
 
 class SecurityLeaveScreen extends StatelessWidget {
-  const SecurityLeaveScreen({super.key});
+  const SecurityLeaveScreen({super.key, this.embedded = false, this.personalLeave = false});
+
+  /// Hides the page app bar when this module sits under another leave screen.
+  final bool embedded;
+
+  /// Site supervisor applying their own leave, using the guard leave flow.
+  final bool personalLeave;
 
   @override
   Widget build(BuildContext context) {
@@ -28,14 +34,18 @@ class SecurityLeaveScreen extends StatelessWidget {
         const LeaveHistoryState(),
         leaveRepository: RepositoryProvider.of(context),
         loadingHandler: LoadingDialogHandler(context: context),
+        statusFilter: LeaveRequestStatus.pending,
       ),
-      child: const _SecurityLeaveScreen(),
+      child: _SecurityLeaveScreen(embedded: embedded, personalLeave: personalLeave),
     );
   }
 }
 
 class _SecurityLeaveScreen extends StatefulWidget {
-  const _SecurityLeaveScreen();
+  const _SecurityLeaveScreen({required this.embedded, required this.personalLeave});
+
+  final bool embedded;
+  final bool personalLeave;
 
   @override
   State<_SecurityLeaveScreen> createState() => _SecurityLeaveScreenState();
@@ -47,10 +57,7 @@ class _SecurityLeaveScreenState extends State<_SecurityLeaveScreen> {
     final localizations = context.localizations;
     final mediaQueryPadding = context.mediaQueryPadding;
 
-    return Scaffold(
-      appBar: CustomAppBar(title: localizations.leave),
-      body: SafeArea(
-        child: RefreshIndicator(
+    final content = RefreshIndicator(
           displacement: mediaQueryPadding.top + Spacing.small,
           onRefresh: () {
             context.read<LeaveHistoryBloc>().add(const RefreshPaginationList());
@@ -69,89 +76,99 @@ class _SecurityLeaveScreenState extends State<_SecurityLeaveScreen> {
                       spacing: Spacing.normal,
                       children: [
                         Expanded(
-                          child: Material(
-                            child: InkWell(
-                              splashColor: context.colorScheme.primary,
-                              overlayColor: WidgetStatePropertyAll(context.colorScheme.primary.applyOpacity(0.3)),
-                              borderRadius: ShapeBorderRadius.medium,
-                              onTap: () => context
-                                  .push(
-                                    '${context.currentPath}/apply-leave',
-                                    extra: LeaveResponseData(moduleType: FormActionType.add.value),
-                                  )
-                                  .then((value) {
-                                    if (context.mounted && value == true) {
-                                      context.read<LeaveHistoryBloc>().add(const RefreshPaginationList());
-                                    }
-                                  }),
-                              child: Container(
-                                constraints: const BoxConstraints(minHeight: 150),
-                                decoration: BoxDecoration(
-                                  border: Border.all(color: context.colorScheme.primary),
-                                  borderRadius: ShapeBorderRadius.medium,
-                                ),
-                                padding: PaddingValue.small,
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(vertical: Spacing.xMedium),
-                                  child: Column(
-                                    spacing: Spacing.xMedium,
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      SvgImageFromAsset(SvgIcons.icnLeave, color: context.colorScheme.onSurface),
-                                      Text(localizations.applyLeave, style: context.textTheme.titleMedium),
-                                      Text(localizations.applyForYourNextLeaveHere, style: context.textTheme.bodySmall),
-                                    ],
+                          child: _buildMenuCard(
+                            context: context,
+                            iconAsset: SvgIcons.icnLeave,
+                            baseColor: context.colorScheme.onPrimaryContainer,
+                            title: localizations.applyLeave,
+                            subtitle: localizations.applyForYourNextLeaveHere,
+                            onTap: () => context
+                                .push(
+                                  '${context.currentPath}/apply-leave',
+                                  extra: LeaveResponseData(
+                                    moduleType: FormActionType.add.value,
+                                    personalLeave: widget.personalLeave,
                                   ),
-                                ),
-                              ),
-                            ),
+                                )
+                                .then((value) {
+                                  if (context.mounted && value == true) {
+                                    context.read<LeaveHistoryBloc>().add(const RefreshPaginationList());
+                                  }
+                                }),
                           ),
                         ),
                         Expanded(
-                          child: Material(
-                            child: InkWell(
-                              splashColor: context.colorScheme.primary,
-                              overlayColor: WidgetStatePropertyAll(context.colorScheme.primary.applyOpacity(0.3)),
-                              borderRadius: ShapeBorderRadius.medium,
-                              onTap: () => context.push('${context.currentPath}/leave-balance').then((value) {
-                                if (context.mounted) {
-                                  context.read<LeaveHistoryBloc>().add(const RefreshPaginationList());
-                                }
-                              }),
-                              child: Container(
-                                constraints: const BoxConstraints(minHeight: 150),
-                                decoration: BoxDecoration(
-                                  border: Border.all(color: context.colorScheme.primary), // Border color
-                                  borderRadius: ShapeBorderRadius.medium, // Rounded corners
-                                ),
-                                padding: PaddingValue.small,
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(vertical: Spacing.xMedium),
-                                  child: Column(
-                                    spacing: Spacing.xMedium,
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      SvgImageFromAsset(SvgIcons.icnLeave, color: context.colorScheme.onSurface),
-                                      Text(localizations.leaveBalances, style: context.textTheme.titleMedium),
-                                      Text(
-                                        localizations.viewYourLeaveBalancesAndHistory,
-                                        style: context.textTheme.bodySmall,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
+                          child: _buildMenuCard(
+                            context: context,
+                            iconAsset: SvgIcons.icnCalendar,
+                            baseColor: context.colorScheme.onPrimaryContainer,
+                            title: localizations.leaveBalances,
+                            subtitle: localizations.viewYourLeaveBalancesAndHistory,
+                            onTap: () => context.push('${context.currentPath}/leave-balance').then((value) {
+                              if (context.mounted) {
+                                context.read<LeaveHistoryBloc>().add(const RefreshPaginationList());
+                              }
+                            }),
                           ),
                         ),
                       ],
                     ),
-                    Text(localizations.leaveList, style: context.textTheme.titleMedium),
                   ],
                 ),
               ),
               const Expanded(child: _LeaveHistoryView()),
             ],
+          ),
+    );
+    if (widget.embedded) return content;
+    return Scaffold(
+      appBar: CustomAppBar(title: localizations.leave),
+      body: SafeArea(child: content),
+    );
+  }
+
+  Widget _buildMenuCard({
+    required BuildContext context,
+    required String iconAsset,
+    required Color baseColor,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return Container(
+      constraints: const BoxConstraints(minHeight: 165),
+      decoration: BoxDecoration(
+        color: context.colorScheme.surfaceContainer,
+        borderRadius: ShapeBorderRadius.medium,
+        border: Border.all(color: context.colorScheme.onPrimaryContainer.applyOpacity(0.08)),
+        boxShadow: [BoxShadow(color: Colors.black.applyOpacity(0.02), offset: const Offset(0, 4), blurRadius: 10)],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          splashColor: baseColor.applyOpacity(0.1),
+          overlayColor: WidgetStatePropertyAll(baseColor.applyOpacity(0.05)),
+          borderRadius: ShapeBorderRadius.medium,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(Spacing.normal),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(Spacing.small),
+                  decoration: BoxDecoration(color: baseColor.applyOpacity(0.08), shape: BoxShape.circle),
+                  child: SvgImageFromAsset(iconAsset, color: baseColor, height: 22, width: 22),
+                ),
+                const Gap(Spacing.normal),
+                Text(title, style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                const Gap(Spacing.xSmall),
+                Text(
+                  subtitle,
+                  style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.onSurfaceVariant),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -185,59 +202,80 @@ class _LeaveHistoryView extends StatelessWidget {
               onRetry: () => context.read<LeaveHistoryBloc>().add(const FetchPaginationList()),
               placeholder: EmptyDataView(
                 icon: LottieBuilder.asset(LottieFiles.emptyList, height: 200, fit: BoxFit.cover),
-                title: localizations.noLeaveListFound,
+                title: localizations.noPendingLeaveFound,
               ),
             ),
           )
-        : LoadMoreListener(
-            onScrollToEnd: () => context.read<LeaveHistoryBloc>().add(const LoadMorePaginationList()),
-            child: CustomScrollView(
-              slivers: [
-                SliverLeaveList(
-                  itemCount: list.length,
-                  itemBuilder: (context, index) => LeaveBalanceItemView(
-                    data: list[index],
-                    onTapViewInfo: () {
-                      context.push('${context.currentPath}/leave-details', extra: list[index].id ?? '');
-                    },
-                    onTapCancelLeave: () {
-                      onCancelLeave(
-                        context,
-                        onTap: () {
-                          context.pop();
-                          context.read<LeaveHistoryBloc>().add(
-                            CancelLeave(list[index].id ?? '', () {
-                              showSuccessMessage(context: context, content: localizations.leaveCancelledSuccessfully);
-                            }),
+        : Column(
+            crossAxisAlignment: .start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Spacing.large),
+                child: Text(localizations.pendingLeaveList, style: context.textTheme.titleMedium),
+              ),
+              const Gap(Spacing.small),
+              Expanded(
+                child: LoadMoreListener(
+                  onScrollToEnd: () => context.read<LeaveHistoryBloc>().add(const LoadMorePaginationList()),
+                  child: CustomScrollView(
+                    slivers: [
+                      SliverLeaveList(
+                        itemCount: list.length,
+                        itemBuilder: (context, index) => LeaveBalanceItemView(
+                          data: list[index],
+                          onTapViewInfo: () {
+                            context.push('${context.currentPath}/leave-details', extra: list[index].id ?? '').then((
+                              value,
+                            ) {
+                              if (value == true && context.mounted) {
+                                context.read<LeaveHistoryBloc>().add(const RefreshPaginationList());
+                              }
+                            });
+                          },
+                          onTapCancelLeave: () {
+                            onCancelLeave(
+                              context,
+                              onTap: () {
+                                context.pop();
+                                context.read<LeaveHistoryBloc>().add(
+                                  CancelLeave(list[index].id ?? '', () {
+                                    showSuccessMessage(
+                                      context: context,
+                                      content: localizations.leaveCancelledSuccessfully,
+                                    );
+                                  }),
+                                );
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                      Builder(
+                        builder: (context) {
+                          final loading = context.select<LeaveHistoryBloc, bool>((value) => value.state.loading);
+                          final reachAtEnd = context.select<LeaveHistoryBloc, bool>((value) => value.state.reachAtEnd);
+
+                          final showLoaderMore = loading && !reachAtEnd && list.isNotEmpty;
+
+                          return SliverVisibility(
+                            visible: showLoaderMore,
+                            sliver: const SliverMainAxisGroup(
+                              slivers: [
+                                SliverPadding(
+                                  padding: EdgeInsetsDirectional.symmetric(vertical: Spacing.xSmall),
+                                  sliver: SliverToBoxAdapter(child: LoadingIndicator(size: 30)),
+                                ),
+                              ],
+                            ),
                           );
                         },
-                      );
-                    },
+                      ),
+                      SliverGap(mediaQueryPadding.bottom + Spacing.normal),
+                    ],
                   ),
                 ),
-                Builder(
-                  builder: (context) {
-                    final loading = context.select<LeaveHistoryBloc, bool>((value) => value.state.loading);
-                    final reachAtEnd = context.select<LeaveHistoryBloc, bool>((value) => value.state.reachAtEnd);
-
-                    final showLoaderMore = loading && !reachAtEnd && list.isNotEmpty;
-
-                    return SliverVisibility(
-                      visible: showLoaderMore,
-                      sliver: const SliverMainAxisGroup(
-                        slivers: [
-                          SliverPadding(
-                            padding: EdgeInsetsDirectional.symmetric(vertical: Spacing.xSmall),
-                            sliver: SliverToBoxAdapter(child: LoadingIndicator(size: 30)),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-                SliverGap(mediaQueryPadding.bottom + Spacing.normal),
-              ],
-            ),
+              ),
+            ],
           );
   }
 }

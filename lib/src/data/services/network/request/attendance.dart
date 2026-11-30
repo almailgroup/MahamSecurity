@@ -10,11 +10,35 @@ class AttendanceRequest extends Equatable {
   final String? date;
   final String? checkInTime;
   final String? checkOutTime;
+  final int? actionType;
+  final num? penaltyAmount;
+  final String? reason;
+  final String? attendanceId;
 
-  const AttendanceRequest({this.guardId, this.schedulingId, this.date, this.checkInTime, this.checkOutTime});
+  const AttendanceRequest({
+    this.guardId,
+    this.schedulingId,
+    this.date,
+    this.checkInTime,
+    this.checkOutTime,
+    this.actionType,
+    this.penaltyAmount,
+    this.reason,
+    this.attendanceId,
+  });
 
   @override
-  List<Object?> get props => [];
+  List<Object?> get props => [
+        guardId,
+        schedulingId,
+        date,
+        checkInTime,
+        checkOutTime,
+        actionType,
+        penaltyAmount,
+        reason,
+        attendanceId,
+      ];
 
   factory AttendanceRequest.fromJson(Map<String, dynamic> json) => _$AttendanceRequestFromJson(json);
 

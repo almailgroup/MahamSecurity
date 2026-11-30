@@ -14,6 +14,7 @@ import 'package:security_saas/src/presentation/logic/user_profile/user_profile_b
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/logic/payroll_list_bloc.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/logic/payroll_list_state.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/manage_payslips/manage_payslips_args.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/release_salary/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
@@ -25,11 +26,18 @@ class PayrollListScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final loggedInType = UserType.fromValue(RepositoryProvider.of<UserRepository>(context).getCurrentUser()?.userType);
+    final showWorkforceTabs =
+        loggedInType == UserType.company ||
+        loggedInType == UserType.companyRole ||
+        loggedInType == UserType.siteManagement;
+
     return BlocProvider<PayrollListBloc>(
       create: (context) => PayrollListBloc(
         const PayrollListState(),
         userRepository: RepositoryProvider.of(context),
         loadingHandler: LoadingDialogHandler(context: context),
+        filterByAssigneeType: showWorkforceTabs,
       ),
       child: const _PayrollListView(),
     );
@@ -67,13 +75,21 @@ class _PayrollListViewState extends State<_PayrollListView> with TickerProviderS
     final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
     final bloc = context.read<PayrollListBloc>();
-    final isSupervisor = {UserType.supervisor}.contains(userType);
+    final isSupervisor = {UserType.companyRole}.contains(userType);
+    final showWorkforceTabs = bloc.filterByAssigneeType;
     final canView = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.payrollSettingList.key);
+    final canAdd =
+        {UserType.company, UserType.companyRole}.contains(userType) &&
+        (!isSupervisor ||
+            (rolePermissionList.contains(RolePermissionEnum.payrollSettingAdd.key) &&
+                rolePermissionList.contains(RolePermissionEnum.payrollSettingList.key)));
+    final canViewHistory =
+        !isSupervisor || rolePermissionList.contains(RolePermissionEnum.payrollSettingHistoryList.key);
     final loading = context.select<PayrollListBloc, bool>((value) => value.state.loading);
 
     Widget buildBody() {
       if (!canView) {
-        return const SizedBox.shrink();
+        return const AccessDeniedView();
       }
       return RefreshIndicator(
         displacement: mediaQueryPadding.top + Spacing.small,
@@ -85,6 +101,22 @@ class _PayrollListViewState extends State<_PayrollListView> with TickerProviderS
           onScrollToEnd: () => bloc.add(const LoadMorePaginationList()),
           child: Column(
             children: [
+              if (showWorkforceTabs)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(Spacing.large, Spacing.small, Spacing.large, 0),
+                  child: FillTabBar(
+                    onTap: (index) {
+                      final assigneeUserType = index == 1 ? UserType.siteSupervisor.value : UserType.guard.value;
+                      if (bloc.assigneeUserType == assigneeUserType) return;
+                      _searchController.clear();
+                      bloc.add(ChangePayrollWorkforceTab(assigneeUserType));
+                    },
+                    tabs: [
+                      Tab(text: localizations.employees),
+                      Tab(text: localizations.siteSupervisors),
+                    ],
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.xMedium),
                 child: SearchTextField(
@@ -113,10 +145,21 @@ class _PayrollListViewState extends State<_PayrollListView> with TickerProviderS
                                     ? (rolePermissionList.contains(RolePermissionEnum.payrollSettingUpdate.key))
                                     : true,
                                 data: list[index],
+                                onTapHistory: canViewHistory
+                                    ? () => context.push(
+                                          '${context.currentPath}/payroll-guard-detail',
+                                          extra: list[index].guard,
+                                        )
+                                    : null,
                                 onEditTap: () => context
                                     .push(
                                       '${context.currentPath}/add-payroll',
-                                      extra: list[index].copyWith(moduleType: FormActionType.edit.value),
+                                      extra: list[index].copyWith(
+                                        moduleType: FormActionType.edit.value,
+                                        employeeUserType:
+                                            list[index].employeeUserType ??
+                                            (showWorkforceTabs ? bloc.assigneeUserType : UserType.guard.value),
+                                      ),
                                     )
                                     .then((value) {
                                       if (value == true && context.mounted) {
@@ -125,7 +168,10 @@ class _PayrollListViewState extends State<_PayrollListView> with TickerProviderS
                                     }),
                                 onReleaseTap: () => context.push(
                                   '${context.currentPath}/release-salary',
-                                  extra: ReleaseSalaryArgs(guardId: list[index].guard),
+                                  extra: ReleaseSalaryArgs(
+                                    guardId: list[index].guard,
+                                    assigneeUserType: showWorkforceTabs ? bloc.assigneeUserType : UserType.guard.value,
+                                  ),
                                 ),
                               ),
                             ),
@@ -145,15 +191,23 @@ class _PayrollListViewState extends State<_PayrollListView> with TickerProviderS
       );
     }
 
-    return Scaffold(
+    final page = Scaffold(
       appBar: CustomAppBar(
         title: AppLocalizations.of(context).payrollList,
         action: [
-          if ({UserType.company, UserType.supervisor}.contains(userType)) ...[
-            if (isSupervisor ? (rolePermissionList.contains(RolePermissionEnum.payrollRelease.key)) : true) ...[
+          if ({UserType.company, UserType.companyRole}.contains(userType)) ...[
+            if (isSupervisor
+                ? (rolePermissionList.contains(RolePermissionEnum.payrollRelease.key) &&
+                      rolePermissionList.contains(RolePermissionEnum.payrollSettingList.key))
+                : true) ...[
               const Gap(Spacing.large),
               IconButton(
-                onPressed: () => context.push('${context.currentPath}/manage-payslips'),
+                onPressed: () => context.push(
+                  '${context.currentPath}/manage-payslips',
+                  extra: ManagePayslipsArgs(
+                    assigneeUserType: showWorkforceTabs ? bloc.assigneeUserType : null,
+                  ),
+                ),
                 icon: Container(
                   padding: PaddingValue.xSmall,
                   decoration: BoxDecoration(
@@ -170,7 +224,28 @@ class _PayrollListViewState extends State<_PayrollListView> with TickerProviderS
         ],
       ),
       body: SafeArea(top: false, child: buildBody()),
+      /*floatingActionButton: canAdd
+          ? CommonFloatingButton(
+              onPressed: () {
+                context
+                    .push(
+                      '${context.currentPath}/add-payroll',
+                      extra: PayrollResponseData(
+                        moduleType: FormActionType.add.value,
+                        employeeUserType: showWorkforceTabs ? bloc.assigneeUserType : UserType.guard.value,
+                      ),
+                    )
+                    .then((value) {
+                      if (value == true && context.mounted) {
+                        context.read<PayrollListBloc>().add(const RefreshPaginationList());
+                      }
+                    });
+              },
+            )
+          : null,*/
     );
+    if (!showWorkforceTabs) return page;
+    return DefaultTabController(length: 2, child: page);
   }
 
   Widget _buildLoadingShimmerList() {

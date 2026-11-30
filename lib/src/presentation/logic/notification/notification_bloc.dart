@@ -44,7 +44,8 @@ final class NotificationBloc extends BaseBloc<NotificationEvent, NotificationSta
   }
 
   static const _categoryGeneralNotification = 'security-saas-notifications';
-  static const _androidNotificationIcon = '@mipmap/ic_launcher';
+  static const _categoryEmergencyNotification = 'emergency_channel';
+  static const _androidNotificationIcon = '@drawable/ic_notification';
 
   final CommonRepository _commonRepository;
   late final FlutterLocalNotificationsPlugin _notificationsPlugin = FlutterLocalNotificationsPlugin();
@@ -84,6 +85,14 @@ final class NotificationBloc extends BaseBloc<NotificationEvent, NotificationSta
         ),
       );
     }
+
+    // When profile update is approved, refresh user profile data in real-time
+    if (message.data['notificationType'] == NotificationType.profileUpdateApproved.value.toString()) {
+      EventDispatcher.instance.dispatch(const RefreshUserProfileEvent());
+    }
+    if (notificationRefreshesPendingCounts(int.tryParse(message.data['notificationType']?.toString() ?? ''))) {
+      EventDispatcher.instance.dispatch(const RefreshDashboardSummaryEvent());
+    }
   }
 
   void _onRemoteMessageOpenedApp(RemoteMessage message) {
@@ -116,7 +125,6 @@ final class NotificationBloc extends BaseBloc<NotificationEvent, NotificationSta
     required String title,
     String? body,
     Map<String, dynamic> payload = const {},
-    bool? isSos,
   }) async {
     Log.debug('_showGeneralNotification called=======>');
     final notificationType = payload['notificationType']?.toString();
@@ -143,7 +151,48 @@ final class NotificationBloc extends BaseBloc<NotificationEvent, NotificationSta
     final notificationDetails = NotificationDetails(android: androidDetails, iOS: iosDetails);
 
     await _notificationsPlugin.show(notificationId, title, body, notificationDetails, payload: jsonEncode(payload));
-    return;
+  }
+
+  Future<void> _showEmergencyNotification({
+    required String title,
+    String? body,
+    Map<String, dynamic> payload = const {},
+  }) async {
+    Log.debug('_showEmergencyNotification called=======>');
+    final notificationId = payload.hashCode;
+
+    final hasPermission = await _resolveNotificationPermission();
+    if (!hasPermission) return;
+
+    final androidDetails = AndroidNotificationDetails(
+      _categoryEmergencyNotification,
+      'Emergency Alerts',
+      channelDescription: 'Channel for emergency alerts',
+      icon: _androidNotificationIcon,
+      importance: Importance.max,
+      priority: Priority.high,
+      playSound: true,
+      enableVibration: true,
+      sound: const RawResourceAndroidNotificationSound('emergency_alert'),
+      styleInformation: BigTextStyleInformation(body ?? ''),
+    );
+    const iosDetails = DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: true,
+      sound: 'emergency_alert.caf',
+    );
+    final notificationDetails = NotificationDetails(android: androidDetails, iOS: iosDetails);
+
+    await _notificationsPlugin.show(notificationId, title, body, notificationDetails, payload: jsonEncode(payload));
+  }
+
+  bool _isSosNotification(Map<String, dynamic>? payload, PushNotificationData? notificationData) {
+    final notificationType = int.tryParse(payload?['notificationType']?.toString() ?? '');
+    if (notificationType == NotificationType.sosNotification.value) return true;
+    if (payload?['channel_id'] == _categoryEmergencyNotification) return true;
+    if (payload?['sound'] == 'emergency_alert') return true;
+    return notificationData?.title?.contains('SOS') ?? false;
   }
 
   FutureOr<void> _onNotificationInitialize(NotificationInitialize event, Emitter<NotificationState> emit) async {
@@ -178,6 +227,18 @@ final class NotificationBloc extends BaseBloc<NotificationEvent, NotificationSta
             playSound: true,
           ),
         );
+    _notificationsPlugin
+        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+        ?.createNotificationChannel(
+          const AndroidNotificationChannel(
+            _categoryEmergencyNotification,
+            'Emergency Alerts',
+            description: 'Channel for emergency alerts',
+            importance: Importance.max,
+            playSound: true,
+            sound: RawResourceAndroidNotificationSound('emergency_alert'),
+          ),
+        );
     if (Platform.isIOS) {
       await _notificationsPlugin
           .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()
@@ -189,58 +250,22 @@ final class NotificationBloc extends BaseBloc<NotificationEvent, NotificationSta
         _onDidReceiveNotificationResponse(value.notificationResponse!);
       }
     });
-    await setupNotificationChannel();
-  }
-
-  final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
-
-  Future<void> setupNotificationChannel() async {
-    const AndroidNotificationChannel channel = AndroidNotificationChannel(
-      'emergency_channel', // ID must match the one in your show()
-      'Emergency Alerts',
-      description: 'Channel for emergency alerts',
-      importance: Importance.max,
-      playSound: true,
-      sound: RawResourceAndroidNotificationSound('emergency_alert'),
-    );
-
-    await flutterLocalNotificationsPlugin
-        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-        ?.createNotificationChannel(channel);
   }
 
   void _onNotificationReceived(NotificationReceived event, Emitter<NotificationState> emit) {
     Log.debug('_onNotificationReceived called====>');
-    if (event.notificationData?.title != null) {
-      // if (event.notificationData?.title != null && event.notificationData!.title!.contains('SOS')) {
-      //   flutterLocalNotificationsPlugin.show(
-      //     0,
-      //     event.notificationData?.title ?? 'Alert Notification',
-      //     event.notificationData?.body,
-      //     NotificationDetails(
-      //       android: AndroidNotificationDetails(
-      //         'emergency_channel',
-      //         'Emergency Alerts',
-      //         channelDescription: 'Channel for emergency alerts',
-      //         playSound: true,
-      //         sound: const RawResourceAndroidNotificationSound('emergency_alert'),
-      //         importance: Importance.max,
-      //         priority: Priority.high,
-      //         icon: _androidNotificationIcon,
-      //         styleInformation: BigTextStyleInformation(event.notificationData?.body ?? ''),
-      //       ),
-      //       iOS: const DarwinNotificationDetails(presentAlert: true, presentSound: true, sound: 'emergency_alert.caf'),
-      //     ),
-      //   );
-      //   return;
-      // }
-      _showGeneralNotification(
-        title: event.notificationData?.title ?? 'Alert Notification',
-        body: event.notificationData?.body,
-        payload: event.payloadData ?? {},
-        isSos: (event.notificationData?.title != null && event.notificationData!.title!.contains('SOS')),
-      );
+    if (event.notificationData?.title == null) return;
+
+    final payload = event.payloadData ?? {};
+    final title = event.notificationData!.title ?? 'Alert Notification';
+    final body = event.notificationData?.body;
+
+    if (_isSosNotification(payload, event.notificationData)) {
+      _showEmergencyNotification(title: title, body: body, payload: payload);
+      return;
     }
+
+    _showGeneralNotification(title: title, body: body, payload: payload);
   }
 
   FutureOr<void> _onNotificationOpenedApp(NotificationOpenedApp event, Emitter<NotificationState> emit) {
@@ -249,26 +274,64 @@ final class NotificationBloc extends BaseBloc<NotificationEvent, NotificationSta
 
     if (ctx == null || !ctx.mounted || data == null) return null;
 
-    final notificationTypeRaw = data['notificationType'] as String?;
+    final notificationTypeRaw = data['notificationType']?.toString();
     final notificationId = data['notificationId'] as String?;
 
     String? subject;
     String? supportTicketId;
     String? status;
     String? userType;
+    int? supportTicketDetailsUserType;
 
     final typeValue = int.tryParse(notificationTypeRaw ?? '');
 
-    final type = NotificationType.values.firstWhere((e) => e.value == typeValue);
+    final type = NotificationTypeExtension.fromValue(typeValue);
+    if (type == null) return null;
 
-    if (type == NotificationType.supportTicketChat) {
-      subject = data['subject'] as String?;
-      supportTicketId = data['ticketId'] as String?;
-      status = data['status'] as String?;
-      userType = data['userType'] as String?;
+    if (type == NotificationType.localDownload) {
+      final filePath = data['filePath'] as String?;
+      if (filePath != null) {
+        ExportService.openDownloadedFile(filePath);
+      }
+      return null;
+    }
+
+    final attendanceId = data['attendanceId'] as String?;
+
+    userType = data['userType']?.toString();
+    if (type == NotificationType.supportTicketChat ||
+        type == NotificationType.createSupportTicket ||
+        type == NotificationType.supportTicketClose ||
+        type == NotificationType.supportTicketAssigned ||
+        type == NotificationType.supportTicketEscalated ||
+        type == NotificationType.supportTicketReminder) {
+      subject = data['subject']?.toString();
+      supportTicketId = data['ticketId']?.toString();
+      status = data['status']?.toString();
+    }
+
+    if (type == NotificationType.supportTicketReminder) {
+      supportTicketDetailsUserType = _readSupportTicketDetailsUserType(data);
     }
 
     Log.debug('Background Notification called');
+
+    final sosAlertId = data['sosId'] as String?;
+
+    final profileRequestId = data['profileRequestId'] as String?;
+    final selfieReminderId = data['selfieReminderId'] as String?;
+
+    final complainId = data['complainId'] as String? ?? data['complaintId'] as String?;
+    final guardId = data['guardId'] as String?;
+    final announcementId = data['announcementId'] as String?;
+    final policyId = data['policyId'] as String?;
+    final penaltyId = data['penaltyId'] as String?;
+    final leaveId = data['leaveId'] as String?;
+    final incidentReportId = data['incidentReportId'] as String?;
+    final taskId = data['taskId'] as String?;
+    final deliveryId = data['deliveryId']?.toString();
+    final chatCommonId = data['commonId']?.toString();
+    final chatSenderId = data['senderId']?.toString();
 
     void handleOnTap() {
       NotificationHelper.handleNotificationTap(
@@ -278,6 +341,22 @@ final class NotificationBloc extends BaseBloc<NotificationEvent, NotificationSta
         supportTicketId: supportTicketId,
         status: status,
         userType: userType,
+        supportTicketDetailsUserType: supportTicketDetailsUserType,
+        attendanceId: attendanceId,
+        sosAlertId: sosAlertId,
+        profileRequestId: profileRequestId,
+        selfieReminderId: selfieReminderId,
+        complainId: complainId,
+        guardId: guardId,
+        announcementId: announcementId,
+        policyId: policyId,
+        penaltyId: penaltyId,
+        leaveId: leaveId,
+        incidentReportId: incidentReportId,
+        taskId: taskId,
+        deliveryId: deliveryId,
+        chatCommonId: chatCommonId,
+        chatSenderId: chatSenderId,
       );
     }
 
@@ -300,4 +379,11 @@ final class NotificationBloc extends BaseBloc<NotificationEvent, NotificationSta
       handleError(error, stackTrace);
     }
   }
+}
+
+int? _readSupportTicketDetailsUserType(Map<String, dynamic> data) {
+  final userType = data['senderType'];
+  if (userType is num) return userType.toInt();
+  if (userType is String) return int.tryParse(userType);
+  return null;
 }

@@ -29,6 +29,7 @@ AddSiteRequest _$AddSiteRequestFromJson(Map<String, dynamic> json) =>
       allowedRadius: (json['allowedRadius'] as num?)?.toDouble(),
       latitude: (json['latitude'] as num?)?.toDouble(),
       longitude: (json['longitude'] as num?)?.toDouble(),
+      displayAddress: json['displayAddress'] as String?,
     );
 
 Map<String, dynamic> _$AddSiteRequestToJson(AddSiteRequest instance) =>
@@ -48,6 +49,7 @@ Map<String, dynamic> _$AddSiteRequestToJson(AddSiteRequest instance) =>
       'allowedRadius': ?instance.allowedRadius,
       'latitude': ?instance.latitude,
       'longitude': ?instance.longitude,
+      'displayAddress': ?instance.displayAddress,
     };
 
 AddCompanyProfileRequest _$AddCompanyProfileRequestFromJson(

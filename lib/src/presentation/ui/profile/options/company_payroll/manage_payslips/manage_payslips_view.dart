@@ -8,7 +8,6 @@ import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/manage_payslips_response.dart';
-import 'package:security_saas/src/data/services/network/response/payroll_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
@@ -16,7 +15,9 @@ import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/manage_payslips/logic/manage_payslips_bloc.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/manage_payslips/logic/manage_payslips_event.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/manage_payslips/logic/manage_payslips_state.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/manage_payslips/manage_payslips_args.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/manage_payslips/options/bank_bonus_overtime/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/manage_payslips/options/payroll_penalty_list/payroll_penalty_list_view.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/manage_payslips/options/process_payroll/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/manage_payslips/options/review_all_employees/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/manage_payslips/widgets/widgets.dart';
@@ -25,7 +26,7 @@ import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
 class ManagePayslipsView extends StatelessWidget {
-  final PayrollResponseData? args;
+  final ManagePayslipsArgs? args;
 
   const ManagePayslipsView({super.key, this.args});
 
@@ -36,6 +37,7 @@ class ManagePayslipsView extends StatelessWidget {
           ManagePayslipsBloc(
               userRepository: RepositoryProvider.of(context),
               loadingHandler: LoadingDialogHandler(context: context),
+              assigneeUserType: args?.assigneeUserType,
             )
             ..add(GetMonthlyStatusData())
             ..add(GetDashboardSummary()),
@@ -96,7 +98,9 @@ class _ManagePayslipsViewState extends State<_ManagePayslipsView> {
   Widget build(BuildContext context) {
     final localizations = context.localizations;
     final textTheme = context.textTheme;
-    final state = context.watch<ManagePayslipsBloc>().state;
+    final payslipsBloc = context.watch<ManagePayslipsBloc>();
+    final state = payslipsBloc.state;
+    final isSiteSupervisorPayroll = payslipsBloc.assigneeUserType == UserType.siteSupervisor.value;
     final monthlyStatusList = context.select<ManagePayslipsBloc, List<MonthlyStatusResponse>?>(
       (value) => value.state.monthlyStatus,
     );
@@ -111,307 +115,347 @@ class _ManagePayslipsViewState extends State<_ManagePayslipsView> {
                 placeholder: const ManagePayslipShimmer(),
               ),
             )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: PaddingValue.large,
-                  child: Column(
-                    children: [
-                      BlocSelector<ManagePayslipsBloc, ManagePayslipsState, int?>(
-                        selector: (state) => state.selectedYear,
-                        builder: (context, selectedYear) {
-                          return InkWell(
-                            onTap: () async {
-                              final selectedYearFromBottomSheet = await _showYearBottomSheet(
-                                context: context,
-                                selectedYear: selectedYear ?? DateTime.now().year,
-                              );
-                              if (selectedYearFromBottomSheet != null && context.mounted) {
-                                context.read<ManagePayslipsBloc>().add(SelectYear(selectedYearFromBottomSheet));
-                              }
-                            },
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: context.colorScheme.primary,
-                                borderRadius: ShapeBorderRadius.medium,
-                              ),
-                              child: Padding(
-                                padding: PaddingValue.medium,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      selectedYear.toString(),
-                                      style: textTheme.titleLarge?.copyWith(color: context.colorScheme.onPrimary),
-                                    ),
-                                    const Gap(Spacing.xSmall),
-                                    SvgImageFromAsset(SvgIcons.icnArrowDown, color: context.colorScheme.onPrimary),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-                BlocSelector<
-                  ManagePayslipsBloc,
-                  ManagePayslipsState,
-                  ({
-                    List<MonthlyStatusResponse>? monthlyStatus,
-                    bool isMonthlyStatusLoading,
-                    int? selectedMonth,
-                    int? selectedYear,
-                  })
-                >(
-                  selector: (state) => (
-                    monthlyStatus: state.monthlyStatus,
-                    isMonthlyStatusLoading: state.isMonthlyStatusLoading,
-                    selectedMonth: state.selectedMonth,
-                    selectedYear: state.selectedYear,
-                  ),
-                  builder: (context, state) {
-                    final monthlyStatus = state.monthlyStatus;
-                    final selectedMonth = state.selectedMonth;
-                    final selectedYear = state.selectedYear;
-                    final filteredMonthlyStatusList = (monthlyStatus ?? []).where((month) {
-                      final itemDate = DateTime(month.year ?? 0, month.month ?? 1);
-                      return joinDate == null || !itemDate.isBefore(DateTime(joinDate!.year, joinDate!.month));
-                    }).toList();
-
-                    _scrolled = false;
-                    _scrollToSelectedMonth(filteredMonthlyStatusList, selectedMonth, selectedYear);
-
-                    return SizedBox(
-                      height: 120,
-                      child: ListView.separated(
-                        separatorBuilder: (context, index) => const Gap(Spacing.medium),
-                        controller: _scrollController,
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: Spacing.large),
-                        itemCount: filteredMonthlyStatusList.length,
-                        itemBuilder: (context, index) {
-                          final item = filteredMonthlyStatusList[index];
-                          final isSelected = item.month == selectedMonth && item.year == selectedYear;
-                          return GestureDetector(
-                            onTap: () {
-                              if (item.month! <= DateTime.now().month) {
-                                context.read<ManagePayslipsBloc>().add(
-                                  SelectMonth(month: item.month!, year: item.year!),
+          : SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: PaddingValue.large,
+                    child: Column(
+                      children: [
+                        BlocSelector<ManagePayslipsBloc, ManagePayslipsState, int?>(
+                          selector: (state) => state.selectedYear,
+                          builder: (context, selectedYear) {
+                            return InkWell(
+                              onTap: () async {
+                                final selectedYearFromBottomSheet = await _showYearBottomSheet(
+                                  context: context,
+                                  selectedYear: selectedYear ?? DateTime.now().year,
                                 );
-                              }
-                            },
-                            child: MonthStatusCard(data: item, isSelected: isSelected),
-                          );
-                        },
-                      ),
-                    );
-                  },
-                ),
-                Padding(
-                  padding: PaddingValue.large,
-                  child: Column(
-                    children: [
-                      IntrinsicHeight(
-                        child: Row(
-                          spacing: Spacing.xMedium,
-                          children: [
-                            Expanded(
-                              child: SizedBox.expand(
-                                child: ElevatedButton(
-                                  onPressed: state.selectedMonth == DateTime.now().month
-                                      ? null
-                                      : () {
-                                          context.push(
-                                            '${context.currentPath}/process-payroll',
-                                            extra: ProcessPayrollArgs(
-                                              year: context.read<ManagePayslipsBloc>().state.selectedYear,
-                                              month: context.read<ManagePayslipsBloc>().state.selectedMonth,
-                                            ),
-                                          );
-                                        },
-                                  style: ElevatedButtonPrimaryStyle(context),
-                                  child: Text(localizations.processPayroll, textAlign: TextAlign.center),
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              child: SizedBox.expand(
-                                child: ElevatedButton(
-                                  onPressed: () {
-                                    context.push(
-                                      '${context.currentPath}/review-all-employees',
-                                      extra: MonthlySalaryArgs(
-                                        year: context.read<ManagePayslipsBloc>().state.selectedYear,
-                                        month: context.read<ManagePayslipsBloc>().state.selectedMonth,
-                                      ),
-                                    );
-                                  },
-                                  style: ElevatedButtonPrimaryStyle(context),
-                                  child: Text(localizations.reviewAllEmployees, textAlign: TextAlign.center),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Gap(Spacing.medium),
-                      IntrinsicHeight(
-                        child: Row(
-                          spacing: Spacing.small,
-                          children: [
-                            BlocSelector<
-                              ManagePayslipsBloc,
-                              ManagePayslipsState,
-                              ({List<MonthlyStatusResponse>? monthlyStatus, int? selectedMonth, int? selectedYear})
-                            >(
-                              selector: (state) => (
-                                monthlyStatus: state.monthlyStatus,
-                                selectedMonth: state.selectedMonth,
-                                selectedYear: state.selectedYear,
-                              ),
-                              builder: (context, state) {
-                                final selectedMonth = state.selectedMonth;
-                                final selectedYear = state.selectedYear;
-                                final currentMonth = state.monthlyStatus?.firstWhereOrNull(
-                                  (element) => element.month == selectedMonth && element.year == selectedYear,
-                                );
-
-                                return DashboardButton(
-                                  icon: SvgIcons.icnInfo,
-                                  text: localizations.leaveSummary,
-                                  backgroundColor: AppColors.dashboard1,
-                                  // light blue
-                                  iconColor: AppColors.blue,
-                                  onTap: () {
-                                    LeaveSummaryArgs? args;
-                                    if (currentMonth?.month != null && currentMonth?.year != null) {
-                                      final start = DateTime(currentMonth!.year!, currentMonth.month!, 1);
-                                      final end = DateTime(currentMonth.year!, currentMonth.month! + 1, 0);
-                                      final formatter = DateFormat('yyyy-MM-dd', 'en');
-                                      args = LeaveSummaryArgs(
-                                        startDate: formatter.format(start),
-                                        endDate: formatter.format(end),
-                                      );
-                                    }
-                                    context.push('${context.currentPath}/leave-summary', extra: args);
-                                  },
-                                );
+                                if (selectedYearFromBottomSheet != null && context.mounted) {
+                                  context.read<ManagePayslipsBloc>().add(SelectYear(selectedYearFromBottomSheet));
+                                }
                               },
-                            ),
-                            DashboardButton(
-                              icon: SvgIcons.icnBank,
-                              text: localizations.bankDetailsNextLineTitle,
-                              backgroundColor: AppColors.dashboard2,
-                              // light green
-                              iconColor: AppColors.green,
-                              onTap: () => context.push(
-                                '${context.currentPath}/bank-bonus-overtime',
-                                extra: BankBonusOvertimeArgs(
-                                  id: DetailsType.bankDetails.label,
-                                  year: context.read<ManagePayslipsBloc>().state.selectedYear,
-                                  month: context.read<ManagePayslipsBloc>().state.selectedMonth,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: context.colorScheme.primary,
+                                  borderRadius: ShapeBorderRadius.medium,
+                                ),
+                                child: Padding(
+                                  padding: PaddingValue.medium,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        selectedYear.toString(),
+                                        style: textTheme.titleLarge?.copyWith(color: context.colorScheme.onPrimary),
+                                      ),
+                                      const Gap(Spacing.xSmall),
+                                      SvgImageFromAsset(SvgIcons.icnArrowDown, color: context.colorScheme.onPrimary),
+                                    ],
+                                  ),
                                 ),
                               ),
-                            ),
-                            DashboardButton(
-                              textColor: state.selectedMonth == DateTime.now().month
-                                  ? AppColors.greyColor
-                                  : context.colorScheme.onSurface,
-                              icon: SvgIcons.icnPay,
-                              text: localizations.bonusAndOvertime,
-                              backgroundColor: AppColors.dashboard3,
-                              // light purple
-                              iconColor: state.selectedMonth == DateTime.now().month
-                                  ? AppColors.greyColor
-                                  : AppColors.purple,
-                              onTap: state.selectedMonth == DateTime.now().month
-                                  ? null
-                                  : () {
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  BlocSelector<
+                    ManagePayslipsBloc,
+                    ManagePayslipsState,
+                    ({
+                      List<MonthlyStatusResponse>? monthlyStatus,
+                      bool isMonthlyStatusLoading,
+                      int? selectedMonth,
+                      int? selectedYear,
+                    })
+                  >(
+                    selector: (state) => (
+                      monthlyStatus: state.monthlyStatus,
+                      isMonthlyStatusLoading: state.isMonthlyStatusLoading,
+                      selectedMonth: state.selectedMonth,
+                      selectedYear: state.selectedYear,
+                    ),
+                    builder: (context, state) {
+                      final monthlyStatus = state.monthlyStatus;
+                      final selectedMonth = state.selectedMonth;
+                      final selectedYear = state.selectedYear;
+                      final filteredMonthlyStatusList = (monthlyStatus ?? []).where((month) {
+                        final itemDate = DateTime(month.year ?? 0, month.month ?? 1);
+                        return joinDate == null || !itemDate.isBefore(DateTime(joinDate!.year, joinDate!.month));
+                      }).toList();
+
+                      _scrolled = false;
+                      _scrollToSelectedMonth(filteredMonthlyStatusList, selectedMonth, selectedYear);
+
+                      return SizedBox(
+                        height: 120,
+                        child: ListView.separated(
+                          separatorBuilder: (context, index) => const Gap(Spacing.medium),
+                          controller: _scrollController,
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: Spacing.large),
+                          itemCount: filteredMonthlyStatusList.length,
+                          itemBuilder: (context, index) {
+                            final item = filteredMonthlyStatusList[index];
+                            final isSelected = item.month == selectedMonth && item.year == selectedYear;
+                            return GestureDetector(
+                              onTap: () {
+                                if (item.month! <= DateTime.now().month) {
+                                  context.read<ManagePayslipsBloc>().add(
+                                    SelectMonth(month: item.month!, year: item.year!),
+                                  );
+                                }
+                              },
+                              child: MonthStatusCard(data: item, isSelected: isSelected),
+                            );
+                          },
+                        ),
+                      );
+                    },
+                  ),
+                  Padding(
+                    padding: PaddingValue.large,
+                    child: Column(
+                      children: [
+                        IntrinsicHeight(
+                          child: Row(
+                            spacing: Spacing.xMedium,
+                            children: [
+                              Expanded(
+                                child: SizedBox.expand(
+                                  child: ElevatedButton(
+                                    onPressed: state.selectedMonth == DateTime.now().month
+                                        ? null
+                                        : () {
+                                            final payslipsBloc = context.read<ManagePayslipsBloc>();
+                                            context.push(
+                                              '${context.currentPath}/process-payroll',
+                                              extra: ProcessPayrollArgs(
+                                                year: payslipsBloc.state.selectedYear,
+                                                month: payslipsBloc.state.selectedMonth,
+                                                assigneeUserType: payslipsBloc.assigneeUserType,
+                                              ),
+                                            );
+                                          },
+                                    style: ElevatedButtonPrimaryStyle(context),
+                                    child: Text(localizations.processPayroll, textAlign: TextAlign.center),
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                child: SizedBox.expand(
+                                  child: ElevatedButton(
+                                    onPressed: () {
+                                      final payslipsBloc = context.read<ManagePayslipsBloc>();
                                       context.push(
-                                        '${context.currentPath}/bank-bonus-overtime',
-                                        extra: BankBonusOvertimeArgs(
-                                          id: DetailsType.bonusOvertimeDetails.label,
-                                          year: context.read<ManagePayslipsBloc>().state.selectedYear,
-                                          month: context.read<ManagePayslipsBloc>().state.selectedMonth,
+                                        '${context.currentPath}/review-all-employees',
+                                        extra: MonthlySalaryArgs(
+                                          year: payslipsBloc.state.selectedYear,
+                                          month: payslipsBloc.state.selectedMonth,
+                                          assigneeUserType: payslipsBloc.assigneeUserType,
                                         ),
                                       );
                                     },
-                            ),
-                          ],
+                                    style: ElevatedButtonPrimaryStyle(context),
+                                    child: Text(
+                                      isSiteSupervisorPayroll
+                                          ? localizations.reviewAllSiteSupervisors
+                                          : localizations.reviewAllEmployees,
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      const Gap(Spacing.small),
-                      BlocSelector<
-                        ManagePayslipsBloc,
-                        ManagePayslipsState,
-                        ({DashboardSummaryResponse? dashboardSummary, bool isDashboardSummaryLoading})
-                      >(
-                        selector: (state) => (
-                          dashboardSummary: state.dashboardSummary,
-                          isDashboardSummaryLoading: state.isDashboardSummaryLoading,
-                        ),
-                        builder: (context, state) {
-                          final dashboardSummary = state.dashboardSummary;
-                          final isDashboardSummaryLoading = state.isDashboardSummaryLoading;
-                          return CommonCard(
-                            padding: PaddingValue.large,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.start,
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                        const Gap(Spacing.medium),
+                        Builder(
+                          builder: (context) {
+                            final payrollMonth = state.monthlyStatus?.firstWhereOrNull(
+                              (element) => element.month == state.selectedMonth && element.year == state.selectedYear,
+                            );
+                            final isUpcoming = payrollMonth?.status == 'UPCOMING';
+                            final bonusDisabled =
+                                payrollMonth?.status == 'CURRENT' ||
+                                payrollMonth?.status == 'UPCOMING' ||
+                                (payrollMonth?.status == null && state.selectedMonth == DateTime.now().month);
+                            final disabledColor = AppColors.greyColor;
+                            final enabledText = context.colorScheme.onSurface;
+
+                            return Column(
                               children: [
-                                Text(localizations.guardPayables, style: context.textTheme.titleMedium),
+                                IntrinsicHeight(
+                                  child: Row(
+                                    spacing: Spacing.small,
+                                    children: [
+                                      DashboardButton(
+                                        icon: SvgIcons.icnInfo,
+                                        text: localizations.leaveSummary,
+                                        backgroundColor: AppColors.dashboard1,
+                                        iconColor: AppColors.blue,
+                                        onTap: () {
+                                          LeaveSummaryArgs? args;
+                                          if (payrollMonth?.month != null && payrollMonth?.year != null) {
+                                            final start = DateTime(payrollMonth!.year!, payrollMonth.month!, 1);
+                                            final end = DateTime(payrollMonth.year!, payrollMonth.month! + 1, 0);
+                                            final formatter = DateFormat('yyyy-MM-dd', 'en');
+                                            args = LeaveSummaryArgs(
+                                              startDate: formatter.format(start),
+                                              endDate: formatter.format(end),
+                                              assigneeUserType: context.read<ManagePayslipsBloc>().assigneeUserType,
+                                            );
+                                          }
+                                          context.push('${context.currentPath}/leave-summary', extra: args);
+                                        },
+                                      ),
+                                      DashboardButton(
+                                        icon: SvgIcons.icnBank,
+                                        text: localizations.bankDetailsNextLineTitle,
+                                        backgroundColor: AppColors.dashboard2,
+                                        iconColor: isUpcoming ? disabledColor : AppColors.green,
+                                        textColor: isUpcoming ? disabledColor : enabledText,
+                                        onTap: isUpcoming
+                                            ? null
+                                            : () => context.push(
+                                                '${context.currentPath}/bank-bonus-overtime',
+                                                extra: BankBonusOvertimeArgs(
+                                                  id: DetailsType.bankDetails.label,
+                                                  year: state.selectedYear,
+                                                  month: state.selectedMonth,
+                                                  assigneeUserType: context.read<ManagePayslipsBloc>().assigneeUserType,
+                                                ),
+                                              ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                                 const Gap(Spacing.small),
-                                LayoutBuilder(
-                                  builder: (context, constraints) {
-                                    final itemWidth = (constraints.maxWidth - (Spacing.medium * 2)) / 3;
-                                    return Wrap(
-                                      spacing: Spacing.medium,
-                                      runSpacing: Spacing.small,
-                                      children: [
-                                        SizedBox(
-                                          width: itemWidth,
-                                          child: WageColumn(
-                                            label: localizations.totalGuards,
-                                            value: (dashboardSummary?.totalGuards ?? '').toString(),
-                                            textStyle: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
-                                            isLoading: isDashboardSummaryLoading,
-                                          ),
-                                        ),
-                                        SizedBox(
-                                          width: itemWidth,
-                                          child: WageColumn(
-                                            label: localizations.guardTonbePaid,
-                                            value: (dashboardSummary?.guardToBePaid ?? '').toString(),
-                                            textStyle: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
-                                            isLoading: isDashboardSummaryLoading,
-                                          ),
-                                        ),
-                                        SizedBox(
-                                          width: itemWidth,
-                                          child: WageColumn(
-                                            label: localizations.bankTransfer,
-                                            value: '\$${dashboardSummary?.totalBankTransfer.toRound}',
-                                            textStyle: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
-                                            isLoading: isDashboardSummaryLoading,
-                                          ),
-                                        ),
-                                      ],
-                                    );
-                                  },
+                                IntrinsicHeight(
+                                  child: Row(
+                                    spacing: Spacing.small,
+                                    children: [
+                                      DashboardButton(
+                                        textColor: bonusDisabled ? disabledColor : enabledText,
+                                        icon: SvgIcons.icnPay,
+                                        text: localizations.bonusAndPenaltyDeductions,
+                                        backgroundColor: AppColors.dashboard3,
+                                        iconColor: bonusDisabled ? disabledColor : AppColors.purple,
+                                        onTap: bonusDisabled
+                                            ? null
+                                            : () {
+                                                context.push(
+                                                  '${context.currentPath}/bank-bonus-overtime',
+                                                  extra: BankBonusOvertimeArgs(
+                                                    id: DetailsType.bonusOvertimeDetails.label,
+                                                    year: state.selectedYear,
+                                                    month: state.selectedMonth,
+                                                    assigneeUserType: context.read<ManagePayslipsBloc>().assigneeUserType,
+                                                  ),
+                                                );
+                                              },
+                                      ),
+                                      DashboardButton(
+                                        icon: SvgIcons.icnNote,
+                                        text: localizations.penaltyList,
+                                        backgroundColor: const Color(0xFFFFF5F5),
+                                        iconColor: isUpcoming ? disabledColor : AppColors.redColor,
+                                        textColor: isUpcoming ? disabledColor : enabledText,
+                                        onTap: isUpcoming
+                                            ? null
+                                            : () {
+                                                final month = state.selectedMonth ?? DateTime.now().month;
+                                                final year = state.selectedYear ?? DateTime.now().year;
+                                                context.push(
+                                                  '${context.currentPath}/payroll-penalty-list',
+                                                  extra: PayrollPenaltyListArgs(
+                                                    month: month,
+                                                    year: year,
+                                                    assigneeUserType: context.read<ManagePayslipsBloc>().assigneeUserType,
+                                                  ),
+                                                );
+                                              },
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ],
-                            ),
-                          );
-                        },
-                      ),
-                    ],
+                            );
+                          },
+                        ),
+                        const Gap(Spacing.small),
+                        BlocSelector<
+                          ManagePayslipsBloc,
+                          ManagePayslipsState,
+                          ({DashboardSummaryResponse? dashboardSummary, bool isDashboardSummaryLoading})
+                        >(
+                          selector: (state) => (
+                            dashboardSummary: state.dashboardSummary,
+                            isDashboardSummaryLoading: state.isDashboardSummaryLoading,
+                          ),
+                          builder: (context, state) {
+                            final dashboardSummary = state.dashboardSummary;
+                            final isDashboardSummaryLoading = state.isDashboardSummaryLoading;
+                            return CommonCard(
+                              padding: PaddingValue.large,
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(localizations.employeePayables, style: context.textTheme.titleMedium),
+                                  const Gap(Spacing.small),
+                                  LayoutBuilder(
+                                    builder: (context, constraints) {
+                                      final itemWidth = (constraints.maxWidth - (Spacing.medium * 2)) / 3;
+                                      return Wrap(
+                                        spacing: Spacing.medium,
+                                        runSpacing: Spacing.small,
+                                        children: [
+                                          SizedBox(
+                                            width: itemWidth,
+                                            child: WageColumn(
+                                              label: localizations.totalEmployees,
+                                              value: (dashboardSummary?.totalGuards ?? '').toString(),
+                                              textStyle: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                                              isLoading: isDashboardSummaryLoading,
+                                            ),
+                                          ),
+                                          SizedBox(
+                                            width: itemWidth,
+                                            child: WageColumn(
+                                              label: localizations.employeeTonbePaid,
+                                              value: (dashboardSummary?.guardToBePaid ?? '').toString(),
+                                              textStyle: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                                              isLoading: isDashboardSummaryLoading,
+                                            ),
+                                          ),
+                                          SizedBox(
+                                            width: itemWidth,
+                                            child: WageColumn(
+                                              label: localizations.bankTransfer,
+                                              value: 'KWD ${dashboardSummary?.totalBankTransfer.toRound}',
+                                              textStyle: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                                              isLoading: isDashboardSummaryLoading,
+                                            ),
+                                          ),
+                                        ],
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
     );
   }

@@ -99,11 +99,33 @@ base class LocationCubit extends BaseCubit<LocationState> {
 
 Future<Address> getCurrentLocationData() async {
   Position position = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings());
+  final address = await getAddressFromCoordinates(
+    latitude: position.latitude,
+    longitude: position.longitude,
+  );
+  if (address == null) {
+    return const Address(
+      fullAddress: '',
+      country: null,
+      state: null,
+      city: null,
+      street: null,
+      zipCode: null,
+    );
+  }
+  return address.copyWith(coordinates: [position.latitude, position.longitude]);
+}
+
+Future<Address?> getAddressFromCoordinates({
+  required double latitude,
+  required double longitude,
+  String language = 'en',
+}) async {
   final api = GoogleGeocodingApi(AppConstants.googleMapKey, isLogged: true);
-  final address = await api.reverse('${position.latitude},${position.longitude}', language: 'en');
+  final address = await api.reverse('$latitude,$longitude', language: language);
+  if (address.results.isEmpty) return null;
   final data = address.results.first;
-  Address addressData = extractAddressDetails(data);
-  return addressData.copyWith(coordinates: [position.latitude, position.longitude]);
+  return extractAddressDetails(data).copyWith(coordinates: [latitude, longitude]);
 }
 
 Address extractAddressDetails(GoogleGeocodingResult result) {

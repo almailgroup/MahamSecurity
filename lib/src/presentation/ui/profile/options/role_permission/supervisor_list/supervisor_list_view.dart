@@ -11,6 +11,7 @@ import 'package:security_saas/src/data/services/network/response/supervisor_resp
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/add_guard/guard_change_password_flow.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/create_guard_type/widget/widget.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/role_permission/supervisor_list/logic/supervisor_list_bloc.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/role_permission/supervisor_list/logic/supervisor_list_event.dart';
@@ -70,11 +71,11 @@ class _SupervisorListViewState extends State<_SupervisorListView> with TickerPro
     final bloc = context.read<SupervisorListBloc>();
     final loading = context.select<SupervisorListBloc, bool>((value) => value.state.loading);
     final l10n = context.localizations;
-    final isSupervisor = {UserType.supervisor}.contains(userType);
+    final isSupervisor = {UserType.companyRole}.contains(userType);
     final canView = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.supervisorList.key);
     Widget buildBody() {
       if (!canView) {
-        return const SizedBox.shrink();
+        return const AccessDeniedView();
       }
       return RefreshIndicator(
         displacement: mediaQueryPadding.top + Spacing.small,
@@ -88,16 +89,25 @@ class _SupervisorListViewState extends State<_SupervisorListView> with TickerPro
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.xMedium),
-                child: SearchTextField(
-                  controller: _searchController,
-                  onChanged: (value) => bloc.add(SearchSupervisorList(value)),
-                  onTapFilter: () async {
-                    final result = await commonFilterStatusDialog(
-                      context: context,
-                      selectStatus: bloc.selectStatus?.getLocalizedValue(),
+                child: BlocSelector<SupervisorListBloc, PaginationListState<SupervisorResponseData>, bool>(
+                  selector: (_) => bloc.isFilterApplied,
+                  builder: (context, isFilterApplied) {
+                    return SearchTextField(
+                      controller: _searchController,
+                      hasActiveFilter: isFilterApplied,
+                      onChanged: (value) => bloc.add(SearchSupervisorList(value)),
+                      onTapFilter: () async {
+                        final result = await commonFilterStatusDialog(
+                          context: context,
+                          selectStatus: bloc.selectStatus?.getLocalizedValue(),
+                          onClearFilter: isFilterApplied
+                              ? () => bloc.add(const ClearSupervisorFilters())
+                              : null,
+                        );
+                        if (result == null) return;
+                        bloc.add(ChangeStatusEvent(selectStatus: result));
+                      },
                     );
-                    if (result == null) return;
-                    bloc.add(ChangeStatusEvent(selectStatus: result));
                   },
                 ),
               ),
@@ -121,6 +131,24 @@ class _SupervisorListViewState extends State<_SupervisorListView> with TickerPro
                                 showEditButton: isSupervisor
                                     ? (rolePermissionList.contains(RolePermissionEnum.supervisorUpdate.key))
                                     : true,
+                                showChangePasswordButton: isSupervisor
+                                    ? userData?.id != list[index].id
+                                          ? (rolePermissionList.contains(
+                                              RolePermissionEnum.supervisorSupervisorChangesPassword.key,
+                                            ))
+                                          : false
+                                    : true,
+                                onTapChangePassword: () {
+                                  presentGuardPasswordChangeFlow(
+                                    context,
+                                    userId: list[index].id ?? '',
+                                    userName: list[index].name ?? '',
+                                  ).then((didChange) {
+                                    if (didChange && context.mounted) {
+                                      context.read<SupervisorListBloc>().add(const RefreshPaginationList());
+                                    }
+                                  });
+                                },
                                 onTapActiveInactive: () {
                                   onActiveInActiveSupervisor(
                                     context,
@@ -183,7 +211,10 @@ class _SupervisorListViewState extends State<_SupervisorListView> with TickerPro
     return Scaffold(
       appBar: CustomAppBar(title: localizations.supervisorsList),
       body: SafeArea(top: false, child: buildBody()),
-      floatingActionButton: isSupervisor && !(rolePermissionList.contains(RolePermissionEnum.supervisorAdd.key))
+      floatingActionButton:
+          isSupervisor &&
+              (!(rolePermissionList.contains(RolePermissionEnum.supervisorAdd.key)) ||
+                  !(rolePermissionList.contains(RolePermissionEnum.supervisorList.key)))
           ? null
           : CommonFloatingButton(
               onPressed: () => context

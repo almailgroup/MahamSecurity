@@ -17,6 +17,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final Color? color;
   final Color? foregroundColor;
   final Color? backIconColor;
+  final PreferredSizeWidget? bottom;
 
   const CustomAppBar({
     super.key,
@@ -32,10 +33,12 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.color,
     this.foregroundColor,
     this.backIconColor,
+    this.bottom,
   });
 
   @override
-  Size get preferredSize => Size.fromHeight(height);
+  Size get preferredSize => Size.fromHeight(height + (bottom?.preferredSize.height ?? 0.0));
+
 
   @override
   Widget build(BuildContext context) {
@@ -53,6 +56,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
       actions: action,
       titleSpacing: 0,
       foregroundColor: foregroundColor,
+      bottom: bottom,
     );
   }
 }
@@ -68,8 +72,9 @@ class BackIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     return CommonIcon(
       onTap: onPressed ?? context.navigator.pop,
-      icon: SvgIcons.icnArrowLeft,
+      icon: icon ?? SvgIcons.icnArrowLeft,
       iconColor: color ?? context.colorScheme.onSurface,
+      matchTextDirection: true,
     );
   }
 }
@@ -86,6 +91,7 @@ class CommonIcon extends StatelessWidget {
   final double? iconSize;
   final Color? iconColor;
   final double? padding;
+  final bool matchTextDirection;
 
   const CommonIcon({
     super.key,
@@ -100,6 +106,7 @@ class CommonIcon extends StatelessWidget {
     this.iconColor,
     this.iconSize,
     this.padding,
+    this.matchTextDirection = false,
   });
 
   @override
@@ -130,7 +137,13 @@ class CommonIcon extends StatelessWidget {
               borderRadius: BorderRadius.circular(50),
               child: Padding(
                 padding: EdgeInsets.all(padding ?? 10),
-                child: SvgImageFromAsset.square(icon, fit: BoxFit.cover, color: iconColor, size: iconSize ?? 24),
+                child: SvgImageFromAsset.square(
+                  icon,
+                  fit: BoxFit.cover,
+                  color: iconColor,
+                  size: iconSize ?? 24,
+                  matchTextDirection: matchTextDirection,
+                ),
               ),
             ),
           ),

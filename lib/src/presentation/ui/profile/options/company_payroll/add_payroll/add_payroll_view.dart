@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
+import 'package:security_saas/src/data/repository/site_supervisor_repository.dart';
 import 'package:security_saas/src/data/services/network/response/payroll_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/alert_message.dart';
@@ -39,6 +40,7 @@ class AddPayrollView extends StatelessWidget {
       create: (context) => AddPayrollCubit(
         args: args,
         guardRepository: RepositoryProvider.of(context),
+        siteSupervisorRepository: RepositoryProvider.of<SiteSupervisorRepository>(context),
         userRepository: RepositoryProvider.of(context),
         loadingHandler: LoadingDialogHandler(context: context),
       ),

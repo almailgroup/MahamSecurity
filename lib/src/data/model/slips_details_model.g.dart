@@ -19,27 +19,30 @@ Map<String, dynamic> _$SlipsDetailsModelToJson(SlipsDetailsModel instance) =>
 SlipsDetailsData _$SlipsDetailsDataFromJson(Map<String, dynamic> json) =>
     SlipsDetailsData(
       id: json['_id'] as String?,
-      guard: json['guard'] == null
+      assigneeId: json['assigneeId'] == null
           ? null
-          : GuardsData.fromJson(json['guard'] as Map<String, dynamic>),
+          : AssignUserData.fromJson(json['assigneeId'] as Map<String, dynamic>),
       company: json['company'] as String?,
       month: (json['month'] as num?)?.toInt(),
       year: (json['year'] as num?)?.toInt(),
-      basicWage: (json['basicWage'] as num?)?.toInt(),
-      grossWage: (json['grossWage'] as num?)?.toInt(),
-      netWage: (json['netWage'] as num?)?.toInt(),
+      basicWage: (json['basicWage'] as num?)?.toDouble(),
+      grossWage: (json['grossWage'] as num?)?.toDouble(),
+      netWage: (json['netWage'] as num?)?.toDouble(),
       totalWorkingDays: (json['totalWorkingDays'] as num?)?.toInt(),
+      totalAttendanceDays: (json['totalAttendanceDays'] as num?)?.toInt(),
       totalPresentDays: (json['totalPresentDays'] as num?)?.toInt(),
       totalHolidays: (json['totalHolidays'] as num?)?.toInt(),
       totalGrossMinutes: (json['totalGrossMinutes'] as num?)?.toInt(),
       totalEffectiveMinutes: (json['totalEffectiveMinutes'] as num?)?.toInt(),
-      perDayWage: (json['perDayWage'] as num?)?.toInt(),
-      presentDaysWage: (json['presentDaysWage'] as num?)?.toInt(),
+      perDayWage: (json['perDayWage'] as num?)?.toDouble(),
+      presentDaysWage: (json['presentDaysWage'] as num?)?.toDouble(),
       hourlyWage: (json['hourlyWage'] as num?)?.toInt(),
-      overTimeWage: (json['overTimeWage'] as num?)?.toInt(),
+      overTimeWage: (json['overTimeWage'] as num?)?.toDouble(),
       overtimeMinutes: (json['overtimeMinutes'] as num?)?.toInt(),
       overtimeAmount: (json['overtimeAmount'] as num?)?.toDouble(),
-      leaveDeductions: (json['leaveDeductions'] as num?)?.toInt(),
+      leaveDeductions: (json['leaveDeductions'] as num?)?.toDouble(),
+      absentDeductions: (json['absentDeductions'] as num?)?.toDouble(),
+      penaltyDeductions: (json['penaltyDeductions'] as num?)?.toDouble(),
       leaves: json['leaves'] == null
           ? null
           : Leaves.fromJson(json['leaves'] as Map<String, dynamic>),
@@ -47,7 +50,8 @@ SlipsDetailsData _$SlipsDetailsDataFromJson(Map<String, dynamic> json) =>
       bankDetails: json['bankDetails'] == null
           ? null
           : BankDetails.fromJson(json['bankDetails'] as Map<String, dynamic>),
-      bonus: (json['bonus'] as num?)?.toInt(),
+      bonus: (json['bonus'] as num?)?.toDouble(),
+      bonusNote: json['bonusNote'] as String?,
       finalSalary: (json['finalSalary'] as num?)?.toDouble(),
       status: (json['status'] as num?)?.toInt(),
       releasedAt: json['releasedAt'] == null
@@ -69,7 +73,7 @@ SlipsDetailsData _$SlipsDetailsDataFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$SlipsDetailsDataToJson(SlipsDetailsData instance) =>
     <String, dynamic>{
       '_id': instance.id,
-      'guard': instance.guard,
+      'assigneeId': instance.assigneeId,
       'company': instance.company,
       'month': instance.month,
       'year': instance.year,
@@ -77,6 +81,7 @@ Map<String, dynamic> _$SlipsDetailsDataToJson(SlipsDetailsData instance) =>
       'grossWage': instance.grossWage,
       'netWage': instance.netWage,
       'totalWorkingDays': instance.totalWorkingDays,
+      'totalAttendanceDays': instance.totalAttendanceDays,
       'totalPresentDays': instance.totalPresentDays,
       'totalHolidays': instance.totalHolidays,
       'totalGrossMinutes': instance.totalGrossMinutes,
@@ -88,10 +93,13 @@ Map<String, dynamic> _$SlipsDetailsDataToJson(SlipsDetailsData instance) =>
       'overtimeMinutes': instance.overtimeMinutes,
       'overtimeAmount': instance.overtimeAmount,
       'leaveDeductions': instance.leaveDeductions,
+      'absentDeductions': instance.absentDeductions,
+      'penaltyDeductions': instance.penaltyDeductions,
       'leaves': instance.leaves,
       'taxAmount': instance.taxAmount,
       'bankDetails': instance.bankDetails,
       'bonus': instance.bonus,
+      'bonusNote': instance.bonusNote,
       'finalSalary': instance.finalSalary,
       'status': instance.status,
       'releasedAt': instance.releasedAt?.toIso8601String(),
@@ -119,14 +127,15 @@ Map<String, dynamic> _$BankDetailsToJson(BankDetails instance) =>
       '_id': instance.id,
     };
 
-GuardsData _$GuardsDataFromJson(Map<String, dynamic> json) => GuardsData(
-  id: json['_id'] as String?,
-  name: json['name'] as String?,
-  email: json['email'] as String?,
-  mobile: json['mobile'] as String?,
-);
+AssignUserData _$AssignUserDataFromJson(Map<String, dynamic> json) =>
+    AssignUserData(
+      id: json['_id'] as String?,
+      name: json['name'] as String?,
+      email: json['email'] as String?,
+      mobile: json['mobile'] as String?,
+    );
 
-Map<String, dynamic> _$GuardsDataToJson(GuardsData instance) =>
+Map<String, dynamic> _$AssignUserDataToJson(AssignUserData instance) =>
     <String, dynamic>{
       '_id': instance.id,
       'name': instance.name,

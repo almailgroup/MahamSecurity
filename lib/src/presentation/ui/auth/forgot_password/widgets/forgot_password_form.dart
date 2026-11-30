@@ -89,7 +89,7 @@ class _ForgotPasswordFormState extends State<ForgotPasswordForm> {
               return ElevatedButton(
                 style: ElevatedButtonPrimaryStyle(context),
                 onPressed: !isValid ? null : _onContinue,
-                child: Text(localizations.continueButtonLabel, style: TextStyle(color: context.colorScheme.onPrimary)),
+                child: Text(localizations.continueButtonLabel),
               );
             },
           ),

@@ -20,9 +20,29 @@ base class AddLegalDataCubit extends BaseCubit<AddLegalDataState> {
   final LegalDataRequest? args;
   final CompanyRepository _companyRepository;
   final LoadingHandler _loadingHandler;
+  final Map<String, quill.QuillController> _controllersByLanguage = {};
+  final List<quill.QuillController> _retiredControllers = [];
+  String? _activeLanguage;
 
   void onPolicyChanged(String value) {
-    emit(state.copyWith(legalData: ExtraInput.dirty(value)));
+    emit(state.copyWith(legalData: ExtraInput.dirty(value, maxLength: 10000)));
+  }
+
+  void _listenToController(String language, quill.QuillController controller) {
+    controller.changes.listen((_) {
+      if (isClosed || _activeLanguage != language) return;
+      onPolicyChanged(controller.document.toPlainText().trim());
+    });
+  }
+
+  void _showLanguage(quill.QuillController controller) {
+    final plainText = controller.document.toPlainText().trim();
+    emit(
+      state.copyWith(
+        legalData: plainText.isEmpty ? const ExtraInput.pure() : ExtraInput.dirty(plainText, maxLength: 10000),
+        legalDataQuillController: controller,
+      ),
+    );
   }
 
   Future<void> getLegalDataDetails(int leaveType, {String? language}) async {
@@ -53,41 +73,57 @@ base class AddLegalDataCubit extends BaseCubit<AddLegalDataState> {
   }
 
   Future<void> getLegalData(int leaveType, String language) async {
+    _activeLanguage = language;
+    final cached = _controllersByLanguage[language];
+    if (cached != null) {
+      _showLanguage(cached);
+      return;
+    }
+
+    final controller = quill.QuillController.basic();
+    _listenToController(language, controller);
+    emit(state.copyWith(legalData: const ExtraInput.pure(), legalDataQuillController: controller));
+
     try {
       final result = await processRequest(
         () => _companyRepository.getLegalData(type: leaveType, language: language),
         loadingHandler: _loadingHandler.handleLoading,
       );
-      if (result != null && (result.description?.isNotEmpty ?? false)) {
-        final rawHtml = result.description ?? '';
-
-        final delta = HtmlToDelta().convert(rawHtml, transformTableAsEmbed: false);
-        final document = quill.Document.fromDelta(delta);
-        final controller = quill.QuillController(
-          document: document,
-          selection: const TextSelection.collapsed(offset: 0),
-        );
-        final plainText = html_parser.parse(rawHtml).body?.text ?? '';
-        emit(state.copyWith(legalData: ExtraInput.pure(plainText), legalDataQuillController: controller));
-      } else {
-        final controller = quill.QuillController.basic();
-        controller.addListener(() {
-          final plainText = controller.document.toPlainText().trim();
-          emit(state.copyWith(legalData: ExtraInput.dirty(plainText)));
-        });
-
-        emit(state.copyWith(legalData: const ExtraInput.pure(''), legalDataQuillController: controller));
+      if (isClosed || _activeLanguage != language || _controllersByLanguage.containsKey(language)) {
+        _retiredControllers.add(controller);
+        return;
       }
+
+      final rawHtml = result?.description ?? '';
+      if (rawHtml.isNotEmpty) {
+        final delta = HtmlToDelta().convert(rawHtml, transformTableAsEmbed: false);
+        controller.document = quill.Document.fromDelta(delta);
+      }
+      _controllersByLanguage[language] = controller;
+      final plainText = controller.document.toPlainText().trim();
+      emit(
+        state.copyWith(
+          legalData: plainText.isEmpty ? const ExtraInput.pure() : ExtraInput.dirty(plainText, maxLength: 10000),
+          legalDataQuillController: controller,
+        ),
+      );
     } catch (error, stackTrace) {
+      if (!_controllersByLanguage.containsValue(controller)) {
+        _retiredControllers.add(controller);
+      }
       handleError(error, stackTrace);
     }
   }
 
-  void setQuillControllerListener() {
-    state.legalDataQuillController.changes.listen((event) {
-      final text = state.legalDataQuillController.document.toPlainText().trim();
-      onPolicyChanged(text);
-    });
+  @override
+  Future<void> close() {
+    for (final controller in [..._controllersByLanguage.values, ..._retiredControllers]) {
+      controller.dispose();
+    }
+    if (!_controllersByLanguage.containsValue(state.legalDataQuillController)) {
+      state.legalDataQuillController.dispose();
+    }
+    return super.close();
   }
 
   Future<void> addLegalData(int leaveType, String language) async {

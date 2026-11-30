@@ -36,7 +36,7 @@ class AddComplaintView extends StatelessWidget {
     return BlocProvider(
       create: (context) => AddComplaintCubit(
         args: args,
-        userRepository: RepositoryProvider.of(context),
+        amazonRepository: RepositoryProvider.of(context),
         taskRepository: RepositoryProvider.of(context),
         loadingHandler: LoadingDialogHandler(context: context),
       ),
@@ -63,17 +63,26 @@ class _AddComplaintView extends StatelessWidget {
         child: BlocSelector<AddComplaintCubit, AddComplaintState, bool>(
           selector: (state) => state.isValid,
           builder: (context, isValid) {
-            return ElevatedButton(
-              style: ElevatedButtonPrimaryStyle(context),
-              onPressed: !isValid
-                  ? null
-                  : () {
-                      context.hideKeyboard();
-                      isEdit
-                          ? context.read<AddComplaintCubit>().updateComplaint()
-                          : context.read<AddComplaintCubit>().addComplaint();
-                    },
-              child: Text(isEdit ? l10n.update : l10n.create, style: TextStyle(color: context.colorScheme.onPrimary)),
+            return BlocSelector<AddComplaintCubit, AddComplaintState, bool>(
+              selector: (state) =>
+              state.isDocumentsProcessing || state.status is ProgressStatusProcessing,
+              builder: (context, isBusy) {
+                return ElevatedButton(
+                  style: ElevatedButtonPrimaryStyle(context),
+                  onPressed: !isValid || isBusy
+                      ? null
+                      : () {
+                    context.hideKeyboard();
+                    isEdit
+                        ? context.read<AddComplaintCubit>().updateComplaint()
+                        : context.read<AddComplaintCubit>().addComplaint();
+                  },
+                  child: Text(
+                    isEdit ? l10n.update : l10n.create,
+                    style: TextStyle(color: context.colorScheme.onPrimary),
+                  ),
+                );
+              },
             );
           },
         ),

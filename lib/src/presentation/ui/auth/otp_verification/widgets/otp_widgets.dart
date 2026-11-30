@@ -1,3 +1,4 @@
+import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:gap/gap.dart';
@@ -71,7 +72,10 @@ Future<void> onOtpVerified(BuildContext context, {required VoidCallback onTap}) 
         title: context.localizations.success,
         description: context.localizations.otpVerifiedSuccessfully,
         action: ElevatedButton(
-          onPressed: onTap,
+          onPressed: () {
+            context.navigator.pop();
+            onTap.call();
+          },
           style: ElevatedButtonPrimaryStyle(context),
           child: Text(context.localizations.continueLabel),
         ),

@@ -8,11 +8,13 @@ import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/logic/user_profile/user_profile_bloc.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/widgets/profile_widgets.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/contact_support/ticket_conversation/logic/ticket_conversation_cubit.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/contact_support/ticket_conversation/logic/ticket_conversation_state.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
@@ -27,14 +29,19 @@ class CreateTicketView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final userData = context.read<UserProfileBloc>().state.data;
+    final userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    final requiresAssignRole = userType == UserType.guard || userType == UserType.siteSupervisor;
+
     return BlocProvider(
       create: (context) => TicketConversationCubit(
         supportRepository: RepositoryProvider.of(context),
         loadingHandler: LoadingDialogHandler(context: context),
-        userRepository: RepositoryProvider.of(context),
+        amazonRepository: RepositoryProvider.of(context),
         environment: DependencyHelper.instance.get(),
         socketClientService: DependencyHelper.instance.get(),
         localStorageService: DependencyHelper.instance.get(),
+        requiresAssignRole: requiresAssignRole,
       ),
       child: BlocListener<TicketConversationCubit, TicketConversationState>(
         listener: _onStatusChanged,
@@ -54,7 +61,18 @@ class _CreateTicketView extends StatefulWidget {
 
 class _CreateTicketViewState extends State<_CreateTicketView> {
   late final TicketConversationCubit cubit = BlocProvider.of(context);
+
   final TextEditingController titleController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (cubit.requiresAssignRole) {
+        cubit.getSupportRolesList();
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -62,16 +80,12 @@ class _CreateTicketViewState extends State<_CreateTicketView> {
     return Scaffold(
       appBar: CustomAppBar(title: l10n.createNewTicket),
       bottomNavigationBar: BottomButtonView(
-        child: BlocSelector<TicketConversationCubit, TicketConversationState, bool>(
-          selector: (state) => state.isValid,
-          builder: (context, isValid) {
+        child: BlocSelector<TicketConversationCubit, TicketConversationState, ({bool isValid})>(
+          selector: (state) => (isValid: state.isValid),
+          builder: (context, data) {
             return ElevatedButton(
               style: ElevatedButtonPrimaryStyle(context),
-              onPressed: isValid
-                  ? () {
-                      cubit.onCreateTicket(subject: titleController.text);
-                    }
-                  : null,
+              onPressed: data.isValid ? () => cubit.onCreateTicket(subject: titleController.text) : null,
               child: Text(
                 l10n.submit,
                 style: context.textTheme.bodyMedium?.copyWith(
@@ -100,6 +114,13 @@ class _CreateTicketContent extends StatefulWidget {
 
 class _CreateTicketContentState extends State<_CreateTicketContent> {
   late final TicketConversationCubit cubit = BlocProvider.of(context);
+  final FocusNode _assignRoleFocusNode = FocusNode();
+
+  @override
+  void dispose() {
+    _assignRoleFocusNode.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -154,7 +175,7 @@ class _CreateTicketContentState extends State<_CreateTicketContent> {
                               controller: widget.messageController,
                               hintText: l10n.pleaseEnterMessageHere,
                               maxLines: 8,
-                              maxLength: 500,
+                              maxLength: 2000,
                               onChanged: (p0) => cubit.subTitleOnChange(p0),
                               errorText: subTitle.getErrorMessage(context),
                             );
@@ -163,6 +184,55 @@ class _CreateTicketContentState extends State<_CreateTicketContent> {
                       ],
                     ),
                   ),
+                  if (state.requiresAssignRole)
+                    SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Gap(Spacing.normal),
+                          InputFieldDecoration(
+                            labelText: l10n.assignTo,
+                            child:
+                                BlocSelector<
+                                  TicketConversationCubit,
+                                  TicketConversationState,
+                                  ({
+                                    ExtraInput assignRole,
+                                    List<String> roleNames,
+                                    bool isRolesLoading,
+                                    bool rolesLoadFailed,
+                                  })
+                                >(
+                                  selector: (state) => (
+                                    assignRole: state.assignRole,
+                                    roleNames: state.supportRoleList
+                                        .map((role) => role.roleName ?? '')
+                                        .where((name) => name.isNotEmpty)
+                                        .toList(),
+                                    isRolesLoading: state.isRolesLoading,
+                                    rolesLoadFailed: state.rolesLoadFailed,
+                                  ),
+                                  builder: (context, value) {
+                                    final assignRole = value.assignRole;
+                                    return CustomDropDown<String>(
+                                      key: ValueKey('${value.roleNames.length}_${value.isRolesLoading}'),
+                                      items: value.roleNames,
+                                      focus: _assignRoleFocusNode,
+                                      value: assignRole.value.isEmpty ? null : assignRole.value,
+                                      hintText: l10n.selectRole,
+                                      canPick: !value.isRolesLoading,
+                                      noDataText: value.rolesLoadFailed ? l10n.noDataFound : l10n.noDataFound,
+                                      onChanged: value.isRolesLoading
+                                          ? (_) {}
+                                          : (selectedRole) => cubit.assignRoleOnChange(selectedRole ?? ''),
+                                    );
+                                  },
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
                   const SliverGap(Spacing.large),
                   if (state.filePathList.isNotEmpty) ...[
                     const BuildFileGrid(),

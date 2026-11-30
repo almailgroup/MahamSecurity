@@ -20,21 +20,71 @@ import 'package:security_saas/src/presentation/ui/profile/options/assign_guard/w
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
-class ScheduleListScreen extends StatelessWidget {
-  const ScheduleListScreen({super.key});
+class ScheduleListScreen extends StatefulWidget {
+  const ScheduleListScreen({super.key, this.initialSite});
+
+  final SiteData? initialSite;
+
+  @override
+  State<ScheduleListScreen> createState() => _ScheduleListScreenGateState();
+}
+
+class _ScheduleListScreenGateState extends State<ScheduleListScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final userType = context.read<UserProfileBloc>().state.data?.userType;
+      if (userType != UserType.companyRole.value) return;
+      context.read<UserProfileBloc>().add(const GetRolePermission());
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>(
+      (value) => value.state.rolePermissionList,
+    );
+    final loggedInType = UserType.fromValue(userData?.userType);
+    final canViewList =
+        loggedInType != UserType.companyRole ||
+        rolePermissionList.contains(RolePermissionEnum.schedulingList.key);
+    if (!canViewList) {
+      return Scaffold(
+        appBar: CustomAppBar(title: context.localizations.scheduleList),
+        body: const SafeArea(top: false, child: AccessDeniedView()),
+      );
+    }
+
+    final shouldFetchSiteList = loggedInType?.showsSiteFilterInLists ?? false;
+    final showWorkforceTabs =
+        loggedInType == UserType.company ||
+        loggedInType == UserType.companyRole ||
+        loggedInType == UserType.siteManagement;
+
     return BlocProvider(
-      create: (context) =>
-          ScheduleListBloc(
-              const ScheduleListState(),
-              companyRepository: RepositoryProvider.of(context),
-              guardRepository: RepositoryProvider.of(context),
-              loadingHandler: LoadingDialogHandler(context: context),
-            )
-            ..add(const GetSiteList())
-            ..add(const GetGuardList()),
+      create: (context) {
+        final bloc = ScheduleListBloc(
+          const ScheduleListState(),
+          companyRepository: RepositoryProvider.of(context),
+          guardRepository: RepositoryProvider.of(context),
+          siteSupervisorRepository: RepositoryProvider.of(context),
+          userRepository: RepositoryProvider.of(context),
+          loadingHandler: LoadingDialogHandler(context: context),
+          initialSite: widget.initialSite,
+          filterByAssigneeType: showWorkforceTabs,
+        );
+        if (shouldFetchSiteList) {
+          bloc.add(const GetSiteList());
+        }
+        bloc.add(const GetGuardList());
+        if (showWorkforceTabs) {
+          bloc.add(const GetSiteSupervisorFilterList());
+        }
+        return bloc;
+      },
       child: const _ScheduleListScreen(),
     );
   }
@@ -76,15 +126,21 @@ class _ScheduleListScreenState extends State<_ScheduleListScreen> {
     final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
     final bloc = context.read<ScheduleListBloc>();
-    final isSupervisor = {UserType.supervisor}.contains(userType);
+    final isSupervisor = {UserType.companyRole}.contains(userType);
+    final isSiteUser = userType == UserType.siteSupervisor;
+    final canManageSchedules = !isSiteUser;
     final canView = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.schedulingList.key);
+    final canUpdatePermission =
+        canManageSchedules &&
+        (isSupervisor ? rolePermissionList.contains(RolePermissionEnum.schedulingUpdate.key) : true);
+    final showWorkforceTabs = bloc.filterByAssigneeType;
     final loading = context.select<ScheduleListBloc, bool>((value) => value.state.loading);
     final commonRepo = RepositoryProvider.of<CommonRepository>(context);
     final timezone = commonRepo.getCompanyTimeZone();
 
     Widget buildBody() {
       if (!canView) {
-        return const SizedBox.shrink();
+        return const AccessDeniedView();
       }
       return RefreshIndicator(
         displacement: mediaQueryPadding.top + Spacing.small,
@@ -96,32 +152,72 @@ class _ScheduleListScreenState extends State<_ScheduleListScreen> {
           onScrollToEnd: () => bloc.add(const LoadMorePaginationList()),
           child: Column(
             children: [
+              if (showWorkforceTabs)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(Spacing.large, Spacing.small, Spacing.large, 0),
+                  child: FillTabBar(
+                    onTap: (index) {
+                      final assigneeUserType = index == 1 ? UserType.siteSupervisor.value : UserType.guard.value;
+                      bloc.add(ChangeScheduleWorkforceTab(assigneeUserType));
+                    },
+                    tabs: [
+                      Tab(text: localizations.employees),
+                      Tab(text: localizations.siteSupervisors),
+                    ],
+                  ),
+                ),
+              if (canUpdatePermission)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(Spacing.large, Spacing.small, Spacing.large, 0),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: OutlinedButton(
+                      onPressed: () => _openChangePeriod(context),
+                      child: Text(localizations.changePeriod),
+                    ),
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.xMedium),
-                child: SearchTextField(
-                  controller: _searchController,
-                  onChanged: (value) => bloc.add(SearchScheduleList(value)),
-                  onTapFilter: () async {
-                    Map<String, String?>? result = await filterScheduleDialog(
-                      context: context,
-                      selectStatus: bloc.selectStatus?.getLocalizedValue(),
-                      selectSite: bloc.selectSite?.name,
-                      selectGuard: bloc.selectGuard?.name,
-                      siteList: bloc.siteList?.map((element) => element.name!).toList() ?? [],
-                      guardList: bloc.guardList?.map((element) => element.name!).toList() ?? [],
-                      fromDateController: TextEditingController(text: bloc.fromDate),
-                      toDateController: TextEditingController(text: bloc.toDate),
-                      joinDate: joinDate,
-                    );
-                    if (result == null) return;
-                    bloc.add(
-                      OnApplyFilterEvent(
-                        selectStatus: result['selectStatus'],
-                        selectSite: result['selectSite'],
-                        selectGuard: result['selectGuard'],
-                        fromDate: result['fromDate'],
-                        toDate: result['toDate'],
-                      ),
+                child: BlocSelector<ScheduleListBloc, PaginationListState<ScheduleResponseData>, bool>(
+                  selector: (_) => bloc.isFilterApplied,
+                  builder: (context, isFilterApplied) {
+                    return SearchTextField(
+                      controller: _searchController,
+                      hasActiveFilter: isFilterApplied,
+                      onChanged: (value) => bloc.add(SearchScheduleList(value)),
+                      onTapFilter: () async {
+                        final filteringSiteSupervisors = bloc.assigneeUserType == UserType.siteSupervisor.value;
+                        FilterScheduleResult? result = await showFilterScheduleDialog(
+                          context: context,
+                          selectStatus: bloc.selectStatus?.getLocalizedValue(),
+                          selectSite: bloc.selectSite,
+                          selectGuard: bloc.selectGuard,
+                          siteList: bloc.siteList ?? [],
+                          guardList: filteringSiteSupervisors ? bloc.siteSupervisorFilterList : (bloc.guardList ?? []),
+                          filterSiteSupervisors: filteringSiteSupervisors,
+                          supervisorSiteIds: filteringSiteSupervisors ? bloc.siteSupervisorSiteIds : const {},
+                          fromDate: bloc.fromDate,
+                          toDate: bloc.toDate,
+                          joinDate: joinDate,
+                          hasAppliedFilters: isFilterApplied,
+                          showSiteFilter: bloc.initialSite == null && (userType?.showsSiteFilterInLists ?? false),
+                        );
+                        if (result == null) return;
+                        if (result.reset) {
+                          bloc.add(const ClearScheduleFilters());
+                          return;
+                        }
+                        bloc.add(
+                          OnApplyFilterEvent(
+                            selectStatus: result.selectStatus,
+                            selectSite: result.selectSite,
+                            selectGuard: result.selectGuard,
+                            fromDate: result.fromDate,
+                            toDate: result.toDate,
+                          ),
+                        );
+                      },
                     );
                   },
                 ),
@@ -132,113 +228,184 @@ class _ScheduleListScreenState extends State<_ScheduleListScreen> {
                     if (loading && list.isEmpty) {
                       return _buildLoadingShimmerList();
                     } else if (list.isEmpty) {
-                      return _buildEmptyPlaceholder(localizations);
+                      return _buildEmptyPlaceholder(localizations, canManageSchedules);
                     } else {
                       return Scrollbar(
                         child: CustomScrollView(
                           slivers: [
                             SliverGuardList(
                               itemCount: list.length,
-                              itemBuilder: (context, index) => ScheduleItemView(
-                                showDeleteButton: isSupervisor
-                                    ? (rolePermissionList.contains(RolePermissionEnum.schedulingDelete.key))
-                                    : true,
-                                showEditButton: isSupervisor
-                                    ? (rolePermissionList.contains(RolePermissionEnum.schedulingUpdate.key))
-                                    : true,
-                                data: list[index],
-                                onTapCancel: () {
-                                  CancelStatus status = CancelStatus.values.firstWhere(
-                                    (e) => e.value == list[index].isCancel,
-                                  );
-                                  final today = getTimezoneCurrentDate(timezone);
-                                  final toDate = list[index].fromDate;
+                              itemBuilder: (context, index) {
+                                final item = list[index];
+                                final todayDate = getTimezoneCurrentDate(timezone);
+                                final todayYmd = companyTodayYmd(timezone);
+                                final fromYmd = scheduleDateYmd(item.fromDate, timezone);
+                                final toYmd = scheduleDateYmd(item.toDate, timezone);
 
-                                  if (toDate != null) {
-                                    final selected = DateTime(toDate.year, toDate.month, toDate.day);
+                                // Same rule as web: edit only when the company-timezone end date is after today.
+                                final canEditDate = toYmd != null && toYmd.compareTo(todayYmd) > 0;
 
-                                    if (!selected.isAfter(today)) {
-                                      return showErrorMessage(
+                                final canDeletePermission =
+                                    canManageSchedules &&
+                                    (isSupervisor
+                                        ? rolePermissionList.contains(RolePermissionEnum.schedulingDelete.key)
+                                        : true);
+
+                                final showEdit =
+                                    canEditDate && item.isCancel == CancelStatus.active.value && canUpdatePermission;
+                                final showDelete =
+                                    fromYmd != null && fromYmd.compareTo(todayYmd) > 0 && canDeletePermission;
+                                final showCancel =
+                                    canDeletePermission &&
+                                    toYmd != null &&
+                                    toYmd.compareTo(todayYmd) > 0 &&
+                                    item.isCancel == CancelStatus.active.value &&
+                                    item.guard?.isDeleted == 0 &&
+                                    item.shift?.isDeleted == 0 &&
+                                    item.site?.isDeleted == 0;
+                                final earliestChangeYmd = changePeriodMinYmd(
+                                  todayYmd: todayYmd,
+                                  scheduleFromYmd: fromYmd,
+                                  shiftStartTime: item.shift?.startTime,
+                                  nowInCompanyZone: todayDate,
+                                );
+                                final showChangePeriod =
+                                    canUpdatePermission &&
+                                    toYmd != null &&
+                                    earliestChangeYmd.compareTo(toYmd) <= 0 &&
+                                    item.isCancel == CancelStatus.active.value &&
+                                    item.guard?.isDeleted == 0 &&
+                                    item.shift?.isDeleted == 0 &&
+                                    item.site?.isDeleted == 0;
+
+                                return ScheduleItemView(
+                                  showDeleteButton: showDelete,
+                                  showEditButton: showEdit,
+                                  showCancelButton: showCancel,
+                                  showChangePeriodButton: showChangePeriod,
+                                  data: item,
+                                  onTapChangePeriod: () {
+                                    if (fromYmd == null ||
+                                        toYmd == null ||
+                                        (item.assigneeId ?? item.guard?.id) == null) {
+                                      return;
+                                    }
+                                    final earliest = changePeriodMinYmd(
+                                      todayYmd: companyTodayYmd(timezone),
+                                      scheduleFromYmd: fromYmd,
+                                      shiftStartTime: item.shift?.startTime,
+                                      nowInCompanyZone: getTimezoneCurrentDate(timezone),
+                                    );
+                                    if (earliest.compareTo(toYmd) > 0) {
+                                      showErrorMessage(
                                         context: context,
-                                        content: list[index].isCancel == CancelStatus.active.value
-                                            ? localizations.youCannotCancelRunningOrPastSchedules
-                                            : localizations.youCannotActiveRunningOrPastSchedules,
+                                        content: localizations.cannotChangeStartedScheduling,
                                       );
+                                      return;
+                                    }
+                                    _openChangePeriod(
+                                      context,
+                                      args: ChangeSchedulePeriodArgs(
+                                        schedulingId: item.id,
+                                        assigneeId: item.assigneeId ?? item.guard?.id,
+                                        assigneeName: item.guard?.name,
+                                        siteId: item.site?.id,
+                                        siteName: item.site?.name,
+                                        assigneeUserType: item.assigneeUserType ?? UserType.guard.value,
+                                        scheduleFromDate: fromYmd,
+                                        scheduleToDate: toYmd,
+                                        shiftStartTime: item.shift?.startTime,
+                                        lockedToSchedule: true,
+                                      ),
+                                    );
+                                  },
+                                  onTapCancel: () {
+                                    if (item.isCancel != CancelStatus.active.value) {
+                                      showErrorMessage(
+                                        context: context,
+                                        content: localizations.cannotReactivateCancelledScheduling,
+                                      );
+                                      return;
                                     }
                                     onCancelSchedule(
                                       context,
-                                      status: status,
+                                      status: CancelStatus.active,
                                       onTap: () {
                                         context.pop();
                                         context.read<ScheduleListBloc>().add(
-                                          CancelScheduleList(list[index].id.toString()),
+                                          CancelScheduleList(
+                                            item.id.toString(),
+                                            () => showSuccessMessage(
+                                              context: context,
+                                              content: localizations.cancelScheduleSuccessfully,
+                                            ),
+                                          ),
                                         );
                                       },
                                     );
-                                  }
-                                },
-                                onTapDelete: () {
-                                  onDeleteSchedule(
-                                    context,
-                                    onTap: () {
-                                      context.pop();
-                                      context.read<ScheduleListBloc>().add(
-                                        DeleteScheduleList(
-                                          list[index].id.toString(),
-                                          () => showSuccessMessage(
-                                            context: context,
-                                            content: localizations.deleteScheduleSuccessfully,
+                                  },
+                                  onTapDelete: () {
+                                    onDeleteSchedule(
+                                      context,
+                                      onTap: () {
+                                        context.pop();
+                                        context.read<ScheduleListBloc>().add(
+                                          DeleteScheduleList(
+                                            item.id.toString(),
+                                            () => showSuccessMessage(
+                                              context: context,
+                                              content: localizations.deleteScheduleSuccessfully,
+                                            ),
                                           ),
-                                        ),
-                                      );
-                                    },
-                                  );
-                                },
-                                onTapEdit: () async {
-                                  final commonRepository = RepositoryProvider.of<CommonRepository>(context);
-                                  final timezone = commonRepository.getCompanyTimeZone();
-
-                                  DateTimeResult shiftDateTime = await convertCompanyTimeZoneToLocalTimeZone(
-                                    timezone,
-                                    timezone,
-                                    list[index].fromDate ?? getTimezoneCurrentDate(timezone),
-                                    list[index].toDate ?? getTimezoneCurrentDate(timezone),
-                                    list[index].shift?.startTime ?? '',
-                                    list[index].shift?.endTime ?? '',
-                                  );
-
-                                  final today = getTimezoneCurrentDate(timezone);
-                                  final toDate = shiftDateTime.startDateTime;
-
-                                  final selected = DateTime.parse(toDate.toString());
-
-                                  if (!selected.isAfter(today)) {
-                                    return showErrorMessage(
-                                      context: context,
-                                      content: localizations.youCannotEditRunningOrPastSchedules,
+                                        );
+                                      },
                                     );
-                                  }
-                                  context
-                                      .push(
-                                        '${context.currentPath}/assign-guard',
-                                        extra: ScheduleResponseData(
-                                          id: list[index].id,
-                                          moduleType: FormActionType.edit.value,
-                                          site: list[index].site,
-                                          shift: list[index].shift,
-                                          guard: list[index].guard,
-                                          fromDate: shiftDateTime.startDateTime,
-                                          toDate: shiftDateTime.endDateTime,
-                                          instructions: list[index].instructions,
-                                        ),
-                                      )
-                                      .then((value) {
-                                        if (value == true && context.mounted) {
-                                          context.read<ScheduleListBloc>().add(const RefreshPaginationList());
-                                        }
-                                      });
-                                },
-                              ),
+                                  },
+                                  onTapEdit: () async {
+                                    if (toYmd == null || toYmd.compareTo(todayYmd) <= 0) {
+                                      return showErrorMessage(
+                                        context: context,
+                                        content: localizations.youCannotEditRunningOrPastSchedules,
+                                      );
+                                    }
+
+                                    final commonRepository = RepositoryProvider.of<CommonRepository>(context);
+                                    final timezone = commonRepository.getCompanyTimeZone();
+
+                                    DateTimeResult shiftDateTime = await convertCompanyTimeZoneToLocalTimeZone(
+                                      timezone,
+                                      timezone,
+                                      item.fromDate ?? getTimezoneCurrentDate(timezone),
+                                      item.toDate ?? getTimezoneCurrentDate(timezone),
+                                      item.shift?.startTime ?? '',
+                                      item.shift?.endTime ?? '',
+                                    );
+
+                                    if (!context.mounted) return;
+                                    context
+                                        .push(
+                                          '${context.currentPath}/assign-guard',
+                                          extra: ScheduleResponseData(
+                                            id: list[index].id,
+                                            moduleType: FormActionType.edit.value,
+                                            site: list[index].site,
+                                            shift: list[index].shift,
+                                            guard: list[index].guard,
+                                            assigneeId: list[index].assigneeId ?? list[index].guard?.id,
+                                            assigneeUserType: list[index].assigneeUserType,
+                                            fromDate: shiftDateTime.startDateTime,
+                                            toDate: shiftDateTime.endDateTime,
+                                            instructions: list[index].instructions,
+                                          ),
+                                        )
+                                        .then((value) {
+                                          if (value == true && context.mounted) {
+                                            context.read<ScheduleListBloc>().add(const RefreshPaginationList());
+                                          }
+                                        });
+                                  },
+                                );
+                              },
                             ),
                             _buildBottomLoader(list),
                             SliverGap(mediaQueryPadding.bottom + Spacing.normal),
@@ -255,10 +422,14 @@ class _ScheduleListScreenState extends State<_ScheduleListScreen> {
       );
     }
 
-    return Scaffold(
+    final page = Scaffold(
       appBar: CustomAppBar(title: localizations.scheduleList),
       body: SafeArea(top: false, child: buildBody()),
-      floatingActionButton: isSupervisor && !(rolePermissionList.contains(RolePermissionEnum.schedulingAdd.key))
+      floatingActionButton:
+          !canManageSchedules ||
+              (isSupervisor &&
+                  (!(rolePermissionList.contains(RolePermissionEnum.schedulingAdd.key)) ||
+                      !(rolePermissionList.contains(RolePermissionEnum.schedulingList.key))))
           ? null
           : CommonFloatingButton(
               onPressed: () => context
@@ -273,6 +444,23 @@ class _ScheduleListScreenState extends State<_ScheduleListScreen> {
                   }),
             ),
     );
+    if (!showWorkforceTabs) return page;
+    return DefaultTabController(length: 2, child: page);
+  }
+
+  Future<void> _openChangePeriod(BuildContext context, {ChangeSchedulePeriodArgs? args}) async {
+    final bloc = context.read<ScheduleListBloc>();
+    final result = await showDialog<bool>(
+      context: context,
+      useRootNavigator: false,
+      builder: (dialogContext) => ChangeSchedulePeriodView(
+        args: args ?? ChangeSchedulePeriodArgs(assigneeUserType: bloc.assigneeUserType),
+        peopleListPath: '${context.currentPath}/change-period/common-list',
+      ),
+    );
+    if (result == true && context.mounted) {
+      bloc.add(const RefreshPaginationList());
+    }
   }
 
   Widget _buildLoadingShimmerList() {
@@ -286,11 +474,11 @@ class _ScheduleListScreenState extends State<_ScheduleListScreen> {
     );
   }
 
-  Widget _buildEmptyPlaceholder(AppLocalizations l10n) {
+  Widget _buildEmptyPlaceholder(AppLocalizations l10n, bool canManage) {
     return EmptyDataView(
       icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
       title: l10n.noScheduleListFound,
-      description: l10n.noScheduleDesc,
+      description: canManage ? l10n.noScheduleDesc : null,
     );
   }
 

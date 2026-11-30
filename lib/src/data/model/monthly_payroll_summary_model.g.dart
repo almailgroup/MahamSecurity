@@ -43,7 +43,8 @@ MonthlyPayrollSummaryData _$MonthlyPayrollSummaryDataFromJson(
   salaryReleasedAt: json['salaryReleasedAt'] as String?,
   salaryReleasedBy: json['salaryReleasedBy'] as String?,
   salaryStatus: (json['salaryStatus'] as num?)?.toInt(),
-  bonus: (json['bonus'] as num?)?.toInt(),
+  bonus: (json['bonus'] as num?)?.toDouble(),
+  bonusNote: json['bonusNote'] as String?,
   notes: json['notes'] as String?,
   isDeleted: (json['isDeleted'] as num?)?.toInt(),
   deletedAt: json['deletedAt'] == null
@@ -70,6 +71,7 @@ Map<String, dynamic> _$MonthlyPayrollSummaryDataToJson(
   'salaryReleasedBy': instance.salaryReleasedBy,
   'salaryStatus': instance.salaryStatus,
   'bonus': instance.bonus,
+  'bonusNote': instance.bonusNote,
   'notes': instance.notes,
   'isDeleted': instance.isDeleted,
   'deletedAt': instance.deletedAt?.toIso8601String(),
@@ -158,11 +160,11 @@ Map<String, dynamic> _$GuardDetailsToJson(GuardDetails instance) =>
 PayrollSetting _$PayrollSettingFromJson(Map<String, dynamic> json) =>
     PayrollSetting(
       id: json['_id'] as String?,
-      basicWage: (json['basicWage'] as num?)?.toInt(),
-      grossWage: (json['grossWage'] as num?)?.toInt(),
-      netWage: (json['netWage'] as num?)?.toInt(),
-      hourlyWage: (json['hourlyWage'] as num?)?.toInt(),
-      overTimeWage: (json['overTimeWage'] as num?)?.toInt(),
+      basicWage: (json['basicWage'] as num?)?.toDouble(),
+      grossWage: (json['grossWage'] as num?)?.toDouble(),
+      netWage: (json['netWage'] as num?)?.toDouble(),
+      hourlyWage: (json['hourlyWage'] as num?)?.toDouble(),
+      overTimeWage: (json['overTimeWage'] as num?)?.toDouble(),
       bankDetails: json['bankDetails'] == null
           ? null
           : BankDetails.fromJson(json['bankDetails'] as Map<String, dynamic>),
@@ -198,14 +200,17 @@ Map<String, dynamic> _$BankDetailsToJson(BankDetails instance) =>
 
 PayrollSummary _$PayrollSummaryFromJson(Map<String, dynamic> json) =>
     PayrollSummary(
-      totalWage: (json['totalWage'] as num?)?.toInt(),
+      totalWage: (json['totalWage'] as num?)?.toDouble(),
       perDayWage: (json['perDayWage'] as num?)?.toDouble(),
       presentDaysWage: (json['presentDaysWage'] as num?)?.toDouble(),
       overTimeAmount: (json['overTimeAmount'] as num?)?.toDouble(),
       unpaidLeaveCut: (json['unpaidLeaveCut'] as num?)?.toDouble(),
+      leaveDeductions: (json['leaveDeductions'] as num?)?.toDouble(),
+      absentDeductions: (json['absentDeductions'] as num?)?.toDouble(),
+      penaltyDeductions: (json['penaltyDeductions'] as num?)?.toDouble(),
       finalPay: (json['finalPay'] as num?)?.toDouble(),
       netSalary: (json['netSalary'] as num?)?.toDouble(),
-      taxAmount: (json['taxAmount'] as num?)?.toInt(),
+      taxAmount: (json['taxAmount'] as num?)?.toDouble(),
     );
 
 Map<String, dynamic> _$PayrollSummaryToJson(PayrollSummary instance) =>
@@ -215,6 +220,9 @@ Map<String, dynamic> _$PayrollSummaryToJson(PayrollSummary instance) =>
       'presentDaysWage': instance.presentDaysWage,
       'overTimeAmount': instance.overTimeAmount,
       'unpaidLeaveCut': instance.unpaidLeaveCut,
+      'leaveDeductions': instance.leaveDeductions,
+      'absentDeductions': instance.absentDeductions,
+      'penaltyDeductions': instance.penaltyDeductions,
       'taxAmount': instance.taxAmount,
       'finalPay': instance.finalPay,
       'netSalary': instance.netSalary,

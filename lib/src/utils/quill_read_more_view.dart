@@ -59,7 +59,7 @@ class _QuillReadMoreViewerState extends State<QuillReadMoreViewer> {
       return widget.showReadMore
           ? ReadMoreText(
               plainText,
-              trimMode: TrimMode.Line,
+              trimMode: TrimMode.line,
               trimLines: widget.trimLines,
               trimCollapsedText: localizations.readMore,
               trimExpandedText: localizations.readLess,
@@ -94,7 +94,7 @@ class _QuillReadMoreViewerState extends State<QuillReadMoreViewer> {
           final link = attribute.value;
           return TextSpan(
             text: text,
-            style: textStyle?.copyWith(color: context.colorScheme.primary, decoration: TextDecoration.underline),
+            style: textStyle?.copyWith(color: context.colorScheme.onPrimaryContainer, decoration: TextDecoration.underline),
             recognizer: TapGestureRecognizer()
               ..onTap = () async {
                 final shouldOpen = await showDialog<bool>(
@@ -139,9 +139,9 @@ class _QuillReadMoreViewerState extends State<QuillReadMoreViewer> {
           null,
         ),
         link: TextStyle(
-          color: context.colorScheme.primary,
+          color: context.colorScheme.onPrimaryContainer,
           decoration: TextDecoration.underline,
-          decorationColor: context.colorScheme.primary,
+          decorationColor: context.colorScheme.onPrimaryContainer,
         ),
       ),
     );

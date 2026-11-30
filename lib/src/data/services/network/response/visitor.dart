@@ -21,15 +21,17 @@ class VisitorRunningScheduleResponse extends Equatable {
 
 @JsonSerializable()
 base class VisitorRunningScheduleData extends Equatable {
-  const VisitorRunningScheduleData({this.site, this.id});
+  const VisitorRunningScheduleData({this.site, this.id, this.fromDate, this.toDate});
 
   factory VisitorRunningScheduleData.fromJson(Map<String, dynamic> json) => _$VisitorRunningScheduleDataFromJson(json);
   @JsonKey(name: '_id')
   final String? id;
   final SiteData? site;
+  final DateTime? fromDate;
+  final DateTime? toDate;
 
   @override
-  List<Object?> get props => [site, id];
+  List<Object?> get props => [site, id, fromDate, toDate];
 
   Map<String, dynamic> toJson() => _$VisitorRunningScheduleDataToJson(this);
 }

@@ -2,6 +2,7 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/localization/localization.dart';
@@ -53,6 +54,98 @@ class EmptyDataView extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class AccessDeniedView extends StatelessWidget {
+  const AccessDeniedView({
+    super.key,
+    this.title,
+    this.description,
+    this.icon,
+    this.action,
+    this.showBackButton = true,
+  });
+
+  final String? title;
+  final String? description;
+  final Widget? icon;
+  final EmptyViewAction? action;
+  final bool showBackButton;
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = context.localizations;
+    final theme = context.theme;
+    final colorScheme = theme.colorScheme;
+    final textTheme = theme.textTheme;
+
+    final displayTitle = title ?? localizations.accessDenied;
+    final displayDescription = description ?? localizations.youDontHavePermissionToAccessThisPage;
+
+    return Center(
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.xxLarge),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              height: 150,
+              width: 150,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: colorScheme.primaryContainer.applyOpacity(0.18),
+                boxShadow: [
+                  BoxShadow(
+                    color: colorScheme.primary.applyOpacity(0.06),
+                    blurRadius: 20,
+                    spreadRadius: 2,
+                  ),
+                ],
+              ),
+              child: Center(
+                child: icon ??
+                    LottieBuilder.asset(
+                      LottieFiles.permission,
+                      height: 125,
+                      fit: BoxFit.contain,
+                    ),
+              ),
+            ),
+            const Gap(Spacing.xLarge),
+            Text(
+              displayTitle,
+              style: textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: colorScheme.onSurface,
+                letterSpacing: -0.3,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const Gap(Spacing.small),
+            Text(
+              displayDescription,
+              style: textTheme.bodyMedium?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+                height: 1.45,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            if (action != null) ...[
+              const Gap(Spacing.xLarge),
+              action!,
+            ] else if (showBackButton && context.canPop()) ...[
+              const Gap(Spacing.xLarge),
+              EmptyViewAction(
+                onPressed: () => context.pop(),
+                label: localizations.goBack,
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
