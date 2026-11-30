@@ -1,0 +1,32 @@
+# Flutter and Dart generated files
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+build/
+**/android/build/
+**/android/app/debug/
+**/android/app/release/
+**/android/local.properties
+**/android/.gradle/
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/flutter_export_environment.sh
+**/ios/Flutter/ephemeral/
+**/ios/Pods/
+*.apk
+*.aab
+*.ipa
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+
+# Signing material: keep out of Git
+ios/certificate/
+*.p12
+*.mobileprovision
+*.jks
+*.keystore
+key.properties
