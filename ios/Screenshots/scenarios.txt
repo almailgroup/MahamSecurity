@@ -1,0 +1,46 @@
+# The screenshots of the native iOS app in demo mode (Debug builds only), one per line:
+#
+#   <file name without .png> | <launch arguments>
+#
+# .github/workflows/ios-screenshots.yml launches the app once per line with these
+# arguments and saves the screen as <file name>.png. The MahamKit test
+# "DemoScreenshotScenarioTests" reads this file and checks that every line maps to the
+# scenario its name promises, so a line added here needs its expectation added there.
+#
+# The arguments are documented on DemoScenario
+# (ios/Packages/MahamKit/Sources/MahamFeatures/Demo/DemoScenario.swift). Values contain no
+# spaces; lines starting with # and empty lines are skipped.
+
+# English, light appearance
+01-intro | -MahamDemo YES -MahamDemoSignedOut intro
+02-sign-in | -MahamDemo YES -MahamDemoSignedOut signIn
+03-forgot-password | -MahamDemo YES -MahamDemoSignedOut forgotPassword
+04-guard-home-not-checked-in | -MahamDemo YES -MahamDemoAccount guard -MahamDemoAttendance notCheckedIn
+05-guard-home-checked-in | -MahamDemo YES -MahamDemoAccount guard -MahamDemoAttendance checkedIn
+06-guard-check-out-question | -MahamDemo YES -MahamDemoAccount guard -MahamDemoAttendance checkedIn -MahamDemoAttendanceQuestion YES
+07-site-supervisor-home | -MahamDemo YES -MahamDemoAccount siteSupervisor -MahamDemoAttendance checkedIn
+08-site-supervisor-check-in-question | -MahamDemo YES -MahamDemoAccount siteSupervisor -MahamDemoAttendance notCheckedIn -MahamDemoAttendanceQuestion YES
+09-company-owner-home | -MahamDemo YES -MahamDemoAccount company
+10-company-staff-home | -MahamDemo YES -MahamDemoAccount companyStaff
+11-guard-notifications | -MahamDemo YES -MahamDemoAccount guard -MahamDemoScreen notifications
+12-guard-own-attendance | -MahamDemo YES -MahamDemoAccount guard -MahamDemoScreen ownAttendance
+13-guard-attendance-day | -MahamDemo YES -MahamDemoAccount guard -MahamDemoScreen attendanceInfo
+14-company-employee-attendance | -MahamDemo YES -MahamDemoAccount company -MahamDemoScreen employeeAttendance
+15-company-employee-attendance-day | -MahamDemo YES -MahamDemoAccount company -MahamDemoScreen attendanceDay
+16-guard-profile-menu | -MahamDemo YES -MahamDemoAccount guard -MahamDemoScreen profileMenu
+17-company-owner-profile-menu | -MahamDemo YES -MahamDemoAccount company -MahamDemoScreen profileMenu
+18-guard-settings | -MahamDemo YES -MahamDemoAccount guard -MahamDemoTab setting
+
+# English in the dark appearance, and Arabic in the light one
+19-sign-in-en-dark | -MahamDemo YES -MahamDemoSignedOut signIn -MahamDemoLanguage en -MahamDemoAppearance dark
+20-sign-in-ar-light | -MahamDemo YES -MahamDemoSignedOut signIn -MahamDemoLanguage ar -MahamDemoAppearance light
+21-guard-home-checked-in-en-dark | -MahamDemo YES -MahamDemoAccount guard -MahamDemoAttendance checkedIn -MahamDemoLanguage en -MahamDemoAppearance dark
+22-guard-home-checked-in-ar-light | -MahamDemo YES -MahamDemoAccount guard -MahamDemoAttendance checkedIn -MahamDemoLanguage ar -MahamDemoAppearance light
+23-guard-own-attendance-en-dark | -MahamDemo YES -MahamDemoAccount guard -MahamDemoScreen ownAttendance -MahamDemoLanguage en -MahamDemoAppearance dark
+24-guard-own-attendance-ar-light | -MahamDemo YES -MahamDemoAccount guard -MahamDemoScreen ownAttendance -MahamDemoLanguage ar -MahamDemoAppearance light
+25-guard-attendance-day-en-dark | -MahamDemo YES -MahamDemoAccount guard -MahamDemoScreen attendanceInfo -MahamDemoLanguage en -MahamDemoAppearance dark
+26-guard-attendance-day-ar-light | -MahamDemo YES -MahamDemoAccount guard -MahamDemoScreen attendanceInfo -MahamDemoLanguage ar -MahamDemoAppearance light
+27-guard-profile-menu-en-dark | -MahamDemo YES -MahamDemoAccount guard -MahamDemoScreen profileMenu -MahamDemoLanguage en -MahamDemoAppearance dark
+28-guard-profile-menu-ar-light | -MahamDemo YES -MahamDemoAccount guard -MahamDemoScreen profileMenu -MahamDemoLanguage ar -MahamDemoAppearance light
+29-guard-settings-en-dark | -MahamDemo YES -MahamDemoAccount guard -MahamDemoTab setting -MahamDemoLanguage en -MahamDemoAppearance dark
+30-guard-settings-ar-light | -MahamDemo YES -MahamDemoAccount guard -MahamDemoTab setting -MahamDemoLanguage ar -MahamDemoAppearance light
