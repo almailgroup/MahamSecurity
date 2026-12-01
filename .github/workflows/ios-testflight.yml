@@ -1,0 +1,134 @@
+name: iOS TestFlight
+
+# Builds the release (production server) version of the iOS app, signs it, and uploads it
+# to App Store Connect, where it appears in TestFlight after Apple's processing.
+#
+# Runs only when started by hand: Actions tab -> "iOS TestFlight" -> Run workflow.
+#
+# Needs three repository secrets (Settings -> Secrets and variables -> Actions), from an
+# App Store Connect API key with the Admin role (Users and Access -> Integrations ->
+# App Store Connect API -> Team Keys). Admin is needed so Xcode can create the
+# distribution certificate and provisioning profile itself.
+#   APP_STORE_CONNECT_KEY_ID     the key's ID
+#   APP_STORE_CONNECT_ISSUER_ID  the Issuer ID shown above the key list
+#   APP_STORE_CONNECT_KEY        the full text of the downloaded AuthKey_XXXX.p8 file
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: "Build number (leave empty to use 200 + this workflow's run number). Must be higher than every build already uploaded for this version."
+        required: false
+        default: ""
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    name: Archive and upload
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check the App Store Connect secrets
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+        run: |
+          missing=""
+          [ -n "$KEY_ID" ] || missing="$missing APP_STORE_CONNECT_KEY_ID"
+          [ -n "$ISSUER_ID" ] || missing="$missing APP_STORE_CONNECT_ISSUER_ID"
+          [ -n "$KEY" ] || missing="$missing APP_STORE_CONNECT_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing"
+            exit 1
+          fi
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/AuthKey.p8"
+          chmod 600 "$RUNNER_TEMP/AuthKey.p8"
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Choose the build number
+        id: build
+        env:
+          REQUESTED: ${{ github.event.inputs.build_number }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          NUMBER="$REQUESTED"
+          [ -n "$NUMBER" ] || NUMBER=$((200 + RUN_NUMBER))
+          case "$NUMBER" in
+            ''|*[!0-9]*) echo "::error::The build number must be a whole number"; exit 1 ;;
+          esac
+          echo "Build number: $NUMBER"
+          echo "number=$NUMBER" >> "$GITHUB_OUTPUT"
+
+      - name: Archive (Release, production server)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ios/MahamSecurity.xcodeproj \
+            -scheme MahamSecurity \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/MahamSecurity.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "${{ secrets.APP_STORE_CONNECT_KEY_ID }}" \
+            -authenticationKeyIssuerID "${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}" \
+            CURRENT_PROJECT_VERSION="${{ steps.build.outputs.number }}" \
+            archive 2>&1 | tee "$RUNNER_TEMP/archive.log" | xcbeautify --renderer github-actions
+
+      - name: Upload to App Store Connect
+        run: |
+          set -o pipefail
+          TEAM_ID=$(sed -n 's/^DEVELOPMENT_TEAM *= *//p' ios/Config/Base.xcconfig | head -1)
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild \
+            -exportArchive \
+            -archivePath "$RUNNER_TEMP/MahamSecurity.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "${{ secrets.APP_STORE_CONNECT_KEY_ID }}" \
+            -authenticationKeyIssuerID "${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}" \
+            2>&1 | tee "$RUNNER_TEMP/upload.log"
+          echo "Uploaded build ${{ steps.build.outputs.number }}. It appears in TestFlight after Apple finishes processing, usually within 30 minutes."
+
+      - name: List errors
+        if: failure()
+        run: |
+          grep -hE "(error|fatal error):|Error Domain|ITMS-" "$RUNNER_TEMP/archive.log" "$RUNNER_TEMP/upload.log" 2>/dev/null | sort -u | head -100 || true
+
+      - name: Remove the key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
+
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testflight-logs
+          path: |
+            ${{ runner.temp }}/archive.log
+            ${{ runner.temp }}/upload.log
+          if-no-files-found: ignore
+          retention-days: 14
