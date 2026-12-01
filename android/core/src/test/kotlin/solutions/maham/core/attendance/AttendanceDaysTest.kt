@@ -406,4 +406,15 @@ class AttendanceDaysTest {
         opened.clear()
         assertNull(opened.find("day-1"))
     }
+
+    @Test
+    fun `every change of a day raises the revision the list watches`() {
+        val changes = AttendanceChanges()
+        assertEquals(0, changes.revision.value)
+
+        changes.recordChange()
+        changes.recordChange()
+
+        assertEquals(2, changes.revision.value)
+    }
 }

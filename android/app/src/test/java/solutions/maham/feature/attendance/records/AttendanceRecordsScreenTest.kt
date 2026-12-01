@@ -2,12 +2,14 @@ package solutions.maham.feature.attendance.records
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -25,6 +27,7 @@ import solutions.maham.core.attendance.AttendanceWorkforce
 import solutions.maham.core.attendance.DayAction
 import solutions.maham.core.attendance.DayOutcome
 import solutions.maham.core.attendance.DayOutcomeSource
+import solutions.maham.core.export.ExportFormat
 import solutions.maham.core.model.Address
 import solutions.maham.core.model.ApprovalRequest
 import solutions.maham.core.model.ApprovalStatus
@@ -286,6 +289,7 @@ class AttendanceRecordsScreenTest : ScreenTest() {
     private val openedDays = mutableListOf<String?>()
     private val workforces = mutableListOf<AttendanceWorkforce>()
     private val filterCalls = mutableListOf<String>()
+    private val exports = mutableListOf<ExportFormat>()
 
     private val filterActions = AttendanceFilterActions(
         onOpen = { filterCalls += "open" },
@@ -321,6 +325,7 @@ class AttendanceRecordsScreenTest : ScreenTest() {
                 onRetry = { retries++ },
                 onSelectWorkforce = { workforces += it },
                 onOpenDay = { openedDays += it.id },
+                onExport = { exports += it },
                 onOpenMap = { latitude, longitude -> mapsOpened += latitude to longitude },
                 filterActions = filterActions,
             )
@@ -399,6 +404,7 @@ class AttendanceRecordsScreenTest : ScreenTest() {
 
         assertShown(string(R.string.access_denied))
         compose.onNodeWithContentDescription(string(R.string.filter)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(string(R.string.download)).assertDoesNotExist()
         compose.onNodeWithText("Omar hassan").assertDoesNotExist()
         tap(string(R.string.go_back))
         assertEquals(1, back)
@@ -439,6 +445,31 @@ class AttendanceRecordsScreenTest : ScreenTest() {
         compose.onNodeWithContentDescription(string(R.string.filter)).performClick()
 
         assertEquals(listOf("open"), filterCalls)
+    }
+
+    @Test
+    fun `the download button offers the list as Excel or PDF`() {
+        showEmployees(employeeState())
+
+        compose.onNodeWithContentDescription(string(R.string.download)).performClick()
+        assertShown(string(R.string.export_format_pdf))
+        compose.onNodeWithText(string(R.string.export_format_excel)).performClick()
+        compose.onNodeWithText(string(R.string.export_format_pdf)).assertDoesNotExist()
+
+        compose.onNodeWithContentDescription(string(R.string.download)).performClick()
+        compose.onNodeWithText(string(R.string.export_format_pdf)).performClick()
+
+        assertEquals(listOf(ExportFormat.EXCEL, ExportFormat.PDF), exports)
+    }
+
+    @Test
+    fun `while an export is downloaded the download button waits`() {
+        showEmployees(employeeState { it.copy(isExporting = true) })
+
+        compose.onNodeWithContentDescription(string(R.string.download)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(string(R.string.loading)).assertIsDisplayed()
+        // The filter stays at hand meanwhile.
+        compose.onNodeWithContentDescription(string(R.string.filter)).assertIsDisplayed()
     }
 
     @Test
@@ -517,11 +548,11 @@ class AttendanceRecordsScreenTest : ScreenTest() {
     // One day
 
     private val linkCalls = mutableListOf<String>()
+    private val deletion = mutableListOf<String>()
 
     private val links = AttendanceDayLinks(
         onAddManualEntry = { linkCalls += "add" },
         onEditRecords = { linkCalls += "edit" },
-        onDeleteRecord = { linkCalls += "delete($it)" },
         onReviewManualRequests = { linkCalls += "review($it)" },
         onAnswerApproval = { id, approve -> linkCalls += "answer($id, $approve)" },
     )
@@ -549,6 +580,11 @@ class AttendanceRecordsScreenTest : ScreenTest() {
                 links = links,
                 onBack = { back++ },
                 onRetry = { retries++ },
+                deletion = AttendanceDeletion(
+                    onAsk = { deletion += "ask($it)" },
+                    onConfirm = { deletion += "confirm" },
+                    onCancel = { deletion += "cancel" },
+                ),
                 onOpenMap = { latitude, longitude -> mapsOpened += latitude to longitude },
             )
         }
@@ -586,7 +622,7 @@ class AttendanceRecordsScreenTest : ScreenTest() {
     }
 
     @Test
-    fun `the ways to add, change and remove lead out of the screen`() {
+    fun `the ways to add and to change lead out of the screen`() {
         showDay(
             AttendanceDayUiState(
                 day = workedDay,
@@ -597,9 +633,48 @@ class AttendanceRecordsScreenTest : ScreenTest() {
 
         compose.onNodeWithContentDescription(string(R.string.add)).performClick()
         compose.onNodeWithContentDescription(string(R.string.edit)).performClick()
+
+        assertEquals(listOf("add", "edit"), linkCalls)
+    }
+
+    @Test
+    fun `the delete button of a check-in asks about it`() {
+        showDay(AttendanceDayUiState(day = workedDay, records = listOf(record(canDelete = true))))
+
+        compose.onNodeWithText(string(R.string.delete_desc)).assertDoesNotExist()
         compose.onNodeWithContentDescription(string(R.string.delete)).performClick()
 
-        assertEquals(listOf("add", "edit", "delete(p-1)"), linkCalls)
+        assertEquals(listOf("ask(p-1)"), deletion)
+    }
+
+    @Test
+    fun `the question confirms or cancels the removal`() {
+        showDay(AttendanceDayUiState(day = workedDay, records = listOf(record(canDelete = true)), deleteAsked = "p-1"))
+
+        assertShown(string(R.string.delete_desc))
+        compose.onNode(hasText(string(R.string.cancel)) and hasClickAction()).performClick()
+        compose.onNode(hasText(string(R.string.delete)) and hasClickAction()).performClick()
+
+        assertEquals(listOf("cancel", "confirm"), deletion)
+    }
+
+    @Test
+    fun `while a check-in is being removed nothing else can be changed`() {
+        showDay(
+            AttendanceDayUiState(
+                day = workedDay,
+                records = listOf(record(canEdit = true, canDelete = true)),
+                deleteAsked = "p-1",
+                isDeleting = true,
+            ),
+        )
+
+        // The question waits for the answer and cannot be left.
+        assertShown(string(R.string.delete_desc))
+        compose.onNode(hasText(string(R.string.cancel)) and hasClickAction()).assertIsNotEnabled()
+        compose.onAllNodesWithContentDescription(string(R.string.edit)).onFirst().assertIsNotEnabled()
+        assertEquals(emptyList<String>(), deletion)
+        assertEquals(emptyList<String>(), linkCalls)
     }
 
     @Test

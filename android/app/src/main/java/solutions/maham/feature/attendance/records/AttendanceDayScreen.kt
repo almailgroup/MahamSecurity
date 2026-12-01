@@ -22,6 +22,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,6 +53,7 @@ import solutions.maham.core.attendance.manualEntryInitials
 import solutions.maham.core.model.ApprovalStatus
 import solutions.maham.core.model.DailyAttendance
 import solutions.maham.core.model.PendingManualEntryRequest
+import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.ErrorState
 import solutions.maham.designsystem.component.LoadingState
@@ -72,14 +74,12 @@ import solutions.maham.platform.openMapAt
  *
  * @property onAddManualEntry adds a manual entry to the day.
  * @property onEditRecords changes the check-ins of the day by hand.
- * @property onDeleteRecord removes one check-in, named by its id.
  * @property onReviewManualRequests opens the manual-entry requests of the person, named by name.
  * @property onAnswerApproval approves (true) or rejects (false) the approval request with the id.
  */
 class AttendanceDayLinks(
     val onAddManualEntry: () -> Unit = {},
     val onEditRecords: () -> Unit = {},
-    val onDeleteRecord: (recordId: String) -> Unit = {},
     val onReviewManualRequests: (personName: String?) -> Unit = {},
     val onAnswerApproval: (approvalRequestId: String, approve: Boolean) -> Unit = { _, _ -> },
 )
@@ -100,11 +100,27 @@ fun AttendanceDayScreen(
         links = links,
         onBack = onBack,
         onRetry = viewModel::refresh,
+        deletion = AttendanceDeletion(
+            onAsk = viewModel::askToDelete,
+            onConfirm = viewModel::confirmDelete,
+            onCancel = viewModel::cancelDelete,
+        ),
         onOpenMap = { latitude, longitude ->
             if (!context.openMapAt(latitude, longitude)) messenger.show(uiText(R.string.attendance_map_unavailable))
         },
     )
 }
+
+/**
+ * The removal of a check-in: the delete button asks, the question confirms or cancels.
+ *
+ * @property onAsk called with the id of the check-in whose delete button was tapped.
+ */
+internal class AttendanceDeletion(
+    val onAsk: (recordId: String) -> Unit = {},
+    val onConfirm: () -> Unit = {},
+    val onCancel: () -> Unit = {},
+)
 
 // What is open over the day: its places, its selfie reminders, or one picture.
 private enum class DayOverlay { PLACES, REMINDERS }
@@ -116,6 +132,7 @@ internal fun AttendanceDayContent(
     links: AttendanceDayLinks,
     onBack: () -> Unit,
     onRetry: () -> Unit,
+    deletion: AttendanceDeletion,
     onOpenMap: (latitude: Double, longitude: Double) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -140,6 +157,7 @@ internal fun AttendanceDayContent(
                         photoUrl = url
                         photoDescription = description
                     },
+                    onDelete = deletion.onAsk,
                 )
                 state.isLoading -> LoadingState()
                 state.error != null -> ErrorState(error = state.error, onRetry = onRetry)
@@ -173,6 +191,18 @@ internal fun AttendanceDayContent(
         }
     }
     photoUrl?.let { url -> PhotoDialog(imageUrl = url, description = photoDescription, onDismiss = { photoUrl = null }) }
+    // Stays open with a spinner while the removal runs, as the Flutter screen blocks until then.
+    if (state.deleteAsked != null) {
+        ConfirmationDialog(
+            title = stringResource(R.string.delete),
+            message = stringResource(R.string.delete_desc),
+            confirmLabel = stringResource(R.string.delete),
+            destructive = true,
+            confirmLoading = state.isDeleting,
+            onConfirm = deletion.onConfirm,
+            onDismiss = deletion.onCancel,
+        )
+    }
 }
 
 @Composable
@@ -185,6 +215,7 @@ private fun DayBody(
     onShowPlaces: () -> Unit,
     onShowReminders: () -> Unit,
     onShowPhoto: (url: String, description: String) -> Unit,
+    onDelete: (recordId: String) -> Unit,
 ) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
@@ -226,7 +257,9 @@ private fun DayBody(
                     formats = formats,
                     mediaUrl = mediaUrl,
                     links = links,
+                    canChange = !state.isDeleting,
                     onShowPhoto = onShowPhoto,
+                    onDelete = onDelete,
                 )
             }
         }
@@ -346,13 +379,16 @@ private fun RecordsHeading(showsAdd: Boolean, onAdd: () -> Unit) {
     }
 }
 
+/** @param canChange false while a check-in of the day is being removed. */
 @Composable
 private fun RecordCard(
     record: AttendanceRecordUi,
     formats: AttendanceFormats,
     mediaUrl: (String?) -> String?,
     links: AttendanceDayLinks,
+    canChange: Boolean,
     onShowPhoto: (url: String, description: String) -> Unit,
+    onDelete: (recordId: String) -> Unit,
 ) {
     val punch = record.punch
     val checkInPhoto = stringResource(R.string.attendance_view_check_in_photo)
@@ -398,16 +434,17 @@ private fun RecordCard(
         if (record.canEdit || record.canDelete) {
             Column {
                 if (record.canEdit) {
-                    IconButton(onClick = links.onEditRecords) {
+                    IconButton(onClick = links.onEditRecords, enabled = canChange) {
                         Icon(painterResource(R.drawable.ic_edit), contentDescription = stringResource(R.string.edit))
                     }
                 }
-                if (record.canDelete) {
-                    IconButton(onClick = { punch.id?.let(links.onDeleteRecord) }) {
+                val recordId = punch.id
+                if (record.canDelete && recordId != null) {
+                    IconButton(onClick = { onDelete(recordId) }, enabled = canChange) {
                         Icon(
                             painter = painterResource(R.drawable.ic_delete),
                             contentDescription = stringResource(R.string.delete),
-                            tint = MaterialTheme.colorScheme.error,
+                            tint = if (canChange) MaterialTheme.colorScheme.error else LocalContentColor.current,
                         )
                     }
                 }

@@ -33,6 +33,18 @@
             </intent-filter>
         </activity>
 
+        <!-- Lets the app that opens an exported list read it, on Android 9 and older where the
+             file stays in the app's own folder. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.exports"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/export_paths" />
+        </provider>
+
         <!-- Below Android 13 the system has no per-app language. This lets AppCompat keep the
              chosen language itself and apply it before the first frame of the next start. -->
         <service

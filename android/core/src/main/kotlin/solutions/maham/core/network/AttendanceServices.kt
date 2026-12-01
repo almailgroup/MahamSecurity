@@ -1,11 +1,14 @@
 package solutions.maham.core.network
 
 import kotlinx.serialization.Serializable
+import okhttp3.ResponseBody
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Query
 import retrofit2.http.QueryMap
+import retrofit2.http.Streaming
 import solutions.maham.core.model.DailyAttendance
 import solutions.maham.core.model.EmployeeOption
 import solutions.maham.core.model.LenientStringSerializer
@@ -86,6 +89,19 @@ internal interface AttendanceDayService {
 
     @GET("attendance/daily-attendance/get-one")
     suspend fun day(@Query("attendanceId") attendanceId: String): ApiResult<DailyAttendance>
+
+    /** The same days as [days], every page of them, as an Excel or PDF file. Not encrypted. */
+    @Streaming
+    @GET("attendance/daily-attendance/export-list")
+    suspend fun export(@QueryMap query: Map<String, String>): ResponseBody
+
+    /**
+     * Removes one check-in of a day. For a site supervisor the server files a request to
+     * remove it instead, which the company answers. A company role needs `attendance_list`,
+     * `attendance_upsert_manual` or `attendance_delete`.
+     */
+    @DELETE("attendance/delete_attendance")
+    suspend fun deleteRecord(@Query("_id") recordId: String): ApiResult<Unit>
 }
 
 internal interface LookupService {

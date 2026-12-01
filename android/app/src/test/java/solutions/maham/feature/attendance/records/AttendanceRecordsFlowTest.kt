@@ -11,8 +11,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -25,8 +28,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import solutions.maham.R
+import solutions.maham.core.attendance.AttendanceChanges
 import solutions.maham.core.attendance.AttendanceWorkforce
 import solutions.maham.core.attendance.OpenedAttendanceDay
+import solutions.maham.core.export.ExportFormat
 import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.ApprovalRequest
 import solutions.maham.core.model.ApprovalStatus
@@ -53,6 +58,7 @@ import solutions.maham.navigation.AttendanceRoute
 import solutions.maham.navigation.FeatureRegistry
 import solutions.maham.navigation.MyAttendanceRoute
 import solutions.maham.navigation.SignedInNavHost
+import solutions.maham.testing.FakeExportFileStore
 import solutions.maham.testing.ScreenTest
 import solutions.maham.testing.ScriptedAccountRepository
 import solutions.maham.testing.ScriptedAttendanceRepository
@@ -77,6 +83,8 @@ class AttendanceRecordsFlowTest : ScreenTest() {
     private val server = ScriptedAttendanceRepository()
     private val lookups = ScriptedLookupRepository()
     private val opened = OpenedAttendanceDay()
+    private val changes = AttendanceChanges()
+    private val files = FakeExportFileStore()
     private val messenger = AppMessenger()
     private lateinit var sessionManager: SessionManager
     private var navigation by mutableStateOf(MainNavigationState())
@@ -90,12 +98,14 @@ class AttendanceRecordsFlowTest : ScreenTest() {
 
         @Composable
         override fun employees(route: AttendanceRoute) = viewModel {
-            EmployeeAttendanceViewModel(route, server, lookups, sessionManager, opened, time, testMediaUrls, messenger)
+            EmployeeAttendanceViewModel(
+                route, server, lookups, sessionManager, opened, time, testMediaUrls, messenger, files, changes,
+            )
         }
 
         @Composable
         override fun day(route: AttendanceDayRoute) = viewModel {
-            AttendanceDayViewModel(route, server, sessionManager, opened, time, testMediaUrls)
+            AttendanceDayViewModel(route, server, sessionManager, opened, time, testMediaUrls, messenger, changes)
         }
     }
 
@@ -169,6 +179,9 @@ class AttendanceRecordsFlowTest : ScreenTest() {
 
     private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performScrollTo().performClick()
 
+    /** A button outside the screen's scrolling content: in a dialog or on a message. */
+    private fun button(text: String) = compose.onNode(hasText(text) and hasClickAction())
+
     private fun tapInList(text: String) {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text) and hasClickAction())
         compose.onNode(hasText(text) and hasClickAction()).performClick()
@@ -233,6 +246,49 @@ class AttendanceRecordsFlowTest : ScreenTest() {
         compose.onNodeWithText(string(R.string.view_attendance_info)).assertIsDisplayed()
         pressBack()
         compose.onNodeWithText("Omar Hassan").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a company removes a check-in, and the list is fresh on the way back`() {
+        server.storedDays = { listOf(day) }
+        server.dayAnswer = { day }
+        open(testUser(AccountType.COMPANY))
+        go("to attendance")
+        compose.onNodeWithText("Omar Hassan").performClick()
+        compose.onNodeWithText(string(R.string.view_attendance_info)).assertIsDisplayed()
+        // What the server holds once the check-in is gone.
+        server.dayAnswer = { day.copy(attendances = emptyList(), effectiveMinutes = 0, grossMinutes = 0) }
+        server.storedDays = { listOf(day.copy(attendances = emptyList(), effectiveMinutes = 0, grossMinutes = 0)) }
+
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription(string(R.string.delete)))
+        compose.onNodeWithContentDescription(string(R.string.delete)).performClick()
+        compose.onNodeWithText(string(R.string.delete_desc)).assertIsDisplayed()
+        button(string(R.string.delete)).performClick()
+
+        assertEquals(listOf("p-1"), server.deletedRecords)
+        compose.onNodeWithText(string(R.string.attendance_deleted_successfully)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.delete_desc)).assertDoesNotExist()
+        assertEquals(listOf("day-1", "day-1"), server.dayLookups)
+
+        pressBack()
+        compose.onNodeWithText("Omar Hassan").assertIsDisplayed()
+        assertEquals(2, server.dayRequests.size)
+        compose.onAllNodesWithText("00h 00m").onFirst().assertIsDisplayed()
+    }
+
+    @Test
+    fun `a company exports the list and opens the file from the message`() {
+        server.storedDays = { listOf(day) }
+        open(testUser(AccountType.COMPANY))
+        go("to attendance")
+
+        compose.onNodeWithContentDescription(string(R.string.download)).performClick()
+        compose.onNodeWithText(string(R.string.export_format_excel)).performClick()
+
+        assertEquals(listOf(ExportFormat.EXCEL), server.exports.map { it.format })
+        compose.onNodeWithText(string(R.string.file_downloaded_successfully)).assertIsDisplayed()
+        button(string(R.string.open)).performClick()
+        assertEquals(files.saved.map { it.file }, files.opened)
     }
 
     @Test

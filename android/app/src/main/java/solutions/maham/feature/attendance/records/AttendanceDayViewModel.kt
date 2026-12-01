@@ -16,7 +16,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import solutions.maham.R
 import solutions.maham.core.attendance.ApprovalPending
+import solutions.maham.core.attendance.AttendanceChanges
 import solutions.maham.core.attendance.AttendanceDayRights
 import solutions.maham.core.attendance.DayAction
 import solutions.maham.core.attendance.OpenedAttendanceDay
@@ -34,6 +36,8 @@ import solutions.maham.core.session.user
 import solutions.maham.core.time.CompanyTime
 import solutions.maham.core.time.TimeSource
 import solutions.maham.core.time.dayAt
+import solutions.maham.designsystem.message.AppMessenger
+import solutions.maham.designsystem.text.uiText
 import solutions.maham.navigation.AttendanceDayRoute
 
 /**
@@ -68,6 +72,9 @@ data class AttendanceRecordUi(
  * @property isRefreshing the day is on screen and a fresh copy is being loaded behind it.
  * @property error why there is nothing to show; null while [day] is set.
  * @property canAddManualEntry shows the way to add a manual entry to the day.
+ * @property deleteAsked the check-in the user asked to remove; set while the question is open
+ *   and until the removal is over.
+ * @property isDeleting the removal of [deleteAsked] is running; nothing can be changed meanwhile.
  */
 data class AttendanceDayUiState(
     val day: DailyAttendance? = null,
@@ -77,12 +84,15 @@ data class AttendanceDayUiState(
     val isRefreshing: Boolean = false,
     val error: Throwable? = null,
     val canAddManualEntry: Boolean = false,
+    val deleteAsked: String? = null,
+    val isDeleting: Boolean = false,
     val zone: ZoneId = ZoneId.systemDefault(),
 )
 
 /**
  * One day of an employee or a site supervisor: the hours, the outcome, the check-ins with
- * their pictures and places, and what still waits for an answer.
+ * their pictures and places, and what still waits for an answer. A check-in can be removed
+ * here; the other changes belong to the manual-entry and approval screens.
  *
  * The day tapped in the list is shown at once and loaded again behind the scenes; if that
  * fails the list's copy stays, as in the Flutter app.
@@ -95,6 +105,8 @@ class AttendanceDayViewModel @AssistedInject constructor(
     opened: OpenedAttendanceDay,
     private val time: TimeSource,
     private val mediaUrls: MediaUrls,
+    private val messenger: AppMessenger,
+    private val changes: AttendanceChanges,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -136,6 +148,8 @@ class AttendanceDayViewModel @AssistedInject constructor(
             action = DayAction.ofDay(day),
             isRefreshing = loaded.isLoading,
             canAddManualEntry = rights.canAddManualEntry(day),
+            deleteAsked = loaded.deleteAsked,
+            isDeleting = loaded.isDeleting,
             zone = zone,
         )
     }
@@ -165,9 +179,50 @@ class AttendanceDayViewModel @AssistedInject constructor(
         }
     }
 
+    /** Asks whether to remove the check-in [recordId]. Only one that [AttendanceRecordUi.canDelete]. */
+    fun askToDelete(recordId: String) {
+        if (loaded.value.isDeleting || state.value.records.none { it.punch.id == recordId && it.canDelete }) return
+        loaded.update { it.copy(deleteAsked = recordId) }
+    }
+
+    fun cancelDelete() {
+        if (loaded.value.isDeleting) return
+        loaded.update { it.copy(deleteAsked = null) }
+    }
+
+    /**
+     * Removes the check-in the user was asked about, then loads the day again and says so, as
+     * the Flutter screen does. The question stays open until the removal is over.
+     */
+    fun confirmDelete() {
+        val now = loaded.value
+        val recordId = now.deleteAsked ?: return
+        if (now.isDeleting) return
+        loading?.cancel()
+        loaded.update { it.copy(isDeleting = true, isLoading = false) }
+        viewModelScope.launch {
+            try {
+                repository.deleteRecord(recordId)
+                // Removed, even if the day cannot be loaded again: the list has to show it.
+                changes.recordChange()
+                val fresh = repository.day(route.attendanceId).takeUnless { it.id.isNullOrEmpty() }
+                loaded.update { it.copy(day = fresh ?: it.day) }
+                messenger.showSuccess(uiText(R.string.attendance_deleted_successfully))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                messenger.showError(failure)
+            } finally {
+                loaded.update { it.copy(isDeleting = false, deleteAsked = null) }
+            }
+        }
+    }
+
     private data class Loaded(
         val day: DailyAttendance?,
         val isLoading: Boolean = false,
         val error: Throwable? = null,
+        val deleteAsked: String? = null,
+        val isDeleting: Boolean = false,
     )
 }

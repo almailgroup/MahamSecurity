@@ -45,4 +45,7 @@
     <string name="attendance_entered_by">%1$s نے دستی طور پر درج کیا</string>
     <string name="attendance_map_unavailable">اس فون پر کوئی نقشہ ایپ نہیں کھل سکی۔</string>
     <string name="attendance_no_place">اس اندراج کے لیے کوئی مقام درج نہیں ہوا۔</string>
+    <string name="export_format_excel">Excel</string>
+    <string name="export_format_pdf">PDF</string>
+    <string name="export_open_unavailable">اس فون پر کوئی ایپ یہ فائل نہیں کھول سکتی۔</string>
 </resources>

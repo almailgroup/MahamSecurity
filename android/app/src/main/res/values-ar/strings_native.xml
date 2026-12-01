@@ -45,4 +45,7 @@
     <string name="attendance_entered_by">تم الإدخال يدويًا بواسطة %1$s</string>
     <string name="attendance_map_unavailable">تعذر فتح تطبيق خرائط على هذا الهاتف.</string>
     <string name="attendance_no_place">لم يُسجَّل مكان لهذا الإدخال.</string>
+    <string name="export_format_excel">Excel</string>
+    <string name="export_format_pdf">PDF</string>
+    <string name="export_open_unavailable">لا يوجد تطبيق على هذا الهاتف يمكنه فتح هذا الملف.</string>
 </resources>

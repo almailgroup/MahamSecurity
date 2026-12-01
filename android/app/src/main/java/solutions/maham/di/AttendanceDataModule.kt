@@ -8,6 +8,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import javax.inject.Singleton
+import solutions.maham.core.attendance.AttendanceChanges
 import solutions.maham.core.attendance.DeviceDescription
 import solutions.maham.core.attendance.OpenedAttendanceDay
 import solutions.maham.core.network.ApiClient
@@ -25,7 +26,8 @@ import solutions.maham.platform.CameraXAttendanceCameras
 
 /**
  * What the attendance screens draw from: the requests of a check-in and a check-out, the upload
- * of the selfie, the phone's name, the attendance records and the lists their filter offers.
+ * of the selfie, the phone's name, the attendance records and the lists their filter offers,
+ * and the note of changes made to a day that its list waits for.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -46,6 +48,10 @@ object AttendanceDataModule {
     @Provides
     @Singleton
     fun openedAttendanceDay(): OpenedAttendanceDay = OpenedAttendanceDay()
+
+    @Provides
+    @Singleton
+    fun attendanceChanges(): AttendanceChanges = AttendanceChanges()
 
     // The day belongs to one company and must not show up for the next user on the same phone.
     @Provides

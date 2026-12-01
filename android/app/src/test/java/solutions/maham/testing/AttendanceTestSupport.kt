@@ -8,9 +8,13 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import java.io.File
+import java.io.IOException
 import solutions.maham.core.attendance.AttendanceFilter
 import solutions.maham.core.attendance.AttendanceWorkforce
 import solutions.maham.core.attendance.Punch
+import solutions.maham.core.export.ExportFileStore
+import solutions.maham.core.export.ExportFormat
+import solutions.maham.core.export.SavedFile
 import solutions.maham.core.model.DailyAttendance
 import solutions.maham.core.model.EmployeeOption
 import solutions.maham.core.model.SiteOption
@@ -72,6 +76,50 @@ class ScriptedAttendanceRepository : AttendanceRepository {
     override suspend fun day(attendanceId: String): DailyAttendance {
         dayLookups += attendanceId
         return dayAnswer(attendanceId)
+    }
+
+    data class ExportRequest(val filter: AttendanceFilter, val workforce: AttendanceWorkforce, val format: ExportFormat)
+
+    val exports = mutableListOf<ExportRequest>()
+    var exportAnswer: suspend (ExportRequest) -> ByteArray = { "file".encodeToByteArray() }
+
+    override suspend fun export(filter: AttendanceFilter, workforce: AttendanceWorkforce, format: ExportFormat): ByteArray {
+        val request = ExportRequest(filter, workforce, format)
+        exports += request
+        return exportAnswer(request)
+    }
+
+    /** The check-ins that were removed, in order. */
+    val deletedRecords = mutableListOf<String>()
+    var deleteAnswer: suspend (recordId: String) -> Unit = {}
+
+    override suspend fun deleteRecord(recordId: String) {
+        deletedRecords += recordId
+        deleteAnswer(recordId)
+    }
+}
+
+/** Keeps exported files in memory and opens them as the test says. */
+class FakeExportFileStore : ExportFileStore {
+
+    data class Saved(val bytes: ByteArray, val file: SavedFile)
+
+    val saved = mutableListOf<Saved>()
+    val opened = mutableListOf<SavedFile>()
+
+    var saveFailure: IOException? = null
+    var canOpen = true
+
+    override suspend fun save(bytes: ByteArray, fileName: String, format: ExportFormat): SavedFile {
+        saveFailure?.let { throw it }
+        val file = SavedFile(name = fileName, location = "content://downloads/$fileName", format = format)
+        saved += Saved(bytes, file)
+        return file
+    }
+
+    override fun open(file: SavedFile): Boolean {
+        opened += file
+        return canOpen
     }
 }
 

@@ -4,14 +4,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,11 +34,16 @@ import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.designsystem.theme.contrast
 
-private class MessageVisuals(override val message: String, val kind: MessageKind) : SnackbarVisuals {
-    override val actionLabel: String? = null
+private class MessageVisuals(
+    override val message: String,
+    val kind: MessageKind,
+    override val actionLabel: String?,
+) : SnackbarVisuals {
     override val withDismissAction: Boolean = false
+
+    // A message with a button stays long enough to reach the button.
     override val duration: SnackbarDuration =
-        if (kind == MessageKind.ERROR) SnackbarDuration.Long else SnackbarDuration.Short
+        if (kind == MessageKind.ERROR || actionLabel != null) SnackbarDuration.Long else SnackbarDuration.Short
 }
 
 /** Feeds [messages] into [hostState] while the app is in front, one at a time. */
@@ -46,7 +54,12 @@ fun MessageEffect(messages: Flow<AppMessage>, hostState: SnackbarHostState) {
     LaunchedEffect(messages, hostState, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             messages.collect { message ->
-                hostState.showSnackbar(MessageVisuals(message.text.resolve(resources), message.kind))
+                val visuals = MessageVisuals(
+                    message = message.text.resolve(resources),
+                    kind = message.kind,
+                    actionLabel = message.action?.label?.resolve(resources),
+                )
+                if (hostState.showSnackbar(visuals) == SnackbarResult.ActionPerformed) message.action?.perform?.invoke()
             }
         }
     }
@@ -64,8 +77,19 @@ fun MahamSnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifie
             MessageKind.SUCCESS -> R.drawable.ic_tick to status.success
             MessageKind.ERROR -> R.drawable.ic_close_circle to status.danger
         }
+        val actionLabel = data.visuals.actionLabel
         Snackbar(
             modifier = Modifier.padding(Spacing.medium),
+            action = actionLabel?.let { label ->
+                {
+                    TextButton(
+                        onClick = data::performAction,
+                        colors = ButtonDefaults.textButtonColors(contentColor = colors.inversePrimary),
+                    ) {
+                        Text(label)
+                    }
+                }
+            },
             shape = MaterialTheme.shapes.small,
             containerColor = colors.inverseSurface,
             contentColor = colors.inverseOnSurface,

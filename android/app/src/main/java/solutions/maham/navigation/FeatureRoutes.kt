@@ -109,13 +109,6 @@ data class AttendanceDayRoute(val attendanceId: String)
 data class ManualAttendanceRoute(val attendanceId: String, val editsRecords: Boolean)
 
 /**
- * Removing one check-in of a day, which the Flutter app asks about in a dialog on the day's
- * screen. The manual-entry stage replaces this route with that dialog and its request.
- */
-@Serializable
-data class AttendanceRecordDeleteRoute(val attendanceId: String, val recordId: String)
-
-/**
  * Answering a late check-in or an early check-out from the day's screen, which the Flutter app
  * does in dialogs there. The attendance-approval stage replaces this route with them.
  *

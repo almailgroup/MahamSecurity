@@ -7,9 +7,13 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,14 +32,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
 import solutions.maham.R
 import solutions.maham.core.attendance.AttendanceStatusFilter
 import solutions.maham.core.attendance.AttendanceWorkforce
+import solutions.maham.core.export.ExportFormat
 import solutions.maham.core.model.DailyAttendance
 import solutions.maham.core.model.EmployeeOption
 import solutions.maham.core.model.SiteOption
@@ -77,6 +84,7 @@ fun EmployeeAttendanceScreen(
         onRetry = viewModel::retry,
         onSelectWorkforce = viewModel::selectWorkforce,
         onOpenDay = viewModel::open,
+        onExport = viewModel::export,
         onOpenMap = { latitude, longitude ->
             if (!context.openMapAt(latitude, longitude)) messenger.show(uiText(R.string.attendance_map_unavailable))
         },
@@ -120,6 +128,7 @@ internal fun EmployeeAttendanceContent(
     onRetry: () -> Unit,
     onSelectWorkforce: (AttendanceWorkforce) -> Unit,
     onOpenDay: (DailyAttendance) -> Unit,
+    onExport: (ExportFormat) -> Unit,
     onOpenMap: (latitude: Double, longitude: Double) -> Unit,
     filterActions: AttendanceFilterActions,
     modifier: Modifier = Modifier,
@@ -137,7 +146,12 @@ internal fun EmployeeAttendanceContent(
         title = title,
         modifier = modifier,
         onBack = onBack,
-        actions = { if (state.canView) FilterButton(isApplied = state.isFilterApplied, onClick = filterActions.onOpen) },
+        actions = {
+            if (state.canView) {
+                ExportButton(isExporting = state.isExporting, onExport = onExport)
+                FilterButton(isApplied = state.isFilterApplied, onClick = filterActions.onOpen)
+            }
+        },
     ) { padding ->
         if (!state.canView) {
             AccessDeniedState(onGoBack = onBack, modifier = Modifier.padding(padding))
@@ -204,6 +218,44 @@ internal fun EmployeeAttendanceContent(
         )
     }
 }
+
+/** Offers the list as an Excel or a PDF file; while one is being downloaded, shows that instead. */
+@Composable
+private fun ExportButton(isExporting: Boolean, onExport: (ExportFormat) -> Unit) {
+    if (isExporting) {
+        val downloading = stringResource(R.string.loading)
+        Box(
+            modifier = Modifier.size(Sizes.touchTarget).semantics { contentDescription = downloading },
+            contentAlignment = Alignment.Center,
+        ) {
+            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+        }
+        return
+    }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(painterResource(R.drawable.ic_download), contentDescription = stringResource(R.string.download))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            ExportFormat.entries.forEach { format ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(format.labelRes)) },
+                    onClick = {
+                        expanded = false
+                        onExport(format)
+                    },
+                )
+            }
+        }
+    }
+}
+
+private val ExportFormat.labelRes: Int
+    get() = when (this) {
+        ExportFormat.EXCEL -> R.string.export_format_excel
+        ExportFormat.PDF -> R.string.export_format_pdf
+    }
 
 @Composable
 private fun FilterButton(isApplied: Boolean, onClick: () -> Unit) {

@@ -1,6 +1,8 @@
 package solutions.maham.feature.attendance.records
 
+import java.io.IOException
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -17,6 +19,8 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import solutions.maham.R
+import solutions.maham.core.attendance.AttendanceChanges
 import solutions.maham.core.attendance.AttendanceFilter
 import solutions.maham.core.attendance.AttendanceStatusFilter
 import solutions.maham.core.attendance.AttendanceWorkforce
@@ -24,6 +28,8 @@ import solutions.maham.core.attendance.DayAction
 import solutions.maham.core.attendance.DayOutcome
 import solutions.maham.core.attendance.DayOutcomeSource
 import solutions.maham.core.attendance.OpenedAttendanceDay
+import solutions.maham.core.export.ExportFormat
+import solutions.maham.core.export.exportFileName
 import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.ApprovalRequest
 import solutions.maham.core.model.ApprovalStatus
@@ -36,14 +42,18 @@ import solutions.maham.core.model.PersonSummary
 import solutions.maham.core.model.SiteOption
 import solutions.maham.core.network.ApiException
 import solutions.maham.core.paging.PagingPhase
+import solutions.maham.core.time.at
+import solutions.maham.designsystem.message.AppMessage
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
+import solutions.maham.designsystem.text.uiText
 import solutions.maham.feature.auth.httpFailure
 import solutions.maham.feature.auth.record
 import solutions.maham.navigation.AttendanceDayRoute
 import solutions.maham.navigation.AttendanceInfoRoute
 import solutions.maham.navigation.AttendanceRoute
 import solutions.maham.navigation.MainDispatcherRule
+import solutions.maham.testing.FakeExportFileStore
 import solutions.maham.testing.ScriptedAttendanceRepository
 import solutions.maham.testing.ScriptedHomeRepository
 import solutions.maham.testing.ScriptedLookupRepository
@@ -181,6 +191,8 @@ class EmployeeAttendanceViewModelTest {
     private val lookups = ScriptedLookupRepository(sites = listOf(north, south), employees = listOf(omar, sara))
     private val opened = OpenedAttendanceDay()
     private val messenger = AppMessenger()
+    private val files = FakeExportFileStore()
+    private val changes = AttendanceChanges()
 
     private suspend fun viewModel(
         type: AccountType = AccountType.COMPANY,
@@ -192,8 +204,14 @@ class EmployeeAttendanceViewModelTest {
             createdAt = Instant.parse("2025-01-15T08:00:00Z"),
         )
         val session = signedInSession(user, *permissions)
-        return EmployeeAttendanceViewModel(route, server, lookups, session, opened, TestTime(NOW), testMediaUrls, messenger)
+        return EmployeeAttendanceViewModel(
+            route, server, lookups, session, opened, TestTime(NOW), testMediaUrls, messenger, files, changes,
+        )
     }
+
+    // The file is named on the phone's own clock, as in the Flutter app.
+    private fun exportName(format: ExportFormat) =
+        exportFileName("attendance-list-report", format, NOW.at(ZoneId.systemDefault()))
 
     private fun TestScope.eventsOf(viewModel: EmployeeAttendanceViewModel): List<EmployeeAttendanceEvent> {
         val seen = mutableListOf<EmployeeAttendanceEvent>()
@@ -436,8 +454,9 @@ class EmployeeAttendanceViewModelTest {
     @Test
     fun `the date pickers reach five years back for an account without a creation day`() = runTest {
         val session = signedInSession(testUser(AccountType.COMPANY).copy(attendanceTimezone = "Asia/Kuwait"))
-        val viewModel =
-            EmployeeAttendanceViewModel(AttendanceRoute(), server, lookups, session, opened, TestTime(NOW), testMediaUrls, messenger)
+        val viewModel = EmployeeAttendanceViewModel(
+            AttendanceRoute(), server, lookups, session, opened, TestTime(NOW), testMediaUrls, messenger, files, changes,
+        )
 
         viewModel.openFilter()
 
@@ -486,6 +505,124 @@ class EmployeeAttendanceViewModelTest {
     fun `the list is idle after loading`() = runTest {
         assertEquals(PagingPhase.IDLE, viewModel().state.value.list.phase)
     }
+
+    @Test
+    fun `an export downloads the list as it is narrowed, saves it and offers to open it`() = runTest {
+        server.storedDays = { listOf(employeeDay("day-1")) }
+        val viewModel = viewModel()
+        viewModel.selectWorkforce(AttendanceWorkforce.SITE_SUPERVISORS)
+        viewModel.openFilter()
+        viewModel.chooseSite(north)
+        viewModel.chooseStatus(AttendanceStatusFilter.LATE)
+        viewModel.applyFilter()
+        val shown = record(messenger)
+        val requestsBefore = server.dayRequests.size
+
+        viewModel.export(ExportFormat.PDF)
+
+        assertEquals(
+            listOf(
+                ScriptedAttendanceRepository.ExportRequest(
+                    AttendanceFilter(site = north, status = AttendanceStatusFilter.LATE),
+                    AttendanceWorkforce.SITE_SUPERVISORS,
+                    ExportFormat.PDF,
+                ),
+            ),
+            server.exports,
+        )
+        // The export is one file of the whole list; the list itself is not asked again.
+        assertEquals(requestsBefore, server.dayRequests.size)
+        val saved = files.saved.single()
+        assertEquals("file", saved.bytes.decodeToString())
+        assertEquals(exportName(ExportFormat.PDF), saved.file.name)
+        assertEquals(ExportFormat.PDF, saved.file.format)
+        assertFalse(viewModel.state.value.isExporting)
+
+        val message = shown.single()
+        assertEquals(uiText(R.string.file_downloaded_successfully), message.text)
+        assertEquals(MessageKind.SUCCESS, message.kind)
+        assertEquals(uiText(R.string.open), message.action?.label)
+        message.action?.perform?.invoke()
+        assertEquals(listOf(saved.file), files.opened)
+    }
+
+    @Test
+    fun `a file that no app can open says so`() = runTest {
+        files.canOpen = false
+        val viewModel = viewModel()
+        val shown = record(messenger)
+
+        viewModel.export(ExportFormat.EXCEL)
+        shown.single().action?.perform?.invoke()
+
+        assertEquals(exportName(ExportFormat.EXCEL), files.opened.single().name)
+        assertEquals(AppMessage(uiText(R.string.export_open_unavailable), MessageKind.ERROR), shown.last())
+    }
+
+    @Test
+    fun `an export waits for the one that is running`() = runTest {
+        val answer = CompletableDeferred<ByteArray>()
+        server.exportAnswer = { answer.await() }
+        val viewModel = viewModel()
+
+        viewModel.export(ExportFormat.EXCEL)
+        assertTrue(viewModel.state.value.isExporting)
+        viewModel.export(ExportFormat.PDF)
+        assertEquals(listOf(ExportFormat.EXCEL), server.exports.map { it.format })
+
+        answer.complete("xlsx".encodeToByteArray())
+        assertFalse(viewModel.state.value.isExporting)
+        assertEquals(1, files.saved.size)
+    }
+
+    @Test
+    fun `a refused export shows the server's text and saves nothing`() = runTest {
+        server.exportAnswer = { throw httpFailure(406, "You do not have permission to perform this action") }
+        val viewModel = viewModel()
+        val shown = record(messenger)
+
+        viewModel.export(ExportFormat.EXCEL)
+
+        assertEquals(
+            listOf(AppMessage(uiText("You do not have permission to perform this action"), MessageKind.ERROR)),
+            shown,
+        )
+        assertTrue(files.saved.isEmpty())
+        assertFalse(viewModel.state.value.isExporting)
+    }
+
+    @Test
+    fun `a file that cannot be written reads as a failed download`() = runTest {
+        files.saveFailure = IOException("No space left on device")
+        val viewModel = viewModel()
+        val shown = record(messenger)
+
+        viewModel.export(ExportFormat.PDF)
+
+        assertEquals(listOf(AppMessage(uiText(R.string.download_failed), MessageKind.ERROR)), shown)
+        assertFalse(viewModel.state.value.isExporting)
+    }
+
+    @Test
+    fun `a role without the permission cannot export`() = runTest {
+        val viewModel = viewModel(AccountType.COMPANY_ROLE)
+
+        viewModel.export(ExportFormat.EXCEL)
+
+        assertTrue(server.exports.isEmpty())
+    }
+
+    @Test
+    fun `a day changed on its own screen reloads the list from the first page`() = runTest {
+        server.storedDays = { (1..12).map { employeeDay("day-$it") } }
+        val viewModel = viewModel()
+        viewModel.loadMore()
+
+        changes.recordChange()
+
+        assertEquals(listOf(1, 2, 1), server.dayRequests.map { it.page })
+        assertEquals(10, viewModel.state.value.list.items.size)
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -496,13 +633,17 @@ class AttendanceDayViewModelTest {
 
     private val server = ScriptedAttendanceRepository()
     private val opened = OpenedAttendanceDay()
+    private val messenger = AppMessenger()
+    private val changes = AttendanceChanges()
 
     private suspend fun viewModel(
         type: AccountType = AccountType.COMPANY,
         vararg permissions: Permission,
     ): AttendanceDayViewModel {
         val session = signedInSession(testUser(type).copy(attendanceTimezone = "Asia/Kuwait"), *permissions)
-        return AttendanceDayViewModel(AttendanceDayRoute("day-1"), server, session, opened, TestTime(NOW), testMediaUrls)
+        return AttendanceDayViewModel(
+            AttendanceDayRoute("day-1"), server, session, opened, TestTime(NOW), testMediaUrls, messenger, changes,
+        )
     }
 
     @Test
@@ -657,6 +798,110 @@ class AttendanceDayViewModelTest {
             DayAction(DayOutcome.PENALTY, 2.5, DayOutcomeSource.MISSED_SELFIE),
             viewModel().state.value.action,
         )
+    }
+
+    @Test
+    fun `removing a check-in is asked about first and can be called off`() = runTest {
+        server.dayAnswer = { employeeDay("day-1") }
+        val viewModel = viewModel()
+
+        viewModel.askToDelete("p-1")
+        assertEquals("p-1", viewModel.state.value.deleteAsked)
+
+        viewModel.cancelDelete()
+        assertNull(viewModel.state.value.deleteAsked)
+        viewModel.confirmDelete()
+        assertTrue(server.deletedRecords.isEmpty())
+    }
+
+    @Test
+    fun `a check-in is removed, the day loaded again and its list told`() = runTest {
+        server.dayAnswer = { employeeDay("day-1") }
+        val viewModel = viewModel()
+        val shown = record(messenger)
+        server.dayAnswer = { employeeDay("day-1").copy(attendances = emptyList()) }
+
+        viewModel.askToDelete("p-1")
+        viewModel.confirmDelete()
+
+        assertEquals(listOf("p-1"), server.deletedRecords)
+        assertEquals(listOf("day-1", "day-1"), server.dayLookups)
+        assertTrue(viewModel.state.value.records.isEmpty())
+        assertFalse(viewModel.state.value.isDeleting)
+        assertNull(viewModel.state.value.deleteAsked)
+        assertEquals(1, changes.revision.value)
+        assertEquals(listOf(AppMessage(uiText(R.string.attendance_deleted_successfully), MessageKind.SUCCESS)), shown)
+    }
+
+    @Test
+    fun `a refused removal shows the server's text and changes nothing`() = runTest {
+        server.dayAnswer = { employeeDay("day-1") }
+        server.deleteAnswer = { throw httpFailure(409, "This entry was already deleted. Refresh and try again.") }
+        val viewModel = viewModel()
+        val shown = record(messenger)
+
+        viewModel.askToDelete("p-1")
+        viewModel.confirmDelete()
+
+        assertEquals(
+            listOf(AppMessage(uiText("This entry was already deleted. Refresh and try again."), MessageKind.ERROR)),
+            shown,
+        )
+        assertEquals(listOf("day-1"), server.dayLookups)
+        assertEquals("p-1", viewModel.state.value.records.single().punch.id)
+        assertFalse(viewModel.state.value.isDeleting)
+        assertNull(viewModel.state.value.deleteAsked)
+        assertEquals(0, changes.revision.value)
+    }
+
+    @Test
+    fun `a removal that went through is reported to the list even when the day cannot be loaded again`() = runTest {
+        server.dayAnswer = { employeeDay("day-1") }
+        val viewModel = viewModel()
+        val shown = record(messenger)
+        server.dayAnswer = { throw ApiException.NoConnection() }
+
+        viewModel.askToDelete("p-1")
+        viewModel.confirmDelete()
+
+        // As in the Flutter app: the failure of the reload is what the user is told.
+        assertEquals(listOf(AppMessage(uiText(R.string.internet_error_description), MessageKind.ERROR)), shown)
+        assertEquals(1, changes.revision.value)
+        assertEquals("day-1", viewModel.state.value.day?.id)
+        assertFalse(viewModel.state.value.isDeleting)
+    }
+
+    @Test
+    fun `only a check-in the user may remove is asked about`() = runTest {
+        server.dayAnswer = { employeeDay("day-1") }
+        val role = viewModel(AccountType.COMPANY_ROLE, Permission.ATTENDANCE_LIST)
+
+        role.askToDelete("p-1")
+        role.confirmDelete()
+        viewModel().askToDelete("p-unknown")
+
+        assertNull(role.state.value.deleteAsked)
+        assertTrue(server.deletedRecords.isEmpty())
+    }
+
+    @Test
+    fun `while the removal runs the question stays and nothing else is sent`() = runTest {
+        server.dayAnswer = { employeeDay("day-1") }
+        val answer = CompletableDeferred<Unit>()
+        server.deleteAnswer = { answer.await() }
+        val viewModel = viewModel()
+
+        viewModel.askToDelete("p-1")
+        viewModel.confirmDelete()
+        assertTrue(viewModel.state.value.isDeleting)
+        viewModel.cancelDelete()
+        viewModel.confirmDelete()
+
+        assertEquals("p-1", viewModel.state.value.deleteAsked)
+        assertEquals(listOf("p-1"), server.deletedRecords)
+        answer.complete(Unit)
+        assertFalse(viewModel.state.value.isDeleting)
+        assertNull(viewModel.state.value.deleteAsked)
     }
 }
 

@@ -3,6 +3,7 @@ package solutions.maham.core.repository
 import solutions.maham.core.attendance.AttendanceFilter
 import solutions.maham.core.attendance.AttendanceWorkforce
 import solutions.maham.core.attendance.Punch
+import solutions.maham.core.export.ExportFormat
 import solutions.maham.core.model.DailyAttendance
 import solutions.maham.core.model.EmployeeOption
 import solutions.maham.core.model.SiteOption
@@ -12,6 +13,7 @@ import solutions.maham.core.network.AttendanceDayService
 import solutions.maham.core.network.AttendanceService
 import solutions.maham.core.network.LookupService
 import solutions.maham.core.network.PunchBody
+import solutions.maham.core.network.QueryParams
 import solutions.maham.core.network.apiCall
 import solutions.maham.core.network.queryParams
 import solutions.maham.core.paging.Page
@@ -42,6 +44,15 @@ interface AttendanceRepository {
 
     /** One day with everything the list sends for it. */
     suspend fun day(attendanceId: String): DailyAttendance
+
+    /** The days [days] would list for [filter] and [workforce], all of them, as the bytes of a file. */
+    suspend fun export(filter: AttendanceFilter, workforce: AttendanceWorkforce, format: ExportFormat): ByteArray
+
+    /**
+     * Removes one check-in of a day ([solutions.maham.core.model.AttendancePunch.id]). The
+     * server answers a site supervisor's removal with a request for the company to approve.
+     */
+    suspend fun deleteRecord(recordId: String)
 }
 
 class DefaultAttendanceRepository(client: ApiClient) : AttendanceRepository {
@@ -58,18 +69,38 @@ class DefaultAttendanceRepository(client: ApiClient) : AttendanceRepository {
         dayService.days(
             queryParams {
                 page(page, pageSize)
-                put("siteId", filter.site?.id)
-                put("fromDate", filter.fromDate?.toString())
-                put("toDate", filter.toDate?.toString())
-                put("guardId", filter.employee?.id)
-                put("status", filter.status.status)
-                put("checkInTiming", filter.status.checkInTiming)
-                put("assigneeUserType", workforce.accountType.value)
+                putChoices(filter, workforce)
             },
         )
     }.toPage()
 
     override suspend fun day(attendanceId: String): DailyAttendance = apiCall { dayService.day(attendanceId) }.data
+
+    override suspend fun export(filter: AttendanceFilter, workforce: AttendanceWorkforce, format: ExportFormat): ByteArray =
+        apiCall {
+            // Read inside the call, so that a connection lost halfway reads as no connection.
+            dayService.export(
+                queryParams {
+                    putChoices(filter, workforce)
+                    put("exportType", format.value)
+                },
+            ).use { it.bytes() }
+        }
+
+    override suspend fun deleteRecord(recordId: String) {
+        apiCall { dayService.deleteRecord(recordId) }
+    }
+
+    // The list and its export are narrowed the same way.
+    private fun QueryParams.putChoices(filter: AttendanceFilter, workforce: AttendanceWorkforce) {
+        put("siteId", filter.site?.id)
+        put("fromDate", filter.fromDate?.toString())
+        put("toDate", filter.toDate?.toString())
+        put("guardId", filter.employee?.id)
+        put("status", filter.status.status)
+        put("checkInTiming", filter.status.checkInTiming)
+        put("assigneeUserType", workforce.accountType.value)
+    }
 
     override suspend fun checkIn(schedulingId: String, punch: Punch) {
         apiCall { service.checkIn(punch.body().copy(schedulingId = schedulingId.sendable(), checkInImage = punch.selfieKey.sendable())) }

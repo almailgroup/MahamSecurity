@@ -45,4 +45,7 @@
     <string name="attendance_entered_by">%1$s द्वारा हाथ से दर्ज</string>
     <string name="attendance_map_unavailable">इस फ़ोन पर कोई मैप ऐप नहीं खुल सका।</string>
     <string name="attendance_no_place">इस प्रविष्टि के लिए कोई स्थान दर्ज नहीं हुआ।</string>
+    <string name="export_format_excel">Excel</string>
+    <string name="export_format_pdf">PDF</string>
+    <string name="export_open_unavailable">इस फ़ोन पर कोई ऐप यह फ़ाइल नहीं खोल सकता।</string>
 </resources>

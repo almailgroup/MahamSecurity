@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Where DownloadsExportFileStore keeps exported lists before Android 10. Other apps reach
+     them only through a link the app hands out to open one file. -->
+<paths>
+    <external-files-path name="exports" path="Download/Security-Saas/" />
+    <files-path name="exports_internal" path="downloads/Security-Saas/" />
+</paths>

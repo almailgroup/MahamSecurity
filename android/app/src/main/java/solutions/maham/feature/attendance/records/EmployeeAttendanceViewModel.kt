@@ -6,6 +6,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.IOException
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.coroutines.cancellation.CancellationException
@@ -16,16 +17,23 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import solutions.maham.R
+import solutions.maham.core.attendance.AttendanceChanges
 import solutions.maham.core.attendance.AttendanceDayRights
 import solutions.maham.core.attendance.AttendanceFilter
 import solutions.maham.core.attendance.AttendanceStatusFilter
 import solutions.maham.core.attendance.AttendanceWorkforce
 import solutions.maham.core.attendance.OpenedAttendanceDay
+import solutions.maham.core.export.ExportFileStore
+import solutions.maham.core.export.ExportFormat
+import solutions.maham.core.export.SavedFile
+import solutions.maham.core.export.exportFileName
 import solutions.maham.core.media.MediaUrls
 import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.DailyAttendance
@@ -41,8 +49,12 @@ import solutions.maham.core.session.SessionState
 import solutions.maham.core.session.user
 import solutions.maham.core.time.CompanyTime
 import solutions.maham.core.time.TimeSource
+import solutions.maham.core.time.at
 import solutions.maham.core.time.dayAt
 import solutions.maham.designsystem.message.AppMessenger
+import solutions.maham.designsystem.message.MessageAction
+import solutions.maham.designsystem.message.MessageKind
+import solutions.maham.designsystem.text.uiText
 import solutions.maham.navigation.AttendanceRoute
 
 /**
@@ -80,6 +92,7 @@ data class AttendanceFilterSheet(
  *   supervisors.
  * @property employeesOnly a site supervisor sees employees only, and the title says so.
  * @property isFilterApplied marks the filter button.
+ * @property isExporting an export is being downloaded; the export button waits for it.
  * @property zone the company's clock, on which days and times are shown.
  */
 data class EmployeeAttendanceUiState(
@@ -90,6 +103,7 @@ data class EmployeeAttendanceUiState(
     val workforce: AttendanceWorkforce = AttendanceWorkforce.EMPLOYEES,
     val isFilterApplied: Boolean = false,
     val filterSheet: AttendanceFilterSheet? = null,
+    val isExporting: Boolean = false,
     val zone: ZoneId = ZoneId.systemDefault(),
 )
 
@@ -99,7 +113,8 @@ sealed interface EmployeeAttendanceEvent {
 
 /**
  * The attendance of the employees and site supervisors for a company, a company role and a
- * site supervisor: page by page, newest day first, narrowed by site, person, status and dates.
+ * site supervisor: page by page, newest day first, narrowed by site, person, status and dates,
+ * and exported as it is narrowed.
  */
 @HiltViewModel(assistedFactory = EmployeeAttendanceViewModel.Factory::class)
 class EmployeeAttendanceViewModel @AssistedInject constructor(
@@ -111,6 +126,8 @@ class EmployeeAttendanceViewModel @AssistedInject constructor(
     private val time: TimeSource,
     private val mediaUrls: MediaUrls,
     private val messenger: AppMessenger,
+    private val files: ExportFileStore,
+    changes: AttendanceChanges,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -132,11 +149,13 @@ class EmployeeAttendanceViewModel @AssistedInject constructor(
 
     val events: Flow<EmployeeAttendanceEvent> = eventChannel.receiveAsFlow()
 
-    val state: StateFlow<EmployeeAttendanceUiState> = combine(pager.state, sessionManager.state, choices, ::describe)
+    private val exporting = MutableStateFlow(false)
+
+    val state: StateFlow<EmployeeAttendanceUiState> = combine(pager.state, sessionManager.state, choices, exporting, ::describe)
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.Eagerly,
-            initialValue = describe(pager.state.value, sessionManager.state.value, choices.value),
+            initialValue = describe(pager.state.value, sessionManager.state.value, choices.value, exporting.value),
         )
 
     init {
@@ -153,9 +172,18 @@ class EmployeeAttendanceViewModel @AssistedInject constructor(
                     }
                 }
         }
+        // A day was changed on its own screen: the list is up to date when the user comes back.
+        viewModelScope.launch {
+            changes.revision.drop(1).collect { refresh() }
+        }
     }
 
-    private fun describe(list: PagedList<DailyAttendance>, session: SessionState, choices: Choices): EmployeeAttendanceUiState {
+    private fun describe(
+        list: PagedList<DailyAttendance>,
+        session: SessionState,
+        choices: Choices,
+        isExporting: Boolean,
+    ): EmployeeAttendanceUiState {
         val accountType = session.user?.accountType
         val zone = CompanyTime.zoneOf(session.user)
         val today = time.now().dayAt(zone)
@@ -178,6 +206,7 @@ class EmployeeAttendanceViewModel @AssistedInject constructor(
                     canClear = choices.filter.isApplied(fixedSite?.id),
                 )
             },
+            isExporting = isExporting,
             zone = zone,
         )
     }
@@ -254,6 +283,41 @@ class EmployeeAttendanceViewModel @AssistedInject constructor(
         choices.update { now -> now.copy(draft = now.draft?.let(change)) }
     }
 
+    /**
+     * Downloads every page of the list as it is narrowed now and saves it in the phone's
+     * Downloads, then offers to open it. One export at a time.
+     */
+    fun export(format: ExportFormat) {
+        if (!state.value.canView || !exporting.compareAndSet(expect = false, update = true)) return
+        val now = choices.value
+        viewModelScope.launch {
+            try {
+                val bytes = repository.export(now.filter, now.workforce, format)
+                val name = exportFileName(EXPORT_PREFIX, format, time.now().at(ZoneId.systemDefault()))
+                val file = try {
+                    files.save(bytes, name, format)
+                } catch (failure: IOException) {
+                    messenger.show(uiText(R.string.download_failed), MessageKind.ERROR)
+                    return@launch
+                }
+                messenger.showSuccess(
+                    uiText(R.string.file_downloaded_successfully),
+                    MessageAction(uiText(R.string.open)) { openExport(file) },
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                messenger.showError(failure)
+            } finally {
+                exporting.value = false
+            }
+        }
+    }
+
+    private fun openExport(file: SavedFile) {
+        if (!files.open(file)) messenger.show(uiText(R.string.export_open_unavailable), MessageKind.ERROR)
+    }
+
     // What the filter offers. Sites are asked for only by those who may filter by site.
     private suspend fun loadOptions() {
         val accountType = sessionManager.state.value.user?.accountType
@@ -283,6 +347,9 @@ class EmployeeAttendanceViewModel @AssistedInject constructor(
     private companion object {
         // The date pickers reach this far back for an account whose creation day is unknown.
         const val YEARS_WITHOUT_JOIN_DATE = 5L
+
+        // The Flutter app's name for the file.
+        const val EXPORT_PREFIX = "attendance-list-report"
     }
 }
 

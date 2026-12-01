@@ -3,8 +3,10 @@ package solutions.maham.core.repository
 import java.time.LocalDate
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
+import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.HttpUrl
+import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -14,6 +16,7 @@ import org.junit.Test
 import solutions.maham.core.attendance.AttendanceFilter
 import solutions.maham.core.attendance.AttendanceStatusFilter
 import solutions.maham.core.attendance.AttendanceWorkforce
+import solutions.maham.core.export.ExportFormat
 import solutions.maham.core.model.ApprovalStatus
 import solutions.maham.core.model.EmployeeOption
 import solutions.maham.core.model.SiteOption
@@ -240,6 +243,91 @@ class AttendanceDayRepositoriesTest {
         assertEquals("day-1", day.id)
         assertEquals(60, day.effectiveMinutes)
         assertEquals("p-1", day.attendances.single().id)
+    }
+
+    @Test
+    fun export_asksForTheFilteredListAsAFileWithoutPaging() = runBlocking {
+        val bytes = byteArrayOf(0x50, 0x4B, 0x03, 0x04, 0x00, 0x7F)
+        server.enqueue(
+            MockResponse.Builder()
+                .code(200)
+                .setHeader("Content-Type", ExportFormat.EXCEL.mimeType)
+                .setHeader("Content-Disposition", "attachment; filename=\"attendance-list-20261112.xlsx\"")
+                .body(Buffer().write(bytes))
+                .build(),
+        )
+        val filter = AttendanceFilter(
+            site = SiteOption(id = "site-1"),
+            employee = EmployeeOption(id = "guard-1"),
+            status = AttendanceStatusFilter.LATE,
+            fromDate = LocalDate.of(2026, 11, 1),
+            toDate = LocalDate.of(2026, 11, 9),
+        )
+
+        val file = attendance.export(filter, AttendanceWorkforce.EMPLOYEES, ExportFormat.EXCEL)
+
+        val request = server.takeRequest()
+        assertEquals("GET", request.method)
+        assertEquals("/api/attendance/daily-attendance/export-list", request.url.encodedPath)
+        assertEquals(
+            mapOf(
+                "siteId" to "site-1",
+                "fromDate" to "2026-11-01",
+                "toDate" to "2026-11-09",
+                "guardId" to "guard-1",
+                "checkInTiming" to "late",
+                "assigneeUserType" to "5",
+                "exportType" to "1",
+            ),
+            request.url.parameters(),
+        )
+        assertEquals("Bearer access-1", request.headers["Authorization"])
+        assertTrue(bytes.contentEquals(file))
+    }
+
+    @Test
+    fun export_ofThePlainListOfSiteSupervisorsAsAPdf() = runBlocking {
+        server.enqueue(MockResponse.Builder().code(200).setHeader("Content-Type", ExportFormat.PDF.mimeType).body("%PDF").build())
+
+        val file = attendance.export(AttendanceFilter(), AttendanceWorkforce.SITE_SUPERVISORS, ExportFormat.PDF)
+
+        assertEquals(mapOf("assigneeUserType" to "8", "exportType" to "2"), server.takeRequest().url.parameters())
+        assertEquals("%PDF", file.decodeToString())
+    }
+
+    @Test
+    fun export_passesOnTheServersRefusal() {
+        server.enqueue(jsonResponse(406, """{"message":"You do not have permission to perform this action"}"""))
+
+        val failure = failureOf<ApiException.Http> {
+            attendance.export(AttendanceFilter(), AttendanceWorkforce.EMPLOYEES, ExportFormat.EXCEL)
+        }
+
+        assertEquals(406, failure.status)
+        assertEquals("You do not have permission to perform this action", failure.serverMessage)
+    }
+
+    @Test
+    fun deleteRecord_removesTheCheckInByItsId() = runBlocking {
+        server.enqueue(ok("{}"))
+
+        attendance.deleteRecord("p-1")
+
+        val request = server.takeRequest()
+        assertEquals("DELETE", request.method)
+        assertEquals("/api/attendance/delete_attendance", request.url.encodedPath)
+        assertEquals(mapOf("_id" to "p-1"), request.url.parameters())
+        assertEquals("Bearer access-1", request.headers["Authorization"])
+    }
+
+    @Test
+    fun deleteRecord_passesOnTheServersRefusal() {
+        server.enqueue(jsonResponse(409, """{"message":"This entry was already deleted. Refresh and try again."}"""))
+
+        val failure = failureOf<ApiException.Http> { attendance.deleteRecord("p-1") }
+
+        assertEquals(409, failure.status)
+        assertEquals("This entry was already deleted. Refresh and try again.", failure.serverMessage)
     }
 
     @Test

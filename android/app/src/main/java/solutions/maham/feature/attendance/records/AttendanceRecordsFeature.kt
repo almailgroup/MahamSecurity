@@ -19,7 +19,6 @@ import solutions.maham.navigation.AppNavigator
 import solutions.maham.navigation.AttendanceApprovalDecisionRoute
 import solutions.maham.navigation.AttendanceDayRoute
 import solutions.maham.navigation.AttendanceInfoRoute
-import solutions.maham.navigation.AttendanceRecordDeleteRoute
 import solutions.maham.navigation.AttendanceRoute
 import solutions.maham.navigation.FeatureRegistry
 import solutions.maham.navigation.ManualAttendanceRoute
@@ -32,9 +31,9 @@ import solutions.maham.navigation.MyAttendanceRoute
  * employees and site supervisors for a company, a company role and a site supervisor, with
  * the screen of one of their days.
  *
- * From the day's screen the ways into manual entries and approvals lead to routes of
- * `navigation/FeatureRoutes.kt` that later stages register; until then the navigator shows
- * the shared "not available" screen for them.
+ * The day's screen removes a check-in itself. Its ways into manual entries and approvals lead
+ * to routes of `navigation/FeatureRoutes.kt` that later stages register; until then the
+ * navigator shows the shared "not available" screen for them.
  */
 class AttendanceRecordsFeature @Inject constructor(
     private val sessionManager: SessionManager,
@@ -67,9 +66,6 @@ class AttendanceRecordsFeature @Inject constructor(
                         },
                         onEditRecords = {
                             navigator.open(ManualAttendanceRoute(route.attendanceId, editsRecords = true))
-                        },
-                        onDeleteRecord = { recordId ->
-                            navigator.open(AttendanceRecordDeleteRoute(route.attendanceId, recordId))
                         },
                         // The requests of this person that still wait for an answer.
                         onReviewManualRequests = { name ->

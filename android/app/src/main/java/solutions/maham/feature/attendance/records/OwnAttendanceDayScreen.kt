@@ -133,11 +133,11 @@ private fun OwnDay(
                     )
                 }
                 val shift = day.shifting
-                if (!shift?.startTime.isNullOrEmpty()) {
-                    val name = shiftLabel(shift?.shiftName)
+                if (shift != null && !shift.startTime.isNullOrEmpty()) {
+                    val name = shiftLabel(shift.shiftName)
                     val title = if (name.isEmpty()) stringResource(R.string.shift) else stringResource(R.string.home_shift_title, name)
                     Text(
-                        text = "$title (${formats.shiftTime(shift?.startTime)} - ${formats.shiftTime(shift?.endTime)})",
+                        text = "$title (${formats.shiftTime(shift.startTime)} - ${formats.shiftTime(shift.endTime)})",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
