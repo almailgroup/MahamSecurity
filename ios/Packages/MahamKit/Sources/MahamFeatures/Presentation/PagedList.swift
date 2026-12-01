@@ -127,6 +127,19 @@ public final class PagedList<Item: Identifiable & Sendable> where Item.ID: Senda
         if let total { self.total = max(0, total - 1) }
     }
 
+    /// Empties the list after everything in it was deleted on the server.
+    public func removeAll() {
+        // An answer that is still on its way belongs to the list that was deleted.
+        generation += 1
+        isLoadingMore = false
+        loadMoreFailure = nil
+        items = []
+        total = 0
+        hasMore = false
+        nextPage = Self.firstPageNumber
+        phase = .loaded
+    }
+
     private static var prefetchDistance: Int { 3 }
 
     private func loadFirstPage() async {

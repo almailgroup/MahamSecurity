@@ -9,7 +9,11 @@ import SwiftUI
 /// pushed on each are all in `NavigationState`; this view only binds to it. Each
 /// destination keeps its stack while another one is selected, and tapping the selected
 /// destination again returns it to its first screen.
+///
+/// While the user is checked in, iOS 26 shows the running count of worked time above the
+/// bar.
 struct MainTabView: View {
+    @Environment(AppEnvironment.self) private var app
     @Environment(NavigationState.self) private var navigation
     @Environment(Localizer.self) private var localizer
 
@@ -24,6 +28,9 @@ struct MainTabView: View {
             }
         }
         .mahamTabBarMinimizesOnScroll()
+        .mahamTabAccessory(isShown: app.home.isCheckedIn) {
+            ShiftTimerAccessory(model: app.home)
+        }
     }
 
     private var selection: Binding<MainDestination> {
@@ -31,6 +38,35 @@ struct MainTabView: View {
             get: { navigation.selection },
             set: { (destination: MainDestination) in navigation.select(destination) }
         )
+    }
+}
+
+/// The worked time of the visit that is open, counting up every second.
+private struct ShiftTimerAccessory: View {
+    let model: HomeModel
+
+    @Environment(Localizer.self) private var localizer
+
+    var body: some View {
+        TimelineView(.periodic(from: Date(), by: 1)) { context in
+            HStack(spacing: MahamSpacing.small) {
+                Image(systemName: "clock.fill")
+                    .foregroundStyle(MahamColor.success)
+                    .accessibilityHidden(true)
+                Text(localizer(.totalHours))
+                    .font(MahamFont.label)
+                    .foregroundStyle(MahamColor.textSecondary)
+                    .lineLimit(1)
+                Text(model.workedText(at: context.date))
+                    .font(MahamFont.bodyStrong)
+                    .monospacedDigit()
+                    .foregroundStyle(MahamColor.textPrimary)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, MahamSpacing.normal)
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .combine)
+        }
     }
 }
 
@@ -61,6 +97,9 @@ private struct DestinationStack: View {
 /// A destination's first screen, or the access-denied view when a Company role's
 /// permissions do not include it. The bar item itself is always shown, as in the Flutter
 /// app.
+///
+/// Home is the exception: it refuses a staff member without the dashboard permission by
+/// itself, because its header (profile, notifications) must stay reachable.
 private struct DestinationRoot: View {
     let destination: MainDestination
 
@@ -69,7 +108,7 @@ private struct DestinationRoot: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        if session.access.allows(destination.requirement) {
+        if destination == .home || session.access.allows(destination.requirement) {
             DestinationRootScreen(destination: destination)
         } else {
             AccessDeniedView(goBack: goBack)

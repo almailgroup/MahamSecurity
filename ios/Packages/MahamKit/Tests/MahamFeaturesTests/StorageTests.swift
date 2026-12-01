@@ -106,7 +106,9 @@ struct StorageTests {
 
     @Test("the device's settings are kept at sign-out and the account's are not")
     func keptKeys() {
-        #expect(PreferenceKey.keptAtSignOut == ["show_intro", "language_code", "notification_status", "theme_mode"])
+        #expect(PreferenceKey.keptAtSignOut == [
+            "show_intro", "language_code", "notification_status", "theme_mode", "primary_color_key",
+        ])
         #expect(PreferenceKey.user == "user")
         #expect(PreferenceKey.rolePermissionList == "rolePermissionList")
     }

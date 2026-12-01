@@ -21,7 +21,7 @@ enum InterfaceDirection {
 
 /// Applies the device-level settings to everything inside it: the shared stores, the
 /// language's locale and reading direction, the light or dark appearance and the brand
-/// tint. It wraps the root of the app, and because the values travel through the
+/// tint in the chosen accent. It wraps the root of the app, and because the values travel through the
 /// environment they reach sheets and pushed screens as well.
 struct SettingsScope<Content: View>: View {
     private let settings: DeviceSettings
@@ -46,6 +46,10 @@ struct SettingsScope<Content: View>: View {
             .environment(settings.localizer)
             .preferredColorScheme(colorScheme)
             .tint(MahamColor.brand)
+            // The colour tokens read the accent from the palette, not from the store.
+            .onChange(of: settings.theme.accent) { _, newAccent in
+                MahamColor.palette.accent = newAccent
+            }
     }
 
     private var colorScheme: ColorScheme? {

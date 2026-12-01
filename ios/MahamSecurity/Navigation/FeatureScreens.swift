@@ -30,6 +30,10 @@ import SwiftUI
 // Permissions: a tab root is already guarded by `MainDestination.requirement` in
 // `DestinationRoot`. A pushed screen that needs a permission checks
 // `session.access.allows(...)` and shows `AccessDeniedView`.
+//
+// The profile menu and the settings menu (MahamFeatures `ProfileMenu`, `SettingsMenu`)
+// already list every module and lead to its route. A route whose feature is not built is
+// in the last case of `RouteScreen`; its title comes from `Route.title`.
 
 /// The first screen of each bottom bar destination.
 struct DestinationRootScreen: View {
@@ -38,7 +42,7 @@ struct DestinationRootScreen: View {
     var body: some View {
         switch destination {
         case .home:
-            FeatureUnavailableView(title: destination.title)
+            HomeScreen()
         case .tasks:
             FeatureUnavailableView(title: destination.title)
         case .shift:
@@ -48,29 +52,68 @@ struct DestinationRootScreen: View {
         case .instruction:
             FeatureUnavailableView(title: destination.title)
         case .setting:
-            FeatureUnavailableView(title: destination.title)
+            SettingsScreen()
         }
     }
 }
 
 /// The screen of each route that can be pushed on a destination.
+///
+/// The routes of the last case are the ones the profile menu and the settings menu
+/// already lead to but whose features are not built. To build one, take its route out of
+/// that list and give it a case of its own above.
 struct RouteScreen: View {
     let route: Route
 
     var body: some View {
         switch route {
         case .profileMenu:
-            FeatureUnavailableView()
-        case .notifications:
-            FeatureUnavailableView()
-        case .sos:
-            FeatureUnavailableView(title: .sos)
+            ProfileScreen()
         case .twoFactorStatus:
-            FeatureUnavailableView(title: .twoFactorAuthentication)
+            TwoFactorSetupScreen()
         case .language:
-            FeatureUnavailableView(title: .language)
+            LanguageScreen()
         case .changePassword:
-            FeatureUnavailableView(title: .changePassword)
+            ChangePasswordScreen()
+        case .legal:
+            LegalMenuScreen()
+        case .legalDocument(let type):
+            LegalDocumentScreen(type: type)
+        case .notifications:
+            NotificationsScreen()
+        case .attendanceScan:
+            AttendanceScanScreen()
+        case .attendanceSelfie:
+            AttendanceSelfieScreen()
+        case .attendanceDetails(let attendanceID):
+            AttendanceInfoScreen(attendanceID: attendanceID)
+        case .ownAttendance:
+            OwnAttendanceScreen()
+        case .attendance:
+            AttendanceScreen()
+        case .attendanceDay(let day):
+            AttendanceDayScreen(day: day)
+        case .manualAttendance, .attendanceApprovalDecision:
+            // Reached from a day of attendance; manual entry and attendance approval are
+            // later stages.
+            FeatureUnavailableView(title: route.title)
+        case .shiftDetails, .sosAlertDetails, .siteSupervisorAvailability,
+             .assignedTasks, .taskDetails, .leaveDetails, .ownShifts, .supportTicketConversation,
+             .supportTicketList, .complaintDetails, .selfieVerification, .profileUpdateRequestDetails,
+             .incidentReportDetails, .deliveryDetails, .employeeDetails:
+            // Opened from Home and from notifications; their features are not built yet.
+            FeatureUnavailableView(title: route.title)
+        case .sos, .editProfile, .employeeTypes, .employees, .sites, .siteSupervisors,
+             .shiftings, .instructions, .schedules, .employeeAvailability, .leavePolicies, .leaves,
+             .companyPayroll, .payslips, .penalties, .penaltyOptions, .assets, .assetCategories,
+             .incidentReports, .deliveries, .deliveryTypes, .visitorLog,
+             .attendanceApproval, .manualEntries, .missedSelfieActions, .peerVerifications, .taskList,
+             .taskPenalties, .complaints, .complaintList, .sosAlertHistory, .employeeNotes,
+             .profileUpdateRequests, .accountDeleteRequests, .manageNews, .myNews, .manageAnnouncements,
+             .myAnnouncements, .chat, .rolePermission, .commonSetting, .attendanceGraceSettings,
+             .companySettings, .selfieReminderSettings, .holidaySetting, .sendNotifications, .sendEmails,
+             .managePolicies, .myPolicy, .myLeavePolicy, .supportTickets, .feedback, .legalDocumentEditor:
+            FeatureUnavailableView(title: route.title)
         }
     }
 }

@@ -22,6 +22,9 @@ public extension APIError {
             if let message = failure.message?.trimmingCharacters(in: .whitespacesAndNewlines), !message.isEmpty {
                 return .verbatim(message)
             }
+            if let fieldMessages = Self.fieldMessages(of: failure) {
+                return .verbatim(fieldMessages)
+            }
             return .key(failure.status >= 500 ? .serverErrorDescription : .unknownErrorDescription)
         case .noConnection:
             return .key(.internetErrorDescription)
@@ -31,6 +34,21 @@ public extension APIError {
             return .key(.serverErrorDescription)
         case .cancelled, .sessionEnded, .invalidRequest, .transport:
             return .key(.unknownErrorDescription)
+        }
+    }
+
+    /// The messages of a refused form (HTTP 422 with one message per field), as the Flutter
+    /// app shows them: the message alone when there is one, a bulleted list otherwise. The
+    /// server's field order is not kept by the decoder, so the fields are sorted by name.
+    private static func fieldMessages(of failure: HTTPFailure) -> String? {
+        let messages = failure.fieldErrors
+            .sorted { $0.key < $1.key }
+            .map { $0.value.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        switch messages.count {
+        case 0: return nil
+        case 1: return messages[0]
+        default: return messages.map { "\u{2022} \($0)" }.joined(separator: "\n")
         }
     }
 

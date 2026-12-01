@@ -11,7 +11,8 @@ struct SessionSignOutTests {
         let harness = await SessionHarness.signedIn(as: .companyRole, permissions: Sample.staffPermissions)
         harness.session.completeIntro()
         LanguageStore(preferences: harness.preferences).select(.urdu)
-        ThemeStore(preferences: harness.preferences).select(.dark)
+        ThemeStore(preferences: harness.preferences).select(ThemeMode.dark)
+        ThemeStore(preferences: harness.preferences).select(ThemeAccent.green)
         harness.preferences.set(true, forKey: PreferenceKey.notificationStatus)
         harness.preferences.set(true, forKey: "is_guard_check_in")
 
@@ -28,6 +29,7 @@ struct SessionSignOutTests {
         #expect(harness.preferences.keys == PreferenceKey.keptAtSignOut)
         #expect(LanguageStore(preferences: harness.preferences).language == .urdu)
         #expect(ThemeStore(preferences: harness.preferences).mode == .dark)
+        #expect(ThemeStore(preferences: harness.preferences).accent == .green)
     }
 
     @Test("a sign-out the server could not be told about leaves the user signed in")

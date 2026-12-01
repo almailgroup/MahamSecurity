@@ -30,6 +30,17 @@ public protocol UserRepository: Sendable {
     /// confirm the user before a sensitive action. HTTP 400 for a wrong code, and also when
     /// two-factor is off.
     func verifyTwoFactorCode(_ code: String) async throws
+
+    /// `PUT /user/update-personal-profile` with `language` only: the language the server
+    /// uses for this user's notifications and emails (`en`, `ar`, `hi` or `ur`; anything
+    /// else is HTTP 400). A Company role needs the `company_profile_view` and
+    /// `company_profile_update` permissions (406).
+    func saveLanguage(_ languageCode: String) async throws
+
+    /// `POST /user/account-delete-request` with an empty object: asks for the account to be
+    /// deleted. The request waits for approval and the user stays signed in; an approved
+    /// deletion arrives as a forced sign-out.
+    func requestAccountDeletion() async throws
 }
 
 public struct LiveUserRepository: UserRepository {
@@ -66,6 +77,15 @@ public struct LiveUserRepository: UserRepository {
         let body = AuthenticatorCodeBody(otp: TextRules.trim(code))
         try await client.perform(APIRequest(.post, "/user/auth/google-2fa-verify", body: try .encoding(body)))
     }
+
+    public func saveLanguage(_ languageCode: String) async throws {
+        let body = LanguageBody(language: languageCode)
+        try await client.perform(APIRequest(.put, "/user/update-personal-profile", body: try .encoding(body)))
+    }
+
+    public func requestAccountDeletion() async throws {
+        try await client.perform(APIRequest(.post, "/user/account-delete-request", body: .json(.object([:]))))
+    }
 }
 
 private struct ChangePasswordBody: Encodable {
@@ -76,4 +96,8 @@ private struct ChangePasswordBody: Encodable {
 
 private struct AuthenticatorCodeBody: Encodable {
     let otp: String
+}
+
+private struct LanguageBody: Encodable {
+    let language: String
 }

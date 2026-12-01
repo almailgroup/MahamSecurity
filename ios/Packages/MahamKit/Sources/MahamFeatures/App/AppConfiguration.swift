@@ -99,6 +99,14 @@ public struct AppConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
         )
     }
 
+    /// The address an uploaded file (a profile picture, a document) is loaded from: the
+    /// environment's bucket followed by the path the server stores. Nil when there is no
+    /// file.
+    public func mediaURL(forPath path: String?) -> URL? {
+        guard let path = path?.trimmingCharacters(in: .whitespacesAndNewlines), !path.isEmpty else { return nil }
+        return URL(string: "https://\(s3Bucket).s3.\(s3Region).amazonaws.com/\(path)")
+    }
+
     // The keys must not reach a log through string interpolation.
     public var description: String {
         "AppConfiguration(environment: \(environment), api: \(apiBaseURL.host ?? "?"), keys: redacted)"

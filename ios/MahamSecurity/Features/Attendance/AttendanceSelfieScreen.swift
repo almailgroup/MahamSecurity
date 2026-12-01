@@ -1,0 +1,275 @@
+import AVFoundation
+import MahamFeatures
+import SwiftUI
+import UIKit
+
+/// The selfie a guard takes after scanning the site's code. The photo is taken in a
+/// full-screen camera view, shown here, and sent with "Submit Verification".
+struct AttendanceSelfieScreen: View {
+    @Environment(AppEnvironment.self) private var app
+    @Environment(Localizer.self) private var localizer
+
+    @State private var camera: FrontCamera?
+    @State private var model: AttendanceSelfieModel?
+
+    var body: some View {
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background { MahamBackground() }
+            .navigationTitle(localizer(.selfieVerification))
+            .navigationBarTitleDisplayMode(.inline)
+            // No way back while the punch is on its way: its answer decides where to go.
+            .navigationBarBackButtonHidden(model?.isSubmitting ?? false)
+            .task {
+                prepare()
+            }
+            .onDisappear {
+                model?.disappear()
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let model, let camera {
+            AttendanceSelfieContent(model: model, session: camera.session)
+        } else {
+            LoadingStateView()
+        }
+    }
+
+    /// The camera and the model are made when the screen first appears, not with the
+    /// view's value, which SwiftUI makes many times.
+    private func prepare() {
+        guard model == nil else { return }
+        let newCamera: FrontCamera = FrontCamera()
+        camera = newCamera
+        model = app.makeAttendanceSelfieModel(camera: newCamera)
+    }
+}
+
+private struct AttendanceSelfieContent: View {
+    let model: AttendanceSelfieModel
+    let session: AVCaptureSession
+
+    @Environment(Localizer.self) private var localizer
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: MahamSpacing.normal) {
+                Text(localizer(.selfieDescription))
+                    .font(MahamFont.body)
+                    .foregroundStyle(MahamColor.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                SelfiePhotoArea(model: model)
+            }
+            .padding(MahamSpacing.normal)
+            .frame(maxWidth: MahamSize.readableWidth)
+            .frame(maxWidth: .infinity)
+        }
+        .safeAreaInset(edge: .bottom) {
+            MahamButton(localizer(.submitVerification), isLoading: model.isSubmitting) {
+                submit()
+            }
+            .padding(MahamSpacing.normal)
+            .frame(maxWidth: MahamSize.readableWidth)
+        }
+        .fullScreenCover(isPresented: isCameraOpen) {
+            SelfieCameraView(model: model, session: session)
+        }
+        .permissionAlert(
+            model.permissionAlert,
+            onOpenSettings: { model.openSettings() },
+            onDismiss: { model.dismissPermissionAlert() }
+        )
+    }
+
+    private var isCameraOpen: Binding<Bool> {
+        Binding(
+            get: { model.isCameraOpen },
+            set: { (isOpen: Bool) in
+                if !isOpen { model.closeCamera() }
+            }
+        )
+    }
+
+    private func submit() {
+        Task {
+            await model.submit()
+        }
+    }
+}
+
+/// Where the photo is shown. Empty, it invites a tap that opens the camera; with a photo,
+/// a tap takes another one and the button in its corner removes it.
+private struct SelfiePhotoArea: View {
+    let model: AttendanceSelfieModel
+
+    @Environment(Localizer.self) private var localizer
+
+    var body: some View {
+        Button {
+            openCamera()
+        } label: {
+            photo
+                .frame(maxWidth: .infinity)
+                .aspectRatio(3.0 / 4.0, contentMode: .fit)
+                .clipShape(RoundedRectangle.mahamRounded(MahamRadius.medium))
+                .overlay {
+                    RoundedRectangle.mahamRounded(MahamRadius.medium)
+                        .strokeBorder(MahamColor.outlineStrong, lineWidth: 1)
+                }
+                .contentShape(RoundedRectangle.mahamRounded(MahamRadius.medium))
+        }
+        .buttonStyle(.plain)
+        .disabled(model.isSubmitting)
+        .accessibilityLabel(localizer(areaLabel))
+        .overlay(alignment: .topTrailing) {
+            if model.photo != nil {
+                removeButton
+            }
+        }
+    }
+
+    private var areaLabel: LKey {
+        model.photo == nil ? LKey.tapToCaptureSelfie : LKey.captureSelfie
+    }
+
+    @ViewBuilder
+    private var photo: some View {
+        if let data: Data = model.photo, let image: UIImage = UIImage(data: data) {
+            Color.clear
+                .overlay {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                }
+        } else {
+            VStack(spacing: MahamSpacing.small) {
+                Image(systemName: "camera")
+                    .font(MahamFont.display)
+                    .accessibilityHidden(true)
+                Text(localizer(.tapToCaptureSelfie))
+                    .font(MahamFont.body)
+                    .multilineTextAlignment(.center)
+            }
+            .foregroundStyle(MahamColor.textSecondary)
+            .padding(MahamSpacing.normal)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(MahamColor.surface)
+        }
+    }
+
+    private var removeButton: some View {
+        Button {
+            model.removePhoto()
+        } label: {
+            Image(systemName: "xmark")
+                .font(MahamFont.label)
+                .foregroundStyle(Color.white)
+                .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
+                .background(Color.black.opacity(0.55), in: Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(model.isSubmitting)
+        .padding(MahamSpacing.small)
+        .accessibilityLabel(localizer(.cancel))
+    }
+
+    private func openCamera() {
+        Task {
+            await model.openCamera()
+        }
+    }
+}
+
+/// The front camera, full screen, with the shutter. It is drawn over live video, so its
+/// controls are white on black in both appearances.
+private struct SelfieCameraView: View {
+    let model: AttendanceSelfieModel
+    let session: AVCaptureSession
+
+    @Environment(Localizer.self) private var localizer
+
+    var body: some View {
+        ZStack {
+            Color.black
+                .ignoresSafeArea()
+            picture
+        }
+        .safeAreaInset(edge: .top) {
+            header
+        }
+        .safeAreaInset(edge: .bottom) {
+            shutter
+        }
+    }
+
+    @ViewBuilder
+    private var picture: some View {
+        switch model.cameraPhase {
+        case .ready, .capturing:
+            CameraPreview(session: session)
+                .accessibilityHidden(true)
+        case .unavailable:
+            Text(localizer(.cameraUnavailable))
+                .font(MahamFont.body)
+                .foregroundStyle(Color.white)
+                .multilineTextAlignment(.center)
+                .padding(MahamSpacing.xLarge)
+        case .starting, .closed:
+            ProgressView()
+                .controlSize(.large)
+                .tint(Color.white)
+                .accessibilityLabel(localizer(.loading))
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: MahamSpacing.small) {
+            Button {
+                model.closeCamera()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(MahamFont.bodyStrong)
+                    .foregroundStyle(Color.white)
+                    .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
+            }
+            .accessibilityLabel(localizer(.close))
+            Text(localizer(.captureSelfie))
+                .font(MahamFont.bodyStrong)
+                .foregroundStyle(Color.white)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
+        }
+        .padding(.horizontal, MahamSpacing.small)
+        .background(Color.black.opacity(0.6))
+    }
+
+    private var shutter: some View {
+        Button {
+            capture()
+        } label: {
+            Circle()
+                .fill(Color.white)
+                .frame(width: 64, height: 64)
+                .padding(6)
+                .overlay {
+                    Circle()
+                        .strokeBorder(Color.white, lineWidth: 3)
+                }
+        }
+        .buttonStyle(.plain)
+        .disabled(!model.canCapture)
+        .opacity(model.canCapture ? 1 : 0.4)
+        .padding(.vertical, MahamSpacing.large)
+        .frame(maxWidth: .infinity)
+        .background(Color.black.opacity(0.6))
+        .accessibilityLabel(localizer(.captureSelfie))
+    }
+
+    private func capture() {
+        Task {
+            await model.capture()
+        }
+    }
+}

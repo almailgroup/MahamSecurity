@@ -116,4 +116,38 @@ struct ThemeStoreTests {
         preferences.set("sepia", forKey: PreferenceKey.themeMode)
         #expect(ThemeStore(preferences: preferences).mode == .light)
     }
+
+    @Test("the four accents, in picker order, with the values the Flutter app stores")
+    func accents() {
+        #expect(ThemeAccent.allCases == [.neutral, .green, .red, .yellow])
+        #expect(ThemeAccent.allCases.map(\.rawValue) == ["themeBlue", "themeGreen", "themeRed", "themeYellow"])
+        #expect(ThemeAccent.allCases.map(\.name) == [
+            .themeAccentGrey, .themeAccentGreen, .themeAccentPink, .themeAccentOrange,
+        ])
+    }
+
+    @Test("a fresh install has the neutral accent")
+    func defaultAccent() {
+        #expect(ThemeStore(preferences: InMemoryPreferencesStore()).accent == .neutral)
+    }
+
+    @Test("a chosen accent is applied at once, stored, and survives a restart", arguments: ThemeAccent.allCases)
+    func accentSelection(accent: ThemeAccent) {
+        let preferences = InMemoryPreferencesStore()
+        let store = ThemeStore(preferences: preferences)
+
+        store.select(accent)
+
+        #expect(store.accent == accent)
+        #expect(preferences.string(forKey: "primary_color_key") == accent.rawValue)
+        #expect(ThemeStore(preferences: preferences).accent == accent)
+        #expect(store.mode == .light)
+    }
+
+    @Test("a stored accent the app does not know reads as neutral")
+    func unknownAccent() {
+        let preferences = InMemoryPreferencesStore()
+        preferences.set("themePurple", forKey: PreferenceKey.themeAccent)
+        #expect(ThemeStore(preferences: preferences).accent == .neutral)
+    }
 }

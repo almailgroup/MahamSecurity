@@ -67,10 +67,29 @@ struct Script<Value: Sendable>: Sendable {
 final class StubAuthRepository: AuthRepository, @unchecked Sendable {
     struct Calls: Sendable {
         var signIns = 0
+        var credentials: [SignInCredentials] = []
         var authenticatorCodes: [String] = []
         var signOuts = 0
         var endedSessions = 0
+        var resetRequests: [SignInIdentifier] = []
+        var verifications: [Verification] = []
+        var resends: [OTPChallenge] = []
+        var resets: [Reset] = []
     }
+
+    struct Verification: Sendable, Equatable {
+        let code: String
+        let challenge: OTPChallenge
+    }
+
+    struct Reset: Sendable, Equatable {
+        let token: String
+        let loginType: LoginType
+        let newPassword: String
+        let confirmPassword: String
+    }
+
+    static let untested = APIError.invalidRequest("Not part of these tests.")
 
     static let tokens = TokenPair(accessToken: "access-1", refreshToken: "refresh-1")
 
@@ -79,6 +98,12 @@ final class StubAuthRepository: AuthRepository, @unchecked Sendable {
     let twoFactorOutcome: Locked<Result<SignInResult, APIError>>
     let signOutFailure = Locked<APIError?>(nil)
     let signOutGate = Locked<Gate?>(nil)
+    /// Holds a sign-in or a password-recovery call until the test opens it.
+    let requestGate = Locked<Gate?>(nil)
+    let resetRequestOutcome = Locked<Result<OTPChallenge, APIError>>(.failure(untested))
+    let verificationOutcome = Locked<Result<String, APIError>>(.failure(untested))
+    let resendOutcome = Locked<Result<OTPChallenge, APIError>>(.failure(untested))
+    let resetFailure = Locked<APIError?>(untested)
 
     private let tokenStore: any TokenStore
 
@@ -93,12 +118,17 @@ final class StubAuthRepository: AuthRepository, @unchecked Sendable {
     }
 
     func signIn(_ credentials: SignInCredentials) async throws -> SignInResult {
-        calls.update { $0.signIns += 1 }
+        calls.update {
+            $0.signIns += 1
+            $0.credentials.append(credentials)
+        }
+        await requestGate.get()?.pass()
         return try await finish(signInOutcome.get())
     }
 
     func signIn(_ credentials: SignInCredentials, authenticatorCode: String) async throws -> SignInResult {
         calls.update { $0.authenticatorCodes.append(authenticatorCode) }
+        await requestGate.get()?.pass()
         return try await finish(twoFactorOutcome.get())
     }
 
@@ -125,15 +155,21 @@ final class StubAuthRepository: AuthRepository, @unchecked Sendable {
     }
 
     func requestPasswordReset(for identifier: SignInIdentifier) async throws -> OTPChallenge {
-        throw APIError.invalidRequest("Not part of these tests.")
+        calls.update { $0.resetRequests.append(identifier) }
+        await requestGate.get()?.pass()
+        return try resetRequestOutcome.get().get()
     }
 
     func verifyOneTimeCode(_ code: String, for challenge: OTPChallenge) async throws -> String {
-        throw APIError.invalidRequest("Not part of these tests.")
+        calls.update { $0.verifications.append(Verification(code: code, challenge: challenge)) }
+        await requestGate.get()?.pass()
+        return try verificationOutcome.get().get()
     }
 
     func resendOneTimeCode(for challenge: OTPChallenge) async throws -> OTPChallenge {
-        throw APIError.invalidRequest("Not part of these tests.")
+        calls.update { $0.resends.append(challenge) }
+        await requestGate.get()?.pass()
+        return try resendOutcome.get().get()
     }
 
     func resetPassword(
@@ -142,15 +178,39 @@ final class StubAuthRepository: AuthRepository, @unchecked Sendable {
         newPassword: String,
         confirmPassword: String
     ) async throws {
-        throw APIError.invalidRequest("Not part of these tests.")
+        calls.update {
+            $0.resets.append(Reset(
+                token: token,
+                loginType: loginType,
+                newPassword: newPassword,
+                confirmPassword: confirmPassword
+            ))
+        }
+        await requestGate.get()?.pass()
+        if let failure = resetFailure.get() {
+            throw failure
+        }
     }
 }
 
-/// Plays the profile and permission calls.
+/// Plays the calls about the user's own account: the profile and the permissions, which are
+/// scripted, and the account settings, which succeed unless the test sets a failure.
 final class StubUserRepository: UserRepository, @unchecked Sendable {
     struct Calls: Sendable {
         var profiles = 0
         var permissions = 0
+        var passwordChanges: [PasswordChange] = []
+        var secretRequests = 0
+        var toggledCodes: [String] = []
+        var verifiedCodes: [String] = []
+        var savedLanguages: [String] = []
+        var deletionRequests = 0
+    }
+
+    struct PasswordChange: Sendable, Equatable {
+        let current: String
+        let new: String
+        let confirmation: String
     }
 
     let calls = Locked(Calls())
@@ -158,6 +218,14 @@ final class StubUserRepository: UserRepository, @unchecked Sendable {
     let permissionScript: Locked<Script<PermissionSet>>
     let profileGate = Locked<Gate?>(nil)
     let permissionGate = Locked<Gate?>(nil)
+    /// Holds an account-settings call until the test opens it.
+    let settingsGate = Locked<Gate?>(nil)
+    let passwordChangeFailure = Locked<APIError?>(nil)
+    let secretScript = Locked(Script<TwoFactorSetup>([.failure(.noConnection)]))
+    let toggleFailure = Locked<APIError?>(nil)
+    let verifyFailure = Locked<APIError?>(nil)
+    let languageFailure = Locked<APIError?>(nil)
+    let deletionFailure = Locked<APIError?>(nil)
 
     init(
         profile: [Result<User, APIError>] = [.failure(.noConnection)],
@@ -182,19 +250,44 @@ final class StubUserRepository: UserRepository, @unchecked Sendable {
     }
 
     func changePassword(current: String, new: String, confirmation: String) async throws {
-        throw APIError.invalidRequest("Not part of these tests.")
+        calls.update {
+            $0.passwordChanges.append(PasswordChange(current: current, new: new, confirmation: confirmation))
+        }
+        try await finish(passwordChangeFailure)
     }
 
     func generateTwoFactorSecret() async throws -> TwoFactorSetup {
-        throw APIError.invalidRequest("Not part of these tests.")
+        calls.update { $0.secretRequests += 1 }
+        let outcome = secretScript.update { $0.next() }
+        await settingsGate.get()?.pass()
+        return try outcome.get()
     }
 
     func toggleTwoFactor(code: String) async throws {
-        throw APIError.invalidRequest("Not part of these tests.")
+        calls.update { $0.toggledCodes.append(code) }
+        try await finish(toggleFailure)
     }
 
     func verifyTwoFactorCode(_ code: String) async throws {
-        throw APIError.invalidRequest("Not part of these tests.")
+        calls.update { $0.verifiedCodes.append(code) }
+        try await finish(verifyFailure)
+    }
+
+    func saveLanguage(_ languageCode: String) async throws {
+        calls.update { $0.savedLanguages.append(languageCode) }
+        try await finish(languageFailure)
+    }
+
+    func requestAccountDeletion() async throws {
+        calls.update { $0.deletionRequests += 1 }
+        try await finish(deletionFailure)
+    }
+
+    private func finish(_ failure: Locked<APIError?>) async throws {
+        await settingsGate.get()?.pass()
+        if let failure = failure.get() {
+            throw failure
+        }
     }
 }
 

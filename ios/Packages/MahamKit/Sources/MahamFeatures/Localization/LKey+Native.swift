@@ -16,6 +16,46 @@ public extension LKey {
     static let loading = LKey("loading", table: nativeTable)
     /// The third appearance choice, next to `lightMode` and `darkMode`.
     static let themeFollowsDevice = LKey("themeFollowsDevice", table: nativeTable)
+    /// Spoken names of the four accent swatches under "Change Theme".
+    static let themeAccentGrey = LKey("themeAccentGrey", table: nativeTable)
+    static let themeAccentGreen = LKey("themeAccentGreen", table: nativeTable)
+    static let themeAccentPink = LKey("themeAccentPink", table: nativeTable)
+    static let themeAccentOrange = LKey("themeAccentOrange", table: nativeTable)
+    /// Spoken label of the button that copies the authenticator key.
+    static let copy = LKey("copy", table: nativeTable)
+    /// The button that opens the authenticator app's App Store page, where the Flutter app
+    /// shows the store's badge as a picture.
+    static let downloadOnTheAppStore = LKey("downloadOnTheAppStore", table: nativeTable)
+    /// The age of something that happened less than a minute ago. The Flutter app shows
+    /// the English words in every language.
+    static let justNow = LKey("justNow", table: nativeTable)
+    /// Spoken label of the mark on a notification that was not read yet.
+    static let unreadNotification = LKey("unreadNotification", table: nativeTable)
+    /// Spoken label of a button that opens a menu of further actions.
+    static let moreActions = LKey("moreActions", table: nativeTable)
+    /// Shown when the device's position, or the address of it, cannot be found for a
+    /// punch. The Flutter app waits without end in that case.
+    static let locationUnavailable = LKey("locationUnavailable", table: nativeTable)
+    /// Shown in place of the camera's picture on a device without a usable camera.
+    static let cameraUnavailable = LKey("cameraUnavailable", table: nativeTable)
+    /// Spoken label of the button that switches the camera light on the QR scanner.
+    static let flashlight = LKey("flashlight", table: nativeTable)
+
+    // The detail of a day of attendance. The Flutter app writes these in English in every
+    // language.
+    static let attendanceDayOverview = LKey("attendanceDayOverview", table: nativeTable)
+    static let attendanceFinalAction = LKey("attendanceFinalAction", table: nativeTable)
+    static let attendanceRecordsTitle = LKey("attendanceRecordsTitle", table: nativeTable)
+    /// 1 argument: what the manual change asks for ("Absent", "Half Day").
+    static let attendanceManualRequestPending = LKey("attendanceManualRequestPending", table: nativeTable)
+    /// 1 argument: the name of whoever asked.
+    static let attendanceRequestedBy = LKey("attendanceRequestedBy", table: nativeTable)
+    /// 2 arguments: the requested check-in and check-out times.
+    static let attendanceSessionTimes = LKey("attendanceSessionTimes", table: nativeTable)
+    /// 1 argument: the number of manual changes that wait for an answer.
+    static let attendancePendingCount = LKey("attendancePendingCount", table: nativeTable)
+    /// Spoken label of the button that opens the selfie taken with a punch.
+    static let attendancePhoto = LKey("attendancePhoto", table: nativeTable)
 
     static let nativeTable = "Native"
 
@@ -28,5 +68,25 @@ public extension LKey {
         .hidePassword,
         .loading,
         .themeFollowsDevice,
+        .themeAccentGrey,
+        .themeAccentGreen,
+        .themeAccentPink,
+        .themeAccentOrange,
+        .copy,
+        .downloadOnTheAppStore,
+        .justNow,
+        .unreadNotification,
+        .moreActions,
+        .locationUnavailable,
+        .cameraUnavailable,
+        .flashlight,
+        .attendanceDayOverview,
+        .attendanceFinalAction,
+        .attendanceRecordsTitle,
+        .attendanceManualRequestPending,
+        .attendanceRequestedBy,
+        .attendanceSessionTimes,
+        .attendancePendingCount,
+        .attendancePhoto,
     ]
 }

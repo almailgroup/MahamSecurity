@@ -16,7 +16,16 @@ import SwiftUI
 /// Keyboard, content type, capitalisation, submit label and `onSubmit` are set with the
 /// standard modifiers on this view; they reach the field inside. An error replaces the
 /// helper text and turns the border red. The password variant adds the show/hide button.
-struct MahamTextField: View {
+///
+/// A control that belongs in front of the text, such as the country of a mobile number,
+/// goes in the trailing `leading` closure:
+///
+/// ```swift
+/// MahamTextField(localizer(.mobileNumber), text: $model.number) {
+///     CountryCodeButton(country: model.country) { showsCountries = true }
+/// }
+/// ```
+struct MahamTextField<Leading: View>: View {
     private let label: String
     @Binding private var text: String
     private let prompt: String?
@@ -25,6 +34,7 @@ struct MahamTextField: View {
     private let systemImage: String?
     private let isSecure: Bool
     private let maxLength: Int?
+    private let leading: Leading
 
     @State private var isRevealed: Bool = false
     @FocusState private var isFocused: Bool
@@ -39,7 +49,8 @@ struct MahamTextField: View {
         error: String? = nil,
         systemImage: String? = nil,
         isSecure: Bool = false,
-        maxLength: Int? = nil
+        maxLength: Int? = nil,
+        @ViewBuilder leading: () -> Leading
     ) {
         self.label = label
         self._text = text
@@ -49,6 +60,7 @@ struct MahamTextField: View {
         self.systemImage = systemImage
         self.isSecure = isSecure
         self.maxLength = maxLength
+        self.leading = leading()
     }
 
     var body: some View {
@@ -77,6 +89,7 @@ struct MahamTextField: View {
                     .foregroundStyle(hasError ? MahamColor.error : MahamColor.textSecondary)
                     .accessibilityHidden(true)
             }
+            leading
             input
                 .font(MahamFont.body)
                 .foregroundStyle(MahamColor.textPrimary)
@@ -162,5 +175,30 @@ struct MahamTextField: View {
         DispatchQueue.main.async {
             isFocused = true
         }
+    }
+}
+
+extension MahamTextField where Leading == EmptyView {
+    init(
+        _ label: String,
+        text: Binding<String>,
+        prompt: String? = nil,
+        helper: String? = nil,
+        error: String? = nil,
+        systemImage: String? = nil,
+        isSecure: Bool = false,
+        maxLength: Int? = nil
+    ) {
+        self.init(
+            label,
+            text: text,
+            prompt: prompt,
+            helper: helper,
+            error: error,
+            systemImage: systemImage,
+            isSecure: isSecure,
+            maxLength: maxLength,
+            leading: { EmptyView() }
+        )
     }
 }

@@ -1,5 +1,17 @@
+import MahamFeatures
 import SwiftUI
 import UIKit
+
+/// The accent the brand colour is painted with: a copy of `ThemeStore.accent` that the
+/// colour tokens can read from anywhere.
+///
+/// It is observable, so a view that used `MahamColor.brand` in its body is redrawn when
+/// the accent changes. `DeviceSettings` sets it at launch and `SettingsScope` keeps it in
+/// step with the store afterwards; nothing else writes it.
+@Observable
+final class BrandPalette: @unchecked Sendable {
+    var accent: ThemeAccent = .fallback
+}
 
 /// The app's colours. Every colour has a light and a dark value and switches by itself.
 ///
@@ -9,12 +21,50 @@ import UIKit
 enum MahamColor {
     // MARK: Brand
 
+    static let palette = BrandPalette()
+
     /// The brand colour: the main action's fill, the tint of links, switches and the
-    /// selected tab. Charcoal in light mode; the Flutter app's light neutral accent in
-    /// dark mode, where charcoal would disappear into the background.
-    static let brand = dynamic(light: 0x3D3D3D, dark: 0xD3D3D3)
-    /// Text and icons on top of `brand`.
-    static let onBrand = dynamic(light: 0xFFFFFF, dark: 0x101828)
+    /// selected tab. It follows the accent chosen under Settings > Change Theme. The
+    /// neutral accent is charcoal in light mode and the Flutter app's light grey in dark
+    /// mode, where charcoal would disappear into the background; the three coloured
+    /// accents are the same in both.
+    static var brand: Color {
+        switch palette.accent {
+        case .neutral: return neutralBrand
+        case .green, .red, .yellow: return swatch(of: palette.accent)
+        }
+    }
+
+    /// Text and icons on top of `brand`. White on the three coloured accents, as the
+    /// Flutter theme decides from their brightness.
+    static var onBrand: Color {
+        palette.accent == .neutral ? neutralOnBrand : Color.white
+    }
+
+    /// The colour of an accent as the picker shows it (Flutter `AppColors.themeBlue` to
+    /// `themeYellow`).
+    static func swatch(of accent: ThemeAccent) -> Color {
+        switch accent {
+        case .neutral: return neutralSwatch
+        case .green: return greenSwatch
+        case .red: return redSwatch
+        case .yellow: return yellowSwatch
+        }
+    }
+
+    /// The colour of the tick on a selected swatch: dark on the light grey one, white on
+    /// the others.
+    static func onSwatch(of accent: ThemeAccent) -> Color {
+        accent == .neutral ? swatchTickDark : Color.white
+    }
+
+    private static let neutralBrand = dynamic(light: 0x3D3D3D, dark: 0xD3D3D3)
+    private static let neutralOnBrand = dynamic(light: 0xFFFFFF, dark: 0x101828)
+    private static let neutralSwatch = dynamic(light: 0xD3D3D3, dark: 0xD3D3D3)
+    private static let greenSwatch = dynamic(light: 0x86C06A, dark: 0x86C06A)
+    private static let redSwatch = dynamic(light: 0xB6507A, dark: 0xB6507A)
+    private static let yellowSwatch = dynamic(light: 0xE1983D, dark: 0xE1983D)
+    private static let swatchTickDark = dynamic(light: 0x101828, dark: 0x101828)
 
     // MARK: Surfaces
 

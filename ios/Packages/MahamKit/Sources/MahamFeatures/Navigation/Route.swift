@@ -1,21 +1,394 @@
 import Foundation
+import MahamCore
 
 /// A screen pushed on top of a bottom bar destination. Routes are values: a case carries
 /// the typed arguments its screen needs, and the views map each case to a screen.
 ///
-/// Only the screens that the shell itself opens are listed so far. Each feature adds its
-/// own cases, with their arguments, when its screens are built.
+/// Every screen the profile menu and the settings menu lead to has its case here, so the
+/// menus are complete before their features are. A feature that is not built yet shows the
+/// shared "not available" screen; building it means giving its case a real screen in
+/// `FeatureScreens.swift`, and adding cases for the screens it pushes itself.
+///
+/// The path in each comment is the Flutter route the case stands for.
 public enum Route: Sendable, Hashable {
-    /// The profile menu, opened from the avatar on Home (`/home/profile`).
+    // MARK: Opened by the shell
+
+    /// The profile menu (`/home/profile`).
     case profileMenu
     /// The notification list, opened from the bell on Home (`/home/notification-screen`).
     case notifications
-    /// The SOS screen, opened from Home by guards and site supervisors (`/home/sos-screen`).
+    /// The SOS screen (`/home/sos-screen`, `/home/profile/sos-screen`).
     case sos
-    /// Two-factor authentication, from Settings (`/home/2fa-status`).
+
+    // MARK: Opened from Home
+
+    /// Scanning the site's QR code to check in or out (`/home/qr-scan`). `AttendanceFlow`
+    /// opens it once the user has confirmed.
+    case attendanceScan
+    /// The selfie a guard takes after the scan (`/home/selfie-verification` without an
+    /// extra). The selfie asked for by a notification is `selfieVerification`.
+    case attendanceSelfie
+    /// The user's own attendance (`/home/attendance-info`), opened on one day's record or,
+    /// without an id, on the current one.
+    case attendanceDetails(attendanceID: String?)
+    /// One assignment in full (`/home/shift-details`).
+    case shiftDetails(AssignedShift)
+    /// One SOS alert (`/home/alert-details`).
+    case sosAlertDetails(id: String)
+    /// The availability list for site supervisors
+    /// (`/home/employee-availability?workforce=siteSupervisor`). `employeeAvailability` is
+    /// the same list for employees.
+    case siteSupervisorAvailability
+
+    // MARK: Opened from a notification
+
+    /// The tasks assigned to the user (`/home/notification-screen/assign-task-list`).
+    case assignedTasks
+    /// `/home/notification-screen/task-list/task-details`
+    case taskDetails(id: String)
+    /// `/home/notification-screen/leave/leave-details`
+    case leaveDetails(id: String)
+    /// The user's own shifts (`/home/notification-screen/shift-list`).
+    case ownShifts
+    /// `/home/notification-screen/ticket-list/ticket-conversation`
+    case supportTicketConversation(SupportTicketArguments)
+    /// The tickets of one kind of requester, for a company
+    /// (`/home/notification-screen/ticket-list/list`). The number is the server's
+    /// `userType`.
+    case supportTicketList(requesterType: Int?)
+    /// `/home/notification-screen/complaint/complaint-details`
+    case complaintDetails(id: String)
+    /// Taking the selfie an attendance or a reminder asks for
+    /// (`/home/notification-screen/selfie-verification`).
+    case selfieVerification(SelfieVerificationArguments?)
+    /// `/home/notification-screen/profile-update-request-details`. The id is empty when
+    /// the notification named none.
+    case profileUpdateRequestDetails(requestID: String)
+    /// `/home/notification-screen/incident-reports/incident-report-details`
+    case incidentReportDetails(id: String)
+    /// `/home/notification-screen/delivery/delivery-details`
+    case deliveryDetails(id: String)
+    /// `/home/notification-screen/guard-details`
+    case employeeDetails(id: String)
+
+    // MARK: Profile menu
+
+    /// `/home/profile/edit-profile`
+    case editProfile
+    /// `/home/profile/create-guard-type-list-view`
+    case employeeTypes
+    /// `/home/profile/guard-list`
+    case employees
+    /// `/home/profile/create-site-list`
+    case sites
+    /// `/home/profile/site-supervisor-list`
+    case siteSupervisors
+    /// `/home/profile/shifting-list`
+    case shiftings
+    /// `/home/profile/instruction`
+    case instructions
+    /// `/home/profile/schedule-list`
+    case schedules
+    /// `/home/profile/employee-availability`
+    case employeeAvailability
+    /// `/home/profile/leave-policy`
+    case leavePolicies
+    /// `/home/profile/leave`
+    case leaves
+    /// `/home/profile/company-payroll`
+    case companyPayroll
+    /// `/home/profile/payslips`
+    case payslips
+    /// `/home/profile/attendance-hub`: the menu calls it "Penalties".
+    case penalties
+    /// `/home/profile/penalty-options`
+    case penaltyOptions
+    /// `/home/profile/assets`
+    case assets
+    /// `/home/profile/asset-categories`
+    case assetCategories
+    /// `/home/profile/incident-reports`
+    case incidentReports
+    /// `/home/profile/delivery`
+    case deliveries
+    /// `/home/profile/delivery/types`
+    case deliveryTypes
+    /// `/home/profile/visitor-log`
+    case visitorLog
+    /// `/home/profile/my-attendance`: a site supervisor's own attendance.
+    case ownAttendance
+    /// `/home/profile/attendance`
+    case attendance
+    /// One day of one person in full (`/home/profile/attendance/view-attendance-info`).
+    /// It opens on the list's record and fetches the day again behind it.
+    case attendanceDay(DailyAttendance)
+    /// Adding a visit to a day by hand, or changing its times
+    /// (`.../view-attendance-info/create-manual-attendance`).
+    case manualAttendance(ManualAttendanceArguments)
+    /// Answering one late check-in or early check-out request from the day it belongs to.
+    /// The Flutter app does this in dialogs over the day's screen.
+    case attendanceApprovalDecision(AttendanceApprovalDecisionArguments)
+    /// `/home/profile/attendance-approval`
+    case attendanceApproval
+    /// `/home/profile/manual-entry`
+    case manualEntries
+    /// `/home/profile/missed-selfie-actions`
+    case missedSelfieActions
+    /// `/home/profile/peer-verifications`
+    case peerVerifications
+    /// `/home/profile/task-list`
+    case taskList
+    /// `/home/profile/task-penalties`
+    case taskPenalties
+    /// `/home/profile/complaint`: a guard's own complaints.
+    case complaints
+    /// `/home/profile/complaint/list`
+    case complaintList(ComplaintListArguments)
+    /// `/home/profile/alert-history`
+    case sosAlertHistory
+    /// `/home/profile/employee-notes`
+    case employeeNotes
+    /// `/home/profile/profile-update-requests`
+    case profileUpdateRequests
+    /// `/home/profile/account-delete-requests`. The company's menu opens it for one kind
+    /// of requester; a site supervisor's opens it without one.
+    case accountDeleteRequests(requester: AccountType?)
+    /// `/home/news`: the company's news, to create and manage.
+    case manageNews
+    /// `/home/my-news`
+    case myNews
+    /// `/home/announcements`: the company's announcements, to create and manage.
+    case manageAnnouncements
+    /// `/home/my-announcements`
+    case myAnnouncements
+    /// `/home/chat`
+    case chat
+    /// `/home/profile/role-permission`
+    case rolePermission
+
+    // MARK: Settings menu
+
+    /// Turning two-factor authentication on (`/home/2fa-status`).
     case twoFactorStatus
-    /// The language picker, from Settings (`/home/language`).
+    /// `/home/common-setting`
+    case commonSetting
+    /// `/home/attendance-grace-settings`
+    case attendanceGraceSettings
+    /// `/home/company-settings`
+    case companySettings
+    /// `/home/selfie-reminder-settings`
+    case selfieReminderSettings
+    /// `/home/holiday-setting`
+    case holidaySetting
+    /// `/home/send-notifications`
+    case sendNotifications
+    /// `/home/send-emails`
+    case sendEmails
+    /// `/home/policy`: the company's policies, to create and manage.
+    case managePolicies
+    /// `/home/my-policy`
+    case myPolicy
+    /// `/home/my-leave-policy`
+    case myLeavePolicy
+    /// `/home/language`
     case language
-    /// Change password, from Settings (`/home/change-password`).
+    /// `/home/change-password`
     case changePassword
+    /// `/home/ticket-list`
+    case supportTickets
+    /// `/home/feedback`
+    case feedback
+    /// `/home/legal`
+    case legal
+    /// One legal page, to read (`/home/legal/legal-data-details`).
+    case legalDocument(LegalDocumentType)
+    /// The editor of one legal page (`/home/legal/add-legal-data`).
+    case legalDocumentEditor(LegalDocumentType)
+}
+
+/// The ticket a conversation is opened for, as far as a notification names it (Flutter
+/// `TicketConversationArgument`). Whether the viewer may write or close is decided by the
+/// conversation screen, from the ticket itself.
+public struct SupportTicketArguments: Sendable, Hashable {
+    public let ticketID: String?
+    public let subject: String?
+    /// The server's ticket status number.
+    public let status: Int?
+    /// The account type of whoever raised the ticket, as the server's `userType`.
+    public let requesterType: Int?
+
+    public init(ticketID: String? = nil, subject: String? = nil, status: Int? = nil, requesterType: Int? = nil) {
+        self.ticketID = ticketID
+        self.subject = subject
+        self.status = status
+        self.requesterType = requesterType
+    }
+}
+
+/// What the manual attendance form is opened for (Flutter `ViewAttendanceInfoArgs` with a
+/// module type).
+public struct ManualAttendanceArguments: Sendable, Hashable {
+    public enum Purpose: Sendable, Hashable {
+        /// A new visit on the day ("Add from day").
+        case add
+        /// The day's existing times ("From view info").
+        case edit
+    }
+
+    public let day: DailyAttendance
+    public let purpose: Purpose
+
+    public init(day: DailyAttendance, purpose: Purpose) {
+        self.day = day
+        self.purpose = purpose
+    }
+}
+
+/// Which approval request is answered, and how.
+public struct AttendanceApprovalDecisionArguments: Sendable, Hashable {
+    public let requestID: String
+    /// True to approve, false to reject.
+    public let approves: Bool
+
+    public init(requestID: String, approves: Bool) {
+        self.requestID = requestID
+        self.approves = approves
+    }
+}
+
+/// What a selfie is taken for (Flutter `SelfieVerificationRouteExtra`).
+public struct SelfieVerificationArguments: Sendable, Hashable {
+    public let attendanceID: String?
+    public let selfieReminderID: String?
+    /// True when the reminder is the last one before the miss is reported.
+    public let isWarning: Bool
+
+    public init(attendanceID: String? = nil, selfieReminderID: String? = nil, isWarning: Bool = false) {
+        self.attendanceID = attendanceID
+        self.selfieReminderID = selfieReminderID
+        self.isWarning = isWarning
+    }
+}
+
+/// What the complaint list is opened for (Flutter `ComplaintListArgument`).
+public struct ComplaintListArguments: Sendable, Hashable {
+    /// Who the complaints are about. The raw value is the server's `complainType`.
+    public enum Subject: Int, Sendable, Hashable, CaseIterable {
+        case employee = 1
+        case siteManagement = 2
+        case siteSupervisor = 3
+    }
+
+    /// Which complaints a site supervisor sees. The raw value is the server's `listScope`.
+    public enum Scope: String, Sendable, Hashable, CaseIterable {
+        /// The ones the supervisor raised.
+        case own
+        /// The ones assigned to the supervisor.
+        case assigned
+    }
+
+    public let subject: Subject
+    /// The account type of whoever raised the complaints (`creatorUserType`).
+    public let creator: AccountType?
+    public let scope: Scope?
+
+    public init(subject: Subject, creator: AccountType? = nil, scope: Scope? = nil) {
+        self.subject = subject
+        self.creator = creator
+        self.scope = scope
+    }
+}
+
+public extension Route {
+    /// The navigation title of the route's screen while that screen is still the shared
+    /// "not available" one. Nil where the Flutter screen has no fixed title.
+    var title: LKey? {
+        switch self {
+        case .profileMenu, .notifications, .selfieVerification: return nil
+        case .attendanceScan: return .qrScanTitle
+        case .attendanceSelfie: return .selfieVerification
+        case .attendanceDetails: return .attendanceInfo
+        case .shiftDetails, .ownShifts: return .shift
+        case .sosAlertDetails: return .sosAlertsTitle
+        case .siteSupervisorAvailability: return .employeeAvailability
+        case .assignedTasks: return .taskslogs
+        case .taskDetails: return .taskDetails
+        case .leaveDetails: return .leave
+        case .supportTicketConversation, .supportTicketList: return .support
+        case .complaintDetails: return .complainTitle
+        case .profileUpdateRequestDetails: return .profileUpdateRequests
+        case .incidentReportDetails: return .incidentReports
+        case .deliveryDetails: return .deliveryTitle
+        case .employeeDetails: return .employee
+        case .sos: return .sos
+        case .editProfile: return .userProfile
+        case .employeeTypes: return .employeeType
+        case .employees: return .employee
+        case .sites: return .site
+        case .siteSupervisors: return .siteSupervisorList
+        case .shiftings: return .shifting
+        case .instructions: return .instruction
+        case .schedules: return .schedulingListTitle
+        case .employeeAvailability: return .employeeAvailability
+        case .leavePolicies, .myLeavePolicy: return .leavePolicy
+        case .leaves: return .leave
+        case .companyPayroll: return .payroll
+        case .payslips: return .payslips
+        case .penalties: return .penalties
+        case .penaltyOptions: return .penaltyOptions
+        case .assets: return .assets
+        case .assetCategories: return .assetCategories
+        case .incidentReports: return .incidentReports
+        case .deliveries: return .deliveryTitle
+        case .deliveryTypes: return .deliveryTypes
+        case .visitorLog: return .visitorLog
+        case .ownAttendance, .attendance: return .attendance
+        case .attendanceDay: return .viewAttendanceInfo
+        case .manualAttendance(let arguments):
+            return arguments.purpose == .edit ? .editAttendance : .addAttendance
+        case .attendanceApproval, .attendanceApprovalDecision: return .attendanceApproval
+        case .manualEntries: return .attendanceApprovalManualEntry
+        case .missedSelfieActions: return .missedSelfieActions
+        case .peerVerifications: return .peerVerification
+        case .taskList: return .taskList
+        case .taskPenalties: return .taskPenalties
+        case .complaints, .complaintList: return .complainTitle
+        case .sosAlertHistory: return .sosAlertsTitle
+        case .employeeNotes: return .notes
+        case .profileUpdateRequests: return .profileUpdateRequests
+        case .accountDeleteRequests: return .accountDeleteRequest
+        case .manageNews: return .newsTitle
+        case .myNews: return .myNews
+        case .manageAnnouncements: return .announcement
+        case .myAnnouncements: return .myAnnouncements
+        case .chat: return .chat
+        case .rolePermission: return .rolePermission
+        case .twoFactorStatus: return .twoFactorAuthentication
+        case .commonSetting: return .commonSetting
+        case .attendanceGraceSettings: return .attendanceGraceSettings
+        case .companySettings: return .companySettings
+        case .selfieReminderSettings: return .selfieReminderSettings
+        case .holidaySetting: return .holidaySetting
+        case .sendNotifications: return .sendNotification
+        case .sendEmails: return .sendEmail
+        case .managePolicies: return .policy
+        case .myPolicy: return .myPolicy
+        case .language: return .language
+        case .changePassword: return .changePassword
+        case .supportTickets: return .support
+        case .feedback: return .giveFeedback
+        case .legal: return .legalData
+        case .legalDocument(let type), .legalDocumentEditor(let type): return type.title
+        }
+    }
+}
+
+public extension LegalDocumentType {
+    var title: LKey {
+        switch self {
+        case .privacyPolicy: return .privacyPolicy
+        case .termsAndConditions: return .termsAndConditions
+        case .endUserLicense: return .endUserLicense
+        }
+    }
 }

@@ -3,9 +3,8 @@ import SwiftUI
 
 /// The top of the app: one screen family per session state.
 ///
-/// This is where the sign-in step plugs in. `SignedOutView` (Features/Auth) is the entry
-/// of everything shown without a session; replace its body with the intro, sign-in,
-/// forgot-password and two-factor screens and nothing here needs to change.
+/// `SignedOutView` (Features/Auth) is the entry of everything shown without a session:
+/// the intro, sign-in, the two-factor step and forgot password.
 struct RootView: View {
     @Environment(SessionStore.self) private var session
 
@@ -14,12 +13,10 @@ struct RootView: View {
             switch session.state {
             case .launching:
                 LaunchView()
-            case .signedOut:
-                SignedOutView()
-            case .twoFactorPending:
-                // The password was accepted and the authenticator code is awaited. The
-                // same entry view handles it, so the sign-in flow keeps its own state
-                // across the two steps.
+            case .signedOut, .twoFactorPending:
+                // One case for both, so the view stays the same one while the password
+                // has been accepted and the authenticator code is awaited, and the code
+                // screen is pushed onto the sign-in screen instead of replacing it.
                 SignedOutView()
             case .signedIn:
                 MainTabView()
@@ -35,13 +32,20 @@ struct RootView: View {
     }
 }
 
-/// Shown for the moment it takes to read the stored session.
+/// Shown for the moment it takes to read the stored session: the brand and its tagline,
+/// as on the Flutter app's splash screen, without that screen's fixed three seconds.
 struct LaunchView: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
         VStack(spacing: MahamSpacing.xLarge) {
-            BrandMark()
+            VStack(spacing: MahamSpacing.xSmall) {
+                BrandMark()
+                Text(localizer(.securingTheWorldDigitally))
+                    .font(MahamFont.label)
+                    .foregroundStyle(MahamColor.textSecondary)
+                    .multilineTextAlignment(.center)
+            }
             ProgressView()
                 .controlSize(.large)
                 .accessibilityLabel(localizer(.loading))

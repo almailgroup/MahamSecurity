@@ -18,6 +18,8 @@ final class DeviceSettings {
         self.language = LanguageStore(preferences: preferences)
         self.theme = ThemeStore(preferences: preferences)
         self.localizer = Localizer(languageStore: language)
+        // Before the first view is drawn, so the app never starts in the wrong accent.
+        MahamColor.palette.accent = theme.accent
     }
 
     static func live() -> DeviceSettings {
@@ -57,10 +59,40 @@ final class AppEnvironment {
     @ObservationIgnored let client: APIClient
     @ObservationIgnored let authRepository: any AuthRepository
     @ObservationIgnored let userRepository: any UserRepository
+    @ObservationIgnored let dashboardRepository: any DashboardRepository
+    @ObservationIgnored let legalRepository: any LegalRepository
+    @ObservationIgnored let attendanceRepository: any AttendanceRepository
+    @ObservationIgnored let schedulingRepository: any SchedulingRepository
+    @ObservationIgnored let notificationRepository: any NotificationRepository
+    @ObservationIgnored let uploadRepository: any UploadRepository
+    /// The complete lists of sites and employees that filters offer to choose from.
+    @ObservationIgnored let directoryRepository: any DirectoryRepository
 
     @ObservationIgnored let session: SessionStore
     @ObservationIgnored let navigation: NavigationState
     @ObservationIgnored let messages: MessageCenter
+    /// The state of the screens shown without a session. It lives here, not in the views,
+    /// so that it survives the rebuild a change of reading direction causes.
+    @ObservationIgnored let authFlow: AuthFlow
+    /// The dashboard summary behind the menus' badges, shared by the screens that show it.
+    @ObservationIgnored let pendingCounts: PendingCounts
+    /// The two menus of the shell. They live here for the same reason as `authFlow`: an
+    /// open "Change Theme" or a dialog survives a change of reading direction.
+    @ObservationIgnored let profileMenu: ProfileMenuModel
+    @ObservationIgnored let settingsMenu: SettingsMenuModel
+    /// The number on the notification bell, pushed by the server over the socket.
+    @ObservationIgnored let unreadNotifications: UnreadNotifications
+    /// The socket and the events that concern the whole app. A feature that listens to
+    /// events of its own registers them here.
+    @ObservationIgnored let realtime: RealtimeSession
+    /// Home keeps its last answers while another destination is shown.
+    @ObservationIgnored let home: HomeModel
+    /// Checking in and out. One instance, because the flow runs across Home, the scanner
+    /// and the selfie screen.
+    @ObservationIgnored let attendance: AttendanceFlow
+    @ObservationIgnored let cameraAccess: any CameraAccess
+    /// Lets the attendance list know that a day was changed in its detail.
+    @ObservationIgnored let attendanceChanges: AttendanceChangeLog
 
     /// Throws `PayloadCipherError.invalidKeyLength` when a configured key or IV has the
     /// wrong size.
@@ -85,6 +117,18 @@ final class AppEnvironment {
         self.client = client
         self.authRepository = authRepository
         self.userRepository = userRepository
+        let dashboardRepository = LiveDashboardRepository(client: client)
+        self.dashboardRepository = dashboardRepository
+        self.legalRepository = LiveLegalRepository(client: client)
+        let attendanceRepository = LiveAttendanceRepository(client: client)
+        let schedulingRepository = LiveSchedulingRepository(client: client)
+        self.attendanceRepository = attendanceRepository
+        self.schedulingRepository = schedulingRepository
+        self.notificationRepository = LiveNotificationRepository(client: client)
+        let uploadRepository = LiveUploadRepository(client: client)
+        self.uploadRepository = uploadRepository
+        self.directoryRepository = LiveDirectoryRepository(client: client)
+        self.attendanceChanges = AttendanceChangeLog()
 
         // Created before any request is made: it listens for the client's
         // "session ended" signal from here on.
@@ -98,9 +142,121 @@ final class AppEnvironment {
         let navigation = NavigationState()
         navigation.follow(session)
 
+        let messages = MessageCenter()
+
         self.session = session
         self.navigation = navigation
-        self.messages = MessageCenter()
+        self.messages = messages
+        self.authFlow = AuthFlow(session: session, auth: authRepository, messages: messages)
+
+        let pendingCounts = PendingCounts(session: session, dashboard: dashboardRepository)
+        self.pendingCounts = pendingCounts
+        self.profileMenu = ProfileMenuModel(
+            session: session,
+            navigation: navigation,
+            counts: pendingCounts,
+            users: userRepository,
+            messages: messages
+        )
+        self.settingsMenu = SettingsMenuModel(
+            session: session,
+            navigation: navigation,
+            counts: pendingCounts,
+            users: userRepository,
+            messages: messages
+        )
+
+        let unreadNotifications = UnreadNotifications()
+        let realtime = RealtimeSession(
+            socket: SocketIORealtimeSocket(url: configuration.socketURL),
+            session: session,
+            tokenStore: tokenStore,
+            unread: unreadNotifications,
+            counts: pendingCounts
+        )
+        self.unreadNotifications = unreadNotifications
+        self.realtime = realtime
+        let home = HomeModel(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            unread: unreadNotifications,
+            realtime: realtime,
+            dashboards: dashboardRepository,
+            attendances: attendanceRepository,
+            scheduling: schedulingRepository,
+            preferences: settings.preferences
+        )
+        self.home = home
+        self.cameraAccess = SystemCameraAccess()
+        self.attendance = AttendanceFlow(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            home: home,
+            attendances: attendanceRepository,
+            uploads: uploadRepository,
+            location: SystemLocationService(),
+            addresses: SystemAddressLookup(),
+            device: SystemDeviceDescription(),
+            settings: SystemSettingsOpener()
+        )
+    }
+
+    /// The scanner's model lives as long as its screen, which owns the camera.
+    func makeAttendanceScanModel(scanner: any CodeScanner) -> AttendanceScanModel {
+        AttendanceScanModel(flow: attendance, camera: cameraAccess, scanner: scanner)
+    }
+
+    /// The selfie screen's model lives as long as its screen, which owns the camera.
+    func makeAttendanceSelfieModel(camera: any SelfieCamera) -> AttendanceSelfieModel {
+        AttendanceSelfieModel(flow: attendance, messages: messages, access: cameraAccess, camera: camera)
+    }
+
+    /// The attendance screens load afresh every time they are opened.
+    func makeOwnAttendanceModel() -> OwnAttendanceModel {
+        OwnAttendanceModel(session: session, attendances: attendanceRepository)
+    }
+
+    func makeAttendanceInfoModel(attendanceID: String?) -> AttendanceInfoModel {
+        AttendanceInfoModel(
+            attendanceID: attendanceID,
+            session: session,
+            navigation: navigation,
+            attendances: attendanceRepository
+        )
+    }
+
+    func makeEmployeeAttendanceModel() -> EmployeeAttendanceModel {
+        EmployeeAttendanceModel(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            attendances: attendanceRepository,
+            directory: directoryRepository,
+            changes: attendanceChanges
+        )
+    }
+
+    func makeAttendanceDayModel(day: DailyAttendance) -> AttendanceDayModel {
+        AttendanceDayModel(
+            day: day,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            attendances: attendanceRepository,
+            changes: attendanceChanges
+        )
+    }
+
+    /// The notification list is loaded afresh every time its screen is opened.
+    func makeNotificationsModel() -> NotificationsModel {
+        NotificationsModel(
+            repository: notificationRepository,
+            session: session,
+            navigation: navigation,
+            messages: messages
+        )
     }
 }
 

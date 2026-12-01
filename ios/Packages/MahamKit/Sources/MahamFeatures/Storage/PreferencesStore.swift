@@ -33,17 +33,25 @@ public enum PreferenceKey {
     public static let notificationStatus = "notification_status"
     /// String: `light`, `dark` or `system`. Absent means light.
     public static let themeMode = "theme_mode"
+    /// String: `themeBlue`, `themeGreen`, `themeRed` or `themeYellow`. Absent means the
+    /// first, which is the neutral accent.
+    public static let themeAccent = "primary_color_key"
     /// Data: the signed-in user as JSON.
     public static let user = "user"
     /// Data: the permission keys of the signed-in user's role as a JSON list.
     public static let rolePermissionList = "rolePermissionList"
+    /// Bool. Set once the server has named a running schedule for the user; the check-in
+    /// button on Home is shown from then on (Flutter `user_already_check_in`).
+    public static let hasSeenRunningSchedule = "user_already_check_in"
 
     /// What belongs to the device rather than to the account. Everything else is removed at
     /// sign-out, including keys that later features add, unless they are added here.
     ///
     /// The Flutter app keeps the first three and loses the theme at sign-out, which its
     /// specification calls unintended; here the theme is kept.
-    public static let keptAtSignOut: Set<String> = [showIntro, languageCode, notificationStatus, themeMode]
+    public static let keptAtSignOut: Set<String> = [
+        showIntro, languageCode, notificationStatus, themeMode, themeAccent,
+    ]
 }
 
 /// Preferences that live as long as the object. For tests and previews.

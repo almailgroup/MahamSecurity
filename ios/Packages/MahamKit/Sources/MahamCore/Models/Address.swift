@@ -1,7 +1,7 @@
 import Foundation
 
 /// A postal address as stored on a user, a company or an employee record.
-public struct Address: Sendable, Equatable, Codable {
+public struct Address: Sendable, Hashable, Codable {
     public var fullAddress: String?
     public var displayAddress: String?
     public var country: String?
@@ -46,7 +46,7 @@ public struct Address: Sendable, Equatable, Codable {
 
 /// A GeoJSON point: `{ "type": "Point", "coordinates": [longitude, latitude] }`.
 /// A record without a position holds `[0, 0]`.
-public struct GeoPoint: Sendable, Equatable, Codable {
+public struct GeoPoint: Sendable, Hashable, Codable {
     public var longitude: Double
     public var latitude: Double
 
