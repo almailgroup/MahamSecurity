@@ -24,6 +24,9 @@ public protocol NotificationRepository: Sendable {
     func delete(id: String) async throws
     /// `DELETE /notification/delete-all`
     func deleteAll() async throws
+    /// `POST /notification/push-token`: tells the server the push token of this device for
+    /// the signed-in user, replacing the one it had for the same device id.
+    func registerPushToken(_ pushToken: String, deviceID: String) async throws
 }
 
 public struct LiveNotificationRepository: NotificationRepository {
@@ -54,4 +57,15 @@ public struct LiveNotificationRepository: NotificationRepository {
     public func deleteAll() async throws {
         try await client.perform(APIRequest(.delete, "/notification/delete-all"))
     }
+
+    public func registerPushToken(_ pushToken: String, deviceID: String) async throws {
+        let body = PushTokenBody(pushToken: pushToken, deviceId: deviceID)
+        try await client.perform(APIRequest(.post, "/notification/push-token", body: try .encoding(body)))
+    }
+}
+
+/// The members the server reads; it treats an empty token as "this device has none".
+private struct PushTokenBody: Encodable {
+    let pushToken: String
+    let deviceId: String
 }

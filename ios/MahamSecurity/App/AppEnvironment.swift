@@ -93,6 +93,11 @@ final class AppEnvironment {
     @ObservationIgnored let cameraAccess: any CameraAccess
     /// Lets the attendance list know that a day was changed in its detail.
     @ObservationIgnored let attendanceChanges: AttendanceChangeLog
+    /// The permission question at launch, notifications that arrive while the app is open,
+    /// and taps on them. The system's callbacks reach it through `PushNotificationRelay`.
+    @ObservationIgnored let pushNotifications: PushNotifications
+    /// Keeps the server's copy of this device's push token current during a session.
+    @ObservationIgnored let pushTokens: PushTokenSync
 
     /// Throws `PayloadCipherError.invalidKeyLength` when a configured key or IV has the
     /// wrong size.
@@ -107,10 +112,13 @@ final class AppEnvironment {
             configuration: configuration.apiConfiguration(preferences: settings.preferences),
             tokenStore: tokenStore
         )
+        // The recorder notes which push token a sign-in sent, so that `PushTokenSync` does
+        // not send it a second time.
+        let device = PushTokenRecorder(SystemDeviceIdentity())
         let authRepository = LiveAuthRepository(
             client: client,
             tokenStore: tokenStore,
-            device: SystemDeviceIdentity()
+            device: device
         )
         let userRepository = LiveUserRepository(client: client)
 
@@ -124,7 +132,8 @@ final class AppEnvironment {
         let schedulingRepository = LiveSchedulingRepository(client: client)
         self.attendanceRepository = attendanceRepository
         self.schedulingRepository = schedulingRepository
-        self.notificationRepository = LiveNotificationRepository(client: client)
+        let notificationRepository = LiveNotificationRepository(client: client)
+        self.notificationRepository = notificationRepository
         let uploadRepository = LiveUploadRepository(client: client)
         self.uploadRepository = uploadRepository
         self.directoryRepository = LiveDirectoryRepository(client: client)
@@ -201,6 +210,25 @@ final class AppEnvironment {
             device: SystemDeviceDescription(),
             settings: SystemSettingsOpener()
         )
+
+        let pushNotifications = PushNotifications(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            notifications: notificationRepository,
+            counts: pendingCounts,
+            realtime: realtime,
+            authorization: SystemNotificationAuthorization()
+        )
+        let pushTokens = PushTokenSync(
+            session: session,
+            device: device,
+            notifications: notificationRepository,
+            preferences: settings.preferences
+        )
+        self.pushNotifications = pushNotifications
+        self.pushTokens = pushTokens
+        PushNotificationRelay.shared.attach(notifications: pushNotifications, tokens: pushTokens)
     }
 
     /// The scanner's model lives as long as its screen, which owns the camera.

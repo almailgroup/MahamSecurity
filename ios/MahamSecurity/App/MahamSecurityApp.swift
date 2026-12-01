@@ -28,6 +28,11 @@ struct MahamSecurityApp: App {
                     // profile. Safe to call again: only the first call does anything.
                     await app.session.restore()
                 }
+                .task {
+                    // Asked at launch, before the intro or sign-in, as the Flutter app does.
+                    // Only the first call asks.
+                    await app.pushNotifications.start()
+                }
             case .misconfigured(let settings, let reason):
                 SettingsScope(settings) {
                     ConfigurationErrorView(developerNote: reason)

@@ -66,6 +66,7 @@ public final class SessionStore {
     @ObservationIgnored private var permissionsRefreshRequested = false
     @ObservationIgnored private var forcedSignOutRequested = false
     @ObservationIgnored private var stateObservers: [@MainActor (SessionState) -> Void] = []
+    @ObservationIgnored private var permissionObservers: [@MainActor () -> Void] = []
     @ObservationIgnored private var eventListener: CancelOnDeinit?
 
     /// - Parameters:
@@ -108,6 +109,14 @@ public final class SessionStore {
     /// that must follow the session, such as the shell's navigation.
     public func onStateChange(_ observer: @escaping @MainActor (SessionState) -> Void) {
         stateObservers.append(observer)
+    }
+
+    /// Calls the observer when a refresh during the session has changed the permission keys
+    /// of the user's role, for example after the socket event `roleUpdated`. For data that
+    /// was loaded under the old keys. A change of session is reported by `onStateChange`
+    /// instead.
+    public func onPermissionsChange(_ observer: @escaping @MainActor () -> Void) {
+        permissionObservers.append(observer)
     }
 
     // MARK: Launch
@@ -284,6 +293,9 @@ public final class SessionStore {
                     // Assigning equal keys would still redraw every screen that reads them.
                     if fetched != permissions {
                         permissions = fetched
+                        for observer in permissionObservers {
+                            observer()
+                        }
                     }
                     cache.save(permissions: fetched)
                 }

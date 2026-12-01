@@ -43,6 +43,9 @@ public enum PreferenceKey {
     /// Bool. Set once the server has named a running schedule for the user; the check-in
     /// button on Home is shown from then on (Flutter `user_already_check_in`).
     public static let hasSeenRunningSchedule = "user_already_check_in"
+    /// String: the push token the server last accepted from this device for the signed-in
+    /// user. Native only: the Flutter app sends the token at sign-in and never again.
+    public static let registeredPushToken = "registered_push_token"
 
     /// What belongs to the device rather than to the account. Everything else is removed at
     /// sign-out, including keys that later features add, unless they are added here.

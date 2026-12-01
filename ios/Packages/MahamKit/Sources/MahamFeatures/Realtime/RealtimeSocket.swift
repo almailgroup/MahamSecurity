@@ -36,6 +36,35 @@ public enum RealtimeEvent {
     public static let sosAlert = "sosAlert"
 }
 
+// MARK: - NOT HANDLED IN THIS VERSION
+
+/// The events the server sends that belong to features this app does not have yet. Nothing
+/// listens for them, so they are dropped when they arrive. The step that builds one of these
+/// features moves its events into `RealtimeEvent` and registers them on `app.realtime`.
+///
+/// The server sends nothing about attendance over the socket; a check-in or check-out made
+/// elsewhere shows on Home at its next load.
+public enum UnhandledRealtimeEvent {
+    /// Chat (`backend/src/socket/chatHandler.ts`). `error` is the chat and support handlers'
+    /// answer to a malformed request.
+    public static let chat: Set<String> = [
+        "chatInbox", "chatInboxUpdated", "chatContacts", "chatMessages", "chatMessage",
+        "chatMessageEdited", "chatMessageDeleted", "chatReadDone", "chatCleared",
+        "chatConversationDeleted", "chatConversationStopped", "chatConversationResumed",
+        "chatGroupCreated", "chatGroupUpdated", "chatGroupDeleted", "chatGroupRemoved",
+        "chatGroupMembers", "chatGroupMembersUpdated", "chatGroupEligibleContacts", "chatError",
+        "error",
+    ]
+    /// A support ticket's conversation.
+    public static let supportTicket: Set<String> = ["supportSendMessage", "closeTicket"]
+    /// The news and announcement lists, which reload while they are open.
+    public static let lists: Set<String> = ["newsUpdate", "announcementUpdate"]
+
+    public static var all: Set<String> {
+        chat.union(supportTicket).union(lists)
+    }
+}
+
 /// The number on the notification bell. The server pushes it over the socket whenever it
 /// changes, so there is nothing to fetch and nothing to count locally.
 @MainActor

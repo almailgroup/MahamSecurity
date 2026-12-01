@@ -178,6 +178,7 @@ final class StubNotificationRepository: NotificationRepository, @unchecked Senda
         case markAllRead
         case delete(String)
         case deleteAll
+        case registerPushToken(String, deviceID: String)
     }
 
     let calls = Locked<[Call]>([])
@@ -195,6 +196,9 @@ final class StubNotificationRepository: NotificationRepository, @unchecked Senda
     func markAllRead() async throws { try await act(.markAllRead) }
     func delete(id: String) async throws { try await act(.delete(id)) }
     func deleteAll() async throws { try await act(.deleteAll) }
+    func registerPushToken(_ pushToken: String, deviceID: String) async throws {
+        try await act(.registerPushToken(pushToken, deviceID: deviceID))
+    }
 
     private func act(_ call: Call) async throws {
         calls.update { $0.append(call) }

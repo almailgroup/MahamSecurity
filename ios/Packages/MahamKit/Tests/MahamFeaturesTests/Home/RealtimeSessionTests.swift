@@ -93,6 +93,56 @@ struct RealtimeSessionTests {
         #expect(harness.menu.counts.summary?[.pendingLeaveRequests] == 2)
     }
 
+    @Test("a changed role that allows the dashboard loads it on Home; one that changes nothing does not")
+    func roleUpdatedReloadsHome() async {
+        let staff = await HomeHarness.signedIn(as: .companyRole)
+        #expect(staff.home.phase == .denied)
+        staff.menu.users.permissionScript.set(Script([.success(PermissionSet([.companyDashboard]))]))
+        let before = staff.menu.users.calls.get().permissions
+
+        staff.socket.deliver("roleUpdated", [:])
+
+        #expect(await eventually { staff.menu.dashboard.dashboardCalls.get() == 1 })
+        #expect(staff.session.access.allows(.companyDashboard))
+
+        staff.socket.deliver("roleUpdated", [:])
+        #expect(await eventually { staff.menu.users.calls.get().permissions == before + 2 })
+        await Task.yield()
+        #expect(staff.menu.dashboard.dashboardCalls.get() == 1)
+    }
+
+    @Test("a forced logout disconnects the socket and clears the bell")
+    func forceLogoutDisconnects() async {
+        let harness = await HomeHarness.signedIn(as: .siteSupervisor)
+        await harness.realtime.connect()
+        harness.socket.establish()
+        harness.socket.deliver("notificationCount", ["count": 4])
+
+        harness.socket.deliver("forceLogout", ["reason": "Your Role has been deactivated"])
+
+        #expect(await eventually { harness.socket.disconnects == 1 })
+        #expect(harness.unread.count == 0)
+        #expect(harness.home.unreadBadge == nil)
+    }
+
+    @Test("the events of features not built yet are listed in one place and have no handler")
+    func unhandledEvents() async {
+        let harness = await HomeHarness.signedIn(as: .company)
+        await harness.realtime.connect()
+        harness.socket.establish()
+
+        let handled: Set<String> = [
+            RealtimeEvent.forceLogout, RealtimeEvent.notificationCount, RealtimeEvent.notification,
+            RealtimeEvent.roleUpdated, RealtimeEvent.activeSOSAlerts, RealtimeEvent.sosAlert,
+        ]
+        #expect(harness.socket.handledEvents.isSubset(of: handled))
+        #expect(UnhandledRealtimeEvent.all.isDisjoint(with: handled))
+        #expect(UnhandledRealtimeEvent.all.count == 25)
+        #expect(UnhandledRealtimeEvent.chat.contains("chatMessage"))
+        #expect(UnhandledRealtimeEvent.supportTicket == ["supportSendMessage", "closeTicket"])
+        #expect(UnhandledRealtimeEvent.lists == ["newsUpdate", "announcementUpdate"])
+    }
+
     @Test("the kinds that change badges are the Flutter app's")
     func kindsThatChangeBadges() {
         let changing = NotificationKind.allCases.filter(\.changesPendingCounts)

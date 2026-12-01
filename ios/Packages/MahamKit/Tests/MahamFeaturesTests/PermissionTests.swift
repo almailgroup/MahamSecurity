@@ -128,4 +128,23 @@ struct PermissionTests {
 
         #expect(harness.session.access.allows(.leaveList))
     }
+
+    @Test("a refresh that changes the keys is reported; one that brings the same keys, and a sign-out, are not")
+    func changeReported() async throws {
+        let harness = await SessionHarness.signedIn(as: .companyRole, permissions: PermissionSet([.employeeList]))
+        let reports = Locked(0)
+        harness.session.onPermissionsChange { reports.update { $0 += 1 } }
+
+        harness.users.permissionScript.set(Script([.success(PermissionSet([.employeeList]))]))
+        await harness.session.refreshPermissions()
+        #expect(reports.get() == 0)
+
+        harness.users.permissionScript.set(Script([.success(PermissionSet([.employeeList, .leaveList]))]))
+        await harness.session.refreshPermissions()
+        #expect(reports.get() == 1)
+
+        try await harness.session.signOut()
+        #expect(harness.session.permissions == .empty)
+        #expect(reports.get() == 1)
+    }
 }

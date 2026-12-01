@@ -95,6 +95,9 @@ public final class HomeModel {
         session.onStateChange { [weak self] (_: SessionState) in
             self?.reset()
         }
+        session.onPermissionsChange { [weak self] in
+            Task { [weak self] in await self?.permissionsChanged() }
+        }
     }
 
     // MARK: Who is looking
@@ -315,6 +318,13 @@ public final class HomeModel {
         async let schedule: Void = loadRunningSchedule()
         async let attendance: Void = loadAttendance()
         _ = await (schedule, attendance)
+    }
+
+    /// As in the Flutter app, Home fetches its data again when the role's permissions
+    /// change, for example when the dashboard was just allowed.
+    private func permissionsChanged() async {
+        guard session.state == .signedIn else { return }
+        await load()
     }
 
     private func load() async {

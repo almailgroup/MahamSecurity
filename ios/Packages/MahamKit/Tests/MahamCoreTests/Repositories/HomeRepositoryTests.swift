@@ -285,6 +285,21 @@ struct NotificationRepositoryTests {
         #expect(requests.allSatisfy { $0.url?.query == nil })
     }
 
+    @Test("a push token is posted with the device id, encrypted like every body")
+    func pushToken() async throws {
+        let done = try Fixture.encrypted(#"{"message":"ok"}"#)
+        let (client, transport) = try makeClient(["/api/notification/push-token": done])
+
+        try await LiveNotificationRepository(client: client).registerPushToken("fcm-token-2", deviceID: "device-1")
+
+        let sent = try #require(transport.requests.first)
+        #expect(transport.requests.count == 1)
+        #expect(sent.httpMethod == "POST")
+        #expect(sent.url?.path == "/api/notification/push-token")
+        #expect(sent.url?.query == nil)
+        #expect(try Fixture.decryptedBody(of: sent) == ["pushToken": "fcm-token-2", "deviceId": "device-1"])
+    }
+
     @Test("a refusal keeps its status and message")
     func refused() async throws {
         let (client, _) = try makeClient([
