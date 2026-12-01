@@ -101,20 +101,27 @@ final class AppEnvironment {
 
     /// Throws `PayloadCipherError.invalidKeyLength` when a configured key or IV has the
     /// wrong size.
-    init(configuration: AppConfiguration, settings: DeviceSettings) throws {
+    convenience init(configuration: AppConfiguration, settings: DeviceSettings) throws {
+        try self.init(configuration: configuration, settings: settings, services: .live(configuration: configuration))
+    }
+
+    /// - Parameter services: How the app reaches the network and the device: the live
+    ///   services, or in a Debug build the demo's stand-ins.
+    init(configuration: AppConfiguration, settings: DeviceSettings, services: AppServices) throws {
         self.configuration = configuration
         self.settings = settings
 
         // One token store for the client, the sign-in calls and the session, so that all
         // three see the same tokens.
-        let tokenStore = SecureTokenStore(storage: KeychainSecureStorage())
+        let tokenStore = services.tokenStore
         let client = try APIClient(
             configuration: configuration.apiConfiguration(preferences: settings.preferences),
+            transport: services.transport,
             tokenStore: tokenStore
         )
         // The recorder notes which push token a sign-in sent, so that `PushTokenSync` does
         // not send it a second time.
-        let device = PushTokenRecorder(SystemDeviceIdentity())
+        let device = PushTokenRecorder(services.device)
         let authRepository = LiveAuthRepository(
             client: client,
             tokenStore: tokenStore,
@@ -134,7 +141,7 @@ final class AppEnvironment {
         self.schedulingRepository = schedulingRepository
         let notificationRepository = LiveNotificationRepository(client: client)
         self.notificationRepository = notificationRepository
-        let uploadRepository = LiveUploadRepository(client: client)
+        let uploadRepository = LiveUploadRepository(client: client, storage: services.storageTransport)
         self.uploadRepository = uploadRepository
         self.directoryRepository = LiveDirectoryRepository(client: client)
         self.attendanceChanges = AttendanceChangeLog()
@@ -177,7 +184,7 @@ final class AppEnvironment {
 
         let unreadNotifications = UnreadNotifications()
         let realtime = RealtimeSession(
-            socket: SocketIORealtimeSocket(url: configuration.socketURL),
+            socket: services.socket,
             session: session,
             tokenStore: tokenStore,
             unread: unreadNotifications,
@@ -205,8 +212,8 @@ final class AppEnvironment {
             home: home,
             attendances: attendanceRepository,
             uploads: uploadRepository,
-            location: SystemLocationService(),
-            addresses: SystemAddressLookup(),
+            location: services.location,
+            addresses: services.addresses,
             device: SystemDeviceDescription(),
             settings: SystemSettingsOpener()
         )
@@ -218,7 +225,7 @@ final class AppEnvironment {
             notifications: notificationRepository,
             counts: pendingCounts,
             realtime: realtime,
-            authorization: SystemNotificationAuthorization()
+            authorization: services.notificationAuthorization
         )
         let pushTokens = PushTokenSync(
             session: session,
@@ -295,6 +302,12 @@ enum AppLaunch {
     case misconfigured(DeviceSettings, reason: String)
 
     static func start(infoDictionary: [String: Any]? = Bundle.main.infoDictionary) -> AppLaunch {
+        #if DEBUG
+        // Launch arguments can start a Debug build on sample data instead of the server.
+        if let demo = DemoLaunch.start(arguments: ProcessInfo.processInfo.arguments) {
+            return demo
+        }
+        #endif
         let settings: DeviceSettings = DeviceSettings.live()
         InterfaceDirection.apply(for: settings.language.language)
         do {

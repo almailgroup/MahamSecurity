@@ -562,7 +562,7 @@ struct DemoPayloads: Sendable {
             ],
             "ar": [
                 "title": "صيانة مجدولة يوم الجمعة",
-                "description": "لن يكون مهام متاحًا يوم الجمعة من الساعة 02:00 إلى 03:00 بتوقيت الكويت أثناء تحديث الخوادم.",
+                "description": "لن يكون تطبيق MAHAM متاحًا يوم الجمعة من الساعة 02:00 إلى 03:00 بتوقيت الكويت أثناء تحديث الخوادم.",
             ],
         ]
     }
@@ -597,7 +597,7 @@ struct DemoPayloads: Sendable {
                     "task": [
                         "_id": "demo-task-1",
                         "title": "Basement fire exit check",
-                        "description": "Check every fire exit on levels B1 to B3 and report any blocked door.",
+                        "description": "Levels B1 to B3",
                     ],
                 ],
             ]),

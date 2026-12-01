@@ -57,8 +57,10 @@ private struct DemoApp {
             unread: unread,
             counts: counts
         )
-        // Instant pauses that still let other work run, so that waits end at once.
-        let timekeeper = Timekeeper(now: { now }, sleep: { _ in await Task.yield() })
+        // The models' pauses never end, so their background checks stay idle; the
+        // director's pass at once, so that its wait for Home ends as soon as Home is ready.
+        let timekeeper = Timekeeper(now: { now }, sleep: { _ in try await Task.sleep(for: .seconds(86_400)) })
+        let instant = Timekeeper(now: { now }, sleep: { _ in await Task.yield() })
         let attendances = LiveAttendanceRepository(client: client)
         let home = HomeModel(
             session: session,
@@ -94,7 +96,7 @@ private struct DemoApp {
             authFlow: authFlow,
             home: home,
             attendance: attendance,
-            timekeeper: timekeeper
+            timekeeper: instant
         )
         director.install()
 

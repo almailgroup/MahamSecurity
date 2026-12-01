@@ -1,0 +1,220 @@
+name: iOS screenshots
+
+# Takes screenshots of the native iOS app's main screens in the simulator, on sample data
+# and without a server. The app's demo mode does this: it exists in Debug builds only and
+# is switched on by launch arguments (DemoScenario in ios/Packages/MahamKit). The screens
+# and their arguments are listed in ios/Screenshots/scenarios.txt, one per line.
+#
+# Run it by hand from the Actions tab. All PNGs are kept as the "ios-screenshots"
+# artifact; the app's log as "ios-screenshots-log". A Mac minute counts as ten in a private
+# repository, so it runs only when asked.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BUNDLE_ID: solutions.maham
+
+jobs:
+  screenshots:
+    name: Screenshots (macOS)
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Pick a simulator
+        id: sim
+        run: |
+          # The newest iPhone simulator on the runner.
+          read -r UDID NAME < <(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          best = None
+          for runtime, devices in json.load(sys.stdin)["devices"].items():
+              m = re.search(r"iOS-(\d+)-(\d+)", runtime)
+              if not m:
+                  continue
+              version = (int(m.group(1)), int(m.group(2)))
+              for d in devices:
+                  if d["name"].startswith("iPhone") and (best is None or version > best[0]):
+                      best = (version, d["udid"], d["name"])
+          print(f"{best[1]} {best[2]}" if best else "")
+          ')
+          if [ -z "$UDID" ]; then
+            echo "::error::No iPhone simulator is available on this runner"
+            exit 1
+          fi
+          echo "Simulator: $NAME ($UDID)"
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+      - name: Build MahamSecurity for the simulator (Debug, which has the demo mode)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ios/MahamSecurity.xcodeproj \
+            -scheme MahamSecurity \
+            -configuration Debug \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | xcbeautify --renderer github-actions
+      - name: List compile errors
+        if: failure()
+        run: |
+          grep -E "(error|fatal error):" "$RUNNER_TEMP/xcodebuild.log" | sort -u | head -300 || true
+      - name: Boot the simulator, install the app and clean up the status bar
+        run: |
+          UDID="${{ steps.sim.outputs.udid }}"
+          APP="$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/MahamSecurity.app"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl status_bar "$UDID" override \
+            --time "9:41" \
+            --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 \
+            --batteryState charged --batteryLevel 100
+      - name: Take the screenshots
+        run: |
+          UDID="${{ steps.sim.outputs.udid }}"
+          OUT="$RUNNER_TEMP/screenshots"
+          WORK="$RUNNER_TEMP/settle"
+          mkdir -p "$OUT" "$WORK"
+
+          # Two screenshots a second apart count as settled when few of their pixel rows
+          # differ. Home's clock ticks every second, so "identical" would never come; a
+          # screen that is still loading or animating changes far more rows than a clock.
+          # The PNG rows are compared after inflating only: rows that are the same in both
+          # images are the same bytes. Standard library only.
+          cat > "$WORK/settled.py" <<'PY'
+          import struct
+          import sys
+          import zlib
+
+          def rows(path):
+              with open(path, "rb") as file:
+                  data = file.read()
+              if data[:8] != b"\x89PNG\r\n\x1a\n":
+                  sys.exit(2)
+              position, chunks = 8, []
+              width = height = depth = color = 0
+              while position < len(data):
+                  length, kind = struct.unpack(">I4s", data[position:position + 8])
+                  body = data[position + 8:position + 8 + length]
+                  if kind == b"IHDR":
+                      width, height, depth, color = struct.unpack(">IIBB", body[:10])
+                  elif kind == b"IDAT":
+                      chunks.append(body)
+                  elif kind == b"IEND":
+                      break
+                  position += 12 + length
+              channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[color]
+              stride = 1 + (width * channels * depth + 7) // 8
+              raw = zlib.decompress(b"".join(chunks))
+              return [raw[i:i + stride] for i in range(0, len(raw), stride)]
+
+          before, after = rows(sys.argv[1]), rows(sys.argv[2])
+          if len(before) != len(after) or not before:
+              sys.exit(1)
+          changed = sum(1 for a, b in zip(before, after) if a != b)
+          share = changed / len(before)
+          print(f"  {changed} of {len(before)} rows changed ({share:.1%})")
+          sys.exit(0 if share <= float(sys.argv[3]) else 1)
+          PY
+
+          shot() { xcrun simctl io "$UDID" screenshot --type=png "$1" > /dev/null 2>&1; }
+          # grep reads the whole list (no -q): with pipefail, a grep that stops early could
+          # fail the pipe and report a running app as gone.
+          running() { xcrun simctl spawn "$UDID" launchctl list | grep "$BUNDLE_ID" > /dev/null; }
+
+          # Waits at least 4 seconds, then until two screenshots a second apart differ in
+          # at most 15% of their rows, for at most 15 more tries.
+          settle() {
+            sleep 4
+            shot "$WORK/before.png" || true
+            for _ in $(seq 1 15); do
+              sleep 1
+              shot "$WORK/after.png" || true
+              if python3 "$WORK/settled.py" "$WORK/before.png" "$WORK/after.png" 0.15; then
+                return 0
+              fi
+              mv -f "$WORK/after.png" "$WORK/before.png" 2> /dev/null || true
+            done
+            echo "  still changing; taking the screenshot anyway"
+          }
+
+          failed=0
+          count=0
+          # Read on descriptor 3, so that nothing in the loop can swallow the list.
+          while IFS='|' read -r name args <&3; do
+            name="$(echo "$name" | xargs)"
+            args="$(echo "$args" | xargs)"
+            [ -z "$name" ] && continue
+            count=$((count + 1))
+            echo "::group::$name"
+            echo "  arguments: $args"
+            case " $args " in
+              *" -MahamDemoAppearance dark "*) appearance=dark ;;
+              *) appearance=light ;;
+            esac
+            xcrun simctl ui "$UDID" appearance "$appearance" || echo "::warning::$name: could not set the $appearance appearance"
+            xcrun simctl terminate "$UDID" "$BUNDLE_ID" > /dev/null 2>&1 || true
+            sleep 1
+            # The arguments are split into words on purpose; no value contains a space.
+            # shellcheck disable=SC2086
+            if ! xcrun simctl launch "$UDID" "$BUNDLE_ID" $args; then
+              echo "::error::$name: the app could not be launched"
+              failed=1
+              echo "::endgroup::"
+              continue
+            fi
+            settle
+            shot "$OUT/$name.png" || echo "::warning::$name: no screenshot"
+            if ! running; then
+              echo "::error::$name: MAHAM was not running after launch (it crashed or quit)"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done 3< <(grep -vE '^[[:space:]]*(#|$)' ios/Screenshots/scenarios.txt)
+
+          xcrun simctl terminate "$UDID" "$BUNDLE_ID" > /dev/null 2>&1 || true
+          echo "Scenarios: $count"
+          ls -la "$OUT"
+          if [ "$count" -eq 0 ]; then
+            echo "::error::No scenarios were read from ios/Screenshots/scenarios.txt"
+            failed=1
+          fi
+          exit $failed
+      - name: Collect the app log and crash reports
+        if: always()
+        run: |
+          LOGS="$RUNNER_TEMP/screenshots-log"
+          mkdir -p "$LOGS"
+          xcrun simctl spawn "${{ steps.sim.outputs.udid }}" log show --last 30m --style compact \
+            --predicate 'process == "MahamSecurity"' > "$LOGS/app-log.txt" 2>&1 || true
+          cp ~/Library/Logs/DiagnosticReports/*MahamSecurity* "$LOGS/" 2>/dev/null || true
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-screenshots
+          path: ${{ runner.temp }}/screenshots/*.png
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Keep the app log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-screenshots-log
+          path: |
+            ${{ runner.temp }}/screenshots-log
+            ${{ runner.temp }}/xcodebuild.log
+          if-no-files-found: ignore
+          retention-days: 7

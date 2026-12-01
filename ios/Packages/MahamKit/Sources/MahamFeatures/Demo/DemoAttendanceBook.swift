@@ -107,8 +107,10 @@ struct DemoAttendanceBook: Sendable {
         if occurrence.contains(now) {
             if isOnLeaveToday(person, offset) { return make(person, offset, shift, .leave) }
             let late = lateMinutes(of: person, offset: offset)
+            // The signed-in person came six minutes early to the shift on screen.
+            let early = isSignInPerson(person) ? 6 : earlyMinutes(of: person, offset: offset)
             let arrival = late.map { occurrence.start.addingTimeInterval(TimeInterval($0 * 60)) }
-                ?? occurrence.start.addingTimeInterval(-TimeInterval(earlyMinutes(of: person, offset: offset) * 60))
+                ?? occurrence.start.addingTimeInterval(-TimeInterval(early * 60))
             guard arrival <= now else { return make(person, offset, shift, .scheduled) }
             return DemoDay(
                 person: person, offset: offset, shift: shift, kind: .present,
@@ -191,9 +193,9 @@ struct DemoAttendanceBook: Sendable {
         return index * 37 + abs(offset) * 11
     }
 
-    /// Minutes early on an ordinary day. The signed-in person is always six minutes early.
+    /// Minutes early on an ordinary day.
     private func earlyMinutes(of person: DemoPerson, offset: Int) -> Int {
-        isSignInPerson(person) ? 6 : 2 + seed(person, offset) % 9
+        2 + seed(person, offset) % 9
     }
 
     private func leavingMinutes(of person: DemoPerson, offset: Int) -> Int {
