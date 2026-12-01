@@ -22,6 +22,7 @@ import solutions.maham.core.navigation.MainNavigator
 import solutions.maham.core.repository.SignInIdentifier
 import solutions.maham.core.session.SessionManager
 import solutions.maham.core.settings.IntroFlag
+import solutions.maham.core.settings.ThemeAccent
 import solutions.maham.core.settings.ThemeManager
 import solutions.maham.core.settings.ThemeMode
 import solutions.maham.core.storage.InMemoryPreferenceStore
@@ -185,6 +186,18 @@ class AppViewModelTest {
         themeManager.select(ThemeMode.SYSTEM)
 
         assertEquals(ThemeMode.SYSTEM, viewModel.state.value.themeMode)
+    }
+
+    @Test
+    fun `the stored accent is in the first state, and a new one reaches it at once`() = runTest {
+        store.putString(PreferenceKeys.THEME_ACCENT, ThemeAccent.GREEN.storageValue)
+        themeManager.load()
+        val viewModel = viewModel(testSessionManager(store))
+        assertEquals(ThemeAccent.GREEN, viewModel.state.value.accent)
+
+        themeManager.selectAccent(ThemeAccent.YELLOW)
+
+        assertEquals(ThemeAccent.YELLOW, viewModel.state.value.accent)
     }
 }
 

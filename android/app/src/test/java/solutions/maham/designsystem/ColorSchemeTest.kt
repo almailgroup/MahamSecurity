@@ -5,7 +5,9 @@ import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import solutions.maham.core.settings.ThemeAccent
 import solutions.maham.designsystem.theme.BrandAccent
+import solutions.maham.designsystem.theme.brand
 import solutions.maham.designsystem.theme.contrast
 import solutions.maham.designsystem.theme.mahamColorScheme
 import solutions.maham.designsystem.theme.readableOn
@@ -144,5 +146,14 @@ class ColorSchemeTest {
             listOf("themeBlue", "themeGreen", "themeRed", "themeYellow"),
             BrandAccent.entries.map { it.storageKey },
         )
+    }
+
+    @Test
+    fun `every accent the user can choose has its own colours`() {
+        assertEquals(BrandAccent.NEUTRAL, ThemeAccent.NEUTRAL.brand)
+        assertEquals(BrandAccent.GREEN, ThemeAccent.GREEN.brand)
+        assertEquals(BrandAccent.RED, ThemeAccent.RED.brand)
+        assertEquals(BrandAccent.YELLOW, ThemeAccent.YELLOW.brand)
+        assertEquals(BrandAccent.entries.toSet(), ThemeAccent.entries.map { it.brand }.toSet())
     }
 }

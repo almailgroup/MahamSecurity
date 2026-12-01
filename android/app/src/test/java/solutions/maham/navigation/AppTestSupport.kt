@@ -75,6 +75,10 @@ class OfflineAccountRepository : AccountRepository {
     override suspend fun disableTwoFactor(code: String) = throw UnsupportedOperationException()
 
     override suspend fun verifyTwoFactorCode(code: String) = throw UnsupportedOperationException()
+
+    override suspend fun updateLanguage(languageCode: String) = throw UnsupportedOperationException()
+
+    override suspend fun requestAccountDeletion() = throw UnsupportedOperationException()
 }
 
 /** A session manager on fakes. Give it [storedUser] to make `restore()` end signed in. */

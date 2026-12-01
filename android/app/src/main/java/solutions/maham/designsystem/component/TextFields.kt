@@ -167,6 +167,19 @@ object DigitsOnly : InputTransformation {
     }
 }
 
+/**
+ * Keeps the letters A to Z and writes them in upper case, for a word the user has to type to
+ * confirm an action.
+ */
+object UpperCaseLetters : InputTransformation {
+    override fun TextFieldBuffer.transformInput() {
+        val typed = asCharSequence()
+        val wanted = typed.filter { it in 'a'..'z' || it in 'A'..'Z' }.toString().uppercase()
+        if (wanted.contentEquals(typed)) return
+        replace(0, length, wanted)
+    }
+}
+
 /** Fields are filled with the card colour and outlined, so that they show on a screen and on a card. */
 @Composable
 private fun fieldColors(): TextFieldColors {

@@ -134,6 +134,30 @@ internal object LenientInstantSerializer : KSerializer<Instant?> {
         encoder.jsonElement(value?.let { JsonPrimitive(it.toString()) } ?: JsonNull)
 }
 
+/**
+ * A timestamp of an attendance record. Like [LenientInstantSerializer], and a text without a
+ * zone is taken as UTC, as the Flutter attendance timer reads it.
+ */
+internal object UtcInstantSerializer : KSerializer<Instant?> {
+    override val descriptor = descriptor("UtcInstant", PrimitiveKind.STRING)
+
+    override fun deserialize(decoder: Decoder): Instant? {
+        val primitive = decoder.jsonElement() as? JsonPrimitive ?: return null
+        if (primitive is JsonNull || !primitive.isString) return null
+        val text = primitive.content.trim()
+        return parseOrNull(text) ?: parseOrNull("${text}Z")
+    }
+
+    private fun parseOrNull(text: String): Instant? = try {
+        Instant.parse(text)
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+
+    override fun serialize(encoder: Encoder, value: Instant?) =
+        encoder.jsonElement(value?.let { JsonPrimitive(it.toString()) } ?: JsonNull)
+}
+
 /** A list of whole numbers; an element that is not a number is skipped, a non-list is empty. */
 internal object LenientIntListSerializer : KSerializer<List<Int>> {
     private val delegate = ListSerializer(Int.serializer())

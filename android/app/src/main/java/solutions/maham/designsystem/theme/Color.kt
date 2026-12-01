@@ -7,6 +7,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
+import solutions.maham.core.settings.ThemeAccent
 
 /** The brand colours, as the Flutter colour and theme files name and define them. */
 internal object Palette {
@@ -50,12 +51,13 @@ internal object Palette {
 }
 
 /**
- * The accent the user can pick under "Change Theme". Only the default is in use until that
- * settings row is built; the colour schemes already follow whichever accent they are given.
+ * The accent the user picks under "Change Theme", with its colour. The choice itself is kept
+ * by `ThemeManager` as a [ThemeAccent]; [brand] leads from one to the other.
  *
  * @property storageKey the value the Flutter app stores under `primary_color_key`.
+ * @property swatch the colour of the accent as the picker shows it.
  */
-enum class BrandAccent(val storageKey: String, internal val swatch: Color) {
+enum class BrandAccent(val storageKey: String, val swatch: Color) {
     NEUTRAL("themeBlue", Palette.Silver),
     GREEN("themeGreen", Color(0xFF86C06A)),
     RED("themeRed", Color(0xFFB6507A)),
@@ -67,6 +69,9 @@ enum class BrandAccent(val storageKey: String, internal val swatch: Color) {
         fun fromStorage(key: String?): BrandAccent = entries.firstOrNull { it.storageKey == key } ?: DEFAULT
     }
 }
+
+val ThemeAccent.brand: BrandAccent
+    get() = BrandAccent.fromStorage(storageValue)
 
 /** The contrast ratio of two opaque colours, from 1 (none) to 21 (black on white). */
 internal fun contrast(first: Color, second: Color): Float {

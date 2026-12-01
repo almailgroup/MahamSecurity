@@ -1,0 +1,120 @@
+package solutions.maham.core.repository
+
+import solutions.maham.core.attendance.AttendanceFilter
+import solutions.maham.core.attendance.AttendanceWorkforce
+import solutions.maham.core.attendance.Punch
+import solutions.maham.core.model.DailyAttendance
+import solutions.maham.core.model.EmployeeOption
+import solutions.maham.core.model.SiteOption
+import solutions.maham.core.network.ApiClient
+import solutions.maham.core.network.ApiException
+import solutions.maham.core.network.AttendanceDayService
+import solutions.maham.core.network.AttendanceService
+import solutions.maham.core.network.LookupService
+import solutions.maham.core.network.PunchBody
+import solutions.maham.core.network.apiCall
+import solutions.maham.core.network.queryParams
+import solutions.maham.core.paging.Page
+import solutions.maham.core.paging.toPage
+
+/**
+ * Check-in and check-out of a guard and a site supervisor. Both throw [ApiException]; a
+ * refusal (wrong or foreign QR code, outside the site's radius, face not matching, outside
+ * the shift's hours, already checked in, a second request while one is running) is an
+ * [ApiException.Http] whose text is the server's, already translated.
+ */
+interface AttendanceRepository {
+
+    /** @param schedulingId the running schedule. */
+    suspend fun checkIn(schedulingId: String, punch: Punch)
+
+    /** @param attendanceId the check-in that is still open. */
+    suspend fun checkOut(attendanceId: String, punch: Punch)
+
+    /**
+     * One page of the days of the employees or site supervisors, newest day first. Without
+     * dates in [filter] the server answers the last thirty days.
+     *
+     * @param workforce whose days. A site supervisor asks for employees and receives those of
+     *   the sites the supervisor is assigned to.
+     */
+    suspend fun days(page: Int, pageSize: Int, filter: AttendanceFilter, workforce: AttendanceWorkforce): Page<DailyAttendance>
+
+    /** One day with everything the list sends for it. */
+    suspend fun day(attendanceId: String): DailyAttendance
+}
+
+class DefaultAttendanceRepository(client: ApiClient) : AttendanceRepository {
+
+    private val service: AttendanceService = client.create()
+    private val dayService: AttendanceDayService = client.create()
+
+    override suspend fun days(
+        page: Int,
+        pageSize: Int,
+        filter: AttendanceFilter,
+        workforce: AttendanceWorkforce,
+    ): Page<DailyAttendance> = apiCall {
+        dayService.days(
+            queryParams {
+                page(page, pageSize)
+                put("siteId", filter.site?.id)
+                put("fromDate", filter.fromDate?.toString())
+                put("toDate", filter.toDate?.toString())
+                put("guardId", filter.employee?.id)
+                put("status", filter.status.status)
+                put("checkInTiming", filter.status.checkInTiming)
+                put("assigneeUserType", workforce.accountType.value)
+            },
+        )
+    }.toPage()
+
+    override suspend fun day(attendanceId: String): DailyAttendance = apiCall { dayService.day(attendanceId) }.data
+
+    override suspend fun checkIn(schedulingId: String, punch: Punch) {
+        apiCall { service.checkIn(punch.body().copy(schedulingId = schedulingId.sendable(), checkInImage = punch.selfieKey.sendable())) }
+    }
+
+    override suspend fun checkOut(attendanceId: String, punch: Punch) {
+        apiCall { service.checkOut(punch.body().copy(attendanceId = attendanceId.sendable(), checkOutImage = punch.selfieKey.sendable())) }
+    }
+
+    private fun Punch.body() = PunchBody(
+        deviceInfo = deviceInfo.sendable(),
+        address = address?.fullAddress.sendable(),
+        city = address?.city.sendable(),
+        state = address?.state.sendable(),
+        country = address?.country.sendable(),
+        street = address?.street.sendable(),
+        zipcode = address?.postalCode.sendable(),
+        latitude = reportedPosition?.latitude,
+        longitude = reportedPosition?.longitude,
+        coordinates = listOf(position.longitude, position.latitude),
+        qrKey = qrKey.sendable(),
+    )
+
+    // The Flutter app leaves blank texts out of the body; the server's validators refuse them.
+    private fun String?.sendable(): String? = this?.takeIf { it.isNotBlank() }
+}
+
+/**
+ * The lists that pickers and filters offer. Each call answers the whole list, not a page, and
+ * throws [ApiException] on failure.
+ */
+interface LookupRepository {
+
+    /** The sites the caller may see. */
+    suspend fun sites(): List<SiteOption>
+
+    /** The employees the caller may see. */
+    suspend fun employees(): List<EmployeeOption>
+}
+
+class DefaultLookupRepository(client: ApiClient) : LookupRepository {
+
+    private val service: LookupService = client.create()
+
+    override suspend fun sites(): List<SiteOption> = apiCall { service.sites() }.data
+
+    override suspend fun employees(): List<EmployeeOption> = apiCall { service.employees() }.data
+}

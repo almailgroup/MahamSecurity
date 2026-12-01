@@ -12,6 +12,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import solutions.maham.designsystem.message.MessageEffect
 import solutions.maham.designsystem.theme.MahamTheme
+import solutions.maham.designsystem.theme.brand
 import solutions.maham.feature.launch.LaunchScreen
 
 /**
@@ -26,7 +27,7 @@ fun MahamApp(features: FeatureRegistry, viewModel: AppViewModel = hiltViewModel(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val messages = remember { SnackbarHostState() }
 
-    MahamTheme(darkTheme = state.themeMode.isDark(isSystemInDarkTheme())) {
+    MahamTheme(darkTheme = state.themeMode.isDark(isSystemInDarkTheme()), accent = state.accent.brand) {
         MessageEffect(viewModel.messages, messages)
 
         val entry = features.entryFor(state.entry)

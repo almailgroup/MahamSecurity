@@ -1,0 +1,347 @@
+package solutions.maham.feature.home
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import solutions.maham.R
+import solutions.maham.core.home.GuardShortcut
+import solutions.maham.core.repository.Workforce
+import solutions.maham.designsystem.component.Avatar
+import solutions.maham.designsystem.component.ConfirmationDialog
+import solutions.maham.designsystem.component.CountBadge
+import solutions.maham.designsystem.component.EmptyState
+import solutions.maham.designsystem.component.ErrorState
+import solutions.maham.designsystem.component.LoadingState
+import solutions.maham.designsystem.component.RefreshBox
+import solutions.maham.designsystem.theme.Sizes
+import solutions.maham.designsystem.theme.Spacing
+import solutions.maham.navigation.AttendanceInfoRoute
+import solutions.maham.navigation.EmployeeAvailabilityRoute
+import solutions.maham.navigation.ShiftDetailsRoute
+import solutions.maham.navigation.SosAlertDetailsRoute
+import solutions.maham.navigation.SosRoute
+import solutions.maham.platform.FusedDeviceLocator
+
+/**
+ * The Home tab.
+ *
+ * @param onOpen opens the screen of a route; one that is not built yet shows the shared
+ *   "not available" screen.
+ * @param onOpenTasks the guard's "Tasks And Logs" button, which selects the Tasks tab.
+ * @param onCheckInOrOut the button of the attendance card; the argument is true for a check-out.
+ */
+@Composable
+fun HomeScreen(
+    viewModel: HomeViewModel,
+    onOpenProfile: () -> Unit,
+    onOpenNotifications: () -> Unit,
+    onOpen: (route: Any) -> Unit,
+    onOpenTasks: () -> Unit,
+    onCheckInOrOut: (checkOut: Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    // On opening, on coming back from a screen above or from another tab, and when the app
+    // returns to the front.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
+
+    val askForLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        viewModel.onLocationPermissionAnswered()
+    }
+    LaunchedEffect(viewModel) {
+        if (viewModel.shouldAskForLocation()) askForLocation.launch(FusedDeviceLocator.LOCATION_PERMISSIONS)
+    }
+
+    val askForLocationThenSos = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
+        if (answers.values.any { it }) viewModel.onSosPressed() else viewModel.onSosLocationDenied()
+    }
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                HomeEvent.OpenSos -> onOpen(SosRoute)
+            }
+        }
+    }
+
+    HomeContent(
+        state = state,
+        onOpenProfile = onOpenProfile,
+        onOpenNotifications = onOpenNotifications,
+        onSos = {
+            if (viewModel.hasLocationPermission()) {
+                viewModel.onSosPressed()
+            } else {
+                askForLocationThenSos.launch(FusedDeviceLocator.LOCATION_PERMISSIONS)
+            }
+        },
+        onRefresh = viewModel::pullToRefresh,
+        onRetry = viewModel::retry,
+        onOpen = onOpen,
+        onOpenTasks = onOpenTasks,
+        onCheckInOrOut = onCheckInOrOut,
+        onWorkforce = viewModel::showWorkforce,
+        modifier = modifier,
+    )
+
+    if (state.showsLocationDenied) {
+        val context = LocalContext.current
+        ConfirmationDialog(
+            title = stringResource(R.string.permission_denied_modal_title),
+            message = stringResource(R.string.permission_denied_description, stringResource(R.string.location)),
+            confirmLabel = stringResource(R.string.open_settings),
+            onConfirm = {
+                viewModel.dismissLocationDenied()
+                context.openAppSettings()
+            },
+            onDismiss = viewModel::dismissLocationDenied,
+        )
+    }
+}
+
+private fun Context.openAppSettings() {
+    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    startActivity(intent)
+}
+
+@Composable
+internal fun HomeContent(
+    state: HomeUiState,
+    onOpenProfile: () -> Unit,
+    onOpenNotifications: () -> Unit,
+    onSos: () -> Unit,
+    onRefresh: () -> Unit,
+    onRetry: () -> Unit,
+    onOpen: (route: Any) -> Unit,
+    onOpenTasks: () -> Unit,
+    onCheckInOrOut: (checkOut: Boolean) -> Unit,
+    onWorkforce: (Workforce) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Scaffold(
+        modifier = modifier,
+        topBar = { HomeTopBar(state, onOpenProfile, onOpenNotifications, onSos) },
+        containerColor = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+    ) { padding ->
+        RefreshBox(
+            isRefreshing = state.isRefreshing,
+            onRefresh = onRefresh,
+            modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
+        ) {
+            when (val body = state.body) {
+                HomeBody.Loading -> LoadingState()
+                is HomeBody.Failed -> ErrorState(error = body.error, onRetry = onRetry)
+                HomeBody.AccessDenied -> EmptyState(
+                    title = stringResource(R.string.sorry_you_dont_have_permission_to_view_the_dashboard),
+                    icon = painterResource(R.drawable.ic_info),
+                )
+                is HomeBody.Dashboard -> HomeSections {
+                    if (body.sosAlerts.isNotEmpty()) SosAlerts(body.sosAlerts, state.zone, onAlert = { onOpen(it.route) })
+                    if (body.attendance != null) {
+                        AttendanceCard(
+                            attendance = body.attendance,
+                            zone = state.zone,
+                            onDetails = { onOpen(AttendanceInfoRoute(attendanceId = it)) },
+                            onAction = { onCheckInOrOut(body.attendance.status.isCheckedIn) },
+                        )
+                    }
+                    if (body.schedule != null) {
+                        ScheduleCard(body.schedule, state.zone, onDetails = { onOpen(ShiftDetailsRoute(it)) })
+                    }
+                    if (body.showsCeoWarning) CeoRoleWarning()
+                    if (body.sites != null) {
+                        CountCard(
+                            count = body.sites,
+                            title = stringResource(R.string.total_sites),
+                            todayTitle = stringResource(R.string.today_sites),
+                            icon = R.drawable.ic_site,
+                        )
+                    }
+                    CountCard(
+                        count = body.employees,
+                        title = stringResource(R.string.total_employees).onOneLine(),
+                        todayTitle = stringResource(R.string.today_employees),
+                        icon = R.drawable.ic_multi_person,
+                    )
+                    if (body.shortcuts.isNotEmpty()) {
+                        ShortcutGrid(shortcuts = body.shortcuts, onShortcut = { onOpen(it.route) })
+                    }
+                    if (body.availability != null) {
+                        AvailabilitySection(
+                            state = body.availability,
+                            onWorkforce = onWorkforce,
+                            onViewMore = { workforce ->
+                                onOpen(EmployeeAvailabilityRoute(siteSupervisors = workforce == Workforce.SITE_SUPERVISORS))
+                            },
+                        )
+                    }
+                }
+                is HomeBody.Guard -> HomeSections {
+                    if (body.sosAlerts.isNotEmpty()) SosAlerts(body.sosAlerts, state.zone, onAlert = { onOpen(it.route) })
+                    AttendanceCard(
+                        attendance = body.attendance,
+                        zone = state.zone,
+                        onDetails = { onOpen(AttendanceInfoRoute(attendanceId = it)) },
+                        onAction = { onCheckInOrOut(body.attendance.status.isCheckedIn) },
+                    )
+                    GuardShortcuts(
+                        shortcuts = body.shortcuts,
+                        onShortcut = { shortcut -> shortcut.route?.let(onOpen) ?: onOpenTasks() },
+                    )
+                    ScheduleCard(body.schedule, state.zone, onDetails = { onOpen(ShiftDetailsRoute(it)) })
+                }
+            }
+        }
+    }
+}
+
+private val SosAlertUi.route: Any
+    get() = SosAlertDetailsRoute(id)
+
+/** The scrolling column of the home screen, kept to a readable width on a tablet. */
+@Composable
+private fun HomeSections(content: @Composable () -> Unit) {
+    Box(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+        Column(
+            modifier = Modifier.widthIn(max = Sizes.contentMaxWidth).fillMaxWidth().padding(Spacing.normal),
+            verticalArrangement = Arrangement.spacedBy(Spacing.large),
+        ) {
+            content()
+        }
+    }
+}
+
+/**
+ * The bar of the Home tab: who is signed in and where the phone is, the way into the profile
+ * menu, the notifications with their unread count and, for those who check in, the SOS button.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HomeTopBar(
+    state: HomeUiState,
+    onOpenProfile: () -> Unit,
+    onOpenNotifications: () -> Unit,
+    onSos: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val profileLabel = stringResource(R.string.user_profile)
+    // The bar holds two lines; at large text sizes they need more than its usual height.
+    val height = maxOf(TopAppBarDefaults.TopAppBarExpandedHeight, with(LocalDensity.current) { TWO_LINES.toDp() })
+    TopAppBar(
+        title = {
+            Column {
+                Text(
+                    text = state.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (state.address.isNotEmpty()) {
+                    Text(
+                        text = state.address,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        },
+        navigationIcon = {
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = Spacing.small)
+                    .size(Sizes.touchTarget)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onOpenProfile)
+                    .semantics { contentDescription = profileLabel },
+                contentAlignment = Alignment.Center,
+            ) {
+                // The name is spoken by the title next to it; the button says what it opens.
+                Avatar(name = null, imageUrl = state.imageUrl)
+            }
+        },
+        actions = {
+            NotificationBell(unreadCount = state.unreadCount, onClick = onOpenNotifications)
+            if (state.showsSosButton) {
+                IconButton(onClick = onSos) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_sos),
+                        contentDescription = stringResource(R.string.sos),
+                        tint = colors.error,
+                    )
+                }
+            }
+        },
+        expandedHeight = height,
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = colors.surface,
+            titleContentColor = colors.onSurface,
+            actionIconContentColor = colors.onSurface,
+        ),
+    )
+}
+
+private val TWO_LINES = 48.sp
+
+@Composable
+private fun NotificationBell(unreadCount: Int, onClick: () -> Unit) {
+    Box(contentAlignment = Alignment.TopEnd) {
+        IconButton(onClick = onClick) {
+            Icon(
+                painter = painterResource(R.drawable.ic_notification),
+                contentDescription = stringResource(R.string.notification_screen_title),
+            )
+        }
+        CountBadge(count = unreadCount)
+    }
+}
+
+/** The label of a guard's button as the screen shows it, on one line. */
+@Composable
+internal fun GuardShortcut.label(): String = stringResource(labelRes).onOneLine()

@@ -34,6 +34,7 @@ object PreferenceKeys {
     const val LANGUAGE_CODE = "language_code"
     const val NOTIFICATION_STATUS = "notification_status"
     const val THEME_MODE = "theme_mode"
+    const val THEME_ACCENT = "primary_color_key"
     const val USER = "user"
     const val ROLE_PERMISSION_LIST = "rolePermissionList"
     const val DEVICE_ID = "device_id"
@@ -45,7 +46,7 @@ object PreferenceKeys {
      * the server keys the push token by it.
      */
     val KEPT_AT_SIGN_OUT: Set<String> =
-        setOf(SHOW_INTRO, LANGUAGE_CODE, NOTIFICATION_STATUS, THEME_MODE, DEVICE_ID)
+        setOf(SHOW_INTRO, LANGUAGE_CODE, NOTIFICATION_STATUS, THEME_MODE, THEME_ACCENT, DEVICE_ID)
 }
 
 class InMemoryPreferenceStore : PreferenceStore {

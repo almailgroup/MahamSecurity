@@ -209,6 +209,42 @@ class ThemeTest {
     }
 
     @Test
+    fun `the accent starts neutral, is stored at once and is still there after a restart`() = runTest {
+        assertEquals(ThemeAccent.NEUTRAL, started().accent.value)
+
+        for (accent in listOf(ThemeAccent.GREEN, ThemeAccent.RED, ThemeAccent.YELLOW, ThemeAccent.NEUTRAL)) {
+            val manager = started()
+            applier.calls.clear()
+
+            manager.selectAccent(accent)
+
+            assertEquals(accent, manager.accent.value)
+            assertEquals(accent.storageValue, store.string(PreferenceKeys.THEME_ACCENT))
+            assertEquals("the accent is not a platform setting", emptyList<ThemeMode>(), applier.calls)
+            assertEquals(accent, started().accent.value)
+        }
+    }
+
+    @Test
+    fun `the accent is stored under the Flutter key with the Flutter values`() {
+        assertEquals("primary_color_key", PreferenceKeys.THEME_ACCENT)
+        assertEquals(
+            listOf("themeBlue", "themeGreen", "themeRed", "themeYellow"),
+            ThemeAccent.entries.map { it.storageValue },
+        )
+    }
+
+    @Test
+    fun `the accent survives a sign-out and an unknown stored value falls back to neutral`() = runTest {
+        started().selectAccent(ThemeAccent.GREEN)
+        SessionStorage(store).clear()
+        assertEquals(ThemeAccent.GREEN, started().accent.value)
+
+        store.putString(PreferenceKeys.THEME_ACCENT, "themePurple")
+        assertEquals(ThemeAccent.NEUTRAL, started().accent.value)
+    }
+
+    @Test
     fun `only the system mode follows the device`() {
         assertFalse(ThemeMode.LIGHT.isDark(systemIsDark = true))
         assertTrue(ThemeMode.DARK.isDark(systemIsDark = false))

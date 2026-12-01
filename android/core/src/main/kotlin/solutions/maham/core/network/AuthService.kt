@@ -1,6 +1,7 @@
 package solutions.maham.core.network
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
@@ -89,6 +90,12 @@ internal class TwoFactorCodeRequest(
     val otp: String,
 )
 
+/** The one member the language screen changes; the profile form sends the others. */
+@Serializable
+internal class UpdateLanguageRequest(
+    val language: String,
+)
+
 /** `user/auth/...`: the calls before a session exists and the ones that end it. */
 internal interface AuthService {
 
@@ -143,4 +150,11 @@ internal interface AccountService {
 
     @POST("user/auth/google-2fa-verify")
     suspend fun verifyTwoFactorCode(@Body body: TwoFactorCodeRequest): ApiResult<Unit>
+
+    @PUT("user/update-personal-profile")
+    suspend fun updateLanguage(@Body body: UpdateLanguageRequest): ApiResult<Unit>
+
+    // The server reads nothing from the body, but the Flutter client sends an empty object.
+    @POST("user/account-delete-request")
+    suspend fun requestAccountDeletion(@Body body: JsonObject): ApiResult<Unit>
 }

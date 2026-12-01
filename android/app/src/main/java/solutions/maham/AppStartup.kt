@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import solutions.maham.core.navigation.MainNavigator
+import solutions.maham.core.realtime.RealtimeSession
 import solutions.maham.core.session.SessionManager
 import solutions.maham.core.session.TokenStore
 import solutions.maham.core.settings.IntroFlag
@@ -19,7 +20,7 @@ import solutions.maham.di.IoDispatcher
 
 /**
  * What happens between process start and the first screen: read the device settings, start
- * listening for the end of the session, then restore the session. There is no fixed wait; the
+ * listening for the end of the session and for the socket, then restore the session. There is no fixed wait; the
  * first screen is decided as soon as the stored state has been read.
  */
 @Singleton
@@ -30,6 +31,7 @@ class AppStartup @Inject constructor(
     private val sessionManager: SessionManager,
     private val mainNavigator: MainNavigator,
     private val tokenStore: TokenStore,
+    private val realtime: RealtimeSession,
     @ApplicationScope private val scope: CoroutineScope,
     @IoDispatcher private val io: CoroutineDispatcher,
 ) {
@@ -47,6 +49,8 @@ class AppStartup @Inject constructor(
         // Undispatched, so that both are listening before anything can change the session.
         scope.launch(start = CoroutineStart.UNDISPATCHED) { sessionManager.collectSessionEnd() }
         scope.launch(start = CoroutineStart.UNDISPATCHED) { mainNavigator.follow(sessionManager.state) }
+        // The socket follows the session: open while somebody is signed in, closed otherwise.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { realtime.run() }
 
         scope.launch {
             // The first read opens the Keystore and the session file; keep that off the main

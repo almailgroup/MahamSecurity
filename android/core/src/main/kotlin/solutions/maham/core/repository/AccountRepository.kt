@@ -1,5 +1,6 @@
 package solutions.maham.core.repository
 
+import kotlinx.serialization.json.JsonObject
 import solutions.maham.core.model.TwoFactorSetup
 import solutions.maham.core.model.User
 import solutions.maham.core.network.AccountService
@@ -7,6 +8,7 @@ import solutions.maham.core.network.ApiClient
 import solutions.maham.core.network.ApiException
 import solutions.maham.core.network.ChangePasswordRequest
 import solutions.maham.core.network.TwoFactorCodeRequest
+import solutions.maham.core.network.UpdateLanguageRequest
 import solutions.maham.core.network.apiCall
 
 /**
@@ -58,6 +60,19 @@ interface AccountRepository {
      * sensitive action. Fails with HTTP 400 when the code is wrong or two-factor is off.
      */
     suspend fun verifyTwoFactorCode(code: String)
+
+    /**
+     * Stores the language of the pushes and emails sent to the user: `en`, `ar`, `hi` or `ur`.
+     * A company role without `company_profile_view` and `company_profile_update` is refused
+     * with HTTP 406.
+     */
+    suspend fun updateLanguage(languageCode: String)
+
+    /**
+     * Asks for the account to be deleted. The request goes to the company for approval; the
+     * user stays signed in until it is approved, which arrives as a forced sign-out.
+     */
+    suspend fun requestAccountDeletion()
 }
 
 class DefaultAccountRepository(client: ApiClient) : AccountRepository {
@@ -93,5 +108,13 @@ class DefaultAccountRepository(client: ApiClient) : AccountRepository {
 
     override suspend fun verifyTwoFactorCode(code: String) {
         apiCall { service.verifyTwoFactorCode(TwoFactorCodeRequest(otp = code)) }
+    }
+
+    override suspend fun updateLanguage(languageCode: String) {
+        apiCall { service.updateLanguage(UpdateLanguageRequest(language = languageCode)) }
+    }
+
+    override suspend fun requestAccountDeletion() {
+        apiCall { service.requestAccountDeletion(JsonObject(emptyMap())) }
     }
 }

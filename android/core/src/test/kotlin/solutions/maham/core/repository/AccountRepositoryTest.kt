@@ -283,4 +283,50 @@ class AccountRepositoryTest {
         request.assertCall("POST", "/api/user/auth/google-2fa-verify")
         request.assertBody("""{"otp":"123456"}""")
     }
+
+    @Test
+    fun updateLanguage_sendsOnlyTheLanguage() = runBlocking {
+        // profileController.updatePersonalProfile stores `language` and answers with a message.
+        server.enqueue(encryptedResponse("""{"message":"Profile updated successfully."}"""))
+
+        repository.updateLanguage("ar")
+
+        val request = server.takeRequest()
+        request.assertCall("PUT", "/api/user/update-personal-profile")
+        assertEquals("Bearer access-1", request.headers["Authorization"])
+        request.assertBody("""{"language":"ar"}""")
+    }
+
+    @Test
+    fun updateLanguage_refusedForARoleWithoutThePermission() {
+        server.enqueue(
+            jsonResponse(406, """{"error":"You do not have the required permissions to access this module."}"""),
+        )
+
+        val refused = failureOf<ApiException.Http> { repository.updateLanguage("hi") }
+
+        assertEquals(406, refused.status)
+        assertEquals("You do not have the required permissions to access this module.", refused.serverMessage)
+    }
+
+    @Test
+    fun requestAccountDeletion_postsAnEmptyObject_whichIsSentPlain() = runBlocking {
+        server.enqueue(encryptedResponse("""{"message":"Account delete request submitted."}"""))
+
+        repository.requestAccountDeletion()
+
+        val request = server.takeRequest()
+        request.assertCall("POST", "/api/user/account-delete-request")
+        assertEquals("Bearer access-1", request.headers["Authorization"])
+        assertEquals("{}", request.body?.utf8())
+    }
+
+    @Test
+    fun requestAccountDeletion_passesTheServersRefusalOn() {
+        server.enqueue(jsonResponse(400, """{"error":"A delete request is already pending."}"""))
+
+        val refused = failureOf<ApiException.Http> { repository.requestAccountDeletion() }
+
+        assertEquals("A delete request is already pending.", refused.serverMessage)
+    }
 }

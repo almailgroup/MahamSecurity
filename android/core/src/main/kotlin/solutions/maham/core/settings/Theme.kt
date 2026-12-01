@@ -27,13 +27,32 @@ enum class ThemeMode(val storageValue: String) {
     }
 }
 
+/**
+ * The accent colour the user picks under "Change Theme".
+ *
+ * @property storageValue the text stored under `primary_color_key`, the same as in the Flutter
+ *   app. The first one is a neutral grey; its name is historical.
+ */
+enum class ThemeAccent(val storageValue: String) {
+    NEUTRAL("themeBlue"),
+    GREEN("themeGreen"),
+    RED("themeRed"),
+    YELLOW("themeYellow");
+
+    companion object {
+        val DEFAULT = NEUTRAL
+
+        fun fromStorage(value: String?): ThemeAccent = entries.firstOrNull { it.storageValue == value } ?: DEFAULT
+    }
+}
+
 /** The platform side of the theme: windows, system bars and the launch screen. */
 fun interface ThemeApplier {
     /** Call it on the main thread. */
     fun apply(mode: ThemeMode)
 }
 
-/** The theme mode: one value per device, written at once when it changes. */
+/** The theme mode and the accent: one value each per device, written at once when changed. */
 class ThemeManager(
     private val store: PreferenceStore,
     private val applier: ThemeApplier,
@@ -42,10 +61,15 @@ class ThemeManager(
 
     val mode: StateFlow<ThemeMode> = current.asStateFlow()
 
-    /** Reads and applies the stored mode. Run it once at process start, before the first screen. */
+    private val currentAccent = MutableStateFlow(ThemeAccent.DEFAULT)
+
+    val accent: StateFlow<ThemeAccent> = currentAccent.asStateFlow()
+
+    /** Reads and applies the stored theme. Run it once at process start, before the first screen. */
     suspend fun load() {
         val stored = ThemeMode.fromStorage(store.string(PreferenceKeys.THEME_MODE))
         current.value = stored
+        currentAccent.value = ThemeAccent.fromStorage(store.string(PreferenceKeys.THEME_ACCENT))
         applier.apply(stored)
     }
 
@@ -53,5 +77,11 @@ class ThemeManager(
         store.putString(PreferenceKeys.THEME_MODE, mode.storageValue)
         current.value = mode
         applier.apply(mode)
+    }
+
+    /** The accent is drawn by the app's own theme only, so there is nothing to tell the platform. */
+    suspend fun selectAccent(accent: ThemeAccent) {
+        store.putString(PreferenceKeys.THEME_ACCENT, accent.storageValue)
+        currentAccent.value = accent
     }
 }

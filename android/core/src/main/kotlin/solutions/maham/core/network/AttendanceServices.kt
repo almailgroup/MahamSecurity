@@ -1,0 +1,101 @@
+package solutions.maham.core.network
+
+import kotlinx.serialization.Serializable
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.Query
+import retrofit2.http.QueryMap
+import solutions.maham.core.model.DailyAttendance
+import solutions.maham.core.model.EmployeeOption
+import solutions.maham.core.model.LenientStringSerializer
+import solutions.maham.core.model.SiteOption
+
+internal interface AttendanceService {
+
+    /** For a guard and a site supervisor. Refusals come as HTTP 400, 404, 409 or 422 with a translated text. */
+    @POST("attendance/check-in")
+    suspend fun checkIn(@Body body: PunchBody): ApiResult<Unit>
+
+    @POST("attendance/check-out")
+    suspend fun checkOut(@Body body: PunchBody): ApiResult<Unit>
+}
+
+/**
+ * The body of both punches. A check-in carries [schedulingId] and [checkInImage], a check-out
+ * [attendanceId] and [checkOutImage]. Members that are null are left out.
+ *
+ * @property coordinates longitude first, then latitude.
+ */
+@Serializable
+internal data class PunchBody(
+    val schedulingId: String? = null,
+    val attendanceId: String? = null,
+    val deviceInfo: String? = null,
+    val address: String? = null,
+    val city: String? = null,
+    val state: String? = null,
+    val country: String? = null,
+    val street: String? = null,
+    val zipcode: String? = null,
+    val checkInImage: String? = null,
+    val checkOutImage: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val coordinates: List<Double>,
+    val qrKey: String? = null,
+)
+
+internal interface UploadService {
+
+    /** Answers one entry per requested file, in the same order. */
+    @POST("upload/get-upload-signed-url")
+    suspend fun signedUrls(@Body body: SignedUrlRequest): ApiResult<List<SignedUpload>>
+
+    @POST("upload/generate-s3-thumbnail")
+    suspend fun generateThumbnail(@Body body: ThumbnailRequest): ApiResult<Unit>
+}
+
+@Serializable
+internal data class SignedUrlRequest(val files: List<UploadFileRequest>)
+
+@Serializable
+internal data class UploadFileRequest(val fileName: String, val fileType: String, val folderName: String)
+
+/**
+ * @property fileKey the storage key the file will have; this is what other requests refer to.
+ * @property url where to PUT the bytes. It stops working a minute after it was issued.
+ */
+@Serializable
+internal data class SignedUpload(
+    @Serializable(with = LenientStringSerializer::class) val fileKey: String? = null,
+    @Serializable(with = LenientStringSerializer::class) val url: String? = null,
+)
+
+@Serializable
+internal data class ThumbnailRequest(val s3Key: String)
+
+internal interface AttendanceDayService {
+
+    /**
+     * The days of the employees and site supervisors, newest first, with `meta.total`. Without
+     * dates the server answers the last thirty days. A company role needs `attendance_list`.
+     */
+    @GET("attendance/daily-attendance/list")
+    suspend fun days(@QueryMap query: Map<String, String>): ApiResult<List<DailyAttendance>>
+
+    @GET("attendance/daily-attendance/get-one")
+    suspend fun day(@Query("attendanceId") attendanceId: String): ApiResult<DailyAttendance>
+}
+
+internal interface LookupService {
+
+    // `isPermission` lets an account read the list as the content of a picker without holding
+    // the permission to manage sites or employees.
+    @GET("site/site-list?isPermission=true")
+    suspend fun sites(): ApiResult<List<SiteOption>>
+
+    /** The path is spelled as the server spells it. */
+    @GET("gaurd/guard-list?isPermission=true")
+    suspend fun employees(): ApiResult<List<EmployeeOption>>
+}

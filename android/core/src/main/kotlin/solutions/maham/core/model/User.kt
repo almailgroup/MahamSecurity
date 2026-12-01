@@ -112,10 +112,21 @@ data class User(
 
     val canReturnAssignedAssets: Boolean
         get() = guardDetails?.assetReturnEnabled == true
+
+    /**
+     * This user after two-factor was turned on or off on the server, for publishing the change
+     * without fetching the profile again. Turning it off also deletes the secret there.
+     */
+    fun withTwoFactor(enabled: Boolean): User = copy(
+        twoFactorStatus = if (enabled) STATUS_ON else STATUS_OFF,
+        hasTwoFactorSecret = enabled,
+        isTwoFactorInconsistent = false,
+    )
 }
 
 // The server's convention for its on/off numbers: 1 is on or active, 2 is off or inactive.
 private const val STATUS_ON = 1
+private const val STATUS_OFF = 2
 
 /** A postal address as stored on a user or a company. */
 @Serializable
@@ -209,6 +220,10 @@ data class GuardDetails(
     val siteManagementId: String? = null,
     @Serializable(with = LenientStringSerializer::class)
     val guardNumber: String? = null,
+
+    /** The stored path of the guard's picture; the profile's own [User.profileImage] comes first. */
+    @Serializable(with = LenientStringSerializer::class)
+    val profileImage: String? = null,
 
     /** The id of the employee type. */
     @Serializable(with = LenientStringSerializer::class)

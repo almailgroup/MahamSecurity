@@ -18,6 +18,7 @@ import solutions.maham.core.navigation.MainNavigator
 import solutions.maham.core.navigation.entryRoute
 import solutions.maham.core.session.SessionManager
 import solutions.maham.core.settings.IntroFlag
+import solutions.maham.core.settings.ThemeAccent
 import solutions.maham.core.settings.ThemeManager
 import solutions.maham.core.settings.ThemeMode
 import solutions.maham.designsystem.message.AppMessage
@@ -49,6 +50,7 @@ data class AppUiState(
     val entry: AppRoute,
     val themeMode: ThemeMode,
     val navigation: MainNavigationState,
+    val accent: ThemeAccent = ThemeAccent.DEFAULT,
 )
 
 /** The state of the root: which part of the app is in front, in which theme, on which tab. */
@@ -66,8 +68,9 @@ class AppViewModel @Inject constructor(
         introFlag.pending,
         themeManager.mode,
         mainNavigator.state,
-    ) { session, introPending, themeMode, navigation ->
-        AppUiState(entryRoute(session, introPending), themeMode, navigation)
+        themeManager.accent,
+    ) { session, introPending, themeMode, navigation, accent ->
+        AppUiState(entryRoute(session, introPending), themeMode, navigation, accent)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
@@ -76,6 +79,7 @@ class AppViewModel @Inject constructor(
             entry = entryRoute(sessionManager.state.value, introFlag.pending.value),
             themeMode = themeManager.mode.value,
             navigation = mainNavigator.state.value,
+            accent = themeManager.accent.value,
         ),
     )
 

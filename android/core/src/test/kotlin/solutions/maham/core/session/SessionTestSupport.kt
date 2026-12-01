@@ -95,6 +95,10 @@ internal class FakeAccountRepository : AccountRepository {
     override suspend fun disableTwoFactor(code: String) = unused()
 
     override suspend fun verifyTwoFactorCode(code: String) = unused()
+
+    override suspend fun updateLanguage(languageCode: String) = unused()
+
+    override suspend fun requestAccountDeletion() = unused()
 }
 
 private fun unused(): Nothing = error("Not part of the session tests")
