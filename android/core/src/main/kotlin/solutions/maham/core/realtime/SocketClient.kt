@@ -28,6 +28,28 @@ object SocketEvents {
 
     /** Everything the app listens for. */
     val INCOMING = listOf(FORCE_LOGOUT, NOTIFICATION_COUNT, NOTIFICATION, ROLE_UPDATED, GET_ACTIVE_SOS_ALERTS, SOS_ALERT)
+
+    /**
+     * NOT HANDLED YET: what the server sends to a signed-in app for screens that are not built.
+     * The app does not subscribe to these, so they are dropped on arrival. A feature that needs
+     * one moves it to [INCOMING] and adds a branch to `RealtimeSession.handle`, or listens on
+     * [SocketClient.messages] itself.
+     *
+     * - Chat (the Flutter `ChatSocketBus`, also the source of the chat unread badge).
+     * - Support ticket conversations: a new message and a closed ticket, for the open ticket.
+     * - News and announcements: refresh signals for their lists, which the Flutter app ignores too.
+     *
+     * The Flutter app listens for no attendance event; the server sends none.
+     */
+    val NOT_HANDLED_YET = listOf(
+        "chatInbox", "chatContacts", "chatConversationOpened", "chatMessages", "chatMessage",
+        "chatMessageEdited", "chatMessageDeleted", "chatInboxUpdated", "chatConversationStopped",
+        "chatConversationResumed", "chatReadDone", "chatError", "chatCleared", "chatConversationDeleted",
+        "chatGroupEligibleContacts", "chatGroupMembers", "chatGroupCreated", "chatGroupUpdated",
+        "chatGroupDeleted", "chatGroupRemoved", "chatGroupMembersUpdated",
+        "supportSendMessage", "closeTicket",
+        "newsUpdate", "announcementUpdate",
+    )
 }
 
 /**

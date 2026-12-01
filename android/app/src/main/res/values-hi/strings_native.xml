@@ -48,4 +48,7 @@
     <string name="export_format_excel">Excel</string>
     <string name="export_format_pdf">PDF</string>
     <string name="export_open_unavailable">इस फ़ोन पर कोई ऐप यह फ़ाइल नहीं खोल सकता।</string>
+    <string name="notification_channel_general">सामान्य सूचनाएं</string>
+    <string name="notification_channel_emergency">आपातकालीन अलर्ट</string>
+    <string name="notification_channel_emergency_description">अलार्म ध्वनि के साथ SOS अलर्ट।</string>
 </resources>

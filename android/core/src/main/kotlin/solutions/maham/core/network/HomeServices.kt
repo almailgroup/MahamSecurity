@@ -1,7 +1,10 @@
 package solutions.maham.core.network
 
+import kotlinx.serialization.Serializable
+import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Query
 import retrofit2.http.QueryMap
@@ -47,4 +50,11 @@ internal interface NotificationService {
 
     @DELETE("notification/delete-all")
     suspend fun deleteAll(): ApiResult<Unit>
+
+    /** An empty token would switch the device's notifications off on the server; the app never sends one. */
+    @POST("notification/push-token")
+    suspend fun addPushToken(@Body body: PushTokenBody): ApiResult<Unit>
 }
+
+@Serializable
+internal data class PushTokenBody(val pushToken: String, val deviceId: String)

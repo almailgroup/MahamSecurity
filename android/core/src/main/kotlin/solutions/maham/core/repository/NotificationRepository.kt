@@ -4,6 +4,7 @@ import solutions.maham.core.model.AppNotification
 import solutions.maham.core.network.ApiClient
 import solutions.maham.core.network.ApiException
 import solutions.maham.core.network.NotificationService
+import solutions.maham.core.network.PushTokenBody
 import solutions.maham.core.network.apiCall
 import solutions.maham.core.network.queryParams
 
@@ -20,6 +21,13 @@ interface NotificationRepository {
     suspend fun delete(notificationId: String)
 
     suspend fun deleteAll()
+
+    /**
+     * Gives the server a new push token for this device, in place of the one sent at sign-in.
+     * The server subscribes it to the user's notifications and replaces the token stored for
+     * [deviceId].
+     */
+    suspend fun registerPushToken(pushToken: String, deviceId: String)
 }
 
 class DefaultNotificationRepository(client: ApiClient) : NotificationRepository {
@@ -43,5 +51,9 @@ class DefaultNotificationRepository(client: ApiClient) : NotificationRepository 
 
     override suspend fun deleteAll() {
         apiCall { service.deleteAll() }
+    }
+
+    override suspend fun registerPushToken(pushToken: String, deviceId: String) {
+        apiCall { service.addPushToken(PushTokenBody(pushToken = pushToken, deviceId = deviceId)) }
     }
 }

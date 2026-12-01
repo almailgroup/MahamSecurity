@@ -86,6 +86,9 @@ class ScriptedNotificationRepository(var stored: List<AppNotification> = emptyLi
 
     override suspend fun deleteAll() = act("deleteAll") { stored = emptyList() }
 
+    override suspend fun registerPushToken(pushToken: String, deviceId: String) =
+        act("registerPushToken($pushToken, $deviceId)") {}
+
     private fun act(call: String, change: () -> Unit) {
         calls += call
         failure?.let { throw it }

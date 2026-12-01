@@ -3,6 +3,7 @@ package solutions.maham.core.notification
 import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.AppNotification
 import solutions.maham.core.model.NotificationType
+import solutions.maham.core.push.PushPayload
 
 /**
  * Where tapping a notification leads. This file is the one place that decides it; the app
@@ -12,6 +13,9 @@ sealed interface NotificationDestination {
 
     /** Tapping only marks the notification as read. */
     data object None : NotificationDestination
+
+    /** The Home tab, with every screen above it closed. Only a push leads there. */
+    data object Home : NotificationDestination
 
     data class SosAlertDetails(val sosId: String) : NotificationDestination
 
@@ -256,6 +260,24 @@ sealed interface NotificationDestination {
                 null,
                 -> None
             }
+        }
+
+        /**
+         * The destination of a tapped push notification for a viewer of [viewer]. A push leads
+         * where the same notification leads in the list, with the two exceptions of the Flutter
+         * app's push handler: an SOS alert without an id, and a decision on a guard's late
+         * check-in or early check-out, lead a guard to Home.
+         */
+        fun ofPush(push: PushPayload, viewer: AccountType?): NotificationDestination = when (push.type) {
+            NotificationType.SOS_NOTIFICATION,
+            NotificationType.SOS_RESPOND,
+            -> push.text("sosId").ifPresent(::SosAlertDetails) ?: Home
+
+            NotificationType.ATTENDANCE_APPROVAL_GRANTED,
+            NotificationType.ATTENDANCE_APPROVAL_REJECTED,
+            -> if (viewer == AccountType.GUARD) Home else None
+
+            else -> of(push.toNotification(), viewer)
         }
 
         private fun taskDestination(

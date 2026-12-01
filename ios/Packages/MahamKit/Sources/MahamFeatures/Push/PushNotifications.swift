@@ -109,12 +109,9 @@ public final class PushNotifications {
         // The Flutter app's own "download finished" notice opens the file; this app posts none.
         guard kind != .localDownload else { return }
         if let id = payload.notificationID {
-            do {
-                try await notifications.markRead(id: id)
-            } catch {
-                messages.showFailure(error)
-                return
-            }
+            // Now that the id is read from `_id`, this call really runs. A failure to mark the
+            // notification read must not stop the tap from opening its screen, as on Android.
+            try? await notifications.markRead(id: id)
             guard session.state == .signedIn else { return }
         }
         let viewer = session.accountType

@@ -259,6 +259,18 @@ class HomeRepositoriesTest {
     }
 
     @Test
+    fun registerPushToken_postsTheTokenAndTheDevice() = runBlocking {
+        server.enqueue(encryptedResponse("""{"message":"Push token added successfully."}"""))
+
+        notifications.registerPushToken(pushToken = "push-token-2", deviceId = "device-1")
+
+        val request = server.takeRequest()
+        request.assertCall("POST", "/api/notification/push-token")
+        assertEquals("Bearer access-1", request.headers["Authorization"])
+        request.assertBody("""{"pushToken":"push-token-2","deviceId":"device-1"}""")
+    }
+
+    @Test
     fun notificationActions_reportAFailure() {
         server.enqueue(jsonResponse(404, """{"error":"Notification not found."}"""))
 

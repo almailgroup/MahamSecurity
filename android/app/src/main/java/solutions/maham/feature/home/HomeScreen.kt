@@ -63,6 +63,7 @@ import solutions.maham.navigation.ShiftDetailsRoute
 import solutions.maham.navigation.SosAlertDetailsRoute
 import solutions.maham.navigation.SosRoute
 import solutions.maham.platform.FusedDeviceLocator
+import solutions.maham.platform.LocalPermissionPrompts
 
 /**
  * The Home tab.
@@ -91,7 +92,10 @@ fun HomeScreen(
     val askForLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         viewModel.onLocationPermissionAnswered()
     }
+    val permissionPrompts = LocalPermissionPrompts.current
     LaunchedEffect(viewModel) {
+        // The notification question of the app start may still be on screen.
+        permissionPrompts.awaitNoneOpen()
         if (viewModel.shouldAskForLocation()) askForLocation.launch(FusedDeviceLocator.LOCATION_PERMISSIONS)
     }
 

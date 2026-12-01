@@ -27,7 +27,7 @@ interface PreferenceStore {
 
 /**
  * The preference keys this layer reads and writes. The names are the ones the Flutter app
- * uses, except [DEVICE_ID], which the Flutter app does not have.
+ * uses, except [DEVICE_ID] and [PENDING_PUSH_TOKEN], which the Flutter app does not have.
  */
 object PreferenceKeys {
     const val SHOW_INTRO = "show_intro"
@@ -38,6 +38,9 @@ object PreferenceKeys {
     const val USER = "user"
     const val ROLE_PERMISSION_LIST = "rolePermissionList"
     const val DEVICE_ID = "device_id"
+
+    /** A push token issued during the session that the server has not confirmed yet. */
+    const val PENDING_PUSH_TOKEN = "pending_push_token"
 
     /**
      * What a sign-out leaves in place. The Flutter app keeps the first three and loses the

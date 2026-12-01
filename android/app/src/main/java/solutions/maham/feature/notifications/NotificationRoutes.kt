@@ -49,6 +49,8 @@ data object NotificationsRoute
  */
 internal fun NotificationDestination.toRoute(): Any? = when (this) {
     NotificationDestination.None -> null
+    // The shell itself, not a route; see openFromNotification.
+    NotificationDestination.Home -> null
     is NotificationDestination.SosAlertDetails -> SosAlertDetailsRoute(sosId)
     NotificationDestination.AssignedTasks -> AssignedTaskListRoute
     is NotificationDestination.TaskDetails -> TaskDetailsRoute(taskId)

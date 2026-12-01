@@ -48,4 +48,7 @@
     <string name="export_format_excel">Excel</string>
     <string name="export_format_pdf">PDF</string>
     <string name="export_open_unavailable">اس فون پر کوئی ایپ یہ فائل نہیں کھول سکتی۔</string>
+    <string name="notification_channel_general">عمومی اطلاعات</string>
+    <string name="notification_channel_emergency">ہنگامی الرٹس</string>
+    <string name="notification_channel_emergency_description">الارم کی آواز کے ساتھ SOS الرٹس۔</string>
 </resources>

@@ -68,11 +68,11 @@ public struct PushPayload: Sendable, Hashable {
         kindValue.flatMap(NotificationKind.init(rawValue:))
     }
 
-    /// The Flutter app marks the notification read before it opens a tapped one that names
-    /// itself this way. The server's records name themselves `_id`, so in practice no push
-    /// carries it.
+    /// The stored notification a tap marks as read. The Flutter app reads `notificationId`,
+    /// which the server never sends, so its mark-read never runs; the document's own `_id`
+    /// is what names it. Android reads it the same way.
     public var notificationID: String? {
-        text("notificationId")
+        text("notificationId") ?? text("_id")
     }
 
     /// The Flutter app's test for an emergency: an SOS, the emergency channel or sound in

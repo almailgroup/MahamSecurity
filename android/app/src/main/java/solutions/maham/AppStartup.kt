@@ -9,12 +9,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import solutions.maham.core.navigation.MainNavigator
+import solutions.maham.core.push.PushTokenRegistration
 import solutions.maham.core.realtime.RealtimeSession
 import solutions.maham.core.session.SessionManager
 import solutions.maham.core.session.TokenStore
 import solutions.maham.core.settings.IntroFlag
 import solutions.maham.core.settings.LanguageManager
 import solutions.maham.core.settings.ThemeManager
+import solutions.maham.data.push.SystemNotifications
 import solutions.maham.di.ApplicationScope
 import solutions.maham.di.IoDispatcher
 
@@ -32,6 +34,8 @@ class AppStartup @Inject constructor(
     private val mainNavigator: MainNavigator,
     private val tokenStore: TokenStore,
     private val realtime: RealtimeSession,
+    private val notifications: SystemNotifications,
+    private val pushTokens: PushTokenRegistration,
     @ApplicationScope private val scope: CoroutineScope,
     @IoDispatcher private val io: CoroutineDispatcher,
 ) {
@@ -46,11 +50,16 @@ class AppStartup @Inject constructor(
             introFlag.load()
         }
 
+        // Before the push service can show a notification that arrived while the app was closed.
+        notifications.createChannels()
+
         // Undispatched, so that both are listening before anything can change the session.
         scope.launch(start = CoroutineStart.UNDISPATCHED) { sessionManager.collectSessionEnd() }
         scope.launch(start = CoroutineStart.UNDISPATCHED) { mainNavigator.follow(sessionManager.state) }
         // The socket follows the session: open while somebody is signed in, closed otherwise.
         scope.launch(start = CoroutineStart.UNDISPATCHED) { realtime.run() }
+        // Sends a push token the server has not confirmed once the session and the socket are back.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { pushTokens.run() }
 
         scope.launch {
             // The first read opens the Keystore and the session file; keep that off the main

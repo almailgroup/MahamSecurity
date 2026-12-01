@@ -160,6 +160,7 @@ internal fun SignedInNavHost(
             )
         }
     }
+    features.signedInEffects().forEach { effect -> effect(navigator) }
 }
 
 private fun NavGraphBuilder.notAvailableScreen(navigator: AppNavigator) {

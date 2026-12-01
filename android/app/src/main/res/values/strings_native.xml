@@ -48,4 +48,7 @@
     <string name="export_format_excel">Excel</string>
     <string name="export_format_pdf">PDF</string>
     <string name="export_open_unavailable">No app on this phone can open this file.</string>
+    <string name="notification_channel_general">General Notifications</string>
+    <string name="notification_channel_emergency">Emergency Alerts</string>
+    <string name="notification_channel_emergency_description">SOS alerts, with an alarm sound.</string>
 </resources>

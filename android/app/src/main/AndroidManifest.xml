@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Push notifications. Android 13 and later ask the user; the app asks at start. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- The home screen shows where the user is, and a check-in records it. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -23,15 +25,35 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Maham"
         tools:targetApi="33">
+        <!-- singleTop: a tapped notification reaches the running activity instead of a new one. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".data.push.MahamMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <!-- What the push service uses for a notification it shows while the app is closed. The
+             channel is PushChannel.GENERAL, created at every start; an SOS alert names the
+             emergency channel itself. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="security-saas-notifications" />
 
         <!-- Lets the app that opens an exported list read it, on Android 9 and older where the
              file stays in the app's own folder. -->

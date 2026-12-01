@@ -43,4 +43,8 @@ abstract class NotificationsModule {
     @Binds
     @IntoSet
     abstract fun feature(feature: NotificationsFeature): AppFeature
+
+    @Binds
+    @IntoSet
+    abstract fun tapFeature(feature: NotificationTapFeature): AppFeature
 }

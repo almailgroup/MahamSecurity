@@ -23,13 +23,14 @@ struct PushPayloadTests {
         #expect(payload.kindValue == 4)
     }
 
-    @Test("an unknown or missing type has no kind, and only a notificationId names the notification")
+    @Test("an unknown or missing type has no kind, and notificationId or _id names the notification")
     func kindAndID() {
         #expect(PushSample.payload(["notificationType": "999"]).kindValue == 999)
         #expect(PushSample.payload(["notificationType": "999"]).kind == nil)
         #expect(PushSample.payload(["notificationType": "four"]).kindValue == nil)
         #expect(PushSample.payload([:]).kind == nil)
-        #expect(PushSample.payload(["_id": "n-1"]).notificationID == nil)
+        #expect(PushSample.payload(["_id": "n-1"]).notificationID == "n-1")
+        #expect(PushSample.payload(["notificationId": "n-2", "_id": "n-1"]).notificationID == "n-2")
         #expect(PushSample.payload(["notificationId": " n-1 "]).notificationID == "n-1")
         #expect(PushSample.payload(["notificationId": " "]).notificationID == nil)
     }

@@ -206,6 +206,25 @@ class RealtimeSessionTest {
     }
 
     @Test
+    fun `an event is either handled or marked as not handled yet, never both`() {
+        assertTrue(SocketEvents.INCOMING.intersect(SocketEvents.NOT_HANDLED_YET.toSet()).isEmpty())
+        assertEquals(SocketEvents.NOT_HANDLED_YET.size, SocketEvents.NOT_HANDLED_YET.toSet().size)
+    }
+
+    @Test
+    fun `an event of a feature that is not built changes nothing`() = runTest {
+        start()
+        signIn(AccountType.COMPANY_ROLE, "site_list")
+        val before = manager.state.value
+
+        SocketEvents.NOT_HANDLED_YET.forEach { event -> socket.receive(event, """{"count":5,"reason":"x"}""") }
+
+        assertEquals(before, manager.state.value)
+        assertNull(unread.count.value)
+        assertEquals(0, dashboard.calls)
+    }
+
+    @Test
     fun `ensureConnected opens a lost socket only for a signed-in user`() = runTest {
         start()
         manager.restore()

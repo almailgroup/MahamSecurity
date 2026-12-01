@@ -48,4 +48,7 @@
     <string name="export_format_excel">Excel</string>
     <string name="export_format_pdf">PDF</string>
     <string name="export_open_unavailable">لا يوجد تطبيق على هذا الهاتف يمكنه فتح هذا الملف.</string>
+    <string name="notification_channel_general">الإشعارات العامة</string>
+    <string name="notification_channel_emergency">تنبيهات الطوارئ</string>
+    <string name="notification_channel_emergency_description">تنبيهات SOS مع صوت إنذار.</string>
 </resources>

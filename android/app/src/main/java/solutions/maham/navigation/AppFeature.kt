@@ -110,6 +110,7 @@ class FeatureRegistry internal constructor() {
     private val tabs = EnumMap<MainDestination, ScreenContent>(MainDestination::class.java)
     private val signedOut = mutableListOf<ScreenScope.() -> Unit>()
     private val signedIn = mutableListOf<ScreenScope.() -> Unit>()
+    private val signedInEffects = mutableListOf<ScreenContent>()
 
     /** Supplies one of the three screens shown while signed out. Each can be supplied once. */
     fun entryScreen(screen: EntryScreen, content: ScreenContent) {
@@ -134,7 +135,18 @@ class FeatureRegistry internal constructor() {
         signedIn += screens
     }
 
+    /**
+     * Adds something without a screen of its own that runs for as long as somebody is signed
+     * in, next to the shell, such as opening the screen of a tapped notification. It draws
+     * nothing; it gets the navigator of the signed-in screens.
+     */
+    fun whileSignedIn(effect: ScreenContent) {
+        signedInEffects += effect
+    }
+
     internal fun entryScreen(screen: EntryScreen): ScreenContent? = entryScreens[screen]
+
+    internal fun signedInEffects(): List<ScreenContent> = signedInEffects
 
     internal fun tab(destination: MainDestination): ScreenContent? = tabs[destination]
 

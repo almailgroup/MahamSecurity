@@ -42,6 +42,8 @@ class NotificationFeedTest {
         override suspend fun delete(notificationId: String) = Unit
 
         override suspend fun deleteAll() = Unit
+
+        override suspend fun registerPushToken(pushToken: String, deviceId: String) = Unit
     }
 
     private fun notifications(count: Int) = (1..count).map { AppNotification(id = "n-$it", isRead = false) }

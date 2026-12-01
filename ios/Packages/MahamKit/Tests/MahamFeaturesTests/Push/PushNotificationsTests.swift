@@ -140,15 +140,25 @@ struct PushNotificationsTests {
         #expect(harness.homePath == [.notifications, .leaveDetails(id: "leave-1")])
     }
 
-    @Test("when marking it read fails, the error is shown and nothing opens")
+    @Test("the server's _id is what marks it read")
+    func markedReadByDocumentID() async {
+        let harness = await PushHarness.signedIn(as: .guard)
+
+        await harness.push.opened(PushSample.payload(["notificationType": "4", "_id": "n-7", "leaveId": "leave-1"]))
+
+        #expect(harness.notifications.actions == [.markRead("n-7")])
+        #expect(harness.homePath == [.notifications, .leaveDetails(id: "leave-1")])
+    }
+
+    @Test("when marking it read fails, the screen still opens and no error is shown")
     func markReadFails() async {
         let harness = await PushHarness.signedIn(as: .guard)
         harness.notifications.failure.set(.noConnection)
 
         await harness.push.opened(PushSample.payload(["notificationType": "4", "notificationId": "n-1", "leaveId": "leave-1"]))
 
-        #expect(harness.homePath.isEmpty)
-        #expect(harness.errorText == APIError.noConnection.displayText)
+        #expect(harness.homePath == [.notifications, .leaveDetails(id: "leave-1")])
+        #expect(harness.errorText == nil)
     }
 
     @Test("an unknown type and the download notice open nothing")

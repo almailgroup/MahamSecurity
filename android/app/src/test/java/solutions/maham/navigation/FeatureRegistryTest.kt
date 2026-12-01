@@ -22,6 +22,18 @@ class FeatureRegistryTest {
     }
 
     @Test
+    fun `what runs while signed in is kept in the order the features add it`() {
+        val first: ScreenContent = {}
+        val second: ScreenContent = {}
+        val registry = FeatureRegistry.of(
+            listOf(AppFeature { app -> app.whileSignedIn(first) }, AppFeature { app -> app.whileSignedIn(second) }),
+        )
+
+        assertEquals(listOf(first, second), registry.signedInEffects())
+        assertEquals(emptyList<ScreenContent>(), FeatureRegistry.of(emptyList()).signedInEffects())
+    }
+
+    @Test
     fun `every feature is asked to register, and what it registers is found again`() {
         val home: ScreenContent = {}
         val signIn: ScreenContent = {}
