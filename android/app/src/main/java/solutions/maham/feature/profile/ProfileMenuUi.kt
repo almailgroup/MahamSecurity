@@ -265,7 +265,7 @@ internal val ProfileMenuItem.iconRes: Int?
         ProfileMenuItem.SELFIE_REQUEST, ProfileMenuItem.PEER_VERIFICATION -> R.drawable.ic_camera
         ProfileMenuItem.COMPLAINT_GROUP, ProfileMenuItem.COMPLAINT, ProfileMenuItem.ANNOUNCEMENT -> R.drawable.ic_info
         ProfileMenuItem.SOS -> R.drawable.ic_sos
-        ProfileMenuItem.SOS_ALERTS, ProfileMenuItem.MY_NEWS, ProfileMenuItem.MY_ANNOUNCEMENTS -> R.drawable.ic_notification
+        ProfileMenuItem.SOS_ALERTS, ProfileMenuItem.MY_NEWS, ProfileMenuItem.MY_ANNOUNCEMENTS -> R.drawable.ic_bell
         ProfileMenuItem.PROFILE_UPDATE_REQUESTS -> R.drawable.ic_profile
         ProfileMenuItem.ACCOUNT_DELETE_REQUESTS, ProfileMenuItem.DELETE_ACCOUNT -> R.drawable.ic_delete_account
         ProfileMenuItem.CHAT -> R.drawable.ic_chat

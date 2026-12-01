@@ -170,7 +170,7 @@ internal fun NotificationsContent(
                 EmptyState(
                     title = stringResource(R.string.empty_notifications_title),
                     message = stringResource(R.string.empty_notifications_description),
-                    icon = painterResource(R.drawable.ic_notification),
+                    icon = painterResource(R.drawable.ic_bell),
                 )
             },
         ) { row ->
@@ -370,7 +370,7 @@ private fun SenderPicture(name: String?, imageUrl: String?) {
             modifier = Modifier.size(48.dp).background(colors.secondaryContainer, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(R.drawable.ic_notification), contentDescription = null, tint = colors.onSecondaryContainer)
+            Icon(painterResource(R.drawable.ic_bell), contentDescription = null, tint = colors.onSecondaryContainer)
         }
     } else {
         Avatar(name = name, imageUrl = imageUrl, size = 48.dp)

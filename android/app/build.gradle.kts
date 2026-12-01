@@ -62,6 +62,18 @@ android {
     testOptions {
         // The screen tests run on the JVM with Robolectric and read the app's real strings and icons.
         unitTests.isIncludeAndroidResources = true
+
+        // The screenshot catalogue (ScreenshotCatalogTest) is skipped unless asked for with
+        // -Pmaham.screenshots=true. Without the property the test tasks are configured as before.
+        val screenshots = providers.gradleProperty("maham.screenshots")
+            .orElse(providers.systemProperty("maham.screenshots"))
+        val screenshotDir = layout.buildDirectory.dir("screenshots")
+        unitTests.all { test ->
+            if (screenshots.isPresent) {
+                test.systemProperty("maham.screenshots", screenshots.get())
+                test.systemProperty("maham.screenshots.dir", screenshotDir.get().asFile.absolutePath)
+            }
+        }
     }
 }
 

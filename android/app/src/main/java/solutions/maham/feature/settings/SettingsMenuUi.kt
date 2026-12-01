@@ -58,7 +58,7 @@ internal val SettingsMenuItem.iconRes: Int?
         SettingsMenuItem.ATTENDANCE_GRACE_SETTINGS, SettingsMenuItem.HOLIDAY_SETTING -> R.drawable.ic_calendar
         SettingsMenuItem.COMPANY_SETTINGS -> R.drawable.ic_multi_person
         SettingsMenuItem.SELFIE_REMINDER_SETTINGS -> R.drawable.ic_camera
-        SettingsMenuItem.SEND_NOTIFICATION -> R.drawable.ic_notification
+        SettingsMenuItem.SEND_NOTIFICATION -> R.drawable.ic_bell
         SettingsMenuItem.SEND_EMAIL -> R.drawable.ic_email
         SettingsMenuItem.POLICY -> R.drawable.ic_privacy_policy
         SettingsMenuItem.MY_POLICY, SettingsMenuItem.GIVE_FEEDBACK -> R.drawable.ic_note

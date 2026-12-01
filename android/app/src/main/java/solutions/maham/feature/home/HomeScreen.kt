@@ -338,7 +338,7 @@ private fun NotificationBell(unreadCount: Int, onClick: () -> Unit) {
     Box(contentAlignment = Alignment.TopEnd) {
         IconButton(onClick = onClick) {
             Icon(
-                painter = painterResource(R.drawable.ic_notification),
+                painter = painterResource(R.drawable.ic_bell),
                 contentDescription = stringResource(R.string.notification_screen_title),
             )
         }

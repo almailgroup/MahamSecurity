@@ -174,10 +174,13 @@ private fun ProfileHeader(state: ProfileUiState, onEditProfile: () -> Unit) {
     ) {
         // The name stands right below, so the picture needs no description of its own.
         Avatar(name = null, imageUrl = state.imageUrl, size = ProfileAvatarSize)
+        // The name and the company are typed by people, in any script. Their own first letter
+        // decides their direction, so that "Security Co." keeps its full stop at the end on a
+        // right-to-left screen.
         Text(
             text = state.name,
             modifier = Modifier.padding(top = Spacing.small).semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleLarge.copy(textDirection = TextDirection.Content),
             color = colors.onSurface,
             textAlign = TextAlign.Center,
         )
@@ -200,7 +203,7 @@ private fun ProfileHeader(state: ProfileUiState, onEditProfile: () -> Unit) {
                 )
                 Text(
                     text = state.companyName,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
                     color = colors.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
