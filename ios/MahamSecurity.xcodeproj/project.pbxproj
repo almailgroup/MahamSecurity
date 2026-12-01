@@ -10,6 +10,7 @@
 		A10000000000000000000018 /* MahamKit in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000017 /* MahamKit */; };
 		A1000000000000000000001B /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000001A /* FirebaseMessaging */; };
 		A1000000000000000000001E /* SocketIO in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000001D /* SocketIO */; };
+		A10000000000000000000020 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000001F /* FirebaseCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -37,6 +38,7 @@
 				A10000000000000000000018 /* MahamKit in Frameworks */,
 				A1000000000000000000001B /* FirebaseMessaging in Frameworks */,
 				A1000000000000000000001E /* SocketIO in Frameworks */,
+				A10000000000000000000020 /* FirebaseCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -95,6 +97,7 @@
 				A10000000000000000000017 /* MahamKit */,
 				A1000000000000000000001A /* FirebaseMessaging */,
 				A1000000000000000000001D /* SocketIO */,
+				A1000000000000000000001F /* FirebaseCore */,
 			);
 			productName = MahamSecurity;
 			productReference = A1000000000000000000000B /* MahamSecurity.app */;
@@ -354,6 +357,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A10000000000000000000019 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseMessaging;
+		};
+		A1000000000000000000001F /* FirebaseCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000019 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCore;
 		};
 		A1000000000000000000001D /* SocketIO */ = {
 			isa = XCSwiftPackageProductDependency;
