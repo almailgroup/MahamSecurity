@@ -98,7 +98,7 @@ class SosRulesTest {
 
         assertFalse(shakes.register(18.0, start))
         assertFalse(shakes.register(18.0, start + 2.5.seconds))
-        assertTrue(shakes.register(18.0, start + 3.seconds))
+        assertTrue(shakes.register(18.0, start + 3.1.seconds))
     }
 
     @Test
