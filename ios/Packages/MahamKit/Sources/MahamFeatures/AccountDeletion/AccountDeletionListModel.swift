@@ -195,7 +195,7 @@ public final class AccountDeletionListModel {
     // MARK: Answers
 
     /// What is wrong with a reason for rejecting, or nil.
-    public static func rejectionError(for reason: String) -> DisplayText? {
+    public nonisolated static func rejectionError(for reason: String) -> DisplayText? {
         InputValidator.dartTrimmed(reason).isEmpty ? .key(.rejectReasonCannotBeEmpty) : nil
     }
 

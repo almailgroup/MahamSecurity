@@ -21,7 +21,7 @@ public struct ProfileUpdateSummary: Sendable, Hashable {
 @Observable
 public final class ProfileUpdateDetailsModel {
     /// A reason for rejecting needs at least this many characters.
-    public static let reasonMinimumLength = 10
+    public nonisolated static let reasonMinimumLength = 10
 
     public let requestID: String
     public private(set) var request: ProfileUpdateRequest?
@@ -141,7 +141,7 @@ public final class ProfileUpdateDetailsModel {
     // MARK: Answers
 
     /// What is wrong with a reason for rejecting, or nil.
-    public static func rejectionError(for reason: String) -> DisplayText? {
+    public nonisolated static func rejectionError(for reason: String) -> DisplayText? {
         let trimmed = reason.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty { return .key(.rejectionReasonEmptyError) }
         if trimmed.count < reasonMinimumLength { return .key(.rejectionReasonMinLengthError) }

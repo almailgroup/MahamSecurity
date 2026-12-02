@@ -85,6 +85,7 @@ final class AppEnvironment {
     @ObservationIgnored let noteRepository: any NoteRepository
     @ObservationIgnored let accountDeletionRepository: any AccountDeletionRepository
     @ObservationIgnored let profileUpdateRepository: any ProfileUpdateRepository
+    @ObservationIgnored let profileRepository: any ProfileRepository
 
     @ObservationIgnored let session: SessionStore
     @ObservationIgnored let navigation: NavigationState
@@ -216,6 +217,7 @@ final class AppEnvironment {
         self.noteRepository = LiveNoteRepository(client: client)
         self.accountDeletionRepository = LiveAccountDeletionRepository(client: client)
         self.profileUpdateRepository = LiveProfileUpdateRepository(client: client)
+        self.profileRepository = LiveProfileRepository(client: client)
         self.attendanceChanges = AttendanceChangeLog()
         self.policyChanges = PolicyChangeLog()
         self.taskChanges = TaskChangeLog()
@@ -1083,6 +1085,18 @@ final class AppEnvironment {
             messages: messages,
             deletions: accountDeletionRepository,
             counts: pendingCounts
+        )
+    }
+
+    // MARK: The user's own profile
+
+    func makeEditProfileModel() -> EditProfileModel {
+        EditProfileModel(
+            session: session,
+            messages: messages,
+            profiles: profileRepository,
+            uploads: uploadRepository,
+            faces: VisionFaceDetector()
         )
     }
 

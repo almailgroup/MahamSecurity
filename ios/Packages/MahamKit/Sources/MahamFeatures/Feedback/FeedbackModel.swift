@@ -8,7 +8,7 @@ import MahamCore
 @Observable
 public final class FeedbackModel {
     /// The Flutter field's `maxLength`.
-    public static let descriptionLimit = 300
+    public nonisolated static let descriptionLimit = 300
 
     public private(set) var topic: FeedbackTopic?
     public private(set) var rating: FeedbackRating?

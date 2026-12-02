@@ -127,7 +127,7 @@ public final class NoteListModel {
         return ownTab ? .tapPlusToCreateNote : .noComplaintListFoundDesc
     }
 
-    public static func title(of tab: AccountType) -> LKey {
+    public nonisolated static func title(of tab: AccountType) -> LKey {
         switch tab {
         case .subAdmin: return .subAdmin
         case .company, .companyRole: return .companyLabel

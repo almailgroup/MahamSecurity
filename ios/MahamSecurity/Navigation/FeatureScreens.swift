@@ -225,6 +225,8 @@ struct RouteScreen: View {
             AccountDeletionRequestsScreen(requester: requester)
         case .profileUpdateRequests:
             ProfileUpdateRequestsScreen()
+        case .editProfile:
+            EditProfileScreen()
         case .profileUpdateRequest(let request):
             ProfileUpdateRequestDetailsScreen(requestID: request.id ?? "", initial: request)
         case .profileUpdateRequestDetails(let requestID):
@@ -238,7 +240,7 @@ struct RouteScreen: View {
              .supportTicketList, .selfieVerification, .employeeDetails:
             // Opened from Home and from notifications; their features are not built yet.
             FeatureUnavailableView(title: route.title)
-        case .editProfile, .employeeTypes, .employees, .sites, .siteSupervisors,
+        case .employeeTypes, .employees, .sites, .siteSupervisors,
              .shiftings, .instructions, .schedules, .employeeAvailability, .leavePolicies,
              .companyPayroll,
              .attendanceApproval, .manualEntries,
