@@ -8,7 +8,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.decodeFromJsonElement
 
 /** A person on a delivery: the guard, the site management account, or who did a step. */
 data class DeliveryPerson(val id: String, val name: String = "")
@@ -112,13 +111,8 @@ object DeliveryJson {
         val json = element as? JsonObject ?: return null
         return DeliveryType(
             id = json.text("_id").orEmpty(),
-            title = json["title"]?.let { title ->
-                try {
-                    Json.decodeFromJsonElement<LocalizedText>(title)
-                } catch (_: IllegalArgumentException) {
-                    LocalizedText()
-                }
-            } ?: LocalizedText(),
+            // The serializer itself: the class's companion is private, which the reified lookup cannot reach.
+            title = json["title"]?.let { Json.decodeFromJsonElement(LocalizedTextSerializer, it) } ?: LocalizedText(),
             isActive = json["isActive"]?.lenientInt() ?: 0,
         )
     }

@@ -3,6 +3,7 @@ package solutions.maham.feature.visitors
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.assisted.Assisted
@@ -220,6 +221,8 @@ class VisitorFormViewModel @AssistedInject constructor(
         civilId.setTextAndPlaceCursorAtEnd(draft.civilId)
         passportNumber.setTextAndPlaceCursorAtEnd(draft.passportNumber)
         notes.setTextAndPlaceCursorAtEnd(draft.notes)
+        // Let the texts reach the form state now, not only with the next frame.
+        Snapshot.sendApplyNotifications()
         form.update { it.copy(draft = draft) }
         trackTouches()
     }
