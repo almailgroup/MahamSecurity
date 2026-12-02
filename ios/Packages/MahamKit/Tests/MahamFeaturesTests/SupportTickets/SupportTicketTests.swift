@@ -387,6 +387,13 @@ struct SupportTicketConversationTests {
         #expect(model.showsCloseAction)
         #expect(model.status == .responded)
         #expect(model.creatorType == 5)
+
+        // A guard answers an open ticket at once; the ticket is still read for the rest.
+        let guardUser = await SupportHarness(.guard)
+        let guardModel = guardUser.conversation(SupportTicketArguments(ticketID: "t-1", status: 1, requesterType: 5))
+        #expect(guardModel.mayWrite)
+        #expect(guardModel.accessReady)
+        #expect(!guardUser.conversation(SupportTicketArguments(ticketID: "t-1", status: 0, requesterType: 5)).mayWrite)
     }
 
     @Test("a view-only ticket says so; a closed one offers a guard to open it again")
@@ -435,6 +442,19 @@ struct SupportTicketConversationTests {
         model.close()
         #expect(harness.socket.payloads(of: SupportTicketEvent.leave) == [["ticketId": "t-1"]])
         #expect(!harness.socket.handledEvents.contains(SupportTicketEvent.newMessage))
+    }
+
+    @Test("the ticket's room is joined again on every new connection until the screen closes")
+    func rejoins() async {
+        let harness = await SupportHarness(.guard)
+        let model = harness.conversation(SupportSample.ticket())
+        await model.start()
+
+        harness.socket.establish()
+        model.close()
+        harness.socket.establish()
+
+        #expect(harness.socket.payloads(of: SupportTicketEvent.join).count == 2)
     }
 
     @Test("without a connection the room is joined again and the user asked to retry")

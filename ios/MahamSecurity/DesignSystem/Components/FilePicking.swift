@@ -203,11 +203,12 @@ private struct FilePickerModifier: ViewModifier {
     private func loadLibraryItems(_ items: [PhotosPickerItem]) {
         guard !items.isEmpty else { return }
         libraryItems = []
+        let acceptsMovies: Bool = allowsVideos
         Task {
             var picked: [PickedFile] = []
             for (index, item) in items.enumerated() {
                 guard let raw: Data = try? await item.loadTransferable(type: Data.self) else { continue }
-                if let movie: PickedFile = Self.movie(raw, types: item.supportedContentTypes, index: index) {
+                if acceptsMovies, let movie: PickedFile = Self.movie(raw, types: item.supportedContentTypes, index: index) {
                     picked.append(movie)
                     continue
                 }

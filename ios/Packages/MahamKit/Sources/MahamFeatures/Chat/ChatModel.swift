@@ -206,8 +206,13 @@ public final class ChatModel {
     }
 
     func restoreConnection() {
-        guard !isClosed else { return }
-        if let commonID = activeCommonID, !commonID.isEmpty, hub.isConnected {
+        guard !isClosed, let commonID = activeCommonID, !commonID.isEmpty, hub.isConnected else { return }
+        // A conversation opened before the socket was up, as from a notification that
+        // launched the app, never got its messages: they are asked for now.
+        if messages.isEmpty && messagesStatus != .ready {
+            messagesStatus = .loading
+            requestMessages(commonID)
+        } else {
             hub.emit(ChatClientEvent.join, ["commonId": .string(commonID)])
         }
     }

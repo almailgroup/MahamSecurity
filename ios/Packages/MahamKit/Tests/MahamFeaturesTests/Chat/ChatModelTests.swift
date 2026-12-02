@@ -226,6 +226,20 @@ struct ChatConversationTests {
         #expect(harness.payloads(ChatClientEvent.getMessages).first == ["commonId": "c-7", "page": 1, "limit": 50])
     }
 
+    @Test("a conversation opened before the socket was up asks for its messages once it connects")
+    func connectsLater() async {
+        let harness = await ChatHarness(accountType: .guard)
+        harness.socket.isConnected = false
+        let model = harness.model(initial: ChatOpenArguments(commonID: "c-7"))
+        await model.start()
+        #expect(harness.payloads(ChatClientEvent.getMessages).isEmpty)
+
+        harness.socket.establish()
+
+        #expect(harness.payloads(ChatClientEvent.getMessages) == [["commonId": "c-7", "page": 1, "limit": 50]])
+        #expect(harness.payloads(ChatClientEvent.getInbox) == [["page": 1, "limit": 20]])
+    }
+
     @Test("a first message to a contact has no conversation yet; the server's copy opens it")
     func firstMessage() async {
         let harness = await ChatHarness(accountType: .company)

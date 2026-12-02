@@ -66,6 +66,7 @@ public final class SupportTicketConversationModel {
     @ObservationIgnored private let timekeeper: Timekeeper
     @ObservationIgnored private var hasStarted = false
     @ObservationIgnored private var isClosed = false
+    @ObservationIgnored private var watchesConnection = false
 
     /// Opened from a list, which knows the ticket.
     public convenience init(
@@ -106,7 +107,8 @@ public final class SupportTicketConversationModel {
     }
 
     /// Opened from a notification, which names the ticket only. A guard may answer an open
-    /// ticket at once, as the Flutter push handler decides.
+    /// ticket at once, as the Flutter notification handlers decide; anyone else's rights
+    /// are read from the ticket.
     public convenience init(
         arguments: SupportTicketArguments,
         session: SessionStore,
@@ -119,8 +121,7 @@ public final class SupportTicketConversationModel {
         configuration: AppConfiguration?,
         timekeeper: Timekeeper = .system
     ) {
-        let guardMayReply = arguments.requesterType == AccountType.guard.serverValue
-            && arguments.status != SupportTicketStatus.closed.rawValue
+        let guardMayReply = session.accountType == .guard && arguments.status != SupportTicketStatus.closed.rawValue
         self.init(
             ticketID: arguments.ticketID ?? "",
             subject: arguments.subject,
@@ -311,6 +312,14 @@ public final class SupportTicketConversationModel {
             self?.setStatus(.closed)
         }
         realtime.emit(SupportTicketEvent.join, payload: ["ticketId": .string(ticketID)])
+        guard !watchesConnection else { return }
+        watchesConnection = true
+        // A room is joined per connection: after a reconnect, or when the socket was not
+        // up yet, the ticket's room is joined again.
+        realtime.whenConnected { [weak self] in
+            guard let self, !self.isClosed else { return }
+            self.realtime.emit(SupportTicketEvent.join, payload: ["ticketId": .string(self.ticketID)])
+        }
     }
 
     /// The screen was taken off the stack.
