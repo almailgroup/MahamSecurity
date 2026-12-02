@@ -218,8 +218,13 @@ data class ComplaintListRoute(
 /** `/home/profile/alert-history` */
 @Serializable data object SosAlertHistoryRoute
 
-/** `/home/profile/employee-notes`: "Notes", and "Mark or Note" for a guard. */
-@Serializable data object EmployeeNotesRoute
+/**
+ * `/home/profile/employee-notes`: "Notes", and "Mark or Note" for a guard.
+ *
+ * @property siteId opens the notes of one site, as the site's detail screen does.
+ */
+@Serializable
+data class EmployeeNotesRoute(val siteId: String? = null)
 
 /** `/home/profile/profile-update-requests` */
 @Serializable data object ProfileUpdateRequestsRoute

@@ -142,7 +142,7 @@ internal val ProfileMenuItem.action: ProfileMenuAction
             open(ComplaintListRoute(complainType = COMPLAINTS_OF_EMPLOYEES, listScope = SCOPE_ASSIGNED))
         ProfileMenuItem.SOS -> open(SosRoute)
         ProfileMenuItem.SOS_ALERTS -> open(SosAlertHistoryRoute)
-        ProfileMenuItem.NOTES, ProfileMenuItem.MARK_OR_NOTE -> open(EmployeeNotesRoute)
+        ProfileMenuItem.NOTES, ProfileMenuItem.MARK_OR_NOTE -> open(EmployeeNotesRoute())
         ProfileMenuItem.PROFILE_UPDATE_REQUESTS -> open(ProfileUpdateRequestsRoute)
         // A plain line only for the site supervisor; for the company it is a group and never tapped through.
         ProfileMenuItem.ACCOUNT_DELETE_REQUESTS -> open(AccountDeleteRequestsRoute())

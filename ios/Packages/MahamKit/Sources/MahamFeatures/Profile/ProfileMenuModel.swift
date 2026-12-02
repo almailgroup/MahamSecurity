@@ -63,16 +63,20 @@ public final class ProfileMenuModel {
     @ObservationIgnored private let users: any UserRepository
     @ObservationIgnored private let messages: MessageCenter
     @ObservationIgnored private let isCheckedIn: @MainActor () -> Bool
+    @ObservationIgnored private let unreadChats: @MainActor () -> Int
 
-    /// - Parameter isCheckedIn: Whether the user is checked in now; a guard opens the SOS
-    ///   screen only then.
+    /// - Parameters:
+    ///   - isCheckedIn: Whether the user is checked in now; a guard opens the SOS screen
+    ///     only then.
+    ///   - unreadChats: The unread chat messages, for the Chat row's badge.
     public init(
         session: SessionStore,
         navigation: NavigationState,
         counts: PendingCounts,
         users: any UserRepository,
         messages: MessageCenter,
-        isCheckedIn: @escaping @MainActor () -> Bool = { false }
+        isCheckedIn: @escaping @MainActor () -> Bool = { false },
+        unreadChats: @escaping @MainActor () -> Int = { 0 }
     ) {
         self.session = session
         self.navigation = navigation
@@ -80,6 +84,7 @@ public final class ProfileMenuModel {
         self.users = users
         self.messages = messages
         self.isCheckedIn = isCheckedIn
+        self.unreadChats = unreadChats
     }
 
     public var header: ProfileHeader {
@@ -87,7 +92,7 @@ public final class ProfileMenuModel {
     }
 
     public var entries: [MenuEntry] {
-        ProfileMenu.entries(for: session.access, summary: counts.summary)
+        ProfileMenu.entries(for: session.access, summary: counts.summary, unreadChats: unreadChats())
     }
 
     /// Fetches the badges and, for a Company role, the permissions of the role again. Call

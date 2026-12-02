@@ -35,13 +35,21 @@ object BulletinTextRules {
  *
  * @property titleTouched whether the title was changed: from then on it is checked with
  *   [BulletinTextRules.TITLE] and its error is shown; [descriptionTouched] likewise.
+ * @property storedHtml the description as the item being edited stores it. It is sent back
+ *   unchanged while the description is not touched, so that formats the editor does not know
+ *   survive an edit of another field.
  */
 data class BulletinContent(
     val title: String = "",
     val description: RichText = RichText.EMPTY,
     val titleTouched: Boolean = false,
     val descriptionTouched: Boolean = false,
+    val storedHtml: String? = null,
 ) {
+    /** The description to send: the stored HTML while untouched, else the edited text written as HTML. */
+    val descriptionHtml: String
+        get() = storedHtml?.takeIf { !descriptionTouched } ?: RichTextHtml.write(description)
+
     /** The description as the Flutter form measures it: its text without formats, trimmed. */
     val descriptionText: String
         get() = description.text.trim()
@@ -119,7 +127,7 @@ data class BulletinDraft(
     fun request(roles: List<RoleTemplate>, uploaded: List<BulletinFileBody>): BulletinRequest = BulletinRequest(
         id = id.ifEmpty { null },
         title = AppLanguage.entries.associate { it.code to content(it).title.trim() },
-        description = AppLanguage.entries.associate { it.code to RichTextHtml.write(content(it).description) },
+        description = AppLanguage.entries.associate { it.code to content(it).descriptionHtml },
         targetType = audience.targetType,
         roleCodes = roleCodesToSend(roles),
         documents = storedFiles.mapNotNull(BulletinFileBody::kept) + uploaded,
@@ -132,9 +140,11 @@ data class BulletinDraft(
             return BulletinDraft(
                 id = bulletin.id.orEmpty(),
                 contents = AppLanguage.entries.associateWith { language ->
+                    val html = bulletin.description.exact(language.code)
                     BulletinContent(
                         title = bulletin.title.exact(language.code),
-                        description = RichTextHtml.parse(bulletin.description.exact(language.code)),
+                        description = RichTextHtml.parse(html),
+                        storedHtml = html.takeIf { it.isNotEmpty() },
                     )
                 },
                 audience = PolicyAudience.of(bulletin.targetType) ?: PolicyAudience.COMPANY,

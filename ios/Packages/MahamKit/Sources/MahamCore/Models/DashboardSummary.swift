@@ -130,6 +130,15 @@ public struct DashboardSummary: Sendable, Equatable, Decodable {
         count(.pendingSiteTasks) + count(.pendingEmployeeTasks)
     }
 
+    /// Falls back to the unsplit site count of older servers.
+    public var pendingSiteManagementSupportTicketsCount: Int {
+        values[.pendingSiteManagementSupportTickets] ?? values[.pendingSiteSupportTickets] ?? 0
+    }
+
+    public var pendingSiteSupervisorSupportTicketsCount: Int {
+        count(.pendingSiteSupervisorSupportTickets)
+    }
+
     public var pendingSupportTicketsMenuCount: Int {
         let isSplit = values[.pendingSiteManagementSupportTickets] != nil
             || values[.pendingSiteSupervisorSupportTickets] != nil

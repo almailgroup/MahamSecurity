@@ -43,7 +43,7 @@ public enum NotificationRouter {
                 return .push(.supportTicketConversation(ticketArguments(ticket, viewer: viewer)))
             }
             if isFieldStaff { return .push(.supportTickets) }
-            return .push(.supportTicketList(requesterType: notification.supportTicket?.requesterType))
+            return .push(.supportTicketList(SupportTicketListArguments(filterUserType: notification.supportTicket?.requesterType)))
 
         case .supportTicketChat:
             return .push(.supportTicketConversation(ticketArguments(notification.supportTicket, viewer: viewer)))
@@ -110,6 +110,10 @@ public enum NotificationRouter {
             return .push(.deliveryDetails(id: id))
 
         case .chatMessage:
+            // A push names its conversation; the notification list opens the inbox.
+            if let commonID = text(notification.chatCommonID) {
+                return .open(.chatConversation(ChatOpenArguments(commonID: commonID, senderID: text(notification.chatSenderID))), in: .home)
+            }
             return .open(.chat, in: .home)
 
         case .documentExpiryReminder, .documentExpiredReminder:

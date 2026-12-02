@@ -84,6 +84,12 @@ public final class NavigationState {
         setPath(path, for: selection)
     }
 
+    /// Whether a screen is still on one of the stacks: a screen that disappears while it
+    /// is is only covered or on another destination, not taken off.
+    public func isOnStack(_ route: Route) -> Bool {
+        paths.values.contains { $0.contains(route) }
+    }
+
     /// Returns a destination to its root screen; the selected one when none is given.
     public func popToRoot(_ destination: MainDestination? = nil) {
         paths[destination ?? selection] = nil

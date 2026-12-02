@@ -79,4 +79,6 @@
     <string name="visitor_purpose_maintenance">مرمت</string>
     <!-- Incident reports: the role picker of the assignment, which the Flutter app writes in English only. -->
     <string name="incident_role_without_permission">%1$s (واقعہ رپورٹ کی اجازت نہیں)</string>
+    <!-- Profile update requests: the label of a requested picture change, which the Flutter app spells from the field name. -->
+    <string name="profile_update_field_profile_image">پروفائل تصویر</string>
 </resources>

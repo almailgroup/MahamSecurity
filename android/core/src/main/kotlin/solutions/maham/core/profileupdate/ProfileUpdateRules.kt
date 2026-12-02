@@ -64,6 +64,9 @@ data class ProfileUpdateFilter(
         get() = companyStatus != null || siteStatus != null || site != null || fromDate != null || toDate != null
 
     companion object {
+        /** The first day the date filter offers: the first of January five years back, as in the Flutter filter. */
+        fun earliestDay(today: LocalDate): LocalDate = LocalDate.of(today.year - 5, 1, 1)
+
         val COMPANY_STATUSES = listOf(ProfileUpdateStatus.PENDING, ProfileUpdateStatus.APPROVED, ProfileUpdateStatus.REJECTED)
         val SITE_STATUSES = listOf(ProfileUpdateStatus.APPROVED, ProfileUpdateStatus.ESCALATED)
     }

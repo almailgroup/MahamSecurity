@@ -52,10 +52,11 @@ public enum Route: Sendable, Hashable {
     case ownShifts
     /// `/home/notification-screen/ticket-list/ticket-conversation`
     case supportTicketConversation(SupportTicketArguments)
-    /// The tickets of one kind of requester, for a company
-    /// (`/home/notification-screen/ticket-list/list`). The number is the server's
-    /// `userType`.
-    case supportTicketList(requesterType: Int?)
+    /// The tickets of one kind of requester (`.../ticket-list/list`), from a notification
+    /// or from the support screen's categories.
+    case supportTicketList(SupportTicketListArguments)
+    /// A chat message's conversation (`/home/chat?commonId=…&senderId=…`).
+    case chatConversation(ChatOpenArguments)
     /// `/home/notification-screen/complaint/complaint-details`
     case complaintDetails(id: String)
     /// Taking the selfie an attendance or a reminder asks for
@@ -278,6 +279,11 @@ public enum Route: Sendable, Hashable {
     case changePassword
     /// `/home/ticket-list`
     case supportTickets
+    /// One ticket's conversation from a list, with what the list knows about the ticket
+    /// (`.../ticket-list/list/ticket-conversation`).
+    case supportTicket(SupportTicket)
+    /// Raising a ticket (`.../ticket-list/list/create-ticket`).
+    case supportTicketForm
     /// `/home/feedback`
     case feedback
     /// `/home/legal`
@@ -305,6 +311,26 @@ public struct SupportTicketArguments: Sendable, Hashable {
         self.status = status
         self.requesterType = requesterType
     }
+}
+
+/// Which tickets a list shows (Flutter `SupportTicketListArgument`).
+public struct SupportTicketListArguments: Sendable, Hashable {
+    /// The creators' account type as the server's `userType`.
+    public let filterUserType: Int?
+    /// `own` or `assigned`, for a site supervisor's lists.
+    public let listScope: String?
+    /// The company's own tickets to the admin.
+    public let adminTickets: Bool
+
+    public init(filterUserType: Int? = nil, listScope: String? = nil, adminTickets: Bool = false) {
+        self.filterUserType = filterUserType
+        self.listScope = listScope
+        self.adminTickets = adminTickets
+    }
+
+    public var isOwnList: Bool { listScope == "own" }
+
+    public var isAssignedList: Bool { listScope == "assigned" }
 }
 
 /// What the task form is opened for (Flutter `TaskResponseData` with a module type).
@@ -448,7 +474,9 @@ public extension Route {
         case .assignedTasks: return .taskslogs
         case .taskDetails: return .taskDetails
         case .leaveDetails: return .leave
-        case .supportTicketConversation, .supportTicketList: return .support
+        case .supportTicketConversation, .supportTicketList, .supportTicket: return .support
+        case .supportTicketForm: return .createNewTicket
+        case .chatConversation: return .chat
         case .complaintDetails, .complaint: return .complaintDetails
         case .profileUpdateRequestDetails: return .profileUpdateRequests
         case .incidentReportDetails, .incidentReport: return .incidentReportDetails

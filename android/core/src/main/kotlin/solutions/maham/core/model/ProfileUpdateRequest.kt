@@ -22,7 +22,7 @@ import kotlinx.serialization.json.buildJsonObject
  * `GET profile-update-requests/<id>` returns it.
  *
  * The server stores each requested field as a member of its own, `{currentValue, requestedValue}`;
- * those members are read into [changes], in the order the server sends them.
+ * those members are read into [changes], in the order of the server's model.
  *
  * @property employee who asked (`guardId`, populated with the name).
  * @property site the site the request belongs to (`siteManagementId`, populated with the name).
@@ -46,22 +46,23 @@ data class ProfileUpdateRequest(
 /**
  * One requested change.
  *
- * @property field the server's name of the field, such as `dateOfBirth`.
+ * @property key the server's name of the field, such as `dateOfBirth`.
  * @property currentValue and [requestedValue] as text: an address is its full address, a date
  *   its ISO form.
  */
-data class ProfileChange(val field: String, val currentValue: String?, val requestedValue: String?) {
+data class ProfileChange(val key: String, val currentValue: String?, val requestedValue: String?) {
     val isImage: Boolean
-        get() = field == PROFILE_IMAGE
+        get() = key == PROFILE_IMAGE
 
     companion object {
         const val PROFILE_IMAGE = "profileImage"
 
         /**
-         * The fields an employee can ask to change, which the server stores as changes. The ids
-         * that come with some of them (`nationalityId`, the address ids) are not shown.
+         * The fields an employee can ask to change, in the order of the server's model. The ids
+         * that come with some of them (`nationalityId`, the address ids) are not shown, nor are
+         * the members about the review, such as who acted on it.
          */
-        val FIELDS: Set<String> = setOf(
+        val FIELDS: List<String> = listOf(
             "name", "email", "mobile", PROFILE_IMAGE, "gender", "dateOfBirth", "height", "weight", "nationality",
             "civilId", "civilIdExpiryDate", "passportNumber", "passportExpiryDate", "drivingLicence",
             "drivingLicenceExpiryDate", "presentAddress", "permanentAddress", "qualification", "experience",
@@ -141,12 +142,12 @@ internal object ProfileUpdateRequestSerializer : KSerializer<ProfileUpdateReques
             siteStatus = fields.siteStatus,
             rejectionReason = fields.rejectionReason,
             createdAt = fields.createdAt,
-            changes = element.mapNotNull { (key, value) -> changeOf(key, value) },
+            changes = ProfileChange.FIELDS.mapNotNull { key -> element[key]?.let { changeOf(key, it) } },
         )
     }
 
     private fun changeOf(key: String, value: JsonElement): ProfileChange? {
-        if (key !in ProfileChange.FIELDS || value is JsonNull) return null
+        if (value is JsonNull) return null
         if (value is JsonObject && ("requestedValue" in value || "currentValue" in value)) {
             return ProfileChange(key, value["currentValue"].asText(), value["requestedValue"].asText())
         }
@@ -178,7 +179,7 @@ internal object ProfileUpdateRequestSerializer : KSerializer<ProfileUpdateReques
                 value.createdAt?.let { put("createdAt", JsonPrimitive(it.toString())) }
                 value.changes.forEach { change ->
                     put(
-                        change.field,
+                        change.key,
                         buildJsonObject {
                             put("currentValue", change.currentValue?.let(::JsonPrimitive) ?: JsonNull)
                             put("requestedValue", change.requestedValue?.let(::JsonPrimitive) ?: JsonNull)

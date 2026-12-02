@@ -53,3 +53,6 @@ fun reportPick(messenger: AppMessenger, result: AttachmentPick, rules: Attachmen
     if (result.hadOversized) messenger.show(uiText(R.string.file_size_limit, rules.maxSizeMb), MessageKind.ERROR)
     if (result.hitLimit) messenger.show(uiText(R.string.file_count_limit, rules.maxCount), MessageKind.ERROR)
 }
+
+/** Tells the user that no app on the phone can open a file. */
+fun AppMessenger.reportFileUnavailable() = show(uiText(R.string.export_open_unavailable), MessageKind.ERROR)

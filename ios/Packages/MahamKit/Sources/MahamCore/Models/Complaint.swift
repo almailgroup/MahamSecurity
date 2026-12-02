@@ -357,7 +357,7 @@ public struct ComplaintPage: Sendable, Hashable {
     }
 }
 
-/// A company role that complaints or incident reports can be assigned to
+/// A company role that complaints, incident reports or support tickets can be assigned to
 /// (`GET /common/roles-list`, Flutter `SupportRoleModel`).
 public struct AssignableRole: Sendable, Hashable, Decodable, Identifiable {
     public var id: String
@@ -368,24 +368,30 @@ public struct AssignableRole: Sendable, Hashable, Decodable, Identifiable {
     public var hasComplaintPermission: Bool
     /// False when the role lacks the incident report list and response permissions.
     public var hasIncidentPermission: Bool
+    /// False when the role lacks the support ticket permissions. A missing flag counts as
+    /// true, as in the Flutter model.
+    public var hasSupportPermission: Bool
 
     public init(
         id: String,
         roleName: String? = nil,
         roleCode: String? = nil,
         hasComplaintPermission: Bool = true,
-        hasIncidentPermission: Bool = true
+        hasIncidentPermission: Bool = true,
+        hasSupportPermission: Bool = true
     ) {
         self.id = id
         self.roleName = roleName
         self.roleCode = roleCode
         self.hasComplaintPermission = hasComplaintPermission
         self.hasIncidentPermission = hasIncidentPermission
+        self.hasSupportPermission = hasSupportPermission
     }
 
     private enum CodingKeys: String, CodingKey {
         case id = "_id"
         case roleName, roleCode, hasComplainPermission, hasIncidentReportPermission, hasIncidentPermission
+        case hasSupportPermission
     }
 
     public init(from decoder: any Decoder) throws {
@@ -399,7 +405,8 @@ public struct AssignableRole: Sendable, Hashable, Decodable, Identifiable {
             roleCode: container.lenientString(.roleCode),
             hasComplaintPermission: container.lenientBool(.hasComplainPermission) ?? true,
             hasIncidentPermission: container.lenientBool(.hasIncidentReportPermission)
-                ?? container.lenientBool(.hasIncidentPermission) ?? true
+                ?? container.lenientBool(.hasIncidentPermission) ?? true,
+            hasSupportPermission: container.lenientBool(.hasSupportPermission) ?? true
         )
     }
 }

@@ -15,6 +15,10 @@ public protocol UploadRepository: Sendable {
     ///   - folder: The server's folder for this kind of file, for example
     ///     `attendance-selfie`.
     func upload(_ data: Data, fileName: String, contentType: String, folder: String) async throws -> UploadedFile
+
+    /// `POST /upload/delete-s3-file`: removes stored files that will not be used after all,
+    /// such as a chat attachment that was never sent.
+    func delete(keys: [String]) async throws
 }
 
 public struct LiveUploadRepository: UploadRepository {
@@ -37,6 +41,16 @@ public struct LiveUploadRepository: UploadRepository {
         let slot = try await uploadSlot(fileName: fileName, contentType: contentType, folder: folder)
         try await store(data, at: slot.url, contentType: contentType)
         return UploadedFile(key: slot.key, thumbnailKey: await makeThumbnail(of: slot.key, contentType: contentType))
+    }
+
+    public func delete(keys: [String]) async throws {
+        var unique: [String] = []
+        for key in keys.map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) }) where !key.isEmpty && !unique.contains(key) {
+            unique.append(key)
+        }
+        guard !unique.isEmpty else { return }
+        let body: JSONValue = ["fileKey": .array(unique.map { JSONValue.string($0) })]
+        try await client.perform(APIRequest(.post, "/upload/delete-s3-file", body: .json(body)))
     }
 
     /// `POST /upload/get-upload-signed-url`: where to put the file, and the path it will

@@ -157,7 +157,7 @@ struct PushTapRouteTests {
                 ticketID: "t-1", subject: "Gate", status: 0, requesterType: 5
             ))))
         #expect(action(["notificationType": "29", "senderType": "8"], viewer: .company)
-            == .push(.supportTicketList(requesterType: 8)))
+            == .push(.supportTicketList(SupportTicketListArguments(filterUserType: 8))))
         #expect(action(["notificationType": "10"], viewer: .siteSupervisor) == .push(.supportTickets))
     }
 
@@ -176,9 +176,10 @@ struct PushTapRouteTests {
         #expect(action(["notificationType": "51", "guardId": "g-1"], viewer: .guard) == .push(.editProfile))
     }
 
-    @Test("a chat message opens the chat on Home")
+    @Test("a chat message opens its conversation on Home, or the inbox when it names none")
     func chat() {
         #expect(action(["notificationType": "59", "commonId": "c-1", "senderId": "u-2"], viewer: .guard)
-            == .open(.chat, in: .home))
+            == .open(.chatConversation(ChatOpenArguments(commonID: "c-1", senderID: "u-2")), in: .home))
+        #expect(action(["notificationType": "59"], viewer: .guard) == .open(.chat, in: .home))
     }
 }

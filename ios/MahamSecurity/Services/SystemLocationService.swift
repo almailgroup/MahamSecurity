@@ -131,8 +131,10 @@ private final class LocationDelegate: NSObject, CLLocationManagerDelegate {
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard let coordinate: CLLocationCoordinate2D = locations.last?.coordinate else { return }
-        onPosition?(DevicePosition(latitude: coordinate.latitude, longitude: coordinate.longitude))
+        guard let location: CLLocation = locations.last else { return }
+        let coordinate: CLLocationCoordinate2D = location.coordinate
+        let accuracy: Double? = location.horizontalAccuracy >= 0 ? location.horizontalAccuracy : nil
+        onPosition?(DevicePosition(latitude: coordinate.latitude, longitude: coordinate.longitude, accuracy: accuracy))
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: any Error) {

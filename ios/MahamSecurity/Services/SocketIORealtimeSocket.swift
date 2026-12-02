@@ -86,6 +86,11 @@ final class SocketIORealtimeSocket: RealtimeSocket {
         socket?.emit(event)
     }
 
+    func emit(_ event: String, payload: JSONValue) {
+        guard let socket, let object: NSDictionary = SocketPayload.object(from: payload) else { return }
+        socket.emit(event, object)
+    }
+
     private func attach(_ event: String, to socket: SocketIOClient) {
         socket.on(event) { [weak self] (items: [Any], _: SocketAckEmitter) in
             let payload: JSONValue = SocketPayload.value(of: items.first)
@@ -110,5 +115,15 @@ enum SocketPayload {
               let value = decoded.first
         else { return .null }
         return value
+    }
+
+    /// The app's JSON object as Foundation values, which Socket.IO sends as JSON. Nil for
+    /// anything but an object.
+    static func object(from value: JSONValue) -> NSDictionary? {
+        guard value.objectValue != nil,
+              let data: Data = try? value.serialized(),
+              let object: Any = try? JSONSerialization.jsonObject(with: data)
+        else { return nil }
+        return object as? NSDictionary
     }
 }

@@ -13,9 +13,16 @@ final class StubUploadRepository: UploadRepository, @unchecked Sendable {
     let requests = Locked<[Request]>([])
     let outcome = Locked<Result<UploadedFile, APIError>>(.success(UploadedFile(key: "attendance-selfie/1_abc.jpg")))
 
+    /// The keys of every `delete(keys:)` call, in order.
+    let deletions = Locked<[[String]]>([])
+
     func upload(_ data: Data, fileName: String, contentType: String, folder: String) async throws -> UploadedFile {
         requests.update { $0.append(Request(data: data, fileName: fileName, contentType: contentType, folder: folder)) }
         return try outcome.get().get()
+    }
+
+    func delete(keys: [String]) async throws {
+        deletions.update { $0.append(keys) }
     }
 }
 

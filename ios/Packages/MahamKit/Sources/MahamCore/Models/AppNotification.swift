@@ -302,6 +302,11 @@ public struct AppNotification: Sendable, Hashable, Decodable, Identifiable {
     public var employeeName: String?
     /// The texts of a broadcast, by language code.
     public var contents: [String: LocalizedContent]
+    /// The conversation a chat message push belongs to (`commonId`). Only a push carries
+    /// it; the notification list opens the chat inbox.
+    public var chatCommonID: String?
+    /// Who sent the chat message (`senderId`), from a push.
+    public var chatSenderID: String?
 
     public init(
         id: String,

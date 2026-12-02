@@ -71,7 +71,10 @@ class DefaultProfileUpdateRequestRepository(client: ApiClient) : ProfileUpdateRe
                 put("siteStatus", filter.siteStatus?.value)
                 put("siteId", filter.site?.id)
                 put("search", query.search)
-                // The Flutter app sends `fromDate` and `toDate`, which the server does not read.
+                // The Flutter app sends `fromDate` and `toDate`, which the server does not read;
+                // `startDate` and `endDate` are what narrow the list there.
+                put("fromDate", filter.fromDate?.toString())
+                put("toDate", filter.toDate?.toString())
                 put("startDate", filter.fromDate?.toString())
                 put("endDate", filter.toDate?.toString())
             },

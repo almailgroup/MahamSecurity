@@ -114,6 +114,10 @@ public struct PushPayload: Sendable, Hashable {
         notification.complaint = (text("complainId") ?? text("complaintId"))
             .map { AppNotification.SubjectReference(id: $0) }
         notification.incidentReport = text("incidentReportId").map { AppNotification.SubjectReference(id: $0) }
+        if kind == .chatMessage {
+            notification.chatCommonID = text("commonId")
+            notification.chatSenderID = text("senderId")
+        }
         if let kind, Self.ticketKinds.contains(kind) {
             notification.supportTicket = supportTicket(kind: kind, senderValue: senderValue)
         }

@@ -83,8 +83,8 @@ class ProfileMenuUiTest {
         assertEquals(AttendanceRoute(), routeOf(ProfileMenuItem.ATTENDANCE))
         assertEquals(AttendanceRoute(), routeOf(ProfileMenuItem.EMPLOYEE_ATTENDANCE))
         assertEquals(MyAttendanceRoute, routeOf(ProfileMenuItem.MY_ATTENDANCE))
-        assertEquals(EmployeeNotesRoute, routeOf(ProfileMenuItem.NOTES))
-        assertEquals(EmployeeNotesRoute, routeOf(ProfileMenuItem.MARK_OR_NOTE))
+        assertEquals(EmployeeNotesRoute(), routeOf(ProfileMenuItem.NOTES))
+        assertEquals(EmployeeNotesRoute(), routeOf(ProfileMenuItem.MARK_OR_NOTE))
         assertEquals(DeliveryRoute, routeOf(ProfileMenuItem.DELIVERY))
         assertEquals(DeliveryRoute, routeOf(ProfileMenuItem.DELIVERIES))
     }

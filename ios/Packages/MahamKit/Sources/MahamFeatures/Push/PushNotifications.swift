@@ -26,6 +26,7 @@ public final class PushNotifications {
     private let counts: PendingCounts
     private let realtime: RealtimeSession
     private let authorization: any NotificationAuthorization
+    private let supportTickets: SupportTicketChangeLog?
     private var hasStarted = false
     /// A tap that arrived before the stored session was read, which is what a tap that
     /// launched the app does. It is opened once the user is known to be signed in.
@@ -38,7 +39,8 @@ public final class PushNotifications {
         notifications: any NotificationRepository,
         counts: PendingCounts,
         realtime: RealtimeSession,
-        authorization: any NotificationAuthorization
+        authorization: any NotificationAuthorization,
+        supportTickets: SupportTicketChangeLog? = nil
     ) {
         self.session = session
         self.navigation = navigation
@@ -47,6 +49,7 @@ public final class PushNotifications {
         self.counts = counts
         self.realtime = realtime
         self.authorization = authorization
+        self.supportTickets = supportTickets
         session.onStateChange { [weak self] state in
             self?.sessionChanged(to: state)
         }
@@ -73,8 +76,12 @@ public final class PushNotifications {
             if kind.changesPendingCounts {
                 Task { [weak self] in await self?.counts.refresh() }
             }
-            // Chat and support ticket notifications also update open conversations in the
-            // Flutter app; those screens do not exist yet.
+            // A reply on a ticket changes its status on the ticket lists (Flutter
+            // `UpdateTicketStatus`). Chat messages arrive over the socket as well.
+            if kind == .supportTicketChat, let ticketID = payload.text("ticketId"),
+               let status = payload.text("status").flatMap({ Int($0) }).flatMap(SupportTicketStatus.init(rawValue:)) {
+                supportTickets?.recordStatus(status, ticketID: ticketID)
+            }
         }
         return payload.foregroundAlert
     }

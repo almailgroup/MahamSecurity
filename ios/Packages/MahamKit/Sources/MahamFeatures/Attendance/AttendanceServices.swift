@@ -18,10 +18,13 @@ public enum DevicePermission: Sendable, Hashable {
 public struct DevicePosition: Sendable, Hashable {
     public var latitude: Double
     public var longitude: Double
+    /// The radius in metres the position is good to, when the device reports one.
+    public var accuracy: Double?
 
-    public init(latitude: Double, longitude: Double) {
+    public init(latitude: Double, longitude: Double, accuracy: Double? = nil) {
         self.latitude = latitude
         self.longitude = longitude
+        self.accuracy = accuracy
     }
 }
 

@@ -23,6 +23,8 @@ public protocol RealtimeSocket: AnyObject {
     func off(_ event: String)
     /// Sends an event without a payload.
     func emit(_ event: String)
+    /// Sends an event with a JSON object as its payload.
+    func emit(_ event: String, payload: JSONValue)
 }
 
 /// The Socket.IO event names this app uses.
@@ -43,25 +45,17 @@ public enum RealtimeEvent {
 /// features moves its events into `RealtimeEvent` and registers them on `app.realtime`.
 ///
 /// The server sends nothing about attendance over the socket; a check-in or check-out made
-/// elsewhere shows on Home at its next load.
+/// elsewhere shows on Home at its next load. The chat's events are `ChatServerEvent`, the
+/// support conversation's are `SupportTicketEvent`.
 public enum UnhandledRealtimeEvent {
-    /// Chat (`backend/src/socket/chatHandler.ts`). `error` is the chat and support handlers'
-    /// answer to a malformed request.
-    public static let chat: Set<String> = [
-        "chatInbox", "chatInboxUpdated", "chatContacts", "chatMessages", "chatMessage",
-        "chatMessageEdited", "chatMessageDeleted", "chatReadDone", "chatCleared",
-        "chatConversationDeleted", "chatConversationStopped", "chatConversationResumed",
-        "chatGroupCreated", "chatGroupUpdated", "chatGroupDeleted", "chatGroupRemoved",
-        "chatGroupMembers", "chatGroupMembersUpdated", "chatGroupEligibleContacts", "chatError",
-        "error",
-    ]
-    /// A support ticket's conversation.
-    public static let supportTicket: Set<String> = ["supportSendMessage", "closeTicket"]
+    /// The chat and support handlers' answer to a request without the id it needs. The app
+    /// always sends the id, and the Flutter app does not listen for it either.
+    public static let malformedRequest: Set<String> = ["error"]
     /// The news and announcement lists, which reload while they are open.
     public static let lists: Set<String> = ["newsUpdate", "announcementUpdate"]
 
     public static var all: Set<String> {
-        chat.union(supportTicket).union(lists)
+        malformedRequest.union(lists)
     }
 }
 
@@ -154,6 +148,17 @@ public final class RealtimeSession {
     public func emit(_ event: String) {
         guard socket.isConnected else { return }
         socket.emit(event)
+    }
+
+    /// Sends an event with a payload; nothing is sent while there is no connection, as
+    /// with the Flutter client.
+    public func emit(_ event: String, payload: JSONValue) {
+        guard socket.isConnected else { return }
+        socket.emit(event, payload: payload)
+    }
+
+    public func off(_ event: String) {
+        socket.off(event)
     }
 
     // MARK: Events

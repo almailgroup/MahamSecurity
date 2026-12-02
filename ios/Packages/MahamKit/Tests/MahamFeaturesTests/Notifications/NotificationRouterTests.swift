@@ -81,8 +81,8 @@ struct NotificationRouterTests {
         #expect(action(kind, .guard) == .push(.supportTickets))
         #expect(action(kind, .siteSupervisor) == .push(.supportTickets))
         #expect(action(kind, .company) { $0.supportTicket = .init(requesterType: 8) }
-            == .push(.supportTicketList(requesterType: 8)))
-        #expect(action(kind, .companyRole) == .push(.supportTicketList(requesterType: nil)))
+            == .push(.supportTicketList(SupportTicketListArguments(filterUserType: 8))))
+        #expect(action(kind, .companyRole) == .push(.supportTicketList(SupportTicketListArguments())))
     }
 
     @Test("a ticket message always opens the conversation, as the viewer's own when no ticket is named")
@@ -176,9 +176,14 @@ struct NotificationRouterTests {
         #expect(action(kind, .company) == .push(.deliveries))
     }
 
-    @Test("a chat message leaves the list for the chat")
+    @Test("a chat message from the list leaves the list for the chat inbox; a push names its conversation")
     func chat() {
         #expect(action(.chatMessage, .guard) == .open(.chat, in: .home))
+        #expect(action(.chatMessage, .company) { $0.chatCommonID = "c-1"; $0.chatSenderID = " u-2 " }
+            == .open(.chatConversation(ChatOpenArguments(commonID: "c-1", senderID: "u-2")), in: .home))
+        #expect(action(.chatMessage, .company) { $0.chatCommonID = "group_1" }
+            == .open(.chatConversation(ChatOpenArguments(commonID: "group_1")), in: .home))
+        #expect(action(.chatMessage, .guard) { $0.chatCommonID = "  " } == .open(.chat, in: .home))
     }
 
     @Test("an expiring document leads the owner and a site supervisor to the employee, others to their profile")

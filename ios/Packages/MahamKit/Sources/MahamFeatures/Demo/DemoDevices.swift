@@ -37,6 +37,8 @@ public final class DemoRealtimeSocket: RealtimeSocket {
     }
 
     public func emit(_ event: String) {}
+
+    public func emit(_ event: String, payload: JSONValue) {}
 }
 
 /// Never shows the notification permission question, and reports that alerts are off.

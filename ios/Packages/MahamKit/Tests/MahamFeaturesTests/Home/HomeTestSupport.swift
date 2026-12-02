@@ -39,6 +39,19 @@ final class FakeSocket: RealtimeSocket {
         emitted.append(event)
     }
 
+    /// Every event sent with a payload, in order.
+    private(set) var emittedPayloads: [(event: String, payload: JSONValue)] = []
+
+    func emit(_ event: String, payload: JSONValue) {
+        emitted.append(event)
+        emittedPayloads.append((event: event, payload: payload))
+    }
+
+    /// The payloads sent under one event name, in order.
+    func payloads(of event: String) -> [JSONValue] {
+        emittedPayloads.filter { $0.event == event }.map(\.payload)
+    }
+
     func deliver(_ event: String, _ payload: JSONValue = .null) {
         handlers[event]?(payload)
     }

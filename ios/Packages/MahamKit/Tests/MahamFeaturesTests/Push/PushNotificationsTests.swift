@@ -211,7 +211,7 @@ struct PushNotificationsTests {
         await harness.push.opened(PushSample.payload(["notificationType": "59", "commonId": "c-1"]))
 
         #expect(harness.navigation.selection == .home)
-        #expect(harness.homePath == [.chat])
+        #expect(harness.homePath == [.chatConversation(ChatOpenArguments(commonID: "c-1"))])
     }
 
     @Test("Home is shown for exactly the Flutter app's cases")

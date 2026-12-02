@@ -86,6 +86,7 @@ final class AppEnvironment {
     @ObservationIgnored let accountDeletionRepository: any AccountDeletionRepository
     @ObservationIgnored let profileUpdateRepository: any ProfileUpdateRepository
     @ObservationIgnored let profileRepository: any ProfileRepository
+    @ObservationIgnored let supportTicketRepository: any SupportTicketRepository
 
     @ObservationIgnored let session: SessionStore
     @ObservationIgnored let navigation: NavigationState
@@ -143,6 +144,11 @@ final class AppEnvironment {
     @ObservationIgnored let bulletinChanges: BulletinChangeLog
     /// Lets the profile update request list know that a request was answered on its details.
     @ObservationIgnored let profileUpdateChanges: ProfileUpdateChangeLog
+    /// Lets the support ticket lists know that a ticket was raised or approved, or that its
+    /// status changed in its conversation or by a notification.
+    @ObservationIgnored let supportTicketChanges: SupportTicketChangeLog
+    /// The chat's one listener on the socket, which keeps the unread count of the Chat row.
+    @ObservationIgnored let chatHub: ChatHub
     /// The device's position and the addresses of positions, for the screens that send
     /// where the user is.
     @ObservationIgnored let location: any LocationService
@@ -218,6 +224,7 @@ final class AppEnvironment {
         self.accountDeletionRepository = LiveAccountDeletionRepository(client: client)
         self.profileUpdateRepository = LiveProfileUpdateRepository(client: client)
         self.profileRepository = LiveProfileRepository(client: client)
+        self.supportTicketRepository = LiveSupportTicketRepository(client: client)
         self.attendanceChanges = AttendanceChangeLog()
         self.policyChanges = PolicyChangeLog()
         self.taskChanges = TaskChangeLog()
@@ -233,6 +240,8 @@ final class AppEnvironment {
         self.penaltyOptionChanges = PenaltyOptionChangeLog()
         self.bulletinChanges = BulletinChangeLog()
         self.profileUpdateChanges = ProfileUpdateChangeLog()
+        let supportTicketChanges = SupportTicketChangeLog()
+        self.supportTicketChanges = supportTicketChanges
         self.location = services.location
         self.addresses = services.addresses
 
@@ -275,6 +284,8 @@ final class AppEnvironment {
         )
         self.unreadNotifications = unreadNotifications
         self.realtime = realtime
+        let chatHub = ChatHub(realtime: realtime, session: session)
+        self.chatHub = chatHub
         let home = HomeModel(
             session: session,
             navigation: navigation,
@@ -293,7 +304,8 @@ final class AppEnvironment {
             counts: pendingCounts,
             users: userRepository,
             messages: messages,
-            isCheckedIn: { home.isCheckedIn }
+            isCheckedIn: { home.isCheckedIn },
+            unreadChats: { chatHub.unreadCount }
         )
         self.cameraAccess = SystemCameraAccess()
         self.sos = SOSAlertModel(
@@ -328,7 +340,8 @@ final class AppEnvironment {
             notifications: notificationRepository,
             counts: pendingCounts,
             realtime: realtime,
-            authorization: services.notificationAuthorization
+            authorization: services.notificationAuthorization,
+            supportTickets: supportTicketChanges
         )
         let pushTokens = PushTokenSync(
             session: session,
@@ -1124,6 +1137,92 @@ final class AppEnvironment {
             changes: profileUpdateChanges,
             configuration: configuration
         )
+    }
+
+    // MARK: Chat
+
+    /// The chat lives as long as its screen; times read in the phone's own zone.
+    func makeChatModel(initial: ChatOpenArguments?) -> ChatModel {
+        ChatModel(
+            initial: initial,
+            hub: chatHub,
+            session: session,
+            messages: messages,
+            uploads: uploadRepository,
+            shrinker: SystemImageShrinker(),
+            configuration: configuration,
+            clock: CompanyClock(timeZoneName: TimeZone.current.identifier)
+        )
+    }
+
+    func makeChatLocationModel() -> ChatLocationModel {
+        ChatLocationModel(location: location, addresses: addresses)
+    }
+
+    // MARK: Support tickets
+
+    func makeSupportTicketCategoriesModel() -> SupportTicketCategoriesModel {
+        SupportTicketCategoriesModel(session: session, navigation: navigation, counts: pendingCounts)
+    }
+
+    func makeSupportTicketListModel(arguments: SupportTicketListArguments?) -> SupportTicketListModel {
+        SupportTicketListModel(
+            arguments: arguments,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            tickets: supportTicketRepository,
+            counts: pendingCounts,
+            changes: supportTicketChanges
+        )
+    }
+
+    func makeSupportTicketFormModel() -> SupportTicketFormModel {
+        SupportTicketFormModel(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            tickets: supportTicketRepository,
+            uploads: uploadRepository,
+            counts: pendingCounts,
+            changes: supportTicketChanges
+        )
+    }
+
+    func makeSupportTicketConversationModel(ticket: SupportTicket) -> SupportTicketConversationModel {
+        SupportTicketConversationModel(
+            ticket: ticket,
+            session: session,
+            messages: messages,
+            tickets: supportTicketRepository,
+            uploads: uploadRepository,
+            realtime: realtime,
+            counts: pendingCounts,
+            changes: supportTicketChanges,
+            configuration: configuration
+        )
+    }
+
+    func makeSupportTicketConversationModel(arguments: SupportTicketArguments) -> SupportTicketConversationModel {
+        SupportTicketConversationModel(
+            arguments: arguments,
+            session: session,
+            messages: messages,
+            tickets: supportTicketRepository,
+            uploads: uploadRepository,
+            realtime: realtime,
+            counts: pendingCounts,
+            changes: supportTicketChanges,
+            configuration: configuration
+        )
+    }
+
+    func makeSupportTicketAssignModel(ticket: SupportTicket) -> SupportTicketAssignModel {
+        SupportTicketAssignModel(ticket: ticket, messages: messages, tickets: supportTicketRepository)
+    }
+
+    func makeSupportTicketHistoryModel(ticket: SupportTicket) -> SupportTicketHistoryModel {
+        SupportTicketHistoryModel(ticket: ticket, tickets: supportTicketRepository, clock: session.companyClock())
     }
 
     // MARK: Feedback

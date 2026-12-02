@@ -24,6 +24,7 @@ socketIo = "2.1.2"
 camerax = "1.7.0"
 mlkitBarcodeScanning = "17.3.0"
 mlkitTextRecognition = "16.0.1"
+mlkitFaceDetection = "16.1.7"
 zxing = "3.5.4"
 junit = "4.13.2"
 robolectric = "4.18.1"
@@ -68,6 +69,7 @@ androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "
 androidx-camera-mlkit-vision = { module = "androidx.camera:camera-mlkit-vision", version.ref = "camerax" }
 mlkit-barcode-scanning = { module = "com.google.mlkit:barcode-scanning", version.ref = "mlkitBarcodeScanning" }
 mlkit-text-recognition = { module = "com.google.mlkit:text-recognition", version.ref = "mlkitTextRecognition" }
+mlkit-face-detection = { module = "com.google.mlkit:face-detection", version.ref = "mlkitFaceDetection" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugar" }
 junit = { module = "junit:junit", version.ref = "junit" }

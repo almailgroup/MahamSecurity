@@ -137,10 +137,14 @@ struct RealtimeSessionTests {
         ]
         #expect(harness.socket.handledEvents.isSubset(of: handled))
         #expect(UnhandledRealtimeEvent.all.isDisjoint(with: handled))
-        #expect(UnhandledRealtimeEvent.all.count == 25)
-        #expect(UnhandledRealtimeEvent.chat.contains("chatMessage"))
-        #expect(UnhandledRealtimeEvent.supportTicket == ["supportSendMessage", "closeTicket"])
+        #expect(UnhandledRealtimeEvent.all.count == 3)
+        #expect(UnhandledRealtimeEvent.malformedRequest == ["error"])
         #expect(UnhandledRealtimeEvent.lists == ["newsUpdate", "announcementUpdate"])
+        // The chat and the support conversation now handle their own events.
+        let chatEvents = Set(ChatServerEvent.allCases.map(\.rawValue))
+        #expect(chatEvents.count == 20)
+        #expect(UnhandledRealtimeEvent.all.isDisjoint(with: chatEvents))
+        #expect(UnhandledRealtimeEvent.all.isDisjoint(with: [SupportTicketEvent.newMessage, SupportTicketEvent.closed]))
     }
 
     @Test("the kinds that change badges are the Flutter app's")

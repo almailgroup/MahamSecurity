@@ -20,6 +20,13 @@ struct FilePickRequest: Identifiable {
     let selectionLimit: Int
     /// Word documents (`.doc`, `.docx`) from Files, where a form accepts them.
     var allowsWordDocuments: Bool = false
+    /// Videos from the photo library and Files (`.mp4`, `.mov`, `.mkv`).
+    var allowsVideos: Bool = false
+    /// Pictures from the photo library and Files. Off for a picker of videos or documents
+    /// only.
+    var allowsImages: Bool = true
+    /// Off for a request with one source that opens it at once, without the question.
+    var asksForSource: Bool = true
 }
 
 extension View {
@@ -37,6 +44,8 @@ private struct FilePickerModifier: ViewModifier {
 
     @State private var allowsPDF: Bool = false
     @State private var allowsWordDocuments: Bool = false
+    @State private var allowsVideos: Bool = false
+    @State private var allowsImages: Bool = true
     @State private var selectionLimit: Int = 1
     @State private var showsCamera: Bool = false
     @State private var showsLibrary: Bool = false
@@ -70,8 +79,11 @@ private struct FilePickerModifier: ViewModifier {
                 isPresented: $showsLibrary,
                 selection: $libraryItems,
                 maxSelectionCount: selectionLimit,
-                matching: .images
+                matching: libraryFilter
             )
+            .onChange(of: request?.id) { _, _ in
+                openDirectly()
+            }
             .onChange(of: libraryItems) { _, items in
                 loadLibraryItems(items)
             }
@@ -91,7 +103,7 @@ private struct FilePickerModifier: ViewModifier {
 
     private var isAsking: Binding<Bool> {
         Binding(
-            get: { request != nil },
+            get: { request?.asksForSource ?? false },
             set: { (isShown: Bool) in
                 if !isShown { request = nil }
             }
@@ -106,8 +118,30 @@ private struct FilePickerModifier: ViewModifier {
         }
     }
 
+    private var libraryFilter: PHPickerFilter {
+        if allowsVideos && allowsImages {
+            return PHPickerFilter.any(of: [PHPickerFilter.images, PHPickerFilter.videos])
+        }
+        return allowsVideos ? PHPickerFilter.videos : PHPickerFilter.images
+    }
+
+    /// A request that does not ask opens its one source at once.
+    private func openDirectly() {
+        guard let current: FilePickRequest = request, !current.asksForSource, let source: FileSource = current.sources.first else {
+            return
+        }
+        request = nil
+        choose(source, for: current)
+    }
+
     private var contentTypes: [UTType] {
-        var types: [UTType] = [.jpeg, .png, .webP]
+        var types: [UTType] = allowsImages ? [.jpeg, .png, .webP] : []
+        if allowsVideos {
+            types.append(contentsOf: [.mpeg4Movie, .quickTimeMovie])
+            if let matroska: UTType = UTType(filenameExtension: "mkv") {
+                types.append(matroska)
+            }
+        }
         if allowsPDF {
             types.append(.pdf)
         }
@@ -124,6 +158,8 @@ private struct FilePickerModifier: ViewModifier {
     private func choose(_ source: FileSource, for current: FilePickRequest) {
         allowsPDF = current.allowsPDF
         allowsWordDocuments = current.allowsWordDocuments
+        allowsVideos = current.allowsVideos
+        allowsImages = current.allowsImages
         selectionLimit = max(1, current.selectionLimit)
         switch source {
         case .camera:
@@ -170,8 +206,12 @@ private struct FilePickerModifier: ViewModifier {
         Task {
             var picked: [PickedFile] = []
             for (index, item) in items.enumerated() {
-                guard let raw: Data = try? await item.loadTransferable(type: Data.self),
-                      let image: UIImage = UIImage(data: raw),
+                guard let raw: Data = try? await item.loadTransferable(type: Data.self) else { continue }
+                if let movie: PickedFile = Self.movie(raw, types: item.supportedContentTypes, index: index) {
+                    picked.append(movie)
+                    continue
+                }
+                guard let image: UIImage = UIImage(data: raw),
                       let jpeg: Data = image.jpegData(compressionQuality: 0.85)
                 else { continue }
                 picked.append(PickedFile(fileName: Self.photoName(index: index), contentType: "image/jpeg", data: jpeg))
@@ -202,6 +242,19 @@ private struct FilePickerModifier: ViewModifier {
         guard let data: Data = try? Data(contentsOf: url) else { return nil }
         let type: String = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
         return PickedFile(fileName: url.lastPathComponent, contentType: type, data: data)
+    }
+
+    /// A video from the library, kept as the file it is: `VID_20261201093000_0.mov`.
+    private static func movie(_ data: Data, types: [UTType], index: Int) -> PickedFile? {
+        guard let type: UTType = types.first(where: { (candidate: UTType) -> Bool in candidate.conforms(to: .movie) }) else {
+            return nil
+        }
+        let fileExtension: String = type.preferredFilenameExtension ?? "mov"
+        let mime: String = type.preferredMIMEType ?? "video/quicktime"
+        let name: String = photoName(index: index)
+            .replacingOccurrences(of: "IMG_", with: "VID_")
+            .replacingOccurrences(of: ".jpg", with: "." + fileExtension)
+        return PickedFile(fileName: name, contentType: mime, data: data)
     }
 
     /// `IMG_20261201093000_0.jpg`
