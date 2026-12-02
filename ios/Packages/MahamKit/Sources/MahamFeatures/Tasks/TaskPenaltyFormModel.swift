@@ -22,8 +22,8 @@ public enum PenaltyLocationState: Sendable, Hashable {
 @MainActor
 @Observable
 public final class TaskPenaltyFormModel {
-    public static let maximumAmount = 99_999.99
-    public static let commentsMinimum = 5
+    public static let maximumAmount = PenaltyAmountRule.maximum
+    public static let commentsMinimum = PenaltyCommentsRule.minimum
 
     public let request: TaskPenaltyRequest
     public let requiresLocation: Bool
@@ -111,22 +111,12 @@ public final class TaskPenaltyFormModel {
 
     /// The Arabic and Urdu keyboards type their own digits and decimal sign; the amount
     /// is sent with Western ones.
-    static func westernDigits(_ text: String) -> String {
-        String(text.unicodeScalars.map { (scalar: Unicode.Scalar) -> Character in
-            switch scalar.value {
-            case 0x0660...0x0669: return Character(String(scalar.value - 0x0660))
-            case 0x06F0...0x06F9: return Character(String(scalar.value - 0x06F0))
-            case 0x066B, 0x002C: return "."
-            default: return Character(scalar)
-            }
-        })
+    nonisolated static func westernDigits(_ text: String) -> String {
+        PenaltyAmountRule.westernDigits(text)
     }
 
-    static func isAmountInput(_ text: String) -> Bool {
-        let parts = text.split(separator: ".", omittingEmptySubsequences: false)
-        guard parts.count <= 2 else { return false }
-        guard parts.allSatisfy({ part in part.allSatisfy { $0.isASCII && $0.isNumber } }) else { return false }
-        return parts.count < 2 || parts[1].count <= 2
+    nonisolated static func isAmountInput(_ text: String) -> Bool {
+        PenaltyAmountRule.isAmountInput(text)
     }
 
     public var optionError: DisplayText? {
@@ -135,22 +125,12 @@ public final class TaskPenaltyFormModel {
 
     public var amountError: DisplayText? {
         guard hasTriedToSubmit else { return nil }
-        let trimmed = amount.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty { return .key(.penaltyPleaseEnterAmount) }
-        let digits = trimmed.replacingOccurrences(of: ".", with: "")
-        guard !digits.isEmpty, digits.allSatisfy({ $0.isASCII && $0.isNumber }), let value = Double(trimmed) else {
-            return .key(.penaltyEnterValidAmount)
-        }
-        if value <= 0 || value > Self.maximumAmount { return .key(.penaltyAmountRangeError) }
-        return nil
+        return PenaltyAmountRule.failure(of: amount, emptyMessage: .penaltyPleaseEnterAmount)
     }
 
     public var commentsError: DisplayText? {
         guard hasTriedToSubmit else { return nil }
-        let trimmed = comments.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty { return .key(.penaltyPleaseEnterComments) }
-        if trimmed.count < Self.commentsMinimum { return .key(.penaltyCommentsMinLength) }
-        return nil
+        return PenaltyCommentsRule.failure(of: comments)
     }
 
     public func optionLabel(_ option: PenaltyOption, language: AppLanguage) -> String {

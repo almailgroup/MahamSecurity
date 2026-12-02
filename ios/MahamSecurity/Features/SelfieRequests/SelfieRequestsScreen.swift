@@ -181,7 +181,7 @@ private struct SelfieRequestListSheets: ViewModifier {
                 }
             }
             .sheet(item: $revoke) { (request: SelfieRevokeRequest) in
-                SelfieRevokeSheet(model: app.makeSelfieRevokeModel(request: request.request)) {
+                PenaltyRevokeSheet(model: app.makeSelfieRevokeModel(request: request.request)) {
                     revoke = nil
                     changed()
                 }

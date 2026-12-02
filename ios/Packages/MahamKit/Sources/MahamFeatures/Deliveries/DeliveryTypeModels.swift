@@ -2,29 +2,8 @@ import Foundation
 import Observation
 import MahamCore
 
-/// "All", "Active" or "Inactive": the status filter of the delivery type list.
-public enum DeliveryTypeStatusFilter: Sendable, Hashable, CaseIterable {
-    case all
-    case active
-    case inactive
-
-    public var title: LKey {
-        switch self {
-        case .all: return .all
-        case .active: return .active
-        case .inactive: return .inactive
-        }
-    }
-
-    /// The server's `isActive`; nil lists both.
-    var activeStatus: Int? {
-        switch self {
-        case .all: return nil
-        case .active: return 1
-        case .inactive: return 2
-        }
-    }
-}
+/// The status filter of the delivery type list.
+public typealias DeliveryTypeStatusFilter = ActiveStatusFilter
 
 /// What a delivery type's card shows.
 public struct DeliveryTypeCard: Sendable, Hashable, Identifiable {

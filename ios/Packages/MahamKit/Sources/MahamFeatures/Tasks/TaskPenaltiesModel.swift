@@ -119,12 +119,7 @@ public struct TaskPenaltyRevokeDraft: Sendable, Hashable {
     /// Required, with at least one Latin letter, as the server checks.
     public var reasonError: DisplayText? {
         guard hasTriedToSubmit else { return nil }
-        let trimmed = reason.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty { return .key(.revokeReasonRequired) }
-        let hasLatinLetter = trimmed.unicodeScalars.contains { (scalar: Unicode.Scalar) in
-            (65...90).contains(scalar.value) || (97...122).contains(scalar.value)
-        }
-        return hasLatinLetter ? nil : .key(.revokeReasonInvalid)
+        return RevokeReasonRule.failure(of: reason)
     }
 
     /// Marks the form as submitted; the trimmed reason when it may be sent.

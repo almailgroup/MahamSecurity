@@ -110,10 +110,18 @@ public enum Route: Sendable, Hashable {
     case payslipDetails(PayslipPeriod)
     /// `/home/profile/attendance-hub`: the menu calls it "Penalties".
     case penalties
+    /// One penalty from the list, shown at once and fetched again behind it. The Flutter
+    /// app pushes it without a route name.
+    case penalty(Penalty)
     /// `/home/profile/penalty-options`
     case penaltyOptions
+    /// Adding, changing or reading a penalty option (`.../penalty-options/add`).
+    case penaltyOptionForm(PenaltyOptionFormArguments)
     /// `/home/profile/assets`
     case assets
+    /// One asset from the list, shown at once and fetched again behind it
+    /// (`.../assets/asset-details` with the record as its extra).
+    case assetDetails(Asset)
     /// `/home/profile/asset-categories`
     case assetCategories
     /// `/home/profile/incident-reports`
@@ -443,8 +451,13 @@ public extension Route {
         case .payslips: return .payslips
         case .payslipDetails: return .payslip
         case .penalties: return .penalties
+        case .penalty: return .penaltyDetails
         case .penaltyOptions: return .penaltyOptions
+        case .penaltyOptionForm(let arguments):
+            if arguments.option == nil { return .addPenaltyOption }
+            return arguments.isReadOnly ? .viewPenaltyOption : .editPenaltyOption
         case .assets: return .assets
+        case .assetDetails: return .assetDetails
         case .assetCategories: return .assetCategories
         case .incidentReports, .siteIncidentReports: return .incidentReportList
         case .incidentReportForm(let report): return report == nil ? .addIncidentReport : .updateIncidentReport

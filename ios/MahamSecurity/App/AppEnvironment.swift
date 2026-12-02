@@ -78,6 +78,8 @@ final class AppEnvironment {
     @ObservationIgnored let deliveryRepository: any DeliveryRepository
     @ObservationIgnored let complaintRepository: any ComplaintRepository
     @ObservationIgnored let incidentReportRepository: any IncidentReportRepository
+    @ObservationIgnored let assetRepository: any AssetRepository
+    @ObservationIgnored let penaltyRepository: any PenaltyRepository
 
     @ObservationIgnored let session: SessionStore
     @ObservationIgnored let navigation: NavigationState
@@ -125,6 +127,12 @@ final class AppEnvironment {
     @ObservationIgnored let complaintChanges: ComplaintChangeLog
     /// Lets the incident report list and details know that a report changed above them.
     @ObservationIgnored let incidentReportChanges: IncidentReportChangeLog
+    /// Lets the asset list know that an asset changed on its own screen.
+    @ObservationIgnored let assetChanges: AssetChangeLog
+    /// Lets the penalty list know that a penalty was decided on its own screen.
+    @ObservationIgnored let penaltyChanges: PenaltyChangeLog
+    /// Lets the penalty option list know that an option was saved on its form.
+    @ObservationIgnored let penaltyOptionChanges: PenaltyOptionChangeLog
     /// The device's position and the addresses of positions, for the screens that send
     /// where the user is.
     @ObservationIgnored let location: any LocationService
@@ -192,6 +200,8 @@ final class AppEnvironment {
         self.deliveryRepository = LiveDeliveryRepository(client: client)
         self.complaintRepository = LiveComplaintRepository(client: client)
         self.incidentReportRepository = LiveIncidentReportRepository(client: client)
+        self.assetRepository = LiveAssetRepository(client: client)
+        self.penaltyRepository = LivePenaltyRepository(client: client)
         self.attendanceChanges = AttendanceChangeLog()
         self.policyChanges = PolicyChangeLog()
         self.taskChanges = TaskChangeLog()
@@ -202,6 +212,9 @@ final class AppEnvironment {
         self.deliveryChanges = DeliveryChangeLog()
         self.complaintChanges = ComplaintChangeLog()
         self.incidentReportChanges = IncidentReportChangeLog()
+        self.assetChanges = AssetChangeLog()
+        self.penaltyChanges = PenaltyChangeLog()
+        self.penaltyOptionChanges = PenaltyOptionChangeLog()
         self.location = services.location
         self.addresses = services.addresses
 
@@ -875,6 +888,137 @@ final class AppEnvironment {
 
     func makeIncidentHistoryModel(report: IncidentReport) -> IncidentHistoryModel {
         IncidentHistoryModel(report: report, session: session, reports: incidentReportRepository)
+    }
+
+    // MARK: Penalties
+
+    func makePenaltyListModel() -> PenaltyListModel {
+        PenaltyListModel(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            penalties: penaltyRepository,
+            counts: pendingCounts,
+            changes: penaltyChanges
+        )
+    }
+
+    func makePenaltyDetailsModel(penalty: Penalty) -> PenaltyDetailsModel {
+        PenaltyDetailsModel(
+            penalty: penalty,
+            session: session,
+            messages: messages,
+            penalties: penaltyRepository,
+            addresses: addresses,
+            counts: pendingCounts,
+            changes: penaltyChanges,
+            configuration: configuration
+        )
+    }
+
+    /// - Parameter workforce: the tab the list was on.
+    func makePenaltyFormModel(workforce: Workforce) -> PenaltyFormModel {
+        PenaltyFormModel(
+            workforce: workforce,
+            session: session,
+            messages: messages,
+            penalties: penaltyRepository,
+            uploads: uploadRepository,
+            location: location,
+            addresses: addresses,
+            counts: pendingCounts
+        )
+    }
+
+    func makePenaltyPickerModel(kind: PenaltyPickerModel.Kind, selectedID: String?) -> PenaltyPickerModel {
+        PenaltyPickerModel(kind: kind, selectedID: selectedID, penalties: penaltyRepository)
+    }
+
+    func makePenaltyOptionListModel() -> PenaltyOptionListModel {
+        PenaltyOptionListModel(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            penalties: penaltyRepository,
+            changes: penaltyOptionChanges
+        )
+    }
+
+    func makePenaltyOptionFormModel(arguments: PenaltyOptionFormArguments) -> PenaltyOptionFormModel {
+        PenaltyOptionFormModel(
+            arguments: arguments,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            penalties: penaltyRepository,
+            changes: penaltyOptionChanges
+        )
+    }
+
+    // MARK: Assets
+
+    func makeAssetListModel() -> AssetListModel {
+        AssetListModel(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            assets: assetRepository,
+            changes: assetChanges
+        )
+    }
+
+    func makeAssetDetailsModel(asset: Asset) -> AssetDetailsModel {
+        AssetDetailsModel(
+            asset: asset,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            assets: assetRepository,
+            changes: assetChanges,
+            configuration: configuration
+        )
+    }
+
+    func makeAssetFormModel(asset: Asset?) -> AssetFormModel {
+        AssetFormModel(asset: asset, messages: messages, assets: assetRepository, uploads: uploadRepository)
+    }
+
+    func makeAssetAssignModel(asset: Asset?, isReassignment: Bool) -> AssetAssignModel {
+        AssetAssignModel(
+            asset: asset,
+            isReassignment: isReassignment,
+            session: session,
+            messages: messages,
+            assets: assetRepository
+        )
+    }
+
+    func makeAssetHandoverModel(asset: Asset) -> AssetHandoverModel {
+        AssetHandoverModel(asset: asset, messages: messages, assets: assetRepository)
+    }
+
+    /// - Parameter asksDestination: a guard says whether the asset goes to the company or
+    ///   to the site.
+    func makeAssetReturnModel(asset: Asset, asksDestination: Bool) -> AssetReturnModel {
+        AssetReturnModel(
+            asset: asset,
+            asksDestination: asksDestination,
+            session: session,
+            messages: messages,
+            assets: assetRepository
+        )
+    }
+
+    func makeAssetHistoryModel(asset: Asset) -> AssetHistoryModel {
+        AssetHistoryModel(asset: asset, session: session, assets: assetRepository)
+    }
+
+    func makeAssetCategoryListModel() -> AssetCategoryListModel {
+        AssetCategoryListModel(session: session, messages: messages, assets: assetRepository)
+    }
+
+    func makeAssetCategoryFormModel(category: AssetCategory?) -> AssetCategoryFormModel {
+        AssetCategoryFormModel(category: category, messages: messages, assets: assetRepository)
     }
 
     /// The notification list is loaded afresh every time its screen is opened.

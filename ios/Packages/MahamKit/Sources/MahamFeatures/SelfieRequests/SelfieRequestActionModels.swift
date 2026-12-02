@@ -127,95 +127,29 @@ public final class SelfieReviewModel {
     }
 }
 
-/// Revoking the day's final action of a rejected selfie (the penalties' shared revoke dialog
-/// with the attendance choice): what happens to the day, and why.
-@MainActor
-@Observable
-public final class SelfieRevokeModel {
-    public let request: SelfieRequest
-    public private(set) var attendance: SelfieRevokeAttendance?
-    public private(set) var isSubmitting = false
-    public private(set) var hasTriedToSubmit = false
-    private var storedReason = ""
+/// Revoking the day's final action of a rejected selfie: the penalties' shared revoke
+/// dialog, always with the attendance choice.
+public typealias SelfieRevokeModel = PenaltyRevokeModel
 
-    @ObservationIgnored private let messages: MessageCenter
-    @ObservationIgnored private let requests: any SelfieRequestRepository
-
-    public init(request: SelfieRequest, messages: MessageCenter, requests: any SelfieRequestRepository) {
-        self.request = request
-        self.messages = messages
-        self.requests = requests
-        if Self.approvesOnly(request) {
-            attendance = .approve
-        }
-    }
-
-    /// Without an earlier final action the day can only be approved.
-    public var approvesOnly: Bool { Self.approvesOnly(request) }
-
-    private static func approvesOnly(_ request: SelfieRequest) -> Bool {
-        request.hasPreviousDayFinalAction != true
-    }
-
-    public var question: LKey { approvesOnly ? .attendanceApproveOnlyQuestion : .attendanceFollowupQuestion }
-
-    /// The earlier final action, by its rejection type or the server's label; nil when
-    /// the request names none. "Keep previous attendance action" carries it in brackets.
-    public var previousActionLabel: DisplayText? {
-        if let type = request.previousDayFinalRejectionActionType {
-            return SelfieRequestText.rejection(type, amount: request.previousDayFinalPenaltyAmount)
-        }
-        if let label = SelfieRequestText.filled(request.previousDayFinalActionLabel) {
-            return SelfieRequestText.legacyLabel(label)
-        }
-        return nil
-    }
-
-    public func choose(_ attendance: SelfieRevokeAttendance) {
-        guard !approvesOnly || attendance == .approve else { return }
-        self.attendance = attendance
-    }
-
-    public var reason: String {
-        get { storedReason }
-        set { storedReason = newValue }
-    }
-
-    public var reasonError: DisplayText? {
-        guard hasTriedToSubmit else { return nil }
-        let trimmed = storedReason.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty { return .key(.revokeReasonRequired) }
-        // The server refuses a reason without a Latin letter.
-        if !trimmed.unicodeScalars.contains(where: { ("a"..."z").contains($0) || ("A"..."Z").contains($0) }) {
-            return .key(.revokeReasonInvalid)
-        }
-        return nil
-    }
-
-    public var attendanceError: DisplayText? {
-        guard hasTriedToSubmit, attendance == nil else { return nil }
-        return .key(.attendanceActionRequired)
-    }
-
-    /// Returns true once the revoke was accepted.
-    public func submit() async -> Bool {
-        guard !isSubmitting else { return false }
-        hasTriedToSubmit = true
-        guard reasonError == nil, attendanceError == nil else { return false }
-        isSubmitting = true
-        defer { isSubmitting = false }
-        do {
-            try await requests.revoke(
-                id: request.id,
-                reason: storedReason.trimmingCharacters(in: .whitespacesAndNewlines),
-                attendance: attendance
-            )
-            messages.showSuccess(.key(.actionRevokedSuccessfully))
-            return true
-        } catch {
-            TaskErrors.report(error, to: messages)
-            return false
-        }
+public extension PenaltyRevokeModel {
+    /// The revoke of a selfie request's final action.
+    convenience init(request: SelfieRequest, messages: MessageCenter, requests: any SelfieRequestRepository) {
+        let id = request.id
+        self.init(
+            requiresAttendance: true,
+            hasPreviousAction: request.hasPreviousDayFinalAction == true,
+            previousActionLabel: PenaltyRevokeModel.previousAction(
+                rejectionType: request.previousDayFinalRejectionActionType,
+                amount: request.previousDayFinalPenaltyAmount,
+                label: request.previousDayFinalActionLabel
+            ),
+            submitTitle: .revokePenalty,
+            successMessage: .actionRevokedSuccessfully,
+            messages: messages,
+            send: { (reason: String, attendance: PenaltyRevokeAttendance?) in
+                try await requests.revoke(id: id, reason: reason, attendance: attendance)
+            }
+        )
     }
 }
 

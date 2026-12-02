@@ -89,7 +89,7 @@ private struct DeliveryTypesContent: View {
                     }
                 }
                 .sheet(item: $filter) { (request: DeliveryTypeFilterRequest) in
-                    DeliveryTypeFilterSheet(applied: request.status) { (chosen: DeliveryTypeStatusFilter) in
+                    ActiveStatusFilterSheet(subtitle: localizer(.deliveryTypes), applied: request.status) { (chosen: DeliveryTypeStatusFilter) in
                         filter = nil
                         Task {
                             await model.selectStatus(chosen)
@@ -179,45 +179,6 @@ private struct DeliveryTypeCardView: View {
             items.append(TaskActionItem(id: "edit", title: localizer(.edit), tint: .brand, perform: onEdit))
         }
         return items
-    }
-}
-
-/// "All", "Active" or "Inactive".
-private struct DeliveryTypeFilterSheet: View {
-    let onApply: (DeliveryTypeStatusFilter) -> Void
-
-    @State private var status: DeliveryTypeStatusFilter
-    private let canClear: Bool
-
-    @Environment(Localizer.self) private var localizer
-
-    init(applied: DeliveryTypeStatusFilter, onApply: @escaping (DeliveryTypeStatusFilter) -> Void) {
-        self.onApply = onApply
-        canClear = applied != .all
-        _status = State(initialValue: applied)
-    }
-
-    var body: some View {
-        MahamSheet(localizer(.filter)) {
-            VStack(alignment: .leading, spacing: MahamSpacing.normal) {
-                Text(localizer(.deliveryTypes))
-                    .font(MahamFont.label)
-                    .foregroundStyle(MahamColor.textSecondary)
-                LabeledField(localizer(.status)) {
-                    Picker(localizer(.status), selection: $status) {
-                        ForEach(DeliveryTypeStatusFilter.allCases, id: \.self) { (option: DeliveryTypeStatusFilter) in
-                            Text(localizer(option.title)).tag(option)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                }
-                FilterSheetActions(
-                    canClear: canClear,
-                    onApply: { onApply(status) },
-                    onClear: { onApply(.all) }
-                )
-            }
-        }
     }
 }
 
