@@ -230,12 +230,16 @@ private struct DeliveryTypeFormSheet: View {
     @Environment(Localizer.self) private var localizer
     @State private var model: DeliveryTypeFormModel?
 
+    private var title: LKey {
+        type == nil ? .deliveryAddType : .deliveryEditType
+    }
+
     var body: some View {
         Group {
             if let model {
                 DeliveryTypeForm(model: model, onSaved: onSaved)
             } else {
-                MahamSheet(localizer(type == nil ? .deliveryAddType : .deliveryEditType)) {
+                MahamSheet(localizer(title)) {
                     LoadingStateView()
                 }
             }

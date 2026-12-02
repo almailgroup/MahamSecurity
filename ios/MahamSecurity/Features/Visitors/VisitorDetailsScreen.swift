@@ -136,8 +136,8 @@ private struct VisitorInfoCard: View {
     private func symbol(of kind: VisitorDetailLine.Kind) -> String {
         switch kind {
         case .passID: return "qrcode"
-        case .checkIn: return "arrow.right.to.line"
-        case .checkOut: return "arrow.left.to.line"
+        case .checkIn: return "arrow.forward"
+        case .checkOut: return "arrow.backward"
         case .purpose: return "tag"
         case .reason: return "info.circle"
         case .email: return "envelope"
@@ -429,7 +429,7 @@ private struct VisitorScanHistoryCard: View {
         if isLoading {
             EmptyView()
         } else if rows.isEmpty {
-            Label(localizer(.noScanHistoryAvailable), systemImage: "clock.badge.xmark")
+            Label(localizer(.noScanHistoryAvailable), systemImage: "tray")
                 .font(MahamFont.body)
                 .foregroundStyle(MahamColor.textSecondary)
         } else {

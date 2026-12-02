@@ -768,7 +768,6 @@ private struct VisitorVehiclePhoto: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .offset(x: 12, y: -12)
                 .accessibilityLabel(localizer(.delete))
             }
         }

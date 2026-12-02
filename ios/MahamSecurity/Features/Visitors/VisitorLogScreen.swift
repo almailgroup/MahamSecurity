@@ -274,9 +274,9 @@ private struct VisitorCardLines: View {
             if let contact = card.contact {
                 InfoRow(localizer(contact.label), value: contact.value, systemImage: contact.isMobile ? "iphone" : "envelope")
             }
-            InfoRow(localizer(.checkin), value: card.checkIn, systemImage: "arrow.right.to.line")
+            InfoRow(localizer(.checkin), value: card.checkIn, systemImage: "arrow.forward")
             if let checkOut = card.checkOut {
-                InfoRow(localizer(.checkout), value: checkOut, systemImage: "arrow.left.to.line")
+                InfoRow(localizer(.checkout), value: checkOut, systemImage: "arrow.backward")
             }
             if let vehicleNo = card.vehicleNo {
                 InfoRow(localizer(.vehicleNo), value: vehicleNo, systemImage: "car")

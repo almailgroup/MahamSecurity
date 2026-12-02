@@ -13,12 +13,16 @@ struct DeliveryProofSheet: View {
     @Environment(Localizer.self) private var localizer
     @State private var model: DeliveryProofModel?
 
+    private var title: LKey {
+        purpose == .report ? .deliveryReport : .deliveryMarkReceived
+    }
+
     var body: some View {
         Group {
             if let model {
                 DeliveryProofForm(model: model, onSaved: onSaved)
             } else {
-                MahamSheet(localizer(purpose == .report ? .deliveryReport : .deliveryMarkReceived)) {
+                MahamSheet(localizer(title)) {
                     LoadingStateView()
                 }
             }
