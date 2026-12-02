@@ -328,4 +328,44 @@ class MyWorkFlowTest : ScreenTest() {
         compose.waitUntil { policies.calls.count { it.startsWith("policies") } > listLoads }
         assertShown(string(R.string.create_policy))
     }
+
+    @Test
+    fun `a company edits a policy whose text holds markup and signs, and keeps its template`() {
+        val stored = Policy(
+            id = "p-7",
+            title = LocalizedText(mapOf("en" to "Pay 50% & more?", "ar" to "الأجر #1", "hi" to "वेतन नियम", "ur" to "تنخواہ / اصول")),
+            description = LocalizedText(
+                mapOf(
+                    "en" to "<p>Read <a href=\"https://example.com/a?b=1&amp;c=2#top\">this</a> &amp; sign</p>",
+                    "ar" to "<p>اقرأ القواعد</p>",
+                    "hi" to "<ul><li>नियम एक</li></ul>",
+                    "ur" to "<p>قواعد پڑھیں</p>",
+                ),
+            ),
+            targetType = 8,
+            status = Policy.STATUS_ACTIVE,
+            policyTemplate = solutions.maham.core.model.PolicyTemplateRef(id = "tpl-3"),
+        )
+        policies.stored = { listOf(stored) }
+        open(testUser(AccountType.COMPANY))
+        go("to company policies")
+
+        tap(string(R.string.edit))
+
+        assertShown(string(R.string.edit_policy))
+        compose.onNodeWithText("Pay 50% & more?").assertIsDisplayed()
+        compose.onNode(hasText(string(R.string.update)) and hasClickAction()).performClick()
+
+        compose.waitUntil { policies.saved.isNotEmpty() }
+        val request = policies.saved.single()
+        assertEquals("p-7", request.id)
+        assertEquals(8, request.targetType)
+        assertEquals("tpl-3", request.policyTemplate)
+        assertEquals("الأجر #1", request.title["ar"])
+        assertEquals(
+            "<p>Read <a href=\"https://example.com/a?b=1&amp;c=2#top\" target=\"_blank\">this</a> &amp; sign</p>",
+            request.description["en"],
+        )
+        assertEquals("<ul><li>नियम एक</li></ul>", request.description["hi"])
+    }
 }
