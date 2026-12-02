@@ -82,6 +82,10 @@ import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.platform.PickedFiles
 import solutions.maham.platform.rememberFilePicker
 
+/** Left-to-right isolate marks: a phone number keeps its order inside Arabic text. */
+private const val LTR_ISOLATE = '\u2066'
+private const val POP_ISOLATE = '\u2069'
+
 /** The days a birth date and an expiry date can be picked from, as in the Flutter form. */
 private val FIRST_BIRTH_DAY: LocalDate = LocalDate.of(1900, 1, 1)
 private const val EXPIRY_YEARS_AHEAD = 20L
@@ -294,7 +298,7 @@ private fun AccountForm(state: EditProfileUiState, viewModel: EditProfileViewMod
     )
     PickerField(
         label = stringResource(R.string.phone_number),
-        value = state.mobile.formatted.takeIf { it.isNotEmpty() }?.let { "⁦$it⁩" },
+        value = state.mobile.formatted.takeIf { it.isNotEmpty() }?.let { "$LTR_ISOLATE$it$POP_ISOLATE" },
         onClick = { if (state.canUpdate && state.sendingCode == null) viewModel.changeCredential(CredentialKind.MOBILE) },
         onClear = null,
         iconRes = R.drawable.ic_arrow_right,

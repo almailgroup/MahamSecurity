@@ -44,8 +44,8 @@ import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.feature.auth.OtpCodeField
 
 /** Left-to-right isolate marks: an email address or a phone number keeps its order inside Arabic text. */
-private const val LTR_ISOLATE = '⁦'
-private const val POP_ISOLATE = '⁩'
+private const val LTR_ISOLATE = '\u2066'
+private const val POP_ISOLATE = '\u2069'
 
 /**
  * The change of the email address or the mobile number, one step at a time.

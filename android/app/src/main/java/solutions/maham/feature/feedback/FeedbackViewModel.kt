@@ -26,6 +26,7 @@ import solutions.maham.core.repository.FeedbackRepository
 import solutions.maham.core.time.TimeSource
 import solutions.maham.core.time.dayAt
 import solutions.maham.designsystem.message.AppMessenger
+import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.uiText
 
 data class FeedbackUiState(val draft: FeedbackDraft = FeedbackDraft(), val isSending: Boolean = false) {
@@ -80,7 +81,9 @@ class FeedbackViewModel @Inject constructor(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
+                // The Flutter screen shows the server's reason and then its own words.
                 messenger.showError(failure)
+                messenger.show(uiText(R.string.feedback_error), MessageKind.ERROR)
             } finally {
                 choices.update { it.copy(isSending = false) }
             }

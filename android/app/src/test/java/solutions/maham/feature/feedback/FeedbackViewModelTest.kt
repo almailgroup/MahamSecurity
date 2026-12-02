@@ -78,6 +78,7 @@ class FeedbackViewModelTest {
         viewModel.send()
 
         assertFalse(viewModel.state.value.isSending)
-        assertEquals(MessageKind.ERROR, shown.single().kind)
+        assertEquals(listOf(MessageKind.ERROR, MessageKind.ERROR), shown.map { it.kind })
+        assertEquals(AppMessage(uiText(R.string.feedback_error), MessageKind.ERROR), shown.last())
     }
 }
