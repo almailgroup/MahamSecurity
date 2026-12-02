@@ -52,8 +52,21 @@ val Penalty.isRevoked: Boolean
 val Penalty.showsCompanyAmount: Boolean
     get() = isApproved || isRevoked
 
-/** A person a penalty can be raised against, as the pickers list them. */
-data class PenaltyPerson(val id: String, val name: String)
+/**
+ * A person a penalty can be raised against. The pickers list them as "Name (email)"; a picked
+ * person is shown by [name].
+ */
+data class PenaltyPerson(val id: String, val name: String, val email: String? = null) {
+    val label: String
+        get() {
+            val mail = email?.trim().orEmpty()
+            return when {
+                name.isNotEmpty() && mail.isNotEmpty() -> "$name ($mail)"
+                name.isNotEmpty() -> name
+                else -> mail.ifEmpty { "—" }
+            }
+        }
+}
 
 /**
  * The filter of the penalty list.

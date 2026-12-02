@@ -100,6 +100,13 @@ class PenaltyRulesTest {
     }
 
     @Test
+    fun aPersonIsListedWithTheEmail_andShownByTheName() {
+        assertEquals("Ali (ali@example.com)", PenaltyPerson("g-1", "Ali", " ali@example.com ").label)
+        assertEquals("Ali", PenaltyPerson("g-1", "Ali").label)
+        assertEquals("ali@example.com", PenaltyPerson("g-1", "", "ali@example.com").label)
+    }
+
+    @Test
     fun aChangedPenaltyStaysOnlyInAListOfItsStatus() {
         assertTrue(PenaltyFilter().keeps(Penalty(status = 3)))
         assertTrue(PenaltyFilter(status = PenaltyStatus.APPROVED).keeps(Penalty(status = 2)))

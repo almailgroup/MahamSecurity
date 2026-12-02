@@ -253,16 +253,16 @@ class DefaultPenaltyRepository(client: ApiClient) : PenaltyRepository {
             put("siteId", siteId?.takeIf { it.isNotEmpty() })
         }
         return when (workforce) {
-            TaskWorkforce.EMPLOYEES -> apiCall { service.employees(query) }.data.mapNotNull { person(it.id, it.name) }
+            TaskWorkforce.EMPLOYEES -> apiCall { service.employees(query) }.data.mapNotNull { person(it.id, it.name, it.email) }
             TaskWorkforce.SITE_SUPERVISORS -> {
                 val withPermission = if (forNewPenalty) query + (IS_PERMISSION to "true") else query
-                apiCall { service.siteSupervisors(withPermission) }.data.mapNotNull { person(it.id, it.name) }
+                apiCall { service.siteSupervisors(withPermission) }.data.mapNotNull { person(it.id, it.name, it.email) }
             }
         }
     }
 
-    private fun person(id: String?, name: String?): PenaltyPerson? =
-        id?.takeIf { it.isNotEmpty() }?.let { PenaltyPerson(it, name?.trim().orEmpty()) }
+    private fun person(id: String?, name: String?, email: String?): PenaltyPerson? =
+        id?.takeIf { it.isNotEmpty() }?.let { PenaltyPerson(it, name?.trim().orEmpty(), email?.trim()?.ifEmpty { null }) }
 
     private companion object {
         const val ACTIVE = 1

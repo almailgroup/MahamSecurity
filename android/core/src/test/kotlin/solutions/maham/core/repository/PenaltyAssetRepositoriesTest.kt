@@ -201,7 +201,7 @@ class PenaltyAssetRepositoriesTest {
     @Test
     fun thePickers_askForActiveSitesAndPeople_theSupervisorsForANewPenaltyWithPermission() = runBlocking {
         server.enqueue(ok("""[{"_id":"s-1","name":"Tower"},{"name":"no id"}]"""))
-        server.enqueue(ok("""[{"_id":"g-1","name":" Ali "}]"""))
+        server.enqueue(ok("""[{"_id":"g-1","name":" Ali ","email":"ali@example.com"}]"""))
         server.enqueue(ok("""[{"_id":"sv-1","name":"Sam"}]"""))
         server.enqueue(ok("""[{"_id":"sv-2","name":"Sara"}]"""))
 
@@ -216,7 +216,7 @@ class PenaltyAssetRepositoriesTest {
             assertEquals("/api/gaurd/guard-list", url.encodedPath)
             assertEquals(mapOf("isPermission" to "true", "isActive" to "1", "siteId" to "s-1"), url.parameters())
         }
-        assertEquals(listOf(PenaltyPerson("g-1", "Ali")), employees)
+        assertEquals(listOf(PenaltyPerson("g-1", "Ali", "ali@example.com")), employees)
         server.takeRequest().run {
             assertEquals("/api/site-supervisor/list", url.encodedPath)
             assertEquals(mapOf("isActive" to "1", "siteId" to "s-1", "isPermission" to "true"), url.parameters())
