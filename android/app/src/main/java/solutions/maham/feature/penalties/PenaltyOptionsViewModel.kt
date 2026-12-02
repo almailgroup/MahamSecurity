@@ -19,14 +19,14 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import solutions.maham.core.model.ACTIVE_STATUS
+import solutions.maham.core.model.ActiveStatusFilter
+import solutions.maham.core.model.INACTIVE_STATUS
 import solutions.maham.core.model.PenaltyOption
 import solutions.maham.core.model.Permission
 import solutions.maham.core.paging.PagedList
 import solutions.maham.core.paging.Pager
-import solutions.maham.core.penalty.OPTION_ACTIVE
-import solutions.maham.core.penalty.OPTION_INACTIVE
 import solutions.maham.core.penalty.PenaltyOptionRules
-import solutions.maham.core.penalty.PenaltyOptionStatusFilter
 import solutions.maham.core.penalty.PenaltyRecords
 import solutions.maham.core.penalty.isActiveOption
 import solutions.maham.core.repository.PenaltyRepository
@@ -47,8 +47,8 @@ data class PenaltyOptionsUiState(
     val canAdd: Boolean = false,
     val canUpdate: Boolean = false,
     val list: PagedList<PenaltyOption> = PagedList(),
-    val status: PenaltyOptionStatusFilter = PenaltyOptionStatusFilter.ALL,
-    val statusDraft: PenaltyOptionStatusFilter? = null,
+    val status: ActiveStatusFilter = ActiveStatusFilter.ALL,
+    val statusDraft: ActiveStatusFilter? = null,
     val toggling: PenaltyOption? = null,
     val isToggling: Boolean = false,
 ) {
@@ -129,7 +129,7 @@ class PenaltyOptionsViewModel @Inject constructor(
 
     fun openStatusFilter() = local.update { it.copy(statusDraft = it.status) }
 
-    fun chooseStatus(status: PenaltyOptionStatusFilter) = local.update { it.copy(statusDraft = status) }
+    fun chooseStatus(status: ActiveStatusFilter) = local.update { it.copy(statusDraft = status) }
 
     fun dismissStatusFilter() = local.update { it.copy(statusDraft = null) }
 
@@ -140,7 +140,7 @@ class PenaltyOptionsViewModel @Inject constructor(
     }
 
     fun clearStatusFilter() {
-        local.update { it.copy(status = PenaltyOptionStatusFilter.ALL, statusDraft = null) }
+        local.update { it.copy(status = ActiveStatusFilter.ALL, statusDraft = null) }
         refresh()
     }
 
@@ -182,7 +182,7 @@ class PenaltyOptionsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.toggleOption(id)
-                val flipped = if (option.isActiveOption) OPTION_INACTIVE else OPTION_ACTIVE
+                val flipped = if (option.isActiveOption) INACTIVE_STATUS else ACTIVE_STATUS
                 pager.edit { options -> options.map { if (it.id == id) it.copy(isActive = flipped) else it } }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -195,8 +195,8 @@ class PenaltyOptionsViewModel @Inject constructor(
     }
 
     private data class Local(
-        val status: PenaltyOptionStatusFilter = PenaltyOptionStatusFilter.ALL,
-        val statusDraft: PenaltyOptionStatusFilter? = null,
+        val status: ActiveStatusFilter = ActiveStatusFilter.ALL,
+        val statusDraft: ActiveStatusFilter? = null,
         val toggling: PenaltyOption? = null,
         val isToggling: Boolean = false,
     )

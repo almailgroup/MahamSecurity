@@ -48,7 +48,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import solutions.maham.R
-import solutions.maham.feature.penalties.text
 import solutions.maham.core.model.SelfieExistingAction
 import solutions.maham.core.model.SelfieReminderHistoryEntry
 import solutions.maham.core.model.SelfieRequest
@@ -75,6 +74,7 @@ import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
+import solutions.maham.feature.penalties.text
 
 /** "Selfie reminder details", with "Revoke current final action" at its foot for those who may. */
 @Composable

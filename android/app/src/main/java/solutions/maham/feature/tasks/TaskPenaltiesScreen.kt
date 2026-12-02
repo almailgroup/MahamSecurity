@@ -32,7 +32,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
-import solutions.maham.feature.penalties.RevokePenaltyDialog
 import solutions.maham.core.model.TaskPenaltyRecord
 import solutions.maham.core.task.TaskPenaltyDecision
 import solutions.maham.core.task.TaskWorkforce
@@ -56,6 +55,7 @@ import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
+import solutions.maham.feature.penalties.RevokePenaltyDialog
 
 /** "Task Penalties": the decisions on incomplete task days. */
 @Composable

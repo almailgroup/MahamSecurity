@@ -45,7 +45,6 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.time.Instant
 import solutions.maham.R
-import solutions.maham.feature.penalties.RevokePenaltyDialog
 import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.PenaltyOption
 import solutions.maham.core.model.SelfieRequest
@@ -70,6 +69,7 @@ import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.theme.Spacing
+import solutions.maham.feature.penalties.RevokePenaltyDialog
 
 /** A day and time of a request on the company's clock, `02 Dec 2026, 21:30`, or a dash. */
 internal fun Instant?.selfieDateTime(zone: ZoneId, locale: Locale): String =

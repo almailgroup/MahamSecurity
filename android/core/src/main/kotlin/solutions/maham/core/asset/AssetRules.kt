@@ -4,9 +4,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import solutions.maham.core.model.ACTIVE_STATUS
 import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.Asset
 import solutions.maham.core.model.AssetCategory
+import solutions.maham.core.model.INACTIVE_STATUS
 import solutions.maham.core.model.Permission
 import solutions.maham.core.model.SiteOption
 import solutions.maham.core.model.User
@@ -62,8 +64,8 @@ enum class AssetBatchStatus(val value: Int) {
 }
 
 /** `isActive` of an asset or a category that is on, and of one that is off. */
-const val ASSET_ACTIVE = 1
-const val ASSET_INACTIVE = 2
+const val ASSET_ACTIVE = ACTIVE_STATUS
+const val ASSET_INACTIVE = INACTIVE_STATUS
 
 val Asset.isActiveAsset: Boolean
     get() = isActive == ASSET_ACTIVE
@@ -95,9 +97,10 @@ val Asset.canReturn: Boolean
         val assignment = activeAssignment
         val returnable = assignment != null && !assignment.batchId.isNullOrEmpty() &&
             (AssetBatchStatus.of(assignment.batchStatus)?.isReturnable ?: true)
+        val level = assignment?.level
         return when {
-            isWithSite -> if (returnable) assignment?.level == AssetAssignmentLevel.COMPANY_TO_SITE.value else siteId != null
-            isWithEmployee -> returnable && assignment?.level == AssetAssignmentLevel.SITE_TO_EMPLOYEE.value
+            isWithSite -> if (returnable) level == AssetAssignmentLevel.COMPANY_TO_SITE.value else siteId != null
+            isWithEmployee -> returnable && level == AssetAssignmentLevel.SITE_TO_EMPLOYEE.value
             else -> false
         }
     }

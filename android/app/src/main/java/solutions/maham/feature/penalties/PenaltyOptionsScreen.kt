@@ -29,8 +29,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
+import solutions.maham.core.model.ActiveStatusFilter
 import solutions.maham.core.model.PenaltyOption
-import solutions.maham.core.penalty.PenaltyOptionStatusFilter
 import solutions.maham.core.penalty.formattedAmount
 import solutions.maham.core.penalty.isActiveOption
 import solutions.maham.designsystem.component.AccessDeniedState
@@ -90,7 +90,7 @@ internal fun PenaltyOptionsScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SearchField(state = viewModel.search, modifier = Modifier.weight(1f))
-                FilterButton(isApplied = state.status != PenaltyOptionStatusFilter.ALL, onClick = viewModel::openStatusFilter)
+                FilterButton(isApplied = state.status != ActiveStatusFilter.ALL, onClick = viewModel::openStatusFilter)
             }
             PaginatedList(
                 list = state.list,
@@ -122,7 +122,7 @@ internal fun PenaltyOptionsScreen(
             }
         }
     }
-    state.statusDraft?.let { StatusFilterSheet(it, canClear = state.status != PenaltyOptionStatusFilter.ALL, viewModel = viewModel) }
+    state.statusDraft?.let { StatusFilterSheet(it, canClear = state.status != ActiveStatusFilter.ALL, viewModel = viewModel) }
     state.toggling?.let { option ->
         val active = option.isActiveOption
         ConfirmationDialog(
@@ -177,17 +177,17 @@ private fun OptionCard(
 }
 
 @Composable
-private fun StatusFilterSheet(draft: PenaltyOptionStatusFilter, canClear: Boolean, viewModel: PenaltyOptionsViewModel) {
+private fun StatusFilterSheet(draft: ActiveStatusFilter, canClear: Boolean, viewModel: PenaltyOptionsViewModel) {
     MahamBottomSheet(onDismiss = viewModel::dismissStatusFilter) {
         Column(modifier = Modifier.padding(horizontal = Spacing.normal)) {
             FilterHeading(subtitle = stringResource(R.string.penalty_options))
         }
         Column(modifier = Modifier.selectableGroup().padding(vertical = Spacing.small)) {
-            PenaltyOptionStatusFilter.entries.forEach { option ->
+            ActiveStatusFilter.entries.forEach { option ->
                 val label = when (option) {
-                    PenaltyOptionStatusFilter.ALL -> R.string.all
-                    PenaltyOptionStatusFilter.ACTIVE -> R.string.active
-                    PenaltyOptionStatusFilter.INACTIVE -> R.string.inactive
+                    ActiveStatusFilter.ALL -> R.string.all
+                    ActiveStatusFilter.ACTIVE -> R.string.active
+                    ActiveStatusFilter.INACTIVE -> R.string.inactive
                 }
                 ChoiceRow(label = stringResource(label), selected = option == draft, onClick = { viewModel.chooseStatus(option) })
             }

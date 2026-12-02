@@ -219,6 +219,10 @@ struct RouteScreen: View {
             BulletinListScreen(kind: .announcement, scope: .assigned)
         case .bulletinForm(let arguments):
             BulletinFormScreen(arguments: arguments)
+        case .employeeNotes:
+            NotesScreen()
+        case .accountDeleteRequests(let requester):
+            AccountDeletionRequestsScreen(requester: requester)
         case .manualAttendance, .attendanceApprovalDecision:
             // Reached from a day of attendance; manual entry and attendance approval are
             // later stages.
@@ -233,8 +237,7 @@ struct RouteScreen: View {
              .shiftings, .instructions, .schedules, .employeeAvailability, .leavePolicies,
              .companyPayroll,
              .attendanceApproval, .manualEntries,
-             .employeeNotes,
-             .profileUpdateRequests, .accountDeleteRequests, .chat, .rolePermission, .commonSetting, .attendanceGraceSettings,
+             .profileUpdateRequests, .chat, .rolePermission, .commonSetting, .attendanceGraceSettings,
              .companySettings, .selfieReminderSettings, .holidaySetting, .sendNotifications, .sendEmails,
              .myLeavePolicy, .supportTickets, .legalDocumentEditor:
             FeatureUnavailableView(title: route.title)

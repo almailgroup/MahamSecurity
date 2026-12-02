@@ -82,6 +82,8 @@ final class AppEnvironment {
     @ObservationIgnored let penaltyRepository: any PenaltyRepository
     @ObservationIgnored let feedbackRepository: any FeedbackRepository
     @ObservationIgnored let bulletinRepository: any BulletinRepository
+    @ObservationIgnored let noteRepository: any NoteRepository
+    @ObservationIgnored let accountDeletionRepository: any AccountDeletionRepository
 
     @ObservationIgnored let session: SessionStore
     @ObservationIgnored let navigation: NavigationState
@@ -208,6 +210,8 @@ final class AppEnvironment {
         self.penaltyRepository = LivePenaltyRepository(client: client)
         self.feedbackRepository = LiveFeedbackRepository(client: client)
         self.bulletinRepository = LiveBulletinRepository(client: client)
+        self.noteRepository = LiveNoteRepository(client: client)
+        self.accountDeletionRepository = LiveAccountDeletionRepository(client: client)
         self.attendanceChanges = AttendanceChangeLog()
         self.policyChanges = PolicyChangeLog()
         self.taskChanges = TaskChangeLog()
@@ -1052,6 +1056,28 @@ final class AppEnvironment {
             bulletins: bulletinRepository,
             uploads: uploadRepository,
             changes: bulletinChanges
+        )
+    }
+
+    // MARK: Notes
+
+    func makeNoteListModel() -> NoteListModel {
+        NoteListModel(session: session, messages: messages, notes: noteRepository, configuration: configuration)
+    }
+
+    func makeNoteFormModel(note: Note?) -> NoteFormModel {
+        NoteFormModel(note: note, messages: messages, notes: noteRepository, uploads: uploadRepository)
+    }
+
+    // MARK: Account deletion requests
+
+    func makeAccountDeletionListModel(requester: AccountType?) -> AccountDeletionListModel {
+        AccountDeletionListModel(
+            requester: requester,
+            session: session,
+            messages: messages,
+            deletions: accountDeletionRepository,
+            counts: pendingCounts
         )
     }
 

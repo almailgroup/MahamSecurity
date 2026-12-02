@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.Serializable
+import solutions.maham.core.model.ACTIVE_STATUS
 import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.Penalty
 import solutions.maham.core.model.PenaltyOption
@@ -305,18 +306,7 @@ fun PenaltyOption.pickerLabel(language: String): String {
 
 /** Whether an option is switched on. */
 val PenaltyOption.isActiveOption: Boolean
-    get() = isActive == OPTION_ACTIVE
-
-/** The status filter of the penalty options; [isActive] is what the list is asked for. */
-enum class PenaltyOptionStatusFilter(val isActive: Int?) {
-    ALL(null),
-    ACTIVE(OPTION_ACTIVE),
-    INACTIVE(OPTION_INACTIVE),
-}
-
-/** `isActive` of an option that is switched on, and of one that is off. */
-const val OPTION_ACTIVE = 1
-const val OPTION_INACTIVE = 2
+    get() = isActive == ACTIVE_STATUS
 
 /**
  * The penalties and options the lists last showed, so that a details screen or a form starts
