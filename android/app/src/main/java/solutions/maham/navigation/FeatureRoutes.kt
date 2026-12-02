@@ -145,6 +145,22 @@ data class ManualEntryRoute(val initialSearch: String? = null, val status: Int? 
 @Serializable data object PeerVerificationsRoute
 
 /**
+ * The form that starts a peer verification (the Flutter `AssignPeerVerificationScreen`, which
+ * has no path of its own). The employee list opens it for one employee.
+ *
+ * @property guardId the employee to be checked, fixed in the form; null to pick a site and an
+ *   employee.
+ * @property guardName shown in place of the employee picker while [guardId] is set.
+ * @property reassignId a failed check to assign again to new colleagues; its employee is fixed.
+ */
+@Serializable
+data class AssignPeerVerificationRoute(
+    val guardId: String? = null,
+    val guardName: String? = null,
+    val reassignId: String? = null,
+)
+
+/**
  * `/home/profile/task-list`: the tasks the user manages.
  *
  * @property siteId opens the list for one site, as the site's detail screen does. The site then
