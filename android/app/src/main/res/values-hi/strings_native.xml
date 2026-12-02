@@ -77,4 +77,6 @@
     <string name="visitor_purpose_delivery">डिलीवरी</string>
     <string name="visitor_purpose_interview">साक्षात्कार</string>
     <string name="visitor_purpose_maintenance">रखरखाव</string>
+    <!-- Incident reports: the role picker of the assignment, which the Flutter app writes in English only. -->
+    <string name="incident_role_without_permission">%1$s (घटना रिपोर्ट की अनुमति नहीं)</string>
 </resources>

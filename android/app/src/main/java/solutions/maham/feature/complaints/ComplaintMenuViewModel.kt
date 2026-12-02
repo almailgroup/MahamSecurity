@@ -45,11 +45,7 @@ class ComplaintMenuViewModel @Inject constructor(
     val state: StateFlow<ComplaintMenuUiState> = combine(sessionManager.state, pendingCounts.summary, ::describe)
         .stateIn(viewModelScope, SharingStarted.Eagerly, describe(sessionManager.state.value, pendingCounts.summary.value))
 
-    init {
-        refresh()
-    }
-
-    /** The badges are read again whenever the menu shows. */
+    /** Reads the badges again; the screen calls it whenever the menu shows. */
     fun refresh() {
         viewModelScope.launch { pendingCounts.refresh() }
     }

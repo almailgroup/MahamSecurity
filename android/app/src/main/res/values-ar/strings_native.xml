@@ -77,4 +77,6 @@
     <string name="visitor_purpose_delivery">توصيل</string>
     <string name="visitor_purpose_interview">مقابلة</string>
     <string name="visitor_purpose_maintenance">صيانة</string>
+    <!-- Incident reports: the role picker of the assignment, which the Flutter app writes in English only. -->
+    <string name="incident_role_without_permission">%1$s (لا توجد صلاحية لتقارير الحوادث)</string>
 </resources>
