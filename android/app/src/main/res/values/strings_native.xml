@@ -2,6 +2,8 @@
 <!-- Text that exists only in the native app. strings.xml is generated from the Flutter ARB files;
      anything added by hand goes here, in all four languages. -->
 <resources>
+    <!-- The name under the launcher icon, the same in every language. -->
+    <string name="app_display_name" translatable="false">Maham Security</string>
     <string name="feature_unavailable_title">Not available in this version yet</string>
     <string name="feature_unavailable_message">We are rebuilding this part of the app. It will arrive in an update soon.</string>
     <string name="show_password">Show password</string>
