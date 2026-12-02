@@ -124,6 +124,19 @@ public enum Route: Sendable, Hashable {
     case deliveryTypes
     /// `/home/profile/visitor-log`
     case visitorLog
+    /// The visitor log of one site, opened from the site's own screen (`/home/visitor-log`
+    /// with the site as its extra).
+    case siteVisitorLog(SiteOption)
+    /// One visitor in full (`.../visitor-log/visitor-detail`): the list's row or the scan's
+    /// answer, completed behind it.
+    case visitorDetails(Visitor)
+    /// A guard registers a visitor or changes one (`.../visitor-log/visitor-entry`).
+    case visitorForm(VisitorFormArguments)
+    /// A guard scans a visitor's pass (`.../visitor-log/visitor-qr-scan`).
+    case visitorScan
+    /// One delivery from the list, shown at once and fetched again behind it
+    /// (`.../delivery/delivery-details` with the record as its extra).
+    case delivery(Delivery)
     /// `/home/profile/my-attendance`: a site supervisor's own attendance.
     case ownAttendance
     /// `/home/profile/attendance`
@@ -288,6 +301,15 @@ public enum LeaveFormArguments: Sendable, Hashable {
     case edit(LeaveRecord, workforce: Workforce)
 }
 
+/// What the visitor form is opened for (Flutter `AddVisitorArgs` with a module type).
+public enum VisitorFormArguments: Sendable, Hashable {
+    /// A new visitor at the site of the guard's running schedule.
+    case add(siteID: String)
+    /// A change of a visitor. Opened from the visitor's details, saving returns to the
+    /// list, as the Flutter details screen closes after an edit.
+    case edit(Visitor, fromDetails: Bool)
+}
+
 /// What the manual attendance form is opened for (Flutter `ViewAttendanceInfoArgs` with a
 /// module type).
 public struct ManualAttendanceArguments: Sendable, Hashable {
@@ -411,6 +433,13 @@ public extension Route {
         case .deliveries: return .deliveryTitle
         case .deliveryTypes: return .deliveryTypes
         case .visitorLog: return .visitorLog
+        case .siteVisitorLog: return .visitorScreenTitle
+        case .visitorDetails: return .visitorEntryTitle
+        case .visitorForm(let arguments):
+            if case .edit = arguments { return .updateVisitorEntry }
+            return .addVisitorEntry
+        case .visitorScan: return .visitorQrScanTitle
+        case .delivery: return .deliveryDetails
         case .ownAttendance, .attendance: return .attendance
         case .attendanceDay: return .viewAttendanceInfo
         case .manualAttendance(let arguments):

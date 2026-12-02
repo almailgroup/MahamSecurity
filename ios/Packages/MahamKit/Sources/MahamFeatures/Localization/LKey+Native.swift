@@ -75,6 +75,14 @@ public extension LKey {
     /// Under "Repeat On" while no weekday is ticked.
     static let taskSelectAtLeastOneDay = LKey("taskSelectAtLeastOneDay", table: nativeTable)
 
+    // Visitors. The Flutter app writes the purposes of a visit in English in every
+    // language; "Other" is the shared `other`.
+    static let visitPurposeVisitor = LKey("visitPurposeVisitor", table: nativeTable)
+    static let visitPurposeMeeting = LKey("visitPurposeMeeting", table: nativeTable)
+    static let visitPurposeDelivery = LKey("visitPurposeDelivery", table: nativeTable)
+    static let visitPurposeInterview = LKey("visitPurposeInterview", table: nativeTable)
+    static let visitPurposeMaintenance = LKey("visitPurposeMaintenance", table: nativeTable)
+
     static let nativeTable = "Native"
 
     static let nativeKeys: [LKey] = [
@@ -117,5 +125,10 @@ public extension LKey {
         .taskPriorityHigh,
         .taskPriorityUrgent,
         .taskSelectAtLeastOneDay,
+        .visitPurposeVisitor,
+        .visitPurposeMeeting,
+        .visitPurposeDelivery,
+        .visitPurposeInterview,
+        .visitPurposeMaintenance,
     ]
 }

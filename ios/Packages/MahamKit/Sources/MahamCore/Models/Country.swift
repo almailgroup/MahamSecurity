@@ -110,6 +110,13 @@ extension Country {
         return all.first { $0.isoCode.lowercased() == wanted }
     }
 
+    /// The first country in list order with this dialling code (digits only, without the
+    /// plus sign), as the Flutter picker's `getCountryByPhoneCode` finds it.
+    public static func country(dialCode: String) -> Country? {
+        let wanted = dialCode.lowercased()
+        return all.first { $0.dialCode.lowercased() == wanted }
+    }
+
     /// The countries the picker lists for a search text, in list order.
     public static func search(_ query: String) -> [Country] {
         all.filter { $0.matches(query: query) }
