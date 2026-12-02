@@ -10,8 +10,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.InputTransformation
-import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
@@ -52,6 +50,7 @@ import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.text.uiText
 import solutions.maham.designsystem.theme.Spacing
+import solutions.maham.feature.tasks.PenaltyAmountInput
 
 /*
  * The decisions on a penalty that the list and the details share, and the revoke dialog that
@@ -181,13 +180,6 @@ data class PenaltyReviewDialog(
 ) {
     val attendanceMissing: Boolean
         get() = showsErrors && choices != null && chosen == null
-}
-
-/** Lets only what an amount takes be typed: digits, one point, two decimals. */
-internal object PenaltyAmountInput : InputTransformation {
-    override fun TextFieldBuffer.transformInput() {
-        if (!TaskPenaltyRules.acceptsAmountInput(asCharSequence().toString())) revertAllChanges()
-    }
 }
 
 /**

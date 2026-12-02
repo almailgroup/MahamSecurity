@@ -381,8 +381,8 @@ private val TaskApprovalFilter.labelRes: Int
 
 private enum class PenaltyPage { FORM, OPTIONS }
 
-/** Lets only what the amount field accepts be typed: digits, one point, two decimals. */
-private object AmountInput : InputTransformation {
+/** Lets only what a penalty amount field accepts be typed: digits, one point, two decimals. */
+internal object PenaltyAmountInput : InputTransformation {
     override fun TextFieldBuffer.transformInput() {
         if (!TaskPenaltyRules.acceptsAmountInput(asCharSequence().toString())) revertAllChanges()
     }
@@ -404,7 +404,7 @@ private fun TaskPenaltySheet(sheet: TaskPenaltySheetState, viewModel: TaskDaysVi
                 verticalArrangement = Arrangement.spacedBy(Spacing.medium),
             ) {
                 Text(stringResource(R.string.add_penalty), style = MaterialTheme.typography.titleLarge)
-                PenaltyLocation(sheet)
+                PenaltyLocation(sheet.location, sheet.address)
                 PickerField(
                     label = "${stringResource(R.string.select_employee)} *",
                     value = sheet.employeeName,
@@ -422,7 +422,7 @@ private fun TaskPenaltySheet(sheet: TaskPenaltySheetState, viewModel: TaskDaysVi
                     state = viewModel.penaltyAmount,
                     label = "${stringResource(R.string.penalty_amount_label)} *",
                     error = TaskPenaltyRules.amountError(viewModel.penaltyAmount.text.toString()).takeIf { sheet.showsErrors }?.message(),
-                    inputTransformation = AmountInput,
+                    inputTransformation = PenaltyAmountInput,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
                 MahamTextField(
@@ -461,9 +461,10 @@ private fun TaskPenaltySheet(sheet: TaskPenaltySheetState, viewModel: TaskDaysVi
     }
 }
 
+/** Where the person raising a penalty is: being found, refused, or the address the phone names. */
 @Composable
-private fun PenaltyLocation(sheet: TaskPenaltySheetState) {
-    when (sheet.location) {
+internal fun PenaltyLocation(location: LocationPhase, address: String?) {
+    when (location) {
         LocationPhase.NOT_NEEDED, LocationPhase.NEEDS_PERMISSION -> Unit
         LocationPhase.LOCATING -> Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalAlignment = Alignment.CenterVertically) {
             CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -478,7 +479,6 @@ private fun PenaltyLocation(sheet: TaskPenaltySheetState) {
             color = MaterialTheme.colorScheme.error,
         )
         LocationPhase.FOUND, LocationPhase.UNAVAILABLE -> {
-            val address = sheet.address
             if (!address.isNullOrBlank()) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
                     Text(stringResource(R.string.location_information), style = MaterialTheme.typography.labelMedium)
@@ -490,14 +490,14 @@ private fun PenaltyLocation(sheet: TaskPenaltySheetState) {
 }
 
 @Composable
-private fun PenaltyAmountError.message(): String = when (this) {
+internal fun PenaltyAmountError.message(): String = when (this) {
     PenaltyAmountError.REQUIRED -> stringResource(R.string.penalty_please_enter_amount)
     PenaltyAmountError.INVALID -> stringResource(R.string.penalty_enter_valid_amount)
     PenaltyAmountError.OUT_OF_RANGE -> stringResource(R.string.task_penalty_amount_range)
 }
 
 @Composable
-private fun PenaltyCommentError.message(): String = when (this) {
+internal fun PenaltyCommentError.message(): String = when (this) {
     PenaltyCommentError.REQUIRED -> stringResource(R.string.penalty_please_enter_comments)
     PenaltyCommentError.TOO_SHORT -> stringResource(R.string.penalty_comments_min_length)
 }

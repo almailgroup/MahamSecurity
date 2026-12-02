@@ -1,0 +1,184 @@
+import MahamCore
+import MahamFeatures
+import SwiftUI
+
+/// A list of news or announcements: the company's own ("Create News", "Create
+/// Announcement"), with a filter and the actions the role's permissions allow, or the
+/// user's own ("My News", "My Announcements"), to read. A staff member without the list
+/// permission sees the access-denied view.
+struct BulletinListScreen: View {
+    let kind: BulletinKind
+    let scope: BulletinListQuery.Scope
+
+    @Environment(AppEnvironment.self) private var app
+    @Environment(Localizer.self) private var localizer
+    @State private var model: BulletinListModel?
+
+    var body: some View {
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background { MahamBackground() }
+            .navigationTitle(localizer(scope == .created ? kind.manageTitle : kind.ownTitle))
+            .navigationBarTitleDisplayMode(.inline)
+            .task {
+                if model == nil {
+                    model = app.makeBulletinListModel(kind: kind, scope: scope)
+                }
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let model {
+            BulletinListContent(model: model)
+        } else {
+            LoadingStateView()
+        }
+    }
+}
+
+/// What the filter sheet is opened with.
+private struct BulletinFilterRequest: Identifiable {
+    let id = UUID()
+    let filters: BulletinFilters
+    let canClear: Bool
+}
+
+private struct BulletinListContent: View {
+    let model: BulletinListModel
+
+    @Environment(NavigationState.self) private var navigation
+    @Environment(Localizer.self) private var localizer
+    @State private var searchText: String = ""
+    @State private var filter: BulletinFilterRequest?
+    @State private var details: BulletinDetails?
+    @State private var confirmation: ConfirmationRequest?
+
+    var body: some View {
+        guarded
+            .mahamConfirmation($confirmation)
+            .overlay {
+                if model.busyID != nil {
+                    BlockingLoaderView()
+                }
+            }
+            .sheet(item: $filter) { (request: BulletinFilterRequest) in
+                BulletinFilterSheet(filters: request.filters, canClear: request.canClear, onApply: apply, onClear: clear)
+            }
+            .sheet(item: $details) { (shown: BulletinDetails) in
+                BulletinDetailsSheet(details: shown)
+            }
+            .task {
+                await model.start()
+            }
+            .onAppear {
+                Task {
+                    await model.reappeared()
+                }
+            }
+    }
+
+    @ViewBuilder
+    private var guarded: some View {
+        if model.canView {
+            list
+                .searchable(
+                    text: $searchText,
+                    placement: .navigationBarDrawer(displayMode: .always),
+                    prompt: Text(localizer(.search))
+                )
+                .autocorrectionDisabled()
+                .task(id: searchText) {
+                    await model.search(searchText)
+                }
+                .toolbar {
+                    if model.hasFilter {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            ListFilterButton(isApplied: model.isFilterApplied, action: openFilter)
+                        }
+                    }
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    if model.canAdd {
+                        ListAddButton(label: localizer(model.kind.formTitle(isEditing: false))) {
+                            model.add()
+                        }
+                    }
+                }
+        } else {
+            AccessDeniedView(goBack: { navigation.pop() })
+        }
+    }
+
+    private var list: some View {
+        PaginatedListView(
+            model.list,
+            emptyTitle: localizer(model.kind.emptyTitle),
+            emptyMessage: model.emptyMessage.map { (key: LKey) in localizer(key) },
+            emptySystemImage: "bell.slash"
+        ) { (entry: BulletinEntry) in
+            BulletinCardView(
+                card: model.card(for: entry, language: localizer.language),
+                actions: model.showsActions ? actions(for: entry) : nil
+            ) {
+                details = model.details(for: entry)
+            }
+        }
+    }
+
+    private func actions(for entry: BulletinEntry) -> BulletinCardActions {
+        BulletinCardActions(
+            showsStatus: model.canChangeStatus,
+            showsEdit: model.canEdit,
+            showsDelete: model.canDelete,
+            onToggleStatus: { askToToggle(entry) },
+            onEdit: { model.edit(entry) },
+            onDelete: { askToDelete(entry) }
+        )
+    }
+
+    private func askToToggle(_ entry: BulletinEntry) {
+        let isActive: Bool = entry.bulletin.isActive
+        let target: String = localizer(isActive ? .inActive : .active)
+        confirmation = ConfirmationRequest(
+            title: target,
+            message: localizer(model.kind.statusQuestion(isActive: isActive)),
+            confirmTitle: target
+        ) {
+            Task {
+                await model.toggleStatus(of: entry)
+            }
+        }
+    }
+
+    private func askToDelete(_ entry: BulletinEntry) {
+        confirmation = ConfirmationRequest(
+            title: localizer(.delete),
+            message: localizer(.deleteDesc),
+            confirmTitle: localizer(.delete),
+            isDestructive: true
+        ) {
+            Task {
+                await model.delete(entry)
+            }
+        }
+    }
+
+    private func openFilter() {
+        filter = BulletinFilterRequest(filters: model.filters, canClear: model.isFilterApplied)
+    }
+
+    private func apply(_ filters: BulletinFilters) {
+        filter = nil
+        Task {
+            await model.apply(filters)
+        }
+    }
+
+    private func clear() {
+        filter = nil
+        Task {
+            await model.clearFilters()
+        }
+    }
+}

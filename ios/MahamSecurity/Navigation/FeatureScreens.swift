@@ -207,6 +207,18 @@ struct RouteScreen: View {
             AssetDetailsScreen(asset: asset)
         case .assetCategories:
             AssetCategoriesScreen()
+        case .feedback:
+            FeedbackScreen()
+        case .manageNews:
+            BulletinListScreen(kind: .news, scope: .created)
+        case .myNews:
+            BulletinListScreen(kind: .news, scope: .assigned)
+        case .manageAnnouncements:
+            BulletinListScreen(kind: .announcement, scope: .created)
+        case .myAnnouncements:
+            BulletinListScreen(kind: .announcement, scope: .assigned)
+        case .bulletinForm(let arguments):
+            BulletinFormScreen(arguments: arguments)
         case .manualAttendance, .attendanceApprovalDecision:
             // Reached from a day of attendance; manual entry and attendance approval are
             // later stages.
@@ -222,10 +234,9 @@ struct RouteScreen: View {
              .companyPayroll,
              .attendanceApproval, .manualEntries,
              .employeeNotes,
-             .profileUpdateRequests, .accountDeleteRequests, .manageNews, .myNews, .manageAnnouncements,
-             .myAnnouncements, .chat, .rolePermission, .commonSetting, .attendanceGraceSettings,
+             .profileUpdateRequests, .accountDeleteRequests, .chat, .rolePermission, .commonSetting, .attendanceGraceSettings,
              .companySettings, .selfieReminderSettings, .holidaySetting, .sendNotifications, .sendEmails,
-             .myLeavePolicy, .supportTickets, .feedback, .legalDocumentEditor:
+             .myLeavePolicy, .supportTickets, .legalDocumentEditor:
             FeatureUnavailableView(title: route.title)
         }
     }

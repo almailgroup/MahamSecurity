@@ -234,6 +234,9 @@ public enum Route: Sendable, Hashable {
     case manageAnnouncements
     /// `/home/my-announcements`
     case myAnnouncements
+    /// Writing a news item or an announcement, or changing one (`/home/news/add-news`,
+    /// `/home/announcements/add-announcement`).
+    case bulletinForm(BulletinFormArguments)
     /// `/home/chat`
     case chat
     /// `/home/profile/role-permission`
@@ -384,6 +387,23 @@ public struct SelfieVerificationArguments: Sendable, Hashable {
     }
 }
 
+/// What the news or announcement form is opened for: the kind, and the item to change or
+/// nil for a new one.
+public struct BulletinFormArguments: Sendable, Hashable {
+    public let kind: BulletinKind
+    public let bulletin: Bulletin?
+
+    public init(kind: BulletinKind, bulletin: Bulletin? = nil) {
+        self.kind = kind
+        self.bulletin = bulletin
+    }
+
+    public var isEditing: Bool {
+        guard let id = bulletin?.id else { return false }
+        return !id.isEmpty
+    }
+}
+
 /// What the complaint list is opened for (Flutter `ComplaintListArgument`).
 public struct ComplaintListArguments: Sendable, Hashable {
     /// Who raised the complaints. The raw value is the server's `complainType`.
@@ -502,6 +522,7 @@ public extension Route {
         case .myNews: return .myNews
         case .manageAnnouncements: return .announcement
         case .myAnnouncements: return .myAnnouncements
+        case .bulletinForm(let arguments): return arguments.kind.formTitle(isEditing: arguments.isEditing)
         case .chat: return .chat
         case .rolePermission: return .rolePermission
         case .twoFactorStatus: return .twoFactorAuthentication

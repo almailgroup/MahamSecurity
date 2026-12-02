@@ -80,6 +80,8 @@ final class AppEnvironment {
     @ObservationIgnored let incidentReportRepository: any IncidentReportRepository
     @ObservationIgnored let assetRepository: any AssetRepository
     @ObservationIgnored let penaltyRepository: any PenaltyRepository
+    @ObservationIgnored let feedbackRepository: any FeedbackRepository
+    @ObservationIgnored let bulletinRepository: any BulletinRepository
 
     @ObservationIgnored let session: SessionStore
     @ObservationIgnored let navigation: NavigationState
@@ -133,6 +135,8 @@ final class AppEnvironment {
     @ObservationIgnored let penaltyChanges: PenaltyChangeLog
     /// Lets the penalty option list know that an option was saved on its form.
     @ObservationIgnored let penaltyOptionChanges: PenaltyOptionChangeLog
+    /// Lets the company's news and announcement lists know that an item was saved on the form.
+    @ObservationIgnored let bulletinChanges: BulletinChangeLog
     /// The device's position and the addresses of positions, for the screens that send
     /// where the user is.
     @ObservationIgnored let location: any LocationService
@@ -202,6 +206,8 @@ final class AppEnvironment {
         self.incidentReportRepository = LiveIncidentReportRepository(client: client)
         self.assetRepository = LiveAssetRepository(client: client)
         self.penaltyRepository = LivePenaltyRepository(client: client)
+        self.feedbackRepository = LiveFeedbackRepository(client: client)
+        self.bulletinRepository = LiveBulletinRepository(client: client)
         self.attendanceChanges = AttendanceChangeLog()
         self.policyChanges = PolicyChangeLog()
         self.taskChanges = TaskChangeLog()
@@ -215,6 +221,7 @@ final class AppEnvironment {
         self.assetChanges = AssetChangeLog()
         self.penaltyChanges = PenaltyChangeLog()
         self.penaltyOptionChanges = PenaltyOptionChangeLog()
+        self.bulletinChanges = BulletinChangeLog()
         self.location = services.location
         self.addresses = services.addresses
 
@@ -1019,6 +1026,39 @@ final class AppEnvironment {
 
     func makeAssetCategoryFormModel(category: AssetCategory?) -> AssetCategoryFormModel {
         AssetCategoryFormModel(category: category, messages: messages, assets: assetRepository)
+    }
+
+    // MARK: News and announcements
+
+    func makeBulletinListModel(kind: BulletinKind, scope: BulletinListQuery.Scope) -> BulletinListModel {
+        BulletinListModel(
+            kind: kind,
+            scope: scope,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            bulletins: bulletinRepository,
+            changes: bulletinChanges,
+            configuration: configuration
+        )
+    }
+
+    func makeBulletinFormModel(arguments: BulletinFormArguments) -> BulletinFormModel {
+        BulletinFormModel(
+            arguments: arguments,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            bulletins: bulletinRepository,
+            uploads: uploadRepository,
+            changes: bulletinChanges
+        )
+    }
+
+    // MARK: Feedback
+
+    func makeFeedbackModel() -> FeedbackModel {
+        FeedbackModel(navigation: navigation, messages: messages, feedback: feedbackRepository)
     }
 
     /// The notification list is loaded afresh every time its screen is opened.
