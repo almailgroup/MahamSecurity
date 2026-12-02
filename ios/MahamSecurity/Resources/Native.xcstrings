@@ -494,6 +494,35 @@
         }
       }
     },
+    "incidentRoleWithoutPermission" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (No incident report permission)"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (لا يملك صلاحية تقارير الحوادث)"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (घटना रिपोर्ट की अनुमति नहीं)"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (واقعاتی رپورٹ کی اجازت نہیں)"
+          }
+        }
+      }
+    },
     "justNow" : {
       "extractionState" : "manual",
       "localizations" : {

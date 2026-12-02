@@ -131,6 +131,9 @@ public final class ComplaintFormModel {
 
     public var fileCount: Int { storedDocuments.count + newFiles.count }
 
+    /// How many more files the form takes.
+    public var remainingFiles: Int { max(0, ComplaintFiles.maxFiles - fileCount) }
+
     public func addFilesRefusal() -> DisplayText? {
         fileCount < ComplaintFiles.maxFiles ? nil : FilePickRules.countLimit(ComplaintFiles.maxFiles)
     }

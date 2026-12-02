@@ -76,6 +76,8 @@ final class AppEnvironment {
     @ObservationIgnored let selfieRequestRepository: any SelfieRequestRepository
     @ObservationIgnored let visitorRepository: any VisitorRepository
     @ObservationIgnored let deliveryRepository: any DeliveryRepository
+    @ObservationIgnored let complaintRepository: any ComplaintRepository
+    @ObservationIgnored let incidentReportRepository: any IncidentReportRepository
 
     @ObservationIgnored let session: SessionStore
     @ObservationIgnored let navigation: NavigationState
@@ -119,6 +121,10 @@ final class AppEnvironment {
     @ObservationIgnored let visitorChanges: VisitorChangeLog
     /// Lets the delivery list know that a delivery changed above it.
     @ObservationIgnored let deliveryChanges: DeliveryChangeLog
+    /// Lets the complaint lists and details know that a complaint changed above them.
+    @ObservationIgnored let complaintChanges: ComplaintChangeLog
+    /// Lets the incident report list and details know that a report changed above them.
+    @ObservationIgnored let incidentReportChanges: IncidentReportChangeLog
     /// The device's position and the addresses of positions, for the screens that send
     /// where the user is.
     @ObservationIgnored let location: any LocationService
@@ -184,6 +190,8 @@ final class AppEnvironment {
         self.selfieRequestRepository = LiveSelfieRequestRepository(client: client)
         self.visitorRepository = LiveVisitorRepository(client: client)
         self.deliveryRepository = LiveDeliveryRepository(client: client)
+        self.complaintRepository = LiveComplaintRepository(client: client)
+        self.incidentReportRepository = LiveIncidentReportRepository(client: client)
         self.attendanceChanges = AttendanceChangeLog()
         self.policyChanges = PolicyChangeLog()
         self.taskChanges = TaskChangeLog()
@@ -192,6 +200,8 @@ final class AppEnvironment {
         self.selfieRequestChanges = SelfieRequestChangeLog()
         self.visitorChanges = VisitorChangeLog()
         self.deliveryChanges = DeliveryChangeLog()
+        self.complaintChanges = ComplaintChangeLog()
+        self.incidentReportChanges = IncidentReportChangeLog()
         self.location = services.location
         self.addresses = services.addresses
 
@@ -735,6 +745,136 @@ final class AppEnvironment {
 
     func makeDeliveryTypeFormModel(type: DeliveryType?) -> DeliveryTypeFormModel {
         DeliveryTypeFormModel(type: type, session: session, messages: messages, deliveries: deliveryRepository)
+    }
+
+    // MARK: Complaints
+
+    /// The complaint screen of the menus: a guard's own list, or the kinds to choose from.
+    func makeComplaintCategoriesModel() -> ComplaintCategoriesModel {
+        ComplaintCategoriesModel(session: session, navigation: navigation, counts: pendingCounts)
+    }
+
+    func makeComplaintListModel(arguments: ComplaintListArguments?, initialSite: SiteOption?) -> ComplaintListModel {
+        ComplaintListModel(
+            arguments: arguments,
+            initialSite: initialSite,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            complaints: complaintRepository,
+            directory: directoryRepository,
+            counts: pendingCounts,
+            changes: complaintChanges,
+            configuration: configuration
+        )
+    }
+
+    /// - Parameter initial: the list's row, shown while the complaint is fetched again.
+    func makeComplaintDetailsModel(complaintID: String, initial: Complaint?) -> ComplaintDetailsModel {
+        ComplaintDetailsModel(
+            complaintID: complaintID,
+            initial: initial,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            complaints: complaintRepository,
+            changes: complaintChanges,
+            configuration: configuration
+        )
+    }
+
+    func makeComplaintFormModel(complaint: Complaint?) -> ComplaintFormModel {
+        ComplaintFormModel(
+            complaint: complaint,
+            navigation: navigation,
+            messages: messages,
+            complaints: complaintRepository,
+            uploads: uploadRepository,
+            changes: complaintChanges
+        )
+    }
+
+    func makeComplaintReplyModel(complaint: Complaint) -> ComplaintReplyModel {
+        ComplaintReplyModel(
+            complaint: complaint,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            complaints: complaintRepository,
+            uploads: uploadRepository,
+            counts: pendingCounts,
+            changes: complaintChanges
+        )
+    }
+
+    func makeComplaintAssignModel(complaint: Complaint, isReassignment: Bool) -> ComplaintAssignModel {
+        ComplaintAssignModel(
+            complaint: complaint,
+            isReassignment: isReassignment,
+            messages: messages,
+            complaints: complaintRepository
+        )
+    }
+
+    // MARK: Incident reports
+
+    func makeIncidentReportListModel(initialSite: SiteOption?) -> IncidentReportListModel {
+        IncidentReportListModel(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            reports: incidentReportRepository,
+            directory: directoryRepository,
+            counts: pendingCounts,
+            changes: incidentReportChanges,
+            initialSite: initialSite
+        )
+    }
+
+    /// - Parameter initial: the list's row, shown while the report is fetched again.
+    func makeIncidentReportDetailsModel(reportID: String, initial: IncidentReport?) -> IncidentReportDetailsModel {
+        IncidentReportDetailsModel(
+            reportID: reportID,
+            initial: initial,
+            session: session,
+            messages: messages,
+            reports: incidentReportRepository,
+            changes: incidentReportChanges,
+            configuration: configuration
+        )
+    }
+
+    func makeIncidentReportFormModel(report: IncidentReport?) -> IncidentReportFormModel {
+        IncidentReportFormModel(
+            report: report,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            reports: incidentReportRepository,
+            directory: directoryRepository,
+            uploads: uploadRepository,
+            location: location,
+            addresses: addresses,
+            changes: incidentReportChanges
+        )
+    }
+
+    func makeIncidentResponseModel(report: IncidentReport) -> IncidentResponseModel {
+        IncidentResponseModel(
+            report: report,
+            session: session,
+            messages: messages,
+            reports: incidentReportRepository,
+            uploads: uploadRepository
+        )
+    }
+
+    func makeIncidentAssignModel(report: IncidentReport) -> IncidentAssignModel {
+        IncidentAssignModel(report: report, messages: messages, reports: incidentReportRepository)
+    }
+
+    func makeIncidentHistoryModel(report: IncidentReport) -> IncidentHistoryModel {
+        IncidentHistoryModel(report: report, session: session, reports: incidentReportRepository)
     }
 
     /// The notification list is loaded afresh every time its screen is opened.

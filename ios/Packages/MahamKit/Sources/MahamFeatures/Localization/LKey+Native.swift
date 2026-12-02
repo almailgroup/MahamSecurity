@@ -83,6 +83,11 @@ public extension LKey {
     static let visitPurposeInterview = LKey("visitPurposeInterview", table: nativeTable)
     static let visitPurposeMaintenance = LKey("visitPurposeMaintenance", table: nativeTable)
 
+    /// A role in the incident report's assignment sheet that lacks the incident report
+    /// permissions. 1 argument: the role's name. The Flutter app writes the note in
+    /// English in every language.
+    static let incidentRoleWithoutPermission = LKey("incidentRoleWithoutPermission", table: nativeTable)
+
     static let nativeTable = "Native"
 
     static let nativeKeys: [LKey] = [
@@ -130,5 +135,6 @@ public extension LKey {
         .visitPurposeDelivery,
         .visitPurposeInterview,
         .visitPurposeMaintenance,
+        .incidentRoleWithoutPermission,
     ]
 }

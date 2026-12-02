@@ -169,22 +169,45 @@ struct RouteScreen: View {
             DeliveryDetailsScreen(deliveryID: id)
         case .delivery(let record):
             DeliveryDetailsScreen(deliveryID: record.id, initial: record)
+        case .complaints:
+            ComplaintsScreen()
+        case .complaintList(let arguments):
+            ComplaintListScreen(arguments: arguments)
+        case .siteComplaints(let site):
+            ComplaintListScreen(initialSite: site)
+        case .complaintDetails(let id):
+            ComplaintDetailsScreen(complaintID: id)
+        case .complaint(let record):
+            ComplaintDetailsScreen(complaintID: record.id, initial: record)
+        case .complaintForm(let complaint):
+            ComplaintFormScreen(complaint: complaint)
+        case .complaintReply(let complaint):
+            ComplaintReplyScreen(complaint: complaint)
+        case .incidentReports:
+            IncidentReportListScreen()
+        case .siteIncidentReports(let site):
+            IncidentReportListScreen(initialSite: site)
+        case .incidentReportDetails(let id):
+            IncidentReportDetailsScreen(reportID: id)
+        case .incidentReport(let record):
+            IncidentReportDetailsScreen(reportID: record.id, initial: record)
+        case .incidentReportForm(let report):
+            IncidentReportFormScreen(report: report)
         case .manualAttendance, .attendanceApprovalDecision:
             // Reached from a day of attendance; manual entry and attendance approval are
             // later stages.
             FeatureUnavailableView(title: route.title)
         case .siteSupervisorAvailability,
              .supportTicketConversation,
-             .supportTicketList, .complaintDetails, .selfieVerification, .profileUpdateRequestDetails,
-             .incidentReportDetails, .employeeDetails:
+             .supportTicketList, .selfieVerification, .profileUpdateRequestDetails,
+             .employeeDetails:
             // Opened from Home and from notifications; their features are not built yet.
             FeatureUnavailableView(title: route.title)
         case .editProfile, .employeeTypes, .employees, .sites, .siteSupervisors,
              .shiftings, .instructions, .schedules, .employeeAvailability, .leavePolicies,
              .companyPayroll, .penalties, .penaltyOptions, .assets, .assetCategories,
-             .incidentReports,
              .attendanceApproval, .manualEntries,
-             .complaints, .complaintList, .employeeNotes,
+             .employeeNotes,
              .profileUpdateRequests, .accountDeleteRequests, .manageNews, .myNews, .manageAnnouncements,
              .myAnnouncements, .chat, .rolePermission, .commonSetting, .attendanceGraceSettings,
              .companySettings, .selfieReminderSettings, .holidaySetting, .sendNotifications, .sendEmails,
