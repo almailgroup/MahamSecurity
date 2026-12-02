@@ -1,0 +1,61 @@
+package solutions.maham.designsystem.component
+
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import solutions.maham.R
+
+/** How long a list waits after the last key before it searches, as the Flutter lists do. */
+val SEARCH_DELAY = 500.milliseconds
+
+/**
+ * The search box above a list. The ViewModel holds [state] and follows it with
+ * [onSearchSettled].
+ */
+@Composable
+fun SearchField(state: TextFieldState, modifier: Modifier = Modifier) {
+    MahamTextField(
+        state = state,
+        label = stringResource(R.string.search),
+        modifier = modifier,
+        leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
+        trailingIcon = if (state.text.isNotEmpty()) {
+            {
+                IconButton(onClick = { state.clearText() }) {
+                    Icon(painterResource(R.drawable.ic_close_circle), contentDescription = stringResource(R.string.clear))
+                }
+            }
+        } else {
+            null
+        },
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+    )
+}
+
+/**
+ * Calls [onSettled] with the text of the field each time the user has stopped typing for
+ * [SEARCH_DELAY]. The text the field starts with is not reported. Run it in the ViewModel's
+ * scope; it suspends for as long as the scope lives.
+ */
+suspend fun TextFieldState.onSearchSettled(onSettled: suspend (String) -> Unit) {
+    snapshotFlow { text.toString() }
+        .distinctUntilChanged()
+        .drop(1)
+        .collectLatest { text ->
+            delay(SEARCH_DELAY)
+            onSettled(text)
+        }
+}

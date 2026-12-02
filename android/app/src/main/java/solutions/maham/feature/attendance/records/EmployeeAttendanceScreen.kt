@@ -9,14 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -34,7 +31,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,6 +44,7 @@ import solutions.maham.core.model.EmployeeOption
 import solutions.maham.core.model.SiteOption
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.EmptyState
+import solutions.maham.designsystem.component.FilterButton
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.message.AppMessenger
@@ -256,24 +253,6 @@ private val ExportFormat.labelRes: Int
         ExportFormat.EXCEL -> R.string.export_format_excel
         ExportFormat.PDF -> R.string.export_format_pdf
     }
-
-@Composable
-private fun FilterButton(isApplied: Boolean, onClick: () -> Unit) {
-    val applied = stringResource(R.string.active)
-    IconButton(
-        onClick = onClick,
-        // The red dot alone would tell a screen reader nothing.
-        modifier = Modifier.semantics { if (isApplied) stateDescription = applied },
-    ) {
-        BadgedBox(badge = { if (isApplied) Badge() }) {
-            Icon(
-                painter = painterResource(R.drawable.ic_filter),
-                contentDescription = stringResource(R.string.filter),
-                tint = if (isApplied) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            )
-        }
-    }
-}
 
 @Composable
 private fun WorkforceSwitch(selected: AttendanceWorkforce, onSelect: (AttendanceWorkforce) -> Unit) {

@@ -53,4 +53,12 @@
     <string name="notification_channel_general">General Notifications</string>
     <string name="notification_channel_emergency">Emergency Alerts</string>
     <string name="notification_channel_emergency_description">SOS alerts, with an alarm sound.</string>
+    <!-- The toolbar and the link dialog of the rich-text editor. -->
+    <string name="rich_text_bold">Bold</string>
+    <string name="rich_text_italic">Italic</string>
+    <string name="rich_text_underline">Underline</string>
+    <string name="rich_text_bulleted_list">Bulleted list</string>
+    <string name="rich_text_numbered_list">Numbered list</string>
+    <string name="rich_text_link_text">Text</string>
+    <string name="rich_text_link_address">Link</string>
 </resources>

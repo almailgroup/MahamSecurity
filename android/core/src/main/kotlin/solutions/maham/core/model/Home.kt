@@ -57,11 +57,13 @@ data class RunningSchedule(
 }
 
 /**
- * The site of a schedule, as far as the home screen and a check-in use it.
+ * The site of a schedule, as far as the home screen, a check-in and the schedule screens use it.
  *
  * @property location where the site is; only `GET scheduling/assigned-schedules` sends it.
  * @property allowedRadius how far from [location] a punch is accepted, in kilometres; only
  *   `GET scheduling/running-schedule` sends it.
+ * @property email the site's contact address; only `GET scheduling/assigned-schedules` sends it,
+ *   and [mobile] likewise.
  */
 @Serializable
 data class ScheduleSite(
@@ -76,9 +78,20 @@ data class ScheduleSite(
     val location: GeoPoint? = null,
     @Serializable(with = LenientDoubleSerializer::class)
     val allowedRadius: Double? = null,
+    @Serializable(with = LenientStringSerializer::class)
+    val email: String? = null,
+    @Serializable(with = LenientStringSerializer::class)
+    val mobile: String? = null,
 )
 
-/** One schedule of the caller from `GET scheduling/assigned-schedules`. */
+/**
+ * One schedule of the caller from `GET scheduling/assigned-schedules`. The server lists only
+ * schedules that are neither cancelled nor deleted.
+ *
+ * @property guard the person the schedule is for: an employee, or the site supervisor for a
+ *   supervisor's own schedule.
+ * @property instructions the instructions attached to the schedule; their descriptions are HTML.
+ */
 @Serializable
 data class AssignedShift(
     @SerialName("_id")
@@ -92,6 +105,35 @@ data class AssignedShift(
     val site: ScheduleSite? = null,
     @Serializable(with = ShiftTimesSerializer::class)
     val shift: ShiftTimes? = null,
+    @Serializable(with = ScheduleAssigneeSerializer::class)
+    val guard: ScheduleAssignee? = null,
+    val instructions: List<ScheduleInstruction> = emptyList(),
+)
+
+/** The person a schedule is for, as `GET scheduling/assigned-schedules` embeds them. */
+@Serializable
+data class ScheduleAssignee(
+    @SerialName("_id")
+    @Serializable(with = LenientStringSerializer::class)
+    val id: String? = null,
+    @Serializable(with = LenientStringSerializer::class)
+    val name: String? = null,
+    @Serializable(with = LenientStringSerializer::class)
+    val email: String? = null,
+    @Serializable(with = LenientStringSerializer::class)
+    val mobile: String? = null,
+)
+
+/** An instruction attached to a schedule. [description] is HTML. */
+@Serializable
+data class ScheduleInstruction(
+    @SerialName("_id")
+    @Serializable(with = LenientStringSerializer::class)
+    val id: String? = null,
+    @Serializable(with = LenientStringSerializer::class)
+    val title: String? = null,
+    @Serializable(with = LenientStringSerializer::class)
+    val description: String? = null,
 )
 
 /** @property startTime the start as `HH:mm` on the company's clock; [endTime] likewise. */
@@ -174,3 +216,5 @@ internal object ScheduleSiteSerializer : LenientObjectSerializer<ScheduleSite>({
 internal object ShiftTimesSerializer : LenientObjectSerializer<ShiftTimes>({ ShiftTimes.serializer() })
 
 internal object PersonSummarySerializer : LenientObjectSerializer<PersonSummary>({ PersonSummary.serializer() })
+
+internal object ScheduleAssigneeSerializer : LenientObjectSerializer<ScheduleAssignee>({ ScheduleAssignee.serializer() })
