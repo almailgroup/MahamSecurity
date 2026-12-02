@@ -143,8 +143,19 @@ public enum Route: Sendable, Hashable {
     case manualEntries
     /// `/home/profile/missed-selfie-actions`
     case missedSelfieActions
+    /// One requested selfie in full (`.../missed-selfie-actions/details`). The Flutter app
+    /// shows the list's row and fetches only its history.
+    case selfieRequestDetails(SelfieRequest)
     /// `/home/profile/peer-verifications`
     case peerVerifications
+    /// One check in full, from the reviewers' list. The Flutter app pushes it without a
+    /// route name and shows the list's row rather than fetching the check again.
+    case peerVerificationDetails(PeerVerification)
+    /// Assigning a check, assigning a failed one again, or assigning one for an employee
+    /// chosen beforehand (Flutter `AssignPeerVerificationScreen`).
+    case peerVerificationAssign(PeerVerificationAssignArguments)
+    /// A guard's answer to a check assigned to them (Flutter `PeerVerificationCaptureScreen`).
+    case peerVerificationCapture(PeerVerification)
     /// `/home/profile/task-list`
     case taskList
     /// The task list of one site, opened from the site's own screen (`/home/task-list`
@@ -254,6 +265,16 @@ public enum TaskFormArguments: Sendable, Hashable {
     case edit(TaskSummary)
     /// A new task for the assignee of a day of this task ("Add task" under a day).
     case extra(TaskSummary, person: TaskPerson?)
+}
+
+/// What the peer verification form is opened for (Flutter `AssignPeerVerificationArgs`).
+public enum PeerVerificationAssignArguments: Sendable, Hashable {
+    /// A new check: the site, the employee and the colleagues are chosen on the form.
+    case new
+    /// A failed check, with new colleagues and a new deadline.
+    case again(PeerVerification)
+    /// A new check for an employee chosen beforehand, from the employee list.
+    case forEmployee(id: String, name: String?)
 }
 
 /// What the leave form is opened for (Flutter `LeaveResponseData` with a module type).
@@ -397,7 +418,12 @@ public extension Route {
         case .attendanceApproval, .attendanceApprovalDecision: return .attendanceApproval
         case .manualEntries: return .attendanceApprovalManualEntry
         case .missedSelfieActions: return .missedSelfieActions
-        case .peerVerifications: return .peerVerification
+        case .selfieRequestDetails: return .selfieReminderDetails
+        case .peerVerifications, .peerVerificationCapture: return .peerVerification
+        case .peerVerificationDetails: return .viewDetails
+        case .peerVerificationAssign(let arguments):
+            if case .again = arguments { return .assignPeerVerificationAgain }
+            return .assignPeerVerification
         case .taskList, .siteTaskList: return .taskList
         case .taskForm(let arguments):
             if case .edit = arguments { return .editTask }

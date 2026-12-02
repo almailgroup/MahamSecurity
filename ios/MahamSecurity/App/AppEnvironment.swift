@@ -71,6 +71,9 @@ final class AppEnvironment {
     @ObservationIgnored let payslipRepository: any PayslipRepository
     @ObservationIgnored let taskRepository: any TaskRepository
     @ObservationIgnored let leaveRepository: any LeaveRepository
+    @ObservationIgnored let sosRepository: any SOSRepository
+    @ObservationIgnored let peerVerificationRepository: any PeerVerificationRepository
+    @ObservationIgnored let selfieRequestRepository: any SelfieRequestRepository
 
     @ObservationIgnored let session: SessionStore
     @ObservationIgnored let navigation: NavigationState
@@ -94,6 +97,9 @@ final class AppEnvironment {
     /// Checking in and out. One instance, because the flow runs across Home, the scanner
     /// and the selfie screen.
     @ObservationIgnored let attendance: AttendanceFlow
+    /// Raising an SOS. One instance, because an alert under way is sent even when the user
+    /// leaves the screen, and the shake that raises one listens across the app.
+    @ObservationIgnored let sos: SOSAlertModel
     @ObservationIgnored let cameraAccess: any CameraAccess
     /// Lets the attendance list know that a day was changed in its detail.
     @ObservationIgnored let attendanceChanges: AttendanceChangeLog
@@ -103,6 +109,10 @@ final class AppEnvironment {
     @ObservationIgnored let taskChanges: TaskChangeLog
     /// Lets the leave lists and details know that a leave changed on a screen above them.
     @ObservationIgnored let leaveChanges: LeaveChangeLog
+    /// Lets the peer verification lists know that a check changed on a screen above them.
+    @ObservationIgnored let peerVerificationChanges: PeerVerificationChangeLog
+    /// Lets the selfie request list know that a request was revoked on its own screen.
+    @ObservationIgnored let selfieRequestChanges: SelfieRequestChangeLog
     /// The device's position and the addresses of positions, for the screens that send
     /// where the user is.
     @ObservationIgnored let location: any LocationService
@@ -162,10 +172,16 @@ final class AppEnvironment {
         self.payslipRepository = LivePayslipRepository(client: client)
         self.taskRepository = LiveTaskRepository(client: client)
         self.leaveRepository = LiveLeaveRepository(client: client)
+        let sosRepository = LiveSOSRepository(client: client)
+        self.sosRepository = sosRepository
+        self.peerVerificationRepository = LivePeerVerificationRepository(client: client)
+        self.selfieRequestRepository = LiveSelfieRequestRepository(client: client)
         self.attendanceChanges = AttendanceChangeLog()
         self.policyChanges = PolicyChangeLog()
         self.taskChanges = TaskChangeLog()
         self.leaveChanges = LeaveChangeLog()
+        self.peerVerificationChanges = PeerVerificationChangeLog()
+        self.selfieRequestChanges = SelfieRequestChangeLog()
         self.location = services.location
         self.addresses = services.addresses
 
@@ -190,13 +206,6 @@ final class AppEnvironment {
 
         let pendingCounts = PendingCounts(session: session, dashboard: dashboardRepository)
         self.pendingCounts = pendingCounts
-        self.profileMenu = ProfileMenuModel(
-            session: session,
-            navigation: navigation,
-            counts: pendingCounts,
-            users: userRepository,
-            messages: messages
-        )
         self.settingsMenu = SettingsMenuModel(
             session: session,
             navigation: navigation,
@@ -227,7 +236,27 @@ final class AppEnvironment {
             preferences: settings.preferences
         )
         self.home = home
+        self.profileMenu = ProfileMenuModel(
+            session: session,
+            navigation: navigation,
+            counts: pendingCounts,
+            users: userRepository,
+            messages: messages,
+            isCheckedIn: { home.isCheckedIn }
+        )
         self.cameraAccess = SystemCameraAccess()
+        self.sos = SOSAlertModel(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            sos: sosRepository,
+            location: services.location,
+            addresses: services.addresses,
+            preferences: settings.preferences,
+            settings: SystemSettingsOpener(),
+            shakes: SystemShakeSensor(),
+            isCheckedIn: { home.isCheckedIn }
+        )
         self.attendance = AttendanceFlow(
             session: session,
             navigation: navigation,
@@ -497,6 +526,109 @@ final class AppEnvironment {
             uploads: uploadRepository,
             changes: leaveChanges
         )
+    }
+
+    // MARK: SOS
+
+    func makeSOSHistoryModel() -> SOSHistoryModel {
+        SOSHistoryModel(session: session, navigation: navigation, messages: messages, sos: sosRepository)
+    }
+
+    func makeSOSAlertDetailsModel(alertID: String) -> SOSAlertDetailsModel {
+        SOSAlertDetailsModel(alertID: alertID, session: session, messages: messages, sos: sosRepository)
+    }
+
+    // MARK: Peer verification
+
+    func makePeerVerificationListModel() -> PeerVerificationListModel {
+        PeerVerificationListModel(
+            session: session,
+            navigation: navigation,
+            peers: peerVerificationRepository,
+            changes: peerVerificationChanges
+        )
+    }
+
+    func makeAssignedPeerVerificationsModel() -> AssignedPeerVerificationsModel {
+        AssignedPeerVerificationsModel(
+            session: session,
+            navigation: navigation,
+            peers: peerVerificationRepository,
+            changes: peerVerificationChanges
+        )
+    }
+
+    func makePeerVerificationDetailsModel(record: PeerVerification) -> PeerVerificationDetailsModel {
+        PeerVerificationDetailsModel(
+            record: record,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            peers: peerVerificationRepository,
+            changes: peerVerificationChanges
+        )
+    }
+
+    func makePeerVerificationAssignModel(arguments: PeerVerificationAssignArguments) -> PeerVerificationAssignModel {
+        PeerVerificationAssignModel(
+            arguments: arguments,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            peers: peerVerificationRepository,
+            changes: peerVerificationChanges
+        )
+    }
+
+    func makePeerVerificationCaptureModel(record: PeerVerification) -> PeerVerificationCaptureModel {
+        PeerVerificationCaptureModel(
+            record: record,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            peers: peerVerificationRepository,
+            uploads: uploadRepository,
+            location: location,
+            camera: cameraAccess,
+            settings: SystemSettingsOpener(),
+            changes: peerVerificationChanges
+        )
+    }
+
+    // MARK: Selfie requests
+
+    func makeSelfieRequestListModel() -> SelfieRequestListModel {
+        SelfieRequestListModel(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            requests: selfieRequestRepository,
+            directory: directoryRepository,
+            changes: selfieRequestChanges
+        )
+    }
+
+    func makeSelfieRequestDetailsModel(request: SelfieRequest) -> SelfieRequestDetailsModel {
+        SelfieRequestDetailsModel(
+            request: request,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            requests: selfieRequestRepository,
+            changes: selfieRequestChanges
+        )
+    }
+
+    func makeSelfieReviewModel(request: SelfieRequest, decision: SelfieReviewDecision) -> SelfieReviewModel {
+        SelfieReviewModel(request: request, decision: decision, messages: messages, requests: selfieRequestRepository)
+    }
+
+    func makeSelfieRevokeModel(request: SelfieRequest) -> SelfieRevokeModel {
+        SelfieRevokeModel(request: request, messages: messages, requests: selfieRequestRepository)
+    }
+
+    func makeSendSelfieReminderModel() -> SendSelfieReminderModel {
+        SendSelfieReminderModel(messages: messages, requests: selfieRequestRepository, directory: directoryRepository)
     }
 
     /// The notification list is loaded afresh every time its screen is opened.

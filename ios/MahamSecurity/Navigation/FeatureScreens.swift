@@ -133,22 +133,40 @@ struct RouteScreen: View {
             LeaveFormScreen(arguments: arguments)
         case .leaveBalances:
             LeaveBalancesScreen()
+        case .sos:
+            SOSScreen()
+        case .sosAlertHistory:
+            SOSHistoryScreen()
+        case .sosAlertDetails(let id):
+            SOSAlertDetailsScreen(alertID: id)
+        case .peerVerifications:
+            PeerVerificationScreen()
+        case .peerVerificationDetails(let record):
+            PeerVerificationDetailsScreen(record: record)
+        case .peerVerificationAssign(let arguments):
+            PeerVerificationAssignScreen(arguments: arguments)
+        case .peerVerificationCapture(let record):
+            PeerVerificationCaptureScreen(record: record)
+        case .missedSelfieActions:
+            SelfieRequestsScreen()
+        case .selfieRequestDetails(let request):
+            SelfieRequestDetailsScreen(request: request)
         case .manualAttendance, .attendanceApprovalDecision:
             // Reached from a day of attendance; manual entry and attendance approval are
             // later stages.
             FeatureUnavailableView(title: route.title)
-        case .sosAlertDetails, .siteSupervisorAvailability,
+        case .siteSupervisorAvailability,
              .supportTicketConversation,
              .supportTicketList, .complaintDetails, .selfieVerification, .profileUpdateRequestDetails,
              .incidentReportDetails, .deliveryDetails, .employeeDetails:
             // Opened from Home and from notifications; their features are not built yet.
             FeatureUnavailableView(title: route.title)
-        case .sos, .editProfile, .employeeTypes, .employees, .sites, .siteSupervisors,
+        case .editProfile, .employeeTypes, .employees, .sites, .siteSupervisors,
              .shiftings, .instructions, .schedules, .employeeAvailability, .leavePolicies,
              .companyPayroll, .penalties, .penaltyOptions, .assets, .assetCategories,
              .incidentReports, .deliveries, .deliveryTypes, .visitorLog,
-             .attendanceApproval, .manualEntries, .missedSelfieActions, .peerVerifications,
-             .complaints, .complaintList, .sosAlertHistory, .employeeNotes,
+             .attendanceApproval, .manualEntries,
+             .complaints, .complaintList, .employeeNotes,
              .profileUpdateRequests, .accountDeleteRequests, .manageNews, .myNews, .manageAnnouncements,
              .myAnnouncements, .chat, .rolePermission, .commonSetting, .attendanceGraceSettings,
              .companySettings, .selfieReminderSettings, .holidaySetting, .sendNotifications, .sendEmails,
