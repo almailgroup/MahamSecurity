@@ -193,6 +193,20 @@ struct RouteScreen: View {
             IncidentReportDetailsScreen(reportID: record.id, initial: record)
         case .incidentReportForm(let report):
             IncidentReportFormScreen(report: report)
+        case .penalties:
+            PenaltiesScreen()
+        case .penalty(let penalty):
+            PenaltyDetailsScreen(penalty: penalty)
+        case .penaltyOptions:
+            PenaltyOptionsScreen()
+        case .penaltyOptionForm(let arguments):
+            PenaltyOptionFormScreen(arguments: arguments)
+        case .assets:
+            AssetListScreen()
+        case .assetDetails(let asset):
+            AssetDetailsScreen(asset: asset)
+        case .assetCategories:
+            AssetCategoriesScreen()
         case .manualAttendance, .attendanceApprovalDecision:
             // Reached from a day of attendance; manual entry and attendance approval are
             // later stages.
@@ -205,7 +219,7 @@ struct RouteScreen: View {
             FeatureUnavailableView(title: route.title)
         case .editProfile, .employeeTypes, .employees, .sites, .siteSupervisors,
              .shiftings, .instructions, .schedules, .employeeAvailability, .leavePolicies,
-             .companyPayroll, .penalties, .penaltyOptions, .assets, .assetCategories,
+             .companyPayroll,
              .attendanceApproval, .manualEntries,
              .employeeNotes,
              .profileUpdateRequests, .accountDeleteRequests, .manageNews, .myNews, .manageAnnouncements,
