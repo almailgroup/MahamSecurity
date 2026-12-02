@@ -1,9 +1,5 @@
 package solutions.maham.feature.home
 
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -64,6 +60,7 @@ import solutions.maham.navigation.SosAlertDetailsRoute
 import solutions.maham.navigation.SosRoute
 import solutions.maham.platform.FusedDeviceLocator
 import solutions.maham.platform.LocalPermissionPrompts
+import solutions.maham.platform.openAppSettings
 
 /**
  * The Home tab.
@@ -144,12 +141,6 @@ fun HomeScreen(
             onDismiss = viewModel::dismissLocationDenied,
         )
     }
-}
-
-private fun Context.openAppSettings() {
-    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    startActivity(intent)
 }
 
 @Composable

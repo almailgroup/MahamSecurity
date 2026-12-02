@@ -191,7 +191,8 @@ data class ComplaintListRoute(
 
 /**
  * `/home/profile/sos-screen`. The Flutter menu opens it only after the location permission is
- * granted, and for a guard only while checked in.
+ * granted, and for a guard only while checked in; the screen applies both rules itself, so any
+ * entry point may open it.
  */
 @Serializable data object SosRoute
 

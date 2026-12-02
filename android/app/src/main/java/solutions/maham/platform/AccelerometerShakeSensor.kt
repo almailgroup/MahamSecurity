@@ -33,8 +33,9 @@ class AccelerometerShakeSensor @Inject constructor(@ApplicationContext private v
 
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
         }
-        // The rate meant for games: quick enough to tell two shakes apart.
-        if (sensors.registerListener(reading, accelerometer, SensorManager.SENSOR_DELAY_GAME)) listener = reading
+        // The rate of screen updates: quick enough to tell two shakes half a second apart, and
+        // light on the battery while it listens all through the session.
+        if (sensors.registerListener(reading, accelerometer, SensorManager.SENSOR_DELAY_UI)) listener = reading
     }
 
     override fun stop() {

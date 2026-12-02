@@ -64,7 +64,7 @@ internal fun SosHistoryScreen(viewModel: SosHistoryViewModel, onBack: () -> Unit
         }
     }
     // Coming back from an alert loads the list again.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onReturn() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResumed() }
 
     MahamScreen(
         title = stringResource(R.string.sos_alert_history_title),

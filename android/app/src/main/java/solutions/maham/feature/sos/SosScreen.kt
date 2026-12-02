@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -47,7 +48,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
 import solutions.maham.core.sos.SosNoteError
@@ -63,6 +63,10 @@ import solutions.maham.platform.FusedDeviceLocator
 import solutions.maham.platform.openAppSettings
 
 private val SosButtonSize = 200.dp
+
+// The word is part of the drawn button and keeps its size at large text settings, so that it
+// stays inside the circle; the button reads out its name to a screen reader.
+private val SosLabelSize = 56.dp
 
 /** "Emergency": the SOS button, the note, and the way to the history. */
 @Composable
@@ -187,7 +191,7 @@ private fun SosButton(sending: Boolean, onPress: () -> Unit) {
             Text(
                 text = stringResource(R.string.sos_label),
                 color = colors.onError,
-                fontSize = 56.sp,
+                fontSize = with(LocalDensity.current) { SosLabelSize.toSp() },
                 fontWeight = FontWeight.Medium,
             )
         }
@@ -224,7 +228,12 @@ private fun PulsingSosButton(onCancel: () -> Unit) {
             modifier = Modifier.size(SosButtonSize).scale(beat).background(colors.error, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Text(text = stringResource(R.string.sos_label), color = colors.onError, fontSize = 56.sp, fontWeight = FontWeight.Medium)
+            Text(
+                text = stringResource(R.string.sos_label),
+                color = colors.onError,
+                fontSize = with(LocalDensity.current) { SosLabelSize.toSp() },
+                fontWeight = FontWeight.Medium,
+            )
         }
     }
 }

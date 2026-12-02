@@ -94,7 +94,7 @@ class SosHistoryViewModel @Inject constructor(
     val state: StateFlow<SosHistoryUiState> = combine(pager.state, sessionManager.state, local, ::describe)
         .stateIn(viewModelScope, SharingStarted.Eagerly, describe(pager.state.value, sessionManager.state.value, local.value))
 
-    private var loadedOnce = false
+    private var resumedOnce = false
 
     init {
         viewModelScope.launch {
@@ -124,13 +124,16 @@ class SosHistoryViewModel @Inject constructor(
 
     fun refresh() {
         if (!state.value.canView) return
-        loadedOnce = true
         viewModelScope.launch { pager.refresh() }
     }
 
-    /** Back from an alert: the list is loaded again, as the Flutter list does quietly. */
-    fun onReturn() {
-        if (loadedOnce) refresh()
+    /**
+     * The screen is in front again. Back from an alert the list is loaded again, as the Flutter
+     * list does quietly; the first time it was just loaded.
+     */
+    fun onResumed() {
+        if (resumedOnce) refresh()
+        resumedOnce = true
     }
 
     fun loadMore() {

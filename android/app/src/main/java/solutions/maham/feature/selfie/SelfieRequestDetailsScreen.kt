@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -244,9 +245,9 @@ private fun ExistingActions(loading: Boolean, actions: List<SelfieExistingAction
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Icon(
-                    painterResource(if (expanded) R.drawable.ic_arrow_up_right else R.drawable.ic_arrow_down),
+                    painterResource(R.drawable.ic_arrow_down),
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(18.dp).rotate(if (expanded) 180f else 0f),
                 )
             }
             if (expanded) {

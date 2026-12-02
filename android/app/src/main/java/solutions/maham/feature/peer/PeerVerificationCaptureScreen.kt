@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import java.io.File
 import solutions.maham.R
+import solutions.maham.core.peer.PeerNoteRules
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.MahamTextField
@@ -44,7 +45,6 @@ import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.platform.FusedDeviceLocator
 import solutions.maham.platform.rememberFilePicker
-import solutions.maham.core.peer.PeerNoteRules
 
 /** A guard's answer to a check: the live photo, the note, and "Submit". */
 @Composable
