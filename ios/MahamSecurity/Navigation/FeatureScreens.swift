@@ -44,7 +44,7 @@ struct DestinationRootScreen: View {
         case .home:
             HomeScreen()
         case .tasks:
-            FeatureUnavailableView(title: destination.title)
+            AssignedTasksScreen()
         case .shift:
             ShiftListScreen()
         case .shifting:
@@ -107,12 +107,26 @@ struct RouteScreen: View {
             PayslipsScreen()
         case .payslipDetails(let period):
             PayslipDetailsScreen(period: period)
+        case .taskList:
+            TaskListScreen()
+        case .siteTaskList(let site):
+            TaskListScreen(initialSite: site)
+        case .taskDetails(let id):
+            TaskDaysScreen(taskID: id)
+        case .taskForm(let arguments):
+            TaskFormScreen(arguments: arguments)
+        case .assignedTasks:
+            AssignedTasksScreen()
+        case .assignedTaskDay(let day):
+            AssignedTaskDayScreen(day: day)
+        case .updateTaskDay(let day):
+            TaskDayUpdateScreen(day: day)
         case .manualAttendance, .attendanceApprovalDecision:
             // Reached from a day of attendance; manual entry and attendance approval are
             // later stages.
             FeatureUnavailableView(title: route.title)
         case .sosAlertDetails, .siteSupervisorAvailability,
-             .assignedTasks, .taskDetails, .leaveDetails, .supportTicketConversation,
+             .leaveDetails, .supportTicketConversation,
              .supportTicketList, .complaintDetails, .selfieVerification, .profileUpdateRequestDetails,
              .incidentReportDetails, .deliveryDetails, .employeeDetails:
             // Opened from Home and from notifications; their features are not built yet.
@@ -121,7 +135,7 @@ struct RouteScreen: View {
              .shiftings, .instructions, .schedules, .employeeAvailability, .leavePolicies, .leaves,
              .companyPayroll, .penalties, .penaltyOptions, .assets, .assetCategories,
              .incidentReports, .deliveries, .deliveryTypes, .visitorLog,
-             .attendanceApproval, .manualEntries, .missedSelfieActions, .peerVerifications, .taskList,
+             .attendanceApproval, .manualEntries, .missedSelfieActions, .peerVerifications,
              .taskPenalties, .complaints, .complaintList, .sosAlertHistory, .employeeNotes,
              .profileUpdateRequests, .accountDeleteRequests, .manageNews, .myNews, .manageAnnouncements,
              .myAnnouncements, .chat, .rolePermission, .commonSetting, .attendanceGraceSettings,

@@ -69,6 +69,7 @@ final class AppEnvironment {
     @ObservationIgnored let directoryRepository: any DirectoryRepository
     @ObservationIgnored let policyRepository: any PolicyRepository
     @ObservationIgnored let payslipRepository: any PayslipRepository
+    @ObservationIgnored let taskRepository: any TaskRepository
 
     @ObservationIgnored let session: SessionStore
     @ObservationIgnored let navigation: NavigationState
@@ -97,6 +98,12 @@ final class AppEnvironment {
     @ObservationIgnored let attendanceChanges: AttendanceChangeLog
     /// Lets the company's policy list know that a policy was saved on the form.
     @ObservationIgnored let policyChanges: PolicyChangeLog
+    /// Lets the task lists know that a task was saved or a day was updated above them.
+    @ObservationIgnored let taskChanges: TaskChangeLog
+    /// The device's position and the addresses of positions, for the screens that send
+    /// where the user is.
+    @ObservationIgnored let location: any LocationService
+    @ObservationIgnored let addresses: any AddressLookup
     /// The permission question at launch, notifications that arrive while the app is open,
     /// and taps on them. The system's callbacks reach it through `PushNotificationRelay`.
     @ObservationIgnored let pushNotifications: PushNotifications
@@ -150,8 +157,12 @@ final class AppEnvironment {
         self.directoryRepository = LiveDirectoryRepository(client: client)
         self.policyRepository = LivePolicyRepository(client: client)
         self.payslipRepository = LivePayslipRepository(client: client)
+        self.taskRepository = LiveTaskRepository(client: client)
         self.attendanceChanges = AttendanceChangeLog()
         self.policyChanges = PolicyChangeLog()
+        self.taskChanges = TaskChangeLog()
+        self.location = services.location
+        self.addresses = services.addresses
 
         // Created before any request is made: it listens for the client's
         // "session ended" signal from here on.
@@ -328,6 +339,91 @@ final class AppEnvironment {
 
     func makePayslipDetailsModel(period: PayslipPeriod) -> PayslipDetailsModel {
         PayslipDetailsModel(period: period, messages: messages, payslips: payslipRepository)
+    }
+
+    // MARK: Tasks
+
+    /// The user's own task days: the Tasks/Logs tab, and a site supervisor's "Site" tab.
+    func makeAssignedTasksModel() -> AssignedTasksModel {
+        AssignedTasksModel(
+            session: session,
+            navigation: navigation,
+            tasks: taskRepository,
+            changes: taskChanges,
+            configuration: configuration
+        )
+    }
+
+    func makeAssignedTaskDayModel(day: TaskDay) -> AssignedTaskDayModel {
+        AssignedTaskDayModel(
+            day: day,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            changes: taskChanges,
+            isCheckedIn: { [home] in home.isCheckedIn },
+            configuration: configuration
+        )
+    }
+
+    func makeTaskDayUpdateModel(day: TaskDay) -> TaskDayUpdateModel {
+        TaskDayUpdateModel(
+            day: day,
+            navigation: navigation,
+            messages: messages,
+            tasks: taskRepository,
+            uploads: uploadRepository,
+            changes: taskChanges
+        )
+    }
+
+    func makeTaskListModel(initialSite: SiteOption?) -> TaskListModel {
+        TaskListModel(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            tasks: taskRepository,
+            directory: directoryRepository,
+            changes: taskChanges,
+            configuration: configuration,
+            initialSite: initialSite
+        )
+    }
+
+    func makeTaskDaysModel(taskID: String) -> TaskDaysModel {
+        TaskDaysModel(
+            taskID: taskID,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            tasks: taskRepository,
+            counts: pendingCounts,
+            changes: taskChanges,
+            configuration: configuration
+        )
+    }
+
+    func makeTaskFormModel(arguments: TaskFormArguments) -> TaskFormModel {
+        TaskFormModel(
+            arguments: arguments,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            tasks: taskRepository,
+            directory: directoryRepository,
+            uploads: uploadRepository,
+            changes: taskChanges
+        )
+    }
+
+    func makeTaskPenaltyFormModel(request: TaskPenaltyRequest) -> TaskPenaltyFormModel {
+        TaskPenaltyFormModel(
+            request: request,
+            session: session,
+            tasks: taskRepository,
+            location: location,
+            addresses: addresses
+        )
     }
 
     /// The notification list is loaded afresh every time its screen is opened.

@@ -245,7 +245,8 @@ public struct TaskAttachment: Sendable, Hashable, Identifiable {
         )
     }
 
-    static func make(_ document: TaskDocument, index: Int, configuration: AppConfiguration?) -> TaskAttachment? {
+    /// A stored file of a task; nil when it has no path.
+    public static func make(_ document: TaskDocument, index: Int, configuration: AppConfiguration?) -> TaskAttachment? {
         guard let reference = document.fileURL?.trimmingCharacters(in: .whitespacesAndNewlines), !reference.isEmpty else {
             return nil
         }
