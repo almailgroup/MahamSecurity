@@ -66,7 +66,7 @@ private let dayList = """
 ],"meta":{"total":2}}
 """
 
-@Suite("Tasks: the task list")
+@Suite("Tasks: reading the task list")
 struct TaskListRepositoryTests {
     @Test("the list sends the search, the filters, the on and off state as status, and waiting approval as 0")
     func listQuery() async throws {
@@ -160,7 +160,7 @@ struct TaskListRepositoryTests {
     }
 }
 
-@Suite("Tasks: the days of a task")
+@Suite("Tasks: reading the days of a task")
 struct TaskDayRepositoryTests {
     @Test("the day list sends the task, the status, the approval and the dates")
     func dayQuery() async throws {
@@ -475,5 +475,56 @@ struct TaskRequestBodyTests {
 
         #expect(people.map(\.label) == ["Sami (sami@x.com)"])
         #expect(try transport.onlyRequest().queryItems == ["page": "0", "limit": "10", "isActive": "1"])
+    }
+}
+
+@Suite("Tasks: the task penalties")
+struct TaskPenaltyRepositoryTests {
+    @Test("the list sends the workforce, the decision, the dates and the search, and reads each decision")
+    func list() async throws {
+        let answer = """
+        {"data":[{"_id":"d-1","startDate":"2026-11-30T21:00:00.000Z","incompletePenaltyDecision":1,
+          "incompletePenaltyAmount":5,"incompletePenaltyComments":"Late","incompletePenaltyDecidedAt":"2026-12-01T08:00:00.000Z",
+          "guard":{"_id":"g-1","name":"Ali"},"task":{"_id":"t-1","title":"Lock the gate"},"decidedBy":{"_id":"u-1","name":"Owner"}},
+         {"incompletePenaltyDecision":2}],
+         "meta":{"total":1}}
+        """
+        let (repository, transport) = try makeRepository(["/api/task/incomplete-task-penalties": try Fixture.encrypted(answer)])
+        let query = TaskPenaltyQuery(workforce: .siteSupervisors, decision: .waived, fromDate: "2026-12-01", search: "gate")
+
+        let page = try await repository.taskPenalties(query, page: 1, limit: 10)
+
+        #expect(try transport.onlyRequest().queryItems == [
+            "page": "1", "limit": "10", "decision": "2", "startDate": "2026-12-01", "search": "gate", "assigneeUserType": "8",
+        ])
+        #expect(page.records == [TaskPenaltyRecord(
+            id: "d-1",
+            startDate: HomeDate.parse("2026-11-30T21:00:00Z"),
+            amount: 5,
+            comments: "Late",
+            decidedAt: HomeDate.parse("2026-12-01T08:00:00Z"),
+            decision: 1,
+            personName: "Ali",
+            taskID: "t-1",
+            taskTitle: "Lock the gate",
+            decidedByName: "Owner"
+        )])
+    }
+
+    @Test("a revoke names the day and the reason")
+    func revoke() async throws {
+        let (repository, transport) = try makeRepository(["/api/task/incomplete-task-penalties/revoke": try Fixture.encrypted(ok)])
+
+        try await repository.revokeTaskPenalty(dayID: "d-1", reason: "Wrong day")
+
+        let request = try transport.onlyRequest()
+        #expect(request.httpMethod == "POST")
+        #expect(try Fixture.decryptedBody(of: request) == ["scheduledTaskId": "d-1", "revokeReason": "Wrong day"])
+    }
+}
+
+private enum HomeDate {
+    static func parse(_ text: String) -> Date? {
+        ISO8601DateFormatter().date(from: text)
     }
 }

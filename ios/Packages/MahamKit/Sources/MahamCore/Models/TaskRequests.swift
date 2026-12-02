@@ -373,3 +373,40 @@ public struct TaskPenaltyDraft: Sendable, Hashable {
         return .double(value)
     }
 }
+
+/// Which task penalty decisions to list (`GET /task/incomplete-task-penalties`).
+public struct TaskPenaltyQuery: Sendable, Hashable {
+    /// Guards' decisions, or site supervisors'.
+    public var workforce: Workforce
+    public var decision: TaskPenaltyDecision?
+    /// Calendar days of the decision, `yyyy-MM-dd`.
+    public var fromDate: String?
+    public var toDate: String?
+    public var search: String?
+
+    public init(
+        workforce: Workforce = .employees,
+        decision: TaskPenaltyDecision? = nil,
+        fromDate: String? = nil,
+        toDate: String? = nil,
+        search: String? = nil
+    ) {
+        self.workforce = workforce
+        self.decision = decision
+        self.fromDate = fromDate
+        self.toDate = toDate
+        self.search = search
+    }
+
+    func parameters(page: Int, limit: Int) -> QueryParameters {
+        var parameters: QueryParameters = ["page": page, "limit": limit]
+        parameters.set("decision", decision?.rawValue)
+        parameters.set("startDate", fromDate)
+        parameters.set("endDate", toDate)
+        if let search, !search.isEmpty {
+            parameters.set("search", search)
+        }
+        parameters.set("assigneeUserType", workforce.rawValue)
+        return parameters
+    }
+}

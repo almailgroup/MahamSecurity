@@ -53,6 +53,12 @@ public protocol TaskRepository: Sendable {
 
     /// `POST /penalties` for a day that was not done.
     func applyPenalty(_ draft: TaskPenaltyDraft) async throws
+
+    /// `GET /task/incomplete-task-penalties`: one page of the decisions stored on days.
+    func taskPenalties(_ query: TaskPenaltyQuery, page: Int, limit: Int) async throws -> TaskPenaltyPage
+
+    /// `POST /task/incomplete-task-penalties/revoke`: takes an applied penalty back.
+    func revokeTaskPenalty(dayID: String, reason: String) async throws
 }
 
 public struct LiveTaskRepository: TaskRepository {
@@ -146,5 +152,16 @@ public struct LiveTaskRepository: TaskRepository {
 
     public func applyPenalty(_ draft: TaskPenaltyDraft) async throws {
         try await client.perform(APIRequest(.post, "/penalties", body: .json(draft.body)))
+    }
+
+    public func taskPenalties(_ query: TaskPenaltyQuery, page: Int, limit: Int) async throws -> TaskPenaltyPage {
+        let request = APIRequest.get("/task/incomplete-task-penalties", query: query.parameters(page: page, limit: limit))
+        let response = try await client.send(request, as: LossyList<TaskPenaltyRecord>.self)
+        return TaskPenaltyPage(records: response.data.elements, total: response.total)
+    }
+
+    public func revokeTaskPenalty(dayID: String, reason: String) async throws {
+        let body: JSONValue = ["scheduledTaskId": .string(dayID), "revokeReason": .string(reason)]
+        try await client.perform(APIRequest(.post, "/task/incomplete-task-penalties/revoke", body: .json(body)))
     }
 }

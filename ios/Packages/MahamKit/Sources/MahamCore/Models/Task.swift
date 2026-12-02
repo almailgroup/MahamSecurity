@@ -809,3 +809,110 @@ public struct PenaltyOption: Sendable, Hashable, Decodable, Identifiable {
         return "\(name) (\(formattedAmount))"
     }
 }
+
+/// A decision about the penalty of a day that was not done, as the "Task Penalties" list
+/// shows it (`GET /task/incomplete-task-penalties`). Its id is the day's.
+public struct TaskPenaltyRecord: Sendable, Hashable, Decodable {
+    public var id: String
+    public var startDate: Date?
+    public var endDate: Date?
+    public var status: Int?
+    public var createdAt: Date?
+    public var amount: Double?
+    public var comments: String?
+    public var decidedAt: Date?
+    /// See `TaskPenaltyDecision`.
+    public var decision: Int?
+    public var personName: String?
+    public var taskID: String?
+    public var taskTitle: String?
+    public var decidedByName: String?
+
+    public init(
+        id: String,
+        startDate: Date? = nil,
+        endDate: Date? = nil,
+        status: Int? = nil,
+        createdAt: Date? = nil,
+        amount: Double? = nil,
+        comments: String? = nil,
+        decidedAt: Date? = nil,
+        decision: Int? = nil,
+        personName: String? = nil,
+        taskID: String? = nil,
+        taskTitle: String? = nil,
+        decidedByName: String? = nil
+    ) {
+        self.id = id
+        self.startDate = startDate
+        self.endDate = endDate
+        self.status = status
+        self.createdAt = createdAt
+        self.amount = amount
+        self.comments = comments
+        self.decidedAt = decidedAt
+        self.decision = decision
+        self.personName = personName
+        self.taskID = taskID
+        self.taskTitle = taskTitle
+        self.decidedByName = decidedByName
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id = "_id"
+        case startDate, endDate, status, createdAt
+        case incompletePenaltyAmount, incompletePenaltyComments, incompletePenaltyDecidedAt, incompletePenaltyDecision
+        case person = "guard"
+        case task, decidedBy
+    }
+
+    private struct Named: Decodable {
+        let id: String?
+        let name: String?
+        let title: String?
+
+        private enum CodingKeys: String, CodingKey {
+            case id = "_id"
+            case name, title
+        }
+
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            id = container.lenientID(.id)
+            name = container.lenientString(.name)
+            title = container.lenientString(.title)
+        }
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        guard let id = container.lenientID(.id) else {
+            throw DecodingError.dataCorruptedError(forKey: .id, in: container, debugDescription: "A decision needs its day's id.")
+        }
+        self.id = id
+        startDate = container.lenientDate(.startDate)
+        endDate = container.lenientDate(.endDate)
+        status = container.lenientInt(.status)
+        createdAt = container.lenientDate(.createdAt)
+        amount = container.lenientDouble(.incompletePenaltyAmount)
+        comments = container.lenientString(.incompletePenaltyComments)
+        decidedAt = container.lenientDate(.incompletePenaltyDecidedAt)
+        decision = container.lenientInt(.incompletePenaltyDecision)
+        personName = container.lenient(Named.self, .person)?.name
+        let task = container.lenient(Named.self, .task)
+        taskID = task?.id
+        taskTitle = task?.title
+        decidedByName = container.lenient(Named.self, .decidedBy)?.name
+    }
+}
+
+/// One page of task penalty decisions.
+public struct TaskPenaltyPage: Sendable, Hashable {
+    public var records: [TaskPenaltyRecord]
+    public var total: Int?
+
+    public init(records: [TaskPenaltyRecord] = [], total: Int? = nil) {
+        self.records = records
+        self.total = total
+    }
+}

@@ -220,10 +220,9 @@ struct AttachmentGrid: View {
     let attachments: [TaskAttachment]
     let onOpen: (TaskAttachment) -> Void
 
-    private let columns: [GridItem] = Array(
-        repeating: GridItem(.flexible(), spacing: MahamSpacing.small),
-        count: 4
-    )
+    private var columns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: MahamSpacing.small), count: 4)
+    }
 
     var body: some View {
         LazyVGrid(columns: columns, alignment: .leading, spacing: MahamSpacing.small) {
@@ -272,6 +271,8 @@ struct PickedFileTile: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
+        // The button sits on the corner, half over the file; padding keeps it inside the
+        // tile in both reading directions.
         ZStack(alignment: .topTrailing) {
             preview
                 .frame(width: 76, height: 76)
@@ -281,18 +282,19 @@ struct PickedFileTile: View {
                         .strokeBorder(MahamColor.outline, lineWidth: 1)
                 }
                 .accessibilityLabel(name)
+                .padding(.top, 14)
+                .padding(.trailing, 14)
             Button(action: onRemove) {
                 Image(systemName: "xmark.circle.fill")
                     .font(MahamFont.bodyStrong)
                     .foregroundStyle(Color.white, MahamColor.error)
-                    .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
+                    .frame(width: 28, height: 28)
+                    .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget, alignment: .topTrailing)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .offset(x: 14, y: -14)
             .accessibilityLabel(localizer(.delete) + " " + name)
         }
-        .padding(.top, MahamSpacing.small)
-        .padding(.trailing, MahamSpacing.small)
     }
 
     @ViewBuilder

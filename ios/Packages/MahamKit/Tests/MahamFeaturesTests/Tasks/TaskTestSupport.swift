@@ -110,6 +110,21 @@ final class StubTaskRepository: TaskRepository, @unchecked Sendable {
         penalties.update { $0.append(draft) }
         try penaltyOutcome.get().get()
     }
+
+    let penaltyQueries = Locked<[TaskPenaltyQuery]>([])
+    let penaltyPages = Locked<[Int: Result<TaskPenaltyPage, APIError>]>([:])
+    let revokes = Locked<[String]>([])
+    let revokeOutcome = Locked<Result<Void, APIError>>(.success(()))
+
+    func taskPenalties(_ query: TaskPenaltyQuery, page: Int, limit: Int) async throws -> TaskPenaltyPage {
+        penaltyQueries.update { $0.append(query) }
+        return try penaltyPages.get()[page]?.get() ?? TaskPenaltyPage()
+    }
+
+    func revokeTaskPenalty(dayID: String, reason: String) async throws {
+        revokes.update { $0.append("\(dayID): \(reason)") }
+        try revokeOutcome.get().get()
+    }
 }
 
 enum TaskSample {
@@ -303,6 +318,17 @@ struct TaskHarness {
 
     func penalty(_ request: TaskPenaltyRequest = TaskPenaltyRequest(dayID: "d-1", personID: "g-1", personName: "Ali")) -> TaskPenaltyFormModel {
         TaskPenaltyFormModel(request: request, session: session, tasks: tasks, location: location, addresses: addresses)
+    }
+
+    func taskPenalties() -> TaskPenaltiesModel {
+        TaskPenaltiesModel(
+            session: session,
+            navigation: navigation,
+            messages: menu.messages,
+            tasks: tasks,
+            counts: menu.counts,
+            timekeeper: time.running
+        )
     }
 
     var clock: CompanyClock { session.companyClock(now: { self.time.now }) }

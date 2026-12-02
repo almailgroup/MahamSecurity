@@ -355,13 +355,14 @@ final class AppEnvironment {
     }
 
     func makeAssignedTaskDayModel(day: TaskDay) -> AssignedTaskDayModel {
-        AssignedTaskDayModel(
+        let home: HomeModel = self.home
+        return AssignedTaskDayModel(
             day: day,
             session: session,
             navigation: navigation,
             messages: messages,
             changes: taskChanges,
-            isCheckedIn: { [home] in home.isCheckedIn },
+            isCheckedIn: { home.isCheckedIn },
             configuration: configuration
         )
     }
@@ -413,6 +414,16 @@ final class AppEnvironment {
             directory: directoryRepository,
             uploads: uploadRepository,
             changes: taskChanges
+        )
+    }
+
+    func makeTaskPenaltiesModel() -> TaskPenaltiesModel {
+        TaskPenaltiesModel(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            tasks: taskRepository,
+            counts: pendingCounts
         )
     }
 

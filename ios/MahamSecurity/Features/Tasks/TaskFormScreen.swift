@@ -454,7 +454,7 @@ private struct TaskFormFiles: View {
     }
 
     private var storedFiles: some View {
-        let columns: [GridItem] = [GridItem(.adaptive(minimum: 84), spacing: MahamSpacing.small, alignment: .leading)]
+        let columns: [GridItem] = [GridItem(.adaptive(minimum: 96), spacing: MahamSpacing.small, alignment: .leading)]
         return LazyVGrid(columns: columns, alignment: .leading, spacing: MahamSpacing.small) {
             ForEach(model.storedDocuments.indices, id: \.self) { (index: Int) in
                 if let attachment = TaskAttachment.make(model.storedDocuments[index], index: index, configuration: app.configuration) {
@@ -478,17 +478,18 @@ private struct StoredDocumentTile: View {
         ZStack(alignment: .topTrailing) {
             AttachmentThumbnail(attachment: attachment, size: 76)
                 .accessibilityLabel(attachment.name)
+                .padding(.top, 14)
+                .padding(.trailing, 14)
             Button(action: onRemove) {
                 Image(systemName: "xmark.circle.fill")
                     .font(MahamFont.bodyStrong)
                     .foregroundStyle(Color.white, MahamColor.error)
-                    .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
+                    .frame(width: 28, height: 28)
+                    .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget, alignment: .topTrailing)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .offset(x: 14, y: -14)
             .accessibilityLabel(localizer(.delete) + " " + attachment.name)
         }
-        .padding(.top, MahamSpacing.small)
-        .padding(.trailing, MahamSpacing.small)
     }
 }

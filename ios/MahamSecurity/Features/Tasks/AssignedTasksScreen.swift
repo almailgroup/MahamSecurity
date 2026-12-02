@@ -54,8 +54,14 @@ private struct AssignedTasksContent: View {
         if model.canView {
             AssignedTaskList(model: model)
         } else {
-            AccessDeniedView(goBack: navigation.path(for: navigation.selection).isEmpty ? nil : { navigation.pop() })
+            AccessDeniedView(goBack: goBack)
         }
+    }
+
+    /// "Go back" where the list was pushed; the tab's own list has nowhere to go.
+    private var goBack: (() -> Void)? {
+        guard !navigation.path(for: navigation.selection).isEmpty else { return nil }
+        return { navigation.pop() }
     }
 }
 

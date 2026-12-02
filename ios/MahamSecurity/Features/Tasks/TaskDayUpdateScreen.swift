@@ -156,7 +156,9 @@ struct PickedFilesWrap: View {
     let files: [PickedFile]
     let onRemove: (PickedFile.ID) -> Void
 
-    private let columns: [GridItem] = [GridItem(.adaptive(minimum: 84), spacing: MahamSpacing.small, alignment: .leading)]
+    private var columns: [GridItem] {
+        [GridItem(.adaptive(minimum: 96), spacing: MahamSpacing.small, alignment: .leading)]
+    }
 
     var body: some View {
         LazyVGrid(columns: columns, alignment: .leading, spacing: MahamSpacing.small) {

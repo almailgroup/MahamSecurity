@@ -121,6 +121,8 @@ struct RouteScreen: View {
             AssignedTaskDayScreen(day: day)
         case .updateTaskDay(let day):
             TaskDayUpdateScreen(day: day)
+        case .taskPenalties:
+            TaskPenaltiesScreen()
         case .manualAttendance, .attendanceApprovalDecision:
             // Reached from a day of attendance; manual entry and attendance approval are
             // later stages.
@@ -136,7 +138,7 @@ struct RouteScreen: View {
              .companyPayroll, .penalties, .penaltyOptions, .assets, .assetCategories,
              .incidentReports, .deliveries, .deliveryTypes, .visitorLog,
              .attendanceApproval, .manualEntries, .missedSelfieActions, .peerVerifications,
-             .taskPenalties, .complaints, .complaintList, .sosAlertHistory, .employeeNotes,
+             .complaints, .complaintList, .sosAlertHistory, .employeeNotes,
              .profileUpdateRequests, .accountDeleteRequests, .manageNews, .myNews, .manageAnnouncements,
              .myAnnouncements, .chat, .rolePermission, .commonSetting, .attendanceGraceSettings,
              .companySettings, .selfieReminderSettings, .holidaySetting, .sendNotifications, .sendEmails,
