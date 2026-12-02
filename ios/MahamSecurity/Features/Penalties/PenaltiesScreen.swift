@@ -98,7 +98,7 @@ private struct PenaltiesContent: View {
                 CountedTabBar(
                     tabs: Workforce.allCases,
                     selection: model.workforce,
-                    title: { (tab: Workforce) in localizer(tab == .siteSupervisors ? .siteSupervisors : .employees) },
+                    title: { (tab: Workforce) in tabTitle(tab) },
                     count: { (tab: Workforce) in model.badge(for: tab) },
                     onSelect: { (tab: Workforce) in
                         Task {
@@ -120,6 +120,13 @@ private struct PenaltiesContent: View {
                     }
                 )
             }
+        }
+    }
+
+    private func tabTitle(_ tab: Workforce) -> String {
+        switch tab {
+        case .employees: return localizer(.employees)
+        case .siteSupervisors: return localizer(.siteSupervisors)
         }
     }
 

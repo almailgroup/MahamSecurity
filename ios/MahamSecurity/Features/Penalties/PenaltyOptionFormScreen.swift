@@ -21,13 +21,17 @@ struct PenaltyOptionFormScreen: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { MahamBackground() }
-        .navigationTitle(localizer(model?.screenTitle ?? .penaltyOptions))
+        .navigationTitle(localizer(title))
         .navigationBarTitleDisplayMode(.inline)
         .task {
             if model == nil {
                 model = app.makePenaltyOptionFormModel(arguments: arguments)
             }
         }
+    }
+
+    private var title: LKey {
+        model?.screenTitle ?? Route.penaltyOptionForm(arguments).title ?? .penaltyOptions
     }
 }
 

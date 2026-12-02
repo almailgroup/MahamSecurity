@@ -229,10 +229,12 @@ public final class PenaltyListModel {
     }
 
     public func approve(_ penalty: Penalty, amount: Double) async {
+        guard canReview, penalty.isPending else { return }
         await decide(penalty) { steps in await steps.approve(penalty.id, amount: amount) }
     }
 
     public func reject(_ penalty: Penalty, reason: String) async {
+        guard canReview, penalty.isPending else { return }
         await decide(penalty) { steps in await steps.reject(penalty.id, reason: reason) }
     }
 

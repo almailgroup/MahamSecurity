@@ -210,7 +210,7 @@ private struct AssetAssignSheet: View {
     @State private var model: AssetAssignModel?
 
     var body: some View {
-        MahamSheet(localizer(model?.title ?? (isReassignment ? .reassignAsset : .assignAsset)), detents: [.large]) {
+        MahamSheet(localizer(title), detents: [.large]) {
             if let model {
                 AssetAssignForm(model: model, onSaved: onSaved)
             } else {
@@ -222,6 +222,11 @@ private struct AssetAssignSheet: View {
                 model = app.makeAssetAssignModel(asset: asset, isReassignment: isReassignment)
             }
         }
+    }
+
+    private var title: LKey {
+        if let model { return model.title }
+        return isReassignment ? .reassignAsset : .assignAsset
     }
 }
 
