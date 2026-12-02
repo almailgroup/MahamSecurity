@@ -25,7 +25,7 @@ import solutions.maham.core.selfie.SelfieReviewAction
 import solutions.maham.core.selfie.SelfieReviewBody
 import solutions.maham.core.selfie.SelfieReviewProblem
 import solutions.maham.core.selfie.SelfieReviewRules
-import solutions.maham.core.selfie.SelfieRevokeChoices
+import solutions.maham.core.selfie.RevokeChoices
 import solutions.maham.core.selfie.SelfieSendBody
 import solutions.maham.core.selfie.SelfieSendTarget
 import solutions.maham.core.task.RevokeReasonError
@@ -47,7 +47,7 @@ import solutions.maham.designsystem.text.uiText
  */
 data class SelfieRevokeDialog(
     val row: SelfieRequest,
-    val choices: SelfieRevokeChoices,
+    val choices: RevokeChoices,
     val chosen: RevokeAttendanceAction?,
     val showsErrors: Boolean = false,
     val reasonError: RevokeReasonError? = null,
@@ -72,7 +72,7 @@ class SelfieRevokeForm(
 
     fun open(row: SelfieRequest) {
         reason.clearText()
-        val choices = SelfieRevokeChoices.of(row)
+        val choices = RevokeChoices.of(row)
         current.value = SelfieRevokeDialog(row, choices, choices.preselected)
     }
 

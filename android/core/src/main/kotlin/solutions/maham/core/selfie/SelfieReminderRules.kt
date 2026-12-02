@@ -326,10 +326,12 @@ enum class RevokeAttendanceAction(val value: String) {
 data class SelfieRevokeBody(val revokeReason: String, val attendanceAction: String)
 
 /**
- * The choices of the revoke dialog. Without an earlier decision of the day only "approve this
- * attendance" is offered, and it is chosen already.
+ * The choices of a revoke dialog that decides what the attendance of the day becomes: that of
+ * a selfie request, and that of a penalty that is the final action of its day. Without an
+ * earlier decision of the day only "approve this attendance" is offered, and it is chosen
+ * already.
  */
-data class SelfieRevokeChoices(val approveOnly: Boolean, val previousAction: ApprovalActionLabel?) {
+data class RevokeChoices(val approveOnly: Boolean, val previousAction: ApprovalActionLabel?) {
     val choices: List<RevokeAttendanceAction>
         get() = if (approveOnly) listOf(RevokeAttendanceAction.APPROVE) else RevokeAttendanceAction.entries
 
@@ -337,12 +339,24 @@ data class SelfieRevokeChoices(val approveOnly: Boolean, val previousAction: App
         get() = RevokeAttendanceAction.APPROVE.takeIf { approveOnly }
 
     companion object {
-        fun of(row: SelfieRequest): SelfieRevokeChoices = SelfieRevokeChoices(
-            approveOnly = row.hasPreviousDayFinalAction != true,
+        fun of(row: SelfieRequest): RevokeChoices = of(
+            hasPreviousAction = row.hasPreviousDayFinalAction,
+            previousRejectionActionType = row.previousDayFinalRejectionActionType,
+            previousPenaltyAmount = row.previousDayFinalPenaltyAmount,
+            previousActionLabel = row.previousDayFinalActionLabel,
+        )
+
+        /** The earlier decision is named by its rejection kind when known, else by the label the server wrote. */
+        fun of(
+            hasPreviousAction: Boolean?,
+            previousRejectionActionType: Int?,
+            previousPenaltyAmount: Double?,
+            previousActionLabel: String?,
+        ): RevokeChoices = RevokeChoices(
+            approveOnly = hasPreviousAction != true,
             previousAction = when {
-                row.previousDayFinalRejectionActionType != null ->
-                    ApprovalActionLabels.rejection(row.previousDayFinalRejectionActionType, row.previousDayFinalPenaltyAmount)
-                !row.previousDayFinalActionLabel.isNullOrBlank() -> ApprovalActionLabels.legacy(row.previousDayFinalActionLabel.trim())
+                previousRejectionActionType != null -> ApprovalActionLabels.rejection(previousRejectionActionType, previousPenaltyAmount)
+                !previousActionLabel.isNullOrBlank() -> ApprovalActionLabels.legacy(previousActionLabel.trim())
                 else -> null
             },
         )

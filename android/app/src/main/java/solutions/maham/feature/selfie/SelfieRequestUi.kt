@@ -19,7 +19,6 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,24 +45,21 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.time.Instant
 import solutions.maham.R
+import solutions.maham.feature.penalties.RevokePenaltyDialog
 import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.PenaltyOption
 import solutions.maham.core.model.SelfieRequest
-import solutions.maham.core.selfie.ApprovalActionLabel
 import solutions.maham.core.selfie.ApprovalStep
 import solutions.maham.core.selfie.DayFinalOwnership
-import solutions.maham.core.selfie.RevokeAttendanceAction
 import solutions.maham.core.selfie.SelfieRequestStatus
 import solutions.maham.core.selfie.SelfieReviewAction
 import solutions.maham.core.selfie.SelfieReviewDecision
 import solutions.maham.core.selfie.SelfieReviewProblem
 import solutions.maham.core.selfie.SelfieReviewRules
 import solutions.maham.core.selfie.SelfieSender
-import solutions.maham.core.task.RevokeReasonError
 import solutions.maham.core.task.TaskPenaltyRules
 import solutions.maham.core.time.at
 import solutions.maham.designsystem.component.MahamBottomSheet
-import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PhotoViewerDialog
@@ -156,25 +152,6 @@ internal fun SelfieReviewAction?.label(): String = when (this) {
     SelfieReviewAction.HALF_DAY -> stringResource(R.string.selfie_reminder_action_half_day)
     SelfieReviewAction.PENALTY -> stringResource(R.string.selfie_reminder_action_penalty)
     null -> "-"
-}
-
-@Composable
-internal fun ApprovalActionLabel.text(): String = when (this) {
-    ApprovalActionLabel.Pending -> stringResource(R.string.attendance_approval_pending)
-    ApprovalActionLabel.Approved -> stringResource(R.string.attendance_approval_approved)
-    ApprovalActionLabel.Rejected -> stringResource(R.string.attendance_approval_rejected)
-    ApprovalActionLabel.Absent -> stringResource(R.string.attendance_approval_reject_full_day_absent)
-    ApprovalActionLabel.HalfDay -> stringResource(R.string.attendance_approval_reject_half_day_leave)
-    ApprovalActionLabel.SelfieHalfDay -> stringResource(R.string.selfie_reminder_action_half_day)
-    ApprovalActionLabel.RejectedPenalty -> stringResource(R.string.attendance_approval_action_rejected_penalty)
-    is ApprovalActionLabel.RejectedPenaltyAmount -> stringResource(R.string.attendance_approval_action_rejected_penalty_amount, amount)
-    ApprovalActionLabel.PartiallyApproved -> stringResource(R.string.attendance_approval_action_partially_approved)
-    ApprovalActionLabel.PendingEarlyCheckOut -> stringResource(R.string.attendance_approval_action_pending_early_checkout)
-    ApprovalActionLabel.PendingLateCheckIn -> stringResource(R.string.attendance_approval_action_pending_late_checkin)
-    ApprovalActionLabel.Revoked -> stringResource(R.string.approval_action_revoked)
-    ApprovalActionLabel.Unknown -> stringResource(R.string.attendance_approval_action_unknown)
-    ApprovalActionLabel.None -> "—"
-    is ApprovalActionLabel.Text -> text
 }
 
 /** "Omar (Company)": who took an earlier decision, with the side they took it for. */
@@ -369,60 +346,16 @@ private fun ScopeNote() {
 /** "Revoke Penalty": what the day becomes, and the reason. */
 @Composable
 internal fun SelfieRevokeDialogView(dialog: SelfieRevokeDialog, form: SelfieRevokeForm) {
-    AlertDialog(
-        onDismissRequest = form::dismiss,
-        title = { Text(stringResource(R.string.revoke_penalty)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-                Text(stringResource(R.string.revoke_penalty_confirm))
-                Text(
-                    "${stringResource(if (dialog.choices.approveOnly) R.string.attendance_approve_only_question else R.string.attendance_followup_question)} *",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Column(modifier = Modifier.selectableGroup()) {
-                    dialog.choices.choices.forEach { choice ->
-                        val label = when (choice) {
-                            RevokeAttendanceAction.APPROVE -> stringResource(R.string.approve_this_attendance)
-                            RevokeAttendanceAction.KEEP_PREVIOUS -> dialog.choices.previousAction?.let {
-                                stringResource(R.string.keep_previous_attendance_action_named, it.text())
-                            } ?: stringResource(R.string.keep_previous_attendance_action)
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .selectable(selected = dialog.chosen == choice, role = Role.RadioButton, onClick = { form.choose(choice) }),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = dialog.chosen == choice, onClick = null)
-                            Text(label, modifier = Modifier.padding(start = Spacing.small), style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                }
-                if (dialog.attendanceMissing) {
-                    Text(stringResource(R.string.attendance_action_required), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                }
-                MahamTextField(
-                    state = form.reason,
-                    label = "${stringResource(R.string.revoke_reason)} *",
-                    placeholder = stringResource(R.string.enter_revoke_reason),
-                    error = dialog.reasonError?.let {
-                        stringResource(if (it == RevokeReasonError.REQUIRED) R.string.revoke_reason_required else R.string.revoke_reason_invalid)
-                    },
-                    lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 4),
-                    readOnly = dialog.isWorking,
-                )
-            }
-        },
-        confirmButton = {
-            MahamTextButton(text = stringResource(R.string.revoke), onClick = form::confirm, loading = dialog.isWorking, destructive = true)
-        },
-        dismissButton = {
-            MahamTextButton(text = stringResource(R.string.cancel), onClick = form::dismiss, enabled = !dialog.isWorking)
-        },
-        shape = MaterialTheme.shapes.large,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    RevokePenaltyDialog(
+        reason = form.reason,
+        reasonError = dialog.reasonError,
+        choices = dialog.choices,
+        chosen = dialog.chosen,
+        attendanceMissing = dialog.attendanceMissing,
+        isWorking = dialog.isWorking,
+        onChoose = form::choose,
+        onConfirm = form::confirm,
+        onDismiss = form::dismiss,
     )
 }
 

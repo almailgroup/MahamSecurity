@@ -154,12 +154,12 @@ class SelfieReminderRulesTest {
 
     @Test
     fun theRevokeChoices_followThePreviousDecisionOfTheDay() {
-        val alone = SelfieRevokeChoices.of(SelfieRequest())
+        val alone = RevokeChoices.of(SelfieRequest())
         assertTrue(alone.approveOnly)
         assertEquals(listOf(RevokeAttendanceAction.APPROVE), alone.choices)
         assertEquals(RevokeAttendanceAction.APPROVE, alone.preselected)
 
-        val afterPenalty = SelfieRevokeChoices.of(
+        val afterPenalty = RevokeChoices.of(
             SelfieRequest(hasPreviousDayFinalAction = true, previousDayFinalRejectionActionType = 3, previousDayFinalPenaltyAmount = 5.0),
         )
         assertFalse(afterPenalty.approveOnly)
@@ -168,9 +168,9 @@ class SelfieReminderRulesTest {
         assertEquals(ApprovalActionLabel.RejectedPenaltyAmount("5"), afterPenalty.previousAction)
         assertEquals(
             ApprovalActionLabel.HalfDay,
-            SelfieRevokeChoices.of(SelfieRequest(hasPreviousDayFinalAction = true, previousDayFinalActionLabel = "Half Day")).previousAction,
+            RevokeChoices.of(SelfieRequest(hasPreviousDayFinalAction = true, previousDayFinalActionLabel = "Half Day")).previousAction,
         )
-        assertNull(SelfieRevokeChoices.of(SelfieRequest(hasPreviousDayFinalAction = true)).previousAction)
+        assertNull(RevokeChoices.of(SelfieRequest(hasPreviousDayFinalAction = true)).previousAction)
     }
 
     @Test

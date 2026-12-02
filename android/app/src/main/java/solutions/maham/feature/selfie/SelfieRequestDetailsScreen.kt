@@ -48,6 +48,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import solutions.maham.R
+import solutions.maham.feature.penalties.text
 import solutions.maham.core.model.SelfieExistingAction
 import solutions.maham.core.model.SelfieReminderHistoryEntry
 import solutions.maham.core.model.SelfieRequest

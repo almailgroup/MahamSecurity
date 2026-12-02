@@ -33,10 +33,12 @@ import solutions.maham.core.location.DeviceLocator
 import solutions.maham.core.location.DevicePlace
 import solutions.maham.core.location.DevicePosition
 import solutions.maham.core.location.PlaceAddress
+import solutions.maham.core.location.PlaceNamer
 import solutions.maham.di.IoDispatcher
 
 /**
- * The phone's position from the fused location provider, named by the platform geocoder.
+ * The phone's position from the fused location provider, named by the platform geocoder, which
+ * also names stored positions.
  *
  * A position is tried three ways, as the Flutter app does: precise within fifteen seconds,
  * then balanced within eight, then the last one the phone remembers.
@@ -45,7 +47,7 @@ import solutions.maham.di.IoDispatcher
 class FusedDeviceLocator @Inject constructor(
     @ApplicationContext private val context: Context,
     @IoDispatcher private val io: CoroutineDispatcher,
-) : DeviceLocator {
+) : DeviceLocator, PlaceNamer {
 
     private val client by lazy { LocationServices.getFusedLocationProviderClient(context) }
 
@@ -60,8 +62,10 @@ class FusedDeviceLocator @Inject constructor(
 
     override suspend fun currentPlace(): DevicePlace? {
         val location = locate() ?: return null
-        return DevicePlace(location.latitude, location.longitude, withContext(io) { addressOf(location) })
+        return DevicePlace(location.latitude, location.longitude, addressOf(DevicePosition(location.latitude, location.longitude)))
     }
+
+    override suspend fun addressOf(position: DevicePosition): PlaceAddress? = withContext(io) { geocode(position) }
 
     override suspend fun currentPosition(): DevicePosition? =
         locate()?.let { DevicePosition(it.latitude, it.longitude) }
@@ -107,15 +111,15 @@ class FusedDeviceLocator @Inject constructor(
         null
     }
 
-    private suspend fun addressOf(location: Location): PlaceAddress? {
+    private suspend fun geocode(position: DevicePosition): PlaceAddress? {
         if (!Geocoder.isPresent()) return null
         val geocoder = Geocoder(context, Locale.getDefault())
         val found = try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 suspendCancellableCoroutine { continuation ->
                     geocoder.getFromLocation(
-                        location.latitude,
-                        location.longitude,
+                        position.latitude,
+                        position.longitude,
                         1,
                         object : Geocoder.GeocodeListener {
                             override fun onGeocode(addresses: MutableList<Address>) {
@@ -130,7 +134,7 @@ class FusedDeviceLocator @Inject constructor(
                 }
             } else {
                 @Suppress("DEPRECATION")
-                geocoder.getFromLocation(location.latitude, location.longitude, 1)?.firstOrNull()
+                geocoder.getFromLocation(position.latitude, position.longitude, 1)?.firstOrNull()
             }
         } catch (_: IOException) {
             null

@@ -55,13 +55,6 @@ data class PenaltyAttachment(
         get() = (fileUrl ?: path)?.trim()?.takeIf { it.isNotEmpty() }
 }
 
-/** A GeoJSON point: `coordinates` is `[longitude, latitude]`. */
-@Serializable
-data class GeoPoint(
-    @Serializable(with = LenientDoubleListSerializer::class)
-    val coordinates: List<Double> = emptyList(),
-)
-
 /**
  * One penalty (`GET penalties`, `GET penalties/<id>`).
  *
@@ -164,8 +157,8 @@ data class Penalty(
     /** Where it was raised: the top-level coordinates when sent, else the stored point. */
     val place: Pair<Double, Double>?
         get() {
-            val lat = latitude ?: location?.coordinates?.getOrNull(1)
-            val lng = longitude ?: location?.coordinates?.getOrNull(0)
+            val lat = latitude ?: location?.latitude
+            val lng = longitude ?: location?.longitude
             return if (lat != null && lng != null) lat to lng else null
         }
 }
@@ -175,7 +168,5 @@ private fun String?.nonBlank(): String? = this?.trim()?.takeIf { it.isNotEmpty()
 internal object PenaltyRefSerializer : LenientReferenceSerializer<PenaltyRef>({ PenaltyRef.serializer() }, { PenaltyRef(id = it) })
 
 internal object PenaltyOptionObjectSerializer : LenientObjectSerializer<PenaltyOption>({ PenaltyOption.serializer() })
-
-internal object GeoPointSerializer : LenientObjectSerializer<GeoPoint>({ GeoPoint.serializer() })
 
 internal object PenaltyAttachmentListSerializer : LenientObjectListSerializer<PenaltyAttachment>({ PenaltyAttachment.serializer() })

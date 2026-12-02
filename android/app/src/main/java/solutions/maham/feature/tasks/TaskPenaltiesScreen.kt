@@ -11,9 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -34,8 +32,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
+import solutions.maham.feature.penalties.RevokePenaltyDialog
 import solutions.maham.core.model.TaskPenaltyRecord
-import solutions.maham.core.task.RevokeReasonError
 import solutions.maham.core.task.TaskPenaltyDecision
 import solutions.maham.core.task.TaskWorkforce
 import solutions.maham.designsystem.component.AccessDeniedState
@@ -50,7 +48,6 @@ import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextButton
-import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
@@ -212,34 +209,19 @@ private val TaskPenaltyDecision?.tone: StatusTone
         null -> StatusTone.NEUTRAL
     }
 
-/** The reason, which must hold a Latin letter, as the server requires. */
+/** The reason, which must hold a Latin letter, as the server requires. A task penalty leaves the attendance as it is. */
 @Composable
 private fun RevokeDialog(dialog: RevokeTaskPenaltyDialog, isWorking: Boolean, viewModel: TaskPenaltiesViewModel) {
-    AlertDialog(
-        onDismissRequest = { if (!isWorking) viewModel.dismissRevoke() },
-        title = { Text(stringResource(R.string.revoke_penalty)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-                Text(stringResource(R.string.revoke_penalty_confirm))
-                MahamTextField(
-                    state = viewModel.revokeReason,
-                    label = "${stringResource(R.string.revoke_reason)} *",
-                    placeholder = stringResource(R.string.enter_revoke_reason),
-                    error = dialog.error?.let {
-                        stringResource(if (it == RevokeReasonError.REQUIRED) R.string.revoke_reason_required else R.string.revoke_reason_invalid)
-                    },
-                    lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 4),
-                )
-            }
-        },
-        confirmButton = {
-            MahamTextButton(text = stringResource(R.string.revoke), onClick = viewModel::confirmRevoke, loading = isWorking, destructive = true)
-        },
-        dismissButton = {
-            MahamTextButton(text = stringResource(R.string.cancel), onClick = viewModel::dismissRevoke, enabled = !isWorking)
-        },
-        shape = MaterialTheme.shapes.large,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    RevokePenaltyDialog(
+        reason = viewModel.revokeReason,
+        reasonError = dialog.error,
+        choices = null,
+        chosen = null,
+        attendanceMissing = false,
+        isWorking = isWorking,
+        onChoose = {},
+        onConfirm = viewModel::confirmRevoke,
+        onDismiss = viewModel::dismissRevoke,
     )
 }
 

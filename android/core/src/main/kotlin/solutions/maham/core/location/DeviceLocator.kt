@@ -67,3 +67,9 @@ interface DeviceLocator {
     /** The current position without its address, which is quicker. Null as [currentPlace]. Never throws. */
     suspend fun currentPosition(): DevicePosition?
 }
+
+/** Names a place on the map, as the phone's geocoder does, such as where a record was made. */
+fun interface PlaceNamer {
+    /** The address of [position], or null when the phone cannot name it. Never throws. */
+    suspend fun addressOf(position: DevicePosition): PlaceAddress?
+}
