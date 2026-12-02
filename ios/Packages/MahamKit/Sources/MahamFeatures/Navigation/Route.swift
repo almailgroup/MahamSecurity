@@ -118,6 +118,15 @@ public enum Route: Sendable, Hashable {
     case assetCategories
     /// `/home/profile/incident-reports`
     case incidentReports
+    /// The incident reports of one site, opened from the site's own screen
+    /// (`/home/profile/incident-reports` with the site as its extra).
+    case siteIncidentReports(SiteOption)
+    /// One report from the list, shown at once and fetched again behind it
+    /// (`.../incident-reports/incident-report-details` with the record as its extra).
+    case incidentReport(IncidentReport)
+    /// Writing a report, or changing one. The Flutter app does this in a dialog over the
+    /// list.
+    case incidentReportForm(IncidentReport?)
     /// `/home/profile/delivery`
     case deliveries
     /// `/home/profile/delivery/types`
@@ -184,10 +193,22 @@ public enum Route: Sendable, Hashable {
     case updateTaskDay(TaskDay)
     /// `/home/profile/task-penalties`
     case taskPenalties
-    /// `/home/profile/complaint`: a guard's own complaints.
+    /// `/home/profile/complaint`: a guard's own complaints; for the owner, company staff
+    /// and site supervisors the kinds of complaint to choose from.
     case complaints
     /// `/home/profile/complaint/list`
     case complaintList(ComplaintListArguments)
+    /// The complaints about one site, opened from the site's own screen
+    /// (`/home/profile/complaint` with the site as its extra).
+    case siteComplaints(SiteOption)
+    /// One complaint from a list, shown at once and fetched again behind it
+    /// (`.../complaint/complaint-details` with the record as its extra).
+    case complaint(Complaint)
+    /// Raising a complaint, or changing one that waits for review
+    /// (`.../complaint/add-complaint`).
+    case complaintForm(Complaint?)
+    /// The assignee's status and answer (`.../complaint/update-complaint`).
+    case complaintReply(Complaint)
     /// `/home/profile/alert-history`
     case sosAlertHistory
     /// `/home/profile/employee-notes`
@@ -357,12 +378,8 @@ public struct SelfieVerificationArguments: Sendable, Hashable {
 
 /// What the complaint list is opened for (Flutter `ComplaintListArgument`).
 public struct ComplaintListArguments: Sendable, Hashable {
-    /// Who the complaints are about. The raw value is the server's `complainType`.
-    public enum Subject: Int, Sendable, Hashable, CaseIterable {
-        case employee = 1
-        case siteManagement = 2
-        case siteSupervisor = 3
-    }
+    /// Who raised the complaints. The raw value is the server's `complainType`.
+    public typealias Subject = ComplaintKind
 
     /// Which complaints a site supervisor sees. The raw value is the server's `listScope`.
     public enum Scope: String, Sendable, Hashable, CaseIterable {
@@ -400,9 +417,9 @@ public extension Route {
         case .taskDetails: return .taskDetails
         case .leaveDetails: return .leave
         case .supportTicketConversation, .supportTicketList: return .support
-        case .complaintDetails: return .complainTitle
+        case .complaintDetails, .complaint: return .complaintDetails
         case .profileUpdateRequestDetails: return .profileUpdateRequests
-        case .incidentReportDetails: return .incidentReports
+        case .incidentReportDetails, .incidentReport: return .incidentReportDetails
         case .deliveryDetails: return .deliveryTitle
         case .employeeDetails: return .employee
         case .sos: return .sos
@@ -429,7 +446,8 @@ public extension Route {
         case .penaltyOptions: return .penaltyOptions
         case .assets: return .assets
         case .assetCategories: return .assetCategories
-        case .incidentReports: return .incidentReports
+        case .incidentReports, .siteIncidentReports: return .incidentReportList
+        case .incidentReportForm(let report): return report == nil ? .addIncidentReport : .updateIncidentReport
         case .deliveries: return .deliveryTitle
         case .deliveryTypes: return .deliveryTypes
         case .visitorLog: return .visitorLog
@@ -460,7 +478,9 @@ public extension Route {
         case .assignedTaskDay: return .taskDetails
         case .updateTaskDay: return .updateTask
         case .taskPenalties: return .taskPenalties
-        case .complaints, .complaintList: return .complainTitle
+        case .complaints, .complaintList, .siteComplaints: return .complaintList
+        case .complaintForm(let complaint): return complaint == nil ? .complaints : .updateComplaint
+        case .complaintReply: return .replyComplaint
         case .sosAlertHistory: return .sosAlertsTitle
         case .employeeNotes: return .notes
         case .profileUpdateRequests: return .profileUpdateRequests

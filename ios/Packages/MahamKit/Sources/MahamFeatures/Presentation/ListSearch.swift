@@ -50,6 +50,13 @@ public final class ListSearch {
         applied = query
         return query
     }
+
+    /// Forgets the applied text at once, for a "Clear" that also empties the search: a
+    /// pause still under way is dropped, and the empty field that follows loads nothing.
+    public func reset() {
+        generation += 1
+        applied = ""
+    }
 }
 
 /// A value the fetch closure of a `PagedList` reads while the view model changes it. The
