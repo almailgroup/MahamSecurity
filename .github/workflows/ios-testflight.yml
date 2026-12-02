@@ -29,13 +29,13 @@ on:
         required: false
         default: ""
       runner:
-        description: "GitHub Mac type. Pick another one if the run waits a long time for a machine."
+        description: "GitHub Mac type. macos-15 (Apple silicon) has signed reliably; pick another only if the run waits a long time for a machine."
         required: false
         type: choice
-        default: macos-26
+        default: macos-15
         options:
-          - macos-26
           - macos-15
+          - macos-26
           - macos-15-intel
 
 concurrency:
@@ -45,7 +45,7 @@ concurrency:
 jobs:
   upload:
     name: Archive and upload
-    runs-on: ${{ github.event.inputs.runner || 'macos-26' }}
+    runs-on: ${{ github.event.inputs.runner || 'macos-15' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
