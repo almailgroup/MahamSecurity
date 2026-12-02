@@ -205,10 +205,6 @@ public final class IncidentReportFormModel {
         selectedTypeID = id
     }
 
-    public func typeName(_ type: IncidentType, languageCode: String) -> String {
-        type.name(for: languageCode)
-    }
-
     public var selectedType: IncidentType? {
         guard let selectedTypeID else { return nil }
         return types.first { $0.id == selectedTypeID }

@@ -87,10 +87,16 @@ public final class IncidentResponseModel {
     /// How many more files the form takes.
     public var remainingFiles: Int { max(0, IncidentFiles.maxFiles - fileCount) }
 
-    public func addFilesRefusal() -> DisplayText? {
-        fileCount < IncidentFiles.maxFiles ? nil : FilePickRules.countLimit(IncidentFiles.maxFiles)
+    /// False, with the reason shown in the sheet, once the answer has five files.
+    public func mayAddFiles() -> Bool {
+        guard fileCount < IncidentFiles.maxFiles else {
+            failure = FilePickRules.countLimit(IncidentFiles.maxFiles)
+            return false
+        }
+        return true
     }
 
+    /// Keeps the files the rules admit; the sheet says why the others were left out.
     public func addFiles(_ picked: [PickedFile]) {
         let outcome = IncidentFiles.rules.admit(picked, currentCount: fileCount)
         newFiles.append(contentsOf: outcome.accepted)
