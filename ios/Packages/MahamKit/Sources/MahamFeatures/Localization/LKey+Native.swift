@@ -65,6 +65,16 @@ public extension LKey {
     static let richTextBulletedList = LKey("richTextBulletedList", table: nativeTable)
     static let richTextNumberedList = LKey("richTextNumberedList", table: nativeTable)
 
+    // Tasks. The Flutter app writes the one-time type, the four priorities and the
+    // weekday rule in English in every language.
+    static let taskTypeOneTime = LKey("taskTypeOneTime", table: nativeTable)
+    static let taskPriorityLow = LKey("taskPriorityLow", table: nativeTable)
+    static let taskPriorityMedium = LKey("taskPriorityMedium", table: nativeTable)
+    static let taskPriorityHigh = LKey("taskPriorityHigh", table: nativeTable)
+    static let taskPriorityUrgent = LKey("taskPriorityUrgent", table: nativeTable)
+    /// Under "Repeat On" while no weekday is ticked.
+    static let taskSelectAtLeastOneDay = LKey("taskSelectAtLeastOneDay", table: nativeTable)
+
     static let nativeTable = "Native"
 
     static let nativeKeys: [LKey] = [
@@ -101,5 +111,11 @@ public extension LKey {
         .richTextUnderline,
         .richTextBulletedList,
         .richTextNumberedList,
+        .taskTypeOneTime,
+        .taskPriorityLow,
+        .taskPriorityMedium,
+        .taskPriorityHigh,
+        .taskPriorityUrgent,
+        .taskSelectAtLeastOneDay,
     ]
 }

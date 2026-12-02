@@ -312,6 +312,9 @@ data class EmployeeOption(
     val guard: EmployeeSite? = null,
     @Serializable(with = EmployeeSiteDetailsSerializer::class)
     val siteDetails: EmployeeSiteDetails? = null,
+    /** 1 active, 2 inactive. */
+    @Serializable(with = LenientIntSerializer::class)
+    val isActive: Int? = null,
 ) {
     val siteId: String?
         get() = assignedSiteId ?: guard?.siteId ?: siteDetails?.id

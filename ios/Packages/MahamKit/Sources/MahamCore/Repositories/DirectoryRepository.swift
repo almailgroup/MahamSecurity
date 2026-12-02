@@ -9,6 +9,10 @@ public protocol DirectoryRepository: Sendable {
     /// `GET /gaurd/guard-list?isPermission=true` without paging: every employee the user
     /// may see.
     func employees() async throws -> [EmployeeOption]
+
+    /// `GET /site-supervisor/list?isActive=1` without paging: every active site supervisor
+    /// the user may see.
+    func siteSupervisors() async throws -> [SiteSupervisorOption]
 }
 
 public struct LiveDirectoryRepository: DirectoryRepository {
@@ -27,5 +31,12 @@ public struct LiveDirectoryRepository: DirectoryRepository {
         // The path's spelling is the server's.
         let request = APIRequest.get("/gaurd/guard-list", query: ["isPermission": true])
         return try await client.send(request, as: LossyList<EmployeeOption>.self).data.elements
+    }
+
+    public func siteSupervisors() async throws -> [SiteSupervisorOption] {
+        // Page 0 is how the Flutter app asks for the whole list: the server pages only
+        // when both numbers are set.
+        let request = APIRequest.get("/site-supervisor/list", query: ["page": 0, "limit": 10, "isActive": 1])
+        return try await client.send(request, as: LossyList<SiteSupervisorOption>.self).data.elements
     }
 }

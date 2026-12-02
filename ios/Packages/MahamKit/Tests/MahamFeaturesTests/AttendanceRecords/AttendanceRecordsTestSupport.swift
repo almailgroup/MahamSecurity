@@ -17,6 +17,14 @@ final class StubDirectoryRepository: DirectoryRepository, @unchecked Sendable {
         employeeCalls.update { $0 += 1 }
         return try employeeOutcome.get().get()
     }
+
+    let siteSupervisorCalls = Locked(0)
+    let siteSupervisorOutcome = Locked<Result<[SiteSupervisorOption], APIError>>(.success([]))
+
+    func siteSupervisors() async throws -> [SiteSupervisorOption] {
+        siteSupervisorCalls.update { $0 += 1 }
+        return try siteSupervisorOutcome.get().get()
+    }
 }
 
 /// Keeps what would have been written to disk.

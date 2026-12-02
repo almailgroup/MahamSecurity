@@ -37,17 +37,20 @@ public struct EmployeeOption: Sendable, Hashable, Identifiable, Decodable {
     public var email: String?
     /// The site the employee belongs to, wherever the record names it.
     public var siteID: String?
+    /// 1 active, 2 inactive.
+    public var isActive: Int?
 
-    public init(id: String, name: String? = nil, email: String? = nil, siteID: String? = nil) {
+    public init(id: String, name: String? = nil, email: String? = nil, siteID: String? = nil, isActive: Int? = nil) {
         self.id = id
         self.name = name
         self.email = email
         self.siteID = siteID
+        self.isActive = isActive
     }
 
     private enum CodingKeys: String, CodingKey {
         case id = "_id"
-        case name, email, siteId, siteDetails
+        case name, email, siteId, siteDetails, isActive
         case details = "guard"
     }
 
@@ -88,6 +91,41 @@ public struct EmployeeOption: Sendable, Hashable, Identifiable, Decodable {
         siteID = container.lenientID(.siteId)
             ?? container.lenient(Details.self, .details)?.siteID
             ?? container.lenient(SiteReference.self, .siteDetails)?.id
+        isActive = container.lenientInt(.isActive)
+    }
+
+    public var label: String { DirectoryLabel.nameWithEmail(name: name, email: email) }
+
+    public var isActiveEmployee: Bool { isActive == 1 }
+}
+
+/// A site supervisor as a choice in a form.
+public struct SiteSupervisorOption: Sendable, Hashable, Identifiable, Decodable {
+    public var id: String
+    public var name: String?
+    public var email: String?
+
+    public init(id: String, name: String? = nil, email: String? = nil) {
+        self.id = id
+        self.name = name
+        self.email = email
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id = "_id"
+        case name, email
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        guard let id = container.lenientID(.id) else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .id, in: container, debugDescription: "A site supervisor needs an id."
+            )
+        }
+        self.id = id
+        name = container.lenientString(.name)
+        email = container.lenientString(.email)
     }
 
     public var label: String { DirectoryLabel.nameWithEmail(name: name, email: email) }
