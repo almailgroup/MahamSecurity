@@ -66,6 +66,24 @@ struct ChatHubTests {
     }
 }
 
+@Suite("Chat: the screen's place on the stack")
+@MainActor
+struct ChatStackTests {
+    @Test("a chat covered by another screen or tab is still on its stack; one taken off is not")
+    func onStack() {
+        let navigation = NavigationState()
+        navigation.start(for: .guard)
+        navigation.push(.chat)
+        navigation.push(.notifications)
+        navigation.select(.setting)
+
+        #expect(navigation.isOnStack(.chat))
+        navigation.select(.home)
+        navigation.popToRoot()
+        #expect(!navigation.isOnStack(.chat))
+    }
+}
+
 @Suite("Chat: inbox and contacts")
 @MainActor
 struct ChatInboxTests {
@@ -651,6 +669,13 @@ struct ChatFormatTests {
         #expect(ChatMedia.thumbnailPath(for: "https://bucket.s3.amazonaws.com/chat/a.jpg?x=1") == "https://bucket.s3.amazonaws.com/chat/thumbnail/a.webp?x=1")
         #expect(ChatMedia.thumbnailPath(for: "chat/thumbnail/a.webp") == nil)
         #expect(ChatMedia.thumbnailPath(for: "chat/a.pdf") == nil)
+    }
+
+    @Test("a shared position opens in Maps, named by its address")
+    func mapsLink() {
+        #expect(ChatLocationText.mapsURL(latitude: 29.375, longitude: 47.98, name: " Kuwait City ")?.absoluteString
+            == "https://maps.apple.com/?ll=29.375,47.98&q=Kuwait%20City")
+        #expect(ChatLocationText.mapsURL(latitude: 1, longitude: 2, name: "")?.absoluteString == "https://maps.apple.com/?ll=1.0,2.0")
     }
 
     @Test("a reply quotes the text, or names the kind of file")

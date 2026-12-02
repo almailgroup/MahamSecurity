@@ -204,6 +204,16 @@ struct PushNotificationsTests {
         #expect(harness.navigation.path(for: .setting) == [.language])
     }
 
+    @Test("a reply on a ticket that arrives while the app is open changes the ticket's status on the lists")
+    func ticketReply() async {
+        let harness = await PushHarness.signedIn(as: .guard)
+
+        _ = harness.push.received(PushSample.payload(["notificationType": "11", "ticketId": "t-1", "status": "2"]))
+        _ = harness.push.received(PushSample.payload(["notificationType": "11", "ticketId": "t-2", "status": "x"]))
+
+        #expect(harness.supportTickets.statuses == ["t-1": .responded])
+    }
+
     @Test("a chat message opens the chat directly on Home")
     func chat() async {
         let harness = await PushHarness.signedIn(as: .guard)

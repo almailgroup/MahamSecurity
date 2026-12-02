@@ -53,6 +53,7 @@ struct PushHarness {
     let realtime: RealtimeSession
     let push: PushNotifications
     let tokens: PushTokenSync
+    let supportTickets = SupportTicketChangeLog()
 
     init(base: SessionHarness) {
         self.base = base
@@ -72,7 +73,8 @@ struct PushHarness {
             notifications: notifications,
             counts: counts,
             realtime: realtime,
-            authorization: authorization
+            authorization: authorization,
+            supportTickets: supportTickets
         )
         recorder = PushTokenRecorder(device)
         tokens = PushTokenSync(
