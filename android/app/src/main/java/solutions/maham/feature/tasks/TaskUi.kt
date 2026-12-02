@@ -1,8 +1,8 @@
 package solutions.maham.feature.tasks
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.ExperimentalLayoutApi
-import androidx.compose.foundation.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -449,11 +449,12 @@ internal fun TaskDayCard(
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             TaskDateRange(formats.day(day.startDate), formats.day(day.endDate))
-            if (showsHistory && !task?.description.isNullOrBlank()) {
+            val description = task?.description
+            if (showsHistory && !description.isNullOrBlank()) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
                     Text(stringResource(R.string.description), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(task?.description.orEmpty(), style = MaterialTheme.typography.bodySmall)
+                    Text(description, style = MaterialTheme.typography.bodySmall)
                 }
             }
             TaskDayTiles(day, status, approval, formats)
