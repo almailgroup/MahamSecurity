@@ -57,6 +57,14 @@ public extension LKey {
     /// Spoken label of the button that opens the selfie taken with a punch.
     static let attendancePhoto = LKey("attendancePhoto", table: nativeTable)
 
+    // Spoken labels of the rich text editor's formatting buttons. The Flutter editor shows
+    // icons with the package's own English tooltips.
+    static let richTextBold = LKey("richTextBold", table: nativeTable)
+    static let richTextItalic = LKey("richTextItalic", table: nativeTable)
+    static let richTextUnderline = LKey("richTextUnderline", table: nativeTable)
+    static let richTextBulletedList = LKey("richTextBulletedList", table: nativeTable)
+    static let richTextNumberedList = LKey("richTextNumberedList", table: nativeTable)
+
     static let nativeTable = "Native"
 
     static let nativeKeys: [LKey] = [
@@ -88,5 +96,10 @@ public extension LKey {
         .attendanceSessionTimes,
         .attendancePendingCount,
         .attendancePhoto,
+        .richTextBold,
+        .richTextItalic,
+        .richTextUnderline,
+        .richTextBulletedList,
+        .richTextNumberedList,
     ]
 }

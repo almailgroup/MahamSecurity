@@ -99,6 +99,8 @@ public enum Route: Sendable, Hashable {
     case companyPayroll
     /// `/home/profile/payslips`
     case payslips
+    /// One month's payslip (`/home/profile/payslips/payroll-details`).
+    case payslipDetails(PayslipPeriod)
     /// `/home/profile/attendance-hub`: the menu calls it "Penalties".
     case penalties
     /// `/home/profile/penalty-options`
@@ -186,6 +188,8 @@ public enum Route: Sendable, Hashable {
     case sendEmails
     /// `/home/policy`: the company's policies, to create and manage.
     case managePolicies
+    /// Adding a policy, or editing the one given (`/home/policy/add-update-policy`).
+    case policyForm(Policy?)
     /// `/home/my-policy`
     case myPolicy
     /// `/home/my-leave-policy`
@@ -334,6 +338,7 @@ public extension Route {
         case .leaves: return .leave
         case .companyPayroll: return .payroll
         case .payslips: return .payslips
+        case .payslipDetails: return .payslip
         case .penalties: return .penalties
         case .penaltyOptions: return .penaltyOptions
         case .assets: return .assets
@@ -371,7 +376,8 @@ public extension Route {
         case .holidaySetting: return .holidaySetting
         case .sendNotifications: return .sendNotification
         case .sendEmails: return .sendEmail
-        case .managePolicies: return .policy
+        case .managePolicies: return .createPolicy
+        case .policyForm(let policy): return policy?.id?.isEmpty == false ? .editPolicy : .addPolicy
         case .myPolicy: return .myPolicy
         case .language: return .language
         case .changePassword: return .changePassword

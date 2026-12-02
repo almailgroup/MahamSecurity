@@ -1,6 +1,7 @@
 import Foundation
 
-/// The site of a schedule, as far as the schedule cards and the check-in need it.
+/// The site of a schedule, as far as the schedule cards, the schedule's details and the
+/// check-in need it.
 public struct ScheduleSite: Sendable, Hashable, Decodable {
     public var id: String?
     public var name: String?
@@ -8,24 +9,31 @@ public struct ScheduleSite: Sendable, Hashable, Decodable {
     public var location: GeoPoint?
     /// How far from the site a check-in is accepted, in kilometres.
     public var allowedRadius: Double?
+    public var email: String?
+    /// The number as the server stores it, without its country code.
+    public var mobile: String?
 
     public init(
         id: String? = nil,
         name: String? = nil,
         address: Address? = nil,
         location: GeoPoint? = nil,
-        allowedRadius: Double? = nil
+        allowedRadius: Double? = nil,
+        email: String? = nil,
+        mobile: String? = nil
     ) {
         self.id = id
         self.name = name
         self.address = address
         self.location = location
         self.allowedRadius = allowedRadius
+        self.email = email
+        self.mobile = mobile
     }
 
     private enum CodingKeys: String, CodingKey {
         case id = "_id"
-        case name, address, location, allowedRadius
+        case name, address, location, allowedRadius, email, mobile
     }
 
     public init(from decoder: any Decoder) throws {
@@ -35,6 +43,43 @@ public struct ScheduleSite: Sendable, Hashable, Decodable {
         address = container.lenient(Address.self, .address)
         location = container.lenient(GeoPoint.self, .location)
         allowedRadius = container.lenientDouble(.allowedRadius)
+        email = container.lenientString(.email)
+        mobile = container.lenientString(.mobile)
+    }
+}
+
+/// A person a record points to, populated with the contact details the screens show.
+public struct ContactPerson: Sendable, Hashable, Decodable {
+    public var id: String?
+    public var name: String?
+    public var email: String?
+    public var mobile: String?
+
+    public init(id: String? = nil, name: String? = nil, email: String? = nil, mobile: String? = nil) {
+        self.id = id
+        self.name = name
+        self.email = email
+        self.mobile = mobile
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id = "_id"
+        case name, email, mobile
+    }
+
+    public init(from decoder: any Decoder) throws {
+        // An unpopulated reference is the id alone.
+        if let id = try? FlexibleString(from: decoder).value {
+            self.init(id: id.isEmpty ? nil : id)
+            return
+        }
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: container.lenientID(.id),
+            name: container.lenientString(.name),
+            email: container.lenientString(.email),
+            mobile: container.lenientString(.mobile)
+        )
     }
 }
 
@@ -129,6 +174,8 @@ public struct AssignedShift: Sendable, Hashable, Decodable {
     public var site: ScheduleSite?
     public var shift: ShiftTiming?
     public var instructions: [ShiftInstruction]
+    /// The person the schedule is for (the server's `guard`, also for a site supervisor).
+    public var assignee: ContactPerson?
 
     public init(
         id: String? = nil,
@@ -137,7 +184,8 @@ public struct AssignedShift: Sendable, Hashable, Decodable {
         toDate: Date? = nil,
         site: ScheduleSite? = nil,
         shift: ShiftTiming? = nil,
-        instructions: [ShiftInstruction] = []
+        instructions: [ShiftInstruction] = [],
+        assignee: ContactPerson? = nil
     ) {
         self.id = id
         self.siteID = siteID
@@ -146,10 +194,12 @@ public struct AssignedShift: Sendable, Hashable, Decodable {
         self.site = site
         self.shift = shift
         self.instructions = instructions
+        self.assignee = assignee
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, mongoID = "_id", siteId, fromDate, toDate, site, shift, instructions
+        case assignee = "guard"
     }
 
     public init(from decoder: any Decoder) throws {
@@ -162,6 +212,53 @@ public struct AssignedShift: Sendable, Hashable, Decodable {
         site = container.lenient(ScheduleSite.self, .site)
         shift = container.lenient(ShiftTiming.self, .shift)
         instructions = container.lenientList(of: ShiftInstruction.self, .instructions)
+        assignee = container.lenient(ContactPerson.self, .assignee)
+    }
+}
+
+/// One page of the user's own schedules, with the size of the whole list (`meta.total`).
+public struct AssignedShiftPage: Sendable, Hashable {
+    public var shifts: [AssignedShift]
+    public var total: Int?
+
+    public init(shifts: [AssignedShift] = [], total: Int? = nil) {
+        self.shifts = shifts
+        self.total = total
+    }
+}
+
+/// What the "Shift" list asks `GET /scheduling/assigned-schedules` for, besides the page.
+public struct AssignedShiftQuery: Sendable, Hashable {
+    /// Matched by the server against the site's, the person's and the shift's names.
+    public var search: String?
+    /// Calendar days, `yyyy-MM-dd`, in the company's time zone.
+    public var fromDate: String?
+    public var toDate: String?
+    /// For a site supervisor, whose schedules the server mixes with those of the employees
+    /// at their sites: `.siteSupervisors` asks for the supervisor's own.
+    public var workforce: Workforce?
+
+    public init(search: String? = nil, fromDate: String? = nil, toDate: String? = nil, workforce: Workforce? = nil) {
+        self.search = search
+        self.fromDate = fromDate
+        self.toDate = toDate
+        self.workforce = workforce
+    }
+
+    /// In the order the Flutter request model writes them. Empty values are left out; the
+    /// server reads an empty text as "no filter" anyway.
+    func parameters(page: Int, limit: Int) -> QueryParameters {
+        var parameters: QueryParameters = ["page": page, "limit": limit]
+        parameters.set("search", Self.nonEmpty(search))
+        parameters.set("fromDate", Self.nonEmpty(fromDate))
+        parameters.set("toDate", Self.nonEmpty(toDate))
+        parameters.set("assigneeUserType", workforce?.rawValue)
+        return parameters
+    }
+
+    private static func nonEmpty(_ text: String?) -> String? {
+        guard let text, !text.isEmpty else { return nil }
+        return text
     }
 }
 

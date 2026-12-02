@@ -46,7 +46,7 @@ struct DestinationRootScreen: View {
         case .tasks:
             FeatureUnavailableView(title: destination.title)
         case .shift:
-            FeatureUnavailableView(title: destination.title)
+            ShiftListScreen()
         case .shifting:
             FeatureUnavailableView(title: destination.title)
         case .instruction:
@@ -93,26 +93,40 @@ struct RouteScreen: View {
             AttendanceScreen()
         case .attendanceDay(let day):
             AttendanceDayScreen(day: day)
+        case .ownShifts:
+            ShiftListScreen()
+        case .shiftDetails(let shift):
+            ShiftDetailsScreen(shift: shift)
+        case .myPolicy:
+            MyPolicyScreen()
+        case .managePolicies:
+            CompanyPolicyScreen()
+        case .policyForm(let policy):
+            PolicyFormScreen(policy: policy)
+        case .payslips:
+            PayslipsScreen()
+        case .payslipDetails(let period):
+            PayslipDetailsScreen(period: period)
         case .manualAttendance, .attendanceApprovalDecision:
             // Reached from a day of attendance; manual entry and attendance approval are
             // later stages.
             FeatureUnavailableView(title: route.title)
-        case .shiftDetails, .sosAlertDetails, .siteSupervisorAvailability,
-             .assignedTasks, .taskDetails, .leaveDetails, .ownShifts, .supportTicketConversation,
+        case .sosAlertDetails, .siteSupervisorAvailability,
+             .assignedTasks, .taskDetails, .leaveDetails, .supportTicketConversation,
              .supportTicketList, .complaintDetails, .selfieVerification, .profileUpdateRequestDetails,
              .incidentReportDetails, .deliveryDetails, .employeeDetails:
             // Opened from Home and from notifications; their features are not built yet.
             FeatureUnavailableView(title: route.title)
         case .sos, .editProfile, .employeeTypes, .employees, .sites, .siteSupervisors,
              .shiftings, .instructions, .schedules, .employeeAvailability, .leavePolicies, .leaves,
-             .companyPayroll, .payslips, .penalties, .penaltyOptions, .assets, .assetCategories,
+             .companyPayroll, .penalties, .penaltyOptions, .assets, .assetCategories,
              .incidentReports, .deliveries, .deliveryTypes, .visitorLog,
              .attendanceApproval, .manualEntries, .missedSelfieActions, .peerVerifications, .taskList,
              .taskPenalties, .complaints, .complaintList, .sosAlertHistory, .employeeNotes,
              .profileUpdateRequests, .accountDeleteRequests, .manageNews, .myNews, .manageAnnouncements,
              .myAnnouncements, .chat, .rolePermission, .commonSetting, .attendanceGraceSettings,
              .companySettings, .selfieReminderSettings, .holidaySetting, .sendNotifications, .sendEmails,
-             .managePolicies, .myPolicy, .myLeavePolicy, .supportTickets, .feedback, .legalDocumentEditor:
+             .myLeavePolicy, .supportTickets, .feedback, .legalDocumentEditor:
             FeatureUnavailableView(title: route.title)
         }
     }

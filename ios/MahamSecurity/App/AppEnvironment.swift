@@ -67,6 +67,8 @@ final class AppEnvironment {
     @ObservationIgnored let uploadRepository: any UploadRepository
     /// The complete lists of sites and employees that filters offer to choose from.
     @ObservationIgnored let directoryRepository: any DirectoryRepository
+    @ObservationIgnored let policyRepository: any PolicyRepository
+    @ObservationIgnored let payslipRepository: any PayslipRepository
 
     @ObservationIgnored let session: SessionStore
     @ObservationIgnored let navigation: NavigationState
@@ -93,6 +95,8 @@ final class AppEnvironment {
     @ObservationIgnored let cameraAccess: any CameraAccess
     /// Lets the attendance list know that a day was changed in its detail.
     @ObservationIgnored let attendanceChanges: AttendanceChangeLog
+    /// Lets the company's policy list know that a policy was saved on the form.
+    @ObservationIgnored let policyChanges: PolicyChangeLog
     /// The permission question at launch, notifications that arrive while the app is open,
     /// and taps on them. The system's callbacks reach it through `PushNotificationRelay`.
     @ObservationIgnored let pushNotifications: PushNotifications
@@ -144,7 +148,10 @@ final class AppEnvironment {
         let uploadRepository = LiveUploadRepository(client: client, storage: services.storageTransport)
         self.uploadRepository = uploadRepository
         self.directoryRepository = LiveDirectoryRepository(client: client)
+        self.policyRepository = LivePolicyRepository(client: client)
+        self.payslipRepository = LivePayslipRepository(client: client)
         self.attendanceChanges = AttendanceChangeLog()
+        self.policyChanges = PolicyChangeLog()
 
         // Created before any request is made: it listens for the client's
         // "session ended" signal from here on.
@@ -282,6 +289,45 @@ final class AppEnvironment {
             attendances: attendanceRepository,
             changes: attendanceChanges
         )
+    }
+
+    /// The schedule list is loaded afresh every time its screen is opened.
+    func makeShiftListModel() -> ShiftListModel {
+        ShiftListModel(session: session, navigation: navigation, scheduling: schedulingRepository)
+    }
+
+    func makeMyPolicyModel() -> MyPolicyModel {
+        MyPolicyModel(session: session, policies: policyRepository, configuration: configuration)
+    }
+
+    func makeCompanyPolicyModel() -> CompanyPolicyModel {
+        CompanyPolicyModel(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            policies: policyRepository,
+            changes: policyChanges,
+            configuration: configuration
+        )
+    }
+
+    func makePolicyFormModel(policy: Policy?) -> PolicyFormModel {
+        PolicyFormModel(
+            policy: policy,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            policies: policyRepository,
+            changes: policyChanges
+        )
+    }
+
+    func makePayslipsModel() -> PayslipsModel {
+        PayslipsModel(session: session, navigation: navigation)
+    }
+
+    func makePayslipDetailsModel(period: PayslipPeriod) -> PayslipDetailsModel {
+        PayslipDetailsModel(period: period, messages: messages, payslips: payslipRepository)
     }
 
     /// The notification list is loaded afresh every time its screen is opened.

@@ -10,6 +10,10 @@ public protocol SchedulingRepository: Sendable {
     /// dates (`yyyy-MM-dd`, both included), one page of them.
     func assignedShifts(from fromDate: String, to toDate: String, page: Int, limit: Int) async throws -> [AssignedShift]
 
+    /// `GET /scheduling/assigned-schedules` for the "Shift" list: one page of the user's
+    /// schedules that are not cancelled, searched and filtered by dates.
+    func assignedShifts(_ query: AssignedShiftQuery, page: Int, limit: Int) async throws -> AssignedShiftPage
+
     /// `GET /scheduling/employee-availability`. `daysLeft` is `free` for people without a
     /// schedule, or the number of days within which a schedule ends.
     func employeeAvailability(
@@ -44,6 +48,12 @@ public struct LiveSchedulingRepository: SchedulingRepository {
             query: ["page": page, "limit": limit, "fromDate": fromDate, "toDate": toDate]
         )
         return try await client.send(request, as: LossyList<AssignedShift>.self).data.elements
+    }
+
+    public func assignedShifts(_ query: AssignedShiftQuery, page: Int, limit: Int) async throws -> AssignedShiftPage {
+        let request = APIRequest.get("/scheduling/assigned-schedules", query: query.parameters(page: page, limit: limit))
+        let response = try await client.send(request, as: LossyList<AssignedShift>.self)
+        return AssignedShiftPage(shifts: response.data.elements, total: response.total)
     }
 
     public func employeeAvailability(

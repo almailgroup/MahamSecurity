@@ -29,12 +29,25 @@ jobs:
 
   app:
     name: Build app (macOS)
-    runs-on: macos-26
-    timeout-minutes: 45
+    # macos-26 machines are often fully booked; the Intel image has Xcode 26 and free capacity.
+    runs-on: macos-15-intel
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
-      - name: Show Xcode version
-        run: xcodebuild -version
+      - name: Use Xcode 26
+        run: |
+          current=$(xcodebuild -version | head -1 | awk '{print $2}')
+          case "$current" in
+            26.*) echo "Using the default Xcode $current" ;;
+            *)
+              candidates=$(ls -d /Applications/Xcode_26*.app 2>/dev/null || true)
+              chosen=$(printf '%s\n' "$candidates" | grep -viE 'beta|release_candidate|_rc' | sort -V | tail -1)
+              [ -n "$chosen" ] || chosen=$(printf '%s\n' "$candidates" | sort -V | tail -1)
+              [ -n "$chosen" ] || { echo "::error::This Mac has no Xcode 26"; exit 1; }
+              sudo xcode-select -s "$chosen/Contents/Developer"
+              ;;
+          esac
+          xcodebuild -version
       - name: Test MahamKit
         run: swift test --package-path ios/Packages/MahamKit
       - name: Pick a simulator

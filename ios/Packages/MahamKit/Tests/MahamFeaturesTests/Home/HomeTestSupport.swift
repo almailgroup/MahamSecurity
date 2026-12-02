@@ -156,6 +156,21 @@ final class StubSchedulingRepository: SchedulingRepository, @unchecked Sendable 
         return try shifts.get().get()
     }
 
+    struct ListRequest: Sendable, Equatable {
+        let query: AssignedShiftQuery
+        let page: Int
+        let limit: Int
+    }
+
+    let listRequests = Locked<[ListRequest]>([])
+    /// Answers of the "Shift" list by page number; a page without an answer is empty.
+    let listPages = Locked<[Int: Result<AssignedShiftPage, APIError>]>([:])
+
+    func assignedShifts(_ query: AssignedShiftQuery, page: Int, limit: Int) async throws -> AssignedShiftPage {
+        listRequests.update { $0.append(ListRequest(query: query, page: page, limit: limit)) }
+        return try listPages.get()[page]?.get() ?? AssignedShiftPage()
+    }
+
     func employeeAvailability(
         daysLeft: String,
         workforce: Workforce,
