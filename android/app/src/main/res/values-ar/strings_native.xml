@@ -59,4 +59,15 @@
     <string name="rich_text_numbered_list">قائمة مرقمة</string>
     <string name="rich_text_link_text">النص</string>
     <string name="rich_text_link_address">الرابط</string>
+    <!-- Tasks: labels the Flutter app writes in English only, and the files of a task. -->
+    <string name="task_type_one_time">مرة واحدة</string>
+    <string name="task_priority_low">منخفضة</string>
+    <string name="task_priority_medium">متوسطة</string>
+    <string name="task_priority_high">عالية</string>
+    <string name="task_priority_urgent">عاجلة</string>
+    <string name="task_select_one_day">اختر يومًا واحدًا على الأقل</string>
+    <string name="task_penalty_amount_range">يجب أن يكون المبلغ بين 0 و99999.99</string>
+    <string name="attachment_open">فتح %1$s</string>
+    <string name="attachment_remove">إزالة %1$s</string>
+    <string name="attachment_video_failed">تعذر تشغيل هذا الفيديو.</string>
 </resources>

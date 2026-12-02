@@ -70,7 +70,7 @@ class NotificationRoutesTest {
     fun `list destinations open the screens the menus open`() {
         val expected = mapOf<NotificationDestination, Any>(
             NotificationDestination.AssignedTasks to AssignedTaskListRoute,
-            NotificationDestination.TaskList to TaskListRoute,
+            NotificationDestination.TaskList to TaskListRoute(),
             NotificationDestination.LeaveList to LeaveListRoute,
             NotificationDestination.MyShifts to MyShiftListRoute,
             NotificationDestination.ScheduleList to ScheduleListRoute,

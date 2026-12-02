@@ -30,6 +30,12 @@ interface UploadRepository {
      * @param contentType the media type of the file, such as `image/jpeg`.
      */
     suspend fun uploadImage(file: File, contentType: String, folder: String): String
+
+    /**
+     * Stores any [file] (a photo, a video, a PDF) under [folder] and returns its storage key.
+     * Only photos and videos get a thumbnail. Throws [ApiException] as [uploadImage] does.
+     */
+    suspend fun uploadFile(file: File, contentType: String, folder: String): String
 }
 
 /**
@@ -40,14 +46,20 @@ class DefaultUploadRepository(private val client: ApiClient) : UploadRepository 
 
     private val service: UploadService = client.create()
 
-    override suspend fun uploadImage(file: File, contentType: String, folder: String): String = apiCall {
+    override suspend fun uploadImage(file: File, contentType: String, folder: String): String =
+        upload(file, contentType, folder, withThumbnail = true)
+
+    override suspend fun uploadFile(file: File, contentType: String, folder: String): String =
+        upload(file, contentType, folder, withThumbnail = contentType.startsWith("image/") || contentType.startsWith("video/"))
+
+    private suspend fun upload(file: File, contentType: String, folder: String, withThumbnail: Boolean): String = apiCall {
         val request = SignedUrlRequest(listOf(UploadFileRequest(fileName = file.name, fileType = contentType, folderName = folder)))
         val target = service.signedUrls(request).data.firstOrNull()
         val key = target?.fileKey?.takeIf(String::isNotEmpty) ?: throw ApiException.InvalidResponse()
         val url = target.url?.takeIf(String::isNotEmpty) ?: throw ApiException.InvalidResponse()
 
         put(file, contentType, url)
-        makeThumbnail(key)
+        if (withThumbnail) makeThumbnail(key)
         key
     }
 

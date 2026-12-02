@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Where DownloadsExportFileStore keeps exported lists before Android 10. Other apps reach
-     them only through a link the app hands out to open one file. -->
+<!-- The files other apps may open through a link the app hands out for one file at a time:
+     exported lists, kept here by DownloadsExportFileStore before Android 10, and the photos and
+     files picked for a task (PickedFiles), which the camera writes into and a viewer opens. -->
 <paths>
     <external-files-path name="exports" path="Download/Security-Saas/" />
     <files-path name="exports_internal" path="downloads/Security-Saas/" />
+    <cache-path name="picked" path="picked/" />
 </paths>

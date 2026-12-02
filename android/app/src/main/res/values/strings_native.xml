@@ -61,4 +61,15 @@
     <string name="rich_text_numbered_list">Numbered list</string>
     <string name="rich_text_link_text">Text</string>
     <string name="rich_text_link_address">Link</string>
+    <!-- Tasks: labels the Flutter app writes in English only, and the files of a task. -->
+    <string name="task_type_one_time">One Time</string>
+    <string name="task_priority_low">Low</string>
+    <string name="task_priority_medium">Medium</string>
+    <string name="task_priority_high">High</string>
+    <string name="task_priority_urgent">Urgent</string>
+    <string name="task_select_one_day">Select at least one day</string>
+    <string name="task_penalty_amount_range">Amount must be between 0 and 99999.99</string>
+    <string name="attachment_open">Open %1$s</string>
+    <string name="attachment_remove">Remove %1$s</string>
+    <string name="attachment_video_failed">This video could not be played.</string>
 </resources>

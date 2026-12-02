@@ -120,7 +120,7 @@ internal val ProfileMenuItem.action: ProfileMenuAction
         ProfileMenuItem.MANUAL_ENTRY -> open(ManualEntryRoute())
         ProfileMenuItem.SELFIE_REQUEST -> open(MissedSelfieActionsRoute)
         ProfileMenuItem.PEER_VERIFICATION -> open(PeerVerificationsRoute)
-        ProfileMenuItem.TASK_LIST -> open(TaskListRoute)
+        ProfileMenuItem.TASK_LIST -> open(TaskListRoute())
         ProfileMenuItem.TASK_PENALTIES -> open(TaskPenaltiesRoute)
         ProfileMenuItem.COMPLAINT -> open(ComplaintRoute)
         ProfileMenuItem.COMPLAINT_EMPLOYEE -> open(ComplaintListRoute(complainType = COMPLAINTS_OF_EMPLOYEES))

@@ -10,7 +10,7 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- A check-in scans the site's QR code and, for a guard, takes a selfie. -->
     <uses-permission android:name="android.permission.CAMERA" />
-    <!-- Company accounts never open the camera, so a device without one may still install the app. -->
+    <!-- Only some steps use the camera (a check-in, a photo for a task), so a device without one may still install the app. -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
 
@@ -56,7 +56,8 @@
             android:value="security-saas-notifications" />
 
         <!-- Lets the app that opens an exported list read it, on Android 9 and older where the
-             file stays in the app's own folder. -->
+             file stays in the app's own folder; and lets the camera write a photo picked for a
+             task, and a viewer open a picked file. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.exports"

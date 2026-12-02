@@ -29,7 +29,7 @@ internal val HomeShortcut.route: Any
         HomeShortcut.EMPLOYEES -> EmployeeListRoute
         HomeShortcut.SHIFTING -> ShiftingListRoute
         HomeShortcut.SCHEDULING -> ScheduleListRoute
-        HomeShortcut.TASKS -> TaskListRoute
+        HomeShortcut.TASKS -> TaskListRoute()
         HomeShortcut.TASK_PENALTIES -> TaskPenaltiesRoute
         HomeShortcut.PENALTIES -> PenaltiesRoute
         HomeShortcut.LEAVE -> LeaveListRoute

@@ -158,6 +158,11 @@ class ScriptedUploadRepository : UploadRepository {
         uploads += Upload(file.name, contentType, folder)
         return answer()
     }
+
+    override suspend fun uploadFile(file: File, contentType: String, folder: String): String {
+        uploads += Upload(file.name, contentType, folder)
+        return answer()
+    }
 }
 
 class FakeCameraPermission(var granted: Boolean = true) : CameraPermission {

@@ -1,0 +1,123 @@
+import Foundation
+import Observation
+import MahamCore
+
+/// The signed-in user's own task days: the "Tasks/Logs" tab of a guard and a site
+/// supervisor, where a task notification also leads, and the "Site" tab of a site
+/// supervisor's task list, which adds filters. A day appears once its assignee has checked
+/// in on it.
+@MainActor
+@Observable
+public final class AssignedTasksModel {
+    public let list: PagedList<TaskDayEntry>
+    public private(set) var filters = AssignedTaskFilters()
+
+    @ObservationIgnored private let session: SessionStore
+    @ObservationIgnored private let navigation: NavigationState
+    @ObservationIgnored private let changes: TaskChangeLog
+    @ObservationIgnored private let configuration: AppConfiguration?
+    @ObservationIgnored private let timekeeper: Timekeeper
+    @ObservationIgnored private let criteria: SharedValue<AssignedTaskQuery>
+    @ObservationIgnored private var seenDayRevision: Int
+    @ObservationIgnored private var seenListRevision: Int
+
+    public init(
+        session: SessionStore,
+        navigation: NavigationState,
+        tasks: any TaskRepository,
+        changes: TaskChangeLog,
+        configuration: AppConfiguration? = nil,
+        timekeeper: Timekeeper = .system
+    ) {
+        self.session = session
+        self.navigation = navigation
+        self.changes = changes
+        self.configuration = configuration
+        self.timekeeper = timekeeper
+        self.seenDayRevision = changes.dayRevision
+        self.seenListRevision = changes.dayListRevision
+        let criteria = SharedValue(AssignedTaskQuery())
+        self.criteria = criteria
+        self.list = PagedList<TaskDayEntry> { page, limit in
+            let answer = try await tasks.assignedTaskDays(criteria.current, page: page, limit: limit)
+            let entries = answer.days.enumerated().map { index, day in
+                TaskDayEntry(id: day.id ?? "page-\(page)-\(index)", day: day)
+            }
+            return Page(items: entries, total: answer.total)
+        }
+    }
+
+    public var clock: CompanyClock {
+        session.companyClock(now: timekeeper.now)
+    }
+
+    /// Guards and site supervisors; the server refuses everyone else.
+    public var canView: Bool {
+        session.accountType == .guard || session.accountType == .siteSupervisor
+    }
+
+    public var isFilterApplied: Bool { filters.isApplied }
+
+    public func start() async {
+        guard canView else { return }
+        await list.loadIfNeeded()
+    }
+
+    /// Call when the screen comes back to the front. A day updated on its detail replaces
+    /// its row, keeping the assignee and the task's files the detail's answer lacks; when
+    /// the new state could not be read, the list loads again.
+    public func reappeared() async {
+        guard canView else { return }
+        if changes.dayListRevision != seenListRevision {
+            seenListRevision = changes.dayListRevision
+            seenDayRevision = changes.dayRevision
+            await list.refresh()
+            return
+        }
+        guard changes.dayRevision != seenDayRevision else { return }
+        seenDayRevision = changes.dayRevision
+        for entry in list.items {
+            guard let updated = changes.updatedDays[entry.id], updated != entry.day else { continue }
+            var day = updated
+            day.person = entry.day.person
+            day.taskDocuments = entry.day.taskDocuments
+            list.update(TaskDayEntry(id: entry.id, day: day))
+        }
+    }
+
+    // MARK: Filters (a site supervisor's "Site" tab)
+
+    public func makeFilterDraft() -> AssignedTaskFilterDraft {
+        AssignedTaskFilterDraft(applied: filters, accountCreatedAt: session.user?.createdAt, clock: clock)
+    }
+
+    public func apply(_ draft: AssignedTaskFilterDraft) async {
+        filters = draft.selection
+        criteria.current = filters.query
+        await list.reload()
+    }
+
+    public func clearFilters() async {
+        filters = AssignedTaskFilters()
+        criteria.current = filters.query
+        await list.reload()
+    }
+
+    // MARK: Rows
+
+    public func card(for entry: TaskDayEntry) -> TaskDayCard {
+        TaskDayCard(
+            day: entry.day,
+            style: .assignee,
+            selectedAttempt: TaskDayRules.latestAttemptIndex(of: entry.day),
+            viewer: session.accountType,
+            userID: session.user?.id,
+            clock: clock,
+            configuration: configuration
+        )
+    }
+
+    public func open(_ entry: TaskDayEntry) {
+        navigation.push(.assignedTaskDay(entry.day))
+    }
+}

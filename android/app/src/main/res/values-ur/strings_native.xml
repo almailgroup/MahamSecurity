@@ -59,4 +59,15 @@
     <string name="rich_text_numbered_list">نمبر والی فہرست</string>
     <string name="rich_text_link_text">متن</string>
     <string name="rich_text_link_address">لنک</string>
+    <!-- Tasks: labels the Flutter app writes in English only, and the files of a task. -->
+    <string name="task_type_one_time">ایک بار</string>
+    <string name="task_priority_low">کم</string>
+    <string name="task_priority_medium">درمیانی</string>
+    <string name="task_priority_high">زیادہ</string>
+    <string name="task_priority_urgent">فوری</string>
+    <string name="task_select_one_day">کم از کم ایک دن منتخب کریں</string>
+    <string name="task_penalty_amount_range">رقم 0 اور 99999.99 کے درمیان ہونی چاہیے</string>
+    <string name="attachment_open">%1$s کھولیں</string>
+    <string name="attachment_remove">%1$s ہٹائیں</string>
+    <string name="attachment_video_failed">یہ ویڈیو نہیں چل سکی۔</string>
 </resources>

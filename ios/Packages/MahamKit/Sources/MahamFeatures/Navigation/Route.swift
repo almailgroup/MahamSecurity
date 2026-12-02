@@ -140,6 +140,17 @@ public enum Route: Sendable, Hashable {
     case peerVerifications
     /// `/home/profile/task-list`
     case taskList
+    /// The task list of one site, opened from the site's own screen (`/home/task-list`
+    /// with the site as its extra).
+    case siteTaskList(SiteOption)
+    /// Adding a task, changing one, or adding one for the assignee of a day
+    /// (`.../task-list/add-task`).
+    case taskForm(TaskFormArguments)
+    /// One of the user's own task days (`/employee-task-details`).
+    case assignedTaskDay(TaskDay)
+    /// The assignee's update of a day: status, note and files. The Flutter app pushes it
+    /// without a route name.
+    case updateTaskDay(TaskDay)
     /// `/home/profile/task-penalties`
     case taskPenalties
     /// `/home/profile/complaint`: a guard's own complaints.
@@ -227,6 +238,15 @@ public struct SupportTicketArguments: Sendable, Hashable {
         self.status = status
         self.requesterType = requesterType
     }
+}
+
+/// What the task form is opened for (Flutter `TaskResponseData` with a module type).
+public enum TaskFormArguments: Sendable, Hashable {
+    /// A new task for the workforce of the list's tab.
+    case add(Workforce)
+    case edit(TaskSummary)
+    /// A new task for the assignee of a day of this task ("Add task" under a day).
+    case extra(TaskSummary, person: TaskPerson?)
 }
 
 /// What the manual attendance form is opened for (Flutter `ViewAttendanceInfoArgs` with a
@@ -355,7 +375,12 @@ public extension Route {
         case .manualEntries: return .attendanceApprovalManualEntry
         case .missedSelfieActions: return .missedSelfieActions
         case .peerVerifications: return .peerVerification
-        case .taskList: return .taskList
+        case .taskList, .siteTaskList: return .taskList
+        case .taskForm(let arguments):
+            if case .edit = arguments { return .editTask }
+            return .addTask
+        case .assignedTaskDay: return .taskDetails
+        case .updateTaskDay: return .updateTask
         case .taskPenalties: return .taskPenalties
         case .complaints, .complaintList: return .complainTitle
         case .sosAlertHistory: return .sosAlertsTitle

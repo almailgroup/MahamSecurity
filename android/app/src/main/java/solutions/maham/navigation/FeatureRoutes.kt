@@ -139,8 +139,14 @@ data class ManualEntryRoute(val initialSearch: String? = null, val status: Int? 
 /** `/home/profile/peer-verifications` */
 @Serializable data object PeerVerificationsRoute
 
-/** `/home/profile/task-list` */
-@Serializable data object TaskListRoute
+/**
+ * `/home/profile/task-list`: the tasks the user manages.
+ *
+ * @property siteId opens the list for one site, as the site's detail screen does. The site then
+ *   cannot be changed in the filter.
+ */
+@Serializable
+data class TaskListRoute(val siteId: String? = null)
 
 /** `/home/profile/task-penalties` */
 @Serializable data object TaskPenaltiesRoute
