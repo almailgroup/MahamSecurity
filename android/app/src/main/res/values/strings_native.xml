@@ -71,5 +71,4 @@
     <string name="task_penalty_amount_range">Amount must be between 0 and 99999.99</string>
     <string name="attachment_open">Open %1$s</string>
     <string name="attachment_remove">Remove %1$s</string>
-    <string name="attachment_video_failed">This video could not be played.</string>
 </resources>

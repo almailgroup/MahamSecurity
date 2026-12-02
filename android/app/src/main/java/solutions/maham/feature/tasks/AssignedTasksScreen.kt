@@ -121,7 +121,7 @@ internal fun AssignedTasksContent(
             }
         }
     }
-    state.filterSheet?.let { sheet -> AssignedTaskFilterSheetView(sheet, viewModel) }
+    state.filterSheet?.let { sheet -> AssignedTaskFilterSheetView(sheet, formats, viewModel) }
 }
 
 private enum class AssignedFilterPage { FORM, TYPES, STATUSES, APPROVALS }
@@ -130,10 +130,9 @@ private enum class AssignedDateField { FROM, TO }
 
 /** The filter of the "Site" tab: task type, status, approval and dates. */
 @Composable
-private fun AssignedTaskFilterSheetView(sheet: AssignedTaskFilterSheet, viewModel: AssignedTasksViewModel) {
+private fun AssignedTaskFilterSheetView(sheet: AssignedTaskFilterSheet, formats: TaskFormats, viewModel: AssignedTasksViewModel) {
     var page by rememberSaveable { mutableStateOf(AssignedFilterPage.FORM) }
     var pickingDate by rememberSaveable { mutableStateOf<AssignedDateField?>(null) }
-    val formats = rememberTaskFormats(viewModel.state.value.zone)
     val draft = sheet.draft
     val all = stringResource(R.string.all)
 

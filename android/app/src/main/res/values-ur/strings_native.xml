@@ -69,5 +69,4 @@
     <string name="task_penalty_amount_range">رقم 0 اور 99999.99 کے درمیان ہونی چاہیے</string>
     <string name="attachment_open">%1$s کھولیں</string>
     <string name="attachment_remove">%1$s ہٹائیں</string>
-    <string name="attachment_video_failed">یہ ویڈیو نہیں چل سکی۔</string>
 </resources>

@@ -69,5 +69,4 @@
     <string name="task_penalty_amount_range">राशि 0 और 99999.99 के बीच होनी चाहिए</string>
     <string name="attachment_open">%1$s खोलें</string>
     <string name="attachment_remove">%1$s हटाएँ</string>
-    <string name="attachment_video_failed">यह वीडियो चलाया नहीं जा सका।</string>
 </resources>

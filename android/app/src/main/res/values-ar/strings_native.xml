@@ -69,5 +69,4 @@
     <string name="task_penalty_amount_range">يجب أن يكون المبلغ بين 0 و99999.99</string>
     <string name="attachment_open">فتح %1$s</string>
     <string name="attachment_remove">إزالة %1$s</string>
-    <string name="attachment_video_failed">تعذر تشغيل هذا الفيديو.</string>
 </resources>
