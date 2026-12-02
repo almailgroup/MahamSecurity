@@ -50,6 +50,9 @@ index of every API call, and inventories for visitors, assets, complaints, incid
 policies, chat, support, news, announcements and settings. Until they exist, read the Flutter
 code for those areas directly.
 
+The owner's product documentation, with the business rules of every module, is in
+`docs/product/maham-product-documentation.md`.
+
 The specifications describe the Flutter app and the backend as they are in this repository.
 Where a specification and the code disagree, the code is right and the specification should
 be corrected.
