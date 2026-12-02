@@ -62,19 +62,24 @@ public final class ProfileMenuModel {
     @ObservationIgnored private let counts: PendingCounts
     @ObservationIgnored private let users: any UserRepository
     @ObservationIgnored private let messages: MessageCenter
+    @ObservationIgnored private let isCheckedIn: @MainActor () -> Bool
 
+    /// - Parameter isCheckedIn: Whether the user is checked in now; a guard opens the SOS
+    ///   screen only then.
     public init(
         session: SessionStore,
         navigation: NavigationState,
         counts: PendingCounts,
         users: any UserRepository,
-        messages: MessageCenter
+        messages: MessageCenter,
+        isCheckedIn: @escaping @MainActor () -> Bool = { false }
     ) {
         self.session = session
         self.navigation = navigation
         self.counts = counts
         self.users = users
         self.messages = messages
+        self.isCheckedIn = isCheckedIn
     }
 
     public var header: ProfileHeader {
@@ -98,6 +103,10 @@ public final class ProfileMenuModel {
     public func select(_ action: MenuAction) {
         switch action {
         case .open(let route):
+            if route == .sos, !SOSAlertModel.mayOpen(accountType: session.accountType, isCheckedIn: isCheckedIn()) {
+                messages.show(.key(.sosAlertMessage), kind: .error)
+                return
+            }
             navigation.push(route)
         case .returnToDashboard:
             navigation.popToRoot()
