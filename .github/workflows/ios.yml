@@ -92,12 +92,22 @@ jobs:
           OUT="$RUNNER_TEMP/launch"
           mkdir -p "$OUT"
           running() { xcrun simctl spawn "$UDID" launchctl list | grep -q "solutions.maham"; }
+          # The simulator's home screen sometimes restarts on slow (Intel) machines and refuses a
+          # launch for a few seconds; that is the simulator, not the app, so try a few times.
+          launch() {
+            for attempt in 1 2 3 4; do
+              xcrun simctl launch "$UDID" solutions.maham "$@" && return 0
+              echo "Launch attempt $attempt was refused; waiting for the simulator"
+              sleep 10
+            done
+            return 1
+          }
           failed=0
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl ui "$UDID" appearance light
           xcrun simctl install "$UDID" "$APP"
-          xcrun simctl launch "$UDID" solutions.maham
+          launch || { echo "::error::The simulator would not launch MAHAM"; exit 1; }
           sleep 25
           xcrun simctl io "$UDID" screenshot "$OUT/1-first-launch-light.png"
           running || { echo "::error::MAHAM was not running 25 seconds after launch"; failed=1; }
@@ -105,7 +115,8 @@ jobs:
           sleep 5
           xcrun simctl io "$UDID" screenshot "$OUT/2-dark.png"
           xcrun simctl terminate "$UDID" solutions.maham || true
-          xcrun simctl launch "$UDID" solutions.maham -AppleLanguages "(ar)" -AppleLocale ar_KW
+          sleep 5
+          launch -AppleLanguages "(ar)" -AppleLocale ar_KW || { echo "::error::The simulator would not launch MAHAM a second time"; failed=1; }
           sleep 15
           xcrun simctl io "$UDID" screenshot "$OUT/3-relaunch-device-in-arabic.png"
           running || { echo "::error::MAHAM was not running 15 seconds after the second launch"; failed=1; }
