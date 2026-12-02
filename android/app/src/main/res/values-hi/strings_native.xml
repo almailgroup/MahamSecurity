@@ -71,4 +71,10 @@
     <string name="attachment_remove">%1$s हटाएँ</string>
     <!-- Leave: the history line the Flutter app writes in English only. -->
     <string name="leave_approved_by_on">%1$s द्वारा %2$s को स्वीकृत</string>
+    <!-- Visitors: the purposes of a visit, which the Flutter app writes in English only. -->
+    <string name="visitor_purpose_visitor">आगंतुक</string>
+    <string name="visitor_purpose_meeting">बैठक</string>
+    <string name="visitor_purpose_delivery">डिलीवरी</string>
+    <string name="visitor_purpose_interview">साक्षात्कार</string>
+    <string name="visitor_purpose_maintenance">रखरखाव</string>
 </resources>

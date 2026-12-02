@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import solutions.maham.R
 import solutions.maham.core.validation.Validators
+import solutions.maham.core.visitor.VisitorInput
 
 /**
  * The text field of every form.
@@ -177,6 +178,27 @@ object UpperCaseLetters : InputTransformation {
         val wanted = typed.filter { it in 'a'..'z' || it in 'A'..'Z' }.toString().uppercase()
         if (wanted.contentEquals(typed)) return
         replace(0, length, wanted)
+    }
+}
+
+/**
+ * Keeps the letters of any script with their marks, spaces and dots, as the name fields of the
+ * Flutter forms do.
+ */
+object PersonNameCharacters : InputTransformation {
+    override fun TextFieldBuffer.transformInput() {
+        val typed = asCharSequence().toString()
+        val wanted = VisitorInput.nameCharacters(typed)
+        if (wanted != typed) replace(0, length, wanted)
+    }
+}
+
+/** Upper case A to Z, digits and hyphens, for a passport or a number plate. */
+object CodeCharacters : InputTransformation {
+    override fun TextFieldBuffer.transformInput() {
+        val typed = asCharSequence().toString()
+        val wanted = VisitorInput.codeCharacters(typed)
+        if (wanted != typed) replace(0, length, wanted)
     }
 }
 

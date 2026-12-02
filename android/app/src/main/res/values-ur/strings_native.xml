@@ -71,4 +71,10 @@
     <string name="attachment_remove">%1$s ہٹائیں</string>
     <!-- Leave: the history line the Flutter app writes in English only. -->
     <string name="leave_approved_by_on">%1$s نے %2$s کو منظور کیا</string>
+    <!-- Visitors: the purposes of a visit, which the Flutter app writes in English only. -->
+    <string name="visitor_purpose_visitor">ملاقاتی</string>
+    <string name="visitor_purpose_meeting">میٹنگ</string>
+    <string name="visitor_purpose_delivery">ڈیلیوری</string>
+    <string name="visitor_purpose_interview">انٹرویو</string>
+    <string name="visitor_purpose_maintenance">مرمت</string>
 </resources>

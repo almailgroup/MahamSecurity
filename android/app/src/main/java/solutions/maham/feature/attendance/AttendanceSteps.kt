@@ -144,7 +144,7 @@ internal fun ScanScreen(
 
 /** Dims everything but a square in the middle, where the code belongs. */
 @Composable
-private fun ScanFrame(modifier: Modifier = Modifier) {
+internal fun ScanFrame(modifier: Modifier = Modifier) {
     // Offscreen, so that clearing the square cuts through the dimming only, not the camera below.
     Canvas(modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
         val side = minOf(size.width, size.height) * 0.7f
@@ -175,7 +175,7 @@ private fun ScanHint(isSubmitting: Boolean, modifier: Modifier = Modifier) {
 
 /** What the scan screen shows in place of the camera: a refusal, or why there is no camera. */
 @Composable
-private fun ScanNotice(
+internal fun ScanNotice(
     icon: Painter,
     message: String,
     modifier: Modifier = Modifier,

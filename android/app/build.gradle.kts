@@ -121,6 +121,8 @@ dependencies {
     implementation(libs.androidx.camera.view)
     implementation(libs.androidx.camera.mlkit.vision)
     implementation(libs.mlkit.barcode.scanning)
+    implementation(libs.mlkit.text.recognition)
+    implementation(libs.zxing.core)
     // Android ships org.json itself; a second copy would shadow the platform classes.
     implementation(libs.socket.io.client) {
         exclude(group = "org.json", module = "json")

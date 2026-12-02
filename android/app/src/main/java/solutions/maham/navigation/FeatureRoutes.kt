@@ -83,8 +83,14 @@ data class LeaveListRoute(val siteId: String? = null)
 /** `/home/profile/delivery/types` */
 @Serializable data object DeliveryTypesRoute
 
-/** `/home/profile/visitor-log` */
-@Serializable data object VisitorLogRoute
+/**
+ * `/home/profile/visitor-log`: a guard's own visitors, or the visitors of the caller's sites.
+ *
+ * @property siteId opens the log for one site, as the site's detail screen does. The site then
+ *   cannot be changed in the filter.
+ */
+@Serializable
+data class VisitorLogRoute(val siteId: String? = null)
 
 /**
  * `/home/profile/attendance`: the attendance of the employees; for a guard the own attendance.

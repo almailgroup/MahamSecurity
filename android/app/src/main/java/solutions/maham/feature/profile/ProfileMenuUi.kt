@@ -113,7 +113,7 @@ internal val ProfileMenuItem.action: ProfileMenuAction
         ProfileMenuItem.INCIDENT_REPORTS -> open(IncidentReportsRoute)
         ProfileMenuItem.DELIVERIES, ProfileMenuItem.DELIVERY -> open(DeliveryRoute)
         ProfileMenuItem.DELIVERY_TYPES -> open(DeliveryTypesRoute)
-        ProfileMenuItem.VISITOR -> open(VisitorLogRoute)
+        ProfileMenuItem.VISITOR -> open(VisitorLogRoute())
         ProfileMenuItem.MY_ATTENDANCE -> open(MyAttendanceRoute)
         ProfileMenuItem.ATTENDANCE, ProfileMenuItem.EMPLOYEE_ATTENDANCE -> open(AttendanceRoute())
         ProfileMenuItem.ATTENDANCE_APPROVAL -> open(AttendanceApprovalRoute)

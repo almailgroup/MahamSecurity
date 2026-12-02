@@ -33,7 +33,7 @@ internal val HomeShortcut.route: Any
         HomeShortcut.TASK_PENALTIES -> TaskPenaltiesRoute
         HomeShortcut.PENALTIES -> PenaltiesRoute
         HomeShortcut.LEAVE -> LeaveListRoute()
-        HomeShortcut.VISITORS -> VisitorLogRoute
+        HomeShortcut.VISITORS -> VisitorLogRoute()
         HomeShortcut.DELIVERY -> DeliveryRoute
         HomeShortcut.DELIVERY_TYPES -> DeliveryTypesRoute
     }
@@ -73,7 +73,7 @@ internal val GuardShortcut.route: Any?
     get() = when (this) {
         GuardShortcut.TASKS_AND_LOGS -> null
         GuardShortcut.INCIDENT_REPORT -> IncidentReportsRoute
-        GuardShortcut.VISITOR_LOG -> VisitorLogRoute
+        GuardShortcut.VISITOR_LOG -> VisitorLogRoute()
         GuardShortcut.CHAT -> ChatRoute
         GuardShortcut.ASSETS -> AssetsRoute
         GuardShortcut.DELIVERY -> DeliveryRoute

@@ -28,6 +28,8 @@ enum class AttachmentKind {
             "gif" -> "image/gif"
             "heic" -> "image/heic"
             "pdf" -> "application/pdf"
+            "doc" -> "application/msword"
+            "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             "mp4", "m4v" -> "video/mp4"
             "mov" -> "video/quicktime"
             "3gp" -> "video/3gpp"
@@ -112,5 +114,17 @@ data class AttachmentRules(val extensions: Set<String>, val maxSizeMb: Int, val 
 
         /** Adding more to a day update also offers PDF files. */
         val DAY_UPDATE_MORE = AttachmentRules(IMAGES + "pdf", maxSizeMb = 30, maxCount = TaskDayUpdateDraft.MAX_FILES)
+
+        // The visitor form's pickers set no size limit.
+        private const val UNLIMITED_MB = Int.MAX_VALUE
+
+        /** The pages of a visitor's civil ID or passport: photos, two of each. */
+        val VISITOR_DOCUMENT = AttachmentRules(IMAGES, maxSizeMb = UNLIMITED_MB, maxCount = 2)
+
+        /** The photo of a visitor's vehicle. */
+        val VISITOR_VEHICLE = AttachmentRules(IMAGES, maxSizeMb = UNLIMITED_MB, maxCount = 1)
+
+        /** The proof of a delivery: photos and documents, five of at most 25 MB. */
+        val DELIVERY = AttachmentRules(IMAGES + setOf("pdf", "doc", "docx"), maxSizeMb = 25, maxCount = 5)
     }
 }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DatePicker
@@ -29,8 +30,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
+import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberDateRangePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -38,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
@@ -51,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneOffset
 import java.util.Locale
 import solutions.maham.R
@@ -290,6 +295,35 @@ fun DayRangePickerDialog(
             DateRangePicker(state = state, modifier = Modifier.weight(1f), showModeToggle = false)
         }
     }
+}
+
+/**
+ * A clock for a time of day, in the 12- or 24-hour style the phone is set to.
+ *
+ * @param initial the time shown chosen at first; now on the phone's clock when null.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ClockPickerDialog(
+    initial: LocalTime?,
+    onPick: (LocalTime) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val start = initial ?: LocalTime.now()
+    val state = rememberTimePickerState(
+        initialHour = start.hour,
+        initialMinute = start.minute,
+        is24Hour = android.text.format.DateFormat.is24HourFormat(LocalContext.current),
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            MahamTextButton(text = stringResource(R.string.ok), onClick = { onPick(LocalTime.of(state.hour, state.minute)) })
+        },
+        dismissButton = { MahamTextButton(text = stringResource(R.string.cancel), onClick = onDismiss) },
+        text = { TimePicker(state = state) },
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    )
 }
 
 /** The filter button of a list's top bar, marked while a filter is applied. */
