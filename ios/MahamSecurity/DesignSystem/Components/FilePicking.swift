@@ -18,6 +18,8 @@ struct FilePickRequest: Identifiable {
     let sources: [FileSource]
     let allowsPDF: Bool
     let selectionLimit: Int
+    /// Word documents (`.doc`, `.docx`) from Files, where a form accepts them.
+    var allowsWordDocuments: Bool = false
 }
 
 extension View {
@@ -34,6 +36,7 @@ private struct FilePickerModifier: ViewModifier {
     let onPick: ([PickedFile]) -> Void
 
     @State private var allowsPDF: Bool = false
+    @State private var allowsWordDocuments: Bool = false
     @State private var selectionLimit: Int = 1
     @State private var showsCamera: Bool = false
     @State private var showsLibrary: Bool = false
@@ -108,11 +111,19 @@ private struct FilePickerModifier: ViewModifier {
         if allowsPDF {
             types.append(.pdf)
         }
+        if allowsWordDocuments {
+            for fileExtension in ["doc", "docx"] {
+                if let type: UTType = UTType(filenameExtension: fileExtension) {
+                    types.append(type)
+                }
+            }
+        }
         return types
     }
 
     private func choose(_ source: FileSource, for current: FilePickRequest) {
         allowsPDF = current.allowsPDF
+        allowsWordDocuments = current.allowsWordDocuments
         selectionLimit = max(1, current.selectionLimit)
         switch source {
         case .camera:

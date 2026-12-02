@@ -175,6 +175,11 @@ public final class DeliveryListModel {
         await list.refresh()
     }
 
+    /// After a guard reported a parcel on the sheet.
+    public func reported() async {
+        await list.refresh()
+    }
+
     public func search(_ text: String) async {
         guard canView, let query = await searchField.settle(text) else { return }
         criteria.current.search = query.isEmpty ? nil : query

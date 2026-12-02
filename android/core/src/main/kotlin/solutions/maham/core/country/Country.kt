@@ -56,6 +56,15 @@ object Countries {
         COUNTRY_LIST.firstOrNull { it.isoCode.equals(isoCode, ignoreCase = true) }
 
     /**
+     * The country of a stored number's calling code, such as `965`. Several countries share
+     * some codes; the first of them in the list is taken, as the Flutter country picker does.
+     */
+    fun byDialCode(dialCode: String?): Country? {
+        val code = dialCode?.trim()?.removePrefix("+")?.takeIf { it.isNotEmpty() } ?: return null
+        return COUNTRY_LIST.firstOrNull { it.dialCode == code }
+    }
+
+    /**
      * The countries whose English name, two- or three-letter code, calling code or Arabic name
      * contains [query]. A blank query returns every country.
      */

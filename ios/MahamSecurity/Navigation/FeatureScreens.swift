@@ -151,6 +151,24 @@ struct RouteScreen: View {
             SelfieRequestsScreen()
         case .selfieRequestDetails(let request):
             SelfieRequestDetailsScreen(request: request)
+        case .visitorLog:
+            VisitorLogScreen()
+        case .siteVisitorLog(let site):
+            VisitorLogScreen(initialSite: site)
+        case .visitorDetails(let visitor):
+            VisitorDetailsScreen(visitor: visitor)
+        case .visitorForm(let arguments):
+            VisitorFormScreen(arguments: arguments)
+        case .visitorScan:
+            VisitorScanScreen()
+        case .deliveries:
+            DeliveryListScreen()
+        case .deliveryTypes:
+            DeliveryTypesScreen()
+        case .deliveryDetails(let id):
+            DeliveryDetailsScreen(deliveryID: id)
+        case .delivery(let record):
+            DeliveryDetailsScreen(deliveryID: record.id, initial: record)
         case .manualAttendance, .attendanceApprovalDecision:
             // Reached from a day of attendance; manual entry and attendance approval are
             // later stages.
@@ -158,13 +176,13 @@ struct RouteScreen: View {
         case .siteSupervisorAvailability,
              .supportTicketConversation,
              .supportTicketList, .complaintDetails, .selfieVerification, .profileUpdateRequestDetails,
-             .incidentReportDetails, .deliveryDetails, .employeeDetails:
+             .incidentReportDetails, .employeeDetails:
             // Opened from Home and from notifications; their features are not built yet.
             FeatureUnavailableView(title: route.title)
         case .editProfile, .employeeTypes, .employees, .sites, .siteSupervisors,
              .shiftings, .instructions, .schedules, .employeeAvailability, .leavePolicies,
              .companyPayroll, .penalties, .penaltyOptions, .assets, .assetCategories,
-             .incidentReports, .deliveries, .deliveryTypes, .visitorLog,
+             .incidentReports,
              .attendanceApproval, .manualEntries,
              .complaints, .complaintList, .employeeNotes,
              .profileUpdateRequests, .accountDeleteRequests, .manageNews, .myNews, .manageAnnouncements,

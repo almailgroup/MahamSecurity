@@ -74,6 +74,8 @@ final class AppEnvironment {
     @ObservationIgnored let sosRepository: any SOSRepository
     @ObservationIgnored let peerVerificationRepository: any PeerVerificationRepository
     @ObservationIgnored let selfieRequestRepository: any SelfieRequestRepository
+    @ObservationIgnored let visitorRepository: any VisitorRepository
+    @ObservationIgnored let deliveryRepository: any DeliveryRepository
 
     @ObservationIgnored let session: SessionStore
     @ObservationIgnored let navigation: NavigationState
@@ -113,6 +115,10 @@ final class AppEnvironment {
     @ObservationIgnored let peerVerificationChanges: PeerVerificationChangeLog
     /// Lets the selfie request list know that a request was revoked on its own screen.
     @ObservationIgnored let selfieRequestChanges: SelfieRequestChangeLog
+    /// Lets the visitor list know that a visitor was added, changed or scanned above it.
+    @ObservationIgnored let visitorChanges: VisitorChangeLog
+    /// Lets the delivery list know that a delivery changed above it.
+    @ObservationIgnored let deliveryChanges: DeliveryChangeLog
     /// The device's position and the addresses of positions, for the screens that send
     /// where the user is.
     @ObservationIgnored let location: any LocationService
@@ -176,12 +182,16 @@ final class AppEnvironment {
         self.sosRepository = sosRepository
         self.peerVerificationRepository = LivePeerVerificationRepository(client: client)
         self.selfieRequestRepository = LiveSelfieRequestRepository(client: client)
+        self.visitorRepository = LiveVisitorRepository(client: client)
+        self.deliveryRepository = LiveDeliveryRepository(client: client)
         self.attendanceChanges = AttendanceChangeLog()
         self.policyChanges = PolicyChangeLog()
         self.taskChanges = TaskChangeLog()
         self.leaveChanges = LeaveChangeLog()
         self.peerVerificationChanges = PeerVerificationChangeLog()
         self.selfieRequestChanges = SelfieRequestChangeLog()
+        self.visitorChanges = VisitorChangeLog()
+        self.deliveryChanges = DeliveryChangeLog()
         self.location = services.location
         self.addresses = services.addresses
 
@@ -629,6 +639,102 @@ final class AppEnvironment {
 
     func makeSendSelfieReminderModel() -> SendSelfieReminderModel {
         SendSelfieReminderModel(messages: messages, requests: selfieRequestRepository, directory: directoryRepository)
+    }
+
+    // MARK: Visitors
+
+    /// A guard's own visitor log, or the log the managers read; for one site when given.
+    func makeVisitorListModel(initialSite: SiteOption?) -> VisitorListModel {
+        let home: HomeModel = self.home
+        return VisitorListModel(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            visitors: visitorRepository,
+            scheduling: schedulingRepository,
+            directory: directoryRepository,
+            changes: visitorChanges,
+            isCheckedIn: { home.isCheckedIn },
+            initialSite: initialSite
+        )
+    }
+
+    func makeVisitorDetailsModel(visitor: Visitor) -> VisitorDetailsModel {
+        VisitorDetailsModel(
+            visitor: visitor,
+            session: session,
+            navigation: navigation,
+            visitors: visitorRepository,
+            configuration: configuration
+        )
+    }
+
+    func makeVisitorFormModel(arguments: VisitorFormArguments) -> VisitorFormModel {
+        VisitorFormModel(
+            arguments: arguments,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            visitors: visitorRepository,
+            uploads: uploadRepository,
+            recognizer: VisionTextRecognizer(),
+            changes: visitorChanges,
+            configuration: configuration
+        )
+    }
+
+    /// The pass scanner's model lives as long as its screen, which owns the camera.
+    func makeVisitorScanModel(scanner: any CodeScanner) -> VisitorScanModel {
+        VisitorScanModel(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            visitors: visitorRepository,
+            camera: cameraAccess,
+            scanner: scanner,
+            settings: SystemSettingsOpener(),
+            changes: visitorChanges
+        )
+    }
+
+    // MARK: Deliveries
+
+    func makeDeliveryListModel() -> DeliveryListModel {
+        DeliveryListModel(
+            session: session,
+            navigation: navigation,
+            deliveries: deliveryRepository,
+            changes: deliveryChanges
+        )
+    }
+
+    /// - Parameter initial: the list's row, shown while the delivery is fetched again.
+    func makeDeliveryDetailsModel(deliveryID: String, initial: Delivery?) -> DeliveryDetailsModel {
+        DeliveryDetailsModel(
+            deliveryID: deliveryID,
+            initial: initial,
+            session: session,
+            messages: messages,
+            deliveries: deliveryRepository,
+            changes: deliveryChanges,
+            configuration: configuration
+        )
+    }
+
+    func makeDeliveryProofModel(purpose: DeliveryProofModel.Purpose) -> DeliveryProofModel {
+        DeliveryProofModel(purpose: purpose, messages: messages, deliveries: deliveryRepository, uploads: uploadRepository)
+    }
+
+    func makeDeliveryTransferModel(deliveryID: String) -> DeliveryTransferModel {
+        DeliveryTransferModel(deliveryID: deliveryID, messages: messages, deliveries: deliveryRepository)
+    }
+
+    func makeDeliveryTypeListModel() -> DeliveryTypeListModel {
+        DeliveryTypeListModel(session: session, messages: messages, deliveries: deliveryRepository)
+    }
+
+    func makeDeliveryTypeFormModel(type: DeliveryType?) -> DeliveryTypeFormModel {
+        DeliveryTypeFormModel(type: type, session: session, messages: messages, deliveries: deliveryRepository)
     }
 
     /// The notification list is loaded afresh every time its screen is opened.
