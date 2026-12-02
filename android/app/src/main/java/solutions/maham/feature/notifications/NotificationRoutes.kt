@@ -64,7 +64,7 @@ internal fun NotificationDestination.toRoute(): Any? = when (this) {
     NotificationDestination.MySupportTickets -> SupportTicketsRoute
     is NotificationDestination.SupportTicketsOf -> SupportTicketListRoute(userType)
     is NotificationDestination.ComplaintDetails -> ComplaintDetailsRoute(complaintId)
-    NotificationDestination.Complaints -> ComplaintRoute
+    NotificationDestination.Complaints -> ComplaintRoute()
     is NotificationDestination.SelfieVerification ->
         SelfieVerificationRoute(attendanceId = attendanceId, selfieReminderId = selfieReminderId, isWarning = isWarning)
     NotificationDestination.MissedSelfieActions -> MissedSelfieActionsRoute
@@ -73,7 +73,7 @@ internal fun NotificationDestination.toRoute(): Any? = when (this) {
     NotificationDestination.AttendanceApproval -> AttendanceApprovalRoute
     NotificationDestination.ManualEntry -> ManualEntryRoute()
     is NotificationDestination.IncidentReportDetails -> IncidentReportDetailsRoute(reportId)
-    NotificationDestination.IncidentReports -> IncidentReportsRoute
+    NotificationDestination.IncidentReports -> IncidentReportsRoute()
     NotificationDestination.AccountDeleteRequests -> AccountDeleteRequestsRoute()
     NotificationDestination.ManageAnnouncements -> ManageAnnouncementsRoute
     NotificationDestination.MyAnnouncements -> MyAnnouncementsRoute

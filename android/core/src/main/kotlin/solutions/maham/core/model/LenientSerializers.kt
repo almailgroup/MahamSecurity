@@ -215,3 +215,87 @@ internal abstract class LenientObjectSerializer<T : Any>(inner: () -> KSerialize
         )
     }
 }
+
+/**
+ * A list of nested records. An element that is not an object, or cannot be read, is skipped,
+ * so one odd entry never loses the others; a member that is not a list is empty.
+ */
+internal abstract class LenientObjectListSerializer<T : Any>(inner: () -> KSerializer<T>) : KSerializer<List<T>> {
+    private val inner: KSerializer<T> by lazy(inner)
+
+    override val descriptor: SerialDescriptor by lazy { ListSerializer(this.inner).descriptor }
+
+    override fun deserialize(decoder: Decoder): List<T> {
+        val jsonDecoder = decoder as? JsonDecoder
+            ?: throw SerializationException("This serializer reads JSON only")
+        val array = jsonDecoder.decodeJsonElement() as? JsonArray ?: return emptyList()
+        return array.mapNotNull { element ->
+            if (element !is JsonObject) return@mapNotNull null
+            try {
+                jsonDecoder.json.decodeFromJsonElement(inner, element)
+            } catch (_: SerializationException) {
+                null
+            }
+        }
+    }
+
+    override fun serialize(encoder: Encoder, value: List<T>) {
+        val jsonEncoder = encoder as? JsonEncoder
+            ?: throw SerializationException("This serializer writes JSON only")
+        jsonEncoder.encodeJsonElement(jsonEncoder.json.encodeToJsonElement(ListSerializer(inner), value))
+    }
+}
+
+/**
+ * A reference that the server sends populated (an object) on some endpoints and as its bare id
+ * on others. The bare id becomes a record with only that id, through [fromId].
+ */
+internal abstract class LenientReferenceSerializer<T : Any>(
+    inner: () -> KSerializer<T>,
+    private val fromId: (String) -> T,
+) : KSerializer<T?> {
+    private val inner: KSerializer<T> by lazy(inner)
+
+    override val descriptor: SerialDescriptor by lazy { this.inner.descriptor.nullable }
+
+    override fun deserialize(decoder: Decoder): T? {
+        val jsonDecoder = decoder as? JsonDecoder
+            ?: throw SerializationException("This serializer reads JSON only")
+        return when (val element = jsonDecoder.decodeJsonElement()) {
+            is JsonObject -> try {
+                jsonDecoder.json.decodeFromJsonElement(inner, element)
+            } catch (_: SerializationException) {
+                null
+            }
+            is JsonPrimitive -> element.takeUnless { it is JsonNull }?.content?.trim()?.takeIf { it.isNotEmpty() }?.let(fromId)
+            is JsonArray -> null
+        }
+    }
+
+    override fun serialize(encoder: Encoder, value: T?) {
+        val jsonEncoder = encoder as? JsonEncoder
+            ?: throw SerializationException("This serializer writes JSON only")
+        jsonEncoder.encodeJsonElement(
+            if (value == null) JsonNull else jsonEncoder.json.encodeToJsonElement(inner, value),
+        )
+    }
+}
+
+/** A list of ids, where a populated reference gives its `_id`; anything else is skipped. */
+internal object LenientIdListSerializer : KSerializer<List<String>> {
+    private val delegate = ListSerializer(String.serializer())
+
+    override val descriptor: SerialDescriptor = delegate.descriptor
+
+    override fun deserialize(decoder: Decoder): List<String> =
+        (decoder.jsonElement() as? JsonArray)?.mapNotNull { element ->
+            val id = when (element) {
+                is JsonObject -> (element["_id"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content
+                is JsonPrimitive -> element.takeUnless { it is JsonNull }?.content
+                is JsonArray -> null
+            }
+            id?.trim()?.takeIf { it.isNotEmpty() }
+        }.orEmpty()
+
+    override fun serialize(encoder: Encoder, value: List<String>) = delegate.serialize(encoder, value)
+}

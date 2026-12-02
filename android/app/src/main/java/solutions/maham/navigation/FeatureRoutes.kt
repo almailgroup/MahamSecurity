@@ -74,8 +74,14 @@ data class LeaveListRoute(val siteId: String? = null)
 /** `/home/profile/asset-categories` */
 @Serializable data object AssetCategoriesRoute
 
-/** `/home/profile/incident-reports` */
-@Serializable data object IncidentReportsRoute
+/**
+ * `/home/profile/incident-reports`: the incident reports of the signed-in account.
+ *
+ * @property siteId opens the list for one site, as the site's detail screen does. The site then
+ *   cannot be changed in the filter.
+ */
+@Serializable
+data class IncidentReportsRoute(val siteId: String? = null)
 
 /** `/home/profile/delivery` */
 @Serializable data object DeliveryRoute
@@ -178,8 +184,15 @@ data class TaskListRoute(val siteId: String? = null)
 /** `/home/profile/task-penalties` */
 @Serializable data object TaskPenaltiesRoute
 
-/** `/home/profile/complaint`: a guard's own complaints. */
-@Serializable data object ComplaintRoute
+/**
+ * `/home/profile/complaint`: a guard's own complaints; for the company, its roles and a site
+ * supervisor the menu of their complaint lists.
+ *
+ * @property siteId opens the company's list of one site's Site Management complaints, as the
+ *   site's detail screen does.
+ */
+@Serializable
+data class ComplaintRoute(val siteId: String? = null)
 
 /**
  * `/home/profile/complaint/list` with the Flutter `ComplaintListArgument`.

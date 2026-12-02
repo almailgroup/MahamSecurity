@@ -240,7 +240,7 @@ class HomeScreenTest : ScreenTest() {
         tap(R.string.delivery_title)
 
         assertEquals(1, tasks)
-        assertEquals(listOf(IncidentReportsRoute, VisitorLogRoute(), ChatRoute, AssetsRoute, DeliveryRoute), opened)
+        assertEquals(listOf(IncidentReportsRoute(), VisitorLogRoute(), ChatRoute, AssetsRoute, DeliveryRoute), opened)
     }
 
     @Test

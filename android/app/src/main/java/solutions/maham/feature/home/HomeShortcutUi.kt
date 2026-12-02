@@ -72,7 +72,7 @@ internal val HomeShortcut.iconRes: Int
 internal val GuardShortcut.route: Any?
     get() = when (this) {
         GuardShortcut.TASKS_AND_LOGS -> null
-        GuardShortcut.INCIDENT_REPORT -> IncidentReportsRoute
+        GuardShortcut.INCIDENT_REPORT -> IncidentReportsRoute()
         GuardShortcut.VISITOR_LOG -> VisitorLogRoute()
         GuardShortcut.CHAT -> ChatRoute
         GuardShortcut.ASSETS -> AssetsRoute

@@ -110,7 +110,7 @@ internal val ProfileMenuItem.action: ProfileMenuAction
         ProfileMenuItem.PENALTY_OPTIONS -> open(PenaltyOptionsRoute)
         ProfileMenuItem.ASSETS -> open(AssetsRoute)
         ProfileMenuItem.ASSET_CATEGORIES -> open(AssetCategoriesRoute)
-        ProfileMenuItem.INCIDENT_REPORTS -> open(IncidentReportsRoute)
+        ProfileMenuItem.INCIDENT_REPORTS -> open(IncidentReportsRoute())
         ProfileMenuItem.DELIVERIES, ProfileMenuItem.DELIVERY -> open(DeliveryRoute)
         ProfileMenuItem.DELIVERY_TYPES -> open(DeliveryTypesRoute)
         ProfileMenuItem.VISITOR -> open(VisitorLogRoute())
@@ -122,7 +122,7 @@ internal val ProfileMenuItem.action: ProfileMenuAction
         ProfileMenuItem.PEER_VERIFICATION -> open(PeerVerificationsRoute)
         ProfileMenuItem.TASK_LIST -> open(TaskListRoute())
         ProfileMenuItem.TASK_PENALTIES -> open(TaskPenaltiesRoute)
-        ProfileMenuItem.COMPLAINT -> open(ComplaintRoute)
+        ProfileMenuItem.COMPLAINT -> open(ComplaintRoute())
         ProfileMenuItem.COMPLAINT_EMPLOYEE -> open(ComplaintListRoute(complainType = COMPLAINTS_OF_EMPLOYEES))
         ProfileMenuItem.COMPLAINT_SITE_MANAGEMENT -> open(
             ComplaintListRoute(

@@ -52,7 +52,7 @@ class ProfileMenuUiTest {
 
     @Test
     fun `complaint lines carry the Flutter arguments`() {
-        assertEquals(ComplaintRoute, routeOf(ProfileMenuItem.COMPLAINT))
+        assertEquals(ComplaintRoute(), routeOf(ProfileMenuItem.COMPLAINT))
         assertEquals(ComplaintListRoute(complainType = 1), routeOf(ProfileMenuItem.COMPLAINT_EMPLOYEE))
         assertEquals(
             ComplaintListRoute(complainType = 2, creatorUserType = 6),
