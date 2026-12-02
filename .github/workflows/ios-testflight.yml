@@ -65,6 +65,46 @@ jobs:
           printf '%s\n' "$KEY" > "$RUNNER_TEMP/AuthKey.p8"
           chmod 600 "$RUNNER_TEMP/AuthKey.p8"
 
+      - name: Revoke development certificates left by earlier runs
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          # Every GitHub Mac starts from the same image, so Xcode takes the development
+          # certificate an earlier run created as this machine's own, while its private key
+          # left with that machine; Xcode then refuses to sign. Revoke the development
+          # certificates that were created through the API key so Xcode can make a fresh
+          # one. Certificates people created are kept. Failures here are reported, not fatal.
+          python3 -m venv "$RUNNER_TEMP/asc" && "$RUNNER_TEMP/asc/bin/pip" install --quiet pyjwt cryptography
+          "$RUNNER_TEMP/asc/bin/python" - <<'PY' || echo "::warning::Could not check old development certificates"
+          import json, os, time, urllib.parse, urllib.request
+          import jwt
+
+          key = open(os.path.join(os.environ["RUNNER_TEMP"], "AuthKey.p8")).read()
+          now = int(time.time())
+          token = jwt.encode(
+              {"iss": os.environ["ISSUER_ID"], "iat": now, "exp": now + 600, "aud": "appstoreconnect-v1"},
+              key, algorithm="ES256", headers={"kid": os.environ["KEY_ID"], "typ": "JWT"},
+          )
+          base = "https://api.appstoreconnect.apple.com/v1/certificates"
+
+          def call(method, url):
+              request = urllib.request.Request(url, method=method, headers={"Authorization": "Bearer " + token})
+              with urllib.request.urlopen(request, timeout=60) as response:
+                  body = response.read()
+                  return json.loads(body) if body else None
+
+          query = urllib.parse.urlencode({"filter[certificateType]": "DEVELOPMENT,IOS_DEVELOPMENT", "limit": "200"})
+          for cert in call("GET", base + "?" + query)["data"]:
+              a = cert["attributes"]
+              label = f'{a.get("name")} | {a.get("displayName")} | expires {a.get("expirationDate")}'
+              if "Created via API" in f'{a.get("name") or ""} {a.get("displayName") or ""}':
+                  call("DELETE", f'{base}/{cert["id"]}')
+                  print("Revoked:", label)
+              else:
+                  print("Kept:", label)
+          PY
+
       - name: Use Xcode 26
         run: |
           # The app needs the iOS 26 SDK. Older Mac images have Xcode 26 installed but may
