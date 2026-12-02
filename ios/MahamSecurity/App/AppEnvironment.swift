@@ -70,6 +70,7 @@ final class AppEnvironment {
     @ObservationIgnored let policyRepository: any PolicyRepository
     @ObservationIgnored let payslipRepository: any PayslipRepository
     @ObservationIgnored let taskRepository: any TaskRepository
+    @ObservationIgnored let leaveRepository: any LeaveRepository
 
     @ObservationIgnored let session: SessionStore
     @ObservationIgnored let navigation: NavigationState
@@ -100,6 +101,8 @@ final class AppEnvironment {
     @ObservationIgnored let policyChanges: PolicyChangeLog
     /// Lets the task lists know that a task was saved or a day was updated above them.
     @ObservationIgnored let taskChanges: TaskChangeLog
+    /// Lets the leave lists and details know that a leave changed on a screen above them.
+    @ObservationIgnored let leaveChanges: LeaveChangeLog
     /// The device's position and the addresses of positions, for the screens that send
     /// where the user is.
     @ObservationIgnored let location: any LocationService
@@ -158,9 +161,11 @@ final class AppEnvironment {
         self.policyRepository = LivePolicyRepository(client: client)
         self.payslipRepository = LivePayslipRepository(client: client)
         self.taskRepository = LiveTaskRepository(client: client)
+        self.leaveRepository = LiveLeaveRepository(client: client)
         self.attendanceChanges = AttendanceChangeLog()
         self.policyChanges = PolicyChangeLog()
         self.taskChanges = TaskChangeLog()
+        self.leaveChanges = LeaveChangeLog()
         self.location = services.location
         self.addresses = services.addresses
 
@@ -434,6 +439,63 @@ final class AppEnvironment {
             tasks: taskRepository,
             location: location,
             addresses: addresses
+        )
+    }
+
+    // MARK: Leave
+
+    /// The company's leaves, or a site supervisor's employees' leaves.
+    func makeLeaveListModel(initialSite: SiteOption?) -> LeaveListModel {
+        LeaveListModel(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            leaves: leaveRepository,
+            counts: pendingCounts,
+            changes: leaveChanges,
+            initialSite: initialSite
+        )
+    }
+
+    /// A guard's or a site supervisor's own pending leaves, or their whole history.
+    func makeOwnLeaveListModel(kind: OwnLeaveListModel.Kind) -> OwnLeaveListModel {
+        OwnLeaveListModel(
+            kind: kind,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            leaves: leaveRepository,
+            changes: leaveChanges
+        )
+    }
+
+    func makeLeaveBalancesModel() -> LeaveBalancesModel {
+        LeaveBalancesModel(session: session, navigation: navigation, leaves: leaveRepository)
+    }
+
+    func makeLeaveDetailsModel(leaveID: String) -> LeaveDetailsModel {
+        LeaveDetailsModel(
+            leaveID: leaveID,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            leaves: leaveRepository,
+            counts: pendingCounts,
+            changes: leaveChanges,
+            configuration: configuration
+        )
+    }
+
+    func makeLeaveFormModel(arguments: LeaveFormArguments) -> LeaveFormModel {
+        LeaveFormModel(
+            arguments: arguments,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            leaves: leaveRepository,
+            directory: directoryRepository,
+            uploads: uploadRepository,
+            changes: leaveChanges
         )
     }
 

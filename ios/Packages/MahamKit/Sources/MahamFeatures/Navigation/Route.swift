@@ -95,6 +95,13 @@ public enum Route: Sendable, Hashable {
     case leavePolicies
     /// `/home/profile/leave`
     case leaves
+    /// The company's leaves at one site, opened from the site's own screen
+    /// (`/home/profile/leave` with the site as its extra).
+    case siteLeaves(SiteOption)
+    /// Applying for leave, or changing one (`.../leave/apply-leave`).
+    case leaveForm(LeaveFormArguments)
+    /// The user's own balances and leave history (`.../leave/leave-balance`).
+    case leaveBalances
     /// `/home/profile/company-payroll`
     case companyPayroll
     /// `/home/profile/payslips`
@@ -249,6 +256,17 @@ public enum TaskFormArguments: Sendable, Hashable {
     case extra(TaskSummary, person: TaskPerson?)
 }
 
+/// What the leave form is opened for (Flutter `LeaveResponseData` with a module type).
+public enum LeaveFormArguments: Sendable, Hashable {
+    /// The signed-in guard or site supervisor applies for themselves.
+    case applyOwn
+    /// The company applies for one of the workforce; a site supervisor for an employee.
+    case applyOnBehalf(Workforce)
+    /// A change of a leave. The workforce says whose leave it is when the record does not:
+    /// the list answers leave the person's account type out.
+    case edit(LeaveRecord, workforce: Workforce)
+}
+
 /// What the manual attendance form is opened for (Flutter `ViewAttendanceInfoArgs` with a
 /// module type).
 public struct ManualAttendanceArguments: Sendable, Hashable {
@@ -356,6 +374,11 @@ public extension Route {
         case .employeeAvailability: return .employeeAvailability
         case .leavePolicies, .myLeavePolicy: return .leavePolicy
         case .leaves: return .leave
+        case .siteLeaves: return .leaveList
+        case .leaveForm(let arguments):
+            if case .edit = arguments { return .editLeave }
+            return .applyLeave
+        case .leaveBalances: return .leaveBalanceAndHistory
         case .companyPayroll: return .payroll
         case .payslips: return .payslips
         case .payslipDetails: return .payslip

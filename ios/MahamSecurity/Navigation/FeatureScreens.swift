@@ -123,18 +123,28 @@ struct RouteScreen: View {
             TaskDayUpdateScreen(day: day)
         case .taskPenalties:
             TaskPenaltiesScreen()
+        case .leaves:
+            LeaveScreen()
+        case .siteLeaves(let site):
+            LeaveScreen(initialSite: site)
+        case .leaveDetails(let id):
+            LeaveDetailsScreen(leaveID: id)
+        case .leaveForm(let arguments):
+            LeaveFormScreen(arguments: arguments)
+        case .leaveBalances:
+            LeaveBalancesScreen()
         case .manualAttendance, .attendanceApprovalDecision:
             // Reached from a day of attendance; manual entry and attendance approval are
             // later stages.
             FeatureUnavailableView(title: route.title)
         case .sosAlertDetails, .siteSupervisorAvailability,
-             .leaveDetails, .supportTicketConversation,
+             .supportTicketConversation,
              .supportTicketList, .complaintDetails, .selfieVerification, .profileUpdateRequestDetails,
              .incidentReportDetails, .deliveryDetails, .employeeDetails:
             // Opened from Home and from notifications; their features are not built yet.
             FeatureUnavailableView(title: route.title)
         case .sos, .editProfile, .employeeTypes, .employees, .sites, .siteSupervisors,
-             .shiftings, .instructions, .schedules, .employeeAvailability, .leavePolicies, .leaves,
+             .shiftings, .instructions, .schedules, .employeeAvailability, .leavePolicies,
              .companyPayroll, .penalties, .penaltyOptions, .assets, .assetCategories,
              .incidentReports, .deliveries, .deliveryTypes, .visitorLog,
              .attendanceApproval, .manualEntries, .missedSelfieActions, .peerVerifications,
