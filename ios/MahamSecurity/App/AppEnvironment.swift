@@ -84,6 +84,7 @@ final class AppEnvironment {
     @ObservationIgnored let bulletinRepository: any BulletinRepository
     @ObservationIgnored let noteRepository: any NoteRepository
     @ObservationIgnored let accountDeletionRepository: any AccountDeletionRepository
+    @ObservationIgnored let profileUpdateRepository: any ProfileUpdateRepository
 
     @ObservationIgnored let session: SessionStore
     @ObservationIgnored let navigation: NavigationState
@@ -139,6 +140,8 @@ final class AppEnvironment {
     @ObservationIgnored let penaltyOptionChanges: PenaltyOptionChangeLog
     /// Lets the company's news and announcement lists know that an item was saved on the form.
     @ObservationIgnored let bulletinChanges: BulletinChangeLog
+    /// Lets the profile update request list know that a request was answered on its details.
+    @ObservationIgnored let profileUpdateChanges: ProfileUpdateChangeLog
     /// The device's position and the addresses of positions, for the screens that send
     /// where the user is.
     @ObservationIgnored let location: any LocationService
@@ -212,6 +215,7 @@ final class AppEnvironment {
         self.bulletinRepository = LiveBulletinRepository(client: client)
         self.noteRepository = LiveNoteRepository(client: client)
         self.accountDeletionRepository = LiveAccountDeletionRepository(client: client)
+        self.profileUpdateRepository = LiveProfileUpdateRepository(client: client)
         self.attendanceChanges = AttendanceChangeLog()
         self.policyChanges = PolicyChangeLog()
         self.taskChanges = TaskChangeLog()
@@ -226,6 +230,7 @@ final class AppEnvironment {
         self.penaltyChanges = PenaltyChangeLog()
         self.penaltyOptionChanges = PenaltyOptionChangeLog()
         self.bulletinChanges = BulletinChangeLog()
+        self.profileUpdateChanges = ProfileUpdateChangeLog()
         self.location = services.location
         self.addresses = services.addresses
 
@@ -1078,6 +1083,32 @@ final class AppEnvironment {
             messages: messages,
             deletions: accountDeletionRepository,
             counts: pendingCounts
+        )
+    }
+
+    // MARK: Profile update requests
+
+    func makeProfileUpdateListModel() -> ProfileUpdateListModel {
+        ProfileUpdateListModel(
+            session: session,
+            navigation: navigation,
+            requests: profileUpdateRepository,
+            directory: directoryRepository,
+            changes: profileUpdateChanges
+        )
+    }
+
+    func makeProfileUpdateDetailsModel(requestID: String, initial: ProfileUpdateRequest?) -> ProfileUpdateDetailsModel {
+        ProfileUpdateDetailsModel(
+            requestID: requestID,
+            initial: initial,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            requests: profileUpdateRepository,
+            counts: pendingCounts,
+            changes: profileUpdateChanges,
+            configuration: configuration
         )
     }
 

@@ -223,6 +223,10 @@ public enum Route: Sendable, Hashable {
     case employeeNotes
     /// `/home/profile/profile-update-requests`
     case profileUpdateRequests
+    /// One request from the list, shown at once and fetched again behind it
+    /// (`.../profile-update-requests/profile-update-request-details` with the record as its
+    /// extra).
+    case profileUpdateRequest(ProfileUpdateRequest)
     /// `/home/profile/account-delete-requests`. The company's menu opens it for one kind
     /// of requester; a site supervisor's opens it without one.
     case accountDeleteRequests(requester: AccountType?)
@@ -516,7 +520,7 @@ public extension Route {
         case .complaintReply: return .replyComplaint
         case .sosAlertHistory: return .sosAlertsTitle
         case .employeeNotes: return .notes
-        case .profileUpdateRequests: return .profileUpdateRequests
+        case .profileUpdateRequests, .profileUpdateRequest: return .profileUpdateRequests
         case .accountDeleteRequests: return .accountDeleteRequest
         case .manageNews: return .newsTitle
         case .myNews: return .myNews

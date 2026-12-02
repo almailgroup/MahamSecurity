@@ -223,21 +223,26 @@ struct RouteScreen: View {
             NotesScreen()
         case .accountDeleteRequests(let requester):
             AccountDeletionRequestsScreen(requester: requester)
+        case .profileUpdateRequests:
+            ProfileUpdateRequestsScreen()
+        case .profileUpdateRequest(let request):
+            ProfileUpdateRequestDetailsScreen(requestID: request.id ?? "", initial: request)
+        case .profileUpdateRequestDetails(let requestID):
+            ProfileUpdateRequestDetailsScreen(requestID: requestID)
         case .manualAttendance, .attendanceApprovalDecision:
             // Reached from a day of attendance; manual entry and attendance approval are
             // later stages.
             FeatureUnavailableView(title: route.title)
         case .siteSupervisorAvailability,
              .supportTicketConversation,
-             .supportTicketList, .selfieVerification, .profileUpdateRequestDetails,
-             .employeeDetails:
+             .supportTicketList, .selfieVerification, .employeeDetails:
             // Opened from Home and from notifications; their features are not built yet.
             FeatureUnavailableView(title: route.title)
         case .editProfile, .employeeTypes, .employees, .sites, .siteSupervisors,
              .shiftings, .instructions, .schedules, .employeeAvailability, .leavePolicies,
              .companyPayroll,
              .attendanceApproval, .manualEntries,
-             .profileUpdateRequests, .chat, .rolePermission, .commonSetting, .attendanceGraceSettings,
+             .chat, .rolePermission, .commonSetting, .attendanceGraceSettings,
              .companySettings, .selfieReminderSettings, .holidaySetting, .sendNotifications, .sendEmails,
              .myLeavePolicy, .supportTickets, .legalDocumentEditor:
             FeatureUnavailableView(title: route.title)
