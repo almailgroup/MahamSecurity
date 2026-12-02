@@ -11,9 +11,14 @@ on:
   pull_request:
     paths: ["ios/**", ".github/workflows/ios.yml"]
   workflow_dispatch:
+    inputs:
+      commit:
+        description: "Commit to check (leave empty for the latest commit on the branch)."
+        required: false
+        default: ""
 
 concurrency:
-  group: ios-${{ github.ref }}
+  group: ios-${{ github.ref }}-${{ github.event.inputs.commit || 'latest' }}
   cancel-in-progress: true
 
 jobs:
@@ -24,6 +29,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.inputs.commit || github.sha }}
       - name: Test MahamKit
         run: swift test --package-path ios/Packages/MahamKit
 
@@ -34,6 +41,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.inputs.commit || github.sha }}
       - name: Use Xcode 26
         run: |
           current=$(xcodebuild -version | head -1 | awk '{print $2}')

@@ -20,6 +20,10 @@ on:
         description: "Build number (leave empty to use 200 + this workflow's run number). Must be higher than every build already uploaded for this version."
         required: false
         default: ""
+      commit:
+        description: "Commit to build (leave empty for the latest commit on the branch)."
+        required: false
+        default: ""
       runner:
         description: "GitHub Mac type. Pick another one if the run waits a long time for a machine."
         required: false
@@ -41,6 +45,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.inputs.commit || github.sha }}
 
       - name: Check the App Store Connect secrets
         env:
