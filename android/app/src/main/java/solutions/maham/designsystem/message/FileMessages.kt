@@ -1,4 +1,4 @@
-package solutions.maham.feature.tasks
+package solutions.maham.designsystem.message
 
 import java.io.IOException
 import java.time.ZoneId
@@ -7,18 +7,17 @@ import solutions.maham.R
 import solutions.maham.core.export.ExportFileStore
 import solutions.maham.core.export.ExportFormat
 import solutions.maham.core.export.exportFileName
+import solutions.maham.core.task.AttachmentPick
+import solutions.maham.core.task.AttachmentRules
 import solutions.maham.core.time.TimeSource
 import solutions.maham.core.time.at
-import solutions.maham.designsystem.message.AppMessenger
-import solutions.maham.designsystem.message.MessageAction
-import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.uiText
 
 /**
  * Downloads an export with [download], saves it in the phone's Downloads under [prefix] and the
  * phone's clock, and offers to open it, as the export menus of the Flutter lists do.
  */
-internal suspend fun saveTaskExport(
+suspend fun saveExport(
     files: ExportFileStore,
     messenger: AppMessenger,
     time: TimeSource,
@@ -46,4 +45,11 @@ internal suspend fun saveTaskExport(
     } catch (failure: Exception) {
         messenger.showError(failure)
     }
+}
+
+/** Tells the user why picked files were left out, as the Flutter pickers do. */
+fun reportPick(messenger: AppMessenger, result: AttachmentPick, rules: AttachmentRules) {
+    if (result.hadUnsupported) messenger.show(uiText(R.string.files_unsupported_type_desc), MessageKind.ERROR)
+    if (result.hadOversized) messenger.show(uiText(R.string.file_size_limit, rules.maxSizeMb), MessageKind.ERROR)
+    if (result.hitLimit) messenger.show(uiText(R.string.file_count_limit, rules.maxCount), MessageKind.ERROR)
 }

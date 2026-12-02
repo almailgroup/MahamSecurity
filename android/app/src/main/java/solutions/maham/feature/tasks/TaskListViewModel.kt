@@ -58,6 +58,7 @@ import solutions.maham.core.time.TimeSource
 import solutions.maham.core.time.dayAt
 import solutions.maham.designsystem.component.onSearchSettled
 import solutions.maham.designsystem.message.AppMessenger
+import solutions.maham.designsystem.message.saveExport
 import solutions.maham.designsystem.text.uiText
 import solutions.maham.navigation.TaskListRoute
 
@@ -292,7 +293,7 @@ class TaskListViewModel @AssistedInject constructor(
         local.update { it.copy(isExporting = true) }
         viewModelScope.launch {
             try {
-                saveTaskExport(files, messenger, time, EXPORT_PREFIX, format) { repository.exportTasks(query, format) }
+                saveExport(files, messenger, time, EXPORT_PREFIX, format) { repository.exportTasks(query, format) }
             } finally {
                 local.update { it.copy(isExporting = false) }
             }

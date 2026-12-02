@@ -22,6 +22,7 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -225,6 +227,68 @@ fun DayPickerDialog(
         dismissButton = { MahamTextButton(text = stringResource(R.string.cancel), onClick = onDismiss) },
     ) {
         DatePicker(state = state, showModeToggle = false)
+    }
+}
+
+/**
+ * A calendar for a range of days from [earliest] to [latest]. A single day is a range of one.
+ *
+ * @param title shown above the chosen days, such as what the range will count.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DayRangePickerDialog(
+    start: LocalDate?,
+    end: LocalDate?,
+    earliest: LocalDate,
+    latest: LocalDate,
+    onPick: (start: LocalDate, end: LocalDate) -> Unit,
+    onDismiss: () -> Unit,
+    title: String? = null,
+) {
+    val state = rememberDateRangePickerState(
+        initialSelectedStartDateMillis = start?.toPickerMillis(),
+        initialSelectedEndDateMillis = end?.toPickerMillis(),
+        yearRange = earliest.year..latest.year,
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                val day = utcTimeMillis.toPickerDay()
+                return !day.isBefore(earliest) && !day.isAfter(latest)
+            }
+
+            override fun isSelectableYear(year: Int): Boolean = year in earliest.year..latest.year
+        },
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            MahamTextButton(
+                text = stringResource(R.string.ok),
+                onClick = {
+                    val first = state.selectedStartDateMillis?.toPickerDay() ?: return@MahamTextButton
+                    onPick(first, state.selectedEndDateMillis?.toPickerDay() ?: first)
+                },
+                enabled = state.selectedStartDateMillis != null,
+            )
+        },
+        dismissButton = { MahamTextButton(text = stringResource(R.string.cancel), onClick = onDismiss) },
+    ) {
+        if (title != null) {
+            DateRangePicker(
+                state = state,
+                modifier = Modifier.weight(1f),
+                title = {
+                    Text(
+                        text = title,
+                        modifier = Modifier.padding(start = Spacing.xLarge, end = Spacing.medium, top = Spacing.normal),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                },
+                showModeToggle = false,
+            )
+        } else {
+            DateRangePicker(state = state, modifier = Modifier.weight(1f), showModeToggle = false)
+        }
     }
 }
 

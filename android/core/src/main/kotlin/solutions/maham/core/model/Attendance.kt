@@ -323,11 +323,24 @@ data class EmployeeOption(
         get() = nameWithEmail(name, email)
 }
 
-/** The employee details of an employee, as far as a filter reads them. */
+/**
+ * The employee details of an employee, as far as a filter and the leave form read them.
+ *
+ * @property weekOffDays the weekly days off, 0 (Sunday) to 6 (Saturday).
+ * @property guardNumber the employee number, which tells apart two employees of the same name.
+ */
 @Serializable
 data class EmployeeSite(
     @Serializable(with = LenientStringSerializer::class)
     val siteId: String? = null,
+    @Serializable(with = LenientInstantSerializer::class)
+    val joinDate: Instant? = null,
+    @Serializable(with = LenientIntListSerializer::class)
+    val weekOffDays: List<Int> = emptyList(),
+    @Serializable(with = LenientStringSerializer::class)
+    val guardNumber: String? = null,
+    @Serializable(with = LenientStringSerializer::class)
+    val leavePolicyId: String? = null,
 )
 
 @Serializable

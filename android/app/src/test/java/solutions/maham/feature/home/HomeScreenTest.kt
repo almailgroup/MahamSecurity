@@ -311,7 +311,7 @@ class HomeScreenTest : ScreenTest() {
         assertEquals(
             listOf(
                 SiteListRoute, SiteSupervisorListRoute, EmployeeListRoute, ShiftingListRoute, ScheduleListRoute,
-                TaskListRoute(), PenaltiesRoute, LeaveListRoute, DeliveryRoute, DeliveryTypesRoute,
+                TaskListRoute(), PenaltiesRoute, LeaveListRoute(), DeliveryRoute, DeliveryTypesRoute,
             ),
             opened,
         )

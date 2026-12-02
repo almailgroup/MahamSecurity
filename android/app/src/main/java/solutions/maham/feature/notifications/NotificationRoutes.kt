@@ -56,7 +56,7 @@ internal fun NotificationDestination.toRoute(): Any? = when (this) {
     is NotificationDestination.TaskDetails -> TaskDetailsRoute(taskId)
     NotificationDestination.TaskList -> TaskListRoute()
     is NotificationDestination.LeaveDetails -> LeaveDetailsRoute(leaveId)
-    NotificationDestination.LeaveList -> LeaveListRoute
+    NotificationDestination.LeaveList -> LeaveListRoute()
     NotificationDestination.MyShifts -> MyShiftListRoute
     NotificationDestination.ScheduleList -> ScheduleListRoute
     is NotificationDestination.SupportTicketConversation ->

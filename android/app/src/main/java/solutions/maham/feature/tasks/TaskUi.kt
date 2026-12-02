@@ -1,13 +1,13 @@
 package solutions.maham.feature.tasks
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,8 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -57,6 +57,7 @@ import solutions.maham.core.task.taskPriority
 import solutions.maham.core.time.at
 import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentTiles
+import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
@@ -471,15 +472,3 @@ internal fun TaskDayCard(
     }
 }
 
-/** Buttons that share a row while they fit and wrap at large text sizes, as the action row under a card. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun FlowButtons(content: @Composable () -> Unit) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.small, Alignment.End),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xSmall),
-    ) {
-        content()
-    }
-}

@@ -193,6 +193,3 @@ class AssignedTasksViewModel @Inject constructor(
 
     private data class Choices(val filter: AssignedTaskFilter = AssignedTaskFilter(), val draft: AssignedTaskFilter? = null)
 }
-
-/** The address of a stored file; an address that is already whole stays as it is. */
-internal fun MediaUrls.fileUrl(path: String?): String? = if (path?.startsWith("http") == true) path else url(path)

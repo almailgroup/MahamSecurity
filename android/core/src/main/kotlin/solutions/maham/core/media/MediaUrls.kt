@@ -10,4 +10,7 @@ class MediaUrls(bucket: String, region: String) {
 
     /** The address of [path], or null when there is no file. */
     fun url(path: String?): String? = if (path.isNullOrBlank()) null else baseUrl + path
+
+    /** Like [url], for a file the server may also store as a full address already. */
+    fun fileUrl(path: String?): String? = if (path?.startsWith("http") == true) path else url(path)
 }

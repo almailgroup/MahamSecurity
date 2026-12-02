@@ -71,4 +71,6 @@
     <string name="task_penalty_amount_range">Amount must be between 0 and 99999.99</string>
     <string name="attachment_open">Open %1$s</string>
     <string name="attachment_remove">Remove %1$s</string>
+    <!-- Leave: the history line the Flutter app writes in English only. -->
+    <string name="leave_approved_by_on">Approved by %1$s on %2$s</string>
 </resources>

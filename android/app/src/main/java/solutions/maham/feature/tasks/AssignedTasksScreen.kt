@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,8 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
 import solutions.maham.core.task.TaskStatus
@@ -33,14 +29,15 @@ import solutions.maham.core.task.TaskType
 import solutions.maham.designsystem.component.DayPickerDialog
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.FilterButton
+import solutions.maham.designsystem.component.FilterButtons
+import solutions.maham.designsystem.component.FilterDateRow
+import solutions.maham.designsystem.component.FilterHeading
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
-import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SearchField
-import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -249,56 +246,3 @@ private fun AssignedTaskFilterSheetView(sheet: AssignedTaskFilterSheet, formats:
     }
 }
 
-/** The heading of a filter sheet: "Filter" and what it filters. */
-@Composable
-internal fun FilterHeading(subtitle: String) {
-    Column {
-        Text(
-            text = stringResource(R.string.filter),
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
-        )
-        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-/** The "from" and "to" fields of a filter. */
-@Composable
-internal fun FilterDateRow(
-    from: String?,
-    to: String?,
-    onPickFrom: () -> Unit,
-    onPickTo: () -> Unit,
-    onClearFrom: () -> Unit,
-    onClearTo: () -> Unit,
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-        PickerField(
-            label = stringResource(R.string.from_date),
-            value = from,
-            onClick = onPickFrom,
-            onClear = onClearFrom,
-            modifier = Modifier.weight(1f),
-            iconRes = R.drawable.ic_calendar,
-        )
-        PickerField(
-            label = stringResource(R.string.to_date),
-            value = to,
-            onClick = onPickTo,
-            onClear = onClearTo,
-            modifier = Modifier.weight(1f),
-            iconRes = R.drawable.ic_calendar,
-        )
-    }
-}
-
-/** "Clear Filters", while a filter is applied, and "Apply". */
-@Composable
-internal fun FilterButtons(canClear: Boolean, onClear: () -> Unit, onApply: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        if (canClear) {
-            SecondaryButton(text = stringResource(R.string.clear_filters), onClick = onClear, modifier = Modifier.weight(1f))
-        }
-        PrimaryButton(text = stringResource(R.string.apply), onClick = onApply, modifier = Modifier.weight(1f))
-    }
-}

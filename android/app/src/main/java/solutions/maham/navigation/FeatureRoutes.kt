@@ -51,8 +51,13 @@ data class EmployeeAvailabilityRoute(val siteSupervisors: Boolean = false)
 /** `/home/profile/leave-policy` */
 @Serializable data object LeavePolicyRoute
 
-/** `/home/profile/leave` */
-@Serializable data object LeaveListRoute
+/**
+ * `/home/profile/leave`: the leave screen of the signed-in account.
+ *
+ * @property siteId opens the company's list for one site, as the site's detail screen does.
+ */
+@Serializable
+data class LeaveListRoute(val siteId: String? = null)
 
 /** `/home/profile/company-payroll` */
 @Serializable data object CompanyPayrollRoute

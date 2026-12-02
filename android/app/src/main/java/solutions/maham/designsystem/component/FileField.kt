@@ -1,4 +1,4 @@
-package solutions.maham.feature.tasks
+package solutions.maham.designsystem.component
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -23,36 +23,23 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import solutions.maham.R
-import solutions.maham.core.task.TaskTextError
-import solutions.maham.core.task.TaskTextRule
-import solutions.maham.designsystem.component.AttachmentItem
-import solutions.maham.designsystem.component.AttachmentTiles
-import solutions.maham.designsystem.component.ListRow
-import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.theme.Spacing
-
-/** The message of a refused text, in the words of the Flutter forms. */
-@Composable
-internal fun TaskTextError.message(rule: TaskTextRule): String = when (this) {
-    TaskTextError.REQUIRED -> stringResource(R.string.error_extra_input_required)
-    TaskTextError.TOO_SHORT -> stringResource(R.string.minimum_minlength_characters_required, rule.minLength)
-    TaskTextError.TOO_LONG -> stringResource(R.string.maximum_maxlength_characters_only_allowed, rule.maxLength)
-    TaskTextError.NO_LETTER -> stringResource(R.string.please_enter_a_valid_input)
-}
 
 /**
  * The files of a form: the picked and stored ones as tiles that open and can be removed, and a
  * way to add more while there is room.
  *
  * @param canAdd false once the field is full; the add tile is then hidden.
+ * @param onRemove null for files that cannot be taken out, such as those of a form that can
+ *   no longer be changed; [onAdd] likewise.
  */
 @Composable
-internal fun FileField(
+fun FileField(
     label: String,
     items: List<AttachmentItem>,
     onOpen: (AttachmentItem) -> Unit,
-    onRemove: (AttachmentItem) -> Unit,
-    onAdd: () -> Unit,
+    onRemove: ((AttachmentItem) -> Unit)?,
+    onAdd: (() -> Unit)?,
     canAdd: Boolean,
     modifier: Modifier = Modifier,
     error: String? = null,
@@ -66,7 +53,7 @@ internal fun FileField(
                     .fillMaxWidth()
                     .clip(MaterialTheme.shapes.small)
                     .border(BorderStroke(1.dp, if (error != null) colors.error else colors.outline), MaterialTheme.shapes.small)
-                    .clickable(role = Role.Button, onClick = onAdd)
+                    .clickable(enabled = onAdd != null, role = Role.Button, onClick = { onAdd?.invoke() })
                     .heightIn(min = 56.dp)
                     .padding(horizontal = Spacing.medium),
                 verticalAlignment = Alignment.CenterVertically,
@@ -85,7 +72,7 @@ internal fun FileField(
                 onOpen = onOpen,
                 onRemove = onRemove,
                 modifier = Modifier.padding(top = Spacing.small, end = Spacing.small),
-                trailing = if (canAdd) {
+                trailing = if (canAdd && onAdd != null) {
                     { AddFileTile(onAdd) }
                 } else {
                     null
@@ -115,7 +102,7 @@ private fun AddFileTile(onClick: () -> Unit) {
 
 /** "Upload documents": a new photo from the camera, or files from the phone. */
 @Composable
-internal fun PickSourceSheet(onCamera: () -> Unit, onFiles: () -> Unit, onDismiss: () -> Unit) {
+fun PickSourceSheet(onCamera: () -> Unit, onFiles: () -> Unit, onDismiss: () -> Unit) {
     MahamBottomSheet(onDismiss = onDismiss, title = stringResource(R.string.upload_documents)) {
         ListRow(
             title = stringResource(R.string.camera),

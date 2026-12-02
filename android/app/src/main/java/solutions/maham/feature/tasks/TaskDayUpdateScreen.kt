@@ -31,6 +31,7 @@ import solutions.maham.core.task.TaskTextRule
 import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentViewer
 import solutions.maham.designsystem.component.ErrorState
+import solutions.maham.designsystem.component.FileField
 import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamScreen
@@ -40,6 +41,7 @@ import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
+import solutions.maham.designsystem.text.message
 import solutions.maham.designsystem.text.uiText
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing

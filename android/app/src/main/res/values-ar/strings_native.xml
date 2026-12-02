@@ -69,4 +69,6 @@
     <string name="task_penalty_amount_range">يجب أن يكون المبلغ بين 0 و99999.99</string>
     <string name="attachment_open">فتح %1$s</string>
     <string name="attachment_remove">إزالة %1$s</string>
+    <!-- Leave: the history line the Flutter app writes in English only. -->
+    <string name="leave_approved_by_on">تمت الموافقة من قبل %1$s في %2$s</string>
 </resources>

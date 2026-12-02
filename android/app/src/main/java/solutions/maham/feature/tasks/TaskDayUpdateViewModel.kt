@@ -25,7 +25,6 @@ import solutions.maham.core.model.TaskDay
 import solutions.maham.core.repository.TaskRepository
 import solutions.maham.core.repository.UploadRepository
 import solutions.maham.core.repository.uploadTaskFiles
-import solutions.maham.core.task.AttachmentPick
 import solutions.maham.core.task.AttachmentRules
 import solutions.maham.core.task.LocalFile
 import solutions.maham.core.task.TaskDayUpdateDraft
@@ -35,6 +34,7 @@ import solutions.maham.core.task.TaskTextRule
 import solutions.maham.core.task.mergedInto
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
+import solutions.maham.designsystem.message.reportPick
 import solutions.maham.designsystem.text.uiText
 
 /**
@@ -195,9 +195,3 @@ class TaskDayUpdateViewModel @AssistedInject constructor(
     }
 }
 
-/** Tells the user why picked files were left out, as the Flutter pickers do. */
-internal fun reportPick(messenger: AppMessenger, result: AttachmentPick, rules: AttachmentRules) {
-    if (result.hadUnsupported) messenger.show(uiText(R.string.files_unsupported_type_desc), MessageKind.ERROR)
-    if (result.hadOversized) messenger.show(uiText(R.string.file_size_limit, rules.maxSizeMb), MessageKind.ERROR)
-    if (result.hitLimit) messenger.show(uiText(R.string.file_count_limit, rules.maxCount), MessageKind.ERROR)
-}

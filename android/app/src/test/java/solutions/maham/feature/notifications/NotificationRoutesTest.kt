@@ -71,7 +71,7 @@ class NotificationRoutesTest {
         val expected = mapOf<NotificationDestination, Any>(
             NotificationDestination.AssignedTasks to AssignedTaskListRoute,
             NotificationDestination.TaskList to TaskListRoute(),
-            NotificationDestination.LeaveList to LeaveListRoute,
+            NotificationDestination.LeaveList to LeaveListRoute(),
             NotificationDestination.MyShifts to MyShiftListRoute,
             NotificationDestination.ScheduleList to ScheduleListRoute,
             NotificationDestination.MySupportTickets to SupportTicketsRoute,

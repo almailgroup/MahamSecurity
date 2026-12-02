@@ -32,7 +32,7 @@ internal val HomeShortcut.route: Any
         HomeShortcut.TASKS -> TaskListRoute()
         HomeShortcut.TASK_PENALTIES -> TaskPenaltiesRoute
         HomeShortcut.PENALTIES -> PenaltiesRoute
-        HomeShortcut.LEAVE -> LeaveListRoute
+        HomeShortcut.LEAVE -> LeaveListRoute()
         HomeShortcut.VISITORS -> VisitorLogRoute
         HomeShortcut.DELIVERY -> DeliveryRoute
         HomeShortcut.DELIVERY_TYPES -> DeliveryTypesRoute

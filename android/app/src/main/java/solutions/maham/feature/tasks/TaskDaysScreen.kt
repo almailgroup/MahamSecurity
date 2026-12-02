@@ -1,6 +1,5 @@
 package solutions.maham.feature.tasks
 
-import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -22,10 +21,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,13 +34,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
-import solutions.maham.core.export.ExportFormat
 import solutions.maham.core.task.PenaltyAmountError
 import solutions.maham.core.task.PenaltyCommentError
 import solutions.maham.core.task.RescheduleError
@@ -61,7 +53,11 @@ import solutions.maham.designsystem.component.AttachmentViewer
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.DayPickerDialog
 import solutions.maham.designsystem.component.EmptyState
+import solutions.maham.designsystem.component.ExportMenuButton
 import solutions.maham.designsystem.component.FilterButton
+import solutions.maham.designsystem.component.FilterButtons
+import solutions.maham.designsystem.component.FilterDateRow
+import solutions.maham.designsystem.component.FilterHeading
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextButton
@@ -103,7 +99,7 @@ fun TaskDaysScreen(viewModel: TaskDaysViewModel, messenger: AppMessenger, onBack
         actions = {
             if (state.canView) {
                 FilterButton(isApplied = state.filter.isApplied, onClick = viewModel::openFilter)
-                if (state.list.items.isNotEmpty()) TaskExportButton(isExporting = state.isExporting, onExport = viewModel::export)
+                if (state.list.items.isNotEmpty()) ExportMenuButton(isExporting = state.isExporting, onExport = viewModel::export)
             }
         },
     ) { padding ->
@@ -506,31 +502,3 @@ private fun PenaltyCommentError.message(): String = when (this) {
     PenaltyCommentError.TOO_SHORT -> stringResource(R.string.penalty_comments_min_length)
 }
 
-/** Offers a list as an Excel or a PDF file; while one is being downloaded, shows that instead. */
-@Composable
-internal fun TaskExportButton(isExporting: Boolean, onExport: (ExportFormat) -> Unit) {
-    if (isExporting) {
-        val downloading = stringResource(R.string.loading)
-        Box(modifier = Modifier.size(Sizes.touchTarget).semantics { contentDescription = downloading }, contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-        }
-        return
-    }
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { expanded = true }) {
-            Icon(painterResource(R.drawable.ic_download), contentDescription = stringResource(R.string.download))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            ExportFormat.entries.forEach { format ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(if (format == ExportFormat.EXCEL) R.string.export_format_excel else R.string.export_format_pdf)) },
-                    onClick = {
-                        expanded = false
-                        onExport(format)
-                    },
-                )
-            }
-        }
-    }
-}

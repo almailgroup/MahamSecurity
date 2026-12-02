@@ -69,4 +69,6 @@
     <string name="task_penalty_amount_range">राशि 0 और 99999.99 के बीच होनी चाहिए</string>
     <string name="attachment_open">%1$s खोलें</string>
     <string name="attachment_remove">%1$s हटाएँ</string>
+    <!-- Leave: the history line the Flutter app writes in English only. -->
+    <string name="leave_approved_by_on">%1$s द्वारा %2$s को स्वीकृत</string>
 </resources>

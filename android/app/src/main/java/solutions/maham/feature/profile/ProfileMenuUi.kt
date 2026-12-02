@@ -104,7 +104,7 @@ internal val ProfileMenuItem.action: ProfileMenuAction
         ProfileMenuItem.SCHEDULING_LIST -> open(ScheduleListRoute)
         ProfileMenuItem.AVAILABILITY -> open(EmployeeAvailabilityRoute())
         ProfileMenuItem.LEAVE_POLICY -> open(LeavePolicyRoute)
-        ProfileMenuItem.LEAVE -> open(LeaveListRoute)
+        ProfileMenuItem.LEAVE -> open(LeaveListRoute())
         ProfileMenuItem.PAYROLL -> open(CompanyPayrollRoute)
         ProfileMenuItem.PENALTIES -> open(PenaltiesRoute)
         ProfileMenuItem.PENALTY_OPTIONS -> open(PenaltyOptionsRoute)
