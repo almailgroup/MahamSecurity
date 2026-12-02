@@ -216,7 +216,7 @@ internal fun OwnLeaveCard(
                     }
                 }
             }
-            LeaveFacts(leave.totalDays, duration = null, attachments = leave.attachments.size)
+            LeaveFactChips(leave.totalDays, duration = null, attachments = leave.attachments.size)
             leave.reason?.trim()?.takeIf { it.isNotEmpty() }?.let { NoteBox("${stringResource(R.string.reason)}: $it", maxLines = 2) }
             ActedBy(leave, status, showsRaisedBy = false)
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.normal)) {

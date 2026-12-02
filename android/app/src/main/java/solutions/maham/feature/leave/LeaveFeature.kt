@@ -62,12 +62,15 @@ class LeaveFeature @Inject constructor(
                 )
             }
             screen<LeaveBalancesRoute> {
-                val supervisor = sessionManager.state.value.user?.accountType == AccountType.SITE_SUPERVISOR
                 LeaveBalancesScreen(
                     balances = viewModels.balances(),
                     history = viewModels.own(history = true),
                     onBack = { navigator.back() },
-                    onApply = { navigator.open(LeaveFormRoute(personal = supervisor)) },
+                    // A site supervisor's balances are their own; the form is then their own too.
+                    onApply = {
+                        val supervisor = sessionManager.state.value.user?.accountType == AccountType.SITE_SUPERVISOR
+                        navigator.open(LeaveFormRoute(personal = supervisor))
+                    },
                     onOpenLeave = { navigator.open(LeaveDetailsRoute(it)) },
                 )
             }
@@ -107,10 +110,9 @@ class LeaveFeature @Inject constructor(
                 own = viewModels.own(history = false),
                 listLinks = listLinks,
                 ownLinks = ownLinks,
-                messenger = messenger,
                 onBack = { navigator.back() },
             )
-            else -> CompanyLeaveScreen(viewModel = viewModels.list(route), links = listLinks, messenger = messenger, onBack = { navigator.back() })
+            else -> CompanyLeaveScreen(viewModel = viewModels.list(route), links = listLinks, onBack = { navigator.back() })
         }
     }
 }

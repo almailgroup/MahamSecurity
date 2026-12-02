@@ -70,13 +70,12 @@ import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.SearchField
-import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
 /** "Leave List" of the company and its roles, with the employees' and site supervisors' tabs. */
 @Composable
-internal fun CompanyLeaveScreen(viewModel: LeaveListViewModel, links: LeaveListLinks, messenger: AppMessenger, onBack: () -> Unit) {
+internal fun CompanyLeaveScreen(viewModel: LeaveListViewModel, links: LeaveListLinks, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LeaveListEvents(viewModel, links)
     MahamScreen(
@@ -105,7 +104,6 @@ internal fun SupervisorLeaveScreen(
     own: OwnLeaveViewModel,
     listLinks: LeaveListLinks,
     ownLinks: OwnLeaveLinks,
-    messenger: AppMessenger,
     onBack: () -> Unit,
 ) {
     val state by list.state.collectAsStateWithLifecycle()
@@ -231,7 +229,7 @@ private fun LeaveListContent(state: LeaveListUiState, viewModel: LeaveListViewMo
                     supervisorLeave = state.isSupervisorLeave(leave),
                     formats = formats,
                     avatarUrl = viewModel.avatarUrl(leave.userId?.profileImage),
-                    onOpen = { viewModel.open(leave) },
+                    onOpen = { viewModel.open(leave) }.takeIf { state.canOpenDetails },
                     onEdit = { viewModel.edit(leave) },
                     onCancel = { viewModel.askToCancel(leave) },
                     onReject = { viewModel.askToReject(leave) },
@@ -270,7 +268,7 @@ private fun LeaveCard(
     supervisorLeave: Boolean,
     formats: LeaveFormats,
     avatarUrl: String?,
-    onOpen: () -> Unit,
+    onOpen: (() -> Unit)?,
     onEdit: () -> Unit,
     onCancel: () -> Unit,
     onReject: () -> Unit,
@@ -309,7 +307,7 @@ private fun LeaveCard(
                 leave.siteName?.trim()?.takeIf { it.isNotEmpty() }?.let { DetailRow(stringResource(R.string.site_name), it) }
                 DetailRow(stringResource(R.string.date_range), formats.cardRange(leave))
             }
-            LeaveFacts(leave.totalDays, duration?.let { stringResource(it.labelRes) }, leave.attachments.size)
+            LeaveFactChips(leave.totalDays, duration?.let { stringResource(it.labelRes) }, leave.attachments.size)
             leave.reason?.trim()?.takeIf { it.isNotEmpty() }?.let { NoteBox("${stringResource(R.string.reason)}: $it", maxLines = 2) }
             ActedBy(leave, status)
             if (rights.hasActions) {

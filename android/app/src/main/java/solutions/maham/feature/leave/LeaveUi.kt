@@ -217,7 +217,7 @@ internal fun StepTile(label: String, step: LeaveStepStatus, modifier: Modifier =
 /** Small outlined facts under a card: the days, a half day, the number of files. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun LeaveFacts(days: Double?, duration: String?, attachments: Int) {
+internal fun LeaveFactChips(days: Double?, duration: String?, attachments: Int) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xSmall), verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
         StatusChip(label = dayCount(days), tone = StatusTone.NEUTRAL)
         if (duration != null) StatusChip(label = duration, tone = StatusTone.NEUTRAL)
