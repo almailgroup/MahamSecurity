@@ -138,6 +138,11 @@ public struct TaskPenaltyRevokeDraft: Sendable, Hashable {
 /// What the revoke sheet is opened with.
 public struct TaskPenaltyRevokeRequest: Sendable, Hashable, Identifiable {
     public let id: String
+
+    // The app target creates these, and a struct's automatic initializer is internal.
+    public init(id: String) {
+        self.id = id
+    }
 }
 
 /// "Task Penalties": the decisions about days that were not done, for the owner, company
