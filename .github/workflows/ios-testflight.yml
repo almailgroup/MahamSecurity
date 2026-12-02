@@ -24,6 +24,10 @@ on:
         description: "Commit to build (leave empty for the latest commit on the branch)."
         required: false
         default: ""
+      revoke_ci_certificate_expiring:
+        description: "Only if signing fails: revoke the API-created development certificate whose expiry starts with this text (for example 2027-12-02T13:4)."
+        required: false
+        default: ""
       runner:
         description: "GitHub Mac type. Pick another one if the run waits a long time for a machine."
         required: false
@@ -65,19 +69,15 @@ jobs:
           printf '%s\n' "$KEY" > "$RUNNER_TEMP/AuthKey.p8"
           chmod 600 "$RUNNER_TEMP/AuthKey.p8"
 
-      - name: Revoke development certificates left by earlier runs
-        env:
-          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
-          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      - name: Prepare the certificate helper
         run: |
-          # Every GitHub Mac starts from the same image, so Xcode takes the development
-          # certificate an earlier run created as this machine's own, while its private key
-          # left with that machine; Xcode then refuses to sign. Revoke the development
-          # certificates that were created through the API key so Xcode can make a fresh
-          # one. Certificates people created are kept. Failures here are reported, not fatal.
           python3 -m venv "$RUNNER_TEMP/asc" && "$RUNNER_TEMP/asc/bin/pip" install --quiet pyjwt cryptography
-          "$RUNNER_TEMP/asc/bin/python" - <<'PY' || echo "::warning::Could not check old development certificates"
-          import json, os, time, urllib.parse, urllib.request
+          cat > "$RUNNER_TEMP/dev_certs.py" <<'PY'
+          # Lists or revokes Apple Development certificates through the App Store Connect API.
+          #   dev_certs.py snapshot FILE   save the ids of the current development certificates
+          #   dev_certs.py revoke-new FILE revoke the ones created since the snapshot, which are
+          #                                the ones this run's Xcode made; nothing else is touched
+          import json, os, sys, time, urllib.parse, urllib.request
           import jwt
 
           key = open(os.path.join(os.environ["RUNNER_TEMP"], "AuthKey.p8")).read()
@@ -94,16 +94,49 @@ jobs:
                   body = response.read()
                   return json.loads(body) if body else None
 
-          query = urllib.parse.urlencode({"filter[certificateType]": "DEVELOPMENT,IOS_DEVELOPMENT", "limit": "200"})
-          for cert in call("GET", base + "?" + query)["data"]:
-              a = cert["attributes"]
-              label = f'{a.get("name")} | {a.get("displayName")} | expires {a.get("expirationDate")}'
-              if "Created via API" in f'{a.get("name") or ""} {a.get("displayName") or ""}':
-                  call("DELETE", f'{base}/{cert["id"]}')
-                  print("Revoked:", label)
-              else:
-                  print("Kept:", label)
+          def development_certificates():
+              query = urllib.parse.urlencode({"filter[certificateType]": "DEVELOPMENT,IOS_DEVELOPMENT", "limit": "200"})
+              return call("GET", base + "?" + query)["data"]
+
+          action, path = sys.argv[1], sys.argv[2]
+          if action == "revoke-expiring":
+              # path holds the expiry prefix here; only certificates made through an API key match.
+              for cert in development_certificates():
+                  a = cert["attributes"]
+                  if (a.get("expirationDate") or "").startswith(path) and "Created via API" in f'{a.get("name") or ""} {a.get("displayName") or ""}':
+                      call("DELETE", f'{base}/{cert["id"]}')
+                      print("Revoked the API-created development certificate expiring", a.get("expirationDate"))
+          elif action == "snapshot":
+              ids = [c["id"] for c in development_certificates()]
+              json.dump(ids, open(path, "w"))
+              print(f"{len(ids)} development certificates exist before this run; none will be changed.")
+          elif action == "revoke-new":
+              before = set(json.load(open(path)))
+              for cert in development_certificates():
+                  if cert["id"] in before:
+                      continue
+                  a = cert["attributes"]
+                  if "Created via API" in f'{a.get("name") or ""} {a.get("displayName") or ""}':
+                      call("DELETE", f'{base}/{cert["id"]}')
+                      print("Revoked the development certificate this run created, expiring", a.get("expirationDate"))
           PY
+
+      - name: Note the existing development certificates
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          REVOKE_EXPIRING: ${{ github.event.inputs.revoke_ci_certificate_expiring }}
+        run: |
+          # Xcode creates a development certificate to sign the archive. Every GitHub Mac
+          # starts from the same image, so a certificate left by this workflow would make the
+          # next run's Xcode refuse to sign. The last step removes the one this run creates;
+          # certificates that already exist (yours, or other tools') are never touched.
+          if [ -n "$REVOKE_EXPIRING" ]; then
+            "$RUNNER_TEMP/asc/bin/python" "$RUNNER_TEMP/dev_certs.py" revoke-expiring "$REVOKE_EXPIRING" \
+              || echo "::warning::Could not revoke the requested certificate"
+          fi
+          "$RUNNER_TEMP/asc/bin/python" "$RUNNER_TEMP/dev_certs.py" snapshot "$RUNNER_TEMP/dev_certs_before.json" \
+            || echo "::warning::Could not list development certificates"
 
       - name: Use Xcode 26
         run: |
@@ -191,6 +224,17 @@ jobs:
         if: failure()
         run: |
           grep -hE "(error|fatal error):|Error Domain|ITMS-" "$RUNNER_TEMP/archive.log" "$RUNNER_TEMP/upload.log" 2>/dev/null | sort -u | head -100 || true
+
+      - name: Remove the development certificate this run created
+        if: always()
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          if [ -f "$RUNNER_TEMP/dev_certs_before.json" ]; then
+            "$RUNNER_TEMP/asc/bin/python" "$RUNNER_TEMP/dev_certs.py" revoke-new "$RUNNER_TEMP/dev_certs_before.json" \
+              || echo "::warning::Could not remove this run's development certificate"
+          fi
 
       - name: Remove the key file
         if: always()
