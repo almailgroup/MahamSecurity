@@ -279,6 +279,10 @@ class VisitorDeliveryRepositoriesTest {
 
             override suspend fun uploadImage(file: File, contentType: String, folder: String): String = error("not used")
 
+            override suspend fun uploadWithThumbnail(file: File, contentType: String, folder: String): StoredFile = error("not used")
+
+            override suspend fun delete(keys: List<String>) = error("not used")
+
             override suspend fun uploadFile(file: File, contentType: String, folder: String): String {
                 seen += Triple(file.name, contentType, folder)
                 return "/document\\a.pdf"

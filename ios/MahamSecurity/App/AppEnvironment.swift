@@ -87,6 +87,8 @@ final class AppEnvironment {
     @ObservationIgnored let profileUpdateRepository: any ProfileUpdateRepository
     @ObservationIgnored let profileRepository: any ProfileRepository
     @ObservationIgnored let supportTicketRepository: any SupportTicketRepository
+    @ObservationIgnored let employeeRepository: any EmployeeRepository
+    @ObservationIgnored let accountPasswordRepository: any AccountPasswordRepository
 
     @ObservationIgnored let session: SessionStore
     @ObservationIgnored let navigation: NavigationState
@@ -147,6 +149,9 @@ final class AppEnvironment {
     /// Lets the support ticket lists know that a ticket was raised or approved, or that its
     /// status changed in its conversation or by a notification.
     @ObservationIgnored let supportTicketChanges: SupportTicketChangeLog
+    /// Lets the employee list know that an employee was saved, moved to another leave
+    /// policy or given a new password above it.
+    @ObservationIgnored let employeeChanges: EmployeeChangeLog
     /// The chat's one listener on the socket, which keeps the unread count of the Chat row.
     @ObservationIgnored let chatHub: ChatHub
     /// The device's position and the addresses of positions, for the screens that send
@@ -225,6 +230,8 @@ final class AppEnvironment {
         self.profileUpdateRepository = LiveProfileUpdateRepository(client: client)
         self.profileRepository = LiveProfileRepository(client: client)
         self.supportTicketRepository = LiveSupportTicketRepository(client: client)
+        self.employeeRepository = LiveEmployeeRepository(client: client)
+        self.accountPasswordRepository = LiveAccountPasswordRepository(client: client)
         self.attendanceChanges = AttendanceChangeLog()
         self.policyChanges = PolicyChangeLog()
         self.taskChanges = TaskChangeLog()
@@ -242,6 +249,7 @@ final class AppEnvironment {
         self.profileUpdateChanges = ProfileUpdateChangeLog()
         let supportTicketChanges = SupportTicketChangeLog()
         self.supportTicketChanges = supportTicketChanges
+        self.employeeChanges = EmployeeChangeLog()
         self.location = services.location
         self.addresses = services.addresses
 
@@ -1050,6 +1058,67 @@ final class AppEnvironment {
 
     func makeAssetCategoryFormModel(category: AssetCategory?) -> AssetCategoryFormModel {
         AssetCategoryFormModel(category: category, messages: messages, assets: assetRepository)
+    }
+
+    // MARK: Employees
+
+    /// - Parameter initialSite: the site the list is fixed to, when opened from a site.
+    func makeEmployeeListModel(initialSite: SiteOption?) -> EmployeeListModel {
+        EmployeeListModel(
+            initialSite: initialSite,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            employees: employeeRepository,
+            users: userRepository,
+            selfieRequests: selfieRequestRepository,
+            changes: employeeChanges
+        )
+    }
+
+    /// - Parameter initial: the list's row, shown while the whole record loads.
+    func makeEmployeeDetailsModel(employeeID: String, initial: Employee?) -> EmployeeDetailsModel {
+        EmployeeDetailsModel(
+            employeeID: employeeID,
+            initial: initial,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            employees: employeeRepository,
+            configuration: configuration
+        )
+    }
+
+    func makeEmployeeFormModel(arguments: EmployeeFormArguments) -> EmployeeFormModel {
+        EmployeeFormModel(
+            arguments: arguments,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            employees: employeeRepository,
+            profiles: profileRepository,
+            uploads: uploadRepository,
+            faces: VisionFaceDetector(),
+            changes: employeeChanges
+        )
+    }
+
+    func makeAccountPasswordResetModel(arguments: AccountPasswordResetArguments) -> AccountPasswordResetModel {
+        AccountPasswordResetModel(
+            arguments: arguments,
+            navigation: navigation,
+            messages: messages,
+            passwords: accountPasswordRepository,
+            changes: employeeChanges
+        )
+    }
+
+    func makeEmployeeTypeListModel() -> EmployeeTypeListModel {
+        EmployeeTypeListModel(session: session, messages: messages, employees: employeeRepository)
+    }
+
+    func makeEmployeeTypeFormModel(type: EmployeeType?) -> EmployeeTypeFormModel {
+        EmployeeTypeFormModel(type: type, messages: messages, employees: employeeRepository)
     }
 
     // MARK: News and announcements

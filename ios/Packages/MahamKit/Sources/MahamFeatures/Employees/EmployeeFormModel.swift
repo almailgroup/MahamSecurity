@@ -158,6 +158,50 @@ public final class EmployeeFormModel {
 
     public var calendar: Calendar { clock.calendar }
 
+    // MARK: Date ranges
+
+    /// Born in 1950 or later and eighteen by today, as the Flutter picker allows.
+    public var birthRange: ClosedRange<Date> {
+        let today = calendar.startOfDay(for: clock.now())
+        let youngest = calendar.date(byAdding: .year, value: -18, to: today) ?? today
+        return Self.range(from: firstPickableDay, to: youngest, including: dateOfBirth)
+    }
+
+    /// From 1950 to the last day of the fifth year from now: a join date may lie ahead.
+    public var joinRange: ClosedRange<Date> {
+        let year = calendar.component(.year, from: clock.now())
+        let last = calendar.date(from: DateComponents(year: year + 5, month: 12, day: 31)) ?? clock.now()
+        return Self.range(from: firstPickableDay, to: last, including: joinDate)
+    }
+
+    /// From today to twenty years ahead. A stored date that has passed stays in the range,
+    /// so the field shows it as it is.
+    public func expiryRange(including date: Date?) -> ClosedRange<Date> {
+        let today = calendar.startOfDay(for: clock.now())
+        let last = calendar.date(byAdding: .year, value: 20, to: today) ?? today
+        return Self.range(from: today, to: last, including: date)
+    }
+
+    /// Where an empty date field starts: the latest birthday allowed, today otherwise.
+    public func suggestedDate(in range: ClosedRange<Date>, isBirthday: Bool) -> Date {
+        if isBirthday { return range.upperBound }
+        return min(max(clock.now(), range.lowerBound), range.upperBound)
+    }
+
+    private var firstPickableDay: Date {
+        calendar.date(from: DateComponents(year: 1950, month: 1, day: 1)) ?? clock.now()
+    }
+
+    static func range(from first: Date, to last: Date, including date: Date?) -> ClosedRange<Date> {
+        var lower = min(first, last)
+        var upper = max(first, last)
+        if let date {
+            lower = min(lower, date)
+            upper = max(upper, date)
+        }
+        return lower...upper
+    }
+
     // MARK: Loading
 
     public func start() async {

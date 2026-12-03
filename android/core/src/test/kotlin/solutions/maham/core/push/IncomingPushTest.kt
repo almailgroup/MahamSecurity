@@ -1,7 +1,9 @@
 package solutions.maham.core.push
 
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -160,6 +162,7 @@ class IncomingPushTest {
         assertEquals(0, dashboard.calls)
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `a reply in a ticket's conversation updates the ticket's status on the lists`() = runTest {
         signIn(AccountType.GUARD)
@@ -171,6 +174,7 @@ class IncomingPushTest {
         incoming.applyChanges(message(NotificationType.SUPPORT_TICKET_CHAT, "Reply", "ticketId" to "t-1", "status" to "2").payload)
         // Without a status there is nothing to show.
         incoming.applyChanges(message(NotificationType.SUPPORT_TICKET_CHAT, "Reply", "ticketId" to "t-2").payload)
+        runCurrent()
 
         assertEquals(listOf(SupportStatusChange("t-1", 2)), reported)
         listening.cancel()

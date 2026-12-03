@@ -293,6 +293,31 @@ struct EmployeeFormTests {
         #expect(harness.employees.created.get().count == 1)
         #expect(harness.menu.errorText == .key(.somethingWentWrongInUploadingDocumentPleaseTryAgain))
     }
+
+    @Test("the date pickers keep the Flutter ranges, and still show a stored date outside them")
+    func dateRanges() async {
+        let harness = await EmployeeHarness(.company)
+        let model = harness.form()
+        await model.start()
+        let calendar = model.calendar
+        let today = calendar.startOfDay(for: harness.time.now)
+        func day(_ date: Date) -> DateComponents { calendar.dateComponents([.year, .month, .day], from: date) }
+        let year = calendar.component(.year, from: today)
+
+        #expect(day(model.birthRange.lowerBound) == DateComponents(year: 1950, month: 1, day: 1))
+        #expect(model.birthRange.upperBound == calendar.date(byAdding: .year, value: -18, to: today))
+        #expect(model.suggestedDate(in: model.birthRange, isBirthday: true) == model.birthRange.upperBound)
+        #expect(day(model.joinRange.upperBound) == DateComponents(year: year + 5, month: 12, day: 31))
+        let expiry = model.expiryRange(including: nil)
+        #expect(expiry.lowerBound == today)
+        #expect(expiry.upperBound == calendar.date(byAdding: .year, value: 20, to: today))
+        #expect(model.suggestedDate(in: expiry, isBirthday: false) == harness.time.now)
+
+        let lapsed = calendar.date(byAdding: .year, value: -1, to: today) ?? today
+        #expect(model.expiryRange(including: lapsed).lowerBound == lapsed)
+        model.setDateOfBirth(today)
+        #expect(model.birthRange.upperBound == today)
+    }
 }
 
 @MainActor
