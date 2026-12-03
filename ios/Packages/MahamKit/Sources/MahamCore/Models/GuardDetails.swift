@@ -2,7 +2,7 @@ import Foundation
 
 /// The employee record attached to a guard's own profile as `guardDetails`. References are
 /// plain ids here; the profile call does not populate them.
-public struct GuardDetails: Sendable, Equatable, Codable {
+public struct GuardDetails: Sendable, Hashable, Codable {
     public var id: String?
     public var userID: String?
     public var addedBy: String?

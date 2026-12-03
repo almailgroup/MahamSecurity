@@ -27,6 +27,7 @@ import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.navigation.AppFeature
 import solutions.maham.navigation.AppNavigator
+import solutions.maham.navigation.ChatRoute
 import solutions.maham.navigation.FeatureRegistry
 import solutions.maham.navigation.LeaveDetailsRoute
 import solutions.maham.navigation.MyAnnouncementsRoute
@@ -76,6 +77,14 @@ class NotificationTapTest : ScreenTest() {
     @Test
     fun `the announcements open from Home directly`() {
         assertEquals(listOf(MainDestination.HOME, MyAnnouncementsRoute), navigateTo(NotificationDestination.MyAnnouncements))
+    }
+
+    @Test
+    fun `a chat push opens its conversation from Home directly, as the Flutter app does`() {
+        assertEquals(
+            listOf(MainDestination.HOME, ChatRoute(commonId = "a_b", senderId = "u-2")),
+            navigateTo(NotificationDestination.Chat("a_b", "u-2")),
+        )
     }
 
     @Test

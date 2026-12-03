@@ -132,7 +132,14 @@ class PushPayloadTest {
         assertFor(NotificationDestination.SelfieVerification("att-1", "rem-1", isWarning = true),
             push(NotificationType.SELFIE_REMINDER_WARNING, "attendanceId" to "att-1", "selfieReminderId" to "rem-1"), guard)
         assertFor(NotificationDestination.MyAnnouncements, push(NotificationType.ANNOUNCEMENT_CREATED), guard)
-        assertFor(NotificationDestination.Chat, push(NotificationType.CHAT_MESSAGE, "commonId" to "chat-1"), guard)
+        // A chat push opens its own conversation, with the writer of a one-to-one message.
+        assertFor(NotificationDestination.Chat("chat-1"), push(NotificationType.CHAT_MESSAGE, "commonId" to "chat-1"), guard)
+        assertFor(
+            NotificationDestination.Chat("a_b", "u-2"),
+            push(NotificationType.CHAT_MESSAGE, "commonId" to "a_b", "senderId" to "u-2"),
+            company,
+        )
+        assertFor(NotificationDestination.Chat(), push(NotificationType.CHAT_MESSAGE, "commonId" to "null"), guard)
         assertFor(NotificationDestination.None, push(NotificationType.SEND_NOTIFICATION), guard, company)
         assertFor(NotificationDestination.None, PushPayload(mapOf("notificationType" to "999")), guard)
     }

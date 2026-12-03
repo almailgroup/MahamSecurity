@@ -14,8 +14,10 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import solutions.maham.core.realtime.SocketClient
 import solutions.maham.core.realtime.SocketEvents
@@ -90,6 +92,16 @@ class SocketIoClient(
 
     override fun send(event: String) {
         synchronized(lock) { socket?.takeIf { it.connected() } }?.emit(event)
+    }
+
+    override fun send(event: String, payload: JsonObject) {
+        val connected = synchronized(lock) { socket?.takeIf { it.connected() } } ?: return
+        val argument = try {
+            JSONObject(payload.toString())
+        } catch (_: JSONException) {
+            return
+        }
+        connected.emit(event, argument)
     }
 
     private fun options(): IO.Options = IO.Options().apply {

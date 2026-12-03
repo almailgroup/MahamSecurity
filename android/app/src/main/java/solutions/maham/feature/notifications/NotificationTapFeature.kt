@@ -25,14 +25,15 @@ class NotificationTapFeature @Inject constructor(private val taps: NotificationT
 /**
  * Shows [destination] the way the Flutter app does, which replaces whatever was open with Home,
  * the notification list and the destination on top of it: back leads to the list, then Home.
- * The announcements are opened from Home directly, as there.
+ * The announcements and the chat are opened from Home directly, as there.
  */
 internal fun AppNavigator.openFromNotification(destination: NotificationDestination) {
     if (destination == NotificationDestination.None) return
     selectTab(MainDestination.HOME)
     val route = destination.toRoute() ?: return
-    if (destination != NotificationDestination.ManageAnnouncements && destination != NotificationDestination.MyAnnouncements) {
-        open(NotificationsRoute)
-    }
+    val fromHome = destination == NotificationDestination.ManageAnnouncements ||
+        destination == NotificationDestination.MyAnnouncements ||
+        destination is NotificationDestination.Chat
+    if (!fromHome) open(NotificationsRoute)
     open(route)
 }

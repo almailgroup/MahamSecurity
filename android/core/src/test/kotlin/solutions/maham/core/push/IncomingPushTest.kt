@@ -1,5 +1,7 @@
 package solutions.maham.core.push
 
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,6 +24,8 @@ import solutions.maham.core.session.SessionManager
 import solutions.maham.core.session.SessionStorage
 import solutions.maham.core.session.user
 import solutions.maham.core.storage.InMemoryPreferenceStore
+import solutions.maham.core.support.SupportStatusChange
+import solutions.maham.core.support.SupportTicketUpdates
 
 class IncomingPushTest {
 
@@ -39,7 +43,8 @@ class IncomingPushTest {
     private val accounts = FakeAccountRepository()
     private val dashboard = CountingDashboard()
     private val manager = SessionManager(auth, accounts, tokens, SessionStorage(InMemoryPreferenceStore()), SessionEvents())
-    private val incoming = IncomingPush(manager, PendingCounts(dashboard) { manager.state.value.user })
+    private val supportTickets = SupportTicketUpdates()
+    private val incoming = IncomingPush(manager, PendingCounts(dashboard) { manager.state.value.user }, supportTickets)
 
     private fun message(type: NotificationType?, title: String? = "Leave applied", vararg members: Pair<String, String>) =
         PushMessage(
@@ -153,5 +158,21 @@ class IncomingPushTest {
 
         assertEquals(0, accounts.profileCalls)
         assertEquals(0, dashboard.calls)
+    }
+
+    @Test
+    fun `a reply in a ticket's conversation updates the ticket's status on the lists`() = runTest {
+        signIn(AccountType.GUARD)
+        val reported = mutableListOf<SupportStatusChange>()
+        val listening = launch(start = CoroutineStart.UNDISPATCHED) {
+            supportTickets.statusChanges.collect { reported += it }
+        }
+
+        incoming.applyChanges(message(NotificationType.SUPPORT_TICKET_CHAT, "Reply", "ticketId" to "t-1", "status" to "2").payload)
+        // Without a status there is nothing to show.
+        incoming.applyChanges(message(NotificationType.SUPPORT_TICKET_CHAT, "Reply", "ticketId" to "t-2").payload)
+
+        assertEquals(listOf(SupportStatusChange("t-1", 2)), reported)
+        listening.cancel()
     }
 }

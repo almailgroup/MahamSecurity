@@ -90,7 +90,8 @@ class NotificationRoutesTest {
             NotificationDestination.MyAttendancePenalties to AttendanceInfoRoute(initialTab = 0),
             NotificationDestination.PeerVerifications to PeerVerificationsRoute,
             NotificationDestination.Deliveries to DeliveryRoute,
-            NotificationDestination.Chat to ChatRoute,
+            NotificationDestination.Chat() to ChatRoute(),
+            NotificationDestination.Chat("c-1", "u-2") to ChatRoute(commonId = "c-1", senderId = "u-2"),
         )
 
         expected.forEach { (destination, route) -> assertEquals(route, destination.toRoute()) }

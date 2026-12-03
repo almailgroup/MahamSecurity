@@ -21,6 +21,7 @@ import solutions.maham.core.model.SiteOption
 import solutions.maham.core.paging.Page
 import solutions.maham.core.repository.AttendanceRepository
 import solutions.maham.core.repository.LookupRepository
+import solutions.maham.core.repository.StoredFile
 import solutions.maham.core.repository.UploadRepository
 import solutions.maham.feature.attendance.AttendanceCameras
 import solutions.maham.feature.attendance.CameraPermission
@@ -162,6 +163,21 @@ class ScriptedUploadRepository : UploadRepository {
     override suspend fun uploadFile(file: File, contentType: String, folder: String): String {
         uploads += Upload(file.name, contentType, folder)
         return answer()
+    }
+
+    /** The thumbnail key each upload with a thumbnail answers, from the stored key. */
+    var thumbnailOf: (String) -> String? = { null }
+
+    val deleted = mutableListOf<List<String>>()
+
+    override suspend fun uploadWithThumbnail(file: File, contentType: String, folder: String): StoredFile {
+        uploads += Upload(file.name, contentType, folder)
+        val key = answer()
+        return StoredFile(key, thumbnailOf(key))
+    }
+
+    override suspend fun delete(keys: List<String>) {
+        deleted += keys
     }
 }
 

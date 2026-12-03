@@ -33,6 +33,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import solutions.maham.R
+import solutions.maham.core.chat.ChatHub
 import solutions.maham.core.dashboard.PendingCounts
 import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.DashboardSummary
@@ -60,6 +61,7 @@ import solutions.maham.navigation.FeatureRegistry
 import solutions.maham.navigation.RecordingLocaleApplier
 import solutions.maham.navigation.RecordingThemeApplier
 import solutions.maham.navigation.SignedInNavHost
+import solutions.maham.testing.FakeSocketClient
 import solutions.maham.testing.ScreenTest
 import solutions.maham.testing.ScriptedAccountRepository
 import solutions.maham.testing.ScriptedDashboardRepository
@@ -123,7 +125,7 @@ class AccountFlowTest : ScreenTest() {
             AppFeature { app -> SettingsFeature().register(app, settingsViewModels) },
             AppFeature { app ->
                 ProfileFeature().register(app) {
-                    viewModel { ProfileViewModel(sessionManager, pendingCounts, accounts, testMediaUrls, messenger) }
+                    viewModel { ProfileViewModel(sessionManager, pendingCounts, accounts, testMediaUrls, messenger, ChatHub(FakeSocketClient())) }
                 }
             },
         ),

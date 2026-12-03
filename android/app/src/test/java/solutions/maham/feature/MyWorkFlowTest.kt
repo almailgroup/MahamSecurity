@@ -27,6 +27,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import solutions.maham.R
+import solutions.maham.core.chat.ChatHub
 import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.Address
 import solutions.maham.core.model.AssignedShift
@@ -74,6 +75,7 @@ import solutions.maham.navigation.MyShiftListRoute
 import solutions.maham.navigation.ShiftDetailsRoute
 import solutions.maham.navigation.SignedInNavHost
 import solutions.maham.testing.FakeExportFileStore
+import solutions.maham.testing.FakeSocketClient
 import solutions.maham.testing.ScreenTest
 import solutions.maham.testing.ScriptedAccountRepository
 import solutions.maham.testing.ScriptedPayslipRepository
@@ -120,7 +122,7 @@ class MyWorkFlowTest : ScreenTest() {
                 },
                 AppFeature { app ->
                     ProfileFeature().register(app) {
-                        viewModel { ProfileViewModel(sessionManager, pendingCountsOf(sessionManager), accounts, testMediaUrls, messenger) }
+                        viewModel { ProfileViewModel(sessionManager, pendingCountsOf(sessionManager), accounts, testMediaUrls, messenger, ChatHub(FakeSocketClient())) }
                     }
                 },
                 AppFeature { app ->

@@ -43,8 +43,16 @@ data class PlaceAddress(
 /** A position on the map, in degrees. */
 data class DevicePosition(val latitude: Double, val longitude: Double)
 
-/** @property address null when the phone could not name the place. */
-data class DevicePlace(val latitude: Double, val longitude: Double, val address: PlaceAddress?) {
+/**
+ * @property address null when the phone could not name the place.
+ * @property accuracyMeters how far off the position may be; null when the phone does not say.
+ */
+data class DevicePlace(
+    val latitude: Double,
+    val longitude: Double,
+    val address: PlaceAddress?,
+    val accuracyMeters: Double? = null,
+) {
     val position: DevicePosition
         get() = DevicePosition(latitude, longitude)
 }

@@ -94,7 +94,7 @@ class ProfileMenuUiTest {
         assertEquals("Penalties is the attendance hub", PenaltiesRoute, routeOf(ProfileMenuItem.PENALTIES))
         assertEquals(ManageNewsRoute, routeOf(ProfileMenuItem.CREATE_NEWS))
         assertEquals(ManageAnnouncementsRoute, routeOf(ProfileMenuItem.CREATE_ANNOUNCEMENT))
-        assertEquals(ChatRoute, routeOf(ProfileMenuItem.CHAT))
+        assertEquals(ChatRoute(), routeOf(ProfileMenuItem.CHAT))
         assertEquals(SosRoute, routeOf(ProfileMenuItem.SOS))
     }
 

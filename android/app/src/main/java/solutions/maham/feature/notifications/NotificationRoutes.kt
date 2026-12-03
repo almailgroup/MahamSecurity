@@ -84,6 +84,6 @@ internal fun NotificationDestination.toRoute(): Any? = when (this) {
     NotificationDestination.PeerVerifications -> PeerVerificationsRoute
     is NotificationDestination.DeliveryDetails -> DeliveryDetailsRoute(deliveryId)
     NotificationDestination.Deliveries -> DeliveryRoute
-    NotificationDestination.Chat -> ChatRoute
+    is NotificationDestination.Chat -> ChatRoute(commonId = commonId, senderId = senderId)
     is NotificationDestination.EmployeeDetails -> EmployeeDetailsRoute(employeeId)
 }

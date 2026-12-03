@@ -250,8 +250,13 @@ data class AccountDeleteRequestsRoute(val requesterUserType: Int? = null)
 /** `/home/my-announcements` */
 @Serializable data object MyAnnouncementsRoute
 
-/** `/home/chat` */
-@Serializable data object ChatRoute
+/**
+ * `/home/chat`: the inbox, or with [commonId] that conversation, as a chat push opens it.
+ *
+ * @property senderId the other person of a one-to-one conversation opened from a push.
+ */
+@Serializable
+data class ChatRoute(val commonId: String? = null, val senderId: String? = null)
 
 /** `/home/profile/payslips` */
 @Serializable data object PayslipsRoute
@@ -353,6 +358,8 @@ data class LeaveDetailsRoute(val leaveId: String)
  * `/home/ticket-list/ticket-conversation`.
  *
  * @property userType the account type of who opened the ticket.
+ * @property canSend the viewer may write, as the list worked out; null when it did not, as
+ *   from a notification, and the conversation reads the ticket to find out. [canClose] likewise.
  */
 @Serializable
 data class SupportTicketConversationRoute(
@@ -360,11 +367,19 @@ data class SupportTicketConversationRoute(
     val subject: String? = null,
     val status: Int? = null,
     val userType: Int? = null,
+    val canSend: Boolean? = null,
+    val canClose: Boolean? = null,
 )
 
-/** `/home/ticket-list/list`: the tickets opened by accounts of [userType], as the company lists them. */
+/**
+ * `/home/ticket-list/list`: the tickets opened by accounts of [userType], as the company lists
+ * them (the Flutter `SupportTicketListArgument`).
+ *
+ * @property listScope `own` or `assigned`, the lists of a site supervisor.
+ * @property adminTickets the company's own tickets to the platform.
+ */
 @Serializable
-data class SupportTicketListRoute(val userType: Int? = null)
+data class SupportTicketListRoute(val userType: Int? = null, val listScope: String? = null, val adminTickets: Boolean = false)
 
 /** `/home/complaint/complaint-details` */
 @Serializable

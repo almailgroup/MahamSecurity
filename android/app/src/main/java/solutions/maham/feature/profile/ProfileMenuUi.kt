@@ -156,7 +156,7 @@ internal val ProfileMenuItem.action: ProfileMenuAction
         ProfileMenuItem.MY_NEWS -> open(MyNewsRoute)
         ProfileMenuItem.CREATE_ANNOUNCEMENT -> open(ManageAnnouncementsRoute)
         ProfileMenuItem.MY_ANNOUNCEMENTS -> open(MyAnnouncementsRoute)
-        ProfileMenuItem.CHAT -> open(ChatRoute)
+        ProfileMenuItem.CHAT -> open(ChatRoute())
         ProfileMenuItem.PAYSLIPS -> open(PayslipsRoute)
         ProfileMenuItem.ROLE_PERMISSION -> open(RolePermissionRoute)
     }

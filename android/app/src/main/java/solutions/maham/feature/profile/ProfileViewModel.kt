@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import solutions.maham.R
+import solutions.maham.core.chat.ChatHub
 import solutions.maham.core.dashboard.PendingCounts
 import solutions.maham.core.media.MediaUrls
 import solutions.maham.core.menu.ProfileMenu
@@ -71,6 +72,7 @@ class ProfileViewModel @Inject constructor(
     private val accounts: AccountRepository,
     private val mediaUrls: MediaUrls,
     private val messenger: AppMessenger,
+    private val chat: ChatHub,
 ) : ViewModel() {
 
     val deleteConfirmationField = TextFieldState()
@@ -82,11 +84,12 @@ class ProfileViewModel @Inject constructor(
         pendingCounts.summary,
         snapshotFlow { deleteConfirmationField.text.toString() },
         progress,
+        chat.unreadTotal,
         ::describe,
     ).stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
-        initialValue = describe(sessionManager.state.value, pendingCounts.summary.value, "", Progress()),
+        initialValue = describe(sessionManager.state.value, pendingCounts.summary.value, "", Progress(), chat.unreadTotal.value),
     )
 
     private fun describe(
@@ -94,6 +97,7 @@ class ProfileViewModel @Inject constructor(
         summary: DashboardSummary?,
         confirmation: String,
         progress: Progress,
+        chatUnread: Int,
     ): ProfileUiState {
         val user = session.user
         val access = Access.of(session)
@@ -104,7 +108,7 @@ class ProfileViewModel @Inject constructor(
             imageUrl = mediaUrls.url(user?.profileImage),
             accountType = user?.accountType,
             showsUserProfileButton = ProfileMenu.showsUserProfileButton(access),
-            entries = ProfileMenu.entries(access, summary),
+            entries = ProfileMenu.entries(access, summary, chatUnread),
             dialog = progress.dialog,
             canConfirmDeletion = confirmation == DELETE_CONFIRMATION_WORD,
             isWorking = progress.working,

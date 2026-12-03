@@ -1,6 +1,7 @@
 package solutions.maham.core.network
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -55,9 +56,16 @@ internal interface UploadService {
     @POST("upload/get-upload-signed-url")
     suspend fun signedUrls(@Body body: SignedUrlRequest): ApiResult<List<SignedUpload>>
 
+    /** Answers `{ "thumbnail": { "s3Key": key } }`. */
     @POST("upload/generate-s3-thumbnail")
-    suspend fun generateThumbnail(@Body body: ThumbnailRequest): ApiResult<Unit>
+    suspend fun generateThumbnail(@Body body: ThumbnailRequest): ApiResult<JsonElement>
+
+    @POST("upload/delete-s3-file")
+    suspend fun delete(@Body body: DeleteFilesRequest): ApiResult<Unit>
 }
+
+@Serializable
+internal data class DeleteFilesRequest(val fileKey: List<String>)
 
 @Serializable
 internal data class SignedUrlRequest(val files: List<UploadFileRequest>)

@@ -259,7 +259,7 @@ class NotificationDestinationTest {
     fun `the remaining types with a destination`() {
         assertFor(NotificationDestination.AccountDeleteRequests, notification(NotificationType.ACCOUNT_DELETE_REQUEST), company, supervisor)
         assertFor(NotificationDestination.AccountDeleteRequests, notification(NotificationType.ACCOUNT_DELETE_ESCALATED), company)
-        assertFor(NotificationDestination.Chat, notification(NotificationType.CHAT_MESSAGE), *everyone.toTypedArray())
+        assertFor(NotificationDestination.Chat(), notification(NotificationType.CHAT_MESSAGE), *everyone.toTypedArray())
         listOf(
             NotificationType.PEER_VERIFICATION_ASSIGNED,
             NotificationType.PEER_VERIFICATION_VERIFIED,

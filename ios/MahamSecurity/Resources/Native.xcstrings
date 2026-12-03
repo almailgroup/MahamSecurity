@@ -349,6 +349,35 @@
         }
       }
     },
+    "documentNotUploaded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Uploaded"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يتم الرفع"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपलोड नहीं किया गया"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اپ لوڈ نہیں کیا گیا"
+          }
+        }
+      }
+    },
     "downloadOnTheAppStore" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -374,6 +403,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "App Store سے ڈاؤن لوڈ کریں"
+          }
+        }
+      }
+    },
+    "employeeFilterExpired" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expired"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "منتهية الصلاحية"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "समाप्त"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "میعاد ختم"
           }
         }
       }
@@ -780,6 +838,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "انڈر لائن"
+          }
+        }
+      }
+    },
+    "sendExpiredDocumentNotificationMessage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Are you sure you want to send an expired document notification to %1$@?"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هل أنت متأكد أنك تريد إرسال إشعار المستندات المنتهية إلى %1$@؟"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "क्या आप वाकई %1$@ को समाप्त दस्तावेज़ की सूचना भेजना चाहते हैं?"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کیا آپ واقعی %1$@ کو میعاد ختم دستاویز کی اطلاع بھیجنا چاہتے ہیں؟"
+          }
+        }
+      }
+    },
+    "sendExpiredDocumentNotificationTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send Expired Document Notification"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إرسال إشعار المستندات المنتهية"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "समाप्त दस्तावेज़ की सूचना भेजें"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "میعاد ختم دستاویز کی اطلاع بھیجیں"
           }
         }
       }

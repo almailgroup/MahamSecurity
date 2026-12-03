@@ -6,6 +6,9 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
@@ -14,6 +17,7 @@ import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.Response
 import solutions.maham.core.network.ApiClient
 import solutions.maham.core.network.ApiException
+import solutions.maham.core.network.DeleteFilesRequest
 import solutions.maham.core.network.SignedUrlRequest
 import solutions.maham.core.network.ThumbnailRequest
 import solutions.maham.core.network.UploadFileRequest
@@ -36,7 +40,22 @@ interface UploadRepository {
      * Only photos and videos get a thumbnail. Throws [ApiException] as [uploadImage] does.
      */
     suspend fun uploadFile(file: File, contentType: String, folder: String): String
+
+    /**
+     * Stores [file] as [uploadFile] does and also returns the key of the thumbnail the server
+     * made of a photo or a video, as a chat attachment names both. Throws [ApiException].
+     */
+    suspend fun uploadWithThumbnail(file: File, contentType: String, folder: String): StoredFile
+
+    /**
+     * Removes stored files that were never sent, such as an attachment taken out of a chat
+     * message before it went. Never throws: a file left behind does no harm.
+     */
+    suspend fun delete(keys: List<String>)
 }
+
+/** A stored file: its key, and the key of its thumbnail when the server made one. */
+data class StoredFile(val key: String, val thumbnail: String? = null)
 
 /**
  * Uploads the way the Flutter app does: ask the server for a one-minute upload address, PUT
@@ -51,6 +70,23 @@ class DefaultUploadRepository(private val client: ApiClient) : UploadRepository 
 
     override suspend fun uploadFile(file: File, contentType: String, folder: String): String =
         upload(file, contentType, folder, withThumbnail = contentType.startsWith("image/") || contentType.startsWith("video/"))
+
+    override suspend fun uploadWithThumbnail(file: File, contentType: String, folder: String): StoredFile {
+        val key = upload(file, contentType, folder, withThumbnail = false)
+        val needsThumbnail = (contentType.startsWith("image/") || contentType.startsWith("video/")) && !key.contains("/thumbnail/")
+        return StoredFile(key, if (needsThumbnail) makeThumbnail(key) else null)
+    }
+
+    override suspend fun delete(keys: List<String>) {
+        val unique = keys.map(String::trim).filter(String::isNotEmpty).distinct()
+        if (unique.isEmpty()) return
+        try {
+            apiCall { service.delete(DeleteFilesRequest(unique)) }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: ApiException) {
+        }
+    }
 
     private suspend fun upload(file: File, contentType: String, folder: String, withThumbnail: Boolean): String = apiCall {
         val request = SignedUrlRequest(listOf(UploadFileRequest(fileName = file.name, fileType = contentType, folderName = folder)))
@@ -76,13 +112,14 @@ class DefaultUploadRepository(private val client: ApiClient) : UploadRepository 
     }
 
     // The image is stored by now; a missing thumbnail must not undo that.
-    private suspend fun makeThumbnail(key: String) {
-        try {
-            service.generateThumbnail(ThumbnailRequest(key))
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-        }
+    private suspend fun makeThumbnail(key: String): String? = try {
+        val answer = service.generateThumbnail(ThumbnailRequest(key)).data
+        (((answer as? JsonObject)?.get("thumbnail") as? JsonObject)?.get("s3Key") as? JsonPrimitive)
+            ?.takeUnless { it is JsonNull }?.content?.takeIf { it.isNotBlank() }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
     }
 }
 

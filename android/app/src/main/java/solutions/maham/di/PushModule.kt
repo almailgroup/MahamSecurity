@@ -18,6 +18,7 @@ import solutions.maham.core.session.SessionEndListener
 import solutions.maham.core.session.SessionManager
 import solutions.maham.core.session.TokenStore
 import solutions.maham.core.storage.PreferenceStore
+import solutions.maham.core.support.SupportTicketUpdates
 
 /** Push notifications: what arrives while the app is open, taps, and the device's token. */
 @Module
@@ -26,8 +27,8 @@ object PushModule {
 
     @Provides
     @Singleton
-    fun incomingPush(sessionManager: SessionManager, pendingCounts: PendingCounts): IncomingPush =
-        IncomingPush(sessionManager, pendingCounts)
+    fun incomingPush(sessionManager: SessionManager, pendingCounts: PendingCounts, supportTickets: SupportTicketUpdates): IncomingPush =
+        IncomingPush(sessionManager, pendingCounts, supportTickets)
 
     // Lazy, because the session manager is built with the listeners below, this one included.
     @Provides

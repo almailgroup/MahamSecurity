@@ -5,6 +5,7 @@ import solutions.maham.core.dashboard.PendingCounts
 import solutions.maham.core.model.NotificationType
 import solutions.maham.core.network.ApiException
 import solutions.maham.core.session.SessionManager
+import solutions.maham.core.support.SupportTicketUpdates
 
 /**
  * A push message as the push service hands it over.
@@ -54,6 +55,7 @@ data class PushAlert(
 class IncomingPush(
     private val sessionManager: SessionManager,
     private val pendingCounts: PendingCounts,
+    private val supportTickets: SupportTicketUpdates,
 ) {
     /** The notification to show for [message], or null for a message without a title. */
     fun alertFor(message: PushMessage): PushAlert? {
@@ -73,12 +75,17 @@ class IncomingPush(
     /**
      * Fetches again what [payload] says has changed, as the Flutter app does for a message that
      * arrives while it is open: the profile after an approved profile update, and the waiting
-     * counts of the menus after a notification about waiting work. A support ticket chat
-     * message also updates an open conversation there; that belongs to the support screens.
-     * Failures are left for the next refresh.
+     * counts of the menus after a notification about waiting work, and the status of a ticket
+     * on the support lists after a reply in its conversation. Failures are left for the next
+     * refresh.
      */
     suspend fun applyChanges(payload: PushPayload) {
         val type = payload.type ?: return
+        if (type == NotificationType.SUPPORT_TICKET_CHAT) {
+            val ticketId = payload.text("ticketId")
+            val status = payload.text("status")?.toIntOrNull()
+            if (ticketId != null && status != null) supportTickets.reportStatus(ticketId, status)
+        }
         if (type == NotificationType.PROFILE_UPDATE_APPROVED) attempt { sessionManager.refreshProfile() }
         if (type.refreshesPendingCounts) attempt { pendingCounts.refresh() }
     }

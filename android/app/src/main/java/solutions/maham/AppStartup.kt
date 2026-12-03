@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import solutions.maham.core.chat.ChatHub
 import solutions.maham.core.navigation.MainNavigator
 import solutions.maham.core.push.PushTokenRegistration
 import solutions.maham.core.realtime.RealtimeSession
@@ -34,6 +35,7 @@ class AppStartup @Inject constructor(
     private val mainNavigator: MainNavigator,
     private val tokenStore: TokenStore,
     private val realtime: RealtimeSession,
+    private val chat: ChatHub,
     private val notifications: SystemNotifications,
     private val pushTokens: PushTokenRegistration,
     @ApplicationScope private val scope: CoroutineScope,
@@ -58,6 +60,8 @@ class AppStartup @Inject constructor(
         scope.launch(start = CoroutineStart.UNDISPATCHED) { mainNavigator.follow(sessionManager.state) }
         // The socket follows the session: open while somebody is signed in, closed otherwise.
         scope.launch(start = CoroutineStart.UNDISPATCHED) { realtime.run() }
+        // The chat's events and its unread count, which the profile menu shows outside the chat.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { chat.run() }
         // Sends a push token the server has not confirmed once the session and the socket are back.
         scope.launch(start = CoroutineStart.UNDISPATCHED) { pushTokens.run() }
 

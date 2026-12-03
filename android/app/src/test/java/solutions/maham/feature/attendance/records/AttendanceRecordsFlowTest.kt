@@ -31,6 +31,7 @@ import solutions.maham.R
 import solutions.maham.core.attendance.AttendanceChanges
 import solutions.maham.core.attendance.AttendanceWorkforce
 import solutions.maham.core.attendance.OpenedAttendanceDay
+import solutions.maham.core.chat.ChatHub
 import solutions.maham.core.export.ExportFormat
 import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.ApprovalRequest
@@ -59,6 +60,7 @@ import solutions.maham.navigation.FeatureRegistry
 import solutions.maham.navigation.MyAttendanceRoute
 import solutions.maham.navigation.SignedInNavHost
 import solutions.maham.testing.FakeExportFileStore
+import solutions.maham.testing.FakeSocketClient
 import solutions.maham.testing.ScreenTest
 import solutions.maham.testing.ScriptedAccountRepository
 import solutions.maham.testing.ScriptedAttendanceRepository
@@ -129,7 +131,7 @@ class AttendanceRecordsFlowTest : ScreenTest() {
                 AppFeature { app ->
                     ProfileFeature().register(app) {
                         viewModel {
-                            ProfileViewModel(sessionManager, pendingCountsOf(sessionManager), accounts, testMediaUrls, messenger)
+                            ProfileViewModel(sessionManager, pendingCountsOf(sessionManager), accounts, testMediaUrls, messenger, ChatHub(FakeSocketClient()))
                         }
                     }
                 },

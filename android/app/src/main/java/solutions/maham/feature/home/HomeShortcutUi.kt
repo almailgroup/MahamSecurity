@@ -74,7 +74,7 @@ internal val GuardShortcut.route: Any?
         GuardShortcut.TASKS_AND_LOGS -> null
         GuardShortcut.INCIDENT_REPORT -> IncidentReportsRoute()
         GuardShortcut.VISITOR_LOG -> VisitorLogRoute()
-        GuardShortcut.CHAT -> ChatRoute
+        GuardShortcut.CHAT -> ChatRoute()
         GuardShortcut.ASSETS -> AssetsRoute
         GuardShortcut.DELIVERY -> DeliveryRoute
     }

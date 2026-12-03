@@ -88,6 +88,15 @@ public extension LKey {
     /// English in every language.
     static let incidentRoleWithoutPermission = LKey("incidentRoleWithoutPermission", table: nativeTable)
 
+    /// The employee list's filter of employees with an expired document. The Flutter app
+    /// shows the English word in every language.
+    static let employeeFilterExpired = LKey("employeeFilterExpired", table: nativeTable)
+    /// An identity document of an employee whose number is not filled in.
+    static let documentNotUploaded = LKey("documentNotUploaded", table: nativeTable)
+    /// The question before an employee is told about expired documents. Argument: the name.
+    static let sendExpiredDocumentNotificationTitle = LKey("sendExpiredDocumentNotificationTitle", table: nativeTable)
+    static let sendExpiredDocumentNotificationMessage = LKey("sendExpiredDocumentNotificationMessage", table: nativeTable)
+
     static let nativeTable = "Native"
 
     static let nativeKeys: [LKey] = [
@@ -136,5 +145,9 @@ public extension LKey {
         .visitPurposeInterview,
         .visitPurposeMaintenance,
         .incidentRoleWithoutPermission,
+        .employeeFilterExpired,
+        .documentNotUploaded,
+        .sendExpiredDocumentNotificationTitle,
+        .sendExpiredDocumentNotificationMessage,
     ]
 }

@@ -3,6 +3,7 @@ package solutions.maham.testing
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import solutions.maham.core.location.DeviceLocator
 import solutions.maham.core.location.DevicePlace
 import solutions.maham.core.location.DevicePosition
@@ -118,6 +119,13 @@ class FakeSocketClient : SocketClient {
 
     override fun send(event: String) {
         if (isConnected) sent += event
+    }
+
+    /** What was sent with a payload, in order, while connected. */
+    val sentWithPayload = mutableListOf<Pair<String, JsonObject>>()
+
+    override fun send(event: String, payload: JsonObject) {
+        if (isConnected) sentWithPayload += event to payload
     }
 
     fun receive(event: String, payload: String) {

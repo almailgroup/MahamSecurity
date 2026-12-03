@@ -97,7 +97,11 @@ sealed interface NotificationDestination {
 
     data object Deliveries : NotificationDestination
 
-    data object Chat : NotificationDestination
+    /**
+     * The chat; with [commonId] that conversation, as a chat push names it. [senderId] is the
+     * other person of a one-to-one conversation.
+     */
+    data class Chat(val commonId: String? = null, val senderId: String? = null) : NotificationDestination
 
     data class EmployeeDetails(val employeeId: String) : NotificationDestination
 
@@ -238,7 +242,8 @@ sealed interface NotificationDestination {
                 NotificationType.DELIVERY_ASSIGNED,
                 -> notification.deliveryId?.trim().ifPresent(::DeliveryDetails) ?: Deliveries
 
-                NotificationType.CHAT_MESSAGE -> Chat
+                // The list opens the inbox; only a push names the conversation.
+                NotificationType.CHAT_MESSAGE -> Chat()
 
                 NotificationType.DOCUMENT_EXPIRY_REMINDER,
                 NotificationType.DOCUMENT_EXPIRED_REMINDER,
@@ -264,9 +269,9 @@ sealed interface NotificationDestination {
 
         /**
          * The destination of a tapped push notification for a viewer of [viewer]. A push leads
-         * where the same notification leads in the list, with the two exceptions of the Flutter
-         * app's push handler: an SOS alert without an id, and a decision on a guard's late
-         * check-in or early check-out, lead a guard to Home.
+         * where the same notification leads in the list, with the exceptions of the Flutter app's
+         * push handler: an SOS alert without an id, and a decision on a guard's late check-in or
+         * early check-out, lead a guard to Home; a chat message opens its own conversation.
          */
         fun ofPush(push: PushPayload, viewer: AccountType?): NotificationDestination = when (push.type) {
             NotificationType.SOS_NOTIFICATION,
@@ -276,6 +281,8 @@ sealed interface NotificationDestination {
             NotificationType.ATTENDANCE_APPROVAL_GRANTED,
             NotificationType.ATTENDANCE_APPROVAL_REJECTED,
             -> if (viewer == AccountType.GUARD) Home else None
+
+            NotificationType.CHAT_MESSAGE -> Chat(push.text("commonId"), push.text("senderId"))
 
             else -> of(push.toNotification(), viewer)
         }

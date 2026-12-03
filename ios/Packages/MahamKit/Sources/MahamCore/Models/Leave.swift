@@ -514,6 +514,10 @@ public struct LeaveBalance: Sendable, Hashable, Decodable {
     public var medicalDocumentRequired: Bool
     public var advanceNoticeRequired: Bool
     public var advanceNoticeDays: [LeaveNoticeRule]
+    /// Days that may be carried into the next leave year.
+    public var carryForwardDays: Int?
+    /// Days of service before the type can be used.
+    public var eligibleAfterDays: Int?
 
     public init(
         leaveTypeID: String? = nil,
@@ -525,7 +529,9 @@ public struct LeaveBalance: Sendable, Hashable, Decodable {
         remainingDays: Double? = nil,
         medicalDocumentRequired: Bool = false,
         advanceNoticeRequired: Bool = false,
-        advanceNoticeDays: [LeaveNoticeRule] = []
+        advanceNoticeDays: [LeaveNoticeRule] = [],
+        carryForwardDays: Int? = nil,
+        eligibleAfterDays: Int? = nil
     ) {
         self.leaveTypeID = leaveTypeID
         self.leaveName = leaveName
@@ -537,6 +543,8 @@ public struct LeaveBalance: Sendable, Hashable, Decodable {
         self.medicalDocumentRequired = medicalDocumentRequired
         self.advanceNoticeRequired = advanceNoticeRequired
         self.advanceNoticeDays = advanceNoticeDays
+        self.carryForwardDays = carryForwardDays
+        self.eligibleAfterDays = eligibleAfterDays
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -544,6 +552,7 @@ public struct LeaveBalance: Sendable, Hashable, Decodable {
         case leaveName, leaveCode, leaveType
         case allowed, allocatedDays, consumed, takenDays, remaining, remainingDays
         case medicalDocumentRequired, advanceNoticeRequired, advanceNoticeDays
+        case carryForwardDays, eligibleAfterDays
     }
 
     public init(from decoder: any Decoder) throws {
@@ -562,6 +571,8 @@ public struct LeaveBalance: Sendable, Hashable, Decodable {
         medicalDocumentRequired = container.lenientBool(.medicalDocumentRequired) ?? false
         advanceNoticeRequired = container.lenientBool(.advanceNoticeRequired) ?? false
         advanceNoticeDays = container.lenientList(of: LeaveNoticeRule.self, .advanceNoticeDays)
+        carryForwardDays = container.lenientInt(.carryForwardDays)
+        eligibleAfterDays = container.lenientInt(.eligibleAfterDays)
     }
 
     /// What is left: the server's figure, or the allocation less what was taken.

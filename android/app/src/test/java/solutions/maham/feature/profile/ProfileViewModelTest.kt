@@ -11,6 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import solutions.maham.R
+import solutions.maham.core.chat.ChatHub
 import solutions.maham.core.menu.ProfileMenuItem
 import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.CompanyDetails
@@ -28,6 +29,7 @@ import solutions.maham.feature.auth.httpFailure
 import solutions.maham.feature.auth.record
 import solutions.maham.feature.auth.type
 import solutions.maham.navigation.MainDispatcherRule
+import solutions.maham.testing.FakeSocketClient
 import solutions.maham.testing.ScriptedAccountRepository
 import solutions.maham.testing.ScriptedDashboardRepository
 import solutions.maham.testing.SignOutAuthRepository
@@ -51,7 +53,7 @@ class ProfileViewModelTest {
     private suspend fun viewModel(user: User, vararg permissions: Permission): ProfileViewModel {
         sessionManager = signedInSession(user, *permissions, accounts = accounts, auth = auth)
         accounts.calls.clear()
-        return ProfileViewModel(sessionManager, pendingCountsOf(sessionManager, dashboard), accounts, testMediaUrls, messenger)
+        return ProfileViewModel(sessionManager, pendingCountsOf(sessionManager, dashboard), accounts, testMediaUrls, messenger, ChatHub(FakeSocketClient()))
     }
 
     private fun ProfileViewModel.items() = state.value.entries.map { it.item }

@@ -331,9 +331,15 @@ data class AssignableRole(
     val hasIncidentReportPermission: Boolean? = null,
     @Serializable(with = LenientBooleanSerializer::class)
     val hasIncidentPermission: Boolean? = null,
+    @Serializable(with = LenientBooleanSerializer::class)
+    val hasSupportPermission: Boolean? = null,
 ) {
     val canHandleComplaints: Boolean
         get() = hasComplainPermission ?: true
+
+    /** The support roles list only roles that may handle tickets; a missing flag means it may. */
+    val canHandleSupportTickets: Boolean
+        get() = hasSupportPermission ?: true
 
     val canHandleIncidents: Boolean
         get() = hasIncidentReportPermission ?: hasIncidentPermission ?: true

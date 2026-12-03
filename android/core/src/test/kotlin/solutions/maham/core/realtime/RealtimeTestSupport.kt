@@ -3,6 +3,7 @@ package solutions.maham.core.realtime
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /** A socket that connects at once and delivers what the test hands it. */
 internal class FakeSocketClient : SocketClient {
@@ -32,6 +33,13 @@ internal class FakeSocketClient : SocketClient {
 
     override fun send(event: String) {
         if (isConnected) sent += event
+    }
+
+    /** What was sent with a payload, in order, while connected. */
+    val sentWithPayload = mutableListOf<Pair<String, JsonObject>>()
+
+    override fun send(event: String, payload: JsonObject) {
+        if (isConnected) sentWithPayload += event to payload
     }
 
     /** The server sends [event] with the JSON [payload]. */

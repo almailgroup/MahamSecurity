@@ -62,7 +62,12 @@ class FusedDeviceLocator @Inject constructor(
 
     override suspend fun currentPlace(): DevicePlace? {
         val location = locate() ?: return null
-        return DevicePlace(location.latitude, location.longitude, addressOf(DevicePosition(location.latitude, location.longitude)))
+        return DevicePlace(
+            latitude = location.latitude,
+            longitude = location.longitude,
+            address = addressOf(DevicePosition(location.latitude, location.longitude)),
+            accuracyMeters = if (location.hasAccuracy()) location.accuracy.toDouble() else null,
+        )
     }
 
     override suspend fun addressOf(position: DevicePosition): PlaceAddress? = withContext(io) { geocode(position) }

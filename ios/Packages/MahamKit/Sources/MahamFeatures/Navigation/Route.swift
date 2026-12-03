@@ -80,6 +80,19 @@ public enum Route: Sendable, Hashable {
     case employeeTypes
     /// `/home/profile/guard-list`
     case employees
+    /// The employees of one site, opened from the site's own screen (`/home/guard-list`
+    /// with the site as its extra).
+    case siteEmployees(SiteOption)
+    /// One employee from the list, shown at once and fetched again behind it
+    /// (`.../guard-list/guard-details` with the record as its extra).
+    case employee(Employee)
+    /// Adding an employee, or changing one (`.../guard-list/guard-entry`).
+    case employeeForm(EmployeeFormArguments)
+    /// An employee's payroll history (`.../guard-details/payroll-guard-detail`).
+    case employeePayrollHistory(employeeID: String)
+    /// Setting the password of another account of the company after the two-factor check
+    /// (`.../change-password` with the user's id and name).
+    case accountPasswordReset(AccountPasswordResetArguments)
     /// `/home/profile/create-site-list`
     case sites
     /// `/home/profile/site-supervisor-list`
@@ -352,6 +365,29 @@ public enum PeerVerificationAssignArguments: Sendable, Hashable {
     case forEmployee(id: String, name: String?)
 }
 
+/// What the employee form is opened for (Flutter `GuardResponseData` with a module type).
+public enum EmployeeFormArguments: Sendable, Hashable {
+    case add
+    /// The form loads the employee again, as the Flutter form does.
+    case edit(employeeID: String)
+
+    public var isEditing: Bool {
+        if case .edit = self { return true }
+        return false
+    }
+}
+
+/// Whose password is set (Flutter `GuardChangePasswordView` arguments).
+public struct AccountPasswordResetArguments: Sendable, Hashable {
+    public let userID: String
+    public let name: String
+
+    public init(userID: String, name: String) {
+        self.userID = userID
+        self.name = name
+    }
+}
+
 /// What the leave form is opened for (Flutter `LeaveResponseData` with a module type).
 public enum LeaveFormArguments: Sendable, Hashable {
     /// The signed-in guard or site supervisor applies for themselves.
@@ -486,6 +522,11 @@ public extension Route {
         case .editProfile: return .userProfile
         case .employeeTypes: return .employeeType
         case .employees: return .employee
+        case .siteEmployees: return .employeeListTitle
+        case .employee: return .employeeDetails
+        case .employeeForm(let arguments): return arguments.isEditing ? .editEmployee : .addEmployee
+        case .employeePayrollHistory: return .payrollHistory
+        case .accountPasswordReset: return .changePasswordScreenTitle
         case .sites: return .site
         case .siteSupervisors: return .siteSupervisorList
         case .shiftings: return .shifting
