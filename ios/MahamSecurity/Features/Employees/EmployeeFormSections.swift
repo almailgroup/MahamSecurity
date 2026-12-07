@@ -1,0 +1,742 @@
+import MahamCore
+import MahamFeatures
+import SwiftUI
+
+/// A label with the mark of a field that must be filled in.
+private func requiredLabel(_ text: String, _ isRequired: Bool = true) -> String {
+    isRequired ? text + " *" : text
+}
+
+/// The heading of a group of fields.
+private struct EmployeeFormHeading: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .font(MahamFont.heading)
+            .foregroundStyle(MahamColor.brand)
+            .padding(.top, MahamSpacing.small)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A warning under a group of fields, such as "Please enter either a mobile number or an
+/// email address."
+private struct EmployeeFormWarning: View {
+    let text: String
+
+    var body: some View {
+        Label {
+            Text(text)
+                .font(MahamFont.caption.weight(.medium))
+                .foregroundStyle(MahamColor.error)
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "exclamationmark.triangle")
+                .foregroundStyle(MahamColor.error)
+        }
+    }
+}
+
+/// A day that may be left empty, with its label and the message under it.
+private struct EmployeeDateField: View {
+    let title: String
+    let label: String
+    let date: Date?
+    let range: ClosedRange<Date>
+    let suggested: Date
+    let clock: CompanyClock
+    let error: String?
+    let onChange: (Date?) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MahamSpacing.small) {
+            LabeledField(label) {
+                OptionalDateField(
+                    title: title,
+                    date: date,
+                    range: range,
+                    suggested: suggested,
+                    clock: clock,
+                    onChange: onChange
+                )
+            }
+            if let error {
+                Text(error)
+                    .font(MahamFont.caption)
+                    .foregroundStyle(MahamColor.error)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+// MARK: Account
+
+/// Name, email address, mobile number, password, type, gender, birthday and measures.
+struct EmployeeAccountSection: View {
+    @Bindable var model: EmployeeFormModel
+
+    @Environment(Localizer.self) private var localizer
+    @State private var choosesCountry: Bool = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MahamSpacing.normal) {
+            MahamTextField(
+                requiredLabel(localizer(.fullName)),
+                text: $model.name,
+                prompt: localizer(.enterFirstName),
+                error: localizer.text(model.error(for: .name))
+            )
+            .textContentType(.name)
+            MahamTextField(
+                localizer(.emailAddress),
+                text: $model.email,
+                prompt: localizer(.enterYourEmailAddress),
+                error: localizer.text(model.error(for: .email))
+            )
+            .keyboardType(.emailAddress)
+            .textContentType(.emailAddress)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            mobileField
+            if model.showsMobileOrEmailMessage {
+                EmployeeFormWarning(text: localizer(.mobileOrEmailRequiredError))
+            }
+            if !model.isEditing {
+                MahamTextField(
+                    requiredLabel(localizer(.password)),
+                    text: $model.password,
+                    prompt: localizer(.enterYourPassword),
+                    error: localizer.text(model.error(for: .password)),
+                    isSecure: true,
+                    maxLength: InputLimits.passwordMaxLength
+                )
+                .textContentType(.newPassword)
+            }
+            EmployeeTypeField(model: model)
+            EmployeePersonalFields(model: model)
+        }
+        .sheet(isPresented: $choosesCountry) {
+            CountryPickerSheet(selection: model.mobileCountry) { (country: Country) in
+                model.selectMobileCountry(country)
+                choosesCountry = false
+            }
+        }
+    }
+
+    private var mobileField: some View {
+        MahamTextField(
+            localizer(.mobileNumber),
+            text: $model.mobileNumber,
+            prompt: localizer(.enterMobileNumber),
+            error: localizer.text(model.error(for: .mobile))
+        ) {
+            CountryCodeButton(country: model.mobileCountry) {
+                choosesCountry = true
+            }
+        }
+        .keyboardType(.numberPad)
+        .textContentType(.telephoneNumber)
+        .environment(\.layoutDirection, .leftToRight)
+    }
+}
+
+/// "Employee Type", chosen from the company's active types.
+private struct EmployeeTypeField: View {
+    let model: EmployeeFormModel
+
+    @Environment(Localizer.self) private var localizer
+
+    var body: some View {
+        LabeledField(requiredLabel(localizer(.employeeType))) {
+            NavigationLink {
+                OptionListScreen(
+                    title: localizer(.employeeTypeList),
+                    options: model.typeChoices.map { (type: EmployeeType) in
+                        OptionChoice(id: type.id, label: type.displayTitle)
+                    },
+                    selectedID: model.employeeTypeID,
+                    emptyTitle: localizer(.noDataFound)
+                ) { (id: String?) in
+                    if let id {
+                        model.selectEmployeeType(id: id)
+                    }
+                }
+            } label: {
+                FieldValueLabel(text: model.employeeTypeTitle, placeholder: localizer(.selectEmployeeType))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+/// Gender, birthday, height and weight. A change keeps the gender and the measures.
+private struct EmployeePersonalFields: View {
+    @Bindable var model: EmployeeFormModel
+
+    @Environment(Localizer.self) private var localizer
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MahamSpacing.normal) {
+            genderField
+            EmployeeDateField(
+                title: localizer(.dateOfBirth),
+                label: requiredLabel(localizer(.dateOfBirth)),
+                date: model.dateOfBirth,
+                range: model.birthRange,
+                suggested: model.suggestedDate(in: model.birthRange, isBirthday: true),
+                clock: model.clock,
+                error: nil
+            ) { (date: Date?) in
+                model.setDateOfBirth(date)
+            }
+            measures
+                .disabled(model.locksPersonalDetails)
+        }
+    }
+
+    private var genderField: some View {
+        LabeledField(requiredLabel(localizer(.gender))) {
+            Menu {
+                ForEach(EmployeeFormModel.genders, id: \.self) { (gender: Gender) in
+                    Button(localizer(Self.title(of: gender))) {
+                        model.selectGender(gender)
+                    }
+                }
+            } label: {
+                FieldValueLabel(
+                    text: model.gender.map { (gender: Gender) in localizer(Self.title(of: gender)) },
+                    placeholder: localizer(.selectGender),
+                    systemImage: "chevron.up.chevron.down",
+                    isEnabled: !model.locksPersonalDetails
+                )
+            }
+            .buttonStyle(.plain)
+            .disabled(model.locksPersonalDetails)
+        }
+    }
+
+    private var measures: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: MahamSpacing.medium) {
+                heightField
+                weightField
+            }
+            VStack(alignment: .leading, spacing: MahamSpacing.normal) {
+                heightField
+                weightField
+            }
+        }
+    }
+
+    private var heightField: some View {
+        MahamTextField(
+            localizer(.height),
+            text: $model.height,
+            prompt: localizer(.enterHeight),
+            error: localizer.text(model.error(for: .height))
+        )
+        .keyboardType(.decimalPad)
+    }
+
+    private var weightField: some View {
+        MahamTextField(
+            localizer(.weight),
+            text: $model.weight,
+            prompt: localizer(.enterWeight),
+            error: localizer.text(model.error(for: .weight))
+        )
+        .keyboardType(.decimalPad)
+    }
+
+    nonisolated static func title(of gender: Gender) -> LKey {
+        switch gender {
+        case .male: return .male
+        case .female: return .female
+        case .other, .unknown: return .other
+        }
+    }
+}
+
+// MARK: Addresses
+
+/// The permanent address, or the present one with "Same as permanent address": the line,
+/// and the country, state and city from the server's lists.
+struct EmployeeAddressSection: View {
+    let model: EmployeeFormModel
+    let kind: EmployeeAddressKind
+
+    @Environment(AppEnvironment.self) private var app
+    @Environment(Localizer.self) private var localizer
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MahamSpacing.normal) {
+            EmployeeFormHeading(title: isPermanent
+                ? requiredLabel(localizer(.permanentAddress))
+                : localizer(.presentAddressLabel))
+            if !isPermanent {
+                Toggle(isOn: sameAsPermanent) {
+                    Text(localizer(.sameAsPermanentAddress))
+                        .font(MahamFont.body)
+                        .foregroundStyle(MahamColor.textPrimary)
+                }
+                .tint(MahamColor.brand)
+                .frame(minHeight: MahamSize.minimumTapTarget)
+            }
+            Group {
+                MahamTextField(
+                    requiredLabel(localizer(.addressLabel), isPermanent),
+                    text: line,
+                    prompt: localizer(isPermanent ? .permanentPleaseEnterAddress : .presentPleaseEnterAddress),
+                    error: isPermanent ? localizer.text(model.error(for: .address)) : nil,
+                    maxLength: EmployeeRules.addressLimit
+                )
+                .textContentType(.fullStreetAddress)
+                countryField
+                stateField
+                cityField
+            }
+            .disabled(!isPermanent && model.sameAsPermanent)
+        }
+    }
+
+    private var isPermanent: Bool { kind == .permanent }
+
+    private var address: EmployeeAddressState { model.address(kind) }
+
+    private var line: Binding<String> {
+        Binding(
+            get: { isPermanent ? model.addressLine : model.presentAddressLine },
+            set: { (text: String) in
+                if isPermanent {
+                    model.addressLine = text
+                } else {
+                    model.presentAddressLine = text
+                }
+            }
+        )
+    }
+
+    private var sameAsPermanent: Binding<Bool> {
+        Binding(
+            get: { model.sameAsPermanent },
+            set: { (isOn: Bool) in model.setSameAsPermanent(isOn) }
+        )
+    }
+
+    private var countryField: some View {
+        LabeledField(requiredLabel(localizer(.country), isPermanent)) {
+            NavigationLink {
+                OptionListScreen(
+                    title: localizer(.countryList),
+                    options: model.countryChoices.map { (country: NationalityOption) in
+                        OptionChoice(id: country.id, label: country.name ?? "")
+                    },
+                    selectedID: address.countryID,
+                    emptyTitle: localizer(.noDataFound)
+                ) { (id: String?) in
+                    guard let id else { return }
+                    Task {
+                        await model.selectCountry(id: id, for: kind)
+                    }
+                }
+            } label: {
+                FieldValueLabel(
+                    text: address.countryName.isEmpty ? nil : address.countryName,
+                    placeholder: localizer(isPermanent ? .permanentPleaseSelectCountry : .presentPleaseSelectCountry)
+                )
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    @ViewBuilder
+    private var stateField: some View {
+        LabeledField(localizer(.state)) {
+            if model.canChooseState(kind), let states = address.states, !states.isEmpty {
+                NavigationLink {
+                    placeList(title: localizer(.stateList), places: states, selectedID: address.stateID) { (id: String) in
+                        Task {
+                            await model.selectState(id: id, for: kind)
+                        }
+                    }
+                } label: {
+                    FieldValueLabel(text: stateText, placeholder: statePlaceholder)
+                }
+                .buttonStyle(.plain)
+            } else if model.canChooseState(kind) {
+                // The country's states are still being read, or it has none.
+                FieldValueLabel(text: stateText, placeholder: statePlaceholder, isEnabled: false)
+            } else {
+                Button {
+                    app.messages.show(.key(.pleaseSelectCountryFirst), kind: .error)
+                } label: {
+                    FieldValueLabel(text: stateText, placeholder: statePlaceholder)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var cityField: some View {
+        LabeledField(localizer(.city)) {
+            if model.canChooseCity(kind), let cities = address.cities, !cities.isEmpty {
+                NavigationLink {
+                    placeList(title: localizer(.cityList), places: cities, selectedID: address.cityID) { (id: String) in
+                        model.selectCity(id: id, for: kind)
+                    }
+                } label: {
+                    FieldValueLabel(text: cityText, placeholder: cityPlaceholder)
+                }
+                .buttonStyle(.plain)
+            } else if model.canChooseCity(kind) || address.hasNoCities {
+                FieldValueLabel(text: cityText, placeholder: cityPlaceholder, isEnabled: false)
+            } else {
+                Button {
+                    app.messages.show(.key(.pleaseSelectStateFirst), kind: .error)
+                } label: {
+                    FieldValueLabel(text: cityText, placeholder: cityPlaceholder)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private var stateText: String? {
+        address.stateText.map { (text: ComposedText) in localizer.composed(text) }
+    }
+
+    private var cityText: String? {
+        address.cityText.map { (text: ComposedText) in localizer.composed(text) }
+    }
+
+    private var statePlaceholder: String {
+        localizer(isPermanent ? .permanentPleaseSelectState : .presentPleaseSelectState)
+    }
+
+    private var cityPlaceholder: String {
+        localizer(isPermanent ? .permanentPleaseSelectCity : .presentPleaseSelectCity)
+    }
+
+    private func placeList(
+        title: String,
+        places: [PlaceOption],
+        selectedID: String?,
+        onSelect: @escaping (String) -> Void
+    ) -> some View {
+        OptionListScreen(
+            title: title,
+            options: places.map { (place: PlaceOption) in OptionChoice(id: place.id, label: place.name ?? "") },
+            selectedID: selectedID,
+            emptyTitle: localizer(.noDataFound)
+        ) { (id: String?) in
+            if let id {
+                onSelect(id)
+            }
+        }
+    }
+}
+
+// MARK: Work
+
+/// Nationality, site, leave policy, employee number and join date.
+struct EmployeeWorkSection: View {
+    @Bindable var model: EmployeeFormModel
+
+    @Environment(Localizer.self) private var localizer
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MahamSpacing.normal) {
+            EmployeeFormHeading(title: localizer(.professionalDetails))
+            nationalityField
+            siteField
+            policyField
+            MahamTextField(
+                requiredLabel(localizer(.employeeIdLabel), model.isEditing),
+                text: $model.employeeNumber,
+                prompt: localizer(.enterEmployeeId),
+                error: localizer.text(model.error(for: .employeeNumber)),
+                maxLength: EmployeeRules.employeeNumberLimit
+            )
+            .textInputAutocapitalization(.characters)
+            .autocorrectionDisabled()
+            EmployeeDateField(
+                title: localizer(.joinDate),
+                label: requiredLabel(localizer(.joinDate)),
+                date: model.joinDate,
+                range: model.joinRange,
+                suggested: model.suggestedDate(in: model.joinRange, isBirthday: false),
+                clock: model.clock,
+                error: nil
+            ) { (date: Date?) in
+                model.setJoinDate(date)
+            }
+            .disabled(model.locksPersonalDetails)
+        }
+    }
+
+    private var nationalityField: some View {
+        LabeledField(requiredLabel(localizer(.nationalityLabel))) {
+            NavigationLink {
+                OptionListScreen(
+                    title: localizer(.nationalityLabel),
+                    options: model.nationalityChoices.map { (option: NationalityOption) in
+                        OptionChoice(id: option.id, label: option.nationality ?? "")
+                    },
+                    selectedID: model.nationalityID,
+                    emptyTitle: localizer(.noDataFound)
+                ) { (id: String?) in
+                    if let id {
+                        model.selectNationality(id: id)
+                    }
+                }
+            } label: {
+                FieldValueLabel(text: model.nationalityTitle, placeholder: localizer(.enterNationality))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    @ViewBuilder
+    private var siteField: some View {
+        LabeledField(requiredLabel(localizer(.site))) {
+            if model.showsSiteField {
+                NavigationLink {
+                    OptionListScreen(
+                        title: localizer(.selectSite),
+                        options: model.activeSites.map { (site: EmployeeSiteOption) in
+                            OptionChoice(id: site.id, label: site.name ?? "")
+                        },
+                        selectedID: model.siteID,
+                        emptyTitle: localizer(.noSiteAvailable)
+                    ) { (id: String?) in
+                        if let id {
+                            model.selectSite(id: id)
+                        }
+                    }
+                } label: {
+                    FieldValueLabel(text: model.siteTitle, placeholder: localizer(.selectSite))
+                }
+                .buttonStyle(.plain)
+            } else {
+                // A change keeps the employee at their site.
+                FieldValueLabel(text: model.siteTitle, placeholder: "-", isEnabled: false)
+            }
+        }
+    }
+
+    private var policyField: some View {
+        LabeledField(requiredLabel(localizer(.leavePolicy))) {
+            NavigationLink {
+                OptionListScreen(
+                    title: localizer(.leavePolicy),
+                    options: model.leavePolicies.map { (policy: LeavePolicyOption) in
+                        OptionChoice(id: policy.id, label: policy.policyName ?? "")
+                    },
+                    selectedID: model.leavePolicyID,
+                    emptyTitle: localizer(.noDataFound)
+                ) { (id: String?) in
+                    guard let id else { return }
+                    Task {
+                        await model.selectLeavePolicy(id: id)
+                    }
+                }
+            } label: {
+                FieldValueLabel(text: model.leavePolicyTitle, placeholder: localizer(.select))
+            }
+            .buttonStyle(.plain)
+            .disabled(model.isCheckingPolicy)
+        }
+    }
+}
+
+// MARK: Papers
+
+/// Passport, civil ID and driving licence, each with its expiry date.
+struct EmployeeIdentitySection: View {
+    @Bindable var model: EmployeeFormModel
+
+    @Environment(Localizer.self) private var localizer
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MahamSpacing.normal) {
+            EmployeeFormHeading(title: localizer(.identificationDocuments))
+            MahamTextField(
+                localizer(.passportNumber),
+                text: $model.passportNumber,
+                prompt: localizer(.enterPassportNumber),
+                error: localizer.text(model.error(for: .passportNumber))
+            )
+            .textInputAutocapitalization(.characters)
+            .autocorrectionDisabled()
+            expiryField(
+                .passportExpiryDate,
+                date: model.passportExpiry,
+                isRequired: model.requiresPassportExpiry,
+                error: model.error(for: .passportExpiry)
+            ) { (date: Date?) in
+                model.setPassportExpiry(date)
+            }
+            MahamTextField(
+                localizer(.civilIdLabel),
+                text: $model.civilID,
+                prompt: localizer(.enterCivilId),
+                error: localizer.text(model.error(for: .civilID))
+            )
+            .keyboardType(.numberPad)
+            expiryField(
+                .civilIdExpiryDateLabel,
+                date: model.civilIDExpiry,
+                isRequired: model.requiresCivilIDExpiry,
+                error: model.error(for: .civilIDExpiry)
+            ) { (date: Date?) in
+                model.setCivilIDExpiry(date)
+            }
+            if model.showsCivilIDOrPassportMessage {
+                EmployeeFormWarning(text: localizer(.civilIdOrPassportRequiredError))
+            }
+            MahamTextField(
+                localizer(.drivingLicenceNumber),
+                text: $model.drivingLicence,
+                prompt: localizer(.enterDrivingLicenceNumber),
+                error: localizer.text(model.error(for: .drivingLicence))
+            )
+            .textInputAutocapitalization(.characters)
+            .autocorrectionDisabled()
+            expiryField(.drivingLicenceExpiryDate, date: model.drivingLicenceExpiry, isRequired: false, error: nil) { (date: Date?) in
+                model.setDrivingLicenceExpiry(date)
+            }
+        }
+    }
+
+    private func expiryField(
+        _ title: LKey,
+        date: Date?,
+        isRequired: Bool,
+        error: DisplayText?,
+        onChange: @escaping (Date?) -> Void
+    ) -> some View {
+        let range: ClosedRange<Date> = model.expiryRange(including: date)
+        return EmployeeDateField(
+            title: localizer(title),
+            label: requiredLabel(localizer(title), isRequired),
+            date: date,
+            range: range,
+            suggested: model.suggestedDate(in: range, isBirthday: false),
+            clock: model.clock,
+            error: localizer.text(error),
+            onChange: onChange
+        )
+    }
+}
+
+// MARK: Extras
+
+/// Qualification, experience, days off, asset returns, notes and files.
+struct EmployeeExtrasSection: View {
+    @Bindable var model: EmployeeFormModel
+    let onAddFiles: () -> Void
+
+    @Environment(AppEnvironment.self) private var app
+    @Environment(Localizer.self) private var localizer
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MahamSpacing.normal) {
+            MahamTextField(
+                localizer(.qualification),
+                text: $model.qualification,
+                prompt: localizer(.enterQualification),
+                error: localizer.text(model.error(for: .qualification))
+            )
+            MahamTextField(
+                localizer(.experience),
+                text: $model.experience,
+                prompt: localizer(.enterExperience),
+                error: localizer.text(model.error(for: .experience))
+            )
+            .keyboardType(.numberPad)
+            EmployeeWeekOffField(model: model)
+            assetReturnSwitch
+            MahamTextArea(
+                localizer(.notes),
+                text: $model.notes,
+                prompt: localizer(.enterNotes),
+                error: localizer.text(model.error(for: .notes)),
+                maxLength: EmployeeRules.notesLimit
+            )
+            DocumentFilesField(
+                title: localizer(.employeeDocuments),
+                storedFiles: StoredFileItem.items(model.storedDocuments, configuration: app.configuration),
+                pickedFiles: model.newFiles,
+                onRemoveStored: { (index: Int) in model.removeStoredDocument(at: index) },
+                onRemovePicked: { (id: PickedFile.ID) in model.removeNewFile(id: id) },
+                onAdd: onAddFiles
+            )
+        }
+    }
+
+    private var assetReturnSwitch: some View {
+        VStack(alignment: .leading, spacing: MahamSpacing.xSmall) {
+            Toggle(isOn: $model.assetReturnEnabled) {
+                Text(localizer(.canReturnAssets))
+                    .font(MahamFont.body)
+                    .foregroundStyle(MahamColor.textPrimary)
+            }
+            .tint(MahamColor.brand)
+            .frame(minHeight: MahamSize.minimumTapTarget)
+            Text(localizer(.canReturnAssetsNote))
+                .font(MahamFont.caption)
+                .foregroundStyle(MahamColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// "Week Off": up to five days, Sunday first.
+private struct EmployeeWeekOffField: View {
+    let model: EmployeeFormModel
+
+    @Environment(Localizer.self) private var localizer
+
+    private let columns: [GridItem] = [GridItem(.adaptive(minimum: 120), spacing: MahamSpacing.small, alignment: .leading)]
+
+    var body: some View {
+        LabeledField(localizer(.weekOff)) {
+            VStack(alignment: .leading, spacing: MahamSpacing.small) {
+                LazyVGrid(columns: columns, alignment: .leading, spacing: MahamSpacing.small) {
+                    ForEach(TaskWeekday.all, id: \.self) { (day: Int) in
+                        dayButton(day)
+                    }
+                }
+                Text(localizer(.employeeWeekOffHint))
+                    .font(MahamFont.caption)
+                    .foregroundStyle(MahamColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func dayButton(_ day: Int) -> some View {
+        let isOn: Bool = model.weekOffDays.contains(day)
+        return Button {
+            model.toggleWeekOff(day)
+        } label: {
+            Label {
+                Text(localizer(TaskWeekday.title(of: day)))
+                    .font(MahamFont.body)
+                    .foregroundStyle(MahamColor.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            } icon: {
+                Image(systemName: isOn ? "checkmark.square.fill" : "square")
+                    .foregroundStyle(isOn ? MahamColor.brand : MahamColor.textSecondary)
+            }
+            .frame(maxWidth: .infinity, minHeight: MahamSize.minimumTapTarget, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}

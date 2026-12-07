@@ -207,6 +207,23 @@ struct RouteScreen: View {
             AssetDetailsScreen(asset: asset)
         case .assetCategories:
             AssetCategoriesScreen()
+        case .employees:
+            EmployeeListScreen()
+        case .siteEmployees(let site):
+            EmployeeListScreen(initialSite: site)
+        case .employeeDetails(let id):
+            EmployeeDetailsScreen(employeeID: id)
+        case .employee(let record):
+            EmployeeDetailsScreen(employeeID: record.id, initial: record)
+        case .employeeForm(let arguments):
+            EmployeeFormScreen(arguments: arguments)
+        case .accountPasswordReset(let arguments):
+            AccountPasswordResetScreen(arguments: arguments)
+        case .employeeTypes:
+            EmployeeTypesScreen()
+        case .employeePayrollHistory:
+            // The payroll feature is a later stage.
+            FeatureUnavailableView(title: route.title)
         case .feedback:
             FeedbackScreen()
         case .manageNews:
@@ -249,10 +266,10 @@ struct RouteScreen: View {
             // Reached from a day of attendance; manual entry and attendance approval are
             // later stages.
             FeatureUnavailableView(title: route.title)
-        case .siteSupervisorAvailability, .selfieVerification, .employeeDetails:
+        case .siteSupervisorAvailability, .selfieVerification:
             // Opened from Home and from notifications; their features are not built yet.
             FeatureUnavailableView(title: route.title)
-        case .employeeTypes, .employees, .sites, .siteSupervisors,
+        case .sites, .siteSupervisors,
              .shiftings, .instructions, .schedules, .employeeAvailability, .leavePolicies,
              .companyPayroll,
              .attendanceApproval, .manualEntries,

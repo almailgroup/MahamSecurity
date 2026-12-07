@@ -254,10 +254,9 @@ private struct EmployeeStatsGrid: View {
         }
     }
 
+    /// The labels name the units ("Experience (in years)"), so the figures carry none.
     private func value(of stat: EmployeeStat) -> String {
-        guard let value = stat.value else { return "-" }
-        let text: String = localizer.composed(value)
-        return stat.field == .experience ? text + " Yrs" : text
+        stat.value.map { (value: ComposedText) in localizer.composed(value) } ?? "-"
     }
 }
 
@@ -275,7 +274,7 @@ private struct EmployeeSectionCard: View {
                 ForEach(section.rows) { (row: EmployeeDetailRow) in
                     VStack(alignment: .leading, spacing: MahamSpacing.xSmall) {
                         InfoRow(
-                            EmployeeDetailText.label(row.field, localizer: localizer),
+                            localizer(row.field.title),
                             value: row.value.map { (text: ComposedText) in localizer.composed(text) } ?? "-",
                             systemImage: EmployeeDetailText.symbol(row.field)
                         )
@@ -379,16 +378,6 @@ enum EmployeeDetailText {
         case .state: return "map"
         case .notes: return "note.text"
         case .experience: return "briefcase"
-        }
-    }
-
-    /// The Flutter screen adds the unit to the height and the weight.
-    @MainActor
-    static func label(_ field: EmployeeDetailField, localizer: Localizer) -> String {
-        switch field {
-        case .height: return localizer(field.title) + " (CM)"
-        case .weight: return localizer(field.title) + " (KG)"
-        default: return localizer(field.title)
         }
     }
 
