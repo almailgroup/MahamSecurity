@@ -127,10 +127,10 @@ private fun EmployeeDetails(
     modifier: Modifier,
 ) {
     val employee = state.employee ?: return
-    val dayFormat = rememberDayFormat()
+    val dayFormat = rememberDetailDayFormat()
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-        state.header?.let { HeaderCard(it, pictureUrl = viewModel.pictureUrl(it.imagePath), onCopied = viewModel::numberCopied) }
-        StatsCard(state.stats, dayFormat)
+        state.header?.let { PersonHeaderCard(it, pictureUrl = viewModel.pictureUrl(it.imagePath), onCopied = viewModel::numberCopied) }
+        PersonStatsCard(state.stats, dayFormat)
         // A labelled button in the content rather than a bare icon in the top bar, so it is found and easy to hit.
         SecondaryButton(
             text = stringResource(R.string.payroll_history),
@@ -139,17 +139,27 @@ private fun EmployeeDetails(
             modifier = Modifier.fillMaxWidth(),
         )
         state.sections.forEach { section ->
-            SectionCard(section, dayFormat, onViewBalances = viewModel::openBalances)
+            PersonSectionCard(section, dayFormat, onViewBalances = viewModel::openBalances)
             if (section.kind == EmployeeDetailSectionKind.PROFESSIONAL) {
                 val files = employee.documents.mapNotNull { file -> viewModel.fileUrl(file.fileUrl)?.let { AttachmentItem.of(it, file.name) } }
-                DocumentsCard(state.documentTiles, files, onOpenFile)
+                PersonDocumentsCard(state.documentTiles, files, onOpenFile)
             }
         }
     }
 }
 
+/**
+ * The picture, name, status, number and contacts of an employee or a site supervisor.
+ *
+ * @param numberLabel what the number is called: "Employee ID" or "Site Supervisor ID".
+ */
 @Composable
-private fun HeaderCard(header: EmployeeHeader, pictureUrl: String?, onCopied: () -> Unit) {
+internal fun PersonHeaderCard(
+    header: EmployeeHeader,
+    pictureUrl: String?,
+    onCopied: () -> Unit,
+    @StringRes numberLabel: Int = R.string.employee_id_label,
+) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     MahamCard(modifier = Modifier.fillMaxWidth()) {
@@ -173,7 +183,7 @@ private fun HeaderCard(header: EmployeeHeader, pictureUrl: String?, onCopied: ()
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "${stringResource(R.string.employee_id_label)}: $number",
+                    "${stringResource(numberLabel)}: $number",
                     modifier = Modifier.weight(1f, fill = false),
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -204,7 +214,7 @@ private fun HeaderCard(header: EmployeeHeader, pictureUrl: String?, onCopied: ()
 
 /** Experience, site, week off and leave policy, two to a row. */
 @Composable
-private fun StatsCard(stats: List<EmployeeDetailRow>, dayFormat: DateTimeFormatter) {
+internal fun PersonStatsCard(stats: List<EmployeeDetailRow>, dayFormat: DateTimeFormatter) {
     MahamCard(modifier = Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
             stats.chunked(2).forEach { pair ->
@@ -224,12 +234,22 @@ private fun StatsCard(stats: List<EmployeeDetailRow>, dayFormat: DateTimeFormatt
     }
 }
 
+/**
+ * @param onViewBalances opens the leave balances under the leave policy; null shows no button.
+ * @param numberLabel what the number is called: "Employee ID" or "Site Supervisor ID".
+ */
 @Composable
-private fun SectionCard(section: EmployeeDetailSection, dayFormat: DateTimeFormatter, onViewBalances: () -> Unit) {
+internal fun PersonSectionCard(
+    section: EmployeeDetailSection,
+    dayFormat: DateTimeFormatter,
+    onViewBalances: (() -> Unit)?,
+    @StringRes numberLabel: Int = R.string.employee_id_label,
+) {
     DetailCard(title = stringResource(section.kind.titleRes), iconRes = section.kind.iconRes) {
         section.rows.forEach { row ->
-            DetailRow(label = stringResource(row.field.labelRes), value = valueText(row.value, dayFormat))
-            if (row.field == EmployeeDetailField.LEAVE_POLICY) {
+            val label = if (row.field == EmployeeDetailField.EMPLOYEE_NUMBER) numberLabel else row.field.labelRes
+            DetailRow(label = stringResource(label), value = valueText(row.value, dayFormat))
+            if (row.field == EmployeeDetailField.LEAVE_POLICY && onViewBalances != null) {
                 SecondaryButton(
                     text = stringResource(R.string.view_leave_balance),
                     onClick = onViewBalances,
@@ -244,7 +264,7 @@ private fun SectionCard(section: EmployeeDetailSection, dayFormat: DateTimeForma
 /** The three identity documents, and the files stored for the employee. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DocumentsCard(tiles: List<EmployeeDocumentTile>, files: List<AttachmentItem>, onOpenFile: (AttachmentItem) -> Unit) {
+internal fun PersonDocumentsCard(tiles: List<EmployeeDocumentTile>, files: List<AttachmentItem>, onOpenFile: (AttachmentItem) -> Unit) {
     DetailCard(title = stringResource(R.string.documents), iconRes = R.drawable.ic_document) {
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
@@ -359,7 +379,7 @@ private fun BalanceDetail(label: String, value: String, modifier: Modifier = Mod
 private fun yesNo(value: Boolean): String = stringResource(if (value) R.string.yes_label else R.string.no_label)
 
 @Composable
-private fun rememberDayFormat(): DateTimeFormatter {
+internal fun rememberDetailDayFormat(): DateTimeFormatter {
     val locale = currentLocale
     return remember(locale) { DateTimeFormatter.ofPattern("dd MMM yyyy", locale) }
 }

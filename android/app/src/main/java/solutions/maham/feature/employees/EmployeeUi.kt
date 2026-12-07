@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,6 +25,11 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import solutions.maham.R
+import solutions.maham.core.model.ActiveStatusFilter
+import solutions.maham.designsystem.component.ChoiceRow
+import solutions.maham.designsystem.component.FilterButtons
+import solutions.maham.designsystem.component.FilterHeading
+import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
 import solutions.maham.designsystem.theme.Spacing
@@ -69,5 +75,36 @@ internal fun LockedField(label: String, value: String?, modifier: Modifier = Mod
     ) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
         Text(value ?: "-", style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+    }
+}
+
+/**
+ * The status filter of a list (Flutter `commonFilterStatusDialog`): all, active or inactive,
+ * applied or cleared with the sheet's buttons.
+ *
+ * @param subtitle the list the filter is for.
+ */
+@Composable
+internal fun ActiveStatusFilterSheet(
+    subtitle: String,
+    draft: ActiveStatusFilter,
+    canClear: Boolean,
+    onChoose: (ActiveStatusFilter) -> Unit,
+    onDismiss: () -> Unit,
+    onClear: () -> Unit,
+    onApply: () -> Unit,
+) {
+    MahamBottomSheet(onDismiss = onDismiss) {
+        Column(modifier = Modifier.padding(horizontal = Spacing.normal)) {
+            FilterHeading(subtitle = subtitle)
+        }
+        Column(modifier = Modifier.selectableGroup().padding(vertical = Spacing.small)) {
+            ActiveStatusFilter.entries.forEach { option ->
+                ChoiceRow(label = stringResource(option.labelRes), selected = option == draft, onClick = { onChoose(option) })
+            }
+        }
+        Column(modifier = Modifier.padding(horizontal = Spacing.normal)) {
+            FilterButtons(canClear = canClear, onClear = onClear, onApply = onApply)
+        }
     }
 }

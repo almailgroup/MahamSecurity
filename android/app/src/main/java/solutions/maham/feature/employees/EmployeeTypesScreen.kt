@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -34,12 +33,9 @@ import solutions.maham.core.employee.EmployeeType
 import solutions.maham.core.model.ActiveStatusFilter
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.CardIcon
-import solutions.maham.designsystem.component.ChoiceRow
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.FilterButton
-import solutions.maham.designsystem.component.FilterButtons
-import solutions.maham.designsystem.component.FilterHeading
 import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
@@ -114,7 +110,17 @@ internal fun EmployeeTypesScreen(viewModel: EmployeeTypesViewModel, onBack: () -
             }
         }
     }
-    state.statusDraft?.let { StatusFilterSheet(it, canClear = state.status != ActiveStatusFilter.ALL, viewModel = viewModel) }
+    state.statusDraft?.let { draft ->
+        ActiveStatusFilterSheet(
+            subtitle = stringResource(R.string.employee_type_title),
+            draft = draft,
+            canClear = state.status != ActiveStatusFilter.ALL,
+            onChoose = viewModel::chooseStatus,
+            onDismiss = viewModel::dismissStatusFilter,
+            onClear = viewModel::clearStatusFilter,
+            onApply = viewModel::applyStatusFilter,
+        )
+    }
     state.form?.let { TypeFormSheet(it, state, viewModel) }
     state.question?.let { question ->
         when (question) {
@@ -183,23 +189,6 @@ private fun TypeCard(
                     modifier = Modifier.fillMaxWidth().padding(top = if (state.canUpdate) Spacing.medium else 0.dp),
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun StatusFilterSheet(draft: ActiveStatusFilter, canClear: Boolean, viewModel: EmployeeTypesViewModel) {
-    MahamBottomSheet(onDismiss = viewModel::dismissStatusFilter) {
-        Column(modifier = Modifier.padding(horizontal = Spacing.normal)) {
-            FilterHeading(subtitle = stringResource(R.string.employee_type_title))
-        }
-        Column(modifier = Modifier.selectableGroup().padding(vertical = Spacing.small)) {
-            ActiveStatusFilter.entries.forEach { option ->
-                ChoiceRow(label = stringResource(option.labelRes), selected = option == draft, onClick = { viewModel.chooseStatus(option) })
-            }
-        }
-        Column(modifier = Modifier.padding(horizontal = Spacing.normal)) {
-            FilterButtons(canClear = canClear, onClear = viewModel::clearStatusFilter, onApply = viewModel::applyStatusFilter)
         }
     }
 }
