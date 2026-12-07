@@ -13,10 +13,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
@@ -49,6 +44,7 @@ import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.SearchField
+import solutions.maham.designsystem.component.SegmentedChoice
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -92,6 +88,7 @@ internal fun PenaltiesScreen(
             if (state.rights.showsWorkforceTabs) WorkforceTabs(state, viewModel)
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.normal).padding(top = Spacing.small),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.betweenButtons),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SearchField(state = viewModel.search, modifier = Modifier.weight(1f))
@@ -131,25 +128,14 @@ internal fun PenaltiesScreen(
 
 @Composable
 private fun WorkforceTabs(state: PenaltiesUiState, viewModel: PenaltiesViewModel) {
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.normal).padding(top = Spacing.small)) {
-        TaskWorkforce.entries.forEachIndexed { index, workforce ->
-            SegmentedButton(
-                selected = state.workforce == workforce,
-                onClick = { viewModel.selectWorkforce(workforce) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = TaskWorkforce.entries.size),
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xSmall), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(if (workforce == TaskWorkforce.EMPLOYEES) R.string.employees else R.string.site_supervisors),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    CountBadge(count = state.counts.of(workforce))
-                }
-            }
-        }
-    }
+    SegmentedChoice(
+        options = TaskWorkforce.entries,
+        selected = state.workforce,
+        label = { workforce -> stringResource(if (workforce == TaskWorkforce.EMPLOYEES) R.string.employees else R.string.site_supervisors) },
+        onSelect = viewModel::selectWorkforce,
+        modifier = Modifier.padding(horizontal = Spacing.normal).padding(top = Spacing.small),
+        trailing = { workforce -> CountBadge(count = state.counts.of(workforce)) },
+    )
 }
 
 private enum class PenaltyDateField { FROM, TO }

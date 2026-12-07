@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,8 +43,11 @@ import solutions.maham.core.model.LeaveTypeOption
 import solutions.maham.core.time.at
 import solutions.maham.core.time.dayAt
 import solutions.maham.designsystem.component.ConfirmationDialog
-import solutions.maham.designsystem.component.MahamTextButton
+import solutions.maham.designsystem.component.DialogMessage
+import solutions.maham.designsystem.component.MahamDialog
 import solutions.maham.designsystem.component.MahamTextField
+import solutions.maham.designsystem.component.PrimaryButton
+import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
 import solutions.maham.designsystem.text.currentLocale
@@ -322,35 +324,23 @@ internal fun LeaveConfirmationDialog(
 
 @Composable
 private fun RejectDialog(reason: TextFieldState, reasonMissing: Boolean, isWorking: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
+    MahamDialog(
+        title = stringResource(R.string.reject),
         onDismissRequest = { if (!isWorking) onDismiss() },
-        confirmButton = {
-            MahamTextButton(
-                text = stringResource(R.string.reject),
-                onClick = onConfirm,
-                loading = isWorking,
-                destructive = true,
+        buttons = {
+            PrimaryButton(text = stringResource(R.string.reject), onClick = onConfirm, loading = isWorking, destructive = true)
+            SecondaryButton(text = stringResource(R.string.cancel), onClick = onDismiss, enabled = !isWorking)
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+            DialogMessage(stringResource(R.string.are_you_sure_you_want_to_reject_the_leave_if))
+            MahamTextField(
+                state = reason,
+                label = stringResource(R.string.reject_reason),
+                error = if (reasonMissing) stringResource(R.string.reject_reason_cannot_be_empty) else null,
+                lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 4),
+                readOnly = isWorking,
             )
-        },
-        dismissButton = {
-            MahamTextButton(text = stringResource(R.string.cancel), onClick = onDismiss, enabled = !isWorking)
-        },
-        title = { Text(stringResource(R.string.reject)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-                Text(stringResource(R.string.are_you_sure_you_want_to_reject_the_leave_if))
-                MahamTextField(
-                    state = reason,
-                    label = stringResource(R.string.reject_reason),
-                    error = if (reasonMissing) stringResource(R.string.reject_reason_cannot_be_empty) else null,
-                    lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 4),
-                    readOnly = isWorking,
-                )
-            }
-        },
-        shape = MaterialTheme.shapes.large,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        titleContentColor = MaterialTheme.colorScheme.onSurface,
-        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+        }
+    }
 }

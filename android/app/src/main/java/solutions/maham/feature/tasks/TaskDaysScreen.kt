@@ -19,7 +19,6 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,6 +35,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
 import solutions.maham.core.task.PenaltyAmountError
@@ -50,6 +50,7 @@ import solutions.maham.core.task.TaskReschedule
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentViewer
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.DayPickerDialog
 import solutions.maham.designsystem.component.EmptyState
@@ -58,7 +59,9 @@ import solutions.maham.designsystem.component.FilterButton
 import solutions.maham.designsystem.component.FilterButtons
 import solutions.maham.designsystem.component.FilterDateRow
 import solutions.maham.designsystem.component.FilterHeading
+import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.MahamBottomSheet
+import solutions.maham.designsystem.component.MahamDialog
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.MahamTextField
@@ -66,6 +69,7 @@ import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.PrimaryButton
+import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.currentLocale
@@ -134,15 +138,7 @@ fun TaskDaysScreen(viewModel: TaskDaysViewModel, messenger: AppMessenger, onBack
                     footer = if (actions.isEmpty()) {
                         null
                     } else {
-                        {
-                            actions.forEach { action ->
-                                MahamTextButton(
-                                    text = stringResource(action.labelRes),
-                                    onClick = { viewModel.perform(action, day) },
-                                    destructive = action.isDestructive,
-                                )
-                            }
-                        }
+                        { TaskDayButtons(actions) { viewModel.perform(it, day) } }
                     },
                 )
             }
@@ -159,6 +155,34 @@ fun TaskDaysScreen(viewModel: TaskDaysViewModel, messenger: AppMessenger, onBack
             onDismiss = { shownFile = null },
             onUnavailable = { messenger.show(uiText(R.string.export_open_unavailable), MessageKind.ERROR) },
         )
+    }
+}
+
+/** Approving a day is the main decision, so it gets the full width; the rest share the rows below. */
+@Composable
+private fun TaskDayButtons(actions: List<TaskDayAction>, onPerform: (TaskDayAction) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.betweenButtons)) {
+        if (TaskDayAction.APPROVE in actions) {
+            PrimaryButton(
+                text = stringResource(R.string.approve),
+                onClick = { onPerform(TaskDayAction.APPROVE) },
+                modifier = Modifier.fillMaxWidth(),
+                leadingIcon = painterResource(R.drawable.ic_tick),
+                size = ButtonSize.KEY,
+            )
+        }
+        val others = actions - TaskDayAction.APPROVE
+        if (others.isNotEmpty()) {
+            FlowButtons {
+                others.forEach { action ->
+                    MahamTextButton(
+                        text = stringResource(action.labelRes),
+                        onClick = { onPerform(action) },
+                        destructive = action.isDestructive,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -211,40 +235,33 @@ private fun DayConfirmationDialog(confirmation: TaskDayConfirmation, isWorking: 
 @Composable
 private fun RescheduleDialog(dialog: RescheduleDialogState, isWorking: Boolean, formats: TaskFormats, viewModel: TaskDaysViewModel) {
     var pickingDate by rememberSaveable { mutableStateOf(false) }
-    AlertDialog(
+    MahamDialog(
+        title = "${stringResource(R.string.rescheduled_reason)} *",
         onDismissRequest = { if (!isWorking) viewModel.dismissReschedule() },
-        title = { Text("${stringResource(R.string.rescheduled_reason)} *") },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(Spacing.medium),
-            ) {
-                MahamTextField(
-                    state = viewModel.rescheduleReason,
-                    label = stringResource(R.string.rescheduled_reason),
-                    error = dialog.reasonError?.takeIf { dialog.showsErrors }?.message(),
-                    lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 5),
-                    maxLength = TaskReschedule.MAX_REASON,
-                )
-                PickerField(
-                    label = stringResource(R.string.select_date),
-                    value = dialog.date?.let(formats::day),
-                    onClick = { pickingDate = true },
-                    onClear = null,
-                    iconRes = R.drawable.ic_calendar,
-                    error = stringResource(R.string.required).takeIf { dialog.dateMissing },
-                )
-            }
+        properties = DialogProperties(dismissOnBackPress = !isWorking, dismissOnClickOutside = !isWorking),
+        buttons = {
+            PrimaryButton(text = stringResource(R.string.reschedule), onClick = viewModel::submitReschedule, loading = isWorking)
+            SecondaryButton(text = stringResource(R.string.cancel), onClick = viewModel::dismissReschedule, enabled = !isWorking)
         },
-        confirmButton = {
-            MahamTextButton(text = stringResource(R.string.reschedule), onClick = viewModel::submitReschedule, loading = isWorking)
-        },
-        dismissButton = {
-            MahamTextButton(text = stringResource(R.string.cancel), onClick = viewModel::dismissReschedule, enabled = !isWorking)
-        },
-        shape = MaterialTheme.shapes.large,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    )
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+            MahamTextField(
+                state = viewModel.rescheduleReason,
+                label = stringResource(R.string.rescheduled_reason),
+                error = dialog.reasonError?.takeIf { dialog.showsErrors }?.message(),
+                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 5),
+                maxLength = TaskReschedule.MAX_REASON,
+            )
+            PickerField(
+                label = stringResource(R.string.select_date),
+                value = dialog.date?.let(formats::day),
+                onClick = { pickingDate = true },
+                onClear = null,
+                iconRes = R.drawable.ic_calendar,
+                error = stringResource(R.string.required).takeIf { dialog.dateMissing },
+            )
+        }
+    }
     if (pickingDate) {
         DayPickerDialog(
             selected = dialog.date,
@@ -436,6 +453,8 @@ private fun TaskPenaltySheet(sheet: TaskPenaltySheetState, viewModel: TaskDaysVi
                     onClick = viewModel::submitPenalty,
                     loading = sheet.isSaving,
                     modifier = Modifier.fillMaxWidth(),
+                    leadingIcon = painterResource(R.drawable.ic_tick),
+                    size = ButtonSize.KEY,
                 )
             }
             PenaltyPage.OPTIONS -> if (sheet.optionsLoading) {

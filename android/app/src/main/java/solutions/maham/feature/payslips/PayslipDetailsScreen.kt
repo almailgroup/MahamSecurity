@@ -15,10 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -35,7 +31,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
 import solutions.maham.core.model.Payslip
@@ -45,6 +40,8 @@ import solutions.maham.designsystem.component.ErrorState
 import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
+import solutions.maham.designsystem.component.TopBarAction
+import solutions.maham.designsystem.component.TopBarBusy
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -97,17 +94,9 @@ internal fun PayslipDetailsContent(
 @Composable
 private fun DownloadButton(isDownloading: Boolean, onClick: () -> Unit) {
     if (isDownloading) {
-        val downloading = stringResource(R.string.loading)
-        Box(
-            modifier = Modifier.size(Sizes.touchTarget).semantics { contentDescription = downloading },
-            contentAlignment = Alignment.Center,
-        ) {
-            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-        }
+        TopBarBusy()
     } else {
-        IconButton(onClick = onClick) {
-            Icon(painterResource(R.drawable.ic_download), contentDescription = stringResource(R.string.download))
-        }
+        TopBarAction(icon = painterResource(R.drawable.ic_download), label = stringResource(R.string.download), onClick = onClick)
     }
 }
 

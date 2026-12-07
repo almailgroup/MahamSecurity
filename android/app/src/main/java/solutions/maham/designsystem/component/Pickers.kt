@@ -3,6 +3,7 @@ package solutions.maham.designsystem.component
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -108,6 +109,8 @@ fun ThemeModePickerSheet(
 /**
  * One option of a single-choice list, at least [Sizes.listRowMinHeight] tall. The whole row is
  * the control. Put the rows in a column with `Modifier.selectableGroup()`.
+ *
+ * @param contentPadding the room around the row's content; no side room inside a dialog or a form.
  */
 @Composable
 fun ChoiceRow(
@@ -116,13 +119,14 @@ fun ChoiceRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
+    contentPadding: PaddingValues = ToggleRowPadding,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .heightIn(min = Sizes.listRowMinHeight)
-            .padding(horizontal = Spacing.normal, vertical = Spacing.small),
+            .padding(contentPadding),
         horizontalArrangement = Arrangement.spacedBy(Spacing.normal),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -138,6 +142,7 @@ fun ChoiceRow(
  *
  * @param subtitle a second line under the label.
  * @param leading something in front of the label, such as an [Avatar].
+ * @param contentPadding the room around the row's content; no side room inside a form that has its own.
  */
 @Composable
 fun CheckboxRow(
@@ -148,8 +153,9 @@ fun CheckboxRow(
     enabled: Boolean = true,
     subtitle: String? = null,
     leading: (@Composable () -> Unit)? = null,
+    contentPadding: PaddingValues = ToggleRowPadding,
 ) {
-    ToggleRow(label, subtitle, checked, onCheckedChange, Role.Checkbox, modifier, enabled, leading) {
+    ToggleRow(label, subtitle, checked, onCheckedChange, Role.Checkbox, modifier, enabled, leading, contentPadding) {
         // The row is the control; the box only draws the state.
         Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
     }
@@ -161,6 +167,7 @@ fun CheckboxRow(
  *
  * @param subtitle a second line under the label.
  * @param leading something in front of the label, such as a [MenuIcon].
+ * @param contentPadding the room around the row's content; no side room inside a form that has its own.
  */
 @Composable
 fun SwitchRow(
@@ -171,11 +178,14 @@ fun SwitchRow(
     enabled: Boolean = true,
     subtitle: String? = null,
     leading: (@Composable () -> Unit)? = null,
+    contentPadding: PaddingValues = ToggleRowPadding,
 ) {
-    ToggleRow(label, subtitle, checked, onCheckedChange, Role.Switch, modifier, enabled, leading) {
+    ToggleRow(label, subtitle, checked, onCheckedChange, Role.Switch, modifier, enabled, leading, contentPadding) {
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
+
+private val ToggleRowPadding = PaddingValues(horizontal = Spacing.normal, vertical = Spacing.small)
 
 @Composable
 private fun ToggleRow(
@@ -187,6 +197,7 @@ private fun ToggleRow(
     modifier: Modifier,
     enabled: Boolean,
     leading: (@Composable () -> Unit)?,
+    contentPadding: PaddingValues,
     control: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -195,7 +206,7 @@ private fun ToggleRow(
             .fillMaxWidth()
             .toggleable(value = checked, enabled = enabled, role = role, onValueChange = onCheckedChange)
             .heightIn(min = Sizes.listRowMinHeight)
-            .padding(horizontal = Spacing.normal, vertical = Spacing.small),
+            .padding(contentPadding),
         horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {

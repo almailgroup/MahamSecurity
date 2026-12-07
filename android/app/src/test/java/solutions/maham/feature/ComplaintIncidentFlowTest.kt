@@ -311,13 +311,14 @@ class ComplaintIncidentFlowTest : ScreenTest() {
 
         tap("to incidents")
         compose.onNodeWithText("Fire alarm").assertIsDisplayed()
-        compose.onAllNodesWithText(string(R.string.view_details)).onFirst().performClick()
+        // The card's buttons sit below the fold of a small phone, above the pinned add button.
+        compose.onAllNodesWithText(string(R.string.view_details)).onFirst().performScrollTo().performClick()
         compose.onNodeWithText(string(R.string.incident_report_details)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.incident_report_company_response)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Checking the cameras").performScrollTo().assertIsDisplayed()
         pressBack()
 
-        tap(string(R.string.edit_report))
+        compose.onNode(hasText(string(R.string.edit_report)) and hasClickAction()).performScrollTo().performClick()
         compose.onNodeWithText(string(R.string.update_incident_report)).assertIsDisplayed()
     }
 

@@ -40,6 +40,7 @@ import solutions.maham.designsystem.theme.Spacing
  * rest on colour alone. Lay several out in [ChoiceChips].
  *
  * @param role [Role.Checkbox] where any number may be chosen, [Role.RadioButton] where only one.
+ * @param trailing something after the label, such as a count.
  */
 @Composable
 fun ChoiceChip(
@@ -49,6 +50,7 @@ fun ChoiceChip(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     role: Role = Role.Checkbox,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.small
@@ -77,6 +79,7 @@ fun ChoiceChip(
             Icon(painterResource(R.drawable.ic_tick), contentDescription = null, modifier = Modifier.size(20.dp), tint = content)
         }
         Text(label, style = MahamTheme.controlType.button, color = content, textAlign = TextAlign.Center)
+        trailing?.invoke()
     }
 }
 
@@ -97,6 +100,8 @@ fun ChoiceChips(modifier: Modifier = Modifier, content: @Composable () -> Unit) 
  * A choice of one of a few options side by side, such as employees or site supervisors. Each
  * segment takes an equal share of the width and is at least [Sizes.chipMinHeight] tall; a long
  * label wraps instead of being cut, and every segment grows with the tallest.
+ *
+ * @param trailing something after an option's label, such as its count.
  */
 @Composable
 fun <T> SegmentedChoice(
@@ -105,6 +110,8 @@ fun <T> SegmentedChoice(
     label: @Composable (T) -> String,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    trailing: (@Composable (T) -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.small
@@ -122,14 +129,23 @@ fun <T> SegmentedChoice(
                 Box(Modifier.width(1.dp).fillMaxHeight().background(colors.onSurfaceVariant))
             }
             val isSelected = option == selected
-            val content = if (isSelected) colors.onPrimary else colors.onSurface
+            val content = when {
+                !enabled -> colors.onSurfaceVariant
+                isSelected -> colors.onPrimary
+                else -> colors.onSurface
+            }
+            val container = when {
+                !enabled && isSelected -> colors.onSurface.copy(alpha = 0.12f)
+                isSelected -> colors.primary
+                else -> colors.surfaceContainerLowest
+            }
             Row(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
                     .heightIn(min = Sizes.chipMinHeight)
-                    .background(if (isSelected) colors.primary else colors.surfaceContainerLowest)
-                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(option) })
+                    .background(container)
+                    .selectable(selected = isSelected, enabled = enabled, role = Role.RadioButton, onClick = { onSelect(option) })
                     .padding(horizontal = Spacing.medium, vertical = Spacing.small),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.small, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
@@ -138,6 +154,7 @@ fun <T> SegmentedChoice(
                     Icon(painterResource(R.drawable.ic_tick), contentDescription = null, modifier = Modifier.size(20.dp), tint = content)
                 }
                 Text(label(option), style = MahamTheme.controlType.button, color = content, textAlign = TextAlign.Center)
+                trailing?.invoke(option)
             }
         }
     }

@@ -1,7 +1,6 @@
 package solutions.maham.feature.notifications
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,9 +19,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
@@ -67,7 +64,10 @@ import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
+import solutions.maham.designsystem.component.MahamTextButton
+import solutions.maham.designsystem.component.MenuItem
 import solutions.maham.designsystem.component.PaginatedList
+import solutions.maham.designsystem.component.TopBarAction
 import solutions.maham.designsystem.text.asString
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.text.rememberNow
@@ -260,19 +260,24 @@ private val AgeGroup.labelRes: Int
 private fun NotificationsMenu(onMarkAllRead: () -> Unit, onDeleteAll: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) {
-            Icon(painterResource(R.drawable.ic_more), contentDescription = stringResource(R.string.more_options))
-        }
+        TopBarAction(
+            icon = painterResource(R.drawable.ic_more),
+            label = stringResource(R.string.more_options),
+            onClick = { open = true },
+        )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.read_all_label)) },
+            MenuItem(
+                text = stringResource(R.string.read_all_label),
+                icon = R.drawable.ic_tick,
                 onClick = {
                     open = false
                     onMarkAllRead()
                 },
             )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.delete_all_label)) },
+            MenuItem(
+                text = stringResource(R.string.delete_all_label),
+                icon = R.drawable.ic_delete,
+                destructive = true,
                 onClick = {
                     open = false
                     onDeleteAll()
@@ -391,14 +396,12 @@ private fun ExpandableText(text: String, onExpand: () -> Unit) {
         onTextLayout = { layout -> if (!expanded) overflows = layout.hasVisualOverflow },
     )
     if (overflows || expanded) {
-        Text(
+        MahamTextButton(
             text = stringResource(if (expanded) R.string.read_less else R.string.read_more).trim(),
-            modifier = Modifier.clickable {
+            onClick = {
                 expanded = !expanded
                 if (expanded) onExpand()
             },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.primary,
         )
     }
 }

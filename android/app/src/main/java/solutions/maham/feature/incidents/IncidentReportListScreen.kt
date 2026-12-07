@@ -139,6 +139,7 @@ internal fun IncidentReportListScreen(viewModel: IncidentReportListViewModel, li
             if (viewer.showsSearchAndFilter) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.normal).padding(top = Spacing.small),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.betweenButtons),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     SearchField(state = viewModel.search, modifier = Modifier.weight(1f))
@@ -262,11 +263,11 @@ private fun IncidentReportCard(
             Text(stringResource(R.string.attachment_count, report.attachmentCount), style = MaterialTheme.typography.bodySmall, color = muted)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             FlowButtons {
-                MahamTextButton(text = stringResource(R.string.view_details), onClick = { viewModel.open(report) })
                 if (actions.canEditOrDelete) {
-                    MahamTextButton(text = stringResource(R.string.edit_report), onClick = { viewModel.edit(report) })
                     MahamTextButton(text = stringResource(R.string.delete), onClick = { viewModel.askToDelete(report) }, destructive = true)
+                    MahamTextButton(text = stringResource(R.string.edit_report), onClick = { viewModel.edit(report) })
                 }
+                MahamTextButton(text = stringResource(R.string.view_details), onClick = { viewModel.open(report) })
                 if (actions.canRespond) {
                     MahamTextButton(
                         text = stringResource(if (actions.responseIsUpdate) R.string.update_incident_report_response else R.string.add_incident_report_response),

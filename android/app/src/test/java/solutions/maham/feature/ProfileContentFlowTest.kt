@@ -1,6 +1,7 @@
 package solutions.maham.feature
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -140,13 +141,15 @@ class ProfileContentFlowTest : ScreenTest() {
         }
     }
 
+    @OptIn(ExperimentalLayoutApi::class)
     private val features by lazy {
         FeatureRegistry.of(
             listOf(
                 // Stands in for the profile menu, Settings and the notifications: the ways the app reaches these screens.
+                // Side by side, so that all of them fit above the tab bar with the app's 56dp tap areas.
                 AppFeature { app ->
                     app.tab(MainDestination.HOME) { navigator ->
-                        Column {
+                        FlowRow {
                             TextButton(onClick = { navigator.open(EditProfileRoute) }) { Text("to profile") }
                             TextButton(onClick = { navigator.open(ProfileUpdateRequestsRoute) }) { Text("to requests") }
                             TextButton(onClick = { navigator.open(ProfileUpdateRequestDetailsRoute("")) }) { Text("to empty request") }

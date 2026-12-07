@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,7 +19,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,6 +42,7 @@ import solutions.maham.core.asset.pickerLabel
 import solutions.maham.core.model.Asset
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.BackButton
+import solutions.maham.designsystem.component.BottomActionBar
 import solutions.maham.designsystem.component.CheckboxRow
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.MahamBottomSheet
@@ -80,19 +79,13 @@ internal fun AssetAssignScreen(viewModel: AssetAssignViewModel, onBack: () -> Un
         onBack = onBack,
         bottomBar = {
             if (state.allowed && !state.missing) {
-                Surface(color = MaterialTheme.colorScheme.surface) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(Spacing.normal),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-                    ) {
-                        SecondaryButton(text = stringResource(R.string.cancel), onClick = onBack, enabled = !state.isSaving, modifier = Modifier.weight(1f))
-                        PrimaryButton(
-                            text = stringResource(if (draft.reassign) R.string.reassign_asset else R.string.asset_assign),
-                            onClick = viewModel::submit,
-                            loading = state.isSaving,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+                BottomActionBar {
+                    PrimaryButton(
+                        text = stringResource(if (draft.reassign) R.string.reassign_asset else R.string.asset_assign),
+                        onClick = viewModel::submit,
+                        loading = state.isSaving,
+                    )
+                    SecondaryButton(text = stringResource(R.string.cancel), onClick = onBack, enabled = !state.isSaving)
                 }
             }
         },

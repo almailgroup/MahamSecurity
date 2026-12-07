@@ -7,12 +7,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -22,7 +21,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -58,6 +56,8 @@ import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentViewer
 import solutions.maham.designsystem.component.Avatar
+import solutions.maham.designsystem.component.ChoiceChip
+import solutions.maham.designsystem.component.ChoiceChips
 import solutions.maham.designsystem.component.ChoiceRow
 import solutions.maham.designsystem.component.CountryCodeButton
 import solutions.maham.designsystem.component.CountryPickerSheet
@@ -75,6 +75,7 @@ import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.RefreshBox
 import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.component.SwitchRow
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.reportFileUnavailable
 import solutions.maham.designsystem.text.asString
@@ -347,6 +348,7 @@ private fun AddressFields(kind: EmployeeAddressKind, state: EmployeeFormUiState,
             label = stringResource(R.string.same_as_permanent_address),
             checked = state.values.sameAsPermanent,
             onCheckedChange = viewModel::setSameAsPermanent,
+            contentPadding = PaddingValues(vertical = Spacing.xSmall),
         )
     }
     MahamTextField(
@@ -548,17 +550,12 @@ private fun ExtraFields(state: EmployeeFormUiState, viewModel: EmployeeFormViewM
     )
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
         Text(stringResource(R.string.week_off), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        FlowRow(
-            modifier = Modifier.selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(Spacing.small),
-        ) {
+        ChoiceChips {
             weekDayNames.forEachIndexed { day, name ->
-                FilterChip(
+                ChoiceChip(
+                    label = stringResource(name),
                     selected = day in state.values.weekOffDays,
                     onClick = { viewModel.toggleWeekOff(day) },
-                    label = { Text(stringResource(name), style = MaterialTheme.typography.bodyLarge) },
-                    modifier = Modifier.heightIn(min = Sizes.touchTarget),
                 )
             }
         }
@@ -568,7 +565,8 @@ private fun ExtraFields(state: EmployeeFormUiState, viewModel: EmployeeFormViewM
         label = stringResource(R.string.can_return_assets),
         checked = state.values.assetReturnEnabled,
         onCheckedChange = viewModel::setAssetReturn,
-        note = stringResource(R.string.can_return_assets_note),
+        subtitle = stringResource(R.string.can_return_assets_note),
+        contentPadding = PaddingValues(vertical = Spacing.xSmall),
     )
     MahamTextField(
         state = viewModel.input(EmployeeFormField.NOTES),

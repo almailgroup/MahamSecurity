@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -38,6 +39,7 @@ import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentViewer
 import solutions.maham.designsystem.component.ErrorState
 import solutions.maham.designsystem.component.FlowButtons
+import solutions.maham.designsystem.component.KeyActionButton
 import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
@@ -101,8 +103,9 @@ internal fun ComplaintDetailsScreen(viewModel: ComplaintDetailsViewModel, messen
                                     {
                                         FlowButtons {
                                             if (state.canApprove) {
-                                                MahamTextButton(
+                                                KeyActionButton(
                                                     text = stringResource(if (state.reassigns) R.string.reassign else R.string.approve),
+                                                    icon = painterResource(R.drawable.ic_tick),
                                                     onClick = viewModel::approve,
                                                 )
                                             }

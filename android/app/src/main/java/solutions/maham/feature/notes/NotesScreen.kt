@@ -20,7 +20,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab
@@ -59,6 +58,7 @@ import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
+import solutions.maham.designsystem.component.MahamIconButton
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.PaginatedList
@@ -66,6 +66,7 @@ import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.text.currentLocale
+import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.feature.complaints.RecordFilesField
@@ -215,13 +216,18 @@ private fun NoteCard(
                     }
                 }
                 if (canChange) {
-                    Row {
-                        IconButton(onClick = onEdit) {
-                            Icon(painterResource(R.drawable.ic_edit), contentDescription = stringResource(R.string.edit), tint = MaterialTheme.colorScheme.primary)
-                        }
-                        IconButton(onClick = onDelete) {
-                            Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.delete), tint = MaterialTheme.colorScheme.error)
-                        }
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.betweenButtons)) {
+                        MahamIconButton(
+                            icon = painterResource(R.drawable.ic_edit),
+                            contentDescription = stringResource(R.string.edit),
+                            onClick = onEdit,
+                        )
+                        MahamIconButton(
+                            icon = painterResource(R.drawable.ic_delete),
+                            contentDescription = stringResource(R.string.delete),
+                            onClick = onDelete,
+                            tint = MahamTheme.destructive.content,
+                        )
                     }
                 }
             }

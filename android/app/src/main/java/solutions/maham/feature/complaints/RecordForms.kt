@@ -5,17 +5,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import solutions.maham.R
@@ -23,9 +21,10 @@ import solutions.maham.core.model.AttachedFile
 import solutions.maham.core.task.AttachmentRules
 import solutions.maham.core.task.LocalFile
 import solutions.maham.designsystem.component.AttachmentItem
+import solutions.maham.designsystem.component.BottomActionBar
 import solutions.maham.designsystem.component.FileField
+import solutions.maham.designsystem.component.KeyActionButton
 import solutions.maham.designsystem.component.PickSourceSheet
-import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.uiText
@@ -96,17 +95,19 @@ internal fun RecordFileSourceSheet(picker: FilePicker, rules: AttachmentRules, o
     )
 }
 
-/** The button at the foot of a form, or of any screen whose main action it is. */
+/**
+ * The button at the foot of a form, or of any screen whose main action it is: a key action,
+ * across the width, with a tick unless [leadingIcon] names a better icon.
+ */
 @Composable
 internal fun FormSubmitBar(text: String, enabled: Boolean, loading: Boolean, onClick: () -> Unit, leadingIcon: Painter? = null) {
-    Surface(color = MaterialTheme.colorScheme.surface) {
-        PrimaryButton(
+    BottomActionBar {
+        KeyActionButton(
             text = text,
+            icon = leadingIcon ?: painterResource(R.drawable.ic_tick),
             onClick = onClick,
             enabled = enabled || loading,
             loading = loading,
-            leadingIcon = leadingIcon,
-            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(Spacing.normal),
         )
     }
 }

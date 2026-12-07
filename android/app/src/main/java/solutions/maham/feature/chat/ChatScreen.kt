@@ -15,10 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -57,6 +54,9 @@ import solutions.maham.core.task.LocalFile
 import solutions.maham.designsystem.component.Avatar
 import solutions.maham.designsystem.component.BackButton
 import solutions.maham.designsystem.component.ConfirmationDialog
+import solutions.maham.designsystem.component.MenuItem
+import solutions.maham.designsystem.component.TopBarAction
+import solutions.maham.designsystem.component.TopBarActions
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.uiText
@@ -119,7 +119,7 @@ private fun ChatTopBar(state: ChatUiState, viewModel: ChatViewModel, onBack: () 
     TopAppBar(
         title = { ChatTitle(state, viewModel) },
         navigationIcon = { BackButton(onBack) },
-        actions = { ChatActions(state, viewModel) },
+        actions = { TopBarActions { ChatActions(state, viewModel) } },
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = colors.surface,
             navigationIconContentColor = colors.onSurface,
@@ -209,63 +209,68 @@ private fun ChatActions(state: ChatUiState, viewModel: ChatViewModel) {
     val controller = viewModel.controller
     when (chat.pane) {
         ChatPane.INBOX -> {
-            IconButton(onClick = viewModel::toggleInboxSearch) {
-                Icon(
-                    painter = painterResource(if (state.searchingInbox) R.drawable.ic_close_circle else R.drawable.ic_search),
-                    contentDescription = stringResource(if (state.searchingInbox) R.string.cancel else R.string.search),
-                )
-            }
+            TopBarAction(
+                icon = painterResource(if (state.searchingInbox) R.drawable.ic_close_circle else R.drawable.ic_search),
+                label = stringResource(if (state.searchingInbox) R.string.cancel else R.string.search),
+                onClick = viewModel::toggleInboxSearch,
+            )
             if (state.canCreateGroup) {
                 var open by remember { mutableStateOf(false) }
                 Box {
-                    IconButton(onClick = { open = true }) {
-                        Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.chat_new))
-                    }
+                    TopBarAction(
+                        icon = painterResource(R.drawable.ic_add),
+                        label = stringResource(R.string.chat_new),
+                        onClick = { open = true },
+                    )
                     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                        MenuItem(R.string.chat_new, R.drawable.ic_chat) {
+                        ChatMenuItem(R.string.chat_new, R.drawable.ic_chat) {
                             open = false
                             controller.openNewChat()
                         }
-                        MenuItem(R.string.chat_create_group, R.drawable.ic_group_add) {
+                        ChatMenuItem(R.string.chat_create_group, R.drawable.ic_group_add) {
                             open = false
                             controller.openCreateGroup()
                         }
                     }
                 }
             } else {
-                IconButton(onClick = controller::openNewChat) {
-                    Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.chat_new))
-                }
+                TopBarAction(
+                    icon = painterResource(R.drawable.ic_add),
+                    label = stringResource(R.string.chat_new),
+                    onClick = controller::openNewChat,
+                )
             }
         }
         ChatPane.THREAD -> {
             var open by remember { mutableStateOf(false) }
             Box {
-                IconButton(onClick = { open = true }) {
-                    Icon(painterResource(R.drawable.ic_more), contentDescription = stringResource(R.string.more_options))
-                }
+                TopBarAction(
+                    icon = painterResource(R.drawable.ic_more),
+                    label = stringResource(R.string.more_options),
+                    onClick = { open = true },
+                )
                 DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                     val pick = { action: () -> Unit ->
                         open = false
                         action()
                     }
                     if (chat.isGroupChat) {
-                        MenuItem(R.string.chat_group_members, R.drawable.ic_multi_person) { pick(controller::openGroupMembers) }
-                        if (chat.isGroupAdmin) MenuItem(R.string.chat_group_edit, R.drawable.ic_edit) { pick(controller::openEditGroup) }
+                        ChatMenuItem(R.string.chat_group_members, R.drawable.ic_multi_person) { pick(controller::openGroupMembers) }
+                        if (chat.isGroupAdmin) ChatMenuItem(R.string.chat_group_edit, R.drawable.ic_edit) { pick(controller::openEditGroup) }
                         if (chat.messages.isNotEmpty()) {
-                            MenuItem(R.string.chat_clear, R.drawable.ic_delete, destructive = true) { pick { viewModel.ask(ChatDialog.ClearChat) } }
+                            ChatMenuItem(R.string.chat_clear, R.drawable.ic_delete, destructive = true) { pick { viewModel.ask(ChatDialog.ClearChat) } }
                         }
                         if (chat.isGroupAdmin) {
-                            MenuItem(R.string.chat_group_delete, R.drawable.ic_delete, destructive = true) { pick { viewModel.ask(ChatDialog.DeleteGroup) } }
+                            ChatMenuItem(R.string.chat_group_delete, R.drawable.ic_delete, destructive = true) { pick { viewModel.ask(ChatDialog.DeleteGroup) } }
                         } else {
-                            MenuItem(R.string.chat_group_leave, R.drawable.ic_logout, destructive = true) { pick { viewModel.ask(ChatDialog.LeaveGroup) } }
+                            ChatMenuItem(R.string.chat_group_leave, R.drawable.ic_logout, destructive = true) { pick { viewModel.ask(ChatDialog.LeaveGroup) } }
                         }
                     } else {
-                        MenuItem(R.string.chat_view_profile, R.drawable.ic_profile) { pick(viewModel::showProfile) }
+                        ChatMenuItem(R.string.chat_view_profile, R.drawable.ic_profile) { pick(viewModel::showProfile) }
                         if (chat.messages.isNotEmpty()) {
-                            MenuItem(R.string.chat_clear, R.drawable.ic_delete, destructive = true) { pick { viewModel.ask(ChatDialog.ClearChat) } }
+                            ChatMenuItem(R.string.chat_clear, R.drawable.ic_delete, destructive = true) { pick { viewModel.ask(ChatDialog.ClearChat) } }
                         }
-                        MenuItem(R.string.chat_delete, R.drawable.ic_delete, destructive = true) { pick { viewModel.ask(ChatDialog.DeleteConversation) } }
+                        ChatMenuItem(R.string.chat_delete, R.drawable.ic_delete, destructive = true) { pick { viewModel.ask(ChatDialog.DeleteConversation) } }
                     }
                 }
             }
@@ -275,13 +280,8 @@ private fun ChatActions(state: ChatUiState, viewModel: ChatViewModel) {
 }
 
 @Composable
-private fun MenuItem(label: Int, icon: Int, destructive: Boolean = false, onClick: () -> Unit) {
-    val tint = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-    DropdownMenuItem(
-        text = { Text(stringResource(label), color = tint) },
-        leadingIcon = { Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(20.dp)) },
-        onClick = onClick,
-    )
+private fun ChatMenuItem(label: Int, icon: Int, destructive: Boolean = false, onClick: () -> Unit) {
+    MenuItem(text = stringResource(label), onClick = onClick, icon = icon, destructive = destructive)
 }
 
 @Composable

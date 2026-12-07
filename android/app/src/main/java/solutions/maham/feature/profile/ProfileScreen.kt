@@ -11,9 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,7 +31,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,13 +38,15 @@ import solutions.maham.R
 import solutions.maham.core.menu.ProfileMenuItem
 import solutions.maham.designsystem.component.Avatar
 import solutions.maham.designsystem.component.ConfirmationDialog
+import solutions.maham.designsystem.component.DialogMessage
 import solutions.maham.designsystem.component.MahamCard
+import solutions.maham.designsystem.component.MahamDialog
 import solutions.maham.designsystem.component.MahamScreen
-import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.MenuDivider
 import solutions.maham.designsystem.component.MenuEntryRow
 import solutions.maham.designsystem.component.PrimaryButton
+import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
 import solutions.maham.designsystem.component.UpperCaseLetters
@@ -234,46 +235,36 @@ private fun DeleteAccountDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    MahamDialog(
+        title = stringResource(R.string.deactive_account),
         onDismissRequest = { if (!isWorking) onDismiss() },
-        confirmButton = {
-            MahamTextButton(
+        properties = DialogProperties(dismissOnBackPress = !isWorking, dismissOnClickOutside = !isWorking),
+        buttons = {
+            PrimaryButton(
                 text = stringResource(R.string.deactive_account),
                 onClick = onConfirm,
                 enabled = canConfirm || isWorking,
                 loading = isWorking,
                 destructive = true,
             )
+            SecondaryButton(text = stringResource(R.string.cancel), onClick = onDismiss, enabled = !isWorking)
         },
-        dismissButton = {
-            MahamTextButton(text = stringResource(R.string.cancel), onClick = onDismiss, enabled = !isWorking)
-        },
-        title = { Text(stringResource(R.string.deactive_account)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(Spacing.medium),
-            ) {
-                Text(stringResource(R.string.are_you_sure_you_want_to_deactive_account))
-                MahamTextField(
-                    state = field,
-                    label = stringResource(R.string.account_delete_type_delete_label),
-                    placeholder = DELETE_CONFIRMATION_WORD,
-                    enabled = !isWorking,
-                    inputTransformation = UpperCaseLetters,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Characters,
-                        autoCorrectEnabled = false,
-                    ),
-                    // The word is English in every language of the app.
-                    textDirection = TextDirection.Ltr,
-                )
-            }
-        },
-        shape = MaterialTheme.shapes.large,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        titleContentColor = MaterialTheme.colorScheme.onSurface,
-        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        properties = DialogProperties(dismissOnBackPress = !isWorking, dismissOnClickOutside = !isWorking),
-    )
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+            DialogMessage(stringResource(R.string.are_you_sure_you_want_to_deactive_account))
+            MahamTextField(
+                state = field,
+                label = stringResource(R.string.account_delete_type_delete_label),
+                placeholder = DELETE_CONFIRMATION_WORD,
+                enabled = !isWorking,
+                inputTransformation = UpperCaseLetters,
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Characters,
+                    autoCorrectEnabled = false,
+                ),
+                // The word is English in every language of the app.
+                textDirection = TextDirection.Ltr,
+            )
+        }
+    }
 }

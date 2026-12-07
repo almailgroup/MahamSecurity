@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -27,9 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -51,6 +50,8 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,12 +78,15 @@ import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentViewer
 import solutions.maham.designsystem.component.Avatar
 import solutions.maham.designsystem.component.EmptyState
+import solutions.maham.designsystem.component.KeyActionButton
 import solutions.maham.designsystem.component.ListRow
 import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamBottomSheet
+import solutions.maham.designsystem.component.MahamIconButton
 import solutions.maham.designsystem.component.PhotoViewerDialog
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.platform.openMapAt
@@ -270,7 +274,7 @@ private fun MessageBubble(
                 Row(
                     modifier = Modifier
                         .clickable(role = Role.Button) { viewModel.controller.focusMessage(message.replyMsgId ?: message.reply?.id) }
-                        .heightIn(min = 32.dp),
+                        .heightIn(min = Sizes.touchTarget),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(modifier = Modifier.width(2.dp).height(32.dp).background(if (mine) colors.onPrimary.copy(alpha = 0.85f) else colors.primary))
@@ -313,6 +317,7 @@ private fun LocationCard(address: String, mine: Boolean, onClick: () -> Unit) {
             .clip(MaterialTheme.shapes.small)
             .background(if (mine) colors.onPrimary.copy(alpha = 0.12f) else colors.surfaceContainerHigh)
             .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = Sizes.touchTarget)
             .padding(Spacing.small),
         horizontalArrangement = Arrangement.spacedBy(Spacing.small),
         verticalAlignment = Alignment.CenterVertically,
@@ -430,9 +435,11 @@ private fun ComposeBanner(state: ChatUiState, viewModel: ChatViewModel) {
             )
             Text(preview, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        IconButton(onClick = viewModel.controller::cancelComposeExtra) {
-            Icon(painterResource(R.drawable.ic_close_circle), contentDescription = stringResource(R.string.cancel))
-        }
+        MahamIconButton(
+            icon = painterResource(R.drawable.ic_close_circle),
+            contentDescription = stringResource(R.string.cancel),
+            onClick = viewModel.controller::cancelComposeExtra,
+        )
     }
 }
 
@@ -441,12 +448,13 @@ private fun PendingRow(items: List<PendingChatMedia>, viewModel: ChatViewModel) 
     val colors = MaterialTheme.colorScheme
     LazyRow(
         contentPadding = PaddingValues(horizontal = Spacing.medium, vertical = Spacing.xSmall),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.betweenButtons),
     ) {
         itemsIndexed(items) { index, item ->
-            Box(modifier = Modifier.size(72.dp)) {
+            // The remove button sits under the file, at full size, instead of a small cross on its corner.
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
-                    modifier = Modifier.size(64.dp).clip(MaterialTheme.shapes.small).background(colors.surfaceContainerHigh).align(Alignment.BottomStart),
+                    modifier = Modifier.size(64.dp).clip(MaterialTheme.shapes.small).background(colors.surfaceContainerHigh),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (item.kind == ChatAttachmentKind.IMAGE) {
@@ -455,14 +463,12 @@ private fun PendingRow(items: List<PendingChatMedia>, viewModel: ChatViewModel) 
                         Icon(painterResource(item.kind.icon), contentDescription = item.name, tint = colors.primary)
                     }
                 }
-                IconButton(onClick = { viewModel.controller.removePending(index) }, modifier = Modifier.align(Alignment.TopEnd).size(28.dp)) {
-                    Icon(
-                        painterResource(R.drawable.ic_close_circle),
-                        contentDescription = stringResource(R.string.attachment_remove, item.name),
-                        modifier = Modifier.size(20.dp).background(colors.surface, CircleShape),
-                        tint = colors.error,
-                    )
-                }
+                MahamIconButton(
+                    icon = painterResource(R.drawable.ic_delete),
+                    contentDescription = stringResource(R.string.attachment_remove, item.name),
+                    onClick = { viewModel.controller.removePending(index) },
+                    tint = MahamTheme.destructive.content,
+                )
             }
         }
     }
@@ -491,9 +497,11 @@ private fun PendingLocation(location: ChatPendingLocation, viewModel: ChatViewMo
                 onClick = { if (!context.openMapAt(location.latitude, location.longitude)) viewModel.onPickUnavailable() },
             )
         }
-        IconButton(onClick = viewModel.controller::clearPendingLocation) {
-            Icon(painterResource(R.drawable.ic_close_circle), contentDescription = stringResource(R.string.cancel))
-        }
+        MahamIconButton(
+            icon = painterResource(R.drawable.ic_close_circle),
+            contentDescription = stringResource(R.string.cancel),
+            onClick = viewModel.controller::clearPendingLocation,
+        )
     }
 }
 
@@ -519,36 +527,40 @@ private fun Composer(state: ChatUiState, viewModel: ChatViewModel) {
     val chat = state.chat
     val colors = MaterialTheme.colorScheme
     Surface(color = colors.surface) {
-        Row(
-            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(start = Spacing.xSmall, end = Spacing.small, top = Spacing.small, bottom = Spacing.small),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(start = Spacing.xSmall, end = Spacing.normal, top = Spacing.small, bottom = Spacing.small),
+            verticalArrangement = Arrangement.spacedBy(Spacing.small),
         ) {
-            IconButton(onClick = viewModel::openAttachments, enabled = chat.editingId == null && !chat.uploading) {
-                Icon(painterResource(R.drawable.ic_attach), contentDescription = stringResource(R.string.upload_file))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MahamIconButton(
+                    icon = painterResource(R.drawable.ic_attach),
+                    contentDescription = stringResource(R.string.upload_file),
+                    onClick = viewModel::openAttachments,
+                    enabled = chat.editingId == null && !chat.uploading,
+                )
+                OutlinedTextField(
+                    state = viewModel.composer,
+                    modifier = Modifier.weight(1f).defaultMinSize(minHeight = Sizes.touchTarget),
+                    placeholder = { Text(stringResource(R.string.chat_write_message)) },
+                    lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 1, maxHeightInLines = 4),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = colors.surfaceContainerHighest,
+                        unfocusedContainerColor = colors.surfaceContainerHighest,
+                        unfocusedBorderColor = colors.surfaceContainerHighest,
+                    ),
+                )
             }
-            OutlinedTextField(
-                state = viewModel.composer,
-                modifier = Modifier.weight(1f),
-                placeholder = { Text(stringResource(R.string.chat_write_message)) },
-                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 1, maxHeightInLines = 4),
-                shape = RoundedCornerShape(24.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = colors.surfaceContainerHighest,
-                    unfocusedContainerColor = colors.surfaceContainerHighest,
-                    unfocusedBorderColor = colors.surfaceContainerHighest,
-                ),
-            )
-            FilledIconButton(
+            // Sending is the main action of a conversation: a full-width button with its word.
+            val send = stringResource(R.string.send)
+            KeyActionButton(
+                text = send,
+                icon = painterResource(R.drawable.ic_send),
                 onClick = viewModel.controller::send,
+                modifier = Modifier.padding(start = Spacing.medium).semantics { contentDescription = send },
                 enabled = chat.canSend,
-                modifier = Modifier.padding(start = 6.dp).size(Sizes.touchTarget),
-            ) {
-                if (chat.uploading) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = colors.onPrimary)
-                } else {
-                    Icon(painterResource(R.drawable.ic_send), contentDescription = stringResource(R.string.send))
-                }
-            }
+                loading = chat.uploading,
+            )
         }
     }
 }

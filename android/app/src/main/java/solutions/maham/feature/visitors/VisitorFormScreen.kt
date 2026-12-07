@@ -6,11 +6,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -23,10 +23,7 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -74,6 +71,7 @@ import solutions.maham.designsystem.component.FileField
 import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
+import solutions.maham.designsystem.component.MahamIconButton
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.PersonNameCharacters
@@ -81,11 +79,14 @@ import solutions.maham.designsystem.component.PickSourceSheet
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.component.SwitchRow
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.uiText
+import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
+import solutions.maham.feature.complaints.FormSubmitBar
 import solutions.maham.platform.rememberFilePicker
 
 /** "Add Visitor Entry" and "Edit Visitor Entry". */
@@ -115,17 +116,12 @@ internal fun VisitorFormScreen(viewModel: VisitorFormViewModel, messenger: AppMe
         onBack = onBack,
         bottomBar = {
             if (state.canOpen && !state.isLoading && !state.missing) {
-                Surface(color = MaterialTheme.colorScheme.surface) {
-                    Box(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(Spacing.normal), contentAlignment = Alignment.Center) {
-                        PrimaryButton(
-                            text = stringResource(if (isEdit) R.string.update else R.string.create),
-                            onClick = viewModel::save,
-                            enabled = state.canSave || state.isSaving,
-                            loading = state.isSaving,
-                            modifier = Modifier.widthIn(max = Sizes.contentMaxWidth).fillMaxWidth(),
-                        )
-                    }
-                }
+                FormSubmitBar(
+                    text = stringResource(if (isEdit) R.string.update else R.string.create),
+                    enabled = state.canSave,
+                    loading = state.isSaving,
+                    onClick = viewModel::save,
+                )
             }
         },
     ) { padding ->
@@ -355,15 +351,16 @@ private fun WarningNote(text: String) {
 /** "Is the visitor arriving with a vehicle?" */
 @Composable
 private fun HasVehicleCard(on: Boolean, onChange: (Boolean) -> Unit) {
-    MahamCard(modifier = Modifier.fillMaxWidth(), onClick = { onChange(!on) }) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.medium), verticalAlignment = Alignment.CenterVertically) {
-            VisitorBadge(R.drawable.ic_car)
-            Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.has_vehicle_label), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
-                Text(stringResource(R.string.has_vehicle_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Switch(checked = on, onCheckedChange = onChange)
-        }
+    // The whole card is the switch, so it is one control for a tap and for a screen reader.
+    MahamCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
+        SwitchRow(
+            label = stringResource(R.string.has_vehicle_label),
+            checked = on,
+            onCheckedChange = onChange,
+            subtitle = stringResource(R.string.has_vehicle_desc),
+            leading = { VisitorBadge(R.drawable.ic_car) },
+            contentPadding = PaddingValues(Spacing.normal),
+        )
     }
 }
 
@@ -457,9 +454,12 @@ private fun VehicleRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
                 if (canRemove) {
-                    IconButton(onClick = { viewModel.removeVehicle(vehicle.key) }) {
-                        Icon(painterResource(R.drawable.ic_delete), contentDescription = "${stringResource(R.string.delete)}: $title", tint = colors.error)
-                    }
+                    MahamIconButton(
+                        icon = painterResource(R.drawable.ic_delete),
+                        contentDescription = "${stringResource(R.string.delete)}: $title",
+                        onClick = { viewModel.removeVehicle(vehicle.key) },
+                        tint = MahamTheme.destructive.content,
+                    )
                 }
             }
             MahamTextField(

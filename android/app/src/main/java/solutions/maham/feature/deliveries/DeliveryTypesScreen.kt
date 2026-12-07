@@ -86,6 +86,7 @@ internal fun DeliveryTypesScreen(viewModel: DeliveryTypesViewModel, onBack: () -
         Column(modifier = area) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.normal).padding(top = Spacing.small),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.betweenButtons),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SearchField(state = viewModel.search, modifier = Modifier.weight(1f))

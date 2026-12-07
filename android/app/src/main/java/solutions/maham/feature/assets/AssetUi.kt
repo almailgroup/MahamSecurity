@@ -70,6 +70,7 @@ import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.component.StackedButtons
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
 import solutions.maham.designsystem.text.currentLocale
@@ -472,8 +473,8 @@ private fun NotesField(steps: AssetSteps, dialog: AssetStepDialog) {
 
 @Composable
 private fun StepButtons(confirmText: String, enabled: Boolean, dialog: AssetStepDialog, steps: AssetSteps) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        SecondaryButton(text = stringResource(R.string.cancel), onClick = steps::dismiss, enabled = !dialog.isWorking, modifier = Modifier.weight(1f))
-        PrimaryButton(text = confirmText, onClick = steps::confirm, enabled = enabled, loading = dialog.isWorking, modifier = Modifier.weight(1f))
+    StackedButtons(modifier = Modifier.fillMaxWidth()) {
+        PrimaryButton(text = confirmText, onClick = steps::confirm, enabled = enabled, loading = dialog.isWorking)
+        SecondaryButton(text = stringResource(R.string.cancel), onClick = steps::dismiss, enabled = !dialog.isWorking)
     }
 }

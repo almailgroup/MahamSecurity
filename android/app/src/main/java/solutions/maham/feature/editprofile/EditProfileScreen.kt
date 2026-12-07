@@ -3,7 +3,6 @@ package solutions.maham.feature.editprofile
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,15 +15,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -72,6 +68,7 @@ import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.RefreshBox
+import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.asString
@@ -222,7 +219,7 @@ internal fun rememberGalleryPicker(onPicked: (solutions.maham.core.task.LocalFil
     return { launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 }
 
-/** The picture with its camera button, the name and the email address. */
+/** The picture with the button that changes it, the name and the email address. */
 @Composable
 private fun Header(state: EditProfileUiState, onChangePicture: () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
@@ -231,22 +228,15 @@ private fun Header(state: EditProfileUiState, onChangePicture: () -> Unit) {
             if (state.pictureInProgress != null) {
                 CircularProgressIndicator(modifier = Modifier.size(96.dp))
             }
-            if (state.canUpdate) {
-                IconButton(
-                    onClick = onChangePicture,
-                    enabled = !state.isBusy,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .size(40.dp)
-                        .background(MaterialTheme.colorScheme.surface, CircleShape),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_camera),
-                        contentDescription = stringResource(R.string.edit_profile_picture),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
+        }
+        if (state.canUpdate) {
+            SecondaryButton(
+                text = stringResource(R.string.edit_profile_picture),
+                onClick = onChangePicture,
+                modifier = Modifier.padding(vertical = Spacing.small),
+                enabled = !state.isBusy,
+                leadingIcon = painterResource(R.drawable.ic_camera),
+            )
         }
         Text(
             text = state.displayName.ifEmpty { "-" },

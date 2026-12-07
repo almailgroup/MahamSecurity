@@ -6,17 +6,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.HorizontalDivider
@@ -25,8 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -35,7 +29,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -58,8 +51,10 @@ import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentTiles
 import solutions.maham.designsystem.component.AttachmentViewer
 import solutions.maham.designsystem.component.CardIcon
+import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
+import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.RichTextView
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
@@ -170,37 +165,32 @@ internal fun BulletinCard(
 
 @Composable
 private fun CardButtons(bulletin: Bulletin, actions: BulletinCardActions) {
-    val colors = MaterialTheme.colorScheme
-    Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-        val buttons = buildList<@Composable () -> Unit> {
-            if (actions.canChangeStatus) {
-                add {
-                    // The button names the status the item will get.
-                    CardButton(
-                        text = stringResource(if (bulletin.isActive) R.string.in_active else R.string.active),
-                        color = if (bulletin.isActive) colors.error else colors.primary,
-                        onClick = actions.onChangeStatus,
-                    )
-                }
+    Box(modifier = Modifier.padding(Spacing.normal)) {
+        FlowButtons {
+            if (actions.canDelete) {
+                MahamTextButton(
+                    text = stringResource(R.string.delete),
+                    onClick = actions.onDelete,
+                    destructive = true,
+                    leadingIcon = painterResource(R.drawable.ic_delete),
+                )
             }
-            if (actions.canEdit) add { CardButton(stringResource(R.string.edit), colors.primary, actions.onEdit, R.drawable.ic_edit) }
-            if (actions.canDelete) add { CardButton(stringResource(R.string.delete), colors.error, actions.onDelete, R.drawable.ic_delete) }
+            if (actions.canChangeStatus) {
+                // The button names the status the item will get.
+                MahamTextButton(
+                    text = stringResource(if (bulletin.isActive) R.string.in_active else R.string.active),
+                    onClick = actions.onChangeStatus,
+                    destructive = bulletin.isActive,
+                )
+            }
+            if (actions.canEdit) {
+                MahamTextButton(
+                    text = stringResource(R.string.edit),
+                    onClick = actions.onEdit,
+                    leadingIcon = painterResource(R.drawable.ic_edit),
+                )
+            }
         }
-        buttons.forEachIndexed { index, button ->
-            if (index > 0) VerticalDivider(modifier = Modifier.fillMaxHeight().padding(vertical = Spacing.small))
-            Row(modifier = Modifier.weight(1f)) { button() }
-        }
-    }
-}
-
-@Composable
-private fun CardButton(text: String, color: Color, onClick: () -> Unit, iconRes: Int? = null) {
-    TextButton(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-        if (iconRes != null) {
-            Icon(painterResource(iconRes), contentDescription = null, modifier = Modifier.size(18.dp), tint = color)
-            Spacer(Modifier.size(Spacing.xSmall))
-        }
-        Text(text, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = color)
     }
 }
 

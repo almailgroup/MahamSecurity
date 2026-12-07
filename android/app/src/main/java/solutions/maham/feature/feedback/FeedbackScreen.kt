@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,7 +21,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +44,8 @@ import solutions.maham.R
 import solutions.maham.core.feedback.FeedbackDraft
 import solutions.maham.core.feedback.FeedbackRating
 import solutions.maham.core.feedback.FeedbackTopic
+import solutions.maham.designsystem.component.ChoiceChip
+import solutions.maham.designsystem.component.ChoiceChips
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.PrimaryButton
@@ -105,16 +105,13 @@ internal fun FeedbackContent(
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                     RequiredLabel(R.string.topic)
-                    FlowRow(
-                        modifier = Modifier.selectableGroup(),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.small),
-                    ) {
+                    ChoiceChips(modifier = Modifier.selectableGroup()) {
                         FeedbackTopic.entries.forEach { topic ->
-                            FilterChip(
+                            ChoiceChip(
+                                label = stringResource(topic.labelRes),
                                 selected = state.draft.topic == topic,
                                 onClick = { onTopic(topic) },
-                                label = { Text(stringResource(topic.labelRes)) },
+                                role = Role.RadioButton,
                             )
                         }
                     }

@@ -15,13 +15,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab
@@ -36,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -59,7 +54,9 @@ import solutions.maham.core.selfie.shownDeadline
 import solutions.maham.core.selfie.state
 import solutions.maham.core.selfie.steps
 import solutions.maham.designsystem.component.AccessDeniedState
+import solutions.maham.designsystem.component.CheckboxRow
 import solutions.maham.designsystem.component.DayPickerDialog
+import solutions.maham.designsystem.component.DecisionButtons
 import solutions.maham.designsystem.component.DetailRow
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.ExportMenuButton
@@ -78,6 +75,8 @@ import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.component.StackedButtons
+import solutions.maham.designsystem.component.TopBarAction
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
@@ -102,9 +101,11 @@ internal fun SelfieRequestsScreen(viewModel: SelfieRequestsViewModel, onBack: ()
         onBack = onBack,
         actions = {
             if (rights.canView && rights.canSend) {
-                IconButton(onClick = viewModel::openSend) {
-                    Icon(painterResource(R.drawable.ic_camera), contentDescription = stringResource(R.string.selfie_reminder_send))
-                }
+                TopBarAction(
+                    icon = painterResource(R.drawable.ic_camera),
+                    label = stringResource(R.string.selfie_reminder_send),
+                    onClick = viewModel::openSend,
+                )
             }
             if (rights.canView && state.list.items.isNotEmpty()) ExportMenuButton(state.isExporting, viewModel::export)
         },
@@ -122,6 +123,7 @@ internal fun SelfieRequestsScreen(viewModel: SelfieRequestsViewModel, onBack: ()
             }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.normal).padding(top = Spacing.small),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.betweenButtons),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SearchField(state = viewModel.search, modifier = Modifier.weight(1f))
@@ -232,13 +234,14 @@ private fun SelfieRequestCard(
             if (listType == SelfieListType.RESOLVED) Decision(row, zone, locale)
             if (canRevoke || canReview) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                FlowButtons {
-                    if (canRevoke) {
-                        MahamTextButton(text = stringResource(R.string.approval_revoke_current_final).uppercase(locale), onClick = onRevoke, destructive = true)
-                    }
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.betweenButtons)) {
                     if (canReview) {
-                        MahamTextButton(text = stringResource(R.string.reject), onClick = onReject, destructive = true)
-                        MahamTextButton(text = stringResource(R.string.approve), onClick = onApprove)
+                        StackedButtons(modifier = Modifier.fillMaxWidth()) { DecisionButtons(onApprove = onApprove, onReject = onReject) }
+                    }
+                    if (canRevoke) {
+                        FlowButtons {
+                            MahamTextButton(text = stringResource(R.string.approval_revoke_current_final).uppercase(locale), onClick = onRevoke, destructive = true)
+                        }
                     }
                 }
             }
@@ -404,9 +407,9 @@ private fun SelfieSendSheetView(sheet: SelfieSendSheet, form: SelfieSendForm) {
                         onToggle = form::toggle,
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                    SecondaryButton(text = stringResource(R.string.cancel), onClick = form::dismiss, enabled = !sheet.isSending, modifier = Modifier.weight(1f))
-                    PrimaryButton(text = stringResource(R.string.selfie_reminder_send), onClick = form::send, loading = sheet.isSending, modifier = Modifier.weight(1f))
+                StackedButtons(modifier = Modifier.fillMaxWidth()) {
+                    PrimaryButton(text = stringResource(R.string.selfie_reminder_send), onClick = form::send, loading = sheet.isSending)
+                    SecondaryButton(text = stringResource(R.string.cancel), onClick = form::dismiss, enabled = !sheet.isSending)
                 }
             }
             SendPage.TARGET -> {
@@ -452,17 +455,12 @@ private fun MultiPick(label: String, options: List<Pair<String, String>>, select
         } else {
             LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp)) {
                 items(options, key = { it.first }) { (id, name) ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = Sizes.touchTarget)
-                            .toggleable(value = id in selected, role = Role.Checkbox, onValueChange = { onToggle(id) }),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Checkbox(checked = id in selected, onCheckedChange = null)
-                        Text(name, style = MaterialTheme.typography.bodyMedium)
-                    }
+                    CheckboxRow(
+                        label = name,
+                        checked = id in selected,
+                        onCheckedChange = { onToggle(id) },
+                        contentPadding = PaddingValues(vertical = Spacing.xSmall),
+                    )
                 }
             }
         }

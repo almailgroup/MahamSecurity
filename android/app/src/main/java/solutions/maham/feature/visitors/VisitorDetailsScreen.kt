@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -19,7 +20,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,6 +58,7 @@ import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextButton
+import solutions.maham.designsystem.component.TopBarAction
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.uiText
@@ -82,9 +83,7 @@ internal fun VisitorDetailsScreen(
         onBack = onBack,
         actions = {
             if (state.canEdit && visitor != null) {
-                IconButton(onClick = { onEdit(visitor.id) }) {
-                    Icon(painterResource(R.drawable.ic_edit), contentDescription = stringResource(R.string.edit))
-                }
+                TopBarAction(icon = painterResource(R.drawable.ic_edit), label = stringResource(R.string.edit), onClick = { onEdit(visitor.id) })
             }
         },
     ) { padding ->
@@ -305,7 +304,8 @@ private fun PassCard(address: String) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.tap_to_show_hide_qr)) { shown = !shown },
+                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.tap_to_show_hide_qr)) { shown = !shown }
+                .heightIn(min = Sizes.listRowMinHeight),
             horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -381,6 +381,7 @@ private fun ScanRow(number: Int, scan: VisitorScan, formats: VisitorFormats) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = scannedBy != null, role = Role.Button) { expanded = !expanded }
+            .heightIn(min = Sizes.listRowMinHeight)
             .padding(vertical = Spacing.small)
             .animateContentSize(),
     ) {

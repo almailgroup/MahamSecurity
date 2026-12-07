@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -65,6 +64,7 @@ import solutions.maham.core.selfie.shownDeadline
 import solutions.maham.core.selfie.state
 import solutions.maham.core.selfie.steps
 import solutions.maham.core.time.at
+import solutions.maham.designsystem.component.BottomActionBar
 import solutions.maham.designsystem.component.DetailRow
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
@@ -95,15 +95,12 @@ internal fun SelfieRequestDetailsScreen(viewModel: SelfieRequestDetailsViewModel
         onBack = onBack,
         bottomBar = {
             if (state.canRevoke) {
-                Surface(color = MaterialTheme.colorScheme.surface) {
-                    Box(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(Spacing.normal), contentAlignment = Alignment.Center) {
-                        PrimaryButton(
-                            text = stringResource(R.string.approval_revoke_current_final).uppercase(locale),
-                            onClick = viewModel::askToRevoke,
-                            destructive = true,
-                            modifier = Modifier.widthIn(max = Sizes.contentMaxWidth).fillMaxWidth(),
-                        )
-                    }
+                BottomActionBar {
+                    PrimaryButton(
+                        text = stringResource(R.string.approval_revoke_current_final).uppercase(locale),
+                        onClick = viewModel::askToRevoke,
+                        destructive = true,
+                    )
                 }
             }
         },

@@ -3,23 +3,18 @@ package solutions.maham.feature.tasks
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,8 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
@@ -43,6 +38,9 @@ import solutions.maham.core.task.TaskWorkforce
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentViewer
+import solutions.maham.designsystem.component.BottomActionBar
+import solutions.maham.designsystem.component.ButtonSize
+import solutions.maham.designsystem.component.CheckboxRow
 import solutions.maham.designsystem.component.DayPickerDialog
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.FileField
@@ -90,13 +88,14 @@ fun TaskFormScreen(viewModel: TaskFormViewModel, messenger: AppMessenger, onBack
         onBack = onBack,
         bottomBar = {
             if (state.canOpen && !state.missing) {
-                Surface(color = MaterialTheme.colorScheme.surface) {
+                BottomActionBar {
                     PrimaryButton(
                         text = stringResource(if (isEdit) R.string.update else R.string.create),
                         onClick = viewModel::save,
                         enabled = state.canSave || state.isSaving,
                         loading = state.isSaving,
-                        modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(Spacing.normal),
+                        leadingIcon = painterResource(R.drawable.ic_tick),
+                        size = ButtonSize.KEY,
                     )
                 }
             }
@@ -307,28 +306,13 @@ private val WEEKDAYS = listOf(
 private fun WeekdaysField(selected: Set<Int>, viewModel: TaskFormViewModel) {
     Column {
         Text(stringResource(R.string.repeat_on), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        CheckRow(stringResource(R.string.select_all), selected.size == WEEKDAYS.size) { viewModel.selectAllDays(it) }
+        CheckboxRow(label = stringResource(R.string.select_all), checked = selected.size == WEEKDAYS.size, onCheckedChange = viewModel::selectAllDays)
         WEEKDAYS.forEach { (day, label) ->
-            CheckRow(stringResource(label), day in selected) { viewModel.toggleDay(day) }
+            CheckboxRow(label = stringResource(label), checked = day in selected, onCheckedChange = { viewModel.toggleDay(day) })
         }
         if (selected.isEmpty()) {
             Text(stringResource(R.string.task_select_one_day), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
-    }
-}
-
-@Composable
-private fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(checked = checked, onCheckedChange = null)
-        Text(label, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

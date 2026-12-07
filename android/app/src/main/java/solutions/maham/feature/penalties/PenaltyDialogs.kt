@@ -2,30 +2,19 @@ package solutions.maham.feature.penalties
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,8 +34,12 @@ import solutions.maham.core.selfie.RevokeAttendanceAction
 import solutions.maham.core.selfie.RevokeChoices
 import solutions.maham.core.task.RevokeReasonError
 import solutions.maham.core.task.TaskPenaltyRules
-import solutions.maham.designsystem.component.MahamTextButton
+import solutions.maham.designsystem.component.ChoiceRow
+import solutions.maham.designsystem.component.DialogMessage
+import solutions.maham.designsystem.component.MahamDialog
 import solutions.maham.designsystem.component.MahamTextField
+import solutions.maham.designsystem.component.PrimaryButton
+import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.text.uiText
 import solutions.maham.designsystem.theme.Spacing
@@ -96,63 +89,55 @@ internal fun RevokePenaltyDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    MahamDialog(
+        title = stringResource(R.string.revoke_penalty),
         onDismissRequest = { if (!isWorking) onDismiss() },
-        title = { Text(stringResource(R.string.revoke_penalty)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-                Text(stringResource(R.string.revoke_penalty_confirm))
-                if (choices != null) {
-                    Text(
-                        "${stringResource(if (choices.approveOnly) R.string.attendance_approve_only_question else R.string.attendance_followup_question)} *",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Column(modifier = Modifier.selectableGroup()) {
-                        choices.choices.forEach { choice ->
-                            val label = when (choice) {
-                                RevokeAttendanceAction.APPROVE -> stringResource(R.string.approve_this_attendance)
-                                RevokeAttendanceAction.KEEP_PREVIOUS -> choices.previousAction?.let {
-                                    stringResource(R.string.keep_previous_attendance_action_named, it.text())
-                                } ?: stringResource(R.string.keep_previous_attendance_action)
-                            }
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 48.dp)
-                                    .selectable(selected = chosen == choice, role = Role.RadioButton, onClick = { onChoose(choice) }),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                RadioButton(selected = chosen == choice, onClick = null)
-                                Text(label, modifier = Modifier.padding(start = Spacing.small), style = MaterialTheme.typography.bodyMedium)
-                            }
+        buttons = {
+            PrimaryButton(text = stringResource(R.string.revoke), onClick = onConfirm, loading = isWorking, destructive = true)
+            SecondaryButton(text = stringResource(R.string.cancel), onClick = onDismiss, enabled = !isWorking)
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+            DialogMessage(stringResource(R.string.revoke_penalty_confirm))
+            if (choices != null) {
+                Text(
+                    "${stringResource(if (choices.approveOnly) R.string.attendance_approve_only_question else R.string.attendance_followup_question)} *",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Column(modifier = Modifier.selectableGroup()) {
+                    choices.choices.forEach { choice ->
+                        val label = when (choice) {
+                            RevokeAttendanceAction.APPROVE -> stringResource(R.string.approve_this_attendance)
+                            RevokeAttendanceAction.KEEP_PREVIOUS -> choices.previousAction?.let {
+                                stringResource(R.string.keep_previous_attendance_action_named, it.text())
+                            } ?: stringResource(R.string.keep_previous_attendance_action)
                         }
-                    }
-                    if (attendanceMissing) {
-                        Text(stringResource(R.string.attendance_action_required), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                        ChoiceRow(
+                            label = label,
+                            selected = chosen == choice,
+                            onClick = { onChoose(choice) },
+                            textStyle = MaterialTheme.typography.bodyMedium,
+                            contentPadding = PaddingValues(vertical = Spacing.small),
+                        )
                     }
                 }
-                MahamTextField(
-                    state = reason,
-                    label = "${stringResource(R.string.revoke_reason)} *",
-                    placeholder = stringResource(R.string.enter_revoke_reason),
-                    error = reasonError?.let {
-                        stringResource(if (it == RevokeReasonError.REQUIRED) R.string.revoke_reason_required else R.string.revoke_reason_invalid)
-                    },
-                    lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 4),
-                    readOnly = isWorking,
-                )
+                if (attendanceMissing) {
+                    Text(stringResource(R.string.attendance_action_required), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
             }
-        },
-        confirmButton = {
-            MahamTextButton(text = stringResource(R.string.revoke), onClick = onConfirm, loading = isWorking, destructive = true)
-        },
-        dismissButton = {
-            MahamTextButton(text = stringResource(R.string.cancel), onClick = onDismiss, enabled = !isWorking)
-        },
-        shape = MaterialTheme.shapes.large,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    )
+            MahamTextField(
+                state = reason,
+                label = "${stringResource(R.string.revoke_reason)} *",
+                placeholder = stringResource(R.string.enter_revoke_reason),
+                error = reasonError?.let {
+                    stringResource(if (it == RevokeReasonError.REQUIRED) R.string.revoke_reason_required else R.string.revoke_reason_invalid)
+                },
+                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 4),
+                readOnly = isWorking,
+            )
+        }
+    }
 }
 
 /** Which decision a [PenaltyReviewDialog] takes. */
@@ -298,41 +283,34 @@ internal fun PenaltyReviewDialogView(dialog: PenaltyReviewDialog, form: PenaltyR
         )
         PenaltyDecision.APPROVE, PenaltyDecision.REJECT -> {
             val approve = dialog.decision == PenaltyDecision.APPROVE
-            AlertDialog(
+            MahamDialog(
+                title = stringResource(if (approve) R.string.approve else R.string.reject),
                 onDismissRequest = { if (!dialog.isWorking) form.dismiss() },
-                title = { Text(stringResource(if (approve) R.string.approve else R.string.reject)) },
-                text = {
-                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                        if (approve) {
-                            MahamTextField(
-                                state = form.amount,
-                                label = stringResource(R.string.penalty_company_approved_amount),
-                                error = dialog.amountError?.let { approveErrorText(it) },
-                                inputTransformation = PenaltyAmountInput,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                readOnly = dialog.isWorking,
-                            )
-                        } else {
-                            MahamTextField(
-                                state = form.reason,
-                                label = stringResource(R.string.reject_reason),
-                                placeholder = stringResource(R.string.enter_reject_reason),
-                                error = stringResource(R.string.rejection_reason_empty_error).takeIf { dialog.reasonMissing },
-                                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 4),
-                                readOnly = dialog.isWorking,
-                            )
-                        }
-                    }
+                buttons = {
+                    PrimaryButton(text = stringResource(R.string.yes_label), onClick = form::confirm, loading = dialog.isWorking, destructive = !approve)
+                    SecondaryButton(text = stringResource(R.string.cancel), onClick = form::dismiss, enabled = !dialog.isWorking)
                 },
-                confirmButton = {
-                    MahamTextButton(text = stringResource(R.string.yes_label), onClick = form::confirm, loading = dialog.isWorking, destructive = !approve)
-                },
-                dismissButton = {
-                    MahamTextButton(text = stringResource(R.string.cancel), onClick = form::dismiss, enabled = !dialog.isWorking)
-                },
-                shape = MaterialTheme.shapes.large,
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            )
+            ) {
+                if (approve) {
+                    MahamTextField(
+                        state = form.amount,
+                        label = stringResource(R.string.penalty_company_approved_amount),
+                        error = dialog.amountError?.let { approveErrorText(it) },
+                        inputTransformation = PenaltyAmountInput,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        readOnly = dialog.isWorking,
+                    )
+                } else {
+                    MahamTextField(
+                        state = form.reason,
+                        label = stringResource(R.string.reject_reason),
+                        placeholder = stringResource(R.string.enter_reject_reason),
+                        error = stringResource(R.string.rejection_reason_empty_error).takeIf { dialog.reasonMissing },
+                        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 4),
+                        readOnly = dialog.isWorking,
+                    )
+                }
+            }
         }
     }
 }

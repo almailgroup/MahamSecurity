@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -23,8 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,6 +54,7 @@ import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.NoticeDialog
+import solutions.maham.designsystem.component.TopBarAction
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.platform.FusedDeviceLocator
@@ -92,12 +90,17 @@ internal fun SosScreen(viewModel: SosViewModel, onBack: () -> Unit, onOpenHistor
         title = stringResource(R.string.emergency),
         onBack = onBack,
         actions = {
-            IconButton(onClick = onOpenHistory) {
-                Icon(painterResource(R.drawable.ic_clock), contentDescription = stringResource(R.string.sos_alert_history_title))
-            }
-            IconButton(onClick = { showsInfo = true }) {
-                Icon(painterResource(R.drawable.ic_info), contentDescription = stringResource(R.string.sos_info_desc))
-            }
+            TopBarAction(
+                icon = painterResource(R.drawable.ic_clock),
+                label = stringResource(R.string.sos_alert_history_title),
+                onClick = onOpenHistory,
+            )
+            // The explanation itself is in the dialog this opens.
+            TopBarAction(
+                icon = painterResource(R.drawable.ic_info),
+                label = stringResource(R.string.view_info),
+                onClick = { showsInfo = true },
+            )
         },
     ) { padding ->
         val area = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)

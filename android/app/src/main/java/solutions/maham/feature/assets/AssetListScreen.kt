@@ -73,7 +73,7 @@ internal fun AssetListScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.normal).padding(top = Spacing.small),
                 verticalArrangement = Arrangement.spacedBy(Spacing.small),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.betweenButtons), verticalAlignment = Alignment.CenterVertically) {
                     SearchField(state = viewModel.search, modifier = Modifier.weight(1f))
                     if (rights.canFilter) FilterButton(isApplied = state.filter.isApplied, onClick = viewModel::openFilter)
                 }

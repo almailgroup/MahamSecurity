@@ -44,15 +44,14 @@ import solutions.maham.designsystem.component.DayPickerDialog
 import solutions.maham.designsystem.component.DetailRow
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.FilterButton
+import solutions.maham.designsystem.component.FilterButtons
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
-import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SearchField
-import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
@@ -221,16 +220,7 @@ private fun ScheduleFilterSheet(sheet: MyScheduleFilterSheet, actions: MySchedul
                     iconRes = R.drawable.ic_calendar,
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                if (sheet.canClear) {
-                    SecondaryButton(
-                        text = stringResource(R.string.clear_filters),
-                        onClick = actions.onClearFilter,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                PrimaryButton(text = stringResource(R.string.apply), onClick = actions.onApplyFilter, modifier = Modifier.weight(1f))
-            }
+            FilterButtons(canClear = sheet.canClear, onClear = actions.onClearFilter, onApply = actions.onApplyFilter)
         }
     }
 

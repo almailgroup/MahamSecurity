@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +39,7 @@ import solutions.maham.core.model.ActiveStatusFilter
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.Avatar
 import solutions.maham.designsystem.component.ConfirmationDialog
+import solutions.maham.designsystem.component.DialogMessage
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.FilterButton
 import solutions.maham.designsystem.component.FilterButtons
@@ -47,6 +47,7 @@ import solutions.maham.designsystem.component.FilterHeading
 import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
+import solutions.maham.designsystem.component.MahamDialog
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PaginatedList
@@ -54,6 +55,7 @@ import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.component.SwitchRow
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.feature.complaints.FormSubmitBar
@@ -110,6 +112,7 @@ internal fun EmployeeListScreen(
         Column(modifier = area) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.normal).padding(top = Spacing.small),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.betweenButtons),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SearchField(state = viewModel.search, modifier = Modifier.weight(1f))
@@ -300,40 +303,30 @@ private fun QuestionDialog(question: EmployeeQuestion, isBusy: Boolean, viewMode
 /** "Verify your identity": a code from the authenticator app before a password is changed. */
 @Composable
 private fun VerifyCodeDialog(gate: PasswordGate, canVerify: Boolean, viewModel: EmployeeListViewModel) {
-    AlertDialog(
+    MahamDialog(
+        title = stringResource(R.string.verify_identity_for_employee_password_title),
         onDismissRequest = { if (!gate.isVerifying) viewModel.cancelPasswordChange() },
-        // Stacked full-width buttons, the safe choice at the bottom where the thumb rests.
-        confirmButton = {
-            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-                PrimaryButton(
-                    text = stringResource(R.string.verify),
-                    onClick = viewModel::verifyCode,
-                    enabled = canVerify || gate.isVerifying,
-                    loading = gate.isVerifying,
-                    leadingIcon = painterResource(R.drawable.ic_tick),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                SecondaryButton(
-                    text = stringResource(R.string.cancel),
-                    onClick = viewModel::cancelPasswordChange,
-                    enabled = !gate.isVerifying,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        },
-        title = { Text(stringResource(R.string.verify_identity_for_employee_password_title)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-                Text(stringResource(R.string.please_enter_the_verification_code_from_your_google_authenticator_app))
-                AuthenticatorCodeField(state = viewModel.passwordCode, error = null, enabled = !gate.isVerifying)
-            }
-        },
-        shape = MaterialTheme.shapes.large,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        titleContentColor = MaterialTheme.colorScheme.onSurface,
-        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         properties = DialogProperties(dismissOnBackPress = !gate.isVerifying, dismissOnClickOutside = false),
-    )
+        buttons = {
+            PrimaryButton(
+                text = stringResource(R.string.verify),
+                onClick = viewModel::verifyCode,
+                enabled = canVerify || gate.isVerifying,
+                loading = gate.isVerifying,
+                leadingIcon = painterResource(R.drawable.ic_tick),
+            )
+            SecondaryButton(
+                text = stringResource(R.string.cancel),
+                onClick = viewModel::cancelPasswordChange,
+                enabled = !gate.isVerifying,
+            )
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+            DialogMessage(stringResource(R.string.please_enter_the_verification_code_from_your_google_authenticator_app))
+            AuthenticatorCodeField(state = viewModel.passwordCode, error = null, enabled = !gate.isVerifying)
+        }
+    }
 }
 
 @Composable
@@ -357,6 +350,7 @@ private fun EmployeeFilterSheetView(sheet: EmployeeFilterSheet, viewModel: Emplo
                     label = stringResource(R.string.employee_filter_expired),
                     checked = draft.expiredOnly,
                     onCheckedChange = viewModel::setExpiredOnly,
+                    contentPadding = PaddingValues(vertical = Spacing.xSmall),
                 )
                 if (sheet.showsSiteFilter) {
                     PickerField(

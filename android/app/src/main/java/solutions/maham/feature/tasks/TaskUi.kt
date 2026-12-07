@@ -2,7 +2,6 @@ package solutions.maham.feature.tasks
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,10 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -57,7 +55,8 @@ import solutions.maham.core.task.taskPriority
 import solutions.maham.core.time.at
 import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentTiles
-import solutions.maham.designsystem.component.FlowButtons
+import solutions.maham.designsystem.component.ChoiceChip
+import solutions.maham.designsystem.component.ChoiceChips
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
@@ -318,15 +317,13 @@ internal fun AttemptSelector(count: Int, selected: Int, onSelect: (Int) -> Unit)
     if (count <= 1) return
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
         SmallHeading(stringResource(R.string.attempt_history))
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-        ) {
+        ChoiceChips(modifier = Modifier.selectableGroup()) {
             repeat(count) { index ->
-                FilterChip(
+                ChoiceChip(
+                    label = stringResource(R.string.attempt_count_item, index + 1),
                     selected = index == selected,
                     onClick = { onSelect(index) },
-                    label = { Text(stringResource(R.string.attempt_count_item, index + 1)) },
+                    role = Role.RadioButton,
                 )
             }
         }
@@ -423,7 +420,7 @@ private fun toneColor(tone: StatusTone): Color {
  * A task day as a card: the task, its days, the status and approval of the shown attempt, and,
  * with [showsHistory], the description, the attempts, why one was moved and the history.
  *
- * @param footer the buttons under the card, which the caller lays out in a row.
+ * @param footer the buttons under the card, which the caller lays out.
  */
 @Composable
 internal fun TaskDayCard(
@@ -466,7 +463,7 @@ internal fun TaskDayCard(
             }
             if (footer != null) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                FlowButtons(footer)
+                footer()
             }
         }
     }

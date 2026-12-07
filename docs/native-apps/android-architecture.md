@@ -94,6 +94,51 @@ configuration file lists only that id. Server URLs and the payload keys are read
 - Use `start` and `end`, never `left` and `right`. Use auto-mirrored icons for arrows.
 - Tokens are stored encrypted with the Android Keystore. Nothing secret is logged.
 
+## Large, clear controls
+
+Most users are guards with little smartphone experience, so every control is big, labelled and
+looks like a button. Use the design-system components in `designsystem/component`, never raw
+Material buttons, chips, checkboxes or dialogs on a screen. The sizes are tokens in
+`designsystem/theme/Dimens.kt`:
+
+| Token | Size | Used for |
+| --- | --- | --- |
+| `Sizes.buttonHeight` | 56dp | every button |
+| `Sizes.keyActionHeight` | 64dp | key guard actions (`ButtonSize.KEY`) |
+| `Sizes.touchTarget` | 56dp | the tap area of icon buttons, top-bar actions and small tappable things; also `LocalMinimumInteractiveComponentSize` |
+| `Sizes.listRowMinHeight` | 64dp | list rows and toggle rows |
+| `Sizes.chipMinHeight` | 48dp | chips and segmented choices |
+| `Spacing.betweenButtons` | 12dp | the gap between any two controls |
+
+Button labels are 18sp semibold (`MahamTheme.controlType.button`), 20sp on key actions; they
+wrap and are never cut. Labels meet 4.5:1; a busy button shows a spinner and keeps its size.
+
+- `PrimaryButton` (filled) for the main action, `SecondaryButton` (outlined) for the others,
+  `MahamTextButton` (tinted shape) in card footers. All three take `leadingIcon`, `size` and
+  `destructive` (the deep red of `MahamTheme.destructive`; confirm the action first).
+- `KeyActionButton`: full width, 64dp, icon and word. Use it for check-in and check-out, SOS,
+  task updates, sending a chat or support message, and submitting a guard's form.
+  `FormSubmitBar` puts one in a `BottomActionBar`.
+- `BottomActionBar` pins a screen's main actions to its foot; `AddButtonBar` is the labelled
+  add button that replaces a floating "+".
+- `StackedButtons` lays buttons out full width, the same size, 12dp apart, main action first and
+  the safe choice last. `MahamDialog`, `ConfirmationDialog`, `NoticeDialog`, `SheetButtons`,
+  `FilterButtons` and `BottomActionBar` use it. `DecisionButtons` is approve and reject as key
+  buttons inside one of them. `FlowButtons` wraps tinted card actions onto more rows.
+- Top bars: `TopBarAction` shows the word next to the icon while the actions fit in half the
+  bar, and only the icon (with the word as its accessibility label) otherwise. `FilterButton`
+  and `ExportMenuButton` are built on it, `TopBarBusy` holds its place while work runs, and
+  `MenuItem` is a 56dp menu entry.
+- `MahamIconButton` (56dp; `showLabel` adds the word on a tinted shape) only where a labelled button
+  does not fit, such as a composer's attach button or a card's edit and delete; give it a
+  `contentDescription`. `OverlayCloseButton` closes a photo viewer.
+- Choices: `ChoiceChip` and `ChoiceChips` for days and filters, `SegmentedChoice` for two or
+  three options side by side, `ChoiceRow`, `CheckboxRow` and `SwitchRow` for lists. The whole
+  row answers a tap, the words included.
+
+Check a new or changed component in `DesignSystemCatalog.kt` in light, dark, Arabic, the
+largest text size and on a 320dp-wide phone. `LargeControlsTest` checks the sizes.
+
 ## Building and testing
 
 ```bash

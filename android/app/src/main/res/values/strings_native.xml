@@ -89,4 +89,5 @@
     <string name="send_expired_document_notification_title">Send Expired Document Notification</string>
     <string name="send_expired_document_notification_message">Are you sure you want to send an expired document notification to %1$s?</string>
     <string name="add_complaint">Add Complaint</string>
+    <string name="chat_group_change_photo">Change photo</string>
 </resources>

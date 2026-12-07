@@ -35,10 +35,10 @@ import solutions.maham.designsystem.component.CountryCodeButton
 import solutions.maham.designsystem.component.CountryPickerSheet
 import solutions.maham.designsystem.component.DigitsOnly
 import solutions.maham.designsystem.component.MahamScreen
-import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.NoticeDialog
 import solutions.maham.designsystem.component.PrimaryButton
+import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.feature.auth.OtpCodeField
@@ -143,9 +143,10 @@ private fun CodeStep(state: ChangeCredentialUiState, viewModel: ChangeCredential
                 textAlign = TextAlign.Center,
             )
         } else {
-            MahamTextButton(
+            SecondaryButton(
                 text = stringResource(R.string.resend_code_link),
                 onClick = viewModel::resend,
+                modifier = Modifier.fillMaxWidth().padding(top = Spacing.small),
                 enabled = state.canResend || state.isResending,
                 loading = state.isResending,
             )

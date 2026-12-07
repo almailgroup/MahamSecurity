@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -280,6 +281,33 @@ fun KeyActionButton(
         loading = loading,
         destructive = destructive,
         leadingIcon = icon,
+        size = ButtonSize.KEY,
+    )
+}
+
+/**
+ * The answer to a request: approve, and reject in the destructive red, both key actions. Put
+ * them in [StackedButtons] or a [BottomActionBar], which lay them across the width, approve
+ * first and [Spacing.betweenButtons] apart.
+ */
+@Composable
+fun DecisionButtons(
+    onApprove: () -> Unit,
+    onReject: () -> Unit,
+    approveText: String = stringResource(R.string.approve),
+    rejectText: String = stringResource(R.string.reject),
+) {
+    PrimaryButton(
+        text = approveText,
+        onClick = onApprove,
+        leadingIcon = painterResource(R.drawable.ic_tick),
+        size = ButtonSize.KEY,
+    )
+    SecondaryButton(
+        text = rejectText,
+        onClick = onReject,
+        destructive = true,
+        leadingIcon = painterResource(R.drawable.ic_close_circle),
         size = ButtonSize.KEY,
     )
 }

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -15,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,6 +38,8 @@ import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentTiles
 import solutions.maham.designsystem.component.AttachmentViewer
+import solutions.maham.designsystem.component.BottomActionBar
+import solutions.maham.designsystem.component.DecisionButtons
 import solutions.maham.designsystem.component.DetailCard
 import solutions.maham.designsystem.component.DetailRow
 import solutions.maham.designsystem.component.ErrorState
@@ -47,7 +47,6 @@ import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.PrimaryButton
-import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.currentLocale
@@ -71,22 +70,15 @@ internal fun PenaltyDetailsScreen(viewModel: PenaltyDetailsViewModel, messenger:
                 val canDecide = state.rights.canDecide(penalty)
                 val canRevoke = state.rights.canRevoke(penalty)
                 if (canDecide || canRevoke) {
-                    Surface(color = MaterialTheme.colorScheme.surface) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(Spacing.normal),
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-                        ) {
-                            if (canDecide) {
-                                SecondaryButton(text = stringResource(R.string.reject), onClick = viewModel::reject, modifier = Modifier.weight(1f))
-                                PrimaryButton(text = stringResource(R.string.approve), onClick = viewModel::approve, modifier = Modifier.weight(1f))
-                            } else {
-                                PrimaryButton(
-                                    text = stringResource(R.string.revoke).uppercase(currentLocale),
-                                    onClick = viewModel::revoke,
-                                    destructive = true,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
+                    BottomActionBar {
+                        if (canDecide) {
+                            DecisionButtons(onApprove = viewModel::approve, onReject = viewModel::reject)
+                        } else {
+                            PrimaryButton(
+                                text = stringResource(R.string.revoke).uppercase(currentLocale),
+                                onClick = viewModel::revoke,
+                                destructive = true,
+                            )
                         }
                     }
                 }

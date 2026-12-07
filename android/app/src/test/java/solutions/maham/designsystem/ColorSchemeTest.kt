@@ -2,13 +2,16 @@ package solutions.maham.designsystem
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import solutions.maham.core.settings.ThemeAccent
 import solutions.maham.designsystem.theme.BrandAccent
+import solutions.maham.designsystem.theme.TINT_ALPHA
 import solutions.maham.designsystem.theme.brand
 import solutions.maham.designsystem.theme.contrast
+import solutions.maham.designsystem.theme.destructiveColors
 import solutions.maham.designsystem.theme.mahamColorScheme
 import solutions.maham.designsystem.theme.readableOn
 
@@ -125,6 +128,32 @@ class ColorSchemeTest {
         schemes.forEach { (name, scheme) ->
             assertContrast("$name onError", scheme.onError, scheme.error, 4f)
             assertContrast("$name error on surface", scheme.error, scheme.surface, 3f)
+        }
+    }
+
+    @Test
+    fun `the label of a tinted button is readable on its tinted shape`() {
+        schemes.forEach { (name, scheme) ->
+            listOf(scheme.surface, scheme.surfaceContainerLowest, scheme.surfaceContainerLow).forEach { surface ->
+                val shape = scheme.primary.copy(alpha = TINT_ALPHA).compositeOver(surface)
+                assertContrast("$name tinted button", scheme.onSurface, shape, 4.5f)
+            }
+            val action = scheme.inversePrimary.copy(alpha = TINT_ALPHA).compositeOver(scheme.inverseSurface)
+            assertContrast("$name message action", scheme.inversePrimary, action, 4.5f)
+        }
+    }
+
+    @Test
+    fun `every destructive label is readable where it is drawn`() {
+        listOf(false, true).forEach { dark ->
+            val scheme = mahamColorScheme(dark = dark)
+            val red = destructiveColors(dark)
+            val name = if (dark) "dark" else "light"
+            assertContrast("$name filled destructive", red.onContainer, red.container, 4.5f)
+            listOf(scheme.surface, scheme.surfaceContainerLowest, scheme.surfaceContainerLow).forEach { surface ->
+                assertContrast("$name outlined destructive", red.content, surface, 4.5f)
+                assertContrast("$name tinted destructive", red.content, red.tint.compositeOver(surface), 4.5f)
+            }
         }
     }
 

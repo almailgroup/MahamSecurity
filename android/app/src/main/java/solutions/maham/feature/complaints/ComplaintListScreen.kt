@@ -46,6 +46,7 @@ import solutions.maham.designsystem.component.FilterButtons
 import solutions.maham.designsystem.component.FilterDateRow
 import solutions.maham.designsystem.component.FilterHeading
 import solutions.maham.designsystem.component.FlowButtons
+import solutions.maham.designsystem.component.KeyActionButton
 import solutions.maham.designsystem.component.ListRow
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
@@ -154,6 +155,7 @@ internal fun ComplaintListScreen(viewModel: ComplaintListViewModel, messenger: A
             if (state.showsSearch) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.normal).padding(top = Spacing.small),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.betweenButtons),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     SearchField(state = viewModel.search, modifier = Modifier.weight(1f))
@@ -236,16 +238,17 @@ private fun ComplaintListCard(
                 {
                     FlowButtons {
                         if (rights.canApprove) {
-                            MahamTextButton(
+                            KeyActionButton(
                                 text = stringResource(if (rights.reassigns) R.string.reassign else R.string.approve),
+                                icon = painterResource(R.drawable.ic_tick),
                                 onClick = { viewModel.approve(complaint) },
                             )
                         }
-                        if (rights.canReply) MahamTextButton(text = stringResource(R.string.reply), onClick = { viewModel.reply(complaint) })
                         if (rights.canManage) {
-                            MahamTextButton(text = stringResource(R.string.update), onClick = { viewModel.edit(complaint) })
                             MahamTextButton(text = stringResource(R.string.delete), onClick = { viewModel.askToDelete(complaint) }, destructive = true)
+                            MahamTextButton(text = stringResource(R.string.update), onClick = { viewModel.edit(complaint) })
                         }
+                        if (rights.canReply) MahamTextButton(text = stringResource(R.string.reply), onClick = { viewModel.reply(complaint) })
                     }
                 }
             } else {

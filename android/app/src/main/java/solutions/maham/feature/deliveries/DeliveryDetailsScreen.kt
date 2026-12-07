@@ -9,20 +9,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -52,18 +50,21 @@ import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentTiles
 import solutions.maham.designsystem.component.AttachmentViewer
+import solutions.maham.designsystem.component.BottomActionBar
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.DetailRow
 import solutions.maham.designsystem.component.ErrorState
 import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
+import solutions.maham.designsystem.component.MahamDialog
 import solutions.maham.designsystem.component.MahamScreen
-import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.component.StackedButtons
 import solutions.maham.designsystem.component.StatusTone
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
@@ -255,34 +256,46 @@ private fun toneColor(tone: StatusTone) = when (tone) {
     StatusTone.DANGER -> MahamTheme.status.danger
 }
 
-/** The buttons of the steps the signed-in account can take now. */
+/** The buttons of the steps the signed-in account can take now, the main one first. */
 @Composable
 private fun StepButtons(state: DeliveryDetailsUiState, viewModel: DeliveryDetailsViewModel) {
     val steps = state.steps
-    Surface(color = MaterialTheme.colorScheme.surface) {
-        Box(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(Spacing.normal), contentAlignment = Alignment.Center) {
-            Row(modifier = Modifier.widthIn(max = Sizes.contentMaxWidth).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                if (steps.canAccept) {
-                    PrimaryButton(text = stringResource(R.string.delivery_accept), onClick = { viewModel.openStep(DeliveryCommentStep.ACCEPT) }, modifier = Modifier.weight(1f))
-                }
-                if (steps.canTransfer) {
-                    SecondaryButton(text = stringResource(R.string.delivery_transfer), onClick = viewModel::openTransfer, modifier = Modifier.weight(1f))
-                }
-                if (steps.canReceive) {
-                    PrimaryButton(text = stringResource(R.string.delivery_mark_received), onClick = viewModel::openReceived, modifier = Modifier.weight(1f))
-                }
-                if (steps.canApprove) {
-                    PrimaryButton(text = stringResource(R.string.delivery_approve), onClick = { viewModel.openStep(DeliveryCommentStep.APPROVE) }, modifier = Modifier.weight(1f))
-                }
-                if (steps.canComplete) {
-                    val complete = stringResource(R.string.delivery_close)
-                    if (steps.canApprove) {
-                        SecondaryButton(text = complete, onClick = { viewModel.openStep(DeliveryCommentStep.COMPLETE) }, modifier = Modifier.weight(1f))
-                    } else {
-                        PrimaryButton(text = complete, onClick = { viewModel.openStep(DeliveryCommentStep.COMPLETE) }, modifier = Modifier.weight(1f))
-                    }
-                }
+    val tick = painterResource(R.drawable.ic_tick)
+    BottomActionBar {
+        if (steps.canAccept) {
+            PrimaryButton(
+                text = stringResource(R.string.delivery_accept),
+                onClick = { viewModel.openStep(DeliveryCommentStep.ACCEPT) },
+                leadingIcon = tick,
+                size = ButtonSize.KEY,
+            )
+        }
+        if (steps.canReceive) {
+            PrimaryButton(text = stringResource(R.string.delivery_mark_received), onClick = viewModel::openReceived, leadingIcon = tick, size = ButtonSize.KEY)
+        }
+        if (steps.canApprove) {
+            PrimaryButton(
+                text = stringResource(R.string.delivery_approve),
+                onClick = { viewModel.openStep(DeliveryCommentStep.APPROVE) },
+                leadingIcon = tick,
+                size = ButtonSize.KEY,
+            )
+        }
+        if (steps.canComplete) {
+            val complete = stringResource(R.string.delivery_close)
+            if (steps.canApprove) {
+                SecondaryButton(text = complete, onClick = { viewModel.openStep(DeliveryCommentStep.COMPLETE) }, size = ButtonSize.KEY)
+            } else {
+                PrimaryButton(
+                    text = complete,
+                    onClick = { viewModel.openStep(DeliveryCommentStep.COMPLETE) },
+                    leadingIcon = tick,
+                    size = ButtonSize.KEY,
+                )
             }
+        }
+        if (steps.canTransfer) {
+            SecondaryButton(text = stringResource(R.string.delivery_transfer), onClick = viewModel::openTransfer, size = ButtonSize.KEY)
         }
     }
 }
@@ -296,26 +309,25 @@ private fun CommentDialog(dialog: DeliveryCommentDialog, viewModel: DeliveryDeta
         DeliveryCommentStep.COMPLETE -> R.string.delivery_close
     }
     val required = dialog.step.commentRequired
-    AlertDialog(
+    MahamDialog(
+        title = stringResource(title),
         onDismissRequest = viewModel::closeStep,
-        confirmButton = { MahamTextButton(text = stringResource(title), onClick = viewModel::sendStep, loading = dialog.isSending) },
-        dismissButton = { MahamTextButton(text = stringResource(R.string.cancel), onClick = viewModel::closeStep, enabled = !dialog.isSending) },
-        title = { Text(stringResource(title)) },
-        text = {
-            MahamTextField(
-                state = viewModel.comment,
-                label = stringResource(if (required) R.string.delivery_handling_comment else R.string.delivery_optional_comment),
-                placeholder = stringResource(if (required) R.string.delivery_handling_hint else R.string.delivery_comment_hint),
-                error = if (dialog.missingComment) stringResource(R.string.delivery_handling_required) else null,
-                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 4),
-                maxLength = DeliveryProofDraft.COMMENT_MAX,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            )
-        },
-        shape = MaterialTheme.shapes.large,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         properties = DialogProperties(dismissOnBackPress = !dialog.isSending, dismissOnClickOutside = !dialog.isSending),
-    )
+        buttons = {
+            PrimaryButton(text = stringResource(title), onClick = viewModel::sendStep, loading = dialog.isSending)
+            SecondaryButton(text = stringResource(R.string.cancel), onClick = viewModel::closeStep, enabled = !dialog.isSending)
+        },
+    ) {
+        MahamTextField(
+            state = viewModel.comment,
+            label = stringResource(if (required) R.string.delivery_handling_comment else R.string.delivery_optional_comment),
+            placeholder = stringResource(if (required) R.string.delivery_handling_hint else R.string.delivery_comment_hint),
+            error = if (dialog.missingComment) stringResource(R.string.delivery_handling_required) else null,
+            lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 4),
+            maxLength = DeliveryProofDraft.COMMENT_MAX,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        )
+    }
 }
 
 /** "Transfer delivery": another employee of the site, and an optional comment. */
@@ -366,15 +378,14 @@ private fun TransferSheet(sheet: DeliveryTransferSheet, viewModel: DeliveryDetai
                 maxLength = DeliveryProofDraft.COMMENT_MAX,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                SecondaryButton(text = stringResource(R.string.cancel), onClick = viewModel::closeTransfer, enabled = !sheet.isSending, modifier = Modifier.weight(1f))
+            StackedButtons(modifier = Modifier.fillMaxWidth()) {
                 PrimaryButton(
                     text = stringResource(R.string.delivery_transfer),
                     onClick = viewModel::sendTransfer,
                     enabled = sheet.guards.isNotEmpty(),
                     loading = sheet.isSending,
-                    modifier = Modifier.weight(1f),
                 )
+                SecondaryButton(text = stringResource(R.string.cancel), onClick = viewModel::closeTransfer, enabled = !sheet.isSending)
             }
         }
     }

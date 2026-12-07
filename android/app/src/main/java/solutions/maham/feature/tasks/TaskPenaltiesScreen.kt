@@ -14,9 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
 import solutions.maham.core.model.TaskPenaltyRecord
@@ -51,8 +47,10 @@ import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.SearchField
+import solutions.maham.designsystem.component.SegmentedChoice
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
+import solutions.maham.designsystem.component.TopBarAction
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.feature.penalties.RevokePenaltyDialog
@@ -74,7 +72,11 @@ fun TaskPenaltiesScreen(viewModel: TaskPenaltiesViewModel, onBack: () -> Unit, o
         onBack = onBack,
         actions = {
             if (state.canView && state.filter.isApplied) {
-                MahamTextButton(text = stringResource(R.string.clear_filters), onClick = viewModel::clearFilter)
+                TopBarAction(
+                    icon = painterResource(R.drawable.ic_close_circle),
+                    label = stringResource(R.string.clear_filters),
+                    onClick = viewModel::clearFilter,
+                )
             }
         },
     ) { padding ->
@@ -85,26 +87,17 @@ fun TaskPenaltiesScreen(viewModel: TaskPenaltiesViewModel, onBack: () -> Unit, o
         }
         Column(modifier = area) {
             if (state.showsWorkforceTabs) {
-                SingleChoiceSegmentedButtonRow(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.normal).padding(top = Spacing.small),
-                ) {
-                    TaskWorkforce.entries.forEachIndexed { index, workforce ->
-                        SegmentedButton(
-                            selected = state.workforce == workforce,
-                            onClick = { viewModel.selectWorkforce(workforce) },
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = TaskWorkforce.entries.size),
-                        ) {
-                            Text(
-                                text = stringResource(if (workforce == TaskWorkforce.EMPLOYEES) R.string.employees else R.string.site_supervisors),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
+                SegmentedChoice(
+                    options = TaskWorkforce.entries,
+                    selected = state.workforce,
+                    label = { workforce -> stringResource(if (workforce == TaskWorkforce.EMPLOYEES) R.string.employees else R.string.site_supervisors) },
+                    onSelect = viewModel::selectWorkforce,
+                    modifier = Modifier.padding(horizontal = Spacing.normal).padding(top = Spacing.small),
+                )
             }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.normal).padding(top = Spacing.small),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.betweenButtons),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SearchField(state = viewModel.search, modifier = Modifier.weight(1f))

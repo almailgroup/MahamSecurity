@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -24,10 +23,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,8 +63,8 @@ import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PickerField
-import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.component.SegmentedChoice
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
 import solutions.maham.designsystem.message.AppMessenger
@@ -80,6 +75,7 @@ import solutions.maham.designsystem.text.uiText
 import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
+import solutions.maham.feature.complaints.FormSubmitBar
 import solutions.maham.platform.rememberFilePicker
 
 /** "Apply Leave" and "Edit leave". */
@@ -107,15 +103,13 @@ internal fun LeaveFormScreen(viewModel: LeaveFormViewModel, messenger: AppMessen
         onBack = onBack,
         bottomBar = {
             if (state.canOpen && !state.missing) {
-                Surface(color = MaterialTheme.colorScheme.surface) {
-                    PrimaryButton(
-                        text = stringResource(if (state.isEdit) R.string.update else R.string.apply),
-                        onClick = viewModel::save,
-                        enabled = state.canSave || state.isSaving,
-                        loading = state.isSaving,
-                        modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(Spacing.normal),
-                    )
-                }
+                FormSubmitBar(
+                    text = stringResource(if (state.isEdit) R.string.update else R.string.apply),
+                    enabled = state.canSave,
+                    loading = state.isSaving,
+                    onClick = viewModel::save,
+                    leadingIcon = painterResource(R.drawable.ic_leave),
+                )
             }
         },
     ) { padding ->
@@ -339,18 +333,13 @@ private fun DurationsSection(state: LeaveFormUiState, viewModel: LeaveFormViewMo
         leaveRangeEntries(start, end, state.facts.weekOffDays, state.facts.holidays)
     }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            listOf(false, true).forEachIndexed { index, custom ->
-                SegmentedButton(
-                    selected = draft.custom == custom,
-                    onClick = { viewModel.chooseCustom(custom) },
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
-                    enabled = !draft.isReadOnly,
-                ) {
-                    Text(stringResource(if (custom) R.string.custom else R.string.full_day))
-                }
-            }
-        }
+        SegmentedChoice(
+            options = listOf(false, true),
+            selected = draft.custom,
+            label = { custom -> stringResource(if (custom) R.string.custom else R.string.full_day) },
+            onSelect = viewModel::chooseCustom,
+            enabled = !draft.isReadOnly,
+        )
         entries.forEach { entry ->
             when (entry) {
                 is LeaveRangeEntry.NonWorking -> NonWorkingBanner(entry, formats)

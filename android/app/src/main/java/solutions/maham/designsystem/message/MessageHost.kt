@@ -34,6 +34,7 @@ import solutions.maham.designsystem.text.resolve
 import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
+import solutions.maham.designsystem.theme.TINT_ALPHA
 import solutions.maham.designsystem.theme.contrast
 
 private class MessageVisuals(
@@ -87,7 +88,12 @@ fun MahamSnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifie
                     TextButton(
                         onClick = data::performAction,
                         modifier = Modifier.heightIn(min = Sizes.buttonHeight),
-                        colors = ButtonDefaults.textButtonColors(contentColor = colors.inversePrimary),
+                        shape = MaterialTheme.shapes.small,
+                        // A tinted shape, so the action reads as a button and not as part of the message.
+                        colors = ButtonDefaults.textButtonColors(
+                            containerColor = colors.inversePrimary.copy(alpha = TINT_ALPHA),
+                            contentColor = colors.inversePrimary,
+                        ),
                     ) {
                         Text(label, style = MahamTheme.controlType.button)
                     }

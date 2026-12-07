@@ -41,13 +41,13 @@ import solutions.maham.designsystem.component.FilterButton
 import solutions.maham.designsystem.component.FilterButtons
 import solutions.maham.designsystem.component.FilterDateRow
 import solutions.maham.designsystem.component.FilterHeading
+import solutions.maham.designsystem.component.KeyActionButton
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
-import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.message.AppMessenger
@@ -88,18 +88,16 @@ internal fun DeliveryListScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.normal).padding(top = Spacing.small),
                 verticalArrangement = Arrangement.spacedBy(Spacing.small),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.betweenButtons), verticalAlignment = Alignment.CenterVertically) {
                     SearchField(state = viewModel.search, modifier = Modifier.weight(1f))
                     FilterButton(isApplied = state.filter.isApplied, onClick = viewModel::openFilter)
                 }
                 rights.createMode?.let { mode ->
-                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-                        PrimaryButton(
-                            text = stringResource(if (mode == DeliveryProofMode.EXPECT) R.string.delivery_expect else R.string.delivery_report),
-                            onClick = viewModel::create,
-                            leadingIcon = painterResource(R.drawable.ic_add),
-                        )
-                    }
+                    KeyActionButton(
+                        text = stringResource(if (mode == DeliveryProofMode.EXPECT) R.string.delivery_expect else R.string.delivery_report),
+                        icon = painterResource(R.drawable.ic_add),
+                        onClick = viewModel::create,
+                    )
                 }
             }
             PaginatedList(

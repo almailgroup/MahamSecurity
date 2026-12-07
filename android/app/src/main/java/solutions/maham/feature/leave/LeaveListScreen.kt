@@ -54,6 +54,7 @@ import solutions.maham.designsystem.component.Avatar
 import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.CountBadge
 import solutions.maham.designsystem.component.DayPickerDialog
+import solutions.maham.designsystem.component.DecisionButtons
 import solutions.maham.designsystem.component.DetailRow
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.ExportMenuButton
@@ -70,6 +71,7 @@ import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.SearchField
+import solutions.maham.designsystem.component.StackedButtons
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -198,6 +200,7 @@ private fun LeaveListContent(state: LeaveListUiState, viewModel: LeaveListViewMo
         }
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.normal).padding(top = Spacing.small),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.betweenButtons),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SearchField(state = viewModel.search, modifier = Modifier.weight(1f))
@@ -310,12 +313,15 @@ private fun LeaveCard(
             ActedBy(leave, status)
             if (rights.hasActions) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                FlowButtons {
-                    if (rights.canEdit) MahamTextButton(text = stringResource(R.string.edit), onClick = onEdit)
-                    if (rights.canCancel) MahamTextButton(text = stringResource(R.string.cancel), onClick = onCancel, destructive = true)
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.betweenButtons)) {
+                    if (rights.canEdit || rights.canCancel) {
+                        FlowButtons {
+                            if (rights.canCancel) MahamTextButton(text = stringResource(R.string.cancel), onClick = onCancel, destructive = true)
+                            if (rights.canEdit) MahamTextButton(text = stringResource(R.string.edit), onClick = onEdit)
+                        }
+                    }
                     if (rights.canDecide) {
-                        MahamTextButton(text = stringResource(R.string.reject), onClick = onReject, destructive = true)
-                        MahamTextButton(text = stringResource(R.string.approve), onClick = onApprove)
+                        StackedButtons(modifier = Modifier.fillMaxWidth()) { DecisionButtons(onApprove = onApprove, onReject = onReject) }
                     }
                 }
             }

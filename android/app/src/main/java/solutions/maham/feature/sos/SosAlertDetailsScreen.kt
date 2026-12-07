@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,13 +33,16 @@ import solutions.maham.core.model.SosHistoryEntry
 import solutions.maham.core.model.SosReply
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.Avatar
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamCard
+import solutions.maham.designsystem.component.MahamDialog
 import solutions.maham.designsystem.component.MahamScreen
-import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.MahamTextField
+import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.component.TopBarAction
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.text.uiText
@@ -56,7 +58,9 @@ internal fun SosAlertDetailsScreen(viewModel: SosAlertDetailsViewModel, messenge
         title = stringResource(R.string.sos_alert_details_title),
         onBack = onBack,
         actions = {
-            if (state.canView && state.canReply) MahamTextButton(text = stringResource(R.string.reply), onClick = viewModel::startReply)
+            if (state.canView && state.canReply) {
+                TopBarAction(icon = painterResource(R.drawable.ic_reply), label = stringResource(R.string.reply), onClick = viewModel::startReply)
+            }
         },
     ) { padding ->
         val area = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
@@ -191,23 +195,28 @@ private fun ReplyTile(reply: SosReply, zone: ZoneId, imageUrl: (String?) -> Stri
 
 @Composable
 private fun ReplyDialog(viewModel: SosAlertDetailsViewModel, isSending: Boolean) {
-    AlertDialog(
+    MahamDialog(
+        title = stringResource(R.string.reply),
         onDismissRequest = viewModel::dismissReply,
-        confirmButton = { MahamTextButton(text = stringResource(R.string.submit), onClick = viewModel::sendReply, loading = isSending) },
-        dismissButton = { MahamTextButton(text = stringResource(R.string.cancel), onClick = viewModel::dismissReply, enabled = !isSending) },
-        title = { Text(stringResource(R.string.reply)) },
-        text = {
-            MahamTextField(
-                state = viewModel.reply,
-                label = stringResource(R.string.reply),
-                placeholder = stringResource(R.string.sos_alert_details_reply_hint),
-                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 4),
-                readOnly = isSending,
-            )
-        },
-        shape = MaterialTheme.shapes.large,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         // The Flutter dialog closes only with its buttons, so a stray tap does not lose the text.
         properties = DialogProperties(dismissOnClickOutside = false, dismissOnBackPress = !isSending),
-    )
+        buttons = {
+            PrimaryButton(
+                text = stringResource(R.string.submit),
+                onClick = viewModel::sendReply,
+                loading = isSending,
+                leadingIcon = painterResource(R.drawable.ic_send),
+                size = ButtonSize.KEY,
+            )
+            SecondaryButton(text = stringResource(R.string.cancel), onClick = viewModel::dismissReply, enabled = !isSending)
+        },
+    ) {
+        MahamTextField(
+            state = viewModel.reply,
+            label = stringResource(R.string.reply),
+            placeholder = stringResource(R.string.sos_alert_details_reply_hint),
+            lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 4),
+            readOnly = isSending,
+        )
+    }
 }

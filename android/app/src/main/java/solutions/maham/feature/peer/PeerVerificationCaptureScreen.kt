@@ -3,20 +3,17 @@ package solutions.maham.feature.peer
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,8 +30,10 @@ import coil3.compose.AsyncImage
 import java.io.File
 import solutions.maham.R
 import solutions.maham.core.peer.PeerNoteRules
+import solutions.maham.designsystem.component.BottomActionBar
+import solutions.maham.designsystem.component.ButtonSize
+import solutions.maham.designsystem.component.KeyActionButton
 import solutions.maham.designsystem.component.MahamScreen
-import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SecondaryButton
@@ -78,15 +77,13 @@ internal fun PeerVerificationCaptureScreen(
         title = stringResource(R.string.peer_verification),
         onBack = onBack,
         bottomBar = {
-            Surface(color = MaterialTheme.colorScheme.surface) {
-                Box(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(Spacing.normal), contentAlignment = Alignment.Center) {
-                    PrimaryButton(
-                        text = stringResource(if (photo != null) R.string.peer_verification_submit_photo else R.string.peer_verification_submit_note),
-                        onClick = viewModel::submit,
-                        loading = state.isSubmitting,
-                        modifier = Modifier.widthIn(max = Sizes.contentMaxWidth).fillMaxWidth(),
-                    )
-                }
+            BottomActionBar {
+                KeyActionButton(
+                    text = stringResource(if (photo != null) R.string.peer_verification_submit_photo else R.string.peer_verification_submit_note),
+                    icon = painterResource(R.drawable.ic_send),
+                    onClick = viewModel::submit,
+                    loading = state.isSubmitting,
+                )
             }
         },
     ) { padding ->
@@ -105,11 +102,12 @@ internal fun PeerVerificationCaptureScreen(
                 InfoLine(stringResource(R.string.site_name), row?.site?.name)
                 InfoLine(stringResource(R.string.deadline), row?.deadlineAt.peerDateTime(state.zone))
                 if (photo == null) {
-                    SecondaryButton(
+                    PrimaryButton(
                         text = stringResource(R.string.peer_verification_take_photo),
                         onClick = picker::capturePhoto,
                         leadingIcon = painterResource(R.drawable.ic_camera),
                         modifier = Modifier.fillMaxWidth(),
+                        size = ButtonSize.KEY,
                     )
                 } else {
                     AsyncImage(
@@ -118,7 +116,12 @@ internal fun PeerVerificationCaptureScreen(
                         modifier = Modifier.fillMaxWidth().height(220.dp).clip(MaterialTheme.shapes.medium),
                         contentScale = ContentScale.Crop,
                     )
-                    MahamTextButton(text = stringResource(R.string.peer_verification_take_photo), onClick = picker::capturePhoto)
+                    SecondaryButton(
+                        text = stringResource(R.string.peer_verification_take_photo),
+                        onClick = picker::capturePhoto,
+                        leadingIcon = painterResource(R.drawable.ic_camera),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
                 MahamTextField(
                     state = viewModel.note,

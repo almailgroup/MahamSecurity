@@ -15,16 +15,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldState
@@ -63,6 +61,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import solutions.maham.R
+import solutions.maham.designsystem.component.BottomActionBar
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.NoticeDialog
@@ -183,6 +183,7 @@ private fun StepBar(current: TwoFactorStep, onJumpTo: (TwoFactorStep) -> Unit) {
                     .clip(MaterialTheme.shapes.small)
                     .clickable(enabled = isBehind, role = Role.Tab, onClick = { onJumpTo(step) })
                     .semantics { selected = isCurrent }
+                    .heightIn(min = Sizes.touchTarget)
                     .padding(Spacing.xSmall),
                 verticalArrangement = Arrangement.spacedBy(Spacing.xSmall),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -371,38 +372,25 @@ private fun StepButtons(
     onPrevious: () -> Unit,
     onSubmit: () -> Unit,
 ) {
-    Surface(color = MaterialTheme.colorScheme.surface) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .imePadding()
-                .padding(horizontal = Spacing.normal, vertical = Spacing.medium),
-            contentAlignment = Alignment.Center,
-        ) {
-            Row(
-                modifier = Modifier.widthIn(max = Sizes.contentMaxWidth).fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.normal),
-            ) {
-                if (state.step != TwoFactorStep.DOWNLOAD_APP) {
-                    SecondaryButton(
-                        text = stringResource(R.string.previous),
-                        onClick = onPrevious,
-                        modifier = Modifier.weight(1f),
-                        enabled = !state.isSubmitting,
-                    )
-                }
-                if (state.step == TwoFactorStep.VERIFY) {
-                    PrimaryButton(
-                        text = stringResource(if (state.isSubmitting) R.string.verifying else R.string.submit),
-                        onClick = onSubmit,
-                        modifier = Modifier.weight(1f),
-                        loading = state.isSubmitting,
-                    )
-                } else {
-                    PrimaryButton(text = stringResource(R.string.next), onClick = onNext, modifier = Modifier.weight(1f))
-                }
-            }
+    // The bar rises with the keyboard, so the code can be submitted while it is typed.
+    BottomActionBar(modifier = Modifier.imePadding()) {
+        if (state.step == TwoFactorStep.VERIFY) {
+            PrimaryButton(
+                text = stringResource(if (state.isSubmitting) R.string.verifying else R.string.submit),
+                onClick = onSubmit,
+                loading = state.isSubmitting,
+                leadingIcon = painterResource(R.drawable.ic_tick),
+                size = ButtonSize.KEY,
+            )
+        } else {
+            PrimaryButton(text = stringResource(R.string.next), onClick = onNext)
+        }
+        if (state.step != TwoFactorStep.DOWNLOAD_APP) {
+            SecondaryButton(
+                text = stringResource(R.string.previous),
+                onClick = onPrevious,
+                enabled = !state.isSubmitting,
+            )
         }
     }
 }

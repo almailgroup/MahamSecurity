@@ -41,12 +41,12 @@ import solutions.maham.designsystem.component.FilterHeading
 import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamScreen
-import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.RefreshBox
 import solutions.maham.designsystem.component.SearchField
+import solutions.maham.designsystem.component.TopBarAction
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
@@ -73,7 +73,13 @@ internal fun PeerVerificationListScreen(
         title = stringResource(R.string.peer_verification),
         onBack = onBack,
         actions = {
-            if (rights.canList && state.filter.isApplied) MahamTextButton(text = stringResource(R.string.clear_filters), onClick = viewModel::clearFilter)
+            if (rights.canList && state.filter.isApplied) {
+                TopBarAction(
+                    icon = painterResource(R.drawable.ic_close_circle),
+                    label = stringResource(R.string.clear_filters),
+                    onClick = viewModel::clearFilter,
+                )
+            }
         },
         bottomBar = {
             if (rights.canList && rights.canAssign) {
@@ -89,6 +95,7 @@ internal fun PeerVerificationListScreen(
         Column(modifier = area) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.normal).padding(top = Spacing.small),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.betweenButtons),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SearchField(state = viewModel.search, modifier = Modifier.weight(1f))

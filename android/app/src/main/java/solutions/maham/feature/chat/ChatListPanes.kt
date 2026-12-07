@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -17,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +44,7 @@ import solutions.maham.core.chat.ChatThread
 import solutions.maham.core.chat.chatContactSections
 import solutions.maham.core.time.toJavaInstant
 import solutions.maham.designsystem.component.Avatar
+import solutions.maham.designsystem.component.ChoiceChip
 import solutions.maham.designsystem.component.CountBadge
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.LoadingState
@@ -54,6 +53,7 @@ import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.text.LocalTimeSource
 import solutions.maham.designsystem.text.currentLocale
+import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
 /** The chat's times, in the phone's zone. */
@@ -112,17 +112,18 @@ internal fun ChatInboxPane(state: ChatUiState, viewModel: ChatViewModel, modifie
         else -> Column(modifier = modifier) {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = Spacing.normal, vertical = Spacing.small),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.betweenButtons),
             ) {
                 items(ChatInboxFilter.shownTo(state.viewer.accountType)) { filter ->
-                    FilterChip(
+                    ChoiceChip(
+                        label = stringResource(filter.labelRes()),
                         selected = chat.filter == filter,
                         onClick = { controller.setFilter(filter) },
-                        label = {
-                            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(filter.labelRes()))
-                                if (filter == ChatInboxFilter.UNREAD) CountBadge(chat.unreadTotal)
-                            }
+                        role = Role.RadioButton,
+                        trailing = if (filter == ChatInboxFilter.UNREAD) {
+                            { CountBadge(chat.unreadTotal) }
+                        } else {
+                            null
                         },
                     )
                 }
@@ -282,7 +283,7 @@ private fun ContactRow(contact: ChatContact, viewModel: ChatViewModel, onClick: 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = Sizes.listRowMinHeight)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = Spacing.normal, vertical = Spacing.small),
         horizontalArrangement = Arrangement.spacedBy(Spacing.medium),

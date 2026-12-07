@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab
@@ -49,6 +47,7 @@ import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MenuDivider
 import solutions.maham.designsystem.component.SectionHeader
+import solutions.maham.designsystem.component.TopBarAction
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -149,9 +148,7 @@ internal fun LegalDocumentContent(
         onBack = onBack,
         actions = {
             if (state.canView && state.canEdit) {
-                IconButton(onClick = onEdit) {
-                    Icon(painterResource(R.drawable.ic_note), contentDescription = stringResource(R.string.edit))
-                }
+                TopBarAction(icon = painterResource(R.drawable.ic_note), label = stringResource(R.string.edit), onClick = onEdit)
             }
         },
     ) { padding ->

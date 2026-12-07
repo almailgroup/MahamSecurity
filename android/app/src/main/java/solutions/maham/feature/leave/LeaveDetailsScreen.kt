@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -20,9 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,14 +48,17 @@ import solutions.maham.core.model.Leave
 import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentTiles
 import solutions.maham.designsystem.component.AttachmentViewer
+import solutions.maham.designsystem.component.BottomActionBar
+import solutions.maham.designsystem.component.DecisionButtons
 import solutions.maham.designsystem.component.DetailCard
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.ErrorState
 import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamScreen
-import solutions.maham.designsystem.component.PrimaryButton
+import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
+import solutions.maham.designsystem.component.TopBarAction
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.uiText
@@ -89,9 +89,11 @@ internal fun LeaveDetailsScreen(
         onBack = onBack,
         actions = {
             if (state.leave != null && state.rights.canEdit) {
-                IconButton(onClick = viewModel::edit) {
-                    Icon(painterResource(R.drawable.ic_edit), contentDescription = stringResource(R.string.edit_leave))
-                }
+                TopBarAction(
+                    icon = painterResource(R.drawable.ic_edit),
+                    label = stringResource(R.string.edit_leave),
+                    onClick = viewModel::edit,
+                )
             }
         },
         bottomBar = { state.leave?.takeIf { state.rights.hasActions }?.let { DetailsActions(state.rights, viewModel) } },
@@ -136,18 +138,13 @@ internal fun LeaveDetailsScreen(
 /** Cancel for the person; cancel, reject and approve for those who decide. */
 @Composable
 private fun DetailsActions(rights: LeaveDetailsRights, viewModel: LeaveDetailsViewModel) {
-    Surface(color = MaterialTheme.colorScheme.surface) {
-        Row(
-            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Spacing.normal, vertical = Spacing.small),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
-        ) {
-            if (rights.canCancelOwn || rights.canCancelForCompany) {
-                PrimaryButton(text = stringResource(R.string.cancel_leave), onClick = viewModel::askToCancel, destructive = true, modifier = Modifier.weight(1f))
-            }
-            if (rights.canDecide && !rights.canCancelOwn) {
-                PrimaryButton(text = stringResource(R.string.reject), onClick = viewModel::askToReject, destructive = true, modifier = Modifier.weight(1f))
-                PrimaryButton(text = stringResource(R.string.approve), onClick = viewModel::askToApprove, modifier = Modifier.weight(1f))
-            }
+    // The approval first; the red ones under it, apart from it.
+    BottomActionBar {
+        if (rights.canDecide && !rights.canCancelOwn) {
+            DecisionButtons(onApprove = viewModel::askToApprove, onReject = viewModel::askToReject)
+        }
+        if (rights.canCancelOwn || rights.canCancelForCompany) {
+            SecondaryButton(text = stringResource(R.string.cancel_leave), onClick = viewModel::askToCancel, destructive = true)
         }
     }
 }

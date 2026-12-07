@@ -14,13 +14,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,12 +60,14 @@ import solutions.maham.designsystem.component.FilterHeading
 import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
+import solutions.maham.designsystem.component.MahamIconButton
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.SearchField
+import solutions.maham.designsystem.component.SegmentedChoice
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
 import solutions.maham.designsystem.message.AppMessenger
@@ -195,23 +192,13 @@ private fun TabWithBadge(label: String, count: Int, selected: Boolean, onClick: 
 
 @Composable
 private fun WorkforceSwitch(selected: TaskWorkforce, onSelect: (TaskWorkforce) -> Unit) {
-    SingleChoiceSegmentedButtonRow(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.normal).padding(top = Spacing.small),
-    ) {
-        TaskWorkforce.entries.forEachIndexed { index, workforce ->
-            SegmentedButton(
-                selected = selected == workforce,
-                onClick = { onSelect(workforce) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = TaskWorkforce.entries.size),
-            ) {
-                Text(
-                    text = stringResource(if (workforce == TaskWorkforce.EMPLOYEES) R.string.employees else R.string.site_supervisors),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
+    SegmentedChoice(
+        options = TaskWorkforce.entries,
+        selected = selected,
+        label = { workforce -> stringResource(if (workforce == TaskWorkforce.EMPLOYEES) R.string.employees else R.string.site_supervisors) },
+        onSelect = onSelect,
+        modifier = Modifier.padding(horizontal = Spacing.normal).padding(top = Spacing.small),
+    )
 }
 
 @Composable
@@ -219,6 +206,7 @@ private fun TasksContent(state: TaskListUiState, viewModel: TaskListViewModel, f
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.normal).padding(top = Spacing.small),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.betweenButtons),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SearchField(state = viewModel.search, modifier = Modifier.weight(1f))
@@ -291,10 +279,12 @@ private fun TaskCard(
                     }
                 }
                 if (rights.canOpenDays) {
-                    IconButton(onClick = onOpenDays) {
-                        BadgedBox(badge = { CountBadge(rights.pendingApprovals) }) {
-                            Icon(painterResource(R.drawable.ic_info), contentDescription = stringResource(R.string.task_details))
-                        }
+                    BadgedBox(badge = { CountBadge(rights.pendingApprovals) }) {
+                        MahamIconButton(
+                            icon = painterResource(R.drawable.ic_info),
+                            contentDescription = stringResource(R.string.task_details),
+                            onClick = onOpenDays,
+                        )
                     }
                 }
             }

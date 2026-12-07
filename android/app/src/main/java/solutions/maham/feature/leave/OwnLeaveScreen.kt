@@ -43,6 +43,7 @@ import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.component.StackedButtons
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
 import solutions.maham.designsystem.theme.Sizes
@@ -219,11 +220,11 @@ internal fun OwnLeaveCard(
             LeaveFactChips(leave.totalDays, duration = null, attachments = leave.attachments.size)
             leave.reason?.trim()?.takeIf { it.isNotEmpty() }?.let { NoteBox("${stringResource(R.string.reason)}: $it", maxLines = 2) }
             ActedBy(leave, status, showsRaisedBy = false)
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.normal)) {
+            StackedButtons(modifier = Modifier.fillMaxWidth()) {
+                PrimaryButton(text = stringResource(R.string.view_info), onClick = onOpen)
                 if (canCancel) {
-                    SecondaryButton(text = stringResource(R.string.cancel_leave), onClick = onCancel, modifier = Modifier.weight(1f))
+                    SecondaryButton(text = stringResource(R.string.cancel_leave), onClick = onCancel, destructive = true)
                 }
-                PrimaryButton(text = stringResource(R.string.view_info), onClick = onOpen, modifier = Modifier.weight(1f))
             }
         }
     }

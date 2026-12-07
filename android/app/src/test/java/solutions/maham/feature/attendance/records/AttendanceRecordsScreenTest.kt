@@ -157,7 +157,8 @@ class AttendanceRecordsScreenTest : ScreenTest() {
         assertShown("08:00:00 AM")
         assertShown("04:00:00 PM")
 
-        tap(string(R.string.close))
+        // The dialog's buttons stay in view under its scrolling content, so there is nothing to scroll.
+        compose.onNode(hasText(string(R.string.close)) and hasClickAction()).performClick()
         compose.onNodeWithText("08:00:00 AM").assertDoesNotExist()
     }
 

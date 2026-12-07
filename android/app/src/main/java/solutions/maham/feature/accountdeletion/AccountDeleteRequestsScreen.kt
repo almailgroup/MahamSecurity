@@ -52,6 +52,7 @@ import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.component.StackedButtons
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
 import solutions.maham.designsystem.text.currentLocale
@@ -284,15 +285,14 @@ private fun RejectSheet(reason: TextFieldState, showsError: Boolean, isWorking: 
                 lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 4, maxHeightInLines = 6),
                 enabled = !isWorking,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                SecondaryButton(text = stringResource(R.string.cancel), onClick = onDismiss, modifier = Modifier.weight(1f), enabled = !isWorking)
+            StackedButtons(modifier = Modifier.fillMaxWidth()) {
                 PrimaryButton(
                     text = stringResource(R.string.reject),
                     onClick = onReject,
-                    modifier = Modifier.weight(1f),
                     loading = isWorking,
                     destructive = true,
                 )
+                SecondaryButton(text = stringResource(R.string.cancel), onClick = onDismiss, enabled = !isWorking)
             }
         }
     }

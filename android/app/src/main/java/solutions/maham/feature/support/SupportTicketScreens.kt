@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -23,10 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -45,6 +43,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -55,8 +55,8 @@ import solutions.maham.R
 import solutions.maham.core.model.ComplaintAssigneeOption
 import solutions.maham.core.model.SupportMessage
 import solutions.maham.core.support.SUPPORT_MESSAGE_FILE_RULES
-import solutions.maham.core.support.SUPPORT_MESSAGE_RULE
 import solutions.maham.core.support.SUPPORT_MESSAGE_LIMIT
+import solutions.maham.core.support.SUPPORT_MESSAGE_RULE
 import solutions.maham.core.support.SUPPORT_SUBJECT_LIMIT
 import solutions.maham.core.support.SUPPORT_SUBJECT_RULE
 import solutions.maham.core.support.SUPPORT_TICKET_FILE_RULES
@@ -68,21 +68,26 @@ import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentTiles
 import solutions.maham.designsystem.component.AttachmentViewer
 import solutions.maham.designsystem.component.Avatar
+import solutions.maham.designsystem.component.BottomActionBar
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.EmptyState
+import solutions.maham.designsystem.component.KeyActionButton
 import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamBottomSheet
+import solutions.maham.designsystem.component.MahamIconButton
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.StatusChip
+import solutions.maham.designsystem.component.TopBarAction
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.LocalTimeSource
 import solutions.maham.designsystem.text.message
 import solutions.maham.designsystem.text.uiText
+import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.feature.complaints.FieldNote
@@ -206,9 +211,12 @@ internal fun SupportConversationScreen(viewModel: SupportConversationViewModel, 
             if (state.canView) {
                 if (state.showsStatus) state.status?.let { StatusChip(label = stringResource(it.labelRes), tone = it.tone) }
                 if (state.showsClose) {
-                    IconButton(onClick = viewModel::askToClose) {
-                        Icon(painterResource(R.drawable.ic_close_circle), contentDescription = stringResource(R.string.close), tint = MaterialTheme.colorScheme.error)
-                    }
+                    TopBarAction(
+                        icon = painterResource(R.drawable.ic_close_circle),
+                        label = stringResource(R.string.close),
+                        onClick = viewModel::askToClose,
+                        tint = MahamTheme.destructive.content,
+                    )
                 }
             }
         },
@@ -358,12 +366,8 @@ private fun ConversationFoot(state: SupportConversationUiState, viewModel: Suppo
     val colors = MaterialTheme.colorScheme
     when (state.composer) {
         SupportComposerMode.HIDDEN -> Unit
-        SupportComposerMode.OPEN_AGAIN -> Surface(color = colors.surface) {
-            PrimaryButton(
-                text = stringResource(R.string.open_again),
-                onClick = viewModel::openAgain,
-                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(Spacing.medium),
-            )
+        SupportComposerMode.OPEN_AGAIN -> BottomActionBar {
+            PrimaryButton(text = stringResource(R.string.open_again), onClick = viewModel::openAgain)
         }
         SupportComposerMode.VIEW_ONLY -> Text(
             stringResource(R.string.ticket_approved_view_only),
@@ -382,26 +386,28 @@ private fun ConversationFoot(state: SupportConversationUiState, viewModel: Suppo
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                    MahamIconButton(
+                        icon = painterResource(R.drawable.ic_attach),
+                        contentDescription = stringResource(R.string.upload_file),
+                        onClick = viewModel::addFiles,
+                    )
                     OutlinedTextField(
                         state = viewModel.composer,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).defaultMinSize(minHeight = Sizes.touchTarget),
                         placeholder = { Text(stringResource(R.string.type_something)) },
                         lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 1, maxHeightInLines = 4),
                         shape = MaterialTheme.shapes.small,
-                        trailingIcon = {
-                            IconButton(onClick = viewModel::addFiles) {
-                                Icon(painterResource(R.drawable.ic_attach), contentDescription = stringResource(R.string.upload_file))
-                            }
-                        },
                     )
-                    FilledIconButton(onClick = viewModel::send, enabled = !state.sending, modifier = Modifier.size(52.dp)) {
-                        if (state.sending) {
-                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = colors.onPrimary)
-                        } else {
-                            Icon(painterResource(R.drawable.ic_send), contentDescription = stringResource(R.string.send))
-                        }
-                    }
                 }
+                // Sending is the main action of a ticket: a full-width button with its word.
+                val send = stringResource(R.string.send)
+                KeyActionButton(
+                    text = send,
+                    icon = painterResource(R.drawable.ic_send),
+                    onClick = viewModel::send,
+                    modifier = Modifier.padding(top = Spacing.betweenButtons).semantics { contentDescription = send },
+                    loading = state.sending,
+                )
             }
         }
     }

@@ -8,26 +8,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,17 +51,20 @@ import solutions.maham.core.settings.ThemeAccent
 import solutions.maham.core.settings.ThemeMode
 import solutions.maham.core.validation.Validators
 import solutions.maham.designsystem.component.Avatar
+import solutions.maham.designsystem.component.DialogMessage
 import solutions.maham.designsystem.component.DigitsOnly
 import solutions.maham.designsystem.component.ListRow
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
+import solutions.maham.designsystem.component.MahamDialog
 import solutions.maham.designsystem.component.MahamScreen
-import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.MenuDivider
 import solutions.maham.designsystem.component.MenuEntryRow
-import solutions.maham.designsystem.component.MenuIcon
+import solutions.maham.designsystem.component.PrimaryButton
+import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.SectionHeader
+import solutions.maham.designsystem.component.SwitchRow
 import solutions.maham.designsystem.component.ThemeModePicker
 import solutions.maham.designsystem.text.labelRes
 import solutions.maham.designsystem.theme.Sizes
@@ -213,7 +210,7 @@ private fun SettingsEntry(
     onOpen: (route: Any) -> Unit,
 ) {
     when (entry.item) {
-        SettingsMenuItem.TWO_FACTOR -> SwitchRow(
+        SettingsMenuItem.TWO_FACTOR -> AccountSwitchRow(
             title = stringResource(entry.item.labelRes),
             checked = isTwoFactorEnabled,
             onToggle = onToggleTwoFactor,
@@ -234,25 +231,8 @@ private fun SettingsEntry(
  * dialog) and the switch moves only when the account has changed.
  */
 @Composable
-private fun SwitchRow(title: String, checked: Boolean, onToggle: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .toggleable(value = checked, role = Role.Switch, onValueChange = { onToggle() })
-            .heightIn(min = 56.dp)
-            .padding(horizontal = Spacing.normal, vertical = Spacing.small),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        // The row is the control; the switch only draws the state.
-        Switch(checked = checked, onCheckedChange = null)
-    }
+private fun AccountSwitchRow(title: String, checked: Boolean, onToggle: () -> Unit) {
+    SwitchRow(label = title, checked = checked, onCheckedChange = { onToggle() })
 }
 
 /** The four accent colours as swatches; the chosen one carries a tick. */
@@ -308,40 +288,30 @@ private fun DisableTwoFactorDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    MahamDialog(
+        title = stringResource(R.string.disable2fa_authentication),
         onDismissRequest = { if (!state.isSubmitting) onDismiss() },
-        confirmButton = {
-            MahamTextButton(
+        properties = DialogProperties(dismissOnBackPress = !state.isSubmitting, dismissOnClickOutside = false),
+        buttons = {
+            PrimaryButton(
                 text = stringResource(R.string.disable),
                 onClick = onConfirm,
                 enabled = state.canSubmit || state.isSubmitting,
                 loading = state.isSubmitting,
                 destructive = true,
             )
+            SecondaryButton(text = stringResource(R.string.close), onClick = onDismiss, enabled = !state.isSubmitting)
         },
-        dismissButton = {
-            MahamTextButton(text = stringResource(R.string.close), onClick = onDismiss, enabled = !state.isSubmitting)
-        },
-        title = { Text(stringResource(R.string.disable2fa_authentication)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(Spacing.medium),
-            ) {
-                Text(stringResource(R.string.please_enter_the_verification_code_from_your_google_authenticator_app))
-                AuthenticatorCodeField(
-                    state = codeField,
-                    error = state.codeError?.let { stringResource(it) },
-                    enabled = !state.isSubmitting,
-                )
-            }
-        },
-        shape = MaterialTheme.shapes.large,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        titleContentColor = MaterialTheme.colorScheme.onSurface,
-        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        properties = DialogProperties(dismissOnBackPress = !state.isSubmitting, dismissOnClickOutside = false),
-    )
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+            DialogMessage(stringResource(R.string.please_enter_the_verification_code_from_your_google_authenticator_app))
+            AuthenticatorCodeField(
+                state = codeField,
+                error = state.codeError?.let { stringResource(it) },
+                enabled = !state.isSubmitting,
+            )
+        }
+    }
 }
 
 /** The six digits of an authenticator app, for turning two-factor on and off. */

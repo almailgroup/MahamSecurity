@@ -4,18 +4,15 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -25,7 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
@@ -33,6 +29,7 @@ import solutions.maham.core.complaint.ComplaintAssignType
 import solutions.maham.core.complaint.ComplaintAssignmentDraft
 import solutions.maham.core.complaint.ComplaintAssignmentError
 import solutions.maham.core.model.ComplaintAssigneeOption
+import solutions.maham.designsystem.component.CheckboxRow
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamScreen
@@ -205,22 +202,14 @@ private fun SiteFields(draft: ComplaintAssignmentDraft, viewModel: ComplaintAssi
 /** A row of a member list that ticks on a tap. */
 @Composable
 internal fun MemberCheckRow(name: String, email: String?, checked: Boolean, enabled: Boolean, onToggle: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = { onToggle() }),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(name, style = MaterialTheme.typography.bodyMedium)
-            if (!email.isNullOrEmpty()) {
-                Text(email, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
+    CheckboxRow(
+        label = name,
+        checked = checked,
+        onCheckedChange = { onToggle() },
+        enabled = enabled,
+        subtitle = email?.takeIf { it.isNotEmpty() },
+        contentPadding = PaddingValues(vertical = Spacing.small),
+    )
 }
 
 /** A framed note: a warning in the error colour, or a remark. */

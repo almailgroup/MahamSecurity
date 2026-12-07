@@ -2,7 +2,6 @@ package solutions.maham.feature.deliveries
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -29,6 +28,7 @@ import solutions.maham.core.delivery.DeliveryProofMode
 import solutions.maham.core.task.AttachmentRules
 import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentTiles
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.ClockPickerDialog
 import solutions.maham.designsystem.component.DayPickerDialog
 import solutions.maham.designsystem.component.MahamBottomSheet
@@ -37,6 +37,8 @@ import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.component.SheetButtons
+import solutions.maham.designsystem.component.StackedButtons
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.uiText
@@ -79,8 +81,9 @@ internal fun DeliveryProofSheetView(
             )
             return@MahamBottomSheet
         }
+        // The fields scroll and the buttons stay at the foot, so saving is always in reach.
         Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.normal),
+            modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.normal),
             verticalArrangement = Arrangement.spacedBy(Spacing.medium),
         ) {
             val title = when (draft.mode) {
@@ -132,18 +135,16 @@ internal fun DeliveryProofSheetView(
                 maxLength = DeliveryProofDraft.COMMENT_MAX,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            StackedButtons(modifier = Modifier.fillMaxWidth()) {
                 SecondaryButton(
                     text = stringResource(R.string.delivery_take_photo),
                     onClick = { if (form.makeRoomForFile()) picker.capturePhoto() },
                     leadingIcon = painterResource(R.drawable.ic_camera),
-                    modifier = Modifier.weight(1f),
                 )
                 SecondaryButton(
                     text = stringResource(R.string.delivery_upload_file),
                     onClick = { if (form.makeRoomForFile()) picker.pickFiles(AttachmentRules.DELIVERY.mimeTypes) },
                     leadingIcon = painterResource(R.drawable.ic_upload_document),
-                    modifier = Modifier.weight(1f),
                 )
             }
             if (draft.files.isNotEmpty()) {
@@ -158,10 +159,16 @@ internal fun DeliveryProofSheetView(
             val error = sheet.error?.let { stringResource(deliveryProofErrorText(it)) }
                 ?: stringResource(R.string.delivery_too_many_files).takeIf { sheet.tooManyFiles }
             if (error != null) Text(error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                SecondaryButton(text = stringResource(R.string.cancel), onClick = form::close, enabled = !sheet.isSaving, modifier = Modifier.weight(1f))
-                PrimaryButton(text = stringResource(R.string.delivery_save), onClick = onSave, loading = sheet.isSaving, modifier = Modifier.weight(1f))
-            }
+        }
+        SheetButtons {
+            PrimaryButton(
+                text = stringResource(R.string.delivery_save),
+                onClick = onSave,
+                loading = sheet.isSaving,
+                leadingIcon = painterResource(R.drawable.ic_tick),
+                size = ButtonSize.KEY,
+            )
+            SecondaryButton(text = stringResource(R.string.cancel), onClick = form::close, enabled = !sheet.isSaving)
         }
     }
     if (sheet.pickingDate) {

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
@@ -36,6 +37,7 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -168,10 +170,11 @@ private const val LABELLED_ACTIONS_SHARE = 0.5f
 /**
  * The actions of a top bar, [Spacing.betweenButtons] apart. Each gets the width it needs with
  * its word while all of them fit in half the bar; otherwise each gets its narrowest width, which
- * for a [TopBarAction] is its icon.
+ * for a [TopBarAction] is its icon. [MahamTopBar] applies it; a screen with a bar of its own puts
+ * its actions in it.
  */
 @Composable
-private fun TopBarActions(content: @Composable () -> Unit) {
+fun TopBarActions(content: @Composable () -> Unit) {
     Layout(content = content) { measurables, constraints ->
         val gap = Spacing.betweenButtons.roundToPx()
         val gaps = gap * (measurables.size - 1).coerceAtLeast(0)
@@ -273,7 +276,7 @@ fun BottomActionBar(modifier: Modifier = Modifier, content: @Composable () -> Un
     ) {
         Column {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            StackedButtons(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(
@@ -281,8 +284,11 @@ fun BottomActionBar(modifier: Modifier = Modifier, content: @Composable () -> Un
                             .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
                     )
                     .padding(horizontal = Spacing.normal, vertical = Spacing.medium),
-                content = content,
-            )
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                // On a tablet the buttons stop growing with the forms above them.
+                StackedButtons(modifier = Modifier.widthIn(max = Sizes.contentMaxWidth).fillMaxWidth(), content = content)
+            }
         }
     }
 }

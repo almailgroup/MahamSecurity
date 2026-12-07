@@ -87,4 +87,5 @@
     <string name="send_expired_document_notification_title">समाप्त दस्तावेज़ की सूचना भेजें</string>
     <string name="send_expired_document_notification_message">क्या आप वाकई %1$s को समाप्त दस्तावेज़ की सूचना भेजना चाहते हैं?</string>
     <string name="add_complaint">शिकायत जोड़ें</string>
+    <string name="chat_group_change_photo">फ़ोटो बदलें</string>
 </resources>

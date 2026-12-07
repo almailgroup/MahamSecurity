@@ -15,10 +15,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
@@ -34,13 +33,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
 import solutions.maham.core.policy.PolicyAudience
@@ -48,6 +45,7 @@ import solutions.maham.core.policy.PolicyRoles
 import solutions.maham.core.policy.PolicyTextError
 import solutions.maham.core.policy.PolicyTextRule
 import solutions.maham.core.settings.AppLanguage
+import solutions.maham.designsystem.component.CheckboxRow
 import solutions.maham.designsystem.component.ChoiceRow
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.MahamBottomSheet
@@ -341,17 +339,5 @@ private fun RolesSheet(state: PolicyFormUiState, actions: PolicyFormActions) {
 
 @Composable
 private fun CheckRow(label: String, checked: Boolean, onToggle: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
-            .heightIn(min = 56.dp)
-            .padding(horizontal = Spacing.normal, vertical = Spacing.small),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.normal),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        // The row is the control; the box only draws the state.
-        Checkbox(checked = checked, onCheckedChange = null)
-    }
+    CheckboxRow(label = label, checked = checked, onCheckedChange = { onToggle() })
 }

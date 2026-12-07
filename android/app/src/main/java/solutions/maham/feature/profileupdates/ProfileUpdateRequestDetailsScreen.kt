@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -45,7 +44,9 @@ import solutions.maham.core.profileupdate.RejectionReasonError
 import solutions.maham.core.time.at
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.Avatar
+import solutions.maham.designsystem.component.BottomActionBar
 import solutions.maham.designsystem.component.ConfirmationDialog
+import solutions.maham.designsystem.component.DecisionButtons
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.ErrorState
 import solutions.maham.designsystem.component.LoadingState
@@ -55,6 +56,7 @@ import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.component.StackedButtons
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
@@ -76,14 +78,8 @@ fun ProfileUpdateRequestDetailsScreen(viewModel: ProfileUpdateRequestDetailsView
         onBack = onBack,
         bottomBar = {
             if (state.rights.canView && state.canAct) {
-                Surface(color = MaterialTheme.colorScheme.surface) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(Spacing.normal),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
-                    ) {
-                        SecondaryButton(text = stringResource(R.string.reject), onClick = viewModel::askToReject, modifier = Modifier.weight(1f))
-                        PrimaryButton(text = stringResource(R.string.approve), onClick = viewModel::askToApprove, modifier = Modifier.weight(1f))
-                    }
+                BottomActionBar {
+                    DecisionButtons(onApprove = viewModel::askToApprove, onReject = viewModel::askToReject)
                 }
             }
         },
@@ -292,15 +288,14 @@ private fun RejectSheet(
                 lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 6),
                 enabled = !isWorking,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-                SecondaryButton(text = stringResource(R.string.cancel), onClick = onDismiss, modifier = Modifier.weight(1f), enabled = !isWorking)
+            StackedButtons(modifier = Modifier.fillMaxWidth()) {
                 PrimaryButton(
                     text = stringResource(R.string.reject),
                     onClick = onReject,
-                    modifier = Modifier.weight(1f),
                     loading = isWorking,
                     destructive = true,
                 )
+                SecondaryButton(text = stringResource(R.string.cancel), onClick = onDismiss, enabled = !isWorking)
             }
         }
     }

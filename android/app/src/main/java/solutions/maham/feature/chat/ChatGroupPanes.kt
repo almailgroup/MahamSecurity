@@ -7,9 +7,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -17,14 +17,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,13 +42,17 @@ import solutions.maham.core.chat.ChatLimits
 import solutions.maham.core.chat.ChatLoad
 import solutions.maham.core.chat.chatContactSections
 import solutions.maham.designsystem.component.Avatar
+import solutions.maham.designsystem.component.BottomActionBar
+import solutions.maham.designsystem.component.CheckboxRow
 import solutions.maham.designsystem.component.EmptyState
+import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SearchField
+import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -118,13 +119,12 @@ internal fun ChatMemberPickerPane(state: ChatUiState, viewModel: ChatViewModel, 
                 LoadMoreWhenNearEnd(listState, contacts.size, controller::loadMoreEligibleContacts)
             }
         }
-        Surface(color = MaterialTheme.colorScheme.surface) {
+        BottomActionBar {
             PrimaryButton(
                 text = stringResource(if (creating) R.string.chat_create_group else R.string.chat_group_add_members),
                 onClick = if (creating) controller::submitCreateGroup else controller::submitAddMembers,
                 enabled = !chat.submittingGroup,
                 loading = chat.submittingGroup,
-                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(Spacing.normal),
             )
         }
     }
@@ -134,30 +134,13 @@ internal fun ChatMemberPickerPane(state: ChatUiState, viewModel: ChatViewModel, 
 private fun CandidateRow(contact: ChatContact, checked: Boolean, viewModel: ChatViewModel) {
     val details = listOfNotNull(contact.siteManagementName?.trim()?.takeIf { it.isNotEmpty() }, contact.email?.takeIf { it.isNotEmpty() })
         .joinToString(" · ")
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .toggleable(value = checked, role = Role.Checkbox, onValueChange = { viewModel.controller.toggleMember(contact.key) })
-            .padding(horizontal = Spacing.normal, vertical = Spacing.small),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Avatar(name = contact.displayName, imageUrl = viewModel.mediaUrl(contact.profileImage), size = 42.dp)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(contact.displayName, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (details.isNotEmpty()) {
-                Text(
-                    details,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        Checkbox(checked = checked, onCheckedChange = null)
-    }
+    CheckboxRow(
+        label = contact.displayName,
+        checked = checked,
+        onCheckedChange = { viewModel.controller.toggleMember(contact.key) },
+        subtitle = details.ifEmpty { null },
+        leading = { Avatar(name = contact.displayName, imageUrl = viewModel.mediaUrl(contact.profileImage), size = 42.dp) },
+    )
 }
 
 /** "Group info": the picture, name, description and members, with the admin's tools. */
@@ -182,17 +165,7 @@ internal fun ChatGroupInfoPane(state: ChatUiState, viewModel: ChatViewModel, mod
             verticalArrangement = Arrangement.spacedBy(Spacing.normal),
         ) {
             Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
-                Box {
-                    Avatar(name = group?.displayName, imageUrl = viewModel.mediaUrl(group?.image), size = 92.dp)
-                    if (chat.isGroupAdmin) {
-                        IconButton(
-                            onClick = controller::openEditGroup,
-                            modifier = Modifier.align(Alignment.BottomEnd).size(36.dp).clip(CircleShape).background(colors.surfaceContainerHigh),
-                        ) {
-                            Icon(painterResource(R.drawable.ic_edit), contentDescription = stringResource(R.string.chat_group_edit), modifier = Modifier.size(18.dp))
-                        }
-                    }
-                }
+                Avatar(name = group?.displayName, imageUrl = viewModel.mediaUrl(group?.image), size = 92.dp)
                 Text(
                     group?.displayName?.ifEmpty { null } ?: stringResource(R.string.chat_unknown),
                     style = MaterialTheme.typography.titleLarge,
@@ -204,6 +177,14 @@ internal fun ChatGroupInfoPane(state: ChatUiState, viewModel: ChatViewModel, mod
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
                 )
+                if (chat.isGroupAdmin) {
+                    SecondaryButton(
+                        text = stringResource(R.string.chat_group_edit),
+                        onClick = controller::openEditGroup,
+                        modifier = Modifier.padding(top = Spacing.small),
+                        leadingIcon = painterResource(R.drawable.ic_edit),
+                    )
+                }
             }
             MahamCard(modifier = Modifier.fillMaxWidth(), onClick = if (chat.isGroupAdmin) controller::openEditGroup else null) {
                 Text(
@@ -312,20 +293,27 @@ internal fun ChatEditGroupPane(state: ChatUiState, viewModel: ChatViewModel, pic
             verticalArrangement = Arrangement.spacedBy(Spacing.medium),
         ) {
             Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box {
-                    Avatar(
-                        name = viewModel.groupName.text.toString(),
-                        imageUrl = local?.let { "file://${it.path}" } ?: viewModel.mediaUrl(chat.groupImagePath),
-                        size = 96.dp,
-                    )
-                    IconButton(
-                        onClick = pickers.groupImage,
-                        modifier = Modifier.align(Alignment.BottomEnd).size(36.dp).clip(CircleShape).background(colors.primary),
-                    ) {
-                        Icon(painterResource(R.drawable.ic_camera), contentDescription = stringResource(R.string.chat_group_edit), tint = colors.onPrimary, modifier = Modifier.size(18.dp))
+                Avatar(
+                    name = viewModel.groupName.text.toString(),
+                    imageUrl = local?.let { "file://${it.path}" } ?: viewModel.mediaUrl(chat.groupImagePath),
+                    size = 96.dp,
+                )
+                Spacer(Modifier.height(Spacing.medium))
+                FlowButtons {
+                    if (hasPicture) {
+                        SecondaryButton(
+                            text = stringResource(R.string.chat_group_remove_photo),
+                            onClick = controller::clearGroupImage,
+                            destructive = true,
+                            leadingIcon = painterResource(R.drawable.ic_delete),
+                        )
                     }
+                    SecondaryButton(
+                        text = stringResource(R.string.chat_group_change_photo),
+                        onClick = pickers.groupImage,
+                        leadingIcon = painterResource(R.drawable.ic_camera),
+                    )
                 }
-                if (hasPicture) MahamTextButton(text = stringResource(R.string.chat_group_remove_photo), onClick = controller::clearGroupImage, destructive = true)
             }
             MahamTextField(
                 state = viewModel.groupName,

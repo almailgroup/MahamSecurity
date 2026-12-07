@@ -1,25 +1,19 @@
 package solutions.maham.feature.peer
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -38,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
 import solutions.maham.core.model.PeerPerson
+import solutions.maham.designsystem.component.BottomActionBar
+import solutions.maham.designsystem.component.CheckboxRow
 import solutions.maham.designsystem.component.DigitsOnly
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamScreen
@@ -68,15 +63,12 @@ internal fun AssignPeerVerificationScreen(viewModel: AssignPeerVerificationViewM
         title = title,
         onBack = onBack,
         bottomBar = {
-            Surface(color = MaterialTheme.colorScheme.surface) {
-                Box(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(Spacing.normal), contentAlignment = Alignment.Center) {
-                    PrimaryButton(
-                        text = stringResource(if (state.isReassign) R.string.assign_peer_verification_again else R.string.assign),
-                        onClick = viewModel::submit,
-                        loading = state.isSaving,
-                        modifier = Modifier.widthIn(max = Sizes.contentMaxWidth).fillMaxWidth(),
-                    )
-                }
+            BottomActionBar {
+                PrimaryButton(
+                    text = stringResource(if (state.isReassign) R.string.assign_peer_verification_again else R.string.assign),
+                    onClick = viewModel::submit,
+                    loading = state.isSaving,
+                )
             }
         },
     ) { padding ->
@@ -182,17 +174,13 @@ private fun SmallProgress() {
 @Composable
 private fun ColleagueRow(colleague: PeerPerson, checked: Boolean, onToggle: (String) -> Unit) {
     val id = colleague.id.orEmpty()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = Sizes.touchTarget)
-            .toggleable(value = checked, enabled = id.isNotEmpty(), role = Role.Checkbox, onValueChange = { onToggle(id) }),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(checked = checked, onCheckedChange = null)
-        Text(colleague.name?.trim()?.ifEmpty { null } ?: "—", style = MaterialTheme.typography.bodyLarge)
-    }
+    CheckboxRow(
+        label = colleague.name?.trim()?.ifEmpty { null } ?: "—",
+        checked = checked,
+        onCheckedChange = { onToggle(id) },
+        enabled = id.isNotEmpty(),
+        contentPadding = PaddingValues(vertical = Spacing.xSmall),
+    )
 }
 
 /** The searchable list of a site or employee picker. */

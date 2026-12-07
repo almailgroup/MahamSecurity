@@ -3,11 +3,9 @@ package solutions.maham.feature.peer
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -15,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import solutions.maham.R
 import solutions.maham.core.peer.PeerNoteRules
+import solutions.maham.designsystem.component.BottomActionBar
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
@@ -41,6 +39,7 @@ import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.PhotoViewerDialog
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.component.StackedButtons
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.navigation.AssignPeerVerificationRoute
@@ -68,16 +67,11 @@ internal fun PeerVerificationDetailsScreen(
         onBack = onBack,
         bottomBar = {
             if (state.canClose || state.canReassign) {
-                Surface(color = MaterialTheme.colorScheme.surface) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(Spacing.normal),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-                    ) {
-                        if (state.canClose) SecondaryButton(text = stringResource(R.string.close), onClick = viewModel::askToClose, modifier = Modifier.weight(1f))
-                        if (state.canReassign) {
-                            PrimaryButton(text = stringResource(R.string.assign_peer_verification_again), onClick = viewModel::reassign, modifier = Modifier.weight(1f))
-                        }
+                BottomActionBar {
+                    if (state.canReassign) {
+                        PrimaryButton(text = stringResource(R.string.assign_peer_verification_again), onClick = viewModel::reassign)
                     }
+                    if (state.canClose) SecondaryButton(text = stringResource(R.string.close), onClick = viewModel::askToClose)
                 }
             }
         },
@@ -156,9 +150,9 @@ private fun CloseSheet(viewModel: PeerVerificationDetailsViewModel, isWorking: B
                 maxLength = PeerNoteRules.MAX_LENGTH,
                 readOnly = isWorking,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                SecondaryButton(text = stringResource(R.string.cancel), onClick = viewModel::dismissClose, enabled = !isWorking, modifier = Modifier.weight(1f))
-                PrimaryButton(text = stringResource(R.string.close), onClick = viewModel::close, loading = isWorking, modifier = Modifier.weight(1f))
+            StackedButtons(modifier = Modifier.fillMaxWidth()) {
+                PrimaryButton(text = stringResource(R.string.close), onClick = viewModel::close, loading = isWorking)
+                SecondaryButton(text = stringResource(R.string.cancel), onClick = viewModel::dismissClose, enabled = !isWorking)
             }
         }
     }

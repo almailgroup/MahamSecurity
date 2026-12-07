@@ -52,15 +52,14 @@ import solutions.maham.core.attendance.manualEntryInitials
 import solutions.maham.core.model.ApprovalStatus
 import solutions.maham.core.model.DailyAttendance
 import solutions.maham.core.model.PendingManualEntryRequest
-import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.ConfirmationDialog
+import solutions.maham.designsystem.component.DecisionButtons
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.ErrorState
 import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamIconButton
 import solutions.maham.designsystem.component.MahamScreen
-import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.StackedButtons
 import solutions.maham.designsystem.message.AppMessenger
@@ -556,19 +555,7 @@ private fun ApprovalProgressView(title: String, approval: ApprovalProgress, onAn
         }
         if (approval.canAnswer) {
             StackedButtons(modifier = Modifier.fillMaxWidth().padding(top = Spacing.small)) {
-                PrimaryButton(
-                    text = stringResource(R.string.approve),
-                    onClick = { onAnswer(true) },
-                    leadingIcon = painterResource(R.drawable.ic_tick),
-                    size = ButtonSize.KEY,
-                )
-                SecondaryButton(
-                    text = stringResource(R.string.reject),
-                    onClick = { onAnswer(false) },
-                    destructive = true,
-                    leadingIcon = painterResource(R.drawable.ic_close_circle),
-                    size = ButtonSize.KEY,
-                )
+                DecisionButtons(onApprove = { onAnswer(true) }, onReject = { onAnswer(false) })
             }
         }
     }

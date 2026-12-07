@@ -17,8 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -51,22 +49,25 @@ import solutions.maham.core.support.SupportHistoryAction
 import solutions.maham.core.support.SupportListArgs
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.AddButtonBar
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.ExportMenuButton
 import solutions.maham.designsystem.component.FilterButton
 import solutions.maham.designsystem.component.FilterButtons
 import solutions.maham.designsystem.component.FilterHeading
+import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.ListRow
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
+import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
+import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.SectionHeader
 import solutions.maham.designsystem.component.StatusChip
-import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -135,6 +136,7 @@ internal fun SupportTicketListScreen(viewModel: SupportTicketListViewModel, link
         Column(modifier = area) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.normal).padding(top = Spacing.small),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.betweenButtons),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SearchField(state = viewModel.search, modifier = Modifier.weight(1f))
@@ -204,21 +206,36 @@ private fun SupportTicketCard(ticket: SupportTicket, state: SupportListUiState, 
                     Text(stringResource(R.string.created_by, stringResource(R.string.you)), style = MaterialTheme.typography.bodySmall)
                 }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.small, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (rights.canApprove) {
-                    CardAction(R.drawable.ic_tick, stringResource(R.string.approve_ticket), MahamTheme.status.success) { viewModel.approve(ticket) }
+            ticket.statusValue?.let { StatusChip(label = stringResource(it.labelRes), tone = it.tone) }
+            if (rights.canApprove) {
+                PrimaryButton(
+                    text = stringResource(R.string.approve_ticket),
+                    onClick = { viewModel.approve(ticket) },
+                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.small),
+                    leadingIcon = painterResource(R.drawable.ic_tick),
+                    size = ButtonSize.KEY,
+                )
+            }
+            if (rights.showsHistory || rights.canOpenChat) {
+                // 12dp under the button above, with the column's own gap.
+                Box(modifier = Modifier.padding(top = Spacing.xSmall)) {
+                    FlowButtons {
+                        if (rights.showsHistory) {
+                            MahamTextButton(
+                                text = stringResource(R.string.ticket_history),
+                                onClick = { viewModel.showHistory(ticket) },
+                                leadingIcon = painterResource(R.drawable.ic_history),
+                            )
+                        }
+                        if (rights.canOpenChat) {
+                            MahamTextButton(
+                                text = stringResource(R.string.support_ticket_chat),
+                                onClick = { viewModel.open(ticket) },
+                                leadingIcon = painterResource(R.drawable.ic_chat),
+                            )
+                        }
+                    }
                 }
-                if (rights.showsHistory) {
-                    CardAction(R.drawable.ic_history, stringResource(R.string.ticket_history), colors.onSurface) { viewModel.showHistory(ticket) }
-                }
-                if (rights.canOpenChat) {
-                    CardAction(R.drawable.ic_chat, stringResource(R.string.support_ticket_chat), colors.primary) { viewModel.open(ticket) }
-                }
-                ticket.statusValue?.let { StatusChip(label = stringResource(it.labelRes), tone = it.tone) }
             }
         }
     }
@@ -236,13 +253,6 @@ private fun LabelledValue(label: String, value: String, valueColor: Color = Mate
         },
         style = MaterialTheme.typography.bodySmall,
     )
-}
-
-@Composable
-private fun CardAction(icon: Int, label: String, tint: Color, onClick: () -> Unit) {
-    FilledTonalIconButton(onClick = onClick) {
-        Icon(painterResource(icon), contentDescription = label, tint = tint)
-    }
 }
 
 private enum class SupportFilterPage { FORM, REVIEW, STATUS }

@@ -65,9 +65,11 @@ import solutions.maham.designsystem.component.PhotoViewerDialog
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.component.StackedButtons
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
 import solutions.maham.designsystem.text.currentLocale
+import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.feature.penalties.RevokePenaltyDialog
 
@@ -244,7 +246,7 @@ internal fun SelfieReviewSheet(dialog: SelfieReviewDialog, form: SelfieReviewFor
                 }
                 if (!dialog.approve) {
                     Text("${stringResource(R.string.selfie_reminder_review_action)} *", style = MaterialTheme.typography.labelLarge)
-                    Column(modifier = Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                    Column(modifier = Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Spacing.betweenButtons)) {
                         SelfieReviewAction.entries.forEach { action ->
                             ActionCard(label = action.label(), selected = dialog.action == action, onClick = { form.chooseAction(action) })
                         }
@@ -281,9 +283,9 @@ internal fun SelfieReviewSheet(dialog: SelfieReviewDialog, form: SelfieReviewFor
                     lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 4),
                     readOnly = dialog.isWorking,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                    SecondaryButton(text = stringResource(R.string.cancel), onClick = form::dismiss, enabled = !dialog.isWorking, modifier = Modifier.weight(1f))
-                    PrimaryButton(text = stringResource(R.string.submit), onClick = form::submit, loading = dialog.isWorking, modifier = Modifier.weight(1f))
+                StackedButtons(modifier = Modifier.fillMaxWidth()) {
+                    PrimaryButton(text = stringResource(R.string.submit), onClick = form::submit, loading = dialog.isWorking)
+                    SecondaryButton(text = stringResource(R.string.cancel), onClick = form::dismiss, enabled = !dialog.isWorking)
                 }
             }
             ReviewPage.OPTIONS -> OptionPage(
@@ -310,13 +312,14 @@ private fun ActionCard(label: String, selected: Boolean, onClick: () -> Unit) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = Sizes.listRowMinHeight)
             .clip(MaterialTheme.shapes.medium)
             .border(BorderStroke(if (selected) 2.dp else 1.dp, if (selected) colors.primary else colors.outline), MaterialTheme.shapes.medium)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
         color = if (selected) colors.primaryContainer.copy(alpha = 0.35f) else colors.surface,
     ) {
-        Row(modifier = Modifier.padding(horizontal = Spacing.small, vertical = Spacing.xSmall), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.small), verticalAlignment = Alignment.CenterVertically) {
+            // The card is the control; the button only draws the state.
             RadioButton(selected = selected, onClick = null)
             Text(label, modifier = Modifier.padding(start = Spacing.small), style = MaterialTheme.typography.titleSmall)
         }

@@ -7,15 +7,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,11 +34,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.component.StackedButtons
+import solutions.maham.designsystem.component.TopBarAction
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.feature.attendance.AttendanceCameras
 import solutions.maham.feature.attendance.CameraAccess
@@ -81,12 +81,11 @@ internal fun VisitorScanScreen(
         onBack = onBack,
         actions = {
             if (showsCamera && state.isScanning) {
-                IconButton(onClick = viewModel::toggleTorch) {
-                    Icon(
-                        painter = painterResource(if (state.torchOn) R.drawable.ic_flashlight_off else R.drawable.ic_flashlight_on),
-                        contentDescription = stringResource(if (state.torchOn) R.string.attendance_flashlight_off else R.string.attendance_flashlight_on),
-                    )
-                }
+                TopBarAction(
+                    icon = painterResource(if (state.torchOn) R.drawable.ic_flashlight_off else R.drawable.ic_flashlight_on),
+                    label = stringResource(if (state.torchOn) R.string.attendance_flashlight_off else R.string.attendance_flashlight_on),
+                    onClick = viewModel::toggleTorch,
+                )
             }
         },
     ) { padding ->
@@ -154,18 +153,18 @@ private fun LocationSheet(code: String, state: VisitorScanUiState, viewModel: Vi
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 onKeyboardAction = { viewModel.submit() },
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                SecondaryButton(
-                    text = stringResource(R.string.cancel),
-                    onClick = viewModel::cancel,
-                    enabled = !state.isSubmitting,
-                    modifier = Modifier.weight(1f),
-                )
+            StackedButtons(modifier = Modifier.fillMaxWidth()) {
                 PrimaryButton(
                     text = stringResource(R.string.submit),
                     onClick = viewModel::submit,
                     loading = state.isSubmitting,
-                    modifier = Modifier.weight(1f),
+                    leadingIcon = painterResource(R.drawable.ic_tick),
+                    size = ButtonSize.KEY,
+                )
+                SecondaryButton(
+                    text = stringResource(R.string.cancel),
+                    onClick = viewModel::cancel,
+                    enabled = !state.isSubmitting,
                 )
             }
         }
