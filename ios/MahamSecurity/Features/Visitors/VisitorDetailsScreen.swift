@@ -340,6 +340,7 @@ private struct VisitorPassCard: View {
                 .foregroundStyle(MahamColor.textSecondary)
                 .accessibilityHidden(true)
         }
+        .frame(minHeight: MahamSize.listRow)
         .contentShape(Rectangle())
     }
 }

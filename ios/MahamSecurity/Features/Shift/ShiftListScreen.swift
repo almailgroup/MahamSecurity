@@ -148,14 +148,6 @@ private struct ShiftCardView: View {
     }
 
     private var viewInfoButton: some View {
-        Button(action: onViewInfo) {
-            Text(localizer(.viewInfo))
-                .font(MahamFont.label)
-                .foregroundStyle(MahamColor.brand)
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: MahamSize.minimumTapTarget)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
+        MahamButton(localizer(.viewInfo), systemImage: "info.circle", kind: .secondary, action: onViewInfo)
     }
 }

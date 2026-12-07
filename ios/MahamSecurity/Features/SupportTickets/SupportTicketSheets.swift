@@ -103,13 +103,13 @@ private struct SupportTicketAssignForm: View {
 
     private var actions: some View {
         VStack(spacing: MahamSpacing.betweenButtons) {
-            MahamButton(localizer(model.title), isLoading: model.isSubmitting) {
+            MahamButton(localizer(model.title), systemImage: "checkmark", size: .key, isLoading: model.isSubmitting) {
                 Task {
                     await model.submit()
                 }
             }
             .disabled(!model.canSubmit)
-            MahamButton(localizer(.cancel), kind: .secondary) {
+            MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
                 dismiss()
             }
             .disabled(model.isSubmitting)

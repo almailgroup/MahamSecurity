@@ -76,7 +76,7 @@ private struct FeedbackTopicField: View {
     @Environment(Localizer.self) private var localizer
 
     private var columns: [GridItem] {
-        [GridItem(.adaptive(minimum: 120), spacing: MahamSpacing.small)]
+        [GridItem(.adaptive(minimum: 140), spacing: MahamSpacing.betweenButtons)]
     }
 
     var body: some View {
@@ -84,32 +84,14 @@ private struct FeedbackTopicField: View {
             Text(localizer(.topic) + " *")
                 .font(MahamFont.label)
                 .foregroundStyle(MahamColor.textSecondary)
-            LazyVGrid(columns: columns, alignment: .leading, spacing: MahamSpacing.small) {
+            LazyVGrid(columns: columns, alignment: .leading, spacing: MahamSpacing.betweenButtons) {
                 ForEach(model.topics) { (topic: FeedbackTopic) in
-                    chip(topic)
+                    MahamChip(localizer(topic.title), isSelected: model.topic == topic, fillsWidth: true) {
+                        model.select(topic)
+                    }
                 }
             }
         }
-    }
-
-    private func chip(_ topic: FeedbackTopic) -> some View {
-        let isSelected: Bool = model.topic == topic
-        return Button {
-            model.select(topic)
-        } label: {
-            Text(localizer(topic.title))
-                .font(isSelected ? MahamFont.bodyStrong : MahamFont.body)
-                .foregroundStyle(isSelected ? MahamColor.onBrand : MahamColor.textPrimary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, MahamSpacing.medium)
-                .frame(maxWidth: .infinity, minHeight: MahamSize.minimumTapTarget)
-                .background(
-                    isSelected ? MahamColor.brand : MahamColor.surfaceMuted,
-                    in: RoundedRectangle.mahamRounded(MahamRadius.small)
-                )
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
@@ -124,7 +106,9 @@ private struct FeedbackRatingField: View {
             Text(localizer(.rating) + " *")
                 .font(MahamFont.label)
                 .foregroundStyle(MahamColor.textSecondary)
-            HStack(spacing: MahamSpacing.xSmall) {
+            // One full-width row a face, 64 points tall, so its word can be button-sized;
+            // five faces side by side left each about 60 points and a 11 point word.
+            VStack(spacing: MahamSpacing.betweenButtons) {
                 ForEach(model.ratings) { (rating: FeedbackRating) in
                     face(rating)
                 }
@@ -137,28 +121,38 @@ private struct FeedbackRatingField: View {
         return Button {
             model.select(rating)
         } label: {
-            VStack(spacing: MahamSpacing.xSmall) {
+            HStack(spacing: MahamSpacing.medium) {
                 Text(rating.emoji)
                     .font(.title2)
                     .accessibilityHidden(true)
                 Text(localizer(rating.title))
-                    .font(.caption2)
-                    .fontWeight(isSelected ? .bold : .regular)
-                    .foregroundStyle(isSelected ? MahamColor.textPrimary : MahamColor.textSecondary)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-                    .multilineTextAlignment(.center)
+                    .font(MahamFont.button)
+                    .dynamicTypeSize(DynamicTypeSize.large...)
+                    .foregroundStyle(MahamColor.textPrimary)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if isSelected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(MahamFont.heading)
+                        .foregroundStyle(MahamColor.brandText)
+                        .accessibilityHidden(true)
+                }
             }
-            .padding(.vertical, MahamSpacing.medium)
-            .padding(.horizontal, 2)
-            .frame(maxWidth: .infinity, minHeight: MahamSize.minimumTapTarget)
-            .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.small))
+            .padding(.horizontal, MahamSpacing.normal)
+            .padding(.vertical, MahamSpacing.small)
+            .frame(maxWidth: .infinity, minHeight: MahamSize.listRow)
+            .background(
+                isSelected ? MahamColor.brand.opacity(0.12) : MahamColor.surfaceMuted,
+                in: RoundedRectangle.mahamRounded(MahamRadius.medium)
+            )
             .overlay {
-                RoundedRectangle.mahamRounded(MahamRadius.small)
-                    .strokeBorder(isSelected ? MahamColor.textPrimary : Color.clear, lineWidth: 1.2)
+                RoundedRectangle.mahamRounded(MahamRadius.medium)
+                    .strokeBorder(isSelected ? MahamColor.brand : MahamColor.outline, lineWidth: isSelected ? 2 : 1)
             }
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MahamPressedOpacityButtonStyle())
         .accessibilityLabel(localizer(rating.title))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

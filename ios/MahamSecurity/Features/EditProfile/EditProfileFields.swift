@@ -49,17 +49,19 @@ struct AccountProfileFields: View {
                     .foregroundStyle(value == nil ? MahamColor.textSecondary : MahamColor.textPrimary)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Button(actionTitle) {
+                MahamIconButton(
+                    actionTitle,
+                    spokenTitle: actionTitle + " " + label,
+                    systemImage: "pencil",
+                    titlePlacement: .beside
+                ) {
                     Task {
                         await model.startCredentialChange(kind)
                     }
                 }
-                .font(MahamFont.label)
-                .buttonStyle(.borderedProminent)
-                .tint(MahamColor.brand)
-                .accessibilityLabel(actionTitle + " " + label)
             }
-            .padding(.horizontal, MahamSpacing.normal)
+            .padding(.leading, MahamSpacing.normal)
+            .padding(.trailing, MahamSpacing.xSmall)
             .frame(minHeight: MahamSize.control)
             .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.medium))
         }

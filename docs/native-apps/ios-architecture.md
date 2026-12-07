@@ -146,7 +146,57 @@ Rules:
   above the tab bar shows the running shift timer.
 - Use `leading` and `trailing`, never `left` and `right`. Use SF Symbols that mirror
   (`chevron.forward`, `arrow.backward`).
-- Support Dynamic Type and dark mode on every screen. Minimum tap target 44 by 44 points.
+- Support Dynamic Type and dark mode on every screen. Minimum tap target 56 by 56 points:
+  see "Large, clear controls".
+
+## Large, clear controls
+
+Most people using the app are guards with little smartphone experience, so the owner's rule
+is that every action looks like a button and is large, worded and hard to miss. The sizes
+live in `MahamSize` and `MahamSpacing` (`DesignSystem/MahamTokens.swift`); screens use the
+components below and never set their own control sizes.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `MahamSize.control` | 56 | Every button, text field and picker field |
+| `MahamSize.keyAction` | 64 | Key guard actions: check in and out, SOS, start, finish and log a task, apply for leave, add and submit a report, approve and reject, send |
+| `MahamSize.minimumTapTarget` | 56 | The least hit area of anything tappable, both ways |
+| `MahamSize.listRow` | 64 | The least height of a list, menu or choice row; the whole row is tappable |
+| `MahamSize.chip` | 48 | A chip, a filter tab, one choice of a segmented choice |
+| `MahamSpacing.betweenButtons` | 12 | The least space between two neighbouring controls |
+
+Labels are `MahamFont.button` (20 point semibold), never smaller than the default text size,
+and wrap to more lines instead of being cut. Main actions carry a symbol beside their words;
+a guard action is never a symbol alone.
+
+| Component | Use |
+| --- | --- |
+| `MahamButton(title, systemImage:, kind:, size:, role:, isLoading:)` | Every button. `kind`: `.primary` (one a screen), `.secondary`, `.text` (rare, such as "Resend code"). `size: .key` for the key actions above, full width. `role: .destructive` draws it in the error colour |
+| `BottomActionButton` | The main action of a list ("Add visitor", "Apply Leave"), full width at the bottom in `.safeAreaInset(edge: .bottom)`. It replaces floating and corner add buttons; the empty state then says `addWithBottomButton` |
+| `MahamIconButton(title, spokenTitle:, systemImage:, titlePlacement:, style:)` | An action beside content: clear, copy, remove, attach. 56 by 56 at least. `titlePlacement: .below` or `.beside` shows the word; `.hidden` only for a symbol everyone knows inside a field (clear, show password) |
+| `MahamIconMenuLabel` | The label of a `Menu` that looks like an icon button with its word |
+| `MahamToolbarButton`, `MahamToolbarLabel`, `ListFilterButton` | Toolbar actions with symbol and word ("Filter", "Edit", "Download", "More"); the word is dropped only at the accessibility text sizes |
+| `MahamChip`, `MahamChipBar`, `MahamSegmentedPicker` | Tabs and one-of-a-few choices; replace the 32 point system segmented control |
+| `MahamMenuPicker`, `FieldValueLabel` | A choice from a list in a field the size of a text field; replaces the menu picker, which is only as big as its words |
+| `MahamDatePickerField`, `OptionalDateField` | A day, a time or both in a 56 point field that opens the calendar or the wheel in a sheet with a large "OK"; replaces the 34 point compact date picker |
+| `MahamSwitchToggleStyle`, `MahamCheckboxToggleStyle`, `CheckboxRowLabel` | Switches and tick boxes hit together with their label across a 64 point row |
+| `MahamListRow` | A 64 point row, tappable across its width |
+| `MahamCardActions`, `TaskActionBar` | The actions of a card with their words, 12 points apart, side by side while they fit and stacked otherwise. Destructive actions (the error tint) sit apart below a hairline; approve and reject (`TaskActionItem.isKey`) are 64 points tall and full width |
+| `mahamDialog`, `mahamConfirmation`, `MahamSheet` | Dialogs and confirmations as sheets with stacked, full-width buttons of one size, the safe choice first. Do not use `.alert` or `.confirmationDialog`: their buttons are system sized |
+
+Rules:
+
+- A destructive action is in the error colour (`MahamColor.error`, `errorText`, `onError`),
+  apart from the others, and asks before it acts.
+- Do not hide an action behind a swipe or a long press alone; a swipe may repeat a button
+  that is on screen. The one exception is a chat message's actions (reply, copy, delete),
+  on a long press as in every messaging app.
+- A toolbar holds at most two or three worded items. The add action of a list is a
+  `BottomActionButton`, not a toolbar or floating button.
+- Text and symbols on controls keep WCAG AA contrast: `MahamColor.brandText` and `errorText`
+  on tinted backgrounds, `onBrand` and `onError` on filled ones.
+- Check each screen at the largest accessibility text size, in Arabic (right to left) and on
+  the smallest phone (320 points wide): side-by-side controls fall back to a column.
 
 ## Writing SwiftUI that compiles the first time
 

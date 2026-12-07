@@ -255,32 +255,16 @@ struct TaskAttemptSelector: View {
                 .foregroundStyle(MahamColor.textSecondary)
                 .accessibilityAddTraits(.isHeader)
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: MahamSpacing.small) {
+                HStack(spacing: MahamSpacing.betweenButtons) {
                     ForEach(0..<count, id: \.self) { (index: Int) in
-                        chip(index)
+                        MahamChip(localizer(.attemptCountItem, String(index + 1)), isSelected: index == selected) {
+                            onSelect(index)
+                        }
                     }
                 }
+                .padding(.vertical, MahamSpacing.xSmall)
             }
         }
-    }
-
-    private func chip(_ index: Int) -> some View {
-        let isSelected: Bool = index == selected
-        return Button {
-            onSelect(index)
-        } label: {
-            Text(localizer(.attemptCountItem, String(index + 1)))
-                .font(MahamFont.caption.weight(isSelected ? .bold : .medium))
-                .foregroundStyle(isSelected ? MahamColor.textPrimary : MahamColor.textSecondary)
-                .padding(.horizontal, MahamSpacing.medium)
-                .frame(minHeight: MahamSize.minimumTapTarget)
-                .background(
-                    isSelected ? MahamColor.textPrimary.opacity(0.14) : MahamColor.surfaceMuted,
-                    in: Capsule()
-                )
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
@@ -538,32 +522,51 @@ struct TaskExportMenu: View {
 }
 
 /// The actions under a card: their words in tinted capsules, at least 56 points tall and
-/// 12 points apart. Up to three sit side by side while their words fit on one line; more,
-/// or longer words, stack.
+/// 12 points apart. The safe ones come first; the destructive ones (the error tint: delete,
+/// reject, cancel, revoke) sit apart below a hairline. In each group up to three sit side by
+/// side while their words fit on one line; more, or longer words, stack. A key action
+/// (approve, reject) is 64 points tall and takes the full width.
 struct TaskActionBar: View {
     let actions: [TaskActionItem]
 
     var body: some View {
-        if actions.count > 3 {
-            column
-        } else {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: MahamSpacing.betweenButtons) {
-                    buttons
-                }
-                column
+        let safe: [TaskActionItem] = actions.filter { (action: TaskActionItem) in !action.isDestructive }
+        let destructive: [TaskActionItem] = actions.filter { (action: TaskActionItem) in action.isDestructive }
+        VStack(spacing: MahamSpacing.medium) {
+            if !safe.isEmpty {
+                group(safe)
+            }
+            if !safe.isEmpty && !destructive.isEmpty {
+                MahamRowDivider()
+            }
+            if !destructive.isEmpty {
+                group(destructive)
             }
         }
     }
 
-    private var column: some View {
-        VStack(spacing: MahamSpacing.betweenButtons) {
-            buttons
+    @ViewBuilder
+    private func group(_ items: [TaskActionItem]) -> some View {
+        if items.count > 3 || items.contains(where: { (item: TaskActionItem) in item.isKey }) {
+            column(items)
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: MahamSpacing.betweenButtons) {
+                    buttons(items)
+                }
+                column(items)
+            }
         }
     }
 
-    private var buttons: some View {
-        ForEach(actions) { (action: TaskActionItem) in
+    private func column(_ items: [TaskActionItem]) -> some View {
+        VStack(spacing: MahamSpacing.betweenButtons) {
+            buttons(items)
+        }
+    }
+
+    private func buttons(_ items: [TaskActionItem]) -> some View {
+        ForEach(items) { (action: TaskActionItem) in
             TaskActionButton(action: action)
         }
     }
@@ -584,7 +587,7 @@ private struct TaskActionButton: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, MahamSpacing.normal)
                 .padding(.vertical, MahamSpacing.small)
-                .frame(maxWidth: .infinity, minHeight: MahamSize.control)
+                .frame(maxWidth: .infinity, minHeight: action.isKey ? MahamSize.keyAction : MahamSize.control)
                 .background(action.tint.color.opacity(0.14), in: Capsule())
                 .overlay {
                     Capsule()
@@ -608,5 +611,12 @@ struct TaskActionItem: Identifiable {
     let id: String
     let title: String
     let tint: TaskTint
+    /// A key decision (approve, reject): 64 points tall and the full width.
+    var isKey: Bool = false
     let perform: () -> Void
+
+    /// The error tint marks a destructive action, which `TaskActionBar` sets apart.
+    var isDestructive: Bool {
+        tint == TaskTint.danger
+    }
 }

@@ -87,7 +87,7 @@ private struct PeriodChangeForm: View {
                 scheduleField
             }
             PeriodShiftSection(model: model)
-            MahamButton(localizer(.submit), systemImage: "checkmark", isLoading: model.isSubmitting) {
+            MahamButton(localizer(.submit), systemImage: "checkmark", size: .key, isLoading: model.isSubmitting) {
                 Task {
                     await model.submit()
                 }
@@ -274,7 +274,7 @@ private struct PeriodShiftSection: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, MahamSpacing.medium)
-            .frame(maxWidth: .infinity, minHeight: MahamSize.control)
+            .frame(maxWidth: .infinity, minHeight: MahamSize.listRow)
             .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.medium))
             .overlay {
                 RoundedRectangle.mahamRounded(MahamRadius.medium)

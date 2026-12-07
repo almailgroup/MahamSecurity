@@ -28,8 +28,8 @@ struct PenaltyCardView: View {
     private var actions: [TaskActionItem] {
         if card.showsReview {
             return [
-                TaskActionItem(id: "reject", title: localizer(.reject), tint: .danger, perform: { onDecide(.reject) }),
-                TaskActionItem(id: "approve", title: localizer(.approve), tint: .hex(TaskColors.green), perform: { onDecide(.approve) }),
+                TaskActionItem(id: "reject", title: localizer(.reject), tint: .danger, isKey: true, perform: { onDecide(.reject) }),
+                TaskActionItem(id: "approve", title: localizer(.approve), tint: .hex(TaskColors.green), isKey: true, perform: { onDecide(.approve) }),
             ]
         }
         if card.showsRevoke {
@@ -342,13 +342,7 @@ struct PenaltyPickerField: View {
                     }
                     .buttonStyle(.plain)
                     if value != nil, let onClear {
-                        Button(action: onClear) {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(MahamColor.textSecondary)
-                                .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(localizer(.clear))
+                        MahamIconButton(localizer(.clear), systemImage: "xmark.circle.fill", style: .plain, action: onClear)
                     }
                 }
                 if let error {
@@ -440,7 +434,7 @@ private struct PenaltyPickerList: View {
                 .opacity(choice.id == model.selectedID ? 1 : 0)
                 .accessibilityHidden(true)
         }
-        .frame(minHeight: MahamSize.minimumTapTarget)
+        .frame(minHeight: MahamSize.listRow)
         .contentShape(Rectangle())
     }
 }

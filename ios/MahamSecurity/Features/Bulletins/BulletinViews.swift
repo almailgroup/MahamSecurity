@@ -316,12 +316,12 @@ struct BulletinFilterSheet: View {
     }
 
     private var actions: some View {
-        VStack(spacing: MahamSpacing.small) {
+        VStack(spacing: MahamSpacing.betweenButtons) {
             MahamButton(localizer(.apply), systemImage: "checkmark") {
                 onApply(filters)
             }
             if canClear {
-                MahamButton(localizer(.clear), kind: .secondary, action: onClear)
+                MahamButton(localizer(.clear), systemImage: "xmark", kind: .secondary, action: onClear)
             }
         }
         .padding(.top, MahamSpacing.small)

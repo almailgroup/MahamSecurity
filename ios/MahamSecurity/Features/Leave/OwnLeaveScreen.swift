@@ -51,84 +51,23 @@ struct OwnLeaveContent: View {
     }
 }
 
-/// The two tiles of one's own leave.
+/// The two actions of one's own leave: "Apply Leave", a key action, full width and 64
+/// points tall, and under it "Leave Balances". Each says what it does under its button.
 private struct LeaveHomeTiles: View {
     let onApply: () -> Void
     let onBalances: () -> Void
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(spacing: MahamSpacing.medium) {
-                    tiles
-                }
-            } else {
-                HStack(alignment: .top, spacing: MahamSpacing.medium) {
-                    tiles
-                }
-            }
+        VStack(alignment: .leading, spacing: MahamSpacing.betweenButtons) {
+            MahamButton(localizer(.applyLeave), systemImage: "calendar.badge.plus", size: .key, action: onApply)
+                .accessibilityHint(localizer(.applyForYourNextLeaveHere))
+            MahamButton(localizer(.leaveBalances), systemImage: "calendar", kind: .secondary, action: onBalances)
+                .accessibilityHint(localizer(.viewYourLeaveBalancesAndHistory))
         }
         .padding(.horizontal, MahamSpacing.normal)
         .padding(.vertical, MahamSpacing.small)
-    }
-
-    @ViewBuilder
-    private var tiles: some View {
-        LeaveHomeTile(
-            title: localizer(.applyLeave),
-            subtitle: localizer(.applyForYourNextLeaveHere),
-            systemImage: "calendar.badge.plus",
-            action: onApply
-        )
-        LeaveHomeTile(
-            title: localizer(.leaveBalances),
-            subtitle: localizer(.viewYourLeaveBalancesAndHistory),
-            systemImage: "calendar",
-            action: onBalances
-        )
-    }
-}
-
-private struct LeaveHomeTile: View {
-    let title: String
-    let subtitle: String
-    let systemImage: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: MahamSpacing.small) {
-                Image(systemName: systemImage)
-                    .font(MahamFont.heading)
-                    .foregroundStyle(MahamColor.brand)
-                    .frame(width: 44, height: 44)
-                    .background(MahamColor.brand.opacity(0.1), in: Circle())
-                    .accessibilityHidden(true)
-                Text(title)
-                    .font(MahamFont.bodyStrong)
-                    .foregroundStyle(MahamColor.textPrimary)
-                    .multilineTextAlignment(.leading)
-                Text(subtitle)
-                    .font(MahamFont.caption)
-                    .foregroundStyle(MahamColor.textSecondary)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(MahamSpacing.normal)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(MahamColor.surface, in: RoundedRectangle.mahamRounded(MahamRadius.normal))
-            .overlay {
-                RoundedRectangle.mahamRounded(MahamRadius.normal)
-                    .strokeBorder(MahamColor.outline, lineWidth: 1)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -231,13 +170,15 @@ private struct OwnLeaveCardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// "View info", and apart from it in the error colour, "Cancel leave".
     private var actions: some View {
-        HStack(spacing: MahamSpacing.small) {
-            if card.showsCancel {
-                MahamButton(localizer(.cancelLeave), systemImage: "xmark", kind: .secondary, role: .destructive, action: onCancel)
-            }
-            MahamButton(localizer(.viewInfo), systemImage: "info.circle", kind: card.showsCancel ? .secondary : .primary, action: onOpen)
+        var items: [MahamActionItem] = [
+            MahamActionItem(id: "info", title: localizer(.viewInfo), systemImage: "info.circle", perform: onOpen),
+        ]
+        if card.showsCancel {
+            items.append(MahamActionItem(id: "cancel", title: localizer(.cancelLeave), systemImage: "xmark", isDestructive: true, perform: onCancel))
         }
+        return MahamCardActions(items: items)
     }
 
     private var typeText: String {

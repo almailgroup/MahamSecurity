@@ -67,22 +67,30 @@ struct SupportTicketCardView: View {
         }
     }
 
+    /// The status, then the approval, history and conversation as buttons with their words.
     private var footer: some View {
-        HStack(spacing: MahamSpacing.small) {
-            Spacer(minLength: 0)
-            if card.canApprove {
-                SupportIconButton(systemImage: "checkmark.circle", tint: MahamColor.success, label: localizer(.approveTicket), action: onApprove)
-            }
-            if card.showsHistory {
-                SupportIconButton(systemImage: "clock.arrow.circlepath", tint: MahamColor.textPrimary, label: localizer(.ticketHistory), action: onHistory)
-            }
-            if card.canOpenChat {
-                SupportIconButton(systemImage: "bubble.left.and.bubble.right", tint: MahamColor.brand, label: localizer(.support), action: onOpen)
-            }
+        VStack(alignment: .leading, spacing: MahamSpacing.medium) {
             if let status = card.status {
                 SupportStatusChip(status: status)
             }
+            if !footerActions.isEmpty {
+                MahamCardActions(items: footerActions)
+            }
         }
+    }
+
+    private var footerActions: [MahamActionItem] {
+        var items: [MahamActionItem] = []
+        if card.canApprove {
+            items.append(MahamActionItem(id: "approve", title: localizer(.approveTicket), systemImage: "checkmark.circle", perform: onApprove))
+        }
+        if card.showsHistory {
+            items.append(MahamActionItem(id: "history", title: localizer(.ticketHistory), systemImage: "clock.arrow.circlepath", perform: onHistory))
+        }
+        if card.canOpenChat {
+            items.append(MahamActionItem(id: "chat", title: localizer(.support), systemImage: "bubble.left.and.bubble.right", perform: onOpen))
+        }
+        return items
     }
 }
 
@@ -103,26 +111,6 @@ private struct SupportLabeledValue: View {
                 .foregroundStyle(tone?.color ?? MahamColor.textPrimary)
         }
         .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-/// A square button with a tinted background, as on the Flutter card.
-private struct SupportIconButton: View {
-    let systemImage: String
-    let tint: Color
-    let label: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(MahamFont.body)
-                .foregroundStyle(tint)
-                .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
-                .background(tint.opacity(0.12), in: RoundedRectangle.mahamRounded(MahamRadius.small))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
     }
 }
 

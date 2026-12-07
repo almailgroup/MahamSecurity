@@ -136,7 +136,7 @@ private struct AccentSwatch: View {
         Button(action: action) {
             RoundedRectangle.mahamRounded(MahamRadius.small)
                 .fill(MahamColor.swatch(of: accent))
-                .frame(width: 52, height: 52)
+                .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
                 .overlay {
                     if isSelected {
                         // A fixed size: the swatch does not grow with the text size.

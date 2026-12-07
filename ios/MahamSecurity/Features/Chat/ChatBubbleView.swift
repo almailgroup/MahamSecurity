@@ -224,6 +224,7 @@ private struct ChatMediaTileView: View {
         }
         .padding(MahamSpacing.small)
         .frame(width: 220, alignment: .leading)
+        .frame(minHeight: MahamSize.minimumTapTarget)
         .background(isMine ? MahamColor.onBrand.opacity(0.12) : MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.small))
     }
 

@@ -65,7 +65,7 @@ private struct DeliveryListContent: View {
                 }
                 .safeAreaInset(edge: .bottom) {
                     if model.canReport {
-                        MahamButton(localizer(.deliveryReport), systemImage: "shippingbox") {
+                        MahamButton(localizer(.deliveryReport), systemImage: "shippingbox", size: .key) {
                             report = DeliveryReportRequest()
                         }
                         .padding(.horizontal, MahamSpacing.normal)

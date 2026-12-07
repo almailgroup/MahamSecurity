@@ -143,14 +143,14 @@ private struct DeliveryActionsBar: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        VStack(spacing: MahamSpacing.small) {
+        VStack(spacing: MahamSpacing.betweenButtons) {
             if model.canAccept {
                 MahamButton(localizer(.deliveryAccept), systemImage: "checkmark", size: .key) {
                     onOpen(.accept)
                 }
             }
             if model.canTransfer {
-                MahamButton(localizer(.deliveryTransfer), kind: .secondary) {
+                MahamButton(localizer(.deliveryTransfer), systemImage: "arrow.left.arrow.right", kind: .secondary, size: .key) {
                     onOpen(.transfer)
                 }
             }

@@ -318,7 +318,7 @@ struct MemberChecklist: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(minHeight: MahamSize.minimumTapTarget)
+        .frame(minHeight: MahamSize.listRow)
         .contentShape(Rectangle())
     }
 }

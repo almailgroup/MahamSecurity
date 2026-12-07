@@ -46,8 +46,8 @@ struct SelfieRequestCardView: View {
             items.append(TaskActionItem(id: "revoke", title: localizer(.approvalRevokeCurrentFinal), tint: .danger, perform: onRevoke))
         }
         if card.canReview {
-            items.append(TaskActionItem(id: "reject", title: localizer(.reject), tint: .danger, perform: onReject))
-            items.append(TaskActionItem(id: "approve", title: localizer(.approve), tint: .hex(TaskColors.green), perform: onApprove))
+            items.append(TaskActionItem(id: "reject", title: localizer(.reject), tint: .danger, isKey: true, perform: onReject))
+            items.append(TaskActionItem(id: "approve", title: localizer(.approve), tint: .hex(TaskColors.green), isKey: true, perform: onApprove))
         }
         return items
     }
@@ -378,7 +378,7 @@ private struct SelfieRejectFields: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, MahamSpacing.normal)
-            .frame(minHeight: MahamSize.minimumTapTarget)
+            .frame(minHeight: MahamSize.listRow)
             .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.medium))
             .overlay {
                 RoundedRectangle.mahamRounded(MahamRadius.medium)
@@ -528,7 +528,7 @@ struct SendSelfieReminderSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, MahamSpacing.normal)
-            .frame(minHeight: MahamSize.minimumTapTarget)
+            .frame(minHeight: MahamSize.listRow)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -226,13 +226,13 @@ private struct IncidentAssignForm: View {
 
     private var actions: some View {
         VStack(spacing: MahamSpacing.betweenButtons) {
-            MahamButton(localizer(.assign), systemImage: "person.badge.plus", isLoading: model.isSubmitting) {
+            MahamButton(localizer(.assign), systemImage: "person.badge.plus", size: .key, isLoading: model.isSubmitting) {
                 Task {
                     await model.submit()
                 }
             }
             .disabled(!model.canSubmit)
-            MahamButton(localizer(.cancel), kind: .secondary) {
+            MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
                 dismiss()
             }
             .disabled(model.isSubmitting)

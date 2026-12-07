@@ -197,7 +197,7 @@ private struct MenuChildRow: View {
                     .foregroundStyle(MahamColor.textSecondary)
                     .accessibilityHidden(true)
             }
-            .frame(minHeight: MahamSize.minimumTapTarget)
+            .frame(minHeight: MahamSize.listRow)
             .contentShape(Rectangle())
             .padding(.horizontal, MahamSpacing.normal)
         }

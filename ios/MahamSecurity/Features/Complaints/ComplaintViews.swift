@@ -56,7 +56,7 @@ struct ComplaintCardView: View {
         var items: [TaskActionItem] = []
         if card.showsApprove {
             let title: LKey = card.reviewStatus == .escalated ? .reassign : .approve
-            items.append(TaskActionItem(id: "approve", title: localizer(title), tint: .hex(ComplaintColors.green), perform: onApprove))
+            items.append(TaskActionItem(id: "approve", title: localizer(title), tint: .hex(ComplaintColors.green), isKey: true, perform: onApprove))
         }
         if card.showsReply {
             items.append(TaskActionItem(id: "reply", title: localizer(.reply), tint: .brand, perform: onReply))

@@ -217,7 +217,7 @@ private struct AssetListButtons: View {
     @ViewBuilder
     private var buttons: some View {
         if model.canAssign {
-            MahamButton(localizer(model.assignTitle), kind: model.canAdd ? .secondary : .primary) {
+            MahamButton(localizer(model.assignTitle), systemImage: "person.badge.plus", kind: model.canAdd ? .secondary : .primary) {
                 onOpen(.assign(nil, isReassignment: false))
             }
         }

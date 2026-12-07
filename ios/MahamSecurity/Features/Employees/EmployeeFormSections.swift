@@ -737,7 +737,7 @@ struct EmployeeWeekOffField: View {
                 Image(systemName: isOn ? "checkmark.square.fill" : "square")
                     .foregroundStyle(isOn ? MahamColor.brand : MahamColor.textSecondary)
             }
-            .frame(maxWidth: .infinity, minHeight: MahamSize.minimumTapTarget, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: MahamSize.listRow, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

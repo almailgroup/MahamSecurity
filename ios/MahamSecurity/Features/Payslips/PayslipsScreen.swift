@@ -63,17 +63,12 @@ private struct PayslipsContent: View {
                 }
             }
         } label: {
-            HStack(spacing: MahamSpacing.xSmall) {
-                Text(localizer(.payslipsFor) + " " + String(model.selectedYear))
-                    .font(MahamFont.heading)
-                    .foregroundStyle(MahamColor.textPrimary)
-                    .multilineTextAlignment(.leading)
-                Image(systemName: "chevron.down")
-                    .font(MahamFont.caption.weight(.semibold))
-                    .foregroundStyle(MahamColor.textSecondary)
-                    .accessibilityHidden(true)
-            }
-            .frame(minHeight: MahamSize.minimumTapTarget)
+            // A field the shape of the other pickers, so the year reads as something to change.
+            FieldValueLabel(
+                text: localizer(.payslipsFor) + " " + String(model.selectedYear),
+                placeholder: localizer(.selectYear),
+                systemImage: "chevron.up.chevron.down"
+            )
         }
         .disabled(model.years.isEmpty)
         .accessibilityHint(localizer(.selectYear))

@@ -77,7 +77,7 @@ struct PolicyDetailsSheet: View {
                         .foregroundStyle(attachment.url == nil ? MahamColor.textSecondary : MahamColor.brand)
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .frame(minHeight: MahamSize.minimumTapTarget)
+                        .frame(minHeight: MahamSize.listRow)
                         .padding(.horizontal, MahamSpacing.medium)
                         .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.small))
                 }

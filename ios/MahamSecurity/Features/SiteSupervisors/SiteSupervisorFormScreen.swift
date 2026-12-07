@@ -438,7 +438,7 @@ private struct SiteSupervisorSitesScreen: View {
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(minHeight: MahamSize.minimumTapTarget)
+            .frame(minHeight: MahamSize.listRow)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

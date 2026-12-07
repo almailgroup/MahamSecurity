@@ -106,12 +106,12 @@ private struct PeerVerificationCaptureForm: View {
                     .frame(height: 220)
                     .clipShape(RoundedRectangle.mahamRounded(MahamRadius.medium))
                     .accessibilityLabel(localizer(.peerVerificationPhoto))
-                MahamButton(localizer(.peerVerificationTakePhoto), systemImage: "camera", kind: .text) {
+                MahamButton(localizer(.peerVerificationTakePhoto), systemImage: "camera", kind: .secondary, size: .key) {
                     takePhoto()
                 }
             }
         } else {
-            MahamButton(localizer(.peerVerificationTakePhoto), systemImage: "camera", kind: .secondary) {
+            MahamButton(localizer(.peerVerificationTakePhoto), systemImage: "camera", kind: .secondary, size: .key) {
                 takePhoto()
             }
         }

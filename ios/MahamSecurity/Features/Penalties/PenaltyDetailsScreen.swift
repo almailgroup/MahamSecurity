@@ -118,8 +118,8 @@ private struct PenaltyDetailsActions: View {
     private var actions: [TaskActionItem] {
         if model.showsReview {
             return [
-                TaskActionItem(id: "reject", title: localizer(.reject), tint: .danger, perform: { onDecide(.reject) }),
-                TaskActionItem(id: "approve", title: localizer(.approve), tint: .hex(TaskColors.green), perform: { onDecide(.approve) }),
+                TaskActionItem(id: "reject", title: localizer(.reject), tint: .danger, isKey: true, perform: { onDecide(.reject) }),
+                TaskActionItem(id: "approve", title: localizer(.approve), tint: .hex(TaskColors.green), isKey: true, perform: { onDecide(.approve) }),
             ]
         }
         if model.showsRevoke {

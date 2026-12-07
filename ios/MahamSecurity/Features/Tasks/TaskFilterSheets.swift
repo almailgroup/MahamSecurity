@@ -95,10 +95,10 @@ struct FilterSheetActions: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        VStack(spacing: MahamSpacing.small) {
+        VStack(spacing: MahamSpacing.betweenButtons) {
             MahamButton(localizer(.apply), systemImage: "checkmark", action: onApply)
             if canClear {
-                MahamButton(localizer(.clear), kind: .secondary, action: onClear)
+                MahamButton(localizer(.clear), systemImage: "xmark", kind: .secondary, action: onClear)
             }
         }
         .padding(.top, MahamSpacing.small)

@@ -180,8 +180,23 @@ private struct NoteCardView: View {
                         .foregroundStyle(MahamColor.textSecondary)
                     AttachmentGrid(attachments: card.attachments, onOpen: onOpen)
                 }
+                if !actionItems.isEmpty {
+                    MahamCardActions(items: actionItems)
+                }
             }
         }
+    }
+
+    /// Edit, and apart from it in the error colour, delete: buttons with their words.
+    private var actionItems: [MahamActionItem] {
+        var items: [MahamActionItem] = []
+        if card.canEdit {
+            items.append(MahamActionItem(id: "edit", title: localizer(.edit), systemImage: "pencil", perform: onEdit))
+        }
+        if card.canDelete {
+            items.append(MahamActionItem(id: "delete", title: localizer(.delete), systemImage: "trash", isDestructive: true, perform: onDelete))
+        }
+        return items
     }
 
     private var header: some View {
@@ -200,34 +215,7 @@ private struct NoteCardView: View {
                 NoteBadges(badges: card.badges)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            actions
         }
-    }
-
-    @ViewBuilder
-    private var actions: some View {
-        if card.canEdit || card.canDelete {
-            HStack(spacing: 0) {
-                if card.canEdit {
-                    iconButton("pencil", color: MahamColor.brand, label: localizer(.edit), action: onEdit)
-                }
-                if card.canDelete {
-                    iconButton("trash", color: MahamColor.error, label: localizer(.delete), action: onDelete)
-                }
-            }
-        }
-    }
-
-    private func iconButton(_ systemImage: String, color: Color, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(MahamFont.body)
-                .foregroundStyle(color)
-                .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
     }
 }
 

@@ -164,24 +164,22 @@ struct EmployeeHeaderCard: View {
         }
     }
 
-    /// A tap copies the number, as in the Flutter screen.
+    /// The number, and a worded button that copies it, as the Flutter screen's tap does.
     private func numberButton(_ number: String) -> some View {
-        Button(action: onCopyNumber) {
-            HStack(spacing: MahamSpacing.xSmall) {
-                Text(localizer(header.numberLabel) + ": " + number)
-                    .font(MahamFont.caption)
-                    .foregroundStyle(MahamColor.textPrimary)
-                    .multilineTextAlignment(.leading)
-                Image(systemName: "doc.on.doc")
-                    .font(MahamFont.caption)
-                    .foregroundStyle(MahamColor.brand)
-                    .accessibilityHidden(true)
-            }
-            .frame(minHeight: MahamSize.minimumTapTarget)
-            .contentShape(Rectangle())
+        HStack(spacing: MahamSpacing.medium) {
+            Text(localizer(header.numberLabel) + ": " + number)
+                .font(MahamFont.label)
+                .foregroundStyle(MahamColor.textPrimary)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+            MahamIconButton(
+                localizer(.copy),
+                spokenTitle: localizer(.copy) + " " + localizer(header.numberLabel),
+                systemImage: "doc.on.doc",
+                titlePlacement: .beside,
+                action: onCopyNumber
+            )
         }
-        .buttonStyle(.plain)
-        .accessibilityHint(localizer(.copy))
     }
 
     @ViewBuilder
@@ -287,13 +285,7 @@ struct EmployeeSectionCard: View {
     }
 
     private func balanceButton(_ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(localizer(.viewLeaveBalance))
-                .font(MahamFont.label)
-                .foregroundStyle(MahamColor.brand)
-                .frame(minHeight: MahamSize.minimumTapTarget)
-        }
-        .buttonStyle(.plain)
+        MahamButton(localizer(.viewLeaveBalance), systemImage: "chart.bar", kind: .secondary, action: action)
     }
 }
 

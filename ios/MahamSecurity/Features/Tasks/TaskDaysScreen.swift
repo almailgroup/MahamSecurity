@@ -156,7 +156,7 @@ private struct TaskDaysContent: View {
             })
         }
         if actions.approve {
-            items.append(TaskActionItem(id: "approve", title: localizer(.approve), tint: .hex(TaskColors.green)) {
+            items.append(TaskActionItem(id: "approve", title: localizer(.approve), tint: .hex(TaskColors.green), isKey: true) {
                 askToApprove(entry)
             })
         }

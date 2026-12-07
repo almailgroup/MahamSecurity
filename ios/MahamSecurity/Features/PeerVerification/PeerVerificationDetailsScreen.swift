@@ -159,15 +159,15 @@ private struct PeerVerificationDetailsContent: View {
     }
 
     private var actions: some View {
-        HStack(spacing: MahamSpacing.small) {
-            if model.canClose {
-                MahamButton(localizer(.close), kind: .secondary) {
-                    showsClose = true
-                }
-            }
+        VStack(spacing: MahamSpacing.betweenButtons) {
             if model.canReassign {
                 MahamButton(localizer(.assignPeerVerificationAgain), systemImage: "arrow.clockwise", size: .key) {
                     model.reassign()
+                }
+            }
+            if model.canClose {
+                MahamButton(localizer(.close), systemImage: "xmark.circle", kind: .secondary, size: .key) {
+                    showsClose = true
                 }
             }
         }

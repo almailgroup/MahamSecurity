@@ -219,7 +219,7 @@ private struct PeerColleagueChoices: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, MahamSpacing.small)
-            .frame(minHeight: MahamSize.minimumTapTarget)
+            .frame(minHeight: MahamSize.listRow)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

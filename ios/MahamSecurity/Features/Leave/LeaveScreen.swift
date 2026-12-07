@@ -397,8 +397,8 @@ struct LeaveCardView: View {
             items.append(TaskActionItem(id: "cancel", title: localizer(.cancel), tint: .danger, perform: onCancel))
         }
         if card.showsDecision {
-            items.append(TaskActionItem(id: "reject", title: localizer(.reject), tint: .danger, perform: onReject))
-            items.append(TaskActionItem(id: "approve", title: localizer(.approve), tint: .hex(LeaveColors.approved), perform: onApprove))
+            items.append(TaskActionItem(id: "reject", title: localizer(.reject), tint: .danger, isKey: true, perform: onReject))
+            items.append(TaskActionItem(id: "approve", title: localizer(.approve), tint: .hex(LeaveColors.approved), isKey: true, perform: onApprove))
         }
         return items
     }

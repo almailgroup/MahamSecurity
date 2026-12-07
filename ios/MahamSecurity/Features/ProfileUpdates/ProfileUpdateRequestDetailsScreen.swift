@@ -180,6 +180,8 @@ private struct ProfileUpdateSummaryCard: View {
                 onOpenPicture(url, summary.name)
             } label: {
                 AvatarView(name: summary.name, imageURL: url)
+                    .frame(minWidth: MahamSize.minimumTapTarget, minHeight: MahamSize.minimumTapTarget)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(summary.name)

@@ -271,7 +271,7 @@ private struct SiteLocationSearchPanel: View {
                     .foregroundStyle(MahamColor.brand)
             }
             .padding(MahamSpacing.medium)
-            .frame(minHeight: MahamSize.minimumTapTarget)
+            .frame(minHeight: MahamSize.listRow)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
