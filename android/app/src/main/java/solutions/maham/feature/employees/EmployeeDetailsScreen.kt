@@ -20,7 +20,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -66,6 +65,7 @@ import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextButton
+import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
 import solutions.maham.designsystem.message.AppMessenger
@@ -90,13 +90,6 @@ internal fun EmployeeDetailsScreen(
     MahamScreen(
         title = stringResource(R.string.employee_details),
         onBack = onBack,
-        actions = {
-            if (state.canView) {
-                IconButton(onClick = onOpenPayrollHistory) {
-                    Icon(painterResource(R.drawable.ic_pay), contentDescription = stringResource(R.string.payroll_history))
-                }
-            }
-        },
     ) { padding ->
         val area = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
         val error = state.error
@@ -107,6 +100,7 @@ internal fun EmployeeDetailsScreen(
                     state = state,
                     viewModel = viewModel,
                     onOpenFile = { shownFile = it },
+                    onOpenPayrollHistory = onOpenPayrollHistory,
                     modifier = Modifier.widthIn(max = Sizes.contentMaxWidth).fillMaxWidth().padding(Spacing.normal),
                 )
             }
@@ -129,6 +123,7 @@ private fun EmployeeDetails(
     state: EmployeeDetailsUiState,
     viewModel: EmployeeDetailsViewModel,
     onOpenFile: (AttachmentItem) -> Unit,
+    onOpenPayrollHistory: () -> Unit,
     modifier: Modifier,
 ) {
     val employee = state.employee ?: return
@@ -136,6 +131,13 @@ private fun EmployeeDetails(
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
         state.header?.let { HeaderCard(it, pictureUrl = viewModel.pictureUrl(it.imagePath), onCopied = viewModel::numberCopied) }
         StatsCard(state.stats, dayFormat)
+        // A labelled button in the content rather than a bare icon in the top bar, so it is found and easy to hit.
+        SecondaryButton(
+            text = stringResource(R.string.payroll_history),
+            onClick = onOpenPayrollHistory,
+            leadingIcon = painterResource(R.drawable.ic_pay),
+            modifier = Modifier.fillMaxWidth(),
+        )
         state.sections.forEach { section ->
             SectionCard(section, dayFormat, onViewBalances = viewModel::openBalances)
             if (section.kind == EmployeeDetailSectionKind.PROFESSIONAL) {
@@ -228,7 +230,12 @@ private fun SectionCard(section: EmployeeDetailSection, dayFormat: DateTimeForma
         section.rows.forEach { row ->
             DetailRow(label = stringResource(row.field.labelRes), value = valueText(row.value, dayFormat))
             if (row.field == EmployeeDetailField.LEAVE_POLICY) {
-                MahamTextButton(text = stringResource(R.string.view_leave_balance), onClick = onViewBalances)
+                SecondaryButton(
+                    text = stringResource(R.string.view_leave_balance),
+                    onClick = onViewBalances,
+                    leadingIcon = painterResource(R.drawable.ic_leave),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.small),
+                )
             }
         }
     }

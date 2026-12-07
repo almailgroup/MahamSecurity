@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import solutions.maham.R
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
+import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
 /** "Active" or "Inactive". */
@@ -54,7 +55,7 @@ internal fun SwitchRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = Sizes.touchTarget)
             .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
             .padding(vertical = Spacing.xSmall),
         horizontalArrangement = Arrangement.spacedBy(Spacing.medium),

@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import solutions.maham.R
@@ -95,15 +96,16 @@ internal fun RecordFileSourceSheet(picker: FilePicker, rules: AttachmentRules, o
     )
 }
 
-/** The button at the foot of a form. */
+/** The button at the foot of a form, or of any screen whose main action it is. */
 @Composable
-internal fun FormSubmitBar(text: String, enabled: Boolean, loading: Boolean, onClick: () -> Unit) {
+internal fun FormSubmitBar(text: String, enabled: Boolean, loading: Boolean, onClick: () -> Unit, leadingIcon: Painter? = null) {
     Surface(color = MaterialTheme.colorScheme.surface) {
         PrimaryButton(
             text = text,
             onClick = onClick,
             enabled = enabled || loading,
             loading = loading,
+            leadingIcon = leadingIcon,
             modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(Spacing.normal),
         )
     }

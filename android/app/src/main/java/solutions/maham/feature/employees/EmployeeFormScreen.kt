@@ -12,19 +12,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -116,6 +115,7 @@ internal fun EmployeeFormScreen(viewModel: EmployeeFormViewModel, messenger: App
                     enabled = state.canSave,
                     loading = state.isSaving,
                     onClick = viewModel::save,
+                    leadingIcon = painterResource(R.drawable.ic_tick),
                 )
             }
         },
@@ -178,25 +178,22 @@ private fun rememberDayFormat(): DateTimeFormatter {
 /** The picture, taken from the library; a picture without a face is refused. */
 @Composable
 private fun PhotoHeader(state: EmployeeFormUiState, onChange: () -> Unit) {
-    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Box {
+    // A worded button under the picture, not a small badge on it, so the change is easy to find and hit.
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.medium),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
             Avatar(name = state.values.name, imageUrl = state.photoUrl, size = 96.dp)
             if (state.isProcessingPhoto) CircularProgressIndicator(modifier = Modifier.size(96.dp))
-            IconButton(
-                onClick = onChange,
-                enabled = !state.isBusy,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .size(40.dp)
-                    .background(MaterialTheme.colorScheme.surface, CircleShape),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_camera),
-                    contentDescription = stringResource(R.string.edit_profile_picture),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
         }
+        SecondaryButton(
+            text = stringResource(R.string.edit_profile_picture),
+            onClick = onChange,
+            enabled = !state.isBusy,
+            leadingIcon = painterResource(R.drawable.ic_camera),
+        )
     }
 }
 
@@ -553,14 +550,15 @@ private fun ExtraFields(state: EmployeeFormUiState, viewModel: EmployeeFormViewM
         Text(stringResource(R.string.week_off), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         FlowRow(
             modifier = Modifier.selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xSmall),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(Spacing.small),
         ) {
             weekDayNames.forEachIndexed { day, name ->
                 FilterChip(
                     selected = day in state.values.weekOffDays,
                     onClick = { viewModel.toggleWeekOff(day) },
-                    label = { Text(stringResource(name)) },
+                    label = { Text(stringResource(name), style = MaterialTheme.typography.bodyLarge) },
+                    modifier = Modifier.heightIn(min = Sizes.touchTarget),
                 )
             }
         }
@@ -749,6 +747,7 @@ private fun PolicyChangeSheet(change: LeavePolicyChange, isConfirming: Boolean, 
                 modifier = Modifier.fillMaxWidth(),
                 enabled = change.isValid || isConfirming,
                 loading = isConfirming,
+                leadingIcon = painterResource(R.drawable.ic_tick),
             )
             SecondaryButton(
                 text = stringResource(R.string.cancel),

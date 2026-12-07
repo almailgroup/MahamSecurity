@@ -8,10 +8,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
@@ -136,8 +136,6 @@ class EmployeesFlowTest : ScreenTest() {
 
     private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
 
-    private fun tapIcon(description: String) = compose.onNode(hasContentDescription(description) and hasClickAction()).performClick()
-
     @Test
     fun `the company opens an employee from the list, and the payroll history is not available yet`() {
         open(testUser(AccountType.COMPANY))
@@ -149,7 +147,7 @@ class EmployeesFlowTest : ScreenTest() {
         compose.onNodeWithText(string(R.string.employee_details)).assertIsDisplayed()
         compose.waitForIdle()
         assertTrue("employee(g-1)" in server.calls)
-        tapIcon(string(R.string.payroll_history))
+        compose.onNode(hasText(string(R.string.payroll_history)) and hasClickAction()).performScrollTo().performClick()
         compose.onNodeWithText(string(R.string.feature_unavailable_title)).assertIsDisplayed()
     }
 
@@ -158,11 +156,11 @@ class EmployeesFlowTest : ScreenTest() {
         open(testUser(AccountType.COMPANY))
 
         tap("to employees")
-        tapIcon(string(R.string.add_employee))
+        tap(string(R.string.add_employee))
 
-        compose.onNodeWithText(string(R.string.add_employee)).assertIsDisplayed()
         compose.waitForIdle()
         assertTrue("the form reads its lists", "leavePolicies" in server.calls)
+        compose.onNodeWithText(string(R.string.add_employee)).assertIsDisplayed()
         pressBack()
         compose.onNodeWithText(string(R.string.employee_list_title)).assertIsDisplayed()
     }

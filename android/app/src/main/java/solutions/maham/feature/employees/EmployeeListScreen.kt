@@ -15,9 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,13 +48,15 @@ import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
-import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
+import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SearchField
+import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
+import solutions.maham.feature.complaints.FormSubmitBar
 import solutions.maham.feature.settings.AuthenticatorCodeField
 
 /** "Employee List", of the company or of one site. */
@@ -90,11 +90,15 @@ internal fun EmployeeListScreen(
     MahamScreen(
         title = state.fixedSiteName ?: stringResource(R.string.employee_list_title),
         onBack = onBack,
-        floatingActionButton = {
+        bottomBar = {
             if (state.canView && state.canAdd) {
-                FloatingActionButton(onClick = viewModel::add) {
-                    Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.add_employee))
-                }
+                FormSubmitBar(
+                    text = stringResource(R.string.add_employee),
+                    enabled = true,
+                    loading = false,
+                    onClick = viewModel::add,
+                    leadingIcon = painterResource(R.drawable.ic_person_add),
+                )
             }
         },
     ) { padding ->
@@ -118,14 +122,11 @@ internal fun EmployeeListScreen(
                 onRetry = viewModel::retry,
                 modifier = Modifier.fillMaxSize(),
                 key = { employee -> employee.id ?: employee.hashCode() },
-                contentPadding = PaddingValues(start = Spacing.normal, end = Spacing.normal, top = Spacing.normal, bottom = 88.dp),
+                contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.normal,
                 empty = {
-                    EmptyState(
-                        title = stringResource(R.string.empty_employee_title),
-                        message = if (state.canAdd) stringResource(R.string.add_employee_desc) else null,
-                        icon = painterResource(R.drawable.ic_multi_person),
-                    )
+                    // The Flutter hint points at a corner button; the labelled button under the list speaks for itself.
+                    EmptyState(title = stringResource(R.string.empty_employee_title), icon = painterResource(R.drawable.ic_multi_person))
                 },
             ) { employee ->
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -178,7 +179,7 @@ private fun EmployeeCard(
                         text = employee.name.filled() ?: "-",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     employee.details?.guardNumber.filled()?.let { number ->
@@ -197,11 +198,25 @@ private fun EmployeeCard(
             EmployeeListRules.cardLines(employee, state.zone).forEach { line -> CardLine(line) }
             if (actions.isNotEmpty()) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                FlowButtons {
-                    actions.forEach { action ->
-                        val (label, destructive) = actionLabel(action, employee.isActiveEmployee)
-                        MahamTextButton(text = label, onClick = { onAction(action) }, enabled = !busy, destructive = destructive)
+                val safe = actions - EmployeeAction.DELETE
+                if (safe.isNotEmpty()) {
+                    FlowButtons {
+                        safe.forEach { action ->
+                            val (label, icon) = actionLabel(action, employee.isActiveEmployee)
+                            SecondaryButton(text = label, onClick = { onAction(action) }, enabled = !busy, leadingIcon = icon?.let { painterResource(it) })
+                        }
                     }
+                }
+                // Delete stands apart from the safe actions, in the error colour; it asks first.
+                if (EmployeeAction.DELETE in actions) {
+                    PrimaryButton(
+                        text = stringResource(R.string.delete),
+                        onClick = { onAction(EmployeeAction.DELETE) },
+                        enabled = !busy,
+                        destructive = true,
+                        leadingIcon = painterResource(R.drawable.ic_delete),
+                        modifier = Modifier.fillMaxWidth().padding(top = Spacing.medium),
+                    )
                 }
             }
         }
@@ -221,16 +236,16 @@ private fun CardLine(line: EmployeeCardLine) {
     }
 }
 
-/** The label of a card button and whether it is drawn as destructive. */
+/** The label and icon of a card button. */
 @Composable
-private fun actionLabel(action: EmployeeAction, active: Boolean): Pair<String, Boolean> = when (action) {
-    EmployeeAction.PEER_VERIFICATION -> stringResource(R.string.peer_verification) to false
-    EmployeeAction.SELFIE_REMINDER -> stringResource(R.string.send_selfie_reminder_tooltip) to false
-    EmployeeAction.DOCUMENT_NOTIFICATION -> stringResource(R.string.send_notification) to false
-    EmployeeAction.TOGGLE_STATUS -> stringResource(if (active) R.string.in_active else R.string.active) to active
-    EmployeeAction.EDIT -> stringResource(R.string.edit) to false
-    EmployeeAction.CHANGE_PASSWORD -> stringResource(R.string.change_password) to false
-    EmployeeAction.DELETE -> stringResource(R.string.delete) to true
+private fun actionLabel(action: EmployeeAction, active: Boolean): Pair<String, Int?> = when (action) {
+    EmployeeAction.PEER_VERIFICATION -> stringResource(R.string.peer_verification) to R.drawable.ic_multi_person
+    EmployeeAction.SELFIE_REMINDER -> stringResource(R.string.send_selfie_reminder_tooltip) to R.drawable.ic_camera
+    EmployeeAction.DOCUMENT_NOTIFICATION -> stringResource(R.string.send_notification) to R.drawable.ic_bell
+    EmployeeAction.TOGGLE_STATUS -> stringResource(if (active) R.string.in_active else R.string.active) to null
+    EmployeeAction.EDIT -> stringResource(R.string.edit) to R.drawable.ic_edit
+    EmployeeAction.CHANGE_PASSWORD -> stringResource(R.string.change_password) to R.drawable.ic_security
+    EmployeeAction.DELETE -> stringResource(R.string.delete) to R.drawable.ic_delete
 }
 
 @Composable
@@ -287,16 +302,24 @@ private fun QuestionDialog(question: EmployeeQuestion, isBusy: Boolean, viewMode
 private fun VerifyCodeDialog(gate: PasswordGate, canVerify: Boolean, viewModel: EmployeeListViewModel) {
     AlertDialog(
         onDismissRequest = { if (!gate.isVerifying) viewModel.cancelPasswordChange() },
+        // Stacked full-width buttons, the safe choice at the bottom where the thumb rests.
         confirmButton = {
-            MahamTextButton(
-                text = stringResource(R.string.verify),
-                onClick = viewModel::verifyCode,
-                enabled = canVerify || gate.isVerifying,
-                loading = gate.isVerifying,
-            )
-        },
-        dismissButton = {
-            MahamTextButton(text = stringResource(R.string.cancel), onClick = viewModel::cancelPasswordChange, enabled = !gate.isVerifying)
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+                PrimaryButton(
+                    text = stringResource(R.string.verify),
+                    onClick = viewModel::verifyCode,
+                    enabled = canVerify || gate.isVerifying,
+                    loading = gate.isVerifying,
+                    leadingIcon = painterResource(R.drawable.ic_tick),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                SecondaryButton(
+                    text = stringResource(R.string.cancel),
+                    onClick = viewModel::cancelPasswordChange,
+                    enabled = !gate.isVerifying,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         },
         title = { Text(stringResource(R.string.verify_identity_for_employee_password_title)) },
         text = {

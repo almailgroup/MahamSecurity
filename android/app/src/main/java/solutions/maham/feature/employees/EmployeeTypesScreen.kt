@@ -12,9 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,14 +44,15 @@ import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
-import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SearchField
+import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.text.asString
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
+import solutions.maham.feature.complaints.FormSubmitBar
 
 /** "Employee Type". */
 @Composable
@@ -62,11 +61,15 @@ internal fun EmployeeTypesScreen(viewModel: EmployeeTypesViewModel, onBack: () -
     MahamScreen(
         title = stringResource(R.string.employee_type_title),
         onBack = onBack,
-        floatingActionButton = {
+        bottomBar = {
             if (state.canView && state.canAdd) {
-                FloatingActionButton(onClick = viewModel::add) {
-                    Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.create_employee_type))
-                }
+                FormSubmitBar(
+                    text = stringResource(R.string.create_employee_type),
+                    enabled = true,
+                    loading = false,
+                    onClick = viewModel::add,
+                    leadingIcon = painterResource(R.drawable.ic_add),
+                )
             }
         },
     ) { padding ->
@@ -90,14 +93,11 @@ internal fun EmployeeTypesScreen(viewModel: EmployeeTypesViewModel, onBack: () -
                 onRetry = viewModel::retry,
                 modifier = Modifier.fillMaxSize(),
                 key = { type -> type.id ?: type.hashCode() },
-                contentPadding = PaddingValues(start = Spacing.normal, end = Spacing.normal, top = Spacing.normal, bottom = 88.dp),
+                contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.normal,
                 empty = {
-                    EmptyState(
-                        title = stringResource(R.string.no_employee_type_yet),
-                        message = if (state.canAdd) stringResource(R.string.add_employee_type_using_the_bottom_right_button) else null,
-                        icon = painterResource(R.drawable.ic_multi_person),
-                    )
+                    // The Flutter hint points at a corner button; the labelled button under the list speaks for itself.
+                    EmptyState(title = stringResource(R.string.no_employee_type_yet), icon = painterResource(R.drawable.ic_multi_person))
                 },
             ) { type ->
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -166,12 +166,21 @@ private fun TypeCard(
         }
         if (state.canUpdate || state.canDelete) {
             HorizontalDivider(modifier = Modifier.padding(vertical = Spacing.small), color = MaterialTheme.colorScheme.outlineVariant)
-            FlowButtons {
-                if (state.canUpdate) {
-                    MahamTextButton(text = stringResource(if (active) R.string.in_active else R.string.active), onClick = onToggle, destructive = active)
-                    MahamTextButton(text = stringResource(R.string.edit), onClick = onEdit)
+            if (state.canUpdate) {
+                FlowButtons {
+                    SecondaryButton(text = stringResource(if (active) R.string.in_active else R.string.active), onClick = onToggle)
+                    SecondaryButton(text = stringResource(R.string.edit), onClick = onEdit, leadingIcon = painterResource(R.drawable.ic_edit))
                 }
-                if (state.canDelete) MahamTextButton(text = stringResource(R.string.delete), onClick = onDelete, destructive = true)
+            }
+            // Delete stands apart from the safe actions, in the error colour; it asks first.
+            if (state.canDelete) {
+                PrimaryButton(
+                    text = stringResource(R.string.delete),
+                    onClick = onDelete,
+                    destructive = true,
+                    leadingIcon = painterResource(R.drawable.ic_delete),
+                    modifier = Modifier.fillMaxWidth().padding(top = if (state.canUpdate) Spacing.medium else 0.dp),
+                )
             }
         }
     }
@@ -220,6 +229,7 @@ private fun TypeFormSheet(form: EmployeeTypeForm, state: EmployeeTypesUiState, v
                 onClick = viewModel::saveForm,
                 enabled = state.canSave || form.isSaving,
                 loading = form.isSaving,
+                leadingIcon = painterResource(R.drawable.ic_tick),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
