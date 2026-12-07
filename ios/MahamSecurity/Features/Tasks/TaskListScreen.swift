@@ -126,32 +126,28 @@ private struct SupervisorTabBar: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        HStack(spacing: MahamSpacing.small) {
-            tabButton(.site, title: localizer(.site), count: summary?[.pendingSiteTasks])
-            tabButton(.employee, title: localizer(.employee), count: summary?[.pendingEmployeeTasks])
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: MahamSpacing.betweenButtons) {
+                chips
+            }
+            VStack(spacing: MahamSpacing.betweenButtons) {
+                chips
+            }
         }
         .padding(.horizontal, MahamSpacing.normal)
         .padding(.vertical, MahamSpacing.small)
     }
 
-    private func tabButton(_ tab: SupervisorTaskTab, title: String, count: Int?) -> some View {
-        let isSelected: Bool = selection == tab
-        return Button {
+    @ViewBuilder
+    private var chips: some View {
+        tabChip(.site, title: localizer(.site), count: summary?[.pendingSiteTasks])
+        tabChip(.employee, title: localizer(.employee), count: summary?[.pendingEmployeeTasks])
+    }
+
+    private func tabChip(_ tab: SupervisorTaskTab, title: String, count: Int?) -> some View {
+        MahamChip(title, badge: BadgeCount.text(for: count ?? 0), isSelected: selection == tab, fillsWidth: true) {
             selection = tab
-        } label: {
-            HStack(spacing: MahamSpacing.xSmall) {
-                Text(title)
-                    .font(MahamFont.label)
-                    .foregroundStyle(isSelected ? MahamColor.onBrand : MahamColor.textPrimary)
-                if let badge = BadgeCount.text(for: count ?? 0) {
-                    CountBadge(badge)
-                }
-            }
-            .frame(maxWidth: .infinity, minHeight: MahamSize.minimumTapTarget)
-            .background(isSelected ? MahamColor.brand : MahamColor.surfaceMuted, in: Capsule())
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 

@@ -126,41 +126,36 @@ struct LeaveTabItem<Tab: Hashable>: Identifiable {
     var id: Tab { tab }
 }
 
-/// Tabs drawn as capsules, each with its waiting count.
+/// Tabs drawn as chips, each with its waiting count: side by side while their words fit on
+/// one line, stacked otherwise.
 struct LeaveTabBar<Tab: Hashable>: View {
     let items: [LeaveTabItem<Tab>]
     @Binding var selection: Tab
 
     var body: some View {
-        HStack(spacing: MahamSpacing.small) {
-            ForEach(items) { (item: LeaveTabItem<Tab>) in
-                tabButton(item)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: MahamSpacing.betweenButtons) {
+                chips
+            }
+            VStack(spacing: MahamSpacing.betweenButtons) {
+                chips
             }
         }
         .padding(.horizontal, MahamSpacing.normal)
         .padding(.vertical, MahamSpacing.small)
     }
 
-    private func tabButton(_ item: LeaveTabItem<Tab>) -> some View {
-        let isSelected: Bool = selection == item.tab
-        return Button {
-            selection = item.tab
-        } label: {
-            HStack(spacing: MahamSpacing.xSmall) {
-                Text(item.title)
-                    .font(MahamFont.label)
-                    .foregroundStyle(isSelected ? MahamColor.onBrand : MahamColor.textPrimary)
-                    .multilineTextAlignment(.center)
-                if let badge = BadgeCount.text(for: item.count ?? 0) {
-                    CountBadge(badge)
-                }
+    private var chips: some View {
+        ForEach(items) { (item: LeaveTabItem<Tab>) in
+            MahamChip(
+                item.title,
+                badge: BadgeCount.text(for: item.count ?? 0),
+                isSelected: selection == item.tab,
+                fillsWidth: true
+            ) {
+                selection = item.tab
             }
-            .padding(.horizontal, MahamSpacing.small)
-            .frame(maxWidth: .infinity, minHeight: MahamSize.minimumTapTarget)
-            .background(isSelected ? MahamColor.brand : MahamColor.surfaceMuted, in: Capsule())
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
